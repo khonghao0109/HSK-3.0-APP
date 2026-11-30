@@ -195,12 +195,60 @@ test('the course detail opens only the current unit', async ({
     page.locator('.crs-unit__head[aria-expanded="true"]'),
   ).toHaveCount(1);
   // A topic course has a current lesson per unit; only the open unit shows it.
-  const current = page.locator('a.crs-lesson[aria-current="step"]:visible');
+  const current = page.locator('a.trail__node[aria-current="step"]:visible');
   await expect(current).toHaveCount(1);
   const href = await current.getAttribute('href');
   expect(href).toMatch(/^\/learn\/lessons\/\d+$/u);
   await current.click();
   await expect(page).toHaveURL(new RegExp(`${href ?? ''}$`, 'u'));
+});
+
+test('each connector ends in the next node, also after a three-line name', async ({
+  page,
+  baseURL,
+}) => {
+  await registerReadyLearner(page, baseURL);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(`/learn/courses/${TEXTBOOK.code}`);
+  // The seed has one ready HSK1 lesson, so /learn/path draws no connector;
+  // the two-lesson E2E textbook course does.
+  await expect(page.locator('.trail__link')).not.toHaveCount(0);
+
+  const result = await page.evaluate(() => {
+    // Real long title of the textbook course; one name taller than the rest.
+    const name = document.querySelector('.trail__step .trail__name');
+    if (name) name.textContent = 'Lời chào lịch sự, cảm ơn, xin lỗi';
+    const lines = name
+      ? Math.round(
+          name.getBoundingClientRect().height /
+            parseFloat(window.getComputedStyle(name).lineHeight),
+        )
+      : 0;
+    const steps = Array.from(document.querySelectorAll('.trail__step'));
+    const misses = steps.flatMap((step, index) => {
+      const link = step.querySelector('.trail__link');
+      if (!link) return [];
+      const box = link.getBoundingClientRect();
+      const toRight =
+        link.querySelector('path')?.getAttribute('d')?.startsWith('M0') ?? true;
+      const x = toRight ? box.right : box.left;
+      const y = box.bottom;
+      const disc = steps[index + 1]
+        ?.querySelector('.trail__disc')
+        ?.getBoundingClientRect();
+      if (!disc) return [`${index} no next disc`];
+      const cx = disc.left + disc.width / 2;
+      const cy = disc.top + disc.height / 2;
+      return Math.abs(x - cx) <= 4 && Math.abs(y - cy) <= 4
+        ? []
+        : [
+            `${index} end (${x.toFixed(1)},${y.toFixed(1)}) center (${cx.toFixed(1)},${cy.toFixed(1)})`,
+          ];
+    });
+    return { lines, misses };
+  });
+  expect(result.lines).toBeGreaterThanOrEqual(3);
+  expect(result.misses).toEqual([]);
 });
 
 test('Home "Học tiếp" opens lesson 1 of a picked textbook course (C3b-UI2)', async ({

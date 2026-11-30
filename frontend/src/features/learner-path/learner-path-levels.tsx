@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import {
   useEffect,
   useRef,
@@ -10,101 +9,18 @@ import {
 } from 'react';
 
 import { levelLabel } from '@/features/learner-home/level-label';
-import { percentClass, wholePercent } from '@/features/learner-home/percent';
-import { ToastButton } from '@/features/learner-shell/learner-toast';
-import { TOAST_LOCKED } from '@/features/learner-shell/learner-toast-messages';
+import { percentClass } from '@/features/learner-home/percent';
 
 import type {
   LessonState,
   PathLesson,
   PathLevel,
 } from './learning-path-contract';
+import { LessonTrail } from './lesson-trail';
 import { PATH_LEVEL_CODES } from './path-level-codes';
-
-const STATE_TEXT: Record<LessonState, string> = {
-  done: ', đã hoàn thành',
-  current: ', đang học',
-  available: ', có thể học',
-  locked: ', đã khoá',
-};
-
-// Visible state line of the web tile (mẫu web/path.html); the sr-only
-// STATE_TEXT already names the state, so this one is aria-hidden.
-const STATE_LABEL: Record<Exclude<LessonState, 'current'>, string> = {
-  done: 'Đã xong',
-  available: 'Có thể học',
-  locked: 'Chưa mở',
-};
-
-const STATE_ICON: Partial<Record<LessonState, string>> = {
-  done: 'check-circle',
-  locked: 'lock-fill',
-};
 
 function tabId(code: string): string {
   return `path-tab-${code}`;
-}
-
-function LessonTile({ lesson }: { lesson: PathLesson }) {
-  const icon = STATE_ICON[lesson.state];
-  const body = (
-    <>
-      <span className="topic__no">{lesson.position}</span>
-      {icon && (
-        <svg className="icon topic__state" aria-hidden="true">
-          <use href={`#i-${icon}`} />
-        </svg>
-      )}
-      <span className="topic__art" aria-hidden="true">
-        <svg className="icon">
-          <use href="#i-book-open" />
-        </svg>
-      </span>
-      <span className="topic__name">{lesson.title}</span>
-      <span className="sr-only">{STATE_TEXT[lesson.state]}</span>
-      <span className="topic__label w-only" aria-hidden="true">
-        {lesson.state === 'current' ? (
-          `Đang học · ${wholePercent(lesson.completionPercent)}%`
-        ) : (
-          <>
-            {icon && (
-              <svg className="icon">
-                <use href={`#i-${lesson.state === 'locked' ? 'lock' : icon}`} />
-              </svg>
-            )}
-            {STATE_LABEL[lesson.state]}
-          </>
-        )}
-      </span>
-      {lesson.state === 'current' && (
-        <span className="topic__bar w-only" aria-hidden="true">
-          <span className={percentClass(lesson.completionPercent)} />
-        </span>
-      )}
-    </>
-  );
-
-  // Q44: a locked lesson only explains why; open ones go to the lesson page.
-  if (lesson.state === 'locked') {
-    return (
-      <ToastButton
-        className="topic is-locked"
-        message={TOAST_LOCKED}
-        aria-disabled="true"
-      >
-        {body}
-      </ToastButton>
-    );
-  }
-  return (
-    <Link
-      className={`topic is-${lesson.state}`}
-      href={`/learn/lessons/${lesson.id}`}
-      aria-current={lesson.state === 'current' ? 'step' : undefined}
-    >
-      {body}
-    </Link>
-  );
 }
 
 /**
@@ -226,13 +142,12 @@ export function LearnerPathLevels({
             <p className="path-sub">
               {`Hoàn thành ${level.lessonCount} bài để nắm vững ${label}`}
             </p>
-            <ol className="path-grid">
-              {lessons.map((lesson) => (
-                <li key={lesson.id}>
-                  <LessonTile lesson={lesson} />
-                </li>
-              ))}
-            </ol>
+            <LessonTrail
+              lessons={lessons.map((lesson) => ({
+                ...lesson,
+                href: `/learn/lessons/${lesson.id}`,
+              }))}
+            />
           </>
         ) : (
           <p className="path-sub">{`${label} chưa mở.`}</p>

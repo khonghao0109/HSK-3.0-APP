@@ -98,3 +98,15 @@ phần danh sách ở `admin/content.html`.
   create/review/publish/import" — dashboard thuộc M5.5, soạn bài có duyệt
   M5.1a theo Q89–Q91, nhập dữ liệu theo lộ trình M5. Các mục sidebar tương ứng
   hiện "Sắp có" cho tới khi task đó ship.)
+
+## Lộ trình bài học (PO 30/11/2026)
+
+- `/learn/path` và thân mỗi unit của `/learn/courses/[code]` dùng chung
+  `LessonTrail` (`features/learner-path/lesson-trail.tsx`): nút tròn có số bài,
+  so le giữa → phải → giữa → trái theo `(position-1) % 4`, nối bằng đường cong
+  SVG trang trí (`aria-hidden`), tên bài nằm dưới nút. Bố cục này thay lưới ô
+  chủ đề của `docs/ui_reference/*/path.html`.
+- Trạng thái: done nút đặc jade-800 kèm ✓, current to nhất kèm vòng tiến độ và
+  `aria-current="step"`, available viền jade-700, locked nền cream nét đứt kèm ổ
+  khoá (vẫn là button `aria-disabled` + toast). Web ≥1024px: cột tối đa 640px,
+  căn giữa.

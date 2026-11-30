@@ -114,7 +114,7 @@ test.describe('Learner lesson page (M2.5a)', () => {
   }) => {
     await registerReadyLearner(page, baseURL);
     await page.goto('/learn/path');
-    const current = page.locator('a.topic.is-current');
+    const current = page.locator('a.trail__node.is-current');
     await expect(current).toHaveCount(1);
     const href = await current.getAttribute('href');
     expect(href).toMatch(/^\/learn\/lessons\/\d+$/);
@@ -172,7 +172,7 @@ test.describe('Learner lesson page (M2.5a)', () => {
   test('back button returns to Lộ trình', async ({ page, baseURL }) => {
     await registerReadyLearner(page, baseURL);
     await page.goto('/learn/path');
-    await page.locator('a.topic.is-current').click();
+    await page.locator('a.trail__node.is-current').click();
     await expect(page).toHaveURL(/\/learn\/lessons\/\d+$/);
     // M2.10b: the mobile bar (with the back button) is hidden from 1024px;
     // there the breadcrumbs' "Lộ trình học" link is the way back.
@@ -196,7 +196,7 @@ test.describe('Learner lesson page (M2.5a)', () => {
   }) => {
     await registerReadyLearner(page, baseURL);
     await page.goto('/learn/path');
-    await page.locator('a.topic.is-current').click();
+    await page.locator('a.trail__node.is-current').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       FIRST_LESSON,
     );
@@ -384,7 +384,7 @@ test.describe('Learner lesson page (M2.5a)', () => {
     const cspConsole = await watchCsp(page);
 
     await page.goto('/learn/path');
-    await page.locator('a.topic.is-current').click();
+    await page.locator('a.trail__node.is-current').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       FIRST_LESSON,
     );

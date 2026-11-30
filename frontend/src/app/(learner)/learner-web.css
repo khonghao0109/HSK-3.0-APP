@@ -881,7 +881,7 @@
     padding: 0;
   }
 
-  .learner-app .path-panel:not(:has(.path-grid)) {
+  .learner-app .path-panel:not(:has(.trail)) {
     padding: 0;
   }
 
@@ -905,168 +905,42 @@
   }
 
   /* A level without lessons: the "chưa mở" line sits under the tabs. */
-  .learner-app .path-panel:not(:has(.path-grid)) .path-sub {
+  .learner-app .path-panel:not(:has(.trail)) .path-sub {
     grid-row: 4;
     margin: 0;
     color: var(--text-body);
   }
 
-  .learner-app .path-grid {
+  .learner-app .path-panel .trail {
     grid-column: 2;
     grid-row: 4 / span 2;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--sp-4);
-    margin: 0;
-    align-content: start;
-  }
-
-  .learner-app .topic {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr);
-    align-content: start;
-    justify-items: start;
-    gap: var(--sp-2) 0;
-    height: 100%;
-    min-height: 0;
-    padding: var(--sp-5);
-    border: 1px solid var(--border-default);
-    border-radius: var(--r-lg);
-    background: var(--surface-card);
-    box-shadow: var(--shadow-card);
-    color: var(--text-strong);
-    text-align: left;
-    line-height: 1.5;
-    /* Not box-shadow: the Q12 focus ring must show at once. */
-    transition: border-color var(--dur-fast);
-  }
-
-  .learner-app .topic:hover {
-    border-color: var(--jade-600);
-    box-shadow: var(--shadow-float);
-  }
-
-  .learner-app .topic:focus-visible {
-    box-shadow: var(--focus-ring);
-  }
-
-  /* Q20: shared art box in place of the per-lesson picture. */
-  .learner-app .topic__art,
-  .learner-app .topic.is-current .topic__art {
-    position: static;
-    grid-column: 1;
-    grid-row: 1;
-    transform: none;
-    width: 56px;
-    height: 56px;
-    border-radius: var(--r-md);
-    background: var(--jade-100);
-  }
-
-  .learner-app .topic__art .icon {
-    width: 28px;
-    height: 28px;
-  }
-
-  .learner-app .topic__no,
-  .learner-app .topic.is-current .topic__no {
-    position: static;
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
     align-self: start;
-    display: block;
-    min-width: 0;
-    height: auto;
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    color: var(--text-muted);
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    line-height: 1.5;
   }
 
-  .learner-app .topic__no::before {
-    content: 'Bài ';
-  }
-
-  /* The state shows as a line of text (`.topic__label`) on the web. */
-  .learner-app .topic__state {
-    display: none;
-  }
-
-  .learner-app .topic__name,
-  .learner-app .topic.is-current .topic__name {
-    grid-column: 1 / -1;
-    margin: 0;
-    font-size: var(--fs-lg);
-    font-weight: 600;
-    line-height: 1.35;
-    text-align: left;
-    color: var(--text-strong);
-  }
-
-  .learner-app .topic__label {
-    grid-column: 1 / -1;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-2);
-    font-size: var(--fs-md);
-    color: var(--stone-600);
-  }
-
-  .learner-app .topic__label .icon {
-    width: 1rem;
-    height: 1rem;
-  }
-
-  .learner-app .topic.is-done .topic__label {
-    color: var(--jade-800);
-  }
-
-  .learner-app .topic.is-done .topic__label .icon {
-    color: var(--jade-700);
-  }
-
-  .learner-app .topic.is-current {
-    border: 2px solid var(--jade-700);
-    background: var(--jade-50);
-  }
-
-  .learner-app .topic.is-current .topic__label {
-    color: var(--jade-800);
-    font-weight: 600;
-  }
-
-  .learner-app .topic__bar {
-    grid-column: 1 / -1;
-    display: block;
+  /* PO 30/11: the trail stays a centered column of at most 640px. */
+  .learner-app .trail {
+    --trail-disc: 64px;
+    --trail-disc-current: 72px;
+    --trail-gap: var(--sp-8);
     width: 100%;
-    height: 8px;
-    border-radius: var(--r-pill);
-    background: var(--slate-200);
-    overflow: hidden;
+    max-width: 640px;
+    margin: 0 auto;
   }
 
-  .learner-app .topic__bar > span {
-    display: block;
-    height: 100%;
-    width: var(--value, 0%);
-    border-radius: inherit;
-    background: var(--jade-600);
+  .learner-app .trail__no {
+    font-size: var(--fs-lg);
   }
 
-  .learner-app .topic.is-locked {
-    box-shadow: none;
+  .learner-app .trail__node.is-current .trail__no {
+    font-size: var(--fs-xl);
   }
 
-  .learner-app .topic.is-locked .topic__name {
-    color: var(--stone-700);
+  .learner-app .trail__name {
+    font-size: var(--fs-md);
   }
 
-  .learner-app .topic.is-locked .topic__art {
-    filter: grayscale(0.6);
-    opacity: 0.7;
+  .learner-app .trail__label {
+    font-size: var(--fs-sm);
   }
 
   /* "Bài tiếp theo" card (learn.css .learn-next). */
@@ -1391,7 +1265,7 @@
       minmax(0, 1fr) var(--w-pad);
   }
 
-  .learner-app .path-grid {
+  .learner-app .path-panel .trail {
     grid-column: 2 / 5;
     grid-row: 5;
   }
@@ -1535,10 +1409,6 @@
 
   .learner-app .path-mid__btn:focus-visible {
     box-shadow: var(--focus-ring);
-  }
-
-  .learner-app .topic {
-    padding: var(--sp-4);
   }
 }
 
@@ -5030,8 +4900,6 @@
 
 /* Unslop T2: mọi con số (điểm, %, đếm, giờ) dùng chữ số đều cột. */
 .learner-app .home-streak b,
-.learner-app .topic__no,
-.learner-app .topic.is-current .topic__no,
 .learner-app .lesson-prog__pct,
 .learner-app .lesson-prog__pct b,
 .learner-app .dict-web__box .dict__count,

@@ -224,8 +224,7 @@
   text-decoration: underline;
 }
 
-.learner-app
-  :is(.crs-link, .crs-ghost, .crs-lesson, .crs-unit__head):focus-visible {
+.learner-app :is(.crs-link, .crs-ghost, .crs-unit__head):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -393,8 +392,7 @@
   white-space: nowrap;
 }
 
-.learner-app .crs-unit__state .icon,
-.learner-app .crs-lesson__state .icon {
+.learner-app .crs-unit__state .icon {
   width: 14px;
   height: 14px;
 }
@@ -419,31 +417,6 @@
   border-top: 1px solid var(--border-default);
 }
 
-.learner-app .crs-lessons {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.learner-app .crs-lesson {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 48px;
-  padding: 6px 10px;
-  border: 1px solid var(--border-default);
-  border-radius: 10px;
-  background: var(--surface-card);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  color: inherit;
-  cursor: pointer;
-}
-
 .learner-app .crs-lesson__no {
   display: grid;
   flex: none;
@@ -457,64 +430,9 @@
   color: var(--navy-900);
 }
 
-.learner-app .crs-lesson__title {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--navy-900);
-}
-
-.learner-app .crs-lesson__state {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.75rem;
-  color: var(--stone-600);
-}
-
-.learner-app .crs-lesson.is-done .crs-lesson__no {
-  background: var(--jade-100);
-  color: var(--jade-800);
-}
-
-.learner-app .crs-lesson.is-done .crs-lesson__state {
-  color: var(--jade-800);
-}
-
-.learner-app .crs-lesson.is-current {
-  border: 2px solid var(--jade-700);
-  background: var(--jade-50);
-}
-
-.learner-app .crs-lesson.is-current .crs-lesson__no,
 .learner-app .crs-home__next .crs-lesson__no {
   background: var(--jade-800);
   color: var(--white);
-}
-
-.learner-app .crs-lesson.is-current .crs-lesson__state {
-  color: var(--jade-800);
-  font-weight: 700;
-}
-
-.learner-app .crs-lesson.is-available .crs-lesson__state {
-  color: var(--navy-900);
-  font-weight: 600;
-}
-
-/* PO 24/11: bài khoá có ổ khoá, chữ "Chưa mở" và viền nét đứt. */
-.learner-app .crs-lesson.is-locked {
-  border-style: dashed;
-  border-color: var(--border-strong);
-  background: var(--cream-50);
-  cursor: not-allowed;
-}
-
-.learner-app .crs-lesson.is-locked .crs-lesson__title {
-  color: var(--stone-700);
-  font-weight: 500;
 }
 
 .learner-app .crs-layout {
@@ -981,36 +899,11 @@
     padding: var(--sp-3) var(--sp-4) var(--sp-4);
   }
 
-  .learner-app .crs-lessons {
-    gap: var(--sp-2);
-  }
-
-  .learner-app .crs-lesson {
-    gap: var(--sp-4);
-    min-height: 56px;
-    padding: var(--sp-2) var(--sp-4);
-    border-radius: var(--r-md);
-  }
-
-  .learner-app a.crs-lesson:hover {
-    border-color: var(--jade-600);
-  }
-
   .learner-app .crs-lesson__no {
     width: 36px;
     height: 36px;
     font-size: var(--fs-md);
     color: var(--text-strong);
-  }
-
-  .learner-app .crs-lesson__title {
-    font-size: var(--fs-base);
-    color: var(--text-strong);
-  }
-
-  .learner-app .crs-lesson__state {
-    gap: 6px;
-    font-size: var(--fs-md);
   }
 
   /* Trang chủ */
