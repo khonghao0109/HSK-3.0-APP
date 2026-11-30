@@ -77,7 +77,7 @@ function selectedTab() {
 }
 
 function tile(title: string) {
-  const name = screen.getByText(title, { selector: '.topic__name' });
+  const name = screen.getByText(title, { selector: '.trail__name' });
   const button = name.closest<HTMLElement>('a, button');
   if (!button) throw new Error(`no tile for ${title}`);
   return button;
@@ -148,10 +148,10 @@ describe('LearnerPathLevels', () => {
       screen.getByText('Hoàn thành 12 bài để nắm vững HSK 3'),
     ).toBeInTheDocument();
     expect(screen.queryByText('HSK 3 chưa mở.')).toBeNull();
-    const buttons = container.querySelectorAll('ol.path-grid > li > .topic');
+    const buttons = container.querySelectorAll('ol.trail > li > .trail__node');
     expect(
       Array.from(buttons).map(
-        (button) => button.querySelector('.topic__name')?.textContent,
+        (button) => button.querySelector('.trail__name')?.textContent,
       ),
     ).toEqual(['Chào hỏi', 'Gia đình', 'Mua sắm', 'Du lịch']);
   });
@@ -198,41 +198,33 @@ describe('LearnerPathLevels', () => {
   });
 
   it.each([
-    ['done', 'Chào hỏi', 'i-check-circle', ', đã hoàn thành'],
+    ['done', 'Chào hỏi', 'i-check', ', đã hoàn thành'],
     ['current', 'Gia đình', null, ', đang học'],
     ['available', 'Mua sắm', null, ', có thể học'],
-    ['locked', 'Du lịch', 'i-lock-fill', ', đã khoá'],
+    ['locked', 'Du lịch', 'i-lock', ', đã khoá'],
   ])('renders a %s tile', (state, title, icon, srText) => {
     renderLevels('HSK3');
     const button = tile(title);
-    expect(button.getAttribute('class')).toBe(`topic is-${state}`);
+    expect(button.getAttribute('class')).toBe(`trail__node is-${state}`);
+    // PO 30/11: round node (number, state badge, progress ring) then name.
     const children = Array.from(button.children);
-    const expectedClasses = [
-      'topic__no',
-      ...(icon ? ['icon topic__state'] : []),
-      'topic__art',
-      'topic__name',
-      'sr-only',
-      // Web state line and, for the current lesson, its bar (M2.10a).
-      'topic__label w-only',
-      ...(state === 'current' ? ['topic__bar w-only'] : []),
-    ];
-    expect(children.map((child) => child.getAttribute('class'))).toEqual(
-      expectedClasses,
-    );
-    const stateIcon = button.querySelector('svg.topic__state');
+    expect(children.map((child) => child.getAttribute('class'))).toEqual([
+      'trail__disc',
+      'trail__name',
+      'trail__sr sr-only',
+      'trail__label',
+    ]);
+    const stateIcon = button.querySelector('.trail__badge use');
     if (icon) {
-      expect(stateIcon?.querySelector('use')?.getAttribute('href')).toBe(
-        `#${icon}`,
-      );
+      expect(stateIcon?.getAttribute('href')).toBe(`#${icon}`);
     } else {
       expect(stateIcon).toBeNull();
     }
-    expect(button.querySelector('span.topic__art')).toHaveAttribute(
+    expect(button.querySelector('.trail__label')).toHaveAttribute(
       'aria-hidden',
       'true',
     );
-    expect(button.querySelector('span.sr-only')?.textContent).toBe(srText);
+    expect(button.querySelector('.trail__sr')?.textContent).toBe(srText);
   });
 
   it.each(['altKey', 'ctrlKey', 'metaKey'])(
@@ -322,16 +314,18 @@ describe('LearnerPathLevels', () => {
         ),
       },
     ]);
-    const label = (title: string) => tile(title).querySelector('.topic__label');
+    const label = (title: string) => tile(title).querySelector('.trail__label');
     expect(label('Chào hỏi')).toHaveTextContent(/^Đã xong$/u);
     expect(label('Gia đình')).toHaveTextContent(/^Đang học · 38%$/u);
     expect(label('Mua sắm')).toHaveTextContent(/^Có thể học$/u);
     expect(label('Du lịch')).toHaveTextContent(/^Chưa mở$/u);
     expect(label('Chào hỏi')).toHaveAttribute('aria-hidden', 'true');
-    expect(tile('Gia đình').querySelector('.topic__bar > span')).toHaveClass(
-      'pct-38',
+    // PO 30/11: the progress bar became the node ring.
+    expect(tile('Gia đình').querySelector('.trail__arc')).toHaveAttribute(
+      'stroke-dasharray',
+      '38 100',
     );
-    expect(tile('Chào hỏi').querySelector('.topic__bar')).toBeNull();
+    expect(tile('Chào hỏi').querySelector('.trail__arc')).toBeNull();
   });
 
   it('summarises the selected level in the web progress card', () => {

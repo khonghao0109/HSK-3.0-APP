@@ -871,7 +871,7 @@ html:has(.learner-app) {
   font-size: 1.8125rem;
   line-height: 2.75rem;
   color: var(--navy-900);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .auth__title span {
@@ -2054,7 +2054,7 @@ html:has(.learner-app) {
   font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.25;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .home-hero__greet p {
@@ -2238,7 +2238,7 @@ html:has(.learner-app) {
   font-weight: 600;
   line-height: 1.35;
   color: var(--navy-900);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .home-lesson__meta {
@@ -2390,7 +2390,7 @@ html:has(.learner-app) {
   margin: 0;
   font-weight: 600;
   color: var(--text-strong);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* ---------- Khung module 02: đầu navy + tấm kem bo góc ---------- */
@@ -2488,7 +2488,7 @@ html:has(.learner-app) {
   padding: var(--sp-3) var(--sp-5) 0 var(--sp-4);
 }
 
-.learner-app .path-panel:not(:has(.path-grid)) {
+.learner-app .path-panel:not(:has(.trail)) {
   padding-bottom: 8px;
 }
 
@@ -2511,141 +2511,230 @@ html:has(.learner-app) {
   color: var(--text-body);
 }
 
-.learner-app .path-grid {
+/* PO 30/11/2026: lesson trail (lesson-trail.tsx) for /learn/path and the
+   course units. Each step is a row of three equal columns; the node sits in
+   the left, center or right one (`is-l/c/r`), so the zigzag follows the
+   column width, not the node's own width. */
+.learner-app .trail {
+  --trail-disc: 56px;
+  --trail-disc-current: 64px;
+  --trail-gap: var(--sp-6);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-1) var(--sp-3);
-  margin-top: 8px;
+  gap: var(--trail-gap);
+  margin: var(--sp-4) 0 0;
+  padding: 0 0 var(--sp-2);
+  list-style: none;
 }
 
-/* Tiles are buttons: reset font, background, border and alignment. */
-.learner-app .topic {
+.learner-app .trail__step {
+  --disc: var(--trail-disc);
+  --next: var(--trail-disc);
   position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.learner-app .trail__step:has(> .trail__node.is-current) {
+  --disc: var(--trail-disc-current);
+}
+
+.learner-app .trail__step.is-l > .trail__node {
+  grid-column: 1;
+}
+
+.learner-app .trail__step.is-c > .trail__node {
+  grid-column: 2;
+}
+
+.learner-app .trail__step.is-r > .trail__node {
+  grid-column: 3;
+}
+
+/* Decoration: from this node's center to the next node's center, under the
+   nodes; it leaves sideways at disc height, so it never crosses a name. */
+.learner-app .trail__link {
+  position: absolute;
+  z-index: 0;
+  top: calc(var(--disc) / 2);
+  left: 50%;
+  width: calc(100% / 3);
+  height: calc(100% - var(--disc) / 2 + var(--trail-gap) + var(--next) / 2);
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.learner-app .trail__link path {
+  vector-effect: non-scaling-stroke;
+}
+
+.learner-app .trail__link.is-l {
+  left: calc(100% / 6);
+}
+
+.learner-app .trail__link.to-current {
+  --next: var(--trail-disc-current);
+}
+
+/* Nodes are links or buttons: reset font, background, border and alignment. */
+/* `.trail__link` math assumes the disc is the node's first box with no top
+   padding: keep `padding-top: 0` here. */
+.learner-app .trail__node {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  gap: var(--sp-1);
   width: 100%;
-  min-height: 69px;
+  min-width: 0;
   margin: 0;
-  padding: var(--sp-12) var(--sp-1) var(--sp-1);
-  border: 1px solid var(--path-hairline);
-  border-radius: 10px;
-  background: var(--paper);
-  box-shadow: 0 1px 3px var(--path-tile-shadow);
-  color: var(--ink-900);
+  padding: 0 var(--sp-1) var(--sp-1);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-strong);
   font: inherit;
-  line-height: 1.5;
   text-align: center;
   text-decoration: none;
+  cursor: pointer;
 }
 
-/* Shared lesson art until the API returns lesson images (Q20). */
-.learner-app .topic__art {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+.learner-app .trail__node:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.learner-app .trail__disc {
+  position: relative;
   display: grid;
+  flex: none;
   place-items: center;
-  width: 42px;
-  height: 34px;
-  border-radius: 6px;
+  width: var(--disc);
+  height: var(--disc);
+  border: 2px solid var(--jade-700);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--text-strong);
+}
+
+.learner-app a.trail__node:hover .trail__disc {
+  border-color: var(--jade-800);
   background: var(--jade-50);
-  color: var(--jade-700);
 }
 
-.learner-app .topic__art .icon {
-  width: 18px;
-  height: 18px;
+.learner-app .trail__no {
+  font-size: var(--fs-base);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Q27: long names wrap to two lines, then an ellipsis. */
-.learner-app .topic__name {
-  display: -webkit-box;
-  max-width: 100%;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  line-height: 1.2;
-  text-align: center;
-  white-space: normal;
-}
-
-.learner-app .topic__no {
+.learner-app .trail__ring {
   position: absolute;
-  top: 6px;
-  left: 7px;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 3;
+}
+
+.learner-app .trail__track {
+  stroke: var(--slate-200);
+}
+
+.learner-app .trail__arc {
+  stroke: var(--jade-700);
+  stroke-linecap: round;
+}
+
+/* The ring replaces the border; 0% shows only the track. */
+.learner-app .trail__disc:has(> .trail__ring) {
+  border-color: transparent;
+}
+
+.learner-app .trail__arc[stroke-dasharray^='0 '] {
+  stroke: none;
+}
+
+.learner-app .trail__badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
   display: grid;
   place-items: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 var(--sp-1);
-  border-radius: 8px;
-  background: var(--slate-100);
-  color: var(--ink-900);
-  font-size: var(--fs-xs);
+  width: 22px;
+  height: 22px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.learner-app .trail__name {
+  max-width: 100%;
+  font-size: var(--fs-sm);
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.3;
+  overflow-wrap: break-word;
 }
 
-.learner-app .topic__state {
-  position: absolute;
-  top: 7px;
-  right: 8px;
-  width: 15px;
-  height: 15px;
+.learner-app .trail__label {
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+  color: var(--text-muted);
 }
 
-.learner-app .topic.is-done .topic__state {
-  color: var(--jade-600);
-}
-
-.learner-app .topic.is-locked .topic__state {
-  top: 8px;
-  right: 14px;
-  width: 10px;
-  height: 11px;
-  color: var(--stone-500);
-  stroke-width: 2.4;
-}
-
-.learner-app .topic.is-current {
-  border: 2px solid var(--jade-600);
-}
-
-.learner-app .topic.is-current .topic__no {
-  top: 5px;
-  left: 6px;
+.learner-app .trail__node.is-done .trail__disc {
+  border-color: var(--jade-800);
   background: var(--jade-800);
   color: var(--white);
 }
 
-.learner-app .topic.is-current .topic__art {
-  top: 11px;
+.learner-app .trail__node.is-done .trail__badge {
+  color: var(--jade-800);
 }
 
-.learner-app .topic.is-current .topic__name {
-  margin-bottom: -1px;
+.learner-app .trail__node:is(.is-done, .is-current) .trail__label {
+  color: var(--jade-800);
 }
 
-.learner-app .topic:hover {
-  border-color: var(--border-strong);
+.learner-app .trail__node.is-current .trail__disc {
+  background: var(--jade-50);
+  color: var(--jade-800);
+  box-shadow: 0 0 0 4px var(--jade-100);
 }
 
-.learner-app .topic.is-current:hover {
-  border-color: var(--jade-700);
+.learner-app .trail__node.is-current .trail__no {
+  font-size: var(--fs-lg);
 }
 
-.learner-app .topic.is-locked {
+.learner-app .trail__node.is-current .trail__label {
+  font-weight: 700;
+}
+
+/* PO 24/11: a locked lesson is dimmed with a lock, text still ≥ 4.5:1. */
+.learner-app .trail__node.is-locked {
   cursor: not-allowed;
 }
 
-/* Q12: the tile shadow would otherwise replace the focus ring. */
-.learner-app .topic:focus-visible {
-  box-shadow: var(--focus-ring);
+.learner-app .trail__node.is-locked .trail__disc {
+  border-style: dashed;
+  border-color: var(--stone-500);
+  background: var(--cream-100);
+  color: var(--stone-700);
+}
+
+.learner-app .trail__node.is-locked .trail__badge {
+  color: var(--stone-600);
+}
+
+.learner-app .trail__node.is-locked .trail__name {
+  color: var(--stone-700);
+  font-weight: 500;
 }
 
 .learner-app .path-next {
@@ -2749,22 +2838,11 @@ html:has(.learner-app) {
   }
 }
 
-/* Large zoom (≤ 319px): at 300–319px three columns leave ~80–86px tiles
-   where the 42px art overlaps the number and the state icon by 2.5–5px.
-   Two columns and no tile art keep number and icon apart. From 320px the
-   art still touches by under 2px, as in the mockup. */
+/* Large zoom (≤ 319px): smaller nodes keep three trail columns apart. */
 @media (max-width: 319px) {
-  .learner-app .path-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .learner-app .topic__art {
-    display: none;
-  }
-
-  .learner-app .topic {
-    padding-top: 28px;
-    min-height: 0;
+  .learner-app .trail {
+    --trail-disc: 48px;
+    --trail-disc-current: 52px;
   }
 }
 
@@ -2981,7 +3059,7 @@ html:has(.learner-app) {
   font-weight: 600;
   line-height: 1.25;
   color: var(--ink-900);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .lesson-nf__text {
@@ -2989,7 +3067,7 @@ html:has(.learner-app) {
   font-size: 0.875rem;
   line-height: 1.45;
   color: var(--text-body);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* As "Tiếp tục học" (Q42): >= 44px, solid jade-800, white text 5.3:1. */
@@ -3008,7 +3086,7 @@ html:has(.learner-app) {
   font-weight: 600;
   text-align: center;
   text-decoration: none;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* ---------- 02-04/02-05 Bài luyện tập (M2.5b, Q45–Q50) ---------- */
@@ -3135,7 +3213,7 @@ html:has(.learner-app) {
   color: var(--ink-900);
   font-size: var(--fs-xs);
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* Q42: 44px tall and >= 4.5:1 (white on jade-800 is 5.3:1; the demo's
@@ -3367,7 +3445,7 @@ html:has(.learner-app) {
   color: var(--ex-chip-text);
   font: inherit;
   font-size: 0.875rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   transition:
     border-color var(--dur-fast),
     background var(--dur-fast);
@@ -3472,7 +3550,7 @@ html:has(.learner-app) {
   font: inherit;
   font-size: var(--fs-base);
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   cursor: pointer;
   transition:
     background-color var(--dur-fast),
@@ -3964,7 +4042,7 @@ html:has(.learner-app) {
 @media (max-width: 299px) {
   .learner-app .done-kicker,
   .learner-app .done-title {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   .learner-app .done-medal__score {
@@ -4021,7 +4099,7 @@ html:has(.learner-app) {
 @media (max-width: 299px) {
   .learner-app .m02-bar__title {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   /* A three-line title is taller than 60px; grow the bar and keep 12px for
@@ -4054,7 +4132,7 @@ html:has(.learner-app) {
 
   .learner-app .lesson-hero__title,
   .learner-app .lesson-hero__desc {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   .learner-app .lesson-hero__badge {
@@ -4154,13 +4232,15 @@ html:has(.learner-app) {
     background: Highlight;
   }
 
-  .learner-app .topic.is-current,
-  .learner-app .topic.is-current:hover {
+  .learner-app .trail__node.is-current .trail__disc {
     border-color: Highlight;
   }
 
-  .learner-app .topic.is-done .topic__state,
-  .learner-app .topic.is-locked .topic__state,
+  .learner-app .trail__node:focus-visible {
+    outline: 3px solid Highlight;
+  }
+
+  .learner-app .trail__badge .icon,
   .learner-app .path-next__btn .icon {
     color: inherit;
   }
@@ -4745,7 +4825,7 @@ html:has(.learner-app) {
   font-weight: 600;
   line-height: 1.3;
   color: var(--text-strong);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 /* Q324: mẫu mobile/word-full.html .uxa-senses. */
 .learner-app .word-sense__list {
@@ -4763,7 +4843,7 @@ html:has(.learner-app) {
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--text-body);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .learner-app .word-sense__list li::before {
   counter-increment: sense;
@@ -4804,7 +4884,7 @@ html:has(.learner-app) {
   font-size: var(--fs-base);
   line-height: 1.6;
   color: var(--text-strong);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 /* C4: the source line stays (mẫu mobile has none). */
 .learner-app .word-ex footer {
@@ -4822,7 +4902,7 @@ html:has(.learner-app) {
   font-size: var(--fs-sm);
   line-height: 1.45;
   color: var(--text-muted);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 /* M3.4c: Từ liên quan (mẫu mobile/word-full.html .uxa-related). */
 .learner-app .word-rel__list {
@@ -4855,7 +4935,7 @@ html:has(.learner-app) {
   margin-left: var(--sp-2);
   font-size: var(--fs-xs);
   color: var(--text-muted);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .learner-app .word-save {
   display: flex;
@@ -5153,7 +5233,7 @@ html:has(.learner-app) {
 .learner-app .auth__subtitle strong {
   color: var(--navy-900);
   font-weight: 600;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .auth__actions {
@@ -5253,7 +5333,7 @@ html:has(.learner-app) {
   letter-spacing: normal;
   text-align: center;
   color: var(--white);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .exi-mbar__spacer {
@@ -5296,14 +5376,14 @@ html:has(.learner-app) {
   font-weight: 600;
   line-height: 1.25;
   color: var(--ink-900);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .exi-instruction {
   font-size: var(--fs-sm);
   line-height: 1.5;
   color: var(--text-body);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .exi-meta {
@@ -5362,7 +5442,7 @@ html:has(.learner-app) {
   font-size: var(--fs-md);
   font-weight: 600;
   color: var(--ink-900);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .exi-part__meta {
@@ -5450,7 +5530,7 @@ html:has(.learner-app) {
 .learner-app .exi-resume__meta {
   font-size: var(--fs-xs);
   color: var(--text-body);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .exi-resume__cta {
@@ -5575,7 +5655,7 @@ html:has(.learner-app) {
   letter-spacing: normal;
   text-align: center;
   color: var(--white);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .exr-mhistory {
@@ -5656,7 +5736,7 @@ html:has(.learner-app) {
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   color: var(--jade-800);
 }
 
@@ -5735,7 +5815,7 @@ html:has(.learner-app) {
   text-transform: none;
   /* Unslop T1: muted kicker, same as the web .exr-kicker and .exi-kicker. */
   color: var(--text-muted);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .exr-meta {
@@ -6010,7 +6090,7 @@ html:has(.learner-app) {
   font-size: var(--fs-sm);
   line-height: 1.5;
   color: var(--text-body);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .exr-card--weak .exr-text {
@@ -6132,7 +6212,7 @@ html:has(.learner-app) {
   font-size: 14px;
   line-height: 1.5;
   color: var(--ink-900);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .exr-explain__ans {
@@ -6140,7 +6220,7 @@ html:has(.learner-app) {
   font-size: 12px;
   line-height: 1.5;
   color: var(--stone-700);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .exr > .exr-fine {
@@ -8321,7 +8401,7 @@ html:has(.learner-app) {
   letter-spacing: 0.14em;
   text-indent: 0.12em;
   color: var(--rv-hz-ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .learner-app .fc-back__vi {

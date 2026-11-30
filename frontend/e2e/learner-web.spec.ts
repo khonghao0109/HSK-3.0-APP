@@ -118,7 +118,6 @@ function toast(page: Page): Locator {
 // 1280 and 1440.
 const SAMPLE_CONTENT_MAX = 1200;
 const SAMPLE_HOME_COLUMNS = 4;
-const SAMPLE_PATH_COLUMNS = 4;
 const MAIN_ROUTES = ['/learn', '/learn/path', '/learn/profile'];
 
 type MainMeasure = {
@@ -466,7 +465,7 @@ test.describe('Learner web frame (M2.10a) @web', () => {
       y: number;
       width: number;
       height: number;
-      /** Focus target inside the lesson grid (`.path-grid`). */
+      /** Focus target inside the lesson trail (`.trail`). */
       inGrid: boolean;
     };
     // The focused element when it is a visible part of the main content
@@ -501,7 +500,7 @@ test.describe('Learner web frame (M2.10a) @web', () => {
           y: box.y,
           width: box.width,
           height: box.height,
-          inGrid: element.closest('.path-grid') !== null,
+          inGrid: element.closest('.trail') !== null,
         };
       });
 
@@ -531,7 +530,7 @@ test.describe('Learner web frame (M2.10a) @web', () => {
     for (const width of [1024, 1279, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/learn/path');
-      await expect(page.locator('.path-grid')).toBeVisible();
+      await expect(page.locator('.trail')).toBeVisible();
 
       const sequence: FocusedBox[] = [];
       const seen = new Set<string>();
@@ -715,7 +714,7 @@ test.describe('Learner web frame (M2.10a) @web', () => {
     console.log(`M2.10a 1a :: ${measured.join(' | ')}`);
   });
 
-  test('grids: Khám phá 4 columns and the path grid matching web/path.html', async ({
+  test('grids: Khám phá 4 columns; the path trail a centred column ≤ 640px', async ({
     page,
     baseURL,
   }) => {
@@ -735,17 +734,29 @@ test.describe('Learner web frame (M2.10a) @web', () => {
           `Khám phá columns at ${width} (web/home.html ${SAMPLE_HOME_COLUMNS})`,
         )
         .toBe(SAMPLE_HOME_COLUMNS);
-
+    }
+    // PO 30/11 (M2.14a): the lesson grid of web/path.html became a trail.
+    for (const width of [1024, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
       await page.goto('/learn/path');
-      await expect(page.locator('.path-grid')).toBeVisible();
-      const path = await gridTracks(page, '.path-grid');
-      measured.push(`${width} path=${path.length} [${path.join(' ')}]`);
+      await expect(page.locator('.trail')).toBeVisible();
+      const trail = await page.locator('.trail').evaluate((node) => {
+        const style = window.getComputedStyle(node);
+        return {
+          width: node.getBoundingClientRect().width,
+          left: parseFloat(style.marginLeft),
+          right: parseFloat(style.marginRight),
+        };
+      });
+      measured.push(
+        `${width} trail=${trail.width.toFixed(1)} margins ${trail.left}/${trail.right}`,
+      );
       expect
-        .soft(
-          path.length,
-          `path columns at ${width} (web/path.html ${SAMPLE_PATH_COLUMNS})`,
-        )
-        .toBe(SAMPLE_PATH_COLUMNS);
+        .soft(trail.width, `trail width at ${width}`)
+        .toBeLessThanOrEqual(640);
+      expect
+        .soft(Math.abs(trail.left - trail.right), `trail centred at ${width}`)
+        .toBeLessThanOrEqual(1);
     }
     console.log(`M2.10a 1b :: ${measured.join(' | ')}`);
   });

@@ -1,13 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { useId, useState } from 'react';
 
 import { Icon } from '@/components/ui/icon';
-import { ToastButton } from '@/features/learner-shell/learner-toast';
+import { LessonTrail } from '@/features/learner-path/lesson-trail';
 
 import {
-  COURSE_LOCKED_TOAST,
   nextCourseLesson,
   VOLUME_LABEL,
   type CourseLesson,
@@ -44,58 +42,6 @@ function UnitState({ unit }: { unit: CourseUnit }) {
       <Icon name="lock" size={16} />
       Chưa mở
     </span>
-  );
-}
-
-function LessonRow({ lesson }: { lesson: CourseLesson }) {
-  const head = (
-    <>
-      <span className="crs-lesson__no">
-        <span className="sr-only">Bài </span>
-        {lesson.position}
-      </span>
-      <span className="crs-lesson__title">{lesson.title}</span>
-    </>
-  );
-  if (lesson.state === 'locked') {
-    return (
-      <ToastButton
-        className="crs-lesson is-locked"
-        aria-disabled="true"
-        message={COURSE_LOCKED_TOAST}
-      >
-        {head}
-        <span className="crs-lesson__state">
-          <Icon name="lock" size={16} />
-          Chưa mở
-        </span>
-      </ToastButton>
-    );
-  }
-  return (
-    <Link
-      className={`crs-lesson is-${lesson.state}`}
-      href={`/learn/lessons/${lesson.id}`}
-      aria-current={lesson.state === 'current' ? 'step' : undefined}
-    >
-      {head}
-      <span className="crs-lesson__state">
-        {lesson.state === 'done' && (
-          <>
-            <Icon name="check-circle" size={16} />
-            Đã xong
-          </>
-        )}
-        {lesson.state === 'current' &&
-          `Đang học · ${Math.round(lesson.completionPercent)}%`}
-        {lesson.state === 'available' && (
-          <>
-            <Icon name="play" size={16} />
-            Đã mở
-          </>
-        )}
-      </span>
-    </Link>
   );
 }
 
@@ -150,13 +96,13 @@ export function CourseUnits({ units }: { units: CourseUnit[] }) {
               <Icon name="chevron-down" className="crs-unit__chev" />
             </button>
             <div className="crs-unit__body" id={bodyId} hidden={!expanded}>
-              <ol className="crs-lessons">
-                {unit.lessons.map((lesson) => (
-                  <li key={lesson.id}>
-                    <LessonRow lesson={lesson} />
-                  </li>
-                ))}
-              </ol>
+              <LessonTrail
+                availableLabel="Đã mở"
+                lessons={unit.lessons.map((lesson) => ({
+                  ...lesson,
+                  href: `/learn/lessons/${lesson.id}`,
+                }))}
+              />
             </div>
           </li>
         );

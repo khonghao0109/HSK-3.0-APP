@@ -104,9 +104,9 @@ test.describe('Learner path (M2.4b)', () => {
       'aria-selected',
       'true',
     );
-    const current = page.locator('.topic.is-current');
+    const current = page.locator('.trail__node.is-current');
     await expect(current).toHaveCount(1);
-    await expect(current.locator('.topic__name')).toHaveText(
+    await expect(current.locator('.trail__name')).toHaveText(
       'Greetings & first meetings',
     );
   });
@@ -119,7 +119,7 @@ test.describe('Learner path (M2.4b)', () => {
     await page.goto('/learn/path');
     const all = toasts(page);
 
-    const current = page.locator('a.topic.is-current');
+    const current = page.locator('a.trail__node.is-current');
     const href = await current.getAttribute('href');
     expect(href).toMatch(/^\/learn\/lessons\/\d+$/);
     // M2.10d F4: the card exists twice (`.path-mid` at 1024–1279px, the
@@ -148,7 +148,7 @@ test.describe('Learner path (M2.4b)', () => {
   }) => {
     await registerReadyLearner(page, baseURL);
     await page.goto('/learn/path');
-    await expect(page.locator('ol.path-grid')).toHaveCount(1);
+    await expect(page.locator('ol.trail')).toHaveCount(1);
 
     for (const name of ['HSK 2', 'HSK 4']) {
       await test.step(name, async () => {
@@ -158,7 +158,7 @@ test.describe('Learner path (M2.4b)', () => {
           'true',
         );
         await expect(page.locator('.path-sub')).toHaveText(`${name} chưa mở.`);
-        await expect(page.locator('ol.path-grid')).toHaveCount(0);
+        await expect(page.locator('ol.trail')).toHaveCount(0);
       });
     }
   });
@@ -224,7 +224,7 @@ test.describe('Learner path (M2.4b)', () => {
   }) => {
     await registerReadyLearner(page, baseURL);
     await page.goto('/learn/path');
-    await expect(page.locator('.topic')).not.toHaveCount(0);
+    await expect(page.locator('.trail__node')).not.toHaveCount(0);
 
     const targets: Array<{ label: string; control: Locator }> = [
       {
@@ -236,7 +236,10 @@ test.describe('Learner path (M2.4b)', () => {
         label: 'selected tab',
         control: page.locator('.path-tab[aria-selected="true"]'),
       },
-      { label: 'first topic', control: page.locator('.topic').first() },
+      {
+        label: 'first lesson node',
+        control: page.locator('.trail__node').first(),
+      },
       {
         label: 'next button',
         // M2.10d F4: the visible copy (`.path-mid` at 1024–1279px).
@@ -286,7 +289,7 @@ test.describe('Learner path (M2.4b)', () => {
     });
 
     await page.goto('/learn/path');
-    await expect(page.locator('.topic.is-current')).toHaveCount(1);
+    await expect(page.locator('.trail__node.is-current')).toHaveCount(1);
     expect(await readCspViolations(page)).toEqual([]);
     expect(cspConsole).toEqual([]);
 
@@ -298,7 +301,7 @@ test.describe('Learner path (M2.4b)', () => {
 
     await pathLink(page).click();
     await expect(page).toHaveURL(/\/learn\/path$/);
-    await expect(page.locator('.topic.is-current')).toHaveCount(1);
+    await expect(page.locator('.trail__node.is-current')).toHaveCount(1);
     expect(await readCspViolations(page)).toEqual([]);
     expect(cspConsole).toEqual([]);
   });
@@ -318,22 +321,64 @@ test.describe('Learner path (M2.4b)', () => {
     expect(adjust).toBe('none');
   });
 
-  test('fits ≤ 299px with two columns, no lesson art and a one-line next bar', async ({
-    page,
-    baseURL,
-  }) => {
+  // PO 30/11 (M2.14a): the trail replaced the lesson grid; at large zoom
+  // the page must not scroll sideways, the number must not touch the state
+  // badge, and a name must not reach the node of the next row.
+  for (const [width, height] of [
+    [299, 640],
+    [310, 640],
+    [360, 800],
+    [430, 900],
+  ] as const) {
+    test(`fits ${width}px: no side scroll, no number over the badge, no name over the next node`, async ({
+      page,
+      baseURL,
+    }) => {
+      await registerReadyLearner(page, baseURL);
+      await page.setViewportSize({ width, height });
+      await page.goto('/learn/path');
+      await expect(page.locator('.trail__node.is-current')).toHaveCount(1);
+
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth <=
+            document.documentElement.clientWidth,
+        ),
+      ).toBe(true);
+
+      const problems = await page.evaluate(() => {
+        const apart = (a: DOMRect, b: DOMRect) =>
+          a.right <= b.left ||
+          b.right <= a.left ||
+          a.bottom <= b.top ||
+          b.bottom <= a.top;
+        const nodes = Array.from(document.querySelectorAll('.trail__node'));
+        return nodes.flatMap((node, index) => {
+          const out: string[] = [];
+          const no = node.querySelector('.trail__no')?.getBoundingClientRect();
+          const badge = node
+            .querySelector('.trail__badge')
+            ?.getBoundingClientRect();
+          if (no && badge && !apart(no, badge)) out.push(`${index} no/badge`);
+          const name = node
+            .querySelector('.trail__name')
+            ?.getBoundingClientRect();
+          const next = nodes[index + 1]?.getBoundingClientRect();
+          if (name && next && !apart(name, next))
+            out.push(`${index} name/next`);
+          return out;
+        });
+      });
+      expect(problems).toEqual([]);
+    });
+  }
+
+  test('fits ≤ 299px with a one-line next bar', async ({ page, baseURL }) => {
     await registerReadyLearner(page, baseURL);
     await page.setViewportSize({ width: 195, height: 422 });
     await page.goto('/learn/path');
-    await expect(page.locator('.topic.is-current')).toHaveCount(1);
-
-    const columns = await page
-      .locator('.path-grid')
-      .evaluate((node) =>
-        window.getComputedStyle(node).gridTemplateColumns.split(' '),
-      );
-    expect(columns).toHaveLength(2);
-    await expect(page.locator('.topic__art').first()).toBeHidden();
+    await expect(page.locator('.trail__node.is-current')).toHaveCount(1);
 
     const fits = await page.evaluate(() => {
       const bar = document.querySelector('.path-next');
@@ -352,54 +397,13 @@ test.describe('Learner path (M2.4b)', () => {
     expect(fits).toEqual([true, true]);
   });
 
-  test('fits 310px with two columns, no lesson art and no number over the state icon', async ({
-    page,
-    baseURL,
-  }) => {
-    await registerReadyLearner(page, baseURL);
-    await page.setViewportSize({ width: 310, height: 640 });
-    await page.goto('/learn/path');
-    await expect(page.locator('.topic.is-current')).toHaveCount(1);
-
-    const columns = await page
-      .locator('.path-grid')
-      .evaluate((node) =>
-        window.getComputedStyle(node).gridTemplateColumns.split(' '),
-      );
-    expect(columns).toHaveLength(2);
-
-    const arts = page.locator('.topic__art');
-    const artCount = await arts.count();
-    expect(artCount).toBeGreaterThan(0);
-    for (let i = 0; i < artCount; i += 1) {
-      await expect(arts.nth(i)).toBeHidden();
-    }
-
-    const overlaps = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('.topic')).flatMap((tile, index) => {
-        const no = tile.querySelector('.topic__no')?.getBoundingClientRect();
-        const state = tile
-          .querySelector('.topic__state')
-          ?.getBoundingClientRect();
-        if (!no || !state) return [];
-        const apart =
-          no.right <= state.left ||
-          state.right <= no.left ||
-          no.bottom <= state.top ||
-          state.bottom <= no.top;
-        return apart ? [] : [index];
-      }),
-    );
-    expect(overlaps).toEqual([]);
-  });
-
   test('focused empty level panel shows an inset focus ring', async ({
     page,
     baseURL,
   }) => {
     await registerReadyLearner(page, baseURL);
     await page.goto('/learn/path');
-    await expect(page.locator('ol.path-grid')).toHaveCount(1);
+    await expect(page.locator('ol.trail')).toHaveCount(1);
 
     await levelTab(page, 'HSK 2').click();
     await expect(page.locator('.path-sub')).toHaveText('HSK 2 chưa mở.');
@@ -428,7 +432,7 @@ test.describe('Learner path (M2.4b)', () => {
     );
 
     await levelTab(page, 'HSK 3').click();
-    await expect(page.locator('ol.path-grid')).toHaveCount(1);
+    await expect(page.locator('ol.trail')).toHaveCount(1);
     expect(await page.getByRole('tabpanel').evaluate(paddingBottom)).toBe(
       '0px',
     );
