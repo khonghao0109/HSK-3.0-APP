@@ -5,6 +5,7 @@ import type {
   DictionaryWordDetailDto,
   DictionaryWordFullDetailDto,
   DictionaryWordSourceDto,
+  ReviewWordDto,
 } from './dto/dictionary-word-response.dto';
 import {
   projectPublicWordAudio,
@@ -59,7 +60,21 @@ export function toWordDetail(word: WordDetailRecord): DictionaryWordDetailDto {
   };
 }
 
-/** `getWord` only: review keeps `WORD_DETAIL_INCLUDE` byte for byte (Q306). */
+/** SRS review: the detail plus the word's own audio (Q364, replaces Q306's no-audio rule). */
+export const WORD_REVIEW_INCLUDE = {
+  ...WORD_DETAIL_INCLUDE,
+  audio: { select: PUBLIC_WORD_AUDIO_SELECT },
+} as const satisfies Prisma.WordInclude;
+
+export type WordReviewRecord = Prisma.WordGetPayload<{
+  include: typeof WORD_REVIEW_INCLUDE;
+}>;
+
+export function toReviewWord(word: WordReviewRecord): ReviewWordDto {
+  return { ...toWordDetail(word), audio: projectPublicWordAudio(word.audio) };
+}
+
+/** `getWord` only: adds examples on top of the review include (Q364). */
 export const WORD_FULL_INCLUDE = {
   ...WORD_DETAIL_INCLUDE,
   audio: { select: PUBLIC_WORD_AUDIO_SELECT },

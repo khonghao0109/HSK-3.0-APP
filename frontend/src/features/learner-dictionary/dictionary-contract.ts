@@ -28,8 +28,8 @@ const sourceSchema = z.object({
 });
 
 /**
- * The M2.6a word fields; `word` of the review routes (A.7b) is this subset
- * and has no `audio`, `examples` or `related` (Q306).
+ * The M2.6a word fields; `word` of the review routes (A.7b) adds only
+ * `audio` (Q364), never `examples` or `related`.
  */
 export const dictionaryWordBaseSchema = z.object({
   id: z.number().int().positive(),
@@ -43,16 +43,18 @@ export const dictionaryWordBaseSchema = z.object({
   sources: z.array(sourceSchema),
 });
 
+/** M2.13c2: ready Word audio (id + format), never a URL; null otherwise. */
+export const wordAudioSchema = z
+  .object({
+    mediaId: z.number().int().positive(),
+    mimeType: z.string().nullable(),
+    duration: z.number().nullable(),
+  })
+  .nullable();
+
 /** `GET /dictionary/words/:id` (M2.6a, M3.4b); fields the screen does not read are dropped. */
 export const dictionaryWordDetailSchema = dictionaryWordBaseSchema.extend({
-  // M2.13c2: ready Word audio (id + format), never a URL; null otherwise.
-  audio: z
-    .object({
-      mediaId: z.number().int().positive(),
-      mimeType: z.string().nullable(),
-      duration: z.number().nullable(),
-    })
-    .nullable(),
+  audio: wordAudioSchema,
   examples: z.array(
     z.object({
       hanzi: z.string(),

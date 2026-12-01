@@ -68,7 +68,12 @@ export class DictionaryRelatedWordDto {
   level!: string | null;
 }
 
-/** `GET /dictionary/words/:id` (M3.4b); review keeps `DictionaryWordDetailDto`. */
+/** SRS review card word (Q364): the detail plus the word's playable audio. */
+export class ReviewWordDto extends DictionaryWordDetailDto {
+  audio!: DictionaryWordAudioDto | null;
+}
+
+/** `GET /dictionary/words/:id` (M3.4b); review uses `ReviewWordDto`. */
 export class DictionaryWordFullDetailDto extends DictionaryWordDetailDto {
   audio!: DictionaryWordAudioDto | null;
   /** Published, not deleted examples ordered by `orderIndex`. */

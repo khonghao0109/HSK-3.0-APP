@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-import { DictionaryWordDetailDto } from '../../../dictionary/dto/dictionary-word-response.dto';
+import { ReviewWordDto } from '../../../dictionary/dto/dictionary-word-response.dto';
 
 const REVIEW_CARD_STATES = [
   'new',
@@ -33,7 +33,8 @@ export class ReviewQueueItemDto {
   state!: (typeof REVIEW_CARD_STATES)[number];
 
   dueAt!: Date;
-  word!: DictionaryWordDetailDto;
+  /** Word detail; `audio` is its ready audio or `null` (Q364). */
+  word!: ReviewWordDto;
   /** What each grade would do, computed with the request's `now`. */
   preview!: ReviewPreviewDto;
 }

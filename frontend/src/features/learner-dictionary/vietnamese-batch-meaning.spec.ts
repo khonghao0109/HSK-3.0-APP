@@ -29,6 +29,7 @@ describe('Vietnamese batch meaning after CC-CEDICT rows', () => {
       pinyinTone: 'xue2 sheng1',
       example: null,
       meanings,
+      audio: null,
     };
     expect(reviewCardView(word).meaning).toBe('học sinh, sinh viên');
     expect(

@@ -94,6 +94,7 @@ describe('reviewCardView (Q260)', () => {
       { order: 2, vi: 'ôn luyện', en: 'to practise' },
       { order: 1, vi: 'học tập', en: 'to study' },
     ],
+    audio: null,
   };
 
   it('joins Vietnamese meanings in order and prefers tone pinyin', () => {
@@ -103,7 +104,13 @@ describe('reviewCardView (Q260)', () => {
       meaning: 'học tập; ôn luyện',
       english: false,
       example: '我每天都学习中文。',
+      audio: null,
     });
+  });
+
+  it('passes the word audio through to the card (Q364)', () => {
+    const audio = { mediaId: 5 };
+    expect(reviewCardView({ ...word, audio }).audio).toBe(audio);
   });
 
   it('falls back to English when no Vietnamese meaning exists', () => {
@@ -119,6 +126,7 @@ describe('reviewCardView (Q260)', () => {
       meaning: 'to study',
       english: true, // Q196: the card credits CC-CEDICT
       example: null,
+      audio: null,
     });
   });
 });

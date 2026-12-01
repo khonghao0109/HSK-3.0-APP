@@ -4,11 +4,18 @@ import {
   wordSaveLimit,
 } from './dictionary.controller';
 import {
+  toReviewWord,
   toWordDetail,
   WORD_DETAIL_INCLUDE,
+  WORD_REVIEW_INCLUDE,
   type WordDetailRecord,
+  type WordReviewRecord,
 } from './dictionary-word.mapper';
-import { PUBLIC_WORD_LEVELS, PUBLIC_WORD_WHERE } from './public-word.policy';
+import {
+  PUBLIC_WORD_AUDIO_SELECT,
+  PUBLIC_WORD_LEVELS,
+  PUBLIC_WORD_WHERE,
+} from './public-word.policy';
 
 function withNodeEnv(nodeEnv: string, run: () => void): void {
   const previous = process.env.NODE_ENV;
@@ -209,6 +216,44 @@ describe('toWordDetail', () => {
     ]) {
       expect(serialized).not.toContain(`"${field}`);
     }
+  });
+});
+
+describe('toReviewWord (Q364)', () => {
+  const readyAudio: WordReviewRecord['audio'] = {
+    id: 3,
+    type: 'audio',
+    mimeType: 'audio/mpeg',
+    duration: 1.2,
+    processingStatus: 'ready',
+    deletedAt: null,
+  };
+
+  it('selects word audio on top of the detail include', () => {
+    expect(WORD_REVIEW_INCLUDE).toEqual({
+      ...WORD_DETAIL_INCLUDE,
+      audio: { select: PUBLIC_WORD_AUDIO_SELECT },
+    });
+  });
+
+  it('adds the public audio of a ready word after the detail fields', () => {
+    const word = toReviewWord({ ...wordRecord(), audio: readyAudio });
+
+    expect(word).toEqual({
+      ...toWordDetail(wordRecord()),
+      audio: { mediaId: 3, mimeType: 'audio/mpeg', duration: 1.2 },
+    });
+    expect(Object.keys(word).slice(-1)).toEqual(['audio']);
+  });
+
+  it('returns null audio when the word has none or it is not ready', () => {
+    expect(toReviewWord({ ...wordRecord(), audio: null }).audio).toBeNull();
+    expect(
+      toReviewWord({
+        ...wordRecord(),
+        audio: { ...readyAudio, processingStatus: 'processing' },
+      }).audio,
+    ).toBeNull();
   });
 });
 

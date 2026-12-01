@@ -1019,7 +1019,7 @@ API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=<token> DATABASE_URL=<db
   `ingested`, `attached`, `errors`, `errorCodes`; lệnh exit 1 khi có lỗi.
 - Từ M2.13c2 (24/11/2026) learner phát `Word.audioId` ở chi tiết từ điển và thẻ Từ vựng của bài
   (`audio` chỉ khác `null` khi media là audio ready); file phát qua grant ngắn hạn
-  `GET /media/:id/access`. Ôn tập SRS chưa phát audio.
+  `GET /media/:id/access`. Từ Q364 (01/12/2026) thẻ ôn tập SRS cũng phát audio này.
 
 **Audio bài khoá (M2.13d, TL 25/11/2026)** — cùng lệnh, thêm `--key-text`, chạy sau khi đã nạp cấp:
 
