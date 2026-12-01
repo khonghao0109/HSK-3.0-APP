@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { routeForOnboarding } from './route-for-onboarding';
 
 describe('routeForOnboarding', () => {
-  it('returns /onboarding/goal when nextStep is set_goal', () => {
+  it('returns /onboarding/course when nextStep is set_goal (Q362)', () => {
     expect(routeForOnboarding({ nextStep: 'set_goal' })).toBe(
-      '/onboarding/goal',
+      '/onboarding/course',
     );
   });
 

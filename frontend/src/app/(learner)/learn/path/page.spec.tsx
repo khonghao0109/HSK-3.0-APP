@@ -114,7 +114,7 @@ describe('LearnerPathPage', () => {
   });
 
   it.each([
-    ['set_goal', '/onboarding/goal'],
+    ['set_goal', '/onboarding/course'],
     ['content_unavailable', '/onboarding/goal?notice=content_unavailable'],
   ] as const)('sends %s to %s', async (nextStep, url) => {
     vi.mocked(getLearningPath).mockResolvedValue({

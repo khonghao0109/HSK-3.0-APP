@@ -242,7 +242,7 @@ test.describe('Admin người dùng (M5.3)', () => {
     await page.getByLabel('Email').fill(emails.suspend);
     await page.getByLabel('Mật khẩu', { exact: true }).fill(learnerPassword);
     await page.getByRole('button', { name: 'Đăng nhập' }).click();
-    await page.waitForURL(/onboarding\/goal|\/learn/u);
+    await page.waitForURL(/onboarding\/course|\/learn/u);
     // Gửi đúng cookie phiên learner qua page.request: request context không
     // tự gửi cookie Secure trên http, còn fetch trong trang sẽ sinh console
     // error cho 401 chủ đích ở bước sau.

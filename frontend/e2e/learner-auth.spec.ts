@@ -86,7 +86,7 @@ test.describe('Learner Auth Flow', () => {
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
 
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await expect(page).toHaveURL(/\/onboarding\/course/);
     await completeOnboarding(page);
     await page.goto('/learn');
     await expect(page).toHaveURL(/\/learn/);
@@ -117,7 +117,7 @@ test.describe('Learner Auth Flow', () => {
     // Q188: the mandatory legal checkbox enables the button.
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await expect(page).toHaveURL(/\/onboarding\/course/);
     await completeOnboarding(page);
     await page.goto('/learn');
     await expect(page).toHaveURL(/\/learn/);
@@ -154,7 +154,7 @@ test.describe('Learner Auth Flow', () => {
     // Q188: the mandatory legal checkbox enables the button.
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await expect(page).toHaveURL(/\/onboarding\/course/);
     await completeOnboarding(page);
     await page.goto('/learn');
     await expect(page).toHaveURL(/\/learn/);
@@ -206,7 +206,7 @@ test.describe('Learner Auth Flow', () => {
     // Q188: the mandatory legal checkbox enables the button.
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await expect(page).toHaveURL(/\/onboarding\/course/);
     await completeOnboarding(page);
     await page.goto('/learn');
     await expect(page).toHaveURL(/\/learn/);
@@ -264,7 +264,7 @@ test.describe('Learner Auth Flow', () => {
     // Q188: the mandatory legal checkbox enables the button.
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await expect(page).toHaveURL(/\/onboarding\/course/);
     await completeOnboarding(page);
     await page.goto('/learn');
     await expect(page).toHaveURL(/\/learn/);
@@ -362,7 +362,7 @@ test.describe('Learner Auth Flow', () => {
     // Q188: the mandatory legal checkbox enables the button.
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await expect(page).toHaveURL(/\/onboarding\/course/);
     await completeOnboarding(page);
     await page.goto('/learn');
     await expect(page).toHaveURL(/\/learn/);

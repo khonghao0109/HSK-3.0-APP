@@ -134,24 +134,27 @@ test.describe('Learner web onboarding (M2.10c) @web', () => {
     await expect(page.locator('.tabbar')).toHaveCount(0);
     await expect(page.locator('.ob__top')).toBeHidden();
 
-    // Q9: a learner without a goal gets the empty 44px box, not a link.
+    // Q362 (replaces Q9): back returns to the course step.
     await expect(page.locator('.w-pubnav .icon-btn')).toHaveCount(1);
-    await expect(page.locator('.w-pubnav a.icon-btn')).toHaveCount(0);
+    await expect(page.locator('.w-pubnav a.icon-btn')).toHaveAttribute(
+      'href',
+      '/onboarding/course',
+    );
     await expect(page.getByRole('link', { name: 'Hán Lộ' })).toHaveAttribute(
       'href',
       '/learn',
     );
 
-    // Q8: "1/4" with one readable label; the ticks are decorative.
+    // Q362: "2/5" with one readable label; the ticks are decorative.
     const steps = page.locator('.obw-steps');
-    await expect(steps.locator('ol li')).toHaveCount(4);
-    await expect(steps.locator('ol li.is-done')).toHaveCount(1);
+    await expect(steps.locator('ol li')).toHaveCount(5);
+    await expect(steps.locator('ol li.is-done')).toHaveCount(2);
     await expect(steps.locator('ol')).toHaveAttribute('aria-hidden', 'true');
     await expect(steps.locator('span')).toHaveCount(1);
-    await expect(steps.locator('span')).toHaveText('1/4');
+    await expect(steps.locator('span')).toHaveText('2/5');
     await expect(steps.locator('span')).toHaveAttribute(
       'aria-label',
-      'Bước 1 trên 4',
+      'Bước 2 trên 5',
     );
     // The mobile label is off screen at this width, and the nav does not
     // repeat it as a second readable copy.
@@ -185,7 +188,9 @@ test.describe('Learner web onboarding (M2.10c) @web', () => {
     await page.goto('/onboarding/goal');
     await expect(page.locator('.w-pubnav')).toBeVisible();
 
-    // 1. Nav (the brand; there is no back link without a goal).
+    // 1. Nav: the back link to the course step (Q362), then the brand.
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Quay lại' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'Hán Lộ' })).toBeFocused();
 
@@ -204,7 +209,7 @@ test.describe('Learner web onboarding (M2.10c) @web', () => {
     );
   });
 
-  test('plan screen: step 2/4, live summary, touch targets and axe', async ({
+  test('plan screen: step 3/5, live summary, touch targets and axe', async ({
     page,
     baseURL,
   }) => {
@@ -217,14 +222,14 @@ test.describe('Learner web onboarding (M2.10c) @web', () => {
     await expect(page.locator('.w-pubnav')).toBeVisible();
     await expect(page.locator('.ob__top')).toBeHidden();
 
-    // Q8: "2/4", two done ticks; Q9 back to the goal page with the selection.
+    // Q362: "3/5", three done ticks; back to the goal page with the selection.
     const steps = page.locator('.obw-steps');
-    await expect(steps.locator('ol li')).toHaveCount(4);
-    await expect(steps.locator('ol li.is-done')).toHaveCount(2);
-    await expect(steps.locator('span')).toHaveText('2/4');
+    await expect(steps.locator('ol li')).toHaveCount(5);
+    await expect(steps.locator('ol li.is-done')).toHaveCount(3);
+    await expect(steps.locator('span')).toHaveText('3/5');
     await expect(steps.locator('span')).toHaveAttribute(
       'aria-label',
-      'Bước 2 trên 4',
+      'Bước 3 trên 5',
     );
     await expect(page.locator('.w-pubnav .sr-only')).toHaveCount(0);
     await expect(
@@ -303,6 +308,7 @@ test.describe('Learner web onboarding (M2.10c) @web', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await registerReadyLearner(page, baseURL);
     for (const route of [
+      '/onboarding/course',
       '/onboarding/goal',
       '/onboarding/plan?purpose=hsk_exam&band=1',
     ]) {
@@ -409,6 +415,7 @@ test.describe('Learner web onboarding (M2.10c) @web', () => {
     baseURL,
   }) => {
     for (const [route, register, arrowLabel] of [
+      ['/onboarding/course', registerLearnerWithoutGoal, 'Khoá'],
       ['/onboarding/goal', registerLearnerWithoutGoal, 'Mục tiêu'],
       [
         '/onboarding/plan?purpose=hsk_exam&band=1',

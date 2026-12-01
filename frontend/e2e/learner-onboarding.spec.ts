@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import {
   disposableDbUrl,
@@ -27,6 +27,18 @@ async function readFocusStyle(locator: Locator): Promise<FocusStyle> {
       outlineColor: style.outlineColor,
     };
   });
+}
+
+/** Q362: after sign-up the learner picks a course first; the topic course
+ * continues to the goal screen. */
+async function chooseTopicCourse(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/onboarding\/course$/);
+  await expect(page).toHaveTitle('Chọn khoá học · Hán Lộ');
+  const topic = page.getByRole('radio', { name: /Chủ đề HSK 3\.0/ });
+  await topic.click();
+  await expect(topic).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: /Tiếp tục/ }).click();
+  await expect(page).toHaveURL(/\/onboarding\/goal$/);
 }
 
 // Q12: every learner control shows a solid jade-700 ring (no alpha) on focus.
@@ -64,11 +76,14 @@ test.describe('Learner Onboarding Flow', () => {
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
 
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await chooseTopicCourse(page);
     await expect(page).toHaveTitle('Mục tiêu học tập · Hán Lộ');
 
-    // Q9: no back button for new learners without goal
-    await expect(page.getByRole('link', { name: 'Quay lại' })).toHaveCount(0);
+    // Q362 (replaces Q9): back returns to the course step
+    await expect(page.getByRole('link', { name: 'Quay lại' })).toHaveAttribute(
+      'href',
+      '/onboarding/course',
+    );
 
     // Select "Thi lấy chứng chỉ HSK" + Band 1
     await page.getByRole('radio', { name: /Thi/ }).click();
@@ -149,7 +164,7 @@ test.describe('Learner Onboarding Flow', () => {
     await expect(page.locator('main.profile')).toContainText(email);
   });
 
-  test('2. completes band 8 onboarding and re-opening goal page shows selection and back link to /learn, also with URL params', async ({
+  test('2. completes band 8 onboarding and re-opening goal page shows selection and back link to the course step (Q362), also with URL params', async ({
     page,
   }) => {
     const email = `learner.ob2.${Date.now()}.${Math.floor(Math.random() * 10000)}@example.test`;
@@ -162,7 +177,7 @@ test.describe('Learner Onboarding Flow', () => {
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
 
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await chooseTopicCourse(page);
 
     // Select "Thi lấy chứng chỉ HSK" + Band 8
     await page.getByRole('radio', { name: /Thi/ }).click();
@@ -188,15 +203,18 @@ test.describe('Learner Onboarding Flow', () => {
 
     const backLink = page.getByRole('link', { name: 'Quay lại' });
     await expect(backLink).toBeVisible();
-    await expect(backLink).toHaveAttribute('href', '/learn');
+    await expect(backLink).toHaveAttribute('href', '/onboarding/course');
 
-    // Ready learner with explicit URL selection: URL wins for the form,
-    // but the back link still points to /learn because a goal exists.
+    // Ready learner with explicit URL selection: URL wins for the form; the
+    // back link is the course step for every learner (Q362).
     await page.goto('/onboarding/goal?purpose=work&band=3');
     await expect(page).toHaveURL(/\/onboarding\/goal\?purpose=work&band=3/);
     const backLinkWithParams = page.getByRole('link', { name: 'Quay lại' });
     await expect(backLinkWithParams).toBeVisible();
-    await expect(backLinkWithParams).toHaveAttribute('href', '/learn');
+    await expect(backLinkWithParams).toHaveAttribute(
+      'href',
+      '/onboarding/course',
+    );
     await expect(
       page.getByRole('radio', { name: /Công việc/ }),
     ).toHaveAttribute('aria-checked', 'true');
@@ -227,7 +245,7 @@ test.describe('Learner Onboarding Flow', () => {
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
 
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await chooseTopicCourse(page);
 
     // Band 2 is published without lessons in test seed
     await page.getByRole('radio', { name: '2' }).click();
@@ -272,7 +290,7 @@ test.describe('Learner Onboarding Flow', () => {
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
 
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await chooseTopicCourse(page);
 
     // Band 5 is not published
     await page.getByRole('radio', { name: '5' }).click();
@@ -303,7 +321,7 @@ test.describe('Learner Onboarding Flow', () => {
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
 
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await chooseTopicCourse(page);
     await page.getByRole('button', { name: 'Tiếp tục' }).click();
 
     await expect(page).toHaveURL(/\/onboarding\/plan/);
@@ -340,9 +358,10 @@ test.describe('Learner Onboarding Flow', () => {
     // Q188: the mandatory legal checkbox enables the button.
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await expect(page).toHaveURL(/\/onboarding\/course/);
 
     const routes = [
+      '/onboarding/course',
       '/onboarding/goal',
       '/onboarding/plan?purpose=communication&band=1',
     ];
@@ -409,10 +428,13 @@ test.describe('Learner Onboarding Flow', () => {
     // Q188: the mandatory legal checkbox enables the button.
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await chooseTopicCourse(page);
 
     // Keyboard navigation on /onboarding/goal:
     // Focus ring is compared on the same element focused (keyboard) vs not.
+    // Q362: the back link to the course step comes first.
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Quay lại' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('radio', { name: /Giao tiếp/ })).toBeFocused();
 
@@ -564,7 +586,7 @@ test.describe('Learner Onboarding Flow', () => {
     // Q188: the mandatory legal checkbox enables the button.
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await chooseTopicCourse(page);
 
     await page.emulateMedia({ forcedColors: 'active' });
     const selected = page.getByRole('radio', { name: '3', exact: true });
@@ -699,7 +721,7 @@ test.describe('Learner Onboarding Flow', () => {
     // Q188: the mandatory legal checkbox enables the button.
     await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    await chooseTopicCourse(page);
 
     const cspConsole: string[] = [];
     page.on('console', (message) => {
@@ -723,6 +745,13 @@ test.describe('Learner Onboarding Flow', () => {
     // is a violation, so client bundles of these pages must not contain Zod.
     // Each page is read only after a click that needs React event handlers,
     // so the client bundle has loaded and hydrated before violations are read.
+    await page.goto('/onboarding/course');
+    const topicCourse = page.getByRole('radio', { name: /Chủ đề HSK 3\.0/ });
+    await expect(topicCourse).toBeVisible();
+    await topicCourse.click();
+    await expect(topicCourse).toHaveAttribute('aria-checked', 'true');
+    expect(await readViolations()).toEqual([]);
+
     await page.goto('/onboarding/goal');
     await expect(page.getByRole('radio', { name: /Thi/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Tiếp tục' })).toBeVisible();

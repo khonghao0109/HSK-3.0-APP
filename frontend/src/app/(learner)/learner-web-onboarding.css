@@ -135,6 +135,78 @@
     margin-top: var(--sp-4);
   }
 
+  /* ---------- Chọn khoá (Q362; mẫu web/onboarding-course.html) ---------- */
+  /* Câu dẫn của mẫu web có "Bạn có", mẫu mobile chỉ "Có". */
+  .learner-app .w-public .ob__sub > .w-only {
+    display: inline;
+  }
+
+  .learner-app .w-public .obw-pick__title {
+    display: block;
+    margin-top: var(--sp-8);
+  }
+
+  .learner-app .w-public .ob-pick {
+    gap: var(--sp-4);
+    margin-top: var(--sp-4);
+  }
+
+  .learner-app .w-public .ob-option {
+    grid-template-columns: 56px minmax(0, 1fr) 24px;
+    gap: var(--sp-4);
+    padding: var(--sp-5);
+    border-radius: var(--r-lg);
+  }
+
+  .learner-app .w-public .ob-option:hover {
+    border-color: var(--jade-600);
+  }
+
+  .learner-app .w-public .ob-option[aria-checked='true'] {
+    border: 2px solid var(--jade-700);
+    background: var(--jade-50);
+  }
+
+  .learner-app .w-public .ob-option__icon {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--r-md);
+  }
+
+  .learner-app .w-public .ob-option__icon .icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .learner-app .w-public .ob-option__body {
+    gap: var(--sp-1);
+  }
+
+  .learner-app .w-public .ob-option__body b {
+    font-size: var(--fs-lg);
+    color: var(--text-strong);
+  }
+
+  .learner-app .w-public .ob-option__desc {
+    font-size: inherit;
+    color: var(--text-muted);
+  }
+
+  .learner-app .w-public .ob-option__radio {
+    width: 24px;
+    height: 24px;
+    margin-top: 4px;
+  }
+
+  .learner-app .w-public .ob-option[aria-checked='true'] .ob-option__radio {
+    border-width: 7px;
+  }
+
+  .learner-app .w-public .ob-rec {
+    padding: 2px 8px;
+    font-size: var(--fs-sm);
+  }
+
   /* ---------- Mục tiêu (mẫu .obw-sec + .obw-goals) ---------- */
   .learner-app .w-public .obw-goals__title {
     display: block;

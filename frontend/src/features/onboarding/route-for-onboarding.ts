@@ -9,7 +9,7 @@ export function routeForOnboarding(
 ): string | null {
   switch (status.nextStep) {
     case 'set_goal':
-      return '/onboarding/goal';
+      return '/onboarding/course';
     case 'content_unavailable':
       return '/onboarding/goal?notice=content_unavailable';
     case 'generate_plan': {

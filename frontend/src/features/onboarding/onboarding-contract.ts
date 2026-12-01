@@ -114,5 +114,9 @@ export type OnboardingCompleteInput = z.infer<
 export const planPageSearchParamsSchema = z.object({
   purpose: learningPurposeSchema,
   band: z.coerce.number().int().min(1).max(9),
+  course: z
+    .string()
+    .regex(/^[A-Z0-9_]{3,40}$/)
+    .optional(),
 });
 export type PlanPageSearchParams = z.infer<typeof planPageSearchParamsSchema>;

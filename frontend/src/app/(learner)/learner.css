@@ -1160,6 +1160,111 @@ html:has(.learner-app) {
   font-size: 1.1875rem;
 }
 
+/* Q362 onboarding chọn khoá (mẫu mobile/onboarding-course.html). */
+.learner-app .ob-pick {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.learner-app .ob-option {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 22px;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 14px;
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  background: var(--surface-card);
+  font: inherit;
+  text-align: left;
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.learner-app .ob-option[aria-checked='true'] {
+  border: 2px solid var(--jade-600);
+  background: #fbfefc;
+}
+
+.learner-app .ob-option__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--navy-100);
+  color: var(--navy-900);
+}
+
+.learner-app .ob-option__body {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+}
+
+.learner-app .ob-option__body b {
+  font-size: 1rem;
+  color: var(--navy-900);
+}
+
+.learner-app .ob-option__desc {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--stone-700);
+}
+
+.learner-app .ob-option__radio {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 2px solid var(--stone-600);
+}
+
+.learner-app .ob-option[aria-checked='true'] .ob-option__radio {
+  border: 6px solid var(--jade-700);
+}
+
+.learner-app .ob-rec {
+  display: inline-flex;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--amber-100);
+  color: #7a5300;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.learner-app .ob-note {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--cream-100);
+  border: 1px solid var(--border-default);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-body);
+}
+
+.learner-app .ob-note .icon {
+  flex: none;
+  margin-top: 1px;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--jade-800);
+}
+
+/* Nút chính màn chọn khoá: jade-800 cho chữ trắng ≥ 4,5:1 (Q74). */
+.learner-app .ob-next,
+.learner-app .ob-next:hover {
+  background: var(--jade-800);
+}
+
 .learner-app .goal-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

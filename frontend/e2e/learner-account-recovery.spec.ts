@@ -135,7 +135,7 @@ test.describe('Learner account recovery (M2.1c, M2.1d)', () => {
     );
     await signIn(page, email, NEW_PASSWORD);
     // A new learner without onboarding lands on its first step.
-    await expect(page).toHaveURL(/\/onboarding\/goal$/);
+    await expect(page).toHaveURL(/\/onboarding\/course$/);
 
     await page.goto(`/reset-password#token=${token}`);
     await page.getByLabel('Mật khẩu mới', { exact: true }).fill('KhacNua#2026');
