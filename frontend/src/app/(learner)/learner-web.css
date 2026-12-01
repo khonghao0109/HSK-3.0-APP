@@ -1214,6 +1214,12 @@
     color: var(--text-muted);
   }
 
+  /* At 200% zoom the text track shrinks to 22rem: a long name or email
+     wraps there instead of running under the sign-out button. */
+  .learner-app .profile__row dd {
+    overflow-wrap: anywhere;
+  }
+
   /* The sign-out button's wrapper (no longer the last child, M1.7b2 B3). */
   .learner-app .profile > div:has(> .auth__submit) {
     grid-column: 3;
