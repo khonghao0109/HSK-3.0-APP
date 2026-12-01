@@ -27,6 +27,8 @@ const words = (hanzi: string): WordStrokes => ({
   sources: [
     {
       code: 'MMAH',
+      name: 'Make Me a Hanzi',
+      license: 'Arphic Public License',
       attribution: 'Dữ liệu nét chữ: Make Me a Hanzi',
       referenceUrl: 'https://github.com/skishore/makemeahanzi',
     },
@@ -164,7 +166,7 @@ describe('WritingBoard (G2d)', () => {
   it('credits the source with a safe link, or as plain text', async () => {
     await openBoard();
     const link = screen.getByRole('link', {
-      name: 'Dữ liệu nét chữ: Make Me a Hanzi',
+      name: 'Dữ liệu nét chữ: Make Me a Hanzi (mở tab mới)',
     });
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(link).toHaveAttribute(
@@ -176,13 +178,51 @@ describe('WritingBoard (G2d)', () => {
   it('shows the credit as text when there is no link', async () => {
     const data = words('十');
     data.sources = [
-      { code: 'MMAH', attribution: 'Nguồn nét', referenceUrl: null },
+      {
+        code: 'MMAH',
+        name: null,
+        license: null,
+        attribution: 'Nguồn nét',
+        referenceUrl: null,
+      },
     ];
     render(
       <WritingBoard hanzi="十" pinyin={null} data={data} onClose={vi.fn()} />,
     );
     expect(screen.getByText('Nguồn nét').tagName).toBe('P');
     expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('Q365: Make Me a Hanzi data carries the Arphic credit line and both links', () => {
+    const data = words('十');
+    data.sources = [
+      {
+        code: 'MAKEMEAHANZI_GRAPHICS',
+        name: 'Make Me a Hanzi – dữ liệu nét chữ (graphics.txt)',
+        license: 'Arphic Public License',
+        attribution: 'không dùng câu này',
+        referenceUrl: 'https://github.com/skishore/makemeahanzi',
+      },
+    ];
+    render(
+      <WritingBoard hanzi="十" pinyin={null} data={data} onClose={vi.fn()} />,
+    );
+    const line = document.querySelector('.g-attrib');
+    expect(line).toHaveTextContent(
+      'Dữ liệu nét chữ: Make Me a Hanzi (mở tab mới) (Shaunak Kishore), từ font Arphic PL KaitiM GB / UKai, Arphic Public License (mở tab mới)',
+    );
+    expect(screen.queryByText('không dùng câu này')).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Make Me a Hanzi (mở tab mới)' }),
+    ).toHaveAttribute('href', 'https://github.com/skishore/makemeahanzi');
+    const license = screen.getByRole('link', {
+      name: 'Arphic Public License (mở tab mới)',
+    });
+    expect(license).toHaveAttribute(
+      'href',
+      'https://github.com/skishore/makemeahanzi/blob/bddc96d41bef78427ed0e034e9f7e31d71fd1b92/APL/english/ARPHICPL.TXT',
+    );
+    expect(license).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('with reduced motion the strokes appear without animation', async () => {

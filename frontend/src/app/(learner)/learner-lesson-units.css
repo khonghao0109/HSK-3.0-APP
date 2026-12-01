@@ -1817,6 +1817,11 @@
 
 .learner-app .lu-flow .g-attrib a {
   color: inherit;
+  /* Q42/Q69: a 44px touch target, as the .src-credit footer links. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
 }
 
 @media (min-width: 1024px) {

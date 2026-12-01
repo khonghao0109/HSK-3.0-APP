@@ -597,7 +597,7 @@ thiếu hoặc rỗng, hoặc lặp tham số (`isNotEmpty`); chuỗi thô quá 
     { "hanzi": "们", "strokeCount": null, "strokes": null, "medians": null, "sourceCode": null }
   ],
   "sources": [
-    { "code": "MAKEMEAHANZI_GRAPHICS", "name": "Make Me a Hanzi", "version": "...", "license": "Arphic Public License", "attribution": null, "referenceUrl": "https://github.com/skishore/makemeahanzi" }
+    { "code": "MAKEMEAHANZI_GRAPHICS", "name": "Make Me a Hanzi – dữ liệu nét chữ (graphics.txt)", "version": "bddc96d41bef78427ed0e034e9f7e31d71fd1b92", "license": "Arphic Public License", "attribution": "Make Me a Hanzi (Shaunak Kishore), từ font Arphic PL KaitiM GB / Arphic PL UKai của Arphic Technology Co., Ltd.", "referenceUrl": "https://github.com/skishore/makemeahanzi" }
   ]
 }
 ```

@@ -13,6 +13,8 @@ export type StrokeCharacter = {
 
 export type StrokeSource = {
   code: string;
+  name: string | null;
+  license: string | null;
   attribution: string;
   referenceUrl: string | null;
 };
@@ -68,7 +70,7 @@ export function readWordStrokes(
     characters: ordered.filter((c): c is StrokeCharacter => c !== undefined),
     sources: sources.flatMap((raw: unknown) => {
       if (typeof raw !== 'object' || raw === null) return [];
-      const { code, name, attribution, referenceUrl } = raw as Record<
+      const { code, name, license, attribution, referenceUrl } = raw as Record<
         string,
         unknown
       >;
@@ -83,6 +85,8 @@ export function readWordStrokes(
       return [
         {
           code,
+          name: typeof name === 'string' ? name : null,
+          license: typeof license === 'string' ? license : null,
           attribution: credit,
           referenceUrl:
             typeof referenceUrl === 'string' &&

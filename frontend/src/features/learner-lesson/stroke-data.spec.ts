@@ -47,6 +47,8 @@ describe('readWordStrokes (G2d)', () => {
     expect(data?.sources).toEqual([
       {
         code: 'MMAH',
+        name: 'Make Me a Hanzi',
+        license: 'Arphic Public License',
         attribution: 'Dữ liệu nét chữ: Make Me a Hanzi',
         referenceUrl: 'https://github.com/skishore/makemeahanzi',
       },
@@ -69,11 +71,24 @@ describe('readWordStrokes (G2d)', () => {
       '我',
       body(
         [char('我')],
-        [{ ...source, attribution: null, referenceUrl: 'javascript:alert(1)' }],
+        [
+          {
+            ...source,
+            license: 7,
+            attribution: null,
+            referenceUrl: 'javascript:alert(1)',
+          },
+        ],
       ),
     );
     expect(data?.sources).toEqual([
-      { code: 'MMAH', attribution: 'Make Me a Hanzi', referenceUrl: null },
+      {
+        code: 'MMAH',
+        name: 'Make Me a Hanzi',
+        license: null,
+        attribution: 'Make Me a Hanzi',
+        referenceUrl: null,
+      },
     ]);
   });
 });
