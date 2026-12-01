@@ -5,7 +5,10 @@ import {
   Prisma,
 } from '@prisma/client';
 
-import { PUBLIC_CONTENT_WHERE } from '../../common/policies/lesson-readiness.policy';
+import {
+  PUBLIC_CONTENT_WHERE,
+  PUBLIC_TOPIC_WHERE,
+} from '../../common/policies/lesson-readiness.policy';
 import { isLessonExerciseTypePublishable } from '../../common/validation/lesson-exercise-authoring.validator';
 
 export const PUBLIC_LESSON_EXERCISE_TYPES = Object.values(ExerciseType).filter(
@@ -41,7 +44,7 @@ export const PUBLIC_LESSON_EXERCISE_WHERE = {
       ],
     },
     {
-      OR: [{ topicId: null }, { topic: { is: PUBLIC_CONTENT_WHERE } }],
+      OR: [{ topicId: null }, { topic: { is: PUBLIC_TOPIC_WHERE } }],
     },
   ],
 } satisfies Prisma.LessonExerciseWhereInput;

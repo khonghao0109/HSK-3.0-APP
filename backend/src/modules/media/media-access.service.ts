@@ -22,6 +22,7 @@ import {
 import {
   buildAnyLessonReadyWhere,
   PUBLIC_CONTENT_WHERE,
+  PUBLIC_TOPIC_WHERE,
 } from '../../common/policies/lesson-readiness.policy';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PUBLIC_WORD_WHERE } from '../dictionary/public-word.policy';
@@ -77,7 +78,7 @@ export class MediaAccessService {
   private async isKeyTextAudio(mediaId: number): Promise<boolean> {
     const topic = await this.prisma.topic.findFirst({
       where: {
-        ...PUBLIC_CONTENT_WHERE,
+        ...PUBLIC_TOPIC_WHERE,
         // Cùng điều kiện với route learner: cả bài không có Level (ADR-009).
         lesson: { is: buildAnyLessonReadyWhere() },
         content: {

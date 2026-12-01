@@ -258,6 +258,47 @@ describe('Course lesson without a Level (ADR-009 C3b-1) E2E', () => {
     }
   });
 
+  it('[N7] hides a lesson whose only topic is key text when its course turns keyTextVisible off (Q363)', async () => {
+    const keyCode = `${code}_KEYOFF`;
+    const course = await createCourse(keyCode, 'published');
+    const unit = await createUnit(course, 1, 'published');
+    const keyOnly = await createLesson(unit, 'key-only', null, 'key_text');
+    const learner = await register('n7');
+    const courseLessons = async () =>
+      (
+        (await get(learner.token, `/learning/courses/${keyCode}`).expect(200))
+          .body.data.units as Array<{ lessons: Array<{ id: number }> }>
+      ).flatMap((row) => row.lessons.map((lesson) => lesson.id));
+    const ready = async () =>
+      (
+        await prisma.lesson.findMany({
+          where: buildAnyLessonReadyWhere({ id: keyOnly }),
+          select: { id: true },
+        })
+      ).map((row) => row.id);
+
+    await expect(courseLessons()).resolves.toEqual([keyOnly]);
+    await expect(ready()).resolves.toEqual([keyOnly]);
+
+    await prisma.course.update({
+      where: { id: course },
+      data: { keyTextVisible: false },
+    });
+    await get(learner.token, `/learning/lessons/${keyOnly}`).expect(404);
+    await get(learner.token, `/learning/lessons/${keyOnly}/activity`).expect(
+      404,
+    );
+    await expect(courseLessons()).resolves.toEqual([]);
+    await expect(ready()).resolves.toEqual([]);
+
+    await prisma.course.update({
+      where: { id: course },
+      data: { keyTextVisible: true },
+    });
+    await get(learner.token, `/learning/lessons/${keyOnly}`).expect(200);
+    await expect(courseLessons()).resolves.toEqual([keyOnly]);
+  });
+
   async function createCourse(
     courseCode: string,
     status: 'published' | 'draft',
@@ -293,6 +334,7 @@ describe('Course lesson without a Level (ADR-009 C3b-1) E2E', () => {
     courseUnitId: number | null,
     slug: string,
     levelId: number | null = null,
+    topicType: 'key_text' | null = null,
   ) {
     const lesson = await prisma.lesson.create({
       data: {
@@ -306,6 +348,7 @@ describe('Course lesson without a Level (ADR-009 C3b-1) E2E', () => {
         topics: {
           create: {
             title: `Topic ${slug}`,
+            ...(topicType ? { type: topicType } : {}),
             content: [{ type: 'text', value: 'C3b-1' }],
             orderIndex: 1,
             status: 'published',

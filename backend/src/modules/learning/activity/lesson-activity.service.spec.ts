@@ -7,8 +7,8 @@ import {
 
 import {
   buildLessonReadyWhere,
-  PUBLIC_CONTENT_WHERE,
   PUBLIC_LESSON_WORD_WHERE,
+  PUBLIC_TOPIC_WHERE,
 } from '../../../common/policies/lesson-readiness.policy';
 import {
   PUBLIC_LESSON_EXERCISE_TYPES,
@@ -405,7 +405,15 @@ describe('LessonActivityService.getLessonActivity sections', () => {
 
     const [graphQuery] = tx.lesson.findFirst.mock.calls[0];
     expect(graphQuery.where).toEqual(buildLessonReadyWhere({ id: 301 }));
-    expect(graphQuery.select.topics.where).toEqual(PUBLIC_CONTENT_WHERE);
+    expect(graphQuery.select.topics.where).toBe(PUBLIC_TOPIC_WHERE);
+    expect(PUBLIC_TOPIC_WHERE.NOT).toEqual({
+      type: 'key_text',
+      lesson: {
+        is: {
+          courseUnit: { is: { course: { is: { keyTextVisible: false } } } },
+        },
+      },
+    });
     expect(graphQuery.select.exercises.where).toBe(
       PUBLIC_LESSON_EXERCISE_WHERE,
     );

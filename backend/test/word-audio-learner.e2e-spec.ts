@@ -537,5 +537,199 @@ describe('Word audio for learners (M2.13c2) E2E', () => {
         }
       }
     });
+
+    it('W10. keyTextVisible=false hides the key text from the four topic routes, activity, exercises and the grant; true restores them (Q363)', async () => {
+      const hiddenKey = await audioMedia('course-key-switch', 'ready');
+      const switchLevel = await prisma.level.findUniqueOrThrow({
+        where: { code: 'HSK7_9' },
+        select: { id: true },
+      });
+      const course = await prisma.course.create({
+        data: {
+          code: `M212C_SWITCH_${suffix.replace(/\D/gu, '')}`,
+          // A topic course: its lesson keeps a Level, so the two topic lists
+          // that require a Level (A.4) see it too.
+          kind: 'topic',
+          curriculumVersion: 'HSK_2_0',
+          title: 'M2.12c switch',
+          orderIndex: 700_000 + Math.floor(Math.random() * 90_000),
+          status: 'published',
+          publishedAt: new Date(),
+        },
+        select: { id: true, updatedAt: true },
+      });
+      courseIds.push(course.id);
+      const unit = await prisma.courseUnit.create({
+        data: {
+          courseId: course.id,
+          orderIndex: 1,
+          title: 'Unit switch',
+          levelId: switchLevel.id,
+          status: 'published',
+        },
+        select: { id: true },
+      });
+      const lesson = await prisma.lesson.create({
+        data: {
+          courseUnitId: unit.id,
+          levelId: switchLevel.id,
+          title: 'M2.12c switch lesson',
+          slug: `m212c-switch-${suffix}`,
+          orderIndex: 90_000 + Math.floor(Math.random() * 9_000),
+          status: 'published',
+          publishedAt: new Date(),
+          topics: {
+            create: [
+              {
+                title: 'Từ vựng',
+                content: [{ type: 'text', value: 'còn hiện' }],
+                orderIndex: 1,
+                status: 'published',
+                publishedAt: new Date(),
+              },
+              {
+                title: 'Bài khoá',
+                type: 'key_text',
+                content: [dialogue(hiddenKey)],
+                orderIndex: 2,
+                status: 'published',
+                publishedAt: new Date(),
+              },
+            ],
+          },
+        },
+        select: { id: true, topics: { select: { id: true, type: true } } },
+      });
+      courseLessonIds.push(lesson.id);
+      const keyTopic = lesson.topics.find((t) => t.type === 'key_text');
+      if (!keyTopic) throw new Error('fixture lost its key_text topic');
+      const keyTopicId = keyTopic.id;
+      const keyExercise = await prisma.lessonExercise.create({
+        select: { id: true },
+        data: {
+          lessonId: lesson.id,
+          topicId: keyTopicId,
+          type: 'mcq',
+          prompt: 'Câu của bài khoá',
+          content: {
+            options: [
+              { id: 'a', text: '你好' },
+              { id: 'b', text: '再见' },
+            ],
+          },
+          answer: { optionId: 'a' },
+          orderIndex: 1,
+          status: 'published',
+          publishedAt: new Date(),
+        },
+      });
+
+      // CMS admin toggles the switch exactly as cms-course-authoring [K5].
+      const adminEmail = `m212c-admin-${suffix}@example.com`;
+      const adminUser = await request(app.getHttpServer())
+        .post('/api/v1/auth/register')
+        .send({
+          email: adminEmail,
+          password: 'StrongPassword123!',
+          name: 'M2.12c admin',
+        })
+        .expect(201);
+      await prisma.user.update({
+        where: { id: adminUser.body.data.user.id as number },
+        data: { role: 'admin' },
+      });
+      const adminToken = (
+        await request(app.getHttpServer())
+          .post('/api/v1/auth/login')
+          .send({ email: adminEmail, password: 'StrongPassword123!' })
+          .expect(201)
+      ).body.data.accessToken as string;
+      let updatedAt = course.updatedAt.toISOString();
+      const setVisible = async (keyTextVisible: boolean) => {
+        const res = await request(app.getHttpServer())
+          .patch(`/api/v1/admin/cms/courses/${course.id}`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ expectedUpdatedAt: updatedAt, keyTextVisible })
+          .expect(200);
+        expect(res.body.data.keyTextVisible).toBe(keyTextVisible);
+        updatedAt = res.body.data.updatedAt as string;
+      };
+
+      const observe = async () => {
+        const detail = await get(`/learning/lessons/${lesson.id}`).expect(200);
+        const activity = await get(
+          `/learning/lessons/${lesson.id}/activity`,
+        ).expect(200);
+        const learningTopics = await get(
+          `/learning/topics?lessonId=${lesson.id}`,
+        ).expect(200);
+        const topics = await get(`/topics?lessonId=${lesson.id}`).expect(200);
+        const titles = (list: Array<{ title: string }>) =>
+          list.map((topic) => topic.title);
+        return {
+          routes: {
+            detail: titles(detail.body.data.topics),
+            activity: titles(activity.body.data.topics),
+            learningTopics: titles(learningTopics.body.data),
+            topics: titles(topics.body.data),
+          },
+          exercises: (
+            detail.body.data.exercises as Array<{ prompt: string }>
+          ).map((exercise) => exercise.prompt),
+        };
+      };
+      const both = ['Từ vựng', 'Bài khoá'];
+      const vocabOnly = ['Từ vựng'];
+
+      expect(await observe()).toEqual({
+        routes: {
+          detail: both,
+          activity: both,
+          learningTopics: both,
+          topics: both,
+        },
+        exercises: ['Câu của bài khoá'],
+      });
+      await get(`/media/${hiddenKey}/access`).expect(200);
+
+      await setVisible(false);
+      expect(await observe()).toEqual({
+        routes: {
+          detail: vocabOnly,
+          activity: vocabOnly,
+          learningTopics: vocabOnly,
+          topics: vocabOnly,
+        },
+        exercises: [],
+      });
+      await get(`/media/${hiddenKey}/access`).expect(403);
+      await request(app.getHttpServer())
+        .post(`/api/v1/learning/topics/${keyTopicId}/start`)
+        .set('Authorization', `Bearer ${token}`)
+        .set('Idempotency-Key', `m212c-topic-${suffix}`)
+        .send({})
+        .expect(404);
+      await request(app.getHttpServer())
+        .post(`/api/v1/learning/exercises/${keyExercise.id}/attempts`)
+        .set('Authorization', `Bearer ${token}`)
+        .set('Idempotency-Key', `m212c-attempt-${suffix}`)
+        .send({ answer: { optionId: 'a' } })
+        .expect(404);
+      // D1: a lesson without a course unit keeps its key text.
+      const levelLesson = await get(`/learning/lessons/${lessonId}`).expect(
+        200,
+      );
+      expect(
+        (levelLesson.body.data.topics as Array<{ title: string }>).map(
+          (topic) => topic.title,
+        ),
+      ).toContain('Bài khoá');
+      await get(`/media/${mediaIds.keyReady}/access`).expect(200);
+
+      await setVisible(true);
+      expect((await observe()).routes.detail).toEqual(both);
+      expect((await observe()).exercises).toEqual(['Câu của bài khoá']);
+      await get(`/media/${hiddenKey}/access`).expect(200);
+    });
   });
 });

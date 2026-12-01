@@ -2,7 +2,7 @@
 
 ## 0. Trạng thái tài liệu
 
-Cập nhật 25/11/2026 (M2.13d): block `dialogue` của `Topic.content` nhận `audioMediaId` tuỳ chọn trong CMS; 4 route learner trả `audio` thay cho id thô (A.7, A.8) và `GET /media/:mediaId/access` cấp grant cho audio đó. Trước đó, 16/11/2026 (M3.4b, Q303–Q311): `GET /dictionary/words/:id` thêm `audio` (khi đó luôn `null`; M2.13c2, 24/11/2026, bật audio ready của Word cho trường này và thêm `words[].audio` ở lesson detail), `examples[]`, `related[]` (A.5); `word` của A.7b là tập con. Trước đó (M3.4a, Q293): `GET /dictionary` nhận pinyin có dấu thanh, số thanh, viết liền hoặc cách, `v` = `ü`; xếp khớp trọn > tiền tố > trigram (A.5, R6); 18/11/2026: thêm tiêu chí đúng thanh điệu đã gõ ngay sau khớp trọn. Response không đổi. Trước đó, 12/11/2026 (M3.3 Pha C): thêm `GET`/`PUT /review/preferences` (Q279–Q280), lọc cấp và trần thẻ mỗi ngày cho hàng đợi và phiên ôn (Q281/Q282, `dailyLimitReached`, `409 REVIEW_DAILY_LIMIT_REACHED`), `retrySessionId` cho `POST /review/sessions` (Q278), `timezone` trong `GET /review/overview` (Q276); tất cả ở A.7b. M3.3 Pha B: thêm `GET /review/overview` (A.7b, Q268). Trước đó (M3.2 Pha B): thêm 4 route phiên ôn `/review/sessions…` (A.7b, Q253/Q254), hàng đợi lọc bằng `PUBLIC_WORD_WHERE` (Q255). Pha A: thêm `GET /review/queue` (A.7b, Q252, R4); lưu từ lần đầu tạo `ReviewCard` (A.5, Q251). Trước đó, 02/11/2026 (M4.3 Pha A3, trên baseline A2 `0fc94a6`): thêm `GET /exam/attempts/:attemptId/result` và `GET /exam/attempts/:attemptId/review` (Q147/Q148/Q151), mã lỗi `EXAM_ATTEMPT_NOT_TERMINAL` và `EXAM_RESULT_UNAVAILABLE` (Q156/Q157), chấm lười ở lần đọc đầu. Tài liệu chia hai phần:
+Cập nhật 01/12/2026 (M2.12c, Q363): khi `Course.keyTextVisible = false`, topic `key_text` của bài thuộc khoá đó bị ẩn ở mọi route learner (A.4, A.7, A.7c), kể cả readiness, bài tập gắn topic đó và grant audio bài khoá (A.11); shape response không đổi. Trước đó, 25/11/2026 (M2.13d): block `dialogue` của `Topic.content` nhận `audioMediaId` tuỳ chọn trong CMS; 4 route learner trả `audio` thay cho id thô (A.7, A.8) và `GET /media/:mediaId/access` cấp grant cho audio đó. Trước đó, 16/11/2026 (M3.4b, Q303–Q311): `GET /dictionary/words/:id` thêm `audio` (khi đó luôn `null`; M2.13c2, 24/11/2026, bật audio ready của Word cho trường này và thêm `words[].audio` ở lesson detail), `examples[]`, `related[]` (A.5); `word` của A.7b là tập con. Trước đó (M3.4a, Q293): `GET /dictionary` nhận pinyin có dấu thanh, số thanh, viết liền hoặc cách, `v` = `ü`; xếp khớp trọn > tiền tố > trigram (A.5, R6); 18/11/2026: thêm tiêu chí đúng thanh điệu đã gõ ngay sau khớp trọn. Response không đổi. Trước đó, 12/11/2026 (M3.3 Pha C): thêm `GET`/`PUT /review/preferences` (Q279–Q280), lọc cấp và trần thẻ mỗi ngày cho hàng đợi và phiên ôn (Q281/Q282, `dailyLimitReached`, `409 REVIEW_DAILY_LIMIT_REACHED`), `retrySessionId` cho `POST /review/sessions` (Q278), `timezone` trong `GET /review/overview` (Q276); tất cả ở A.7b. M3.3 Pha B: thêm `GET /review/overview` (A.7b, Q268). Trước đó (M3.2 Pha B): thêm 4 route phiên ôn `/review/sessions…` (A.7b, Q253/Q254), hàng đợi lọc bằng `PUBLIC_WORD_WHERE` (Q255). Pha A: thêm `GET /review/queue` (A.7b, Q252, R4); lưu từ lần đầu tạo `ReviewCard` (A.5, Q251). Trước đó, 02/11/2026 (M4.3 Pha A3, trên baseline A2 `0fc94a6`): thêm `GET /exam/attempts/:attemptId/result` và `GET /exam/attempts/:attemptId/review` (Q147/Q148/Q151), mã lỗi `EXAM_ATTEMPT_NOT_TERMINAL` và `EXAM_RESULT_UNAVAILABLE` (Q156/Q157), chấm lười ở lần đọc đầu. Tài liệu chia hai phần:
 
 - **Part A — Đã triển khai**: chỉ gồm endpoint có controller trong `backend/src/modules`,
   mô tả đúng request/response như code hiện tại (kể cả chỗ chưa đẹp).
@@ -484,14 +484,15 @@ Cơ chế xoay vòng (rotation), khoảng ân hạn (grace period) và phát hi�
 
 Tất cả `public`, envelope `{ success: true, data, meta? }`. Chỉ trả content `published`
 và `deletedAt IS NULL`. Lesson phải đạt readiness: Lesson và Level published, có ít nhất
-một Topic hoặc Story published.
+một Topic hoặc Story published. Topic `key_text` của bài thuộc khoá có `keyTextVisible = false` coi như không public (Q363, ADR-009 Q-C2): không trả, không tính vào readiness
+(`PUBLIC_TOPIC_WHERE`); bài không có unit khoá không bị ảnh hưởng.
 
 | Method | Path | Query | `data` |
 | --- | --- | --- | --- |
 | `GET` | `/levels`, `/learning/levels` | — | `[{ id, name, orderIndex, code, minBand, maxBand }]` |
 | `GET` | `/lessons`, `/learning/lessons` | `levelId` **bắt buộc**, `page`, `limit` | `[{ id, title, description, orderIndex, slug }]` + `meta` |
-| `GET` | `/lessons/:id`, `/learning/lessons/:id` | — | Lesson detail; `404` nếu không ready. Có `coverImage` và `words[].image`: `{ id, altText }` hoặc `null` (chỉ ảnh `ready`, chưa lưu trữ; Q350); URL lấy qua `GET /media/:id/access`. `words[].audio` (M2.13c2): `{ mediaId, mimeType, duration }` hoặc `null`, cùng luật với `audio` của A.5. `words[].topicId`: id topic (đơn vị) chứa từ, `null` khi chưa gán hoặc topic không public (draft/đã xoá) |
-| `GET` | `/topics`, `/learning/topics` | `lessonId` **bắt buộc**, `page`, `limit` | `[{ id, lessonId, title, content, orderIndex }]` + `meta`; block `dialogue` trong `content` (cả ở lesson detail) có `audio` thay cho `audioMediaId` (M2.13d, A.8) |
+| `GET` | `/lessons/:id`, `/learning/lessons/:id` | — | Lesson detail; `404` nếu không ready (kể cả bài chỉ còn topic `key_text` bị ẩn, Q363). `topics` và `exercises` bỏ topic `key_text` bị ẩn và bài tập gắn với nó. Có `coverImage` và `words[].image`: `{ id, altText }` hoặc `null` (chỉ ảnh `ready`, chưa lưu trữ; Q350); URL lấy qua `GET /media/:id/access`. `words[].audio` (M2.13c2): `{ mediaId, mimeType, duration }` hoặc `null`, cùng luật với `audio` của A.5. `words[].topicId`: id topic (đơn vị) chứa từ, `null` khi chưa gán hoặc topic không public (draft/đã xoá) |
+| `GET` | `/topics`, `/learning/topics` | `lessonId` **bắt buộc**, `page`, `limit` | `[{ id, lessonId, title, content, orderIndex }]` + `meta`; bỏ topic `key_text` khi khoá tắt `keyTextVisible` (Q363); block `dialogue` trong `content` (cả ở lesson detail) có `audio` thay cho `audioMediaId` (M2.13d, A.8) |
 | `GET` | `/stories`, `/learning/stories` | `levelId` **bắt buộc**, `page`, `limit` | `[{ id, levelId, title, content, slug }]` + `meta` |
 | `GET` | `/learning/test` | — | `"Learning module working"` (smoke, sẽ xoá — B-10) |
 
@@ -695,6 +696,11 @@ Envelope §1. Mọi `POST` cần header `Idempotency-Key`; thiếu/sai →
 | `GET` | `/progress/lessons` | — | `Progress[]` (lastActivityAt DESC) |
 | `GET` | `/progress/lessons/:lessonId` | — | `Progress` + `currentTopicId`, `currentExerciseId`; `404` nếu chưa có |
 
+Khoá tắt `keyTextVisible` (Q363): activity không có topic `key_text` cũng như bài tập gắn với
+nó; `start`/`complete` topic đó và attempt vào bài tập đó trả `404` như topic không public. Hoàn
+thành bài tính theo các topic còn hiện. Progress đã lưu không tính lại, không xoá; bật lại thì
+hiện lại.
+
 `Attempt`: `{ attemptId, exerciseId, attemptNumber, isCorrect, score (100|0), durationSeconds,
 exerciseVersion, feedbackVersion, explanation, media, submittedAt, correctAnswer? }` — không
 `userId`, không raw answer.
@@ -849,6 +855,8 @@ khoá đều published, chưa xoá); khoá, unit hoặc bài còn nháp → `404
   `course: { code, title }` và `unit: { orderIndex, title, gradeNumber | null, volume | null }`.
   Hai field này **chỉ có** ở bài không Level: response của bài có Level giữ nguyên từng field.
 - `/progress/lessons` và `/progress/lessons/:id` trả cả Progress của bài không Level.
+- `keyTextVisible = false` (Q363): topic `key_text` của khoá bị ẩn khỏi mọi route trên. Bài chỉ có
+  topic đó thì không sẵn sàng: `404` và rời lộ trình khoá (`units[].lessons`, `progress`).
 - `start` và `complete` bài thuộc một unit cập nhật `CourseEnrollment.lastActivityAt` của khoá đó
   khi người học có enrollment `active`; không tạo enrollment, không đổi `isCurrent` (Q-C6).
 - Ôn tập: không có thẻ nào sinh khi hoàn thành bài; thẻ chỉ sinh khi lưu từ (A.7b), không lọc theo
@@ -1233,6 +1241,10 @@ AuditLog (`targetType` `course` | `course_unit`): `course.created`, `course.upda
 `course.key_text_visibility_changed` (thay `course.updated` khi PATCH đổi `keyTextVisible`;
 `beforeSummary`/`afterSummary` chứa giá trị cũ/mới), `course.published`, `course.archived`,
 `course_unit.created|updated|published|archived`. PATCH không đổi giá trị nào không ghi log.
+
+Tác dụng của `keyTextVisible` với người học (Q363): `false` ẩn topic `key_text` của khoá ở A.4,
+A.7, A.7c và chặn grant audio bài khoá (A.11) ngay ở request kế tiếp. Không chặn publish
+(A.8), không đổi nội dung hay Progress; `true` hiện lại.
 
 ### A.9 Admin CMS — Exercise và Import (admin)
 
@@ -2024,7 +2036,10 @@ published, chưa soft-delete, loại public (listening_choice thì media audio r
 published, và có Level published chưa xoá, hoặc không có Level mà unit và course đều
 published, chưa xoá (ADR-009). Ảnh bìa, ảnh của Word, audio của Word thuộc bài và audio
 bài khoá dùng cùng điều kiện "bài ready" này (M2.13e), như `GET /learning/lessons/:id` và
-route activity. Admin không đổi.
+route activity. Audio bài khoá chỉ cấp khi topic chứa nó còn hiện: khoá tắt `keyTextVisible` →
+`403` (Q363), trừ khi cùng media còn được một topic hiện khác dùng. Grant đã cấp trước khi tắt
+vẫn dùng được tới hết TTL (tối đa 5 phút). Bài tập gắn topic bị ẩn cũng không còn cấp grant.
+Admin không đổi.
 
 Rate limit route content: bucket `default` khoá theo `grant:<sha256(mediaId:expires:signature)>`
 (không chứa chữ ký gốc) khi `mediaId`, `expires`, `signature` đúng dạng và

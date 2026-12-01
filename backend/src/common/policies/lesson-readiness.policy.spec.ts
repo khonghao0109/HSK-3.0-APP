@@ -1,8 +1,37 @@
 import {
+  PUBLIC_TOPIC_WHERE,
   buildAnyLessonReadyWhere,
   buildLessonReadyWhere,
   isLessonReady,
 } from './lesson-readiness.policy';
+
+const PUBLIC_TOPIC = {
+  status: 'published',
+  deletedAt: null,
+  NOT: {
+    type: 'key_text',
+    lesson: {
+      is: {
+        courseUnit: {
+          is: { course: { is: { keyTextVisible: false } } },
+        },
+      },
+    },
+  },
+};
+
+describe('PUBLIC_TOPIC_WHERE (Q363)', () => {
+  it('hides key_text topics of a course whose key text is switched off', () => {
+    expect(PUBLIC_TOPIC_WHERE).toEqual(PUBLIC_TOPIC);
+  });
+
+  it('keeps topics of lessons without a course unit: NOT matches no courseUnit', () => {
+    // Prisma `is` on a null relation is false, so NOT(...) is true (D1).
+    expect(PUBLIC_TOPIC_WHERE.NOT.lesson.is.courseUnit).toEqual({
+      is: { course: { is: { keyTextVisible: false } } },
+    });
+  });
+});
 
 describe('lesson readiness policy', () => {
   const ready = {
@@ -43,7 +72,7 @@ describe('lesson readiness policy', () => {
       deletedAt: null,
       level: { is: { status: 'published', deletedAt: null } },
       OR: [
-        { topics: { some: { status: 'published', deletedAt: null } } },
+        { topics: { some: PUBLIC_TOPIC } },
         { stories: { some: { status: 'published', deletedAt: null } } },
       ],
     });
@@ -59,7 +88,7 @@ describe('buildAnyLessonReadyWhere (ADR-009 C3b-1)', () => {
     expect(where.AND?.[0]).toEqual({ id: 5 });
     expect(where.AND?.[1]).toEqual({
       ...PUBLIC,
-      OR: [{ topics: { some: PUBLIC } }, { stories: { some: PUBLIC } }],
+      OR: [{ topics: { some: PUBLIC_TOPIC } }, { stories: { some: PUBLIC } }],
     });
   });
 

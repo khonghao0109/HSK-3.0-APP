@@ -7,6 +7,7 @@ import {
   buildAnyLessonReadyWhere,
   buildLessonReadyWhere,
   PUBLIC_CONTENT_WHERE,
+  PUBLIC_TOPIC_WHERE,
   PUBLIC_LESSON_WORD_WHERE,
 } from '../../common/policies/lesson-readiness.policy';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -145,7 +146,7 @@ export class LearningService {
           },
         },
         topics: {
-          where: PUBLIC_CONTENT_WHERE,
+          where: PUBLIC_TOPIC_WHERE,
           orderBy: {
             orderIndex: 'asc',
           },
@@ -231,7 +232,7 @@ export class LearningService {
   ): Promise<ApiSuccessResponse<TopicItemDto[], PaginationMeta>> {
     const where = {
       lessonId: query.lessonId,
-      ...PUBLIC_CONTENT_WHERE,
+      ...PUBLIC_TOPIC_WHERE,
       lesson: { is: buildLessonReadyWhere() },
     };
     const pagination = this.getPagination(query.page, query.limit);
