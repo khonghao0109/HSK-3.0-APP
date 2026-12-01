@@ -12,7 +12,7 @@ import { TextbookSeeddataError } from '../../src/modules/content-pilot/textbook-
  * Nạp cả một cấp giáo trình HSK 2.0 — `docs/process/content-pipeline.md` §9.
  *
  *   npm run content:textbook:import-grade -- --seeddata-root <seeddata> --grade 1 \
- *     [--dry-run] [--continue-on-error] [--publish]
+ *     [--dry-run] [--continue-on-error] [--publish] [--overlay <file>]
  *
  * `--continue-on-error`: bài lỗi ghi vào summary rồi chạy tiếp; exit 1 nếu có bài
  * lỗi. `--publish`: publish unit, khoá, topic, bài tập và bài; bài còn từ nháp
@@ -25,7 +25,7 @@ import { TextbookSeeddataError } from '../../src/modules/content-pilot/textbook-
 
 function usage(): never {
   console.error(
-    'Cách dùng: npm run content:textbook:import-grade -- --seeddata-root <dir> --grade <n> [--dry-run] [--continue-on-error] [--publish]',
+    'Cách dùng: npm run content:textbook:import-grade -- --seeddata-root <dir> --grade <n> [--dry-run] [--continue-on-error] [--publish] [--overlay <file>]',
   );
   process.exit(2);
 }
@@ -36,12 +36,14 @@ function parseArgs(argv: readonly string[]): {
   dryRun: boolean;
   continueOnError: boolean;
   publish: boolean;
+  overlayPath?: string;
 } {
   let seeddataRoot: string | null = null;
   let grade: number | null = null;
   let dryRun = false;
   let continueOnError = false;
   let publish = false;
+  let overlayPath: string | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const value = argv[index + 1];
     if (argv[index] === '--dry-run') {
@@ -52,6 +54,9 @@ function parseArgs(argv: readonly string[]): {
       publish = true;
     } else if (argv[index] === '--seeddata-root' && value !== undefined) {
       seeddataRoot = resolve(process.cwd(), value);
+      index += 1;
+    } else if (argv[index] === '--overlay' && value !== undefined) {
+      overlayPath = resolve(process.cwd(), value);
       index += 1;
     } else if (argv[index] === '--grade' && value !== undefined) {
       grade = Number(value);
@@ -70,7 +75,14 @@ function parseArgs(argv: readonly string[]): {
     usage();
   }
   if (dryRun && publish) usage();
-  return { seeddataRoot, grade, dryRun, continueOnError, publish };
+  return {
+    seeddataRoot,
+    grade,
+    dryRun,
+    continueOnError,
+    publish,
+    ...(overlayPath === undefined ? {} : { overlayPath }),
+  };
 }
 
 async function main(): Promise<void> {

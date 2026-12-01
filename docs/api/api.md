@@ -1255,7 +1255,7 @@ speaking_repeat | matching` · `prompt` 1–4096 · `content`, `answer` JSON ≤
 canonical 65 536 byte/depth 8/string 4096/array 100 và exact-key theo type. `speaking_repeat`
 chỉ lưu draft, không publish. `listening_choice` publish cần audio `ready`.
 `CreateExercise` = + `lessonId`, `topicId?`. `ImportBody`: `dataSourceId`, `fileName` 1–255,
-`rows` 1–100.
+`rows` 1–150 (`LESSON_EXERCISE_IMPORT_MAX_ROWS`, PO 30/11/2026; trước đó 1–100).
 
 Import bài tập (M5.1b2) chạy hai bước trên cùng payload: `preview` chỉ kiểm và trả
 `previewHash` (sha256 canonical của `dataSourceId`, `fileName` đã chuẩn hoá, các dòng hợp lệ

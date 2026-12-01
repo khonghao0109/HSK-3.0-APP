@@ -28,7 +28,8 @@ import {
 } from './textbook-seeddata.converter';
 import type { ExerciseSkips } from './textbook-exercises';
 import {
-  autoPublishProperNouns,
+  autoPublishTextbookWords,
+  type TextbookWordPublishResult,
   countProperNounCandidates,
 } from './textbook-proper-noun';
 
@@ -50,6 +51,8 @@ export interface TextbookGradeOptions {
   readonly grade: number;
   readonly outRoot: string;
   readonly dryRun: boolean;
+  /** M2.13f: overlay file (`seeddata/`, gitignored) filling empty line fields. */
+  readonly overlayPath?: string;
   /** Record a failing lesson and go on (M2.13b FIX). Default: stop. */
   readonly continueOnError?: boolean;
   /**
@@ -78,6 +81,8 @@ export interface TextbookGradeLesson {
   readonly patternsMoved: number;
   readonly grammarExamplesSkipped: number;
   readonly grammarPointsSkipped: number;
+  /** M2.13f rule counters, from the converter and the importer. */
+  readonly rules: TextbookRuleCounts;
   /** Already published: left untouched, never rewritten by a rerun. */
   readonly skippedPublished: boolean;
   readonly status: TextbookGradeStatus;
@@ -85,12 +90,43 @@ export interface TextbookGradeLesson {
   readonly properNounCandidates: number;
   /** Proper nouns this run published (FIX-3); always 0 without `--publish`. */
   readonly autoPublishedProperNouns: number;
+  /** Other textbook-only Words this run published (PO 30/11/2026). */
+  readonly autoPublishedTextbookWords: number;
+  /** Textbook-only drafts left draft, with the reason. */
+  readonly keptDraftWords: TextbookWordPublishResult['keptDraft'];
   /** With `blocked_draft_words`: lesson words not yet published. */
   readonly draftWordCount: number;
   /** With `failed`: the error code only, never content. */
   readonly errorCode: string | null;
   readonly result: TextbookImportResult | null;
 }
+
+export interface TextbookRuleCounts {
+  readonly speakerlessLines: number;
+  readonly grammarFieldsIgnored: number;
+  readonly grammarAsText: number;
+  readonly grammarFormulaAsText: number;
+  readonly grammarExampleAsText: number;
+  readonly grammarNoExample: number;
+  readonly grammarEmptyDropped: number;
+  readonly overlayFilled: number;
+  readonly overlayVocabFixed: number;
+  /** Words linked by the n/ng rule; 0 until the lesson is imported. */
+  readonly pinyinNgNormalized: number;
+}
+
+const NO_RULES: TextbookRuleCounts = {
+  speakerlessLines: 0,
+  grammarFieldsIgnored: 0,
+  grammarAsText: 0,
+  grammarFormulaAsText: 0,
+  grammarExampleAsText: 0,
+  grammarNoExample: 0,
+  grammarEmptyDropped: 0,
+  overlayFilled: 0,
+  overlayVocabFixed: 0,
+  pinyinNgNormalized: 0,
+};
 
 export interface TextbookGradeSummary {
   readonly grade: number;
@@ -108,7 +144,20 @@ export interface TextbookGradeSummary {
     readonly total: number;
     readonly lessons: ReadonlyArray<{ fileName: string; count: number }>;
   };
+  readonly autoPublishedTextbookWords: {
+    readonly total: number;
+    readonly lessons: ReadonlyArray<{ fileName: string; count: number }>;
+  };
+  readonly keptDraftWords: ReadonlyArray<
+    { fileName: string } & TextbookWordPublishResult['keptDraft'][number]
+  >;
+  readonly pinyinSyllableVariants: ReadonlyArray<{
+    fileName: string;
+    hanzi: string;
+    pinyin: string;
+  }>;
   readonly properNounCandidates: number;
+  readonly rules: TextbookRuleCounts;
 }
 
 export function textbookSeeddataPaths(
@@ -330,6 +379,9 @@ export async function importTextbookGrade(
     lessons: readJson(paths.lessons, 'bài học'),
     grade: options.grade,
     from: 1,
+    ...(options.overlayPath === undefined
+      ? {}
+      : { overlay: readJson(options.overlayPath, 'overlay') }),
   });
   if (failures.length > 0 && options.continueOnError !== true) {
     throw new TextbookSeeddataError(failures.flatMap((f) => f.issues));
@@ -351,10 +403,13 @@ export async function importTextbookGrade(
     exerciseCount: 0,
     exerciseSkips: { mcqMeaning: 0, mcqHanzi: 0, duplicateWords: 0 },
     pinyinFixes: 0,
+    rules: NO_RULES,
     parentheticalStripped: 0,
     patternsMoved: 0,
     properNounCandidates: 0,
     autoPublishedProperNouns: 0,
+    autoPublishedTextbookWords: 0,
+    keptDraftWords: [],
     grammarExamplesSkipped: 0,
     grammarPointsSkipped: 0,
     skippedPublished: false,
@@ -376,6 +431,18 @@ export async function importTextbookGrade(
       exerciseCount: content.exercises.length,
       exerciseSkips: content.exerciseSkips,
       pinyinFixes: content.pinyinFixes,
+      rules: {
+        speakerlessLines: content.speakerlessLines,
+        grammarFieldsIgnored: content.grammarFieldsIgnored,
+        grammarAsText: content.grammarAsText,
+        grammarFormulaAsText: content.grammarFormulaAsText,
+        grammarExampleAsText: content.grammarExampleAsText,
+        grammarNoExample: content.grammarNoExample,
+        grammarEmptyDropped: content.grammarEmptyDropped,
+        overlayFilled: content.overlayFilled,
+        overlayVocabFixed: content.overlayVocabFixed,
+        pinyinNgNormalized: 0,
+      },
       parentheticalStripped: content.parentheticalStripped,
       patternsMoved: content.patternsMoved,
       grammarExamplesSkipped: content.grammarExamplesSkipped,
@@ -385,6 +452,8 @@ export async function importTextbookGrade(
         content.words,
       ),
       autoPublishedProperNouns: 0,
+      autoPublishedTextbookWords: 0,
+      keptDraftWords: [],
       draftWordCount: 0,
       errorCode: null,
     };
@@ -409,14 +478,18 @@ export async function importTextbookGrade(
       });
       let status: TextbookGradeStatus = options.dryRun ? 'dry_run' : 'imported';
       let draftWordCount = 0;
-      let autoPublished = 0;
+      let autoPublished: TextbookWordPublishResult = {
+        properNouns: 0,
+        textbookWords: 0,
+        keptDraft: [],
+      };
       if (publishing && actorId !== null && result.lessonId !== null) {
         if (!coursePublished) {
           await publishCourseAndUnit(api, options.grade);
           coursePublished = true;
         }
-        // Before the draft-word check, so names do not block the lesson.
-        autoPublished = await autoPublishProperNouns(dependencies.prisma, {
+        // Before the draft-word check, so textbook-only Words do not block.
+        autoPublished = await autoPublishTextbookWords(dependencies.prisma, {
           lessonId: result.lessonId,
           words: content.words,
           actorId,
@@ -436,7 +509,13 @@ export async function importTextbookGrade(
         skippedPublished: false,
         status,
         draftWordCount,
-        autoPublishedProperNouns: autoPublished,
+        autoPublishedProperNouns: autoPublished.properNouns,
+        autoPublishedTextbookWords: autoPublished.textbookWords,
+        keptDraftWords: autoPublished.keptDraft,
+        rules: {
+          ...summary.rules,
+          pinyinNgNormalized: result.pinyinNgNormalized,
+        },
         result,
       });
     } catch (error) {
@@ -497,9 +576,49 @@ export function summarizeTextbookGrade(
           count: lesson.autoPublishedProperNouns,
         })),
     },
+    autoPublishedTextbookWords: {
+      total: lessons.reduce((sum, l) => sum + l.autoPublishedTextbookWords, 0),
+      lessons: lessons
+        .filter((lesson) => lesson.autoPublishedTextbookWords > 0)
+        .map((lesson) => ({
+          fileName: lesson.fileName,
+          count: lesson.autoPublishedTextbookWords,
+        })),
+    },
+    keptDraftWords: lessons.flatMap((lesson) =>
+      lesson.keptDraftWords.map((word) => ({
+        fileName: lesson.fileName,
+        ...word,
+      })),
+    ),
+    pinyinSyllableVariants: lessons.flatMap((lesson) =>
+      (lesson.result?.pinyinSyllableVariants ?? []).map((word) => ({
+        fileName: lesson.fileName,
+        ...word,
+      })),
+    ),
     properNounCandidates: lessons.reduce(
       (sum, lesson) => sum + lesson.properNounCandidates,
       0,
+    ),
+    rules: lessons.reduce<TextbookRuleCounts>(
+      (sum, { rules }) => ({
+        speakerlessLines: sum.speakerlessLines + rules.speakerlessLines,
+        grammarFieldsIgnored:
+          sum.grammarFieldsIgnored + rules.grammarFieldsIgnored,
+        grammarAsText: sum.grammarAsText + rules.grammarAsText,
+        grammarFormulaAsText:
+          sum.grammarFormulaAsText + rules.grammarFormulaAsText,
+        grammarExampleAsText:
+          sum.grammarExampleAsText + rules.grammarExampleAsText,
+        grammarNoExample: sum.grammarNoExample + rules.grammarNoExample,
+        grammarEmptyDropped:
+          sum.grammarEmptyDropped + rules.grammarEmptyDropped,
+        overlayFilled: sum.overlayFilled + rules.overlayFilled,
+        overlayVocabFixed: sum.overlayVocabFixed + rules.overlayVocabFixed,
+        pinyinNgNormalized: sum.pinyinNgNormalized + rules.pinyinNgNormalized,
+      }),
+      NO_RULES,
     ),
   };
 }

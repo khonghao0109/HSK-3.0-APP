@@ -1,13 +1,14 @@
 /**
  * TL-25 — client chỉ kiểm CẤU TRÚC tệp, không viết lại validator bài tập:
- * đuôi .json, ≤ 90 000 byte, JSON.parse được, là mảng, 1–100 phần tử, mỗi
+ * đuôi .json, ≤ 90 000 byte, JSON.parse được, là mảng, 1–150 phần tử, mỗi
  * phần tử là object (không mảng/null). Nội dung từng bài do backend preview
  * kiểm. Module thuần, không import gì (theo mẫu content/topic-json.ts) nên
  * client component dùng được mà không kéo Zod vào bundle.
  */
 
 export const EXERCISE_IMPORT_FILE_MAX_BYTES = 90_000;
-export const EXERCISE_IMPORT_FILE_MAX_ROWS = 100;
+/** PO 30/11/2026: khớp `LESSON_EXERCISE_IMPORT_MAX_ROWS` của backend. */
+export const EXERCISE_IMPORT_FILE_MAX_ROWS = 150;
 
 export type ExerciseImportFileError =
   | { reason: 'not_json_extension' }

@@ -31,7 +31,7 @@ import { TextbookSeeddataError } from '../../src/modules/content-pilot/textbook-
  */
 function usage(): never {
   console.error(
-    'Cách dùng: npm run content:textbook:import-audio -- --seeddata-root <dir> --grade <n> [--key-text] [--ledger <file>] [--dry-run]',
+    'Cách dùng: npm run content:textbook:import-audio -- --seeddata-root <dir> --grade <n> [--key-text] [--ledger <file>] [--overlay <file>] [--dry-run]',
   );
   process.exit(2);
 }
@@ -42,6 +42,7 @@ function parseArgs(argv: readonly string[]) {
   let ledger: string | null = null;
   let dryRun = false;
   let keyText = false;
+  let overlay: string | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const value = argv[index + 1];
     if (argv[index] === '--dry-run') {
@@ -53,6 +54,9 @@ function parseArgs(argv: readonly string[]) {
       index += 1;
     } else if (argv[index] === '--grade' && value !== undefined) {
       grade = Number(value);
+      index += 1;
+    } else if (argv[index] === '--overlay' && value !== undefined) {
+      overlay = resolve(process.cwd(), value);
       index += 1;
     } else if (argv[index] === '--ledger' && value !== undefined) {
       ledger = resolve(process.cwd(), value);
@@ -75,6 +79,7 @@ function parseArgs(argv: readonly string[]) {
     grade,
     dryRun,
     keyText,
+    overlay,
     ledgerPath:
       ledger ?? `/tmp/hsk-textbook/g${String(grade)}/audio-ledger.json`,
   };
@@ -94,7 +99,11 @@ async function main(): Promise<void> {
     usage();
   }
   const { lessons, audioBaseDir, keyTextBaseDir, skippedLessons } =
-    readTextbookAudioLessons(options.seeddataRoot, options.grade);
+    readTextbookAudioLessons(
+      options.seeddataRoot,
+      options.grade,
+      options.overlay,
+    );
   mkdirSync(dirname(options.ledgerPath), { recursive: true });
   const prisma = new PrismaClient();
   const log = (line: string) => console.log(line);

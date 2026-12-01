@@ -11529,7 +11529,7 @@
               "type": "object",
               "additionalProperties": true
             },
-            "maxItems": 100
+            "maxItems": 150
           },
           "dataSourceId": {
             "type": "number",
@@ -11558,7 +11558,7 @@
               "type": "object",
               "additionalProperties": true
             },
-            "maxItems": 100
+            "maxItems": 150
           },
           "dataSourceId": {
             "type": "number",

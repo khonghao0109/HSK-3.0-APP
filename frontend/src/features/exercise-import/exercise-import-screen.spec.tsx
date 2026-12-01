@@ -208,15 +208,15 @@ describe('ExerciseImportScreen (M5.1b2; Z1–Z8, Z11, Z13)', () => {
     ).toBeInTheDocument();
   });
 
-  it('báo lỗi cấu trúc tệp (quá 100 dòng) và không gọi preview', async () => {
+  it('báo lỗi cấu trúc tệp (quá 150 dòng) và không gọi preview', async () => {
     const fetchMock = renderScreen();
-    const rows = Array.from({ length: 101 }, (_, index) => ({
+    const rows = Array.from({ length: 151 }, (_, index) => ({
       sourceKey: `row-${index + 1}`,
     }));
     const user = await chooseSource();
     await user.upload(fileInput(), fileOf(rows));
     await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('quá 100 dòng'),
+      expect(screen.getByRole('alert')).toHaveTextContent('quá 150 dòng'),
     );
     expect(previewButton()).toBeDisabled();
     expect(fetchMock).not.toHaveBeenCalled();

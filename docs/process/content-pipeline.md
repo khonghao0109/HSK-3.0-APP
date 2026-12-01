@@ -1075,3 +1075,55 @@ API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=<token> DATABASE_URL=<db
   "Câu và cấu trúc dùng trong lớp". Đếm ở `patternsMoved`. Không thêm loại khối mới.
 - Đường dẫn đọc: `<seeddata>/TuVung_nguphap_baikhoa/HSK<g>_TuVung/HSK<g>_TuVung.json` và
   `<seeddata>/TuVung_nguphap_baikhoa/HSK<g>/HSK<g>_data.json`. Cấp 6 chưa có file bài học.
+
+**Luật cho cấp 2–5 (M2.13f, TL/PO 26/11/2026).**
+- Dòng bài khoá không có `speaker` (kể cả `type: "stage_direction"`) thành khối `text` đoạn văn
+  (`chữ Hán\npinyin\nnghĩa`) đúng vị trí trong bài; các dòng có người nói liền nhau vẫn gom thành
+  khối `dialogue` (tối đa 40 lượt). Dòng thiếu `audio` không phải lỗi; audio cả bài vẫn nhập
+  bằng `--key-text`. Đếm ở `speakerlessLines`. Trường `type` của dòng bị bỏ qua.
+- Ngữ pháp cấp 5 có thêm `category` và `case`: bỏ qua, đếm ở `grammarFieldsIgnored`.
+- Điểm ngữ pháp không có `explanation` (CMS bắt buộc, ≤ 600 ký tự, giới hạn giữ nguyên) thành
+  khối `text` chứa mọi trường nguồn còn giá trị, mỗi trường một dòng: mẫu, cấu trúc (khi khác
+  mẫu), ví dụ, pinyin, nghĩa. Đếm ở `grammarAsText`. Điểm không có cả giải thích lẫn nghĩa bị bỏ,
+  đếm ở `grammarEmptyDropped`. Điểm thiếu ví dụ vẫn nhập, không có ví dụ.
+- Cấu trúc tách ra hơn 12 chip công thức (giới hạn CMS) cũng thành khối `text` như trên, thêm
+  dòng giải thích; đếm ở `grammarFormulaAsText`.
+- Ví dụ vượt giới hạn CMS (chữ Hán > 120, pinyin hoặc nghĩa > 240 ký tự) cũng thành khối `text`
+  như trên, đếm ở `grammarExampleAsText`. Điểm có giải thích nhưng không có ví dụ thành khối
+  `text` (mẫu, cấu trúc, giải thích, nghĩa), đếm ở `grammarNoExample`.
+- Bài có hơn 150 bài tập sinh tự động bị từ chối (`exercise_count`). PO 30/11/2026 nâng giới hạn
+  import bài tập từ 100 lên 150 dòng mỗi request (`LESSON_EXERCISE_IMPORT_MAX_ROWS`); 5 bài cấp 5
+  (101–113 câu) giờ nhập được, không cắt câu, không tách bài.
+- So khớp pinyin bỏ dấu thanh cả chữ hoa (`Àidíshēng` khớp `ai di sheng`). Khi âm tiết giáo trình
+  khác mọi Word cùng chữ Hán (流血 liú xiě so với liu xue), importer tạo Word mới theo giáo trình,
+  không sửa Word có sẵn; liệt kê ở `pinyinSyllableVariants` (PO 30/11/2026: theo giáo trình).
+- Với `--publish`, Word nháp chỉ có nguồn giáo trình (tên riêng và mọi từ khác, PO 30/11/2026)
+  được tự xuất bản khi đủ điều kiện như Word published: `pinyinTone` sinh được từ pinyin giáo
+  trình (một âm tiết mỗi chữ Hán, cách tách duy nhất) và có nghĩa tiếng Việt. Từ thiếu điều kiện
+  vẫn là nháp, liệt kê ở `keptDraftWords` kèm lý do (`no_pinyin_tone`, `no_meaning`). Word có sẵn
+  trong từ điển không bao giờ bị sửa. Đếm ở `autoPublishedProperNouns` và
+  `autoPublishedTextbookWords`; mỗi Word một AuditLog.
+  PO 01/12/2026: khi sinh `pinyinTone`, bỏ khoảng trắng đầu/cuối cả chữ Hán lẫn pinyin; `•`
+  trong tên người và `《》` không tính là chữ Hán, `•`, dấu cách, `'` tách âm tiết; chữ 儿 có thể
+  là `r` dính vào âm tiết trước (`nǚháir` → `nu:3 hai2 r5`); `n`, `m`, `ng` chỉ là âm tiết khi
+  có dấu thanh (嗯 `ńg` → `ng2`). Riêng tên có `•`, khi chữ cái cho nhiều cách tách, áp luật âm
+  tiết bắt đầu bằng a/o/e giữa từ phải có `'` (`Kǎnèimàn` → `ka3 nei4 man4`); từ khác vẫn nháp
+  (`fāngàn` không đoán thành `fan1 gan4`). Bộ chuyển lưu chữ Hán, pinyin đã
+  bỏ khoảng trắng đầu/cuối và bỏ `《》`; giữ `•` như sách.
+- `--overlay <file>` (cả `import-textbook-grade.ts` và `import-textbook-audio.ts`): bổ sung
+  `meaning`/`pinyin` còn trống của dòng bài khoá mà không sửa file nguồn. File đặt cạnh dữ liệu
+  cấp trong `seeddata/` (gitignored, không commit), ví dụ
+  `HSK5/bai_khoa.vi-overlay.json`, định dạng
+  `{"format":"textbook-overlay","formatVersion":1,"grade":N,"lines":[{"bai","text","line","hanziSha256","meaning"?,"pinyin"?}]}`
+  (`text`, `line` là chỉ số trong `bai_khoa` và `content`). Bộ chuyển từ chối: sai định dạng
+  hoặc sai cấp (`overlay_invalid`), không tìm thấy dòng (`overlay_target_missing`), sha256 của
+  `text_han` lệch (`overlay_hash_mismatch`), ghi đè trường đã có giá trị (`overlay_overwrite`).
+  Số trường đã điền ở `overlayFilled`.
+  Overlay có thể thêm `vocabFixes: [{"bai","word","from","to","pinyinFrom"?,"pinyinTo"?,"note"}]`
+  để sửa chữ Hán (và pinyin, PO 01/12/2026) của một từ vựng (ví dụ cấp 4 bài 14 丟 → 丢, PO
+  30/11/2026; cấp 5 bài 5, 6, 7, 21, 27, 28, 29 như `(躲) 藏` → 躲藏 `duǒcáng`, PO 01/12/2026);
+  `from` và `pinyinFrom` phải khớp đúng nguồn, `pinyinFrom`/`pinyinTo` đi cùng nhau, `note` bắt
+  buộc ghi lý do; đếm ở `overlayVocabFixed`.
+- Importer (`pickTextbookWordCandidate`): khi pinyin nguồn không khớp, chấp nhận ứng viên từ
+  điển duy nhất nếu hai bên chỉ khác đúng một `n`↔`ng` ở cuối một âm tiết (cùng thanh khi từ điển
+  có thanh); hai ứng viên, khác chỗ khác hay khác hai chỗ thì không. Đếm ở `pinyinNgNormalized`.

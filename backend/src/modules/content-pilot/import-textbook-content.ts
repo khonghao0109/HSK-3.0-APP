@@ -6,7 +6,10 @@ import { PrismaClient } from '@prisma/client';
 
 import { normalizeMeaning } from '../../common/utils/normalize-meaning';
 import { normalizePinyin } from '../../common/utils/normalize-pinyin';
-import { validateLessonExerciseAuthoring } from '../../common/validation/lesson-exercise-authoring.validator';
+import {
+  LESSON_EXERCISE_IMPORT_MAX_ROWS,
+  validateLessonExerciseAuthoring,
+} from '../../common/validation/lesson-exercise-authoring.validator';
 import { validateTopicContentBlocks } from '../../common/validation/topic-content-blocks';
 
 import {
@@ -21,9 +24,15 @@ import {
   isRecord,
   pickWordCandidate,
   PilotImportDependencies,
+  type WordCandidate,
   PilotImportError,
   writeLessonWords,
 } from './import-pilot-content';
+import {
+  normalizePinyinForCompare,
+  stripToneMarks,
+  toneMarkedPinyin,
+} from './pilot-content.validator';
 import { isClassroomPhrase } from './textbook-exercises';
 import {
   TEXTBOOK_COURSE,
@@ -57,6 +66,13 @@ export interface TextbookImportResult {
   readonly wordCount: number;
   /** Words already in the dictionary (linked as they are). */
   readonly existingWords: number;
+  /** Words linked by the n/ng rule of `pickTextbookWordCandidate` (M2.13f). */
+  readonly pinyinNgNormalized: number;
+  /** New textbook Words for a real syllable difference (PO 30/11, 流血 liú xiě). */
+  readonly pinyinSyllableVariants: ReadonlyArray<{
+    hanzi: string;
+    pinyin: string;
+  }>;
   /** Words without a dictionary row: created as drafts (or, in dry-run, to create). */
   readonly draftWords: ReadonlyArray<{ hanzi: string; pinyin: string }>;
   readonly lessonWordCount: number;
@@ -139,7 +155,9 @@ export function assertTextbookFile(raw: unknown): TextbookLessonFile {
   });
   asArray(file.classroomPhrases, 'classroomPhrases');
   const exercises = asArray(file.exercises, 'exercises');
-  if (exercises.length > 100) invalid('exercises quá 100 dòng');
+  if (exercises.length > LESSON_EXERCISE_IMPORT_MAX_ROWS) {
+    invalid(`exercises quá ${String(LESSON_EXERCISE_IMPORT_MAX_ROWS)} dòng`);
+  }
   const sourceKeyPrefix = `${asString(lesson.sourceKey, 'lesson.sourceKey')}:e`;
   const sourceKeys = new Set<string>();
   exercises.forEach((entry, index) => {
@@ -331,6 +349,98 @@ async function ensureLesson(
 interface ResolvedWords {
   readonly byIndex: ReadonlyArray<number | null>;
   readonly toCreate: readonly number[];
+  readonly ngNormalized: number;
+  /** Hanzi whose textbook syllables differ from every Word: new textbook Word. */
+  readonly syllableVariants: ReadonlyArray<{ hanzi: string; pinyin: string }>;
+}
+
+/**
+ * PO 30/11/2026: the textbook pinyin wins. When the syllables (tones, spacing
+ * and case aside) differ from every Word with that hanzi (流血 liú xiě against
+ * liu xue), the importer creates a textbook Word and never edits the others.
+ */
+export function isTextbookSyllableVariant(
+  candidates: readonly WordCandidate[],
+  pinyin: string,
+): boolean {
+  const own = normalizePinyinForCompare(stripToneMarks(pinyin));
+  return (
+    candidates.length > 0 &&
+    candidates.every(
+      (candidate) => normalizePinyinForCompare(candidate.pinyin) !== own,
+    )
+  );
+}
+
+const PINYIN_VOWELS = new Set([...'aeiouü']);
+
+/** Toneless lowercase letters, and the tone marks in order (NFD). */
+function pinyinParts(value: string): { letters: string; tones: string } {
+  const decomposed = value.normalize('NFD').toLowerCase();
+  return {
+    letters: decomposed
+      .replace(/u\u0308/gu, 'ü')
+      .replace(/[\u0300-\u036f]/gu, '')
+      .replace(/[^a-zü]/gu, ''),
+    tones: decomposed.replace(/[^\u0300\u0301\u0304\u030c]/gu, ''),
+  };
+}
+
+/**
+ * True when `longer` is `shorter` with one `g` added after a syllable-final
+ * `n` (a vowel before it, no vowel after it), and the tones are the same.
+ * `Word.pinyin` is toneless: tones compare only when the row has `pinyinTone`.
+ */
+function differsByOneNasalFinal(
+  candidate: WordCandidate,
+  source: string,
+): boolean {
+  const x = pinyinParts(candidate.pinyin);
+  const y = pinyinParts(source);
+  if (
+    candidate.pinyinTone !== null &&
+    pinyinParts(toneMarkedPinyin(candidate.pinyinTone)).tones !== y.tones
+  ) {
+    return false;
+  }
+  const [longer, shorter] =
+    x.letters.length > y.letters.length
+      ? [x.letters, y.letters]
+      : [y.letters, x.letters];
+  if (longer.length !== shorter.length + 1) return false;
+  let hits = 0;
+  for (let index = 2; index < longer.length; index += 1) {
+    if (
+      longer[index] === 'g' &&
+      longer[index - 1] === 'n' &&
+      PINYIN_VOWELS.has(longer[index - 2]) &&
+      !PINYIN_VOWELS.has(longer[index + 1] ?? '') &&
+      longer.slice(0, index) + longer.slice(index + 1) === shorter
+    ) {
+      hits += 1;
+    }
+  }
+  return hits === 1;
+}
+
+/**
+ * M2.13f (TL 26/11): `pickWordCandidate`, plus one repair — the only
+ * candidate of a hanzi whose pinyin differs from the source by exactly one
+ * syllable-final n↔ng is taken, and flagged. Otherwise still refused.
+ */
+export function pickTextbookWordCandidate<T extends WordCandidate>(
+  candidates: readonly T[],
+  pinyin: string,
+): { match: T | undefined; ngNormalized: boolean } {
+  const match = pickWordCandidate(candidates, pinyin);
+  if (match !== undefined) return { match, ngNormalized: false };
+  if (
+    candidates.length === 1 &&
+    differsByOneNasalFinal(candidates[0], pinyin)
+  ) {
+    return { match: candidates[0], ngNormalized: true };
+  }
+  return { match: undefined, ngNormalized: false };
 }
 
 /**
@@ -346,10 +456,18 @@ async function resolveTextbookWords(
     select: { id: true, hanzi: true, pinyin: true, pinyinTone: true },
   });
   const mismatched: Array<{ hanzi: string; pinyin: string; rows: number }> = [];
+  let ngNormalized = 0;
+  const syllableVariants: Array<{ hanzi: string; pinyin: string }> = [];
   const byIndex = words.map((word) => {
     const candidates = rows.filter((row) => row.hanzi === word.hanzi);
-    const match = pickWordCandidate(candidates, word.pinyin);
+    const picked = pickTextbookWordCandidate(candidates, word.pinyin);
+    if (picked.ngNormalized) ngNormalized += 1;
+    const match = picked.match;
     if (match !== undefined) return match.id;
+    if (isTextbookSyllableVariant(candidates, word.pinyin)) {
+      syllableVariants.push({ hanzi: word.hanzi, pinyin: word.pinyin });
+      return null;
+    }
     if (candidates.length > 0) {
       mismatched.push({
         hanzi: word.hanzi,
@@ -371,6 +489,8 @@ async function resolveTextbookWords(
   return {
     byIndex,
     toCreate: byIndex.flatMap((id, index) => (id === null ? [index] : [])),
+    ngNormalized,
+    syllableVariants,
   };
 }
 
@@ -470,6 +590,8 @@ export async function importTextbookLesson(
     exerciseCount: file.exercises.length,
     wordCount: file.words.length,
     existingWords: file.words.length - draftWords.length,
+    pinyinNgNormalized: resolved.ngNormalized,
+    pinyinSyllableVariants: resolved.syllableVariants,
     draftWords,
   };
 

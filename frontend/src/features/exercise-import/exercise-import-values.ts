@@ -6,7 +6,8 @@
 
 /** TL-30: client chặn > 90 000 byte; backend vẫn giữ giới hạn JSON 100 KB. */
 export const EXERCISE_IMPORT_MAX_BYTES = 90_000;
-export const EXERCISE_IMPORT_MAX_ROWS = 100;
+/** PO 30/11/2026: khớp `LESSON_EXERCISE_IMPORT_MAX_ROWS` của backend. */
+export const EXERCISE_IMPORT_MAX_ROWS = 150;
 /** TL-30: BFF chặn body > 102 400 byte trước khi parse (413). */
 export const EXERCISE_IMPORT_BFF_MAX_BYTES = 102_400;
 /** Z1: BFF chỉ trả 100 lỗi đầu, kèm `errorsTotal` là số lỗi thật. */
@@ -67,7 +68,7 @@ export const IMPORT_TEXT = {
   newFile: 'Nhập tệp khác',
   dropHint: 'Kéo thả tệp .json vào đây',
   fileHelp:
-    'Tệp .json là một mảng bài tập theo định dạng nhập v1 (tối đa 100 dòng, 90 KB). Bài nhập vào ở trạng thái Bản nháp.',
+    'Tệp .json là một mảng bài tập theo định dạng nhập v1 (tối đa 150 dòng, 90 KB). Bài nhập vào ở trạng thái Bản nháp.',
   oversize: 'Tệp tối đa 90 KB.',
   fileReadError: 'Không đọc được tệp. Chọn lại tệp.',
   preview: 'Xem trước & kiểm tra',

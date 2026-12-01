@@ -198,6 +198,19 @@ describe('exercise import BFF boundary (M5.1b2, TL-27/TL-30; Z1/Z10/Z12)', () =>
     );
   });
 
+  it('preview nhận lô 150 dòng (PO 30/11/2026)', async () => {
+    const envelope = previewEnvelope();
+    backendRequest.mockResolvedValueOnce({
+      ...envelope,
+      data: { ...envelope.data, totalRows: 150, validRows: 150 },
+    });
+    const response = await handleExerciseImportPreview(post(PREVIEW_URL));
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      data: { totalRows: 150, validRows: 150, invalidRows: 0 },
+    });
+  });
+
   it('Z1: backend trả 250 lỗi → 200, giữ 100 lỗi đầu và errorsTotal=250', async () => {
     const errors = Array.from({ length: 250 }, (_, index) => ({
       rowNumber: (index % 100) + 1,

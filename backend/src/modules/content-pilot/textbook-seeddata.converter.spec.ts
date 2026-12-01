@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { LESSON_EXERCISE_IMPORT_MAX_ROWS } from '../../common/validation/lesson-exercise-authoring.validator';
 import { validateTopicContentBlocks } from '../../common/validation/topic-content-blocks';
 
 import {
@@ -462,6 +464,32 @@ describe('word cleaning rules (M2.13b FIX-2)', () => {
     expect(third.exerciseSkips.duplicateWords).toBe(1);
   });
 
+  // M2.13f 2b-4 (PO 01/12/2026)
+  it('A1 trims spaces around a word hanzi and pinyin', () => {
+    const { vocab, lessons } = fixtures();
+    const words = lessonThree(vocab);
+    words.push({ ...words[0], id: 98, han: '夕 ', pinyin: 'Xī ' });
+    const third = convertThree(vocab, lessons);
+    const word = third.words.find((w) => w.hanzi.includes('夕'));
+    expect(word).toMatchObject({ hanzi: '夕', pinyin: 'Xī' });
+  });
+
+  it('A3 drops book-title marks from a word hanzi, keeping a name dot', () => {
+    const { vocab, lessons } = fixtures();
+    const words = lessonThree(vocab);
+    words.push({
+      ...words[0],
+      id: 98,
+      han: '《说文解字》',
+      pinyin: 'Shuōwén Jiézì',
+    });
+    words.push({ ...words[1], id: 99, han: '佩•詹森', pinyin: 'Pèi Zhānsēn' });
+    const hanzi = convertThree(vocab, lessons).words.map((w) => w.hanzi);
+    expect(hanzi).toContain('说文解字');
+    expect(hanzi).toContain('佩•詹森');
+    expect(hanzi.some((h) => /[《》]/u.test(h))).toBe(false);
+  });
+
   it('moves a sentence pattern into the classroom block, never a word', () => {
     const { vocab, lessons } = fixtures();
     const words = lessonThree(vocab);
@@ -487,5 +515,489 @@ describe('word cleaning rules (M2.13b FIX-2)', () => {
     expect(block?.value.split('\n')[0]).toBe('Câu dùng trong lớp');
     expect(third.parentheticalStripped).toBe(0);
     expect(third.patternsMoved).toBe(0);
+  });
+});
+
+describe('grades 3–5 rules (M2.13f)', () => {
+  const fixture = () => ({
+    vocab: load('hsk1-ext-vocab.json') as Array<Record<string, unknown>>,
+    lessons: load('hsk1-ext-lessons.json') as Array<Record<string, unknown>>,
+  });
+  const run = (vocab: unknown, lessons: unknown, overlay?: unknown) =>
+    convertTextbookSeeddata({
+      vocab,
+      lessons,
+      grade: 1,
+      from: 1,
+      to: 1,
+      ...(overlay === undefined ? {} : { overlay }),
+    })[0].content;
+  const firstText = (lessons: Array<Record<string, unknown>>) =>
+    (lessons[0].bai_khoa as Array<Record<string, unknown>>)[0];
+  const linesOf = (lessons: Array<Record<string, unknown>>) =>
+    firstText(lessons).content as Array<Record<string, unknown>>;
+
+  it('turns dialogue lines without a speaker into paragraphs, in order', () => {
+    const { vocab, lessons } = fixture();
+    const [a, b] = linesOf(lessons);
+    const narration = Object.fromEntries(
+      Object.entries(a).filter(([key]) => key !== 'speaker' && key !== 'audio'),
+    );
+    firstText(lessons).content = [
+      { ...narration, type: 'stage_direction' },
+      b,
+      { ...narration },
+    ];
+    const file = run(vocab, lessons);
+    const topic = file.topics.find((t) => t.key === 'key_text');
+    expect(topic?.content).toEqual([
+      {
+        type: 'text',
+        value: `${String(a.text_han)}\n${String(a.pinyin)}\n${String(a.meaning)}`,
+      },
+      {
+        type: 'dialogue',
+        lines: [
+          {
+            speaker: b.speaker,
+            hanzi: b.text_han,
+            pinyin: b.pinyin,
+            vi: b.meaning,
+          },
+        ],
+      },
+      {
+        type: 'text',
+        value: `${String(a.text_han)}\n${String(a.pinyin)}\n${String(a.meaning)}`,
+      },
+    ]);
+    expect(
+      validateTopicContentBlocks('key_text', topic?.content ?? []),
+    ).toEqual([]);
+    expect(file.speakerlessLines).toBe(2);
+    // Audio matches the dialogue block: only lines with a speaker.
+    expect(file.keyTexts[0]).toMatchObject({
+      dialogue: true,
+      hanzi: [b.text_han],
+      lineAudioRefs: 1,
+    });
+  });
+
+  it('accepts and counts the grade 5 grammar fields category and case', () => {
+    const { vocab, lessons } = fixture();
+    const grammar = lessons[0].ngu_phap as Array<Record<string, unknown>>;
+    grammar[0] = { ...grammar[0], category: 'x', case: 'y' };
+    const file = run(vocab, lessons);
+    expect(file.grammarFieldsIgnored).toBe(2);
+    expect(JSON.stringify(file)).not.toContain('"category"');
+  });
+
+  it('keeps every field of a grammar point without an explanation as text', () => {
+    const { vocab, lessons } = fixture();
+    const grammar = lessons[0].ngu_phap as Array<Record<string, unknown>>;
+    const point: Record<string, unknown> = {
+      ...grammar[0],
+      explanation: '',
+      structure: '犇 + 骉 + 了',
+    };
+    grammar[0] = point;
+    const file = run(vocab, lessons);
+    const topic = file.topics.find((t) => t.key === 'grammar');
+    expect(topic?.content).toEqual([
+      {
+        type: 'text',
+        value: [
+          point.pattern,
+          point.structure,
+          point.example,
+          point.pinyin,
+          point.meaning,
+        ].join('\n'),
+      },
+    ]);
+    expect(validateTopicContentBlocks('grammar', topic?.content ?? [])).toEqual(
+      [],
+    );
+    expect(file.grammarAsText).toBe(1);
+    expect(file.grammarEmptyDropped).toBe(0);
+  });
+
+  it('keeps a point whose structure cannot fit 12 formula chips as text', () => {
+    const { vocab, lessons } = fixture();
+    const grammar = lessons[0].ngu_phap as Array<Record<string, unknown>>;
+    const long = Array.from({ length: 13 }, (_, i) => `词${String(i)}`).join(
+      '+',
+    );
+    const point: Record<string, unknown> = { ...grammar[0], structure: long };
+    grammar[0] = point;
+    const file = run(vocab, lessons);
+    const topic = file.topics.find((t) => t.key === 'grammar');
+    expect(topic?.content).toEqual([
+      {
+        type: 'text',
+        value: [
+          point.pattern,
+          long,
+          point.explanation,
+          point.example,
+          point.pinyin,
+          point.meaning,
+        ]
+          .map(String)
+          .join('\n'),
+      },
+    ]);
+    expect(validateTopicContentBlocks('grammar', topic?.content ?? [])).toEqual(
+      [],
+    );
+    expect(file.grammarFormulaAsText).toBe(1);
+  });
+
+  it('keeps a point whose example exceeds the CMS limits as text', () => {
+    const { vocab, lessons } = fixture();
+    const grammar = lessons[0].ngu_phap as Array<Record<string, unknown>>;
+    const example = '长'.repeat(121);
+    const point: Record<string, unknown> = { ...grammar[0], example };
+    grammar[0] = point;
+    const file = run(vocab, lessons);
+    const topic = file.topics.find((t) => t.key === 'grammar');
+    expect(topic?.content).toEqual([
+      {
+        type: 'text',
+        value: [
+          point.pattern,
+          point.structure === point.pattern ? '' : point.structure,
+          point.explanation,
+          example,
+          point.pinyin,
+          point.meaning,
+        ]
+          .map(String)
+          .filter((part) => part !== '')
+          .join('\n'),
+      },
+    ]);
+    expect(validateTopicContentBlocks('grammar', topic?.content ?? [])).toEqual(
+      [],
+    );
+    expect(file.grammarExampleAsText).toBe(1);
+  });
+
+  it('imports a point without an example as text and counts it', () => {
+    const { vocab, lessons } = fixture();
+    const grammar = lessons[0].ngu_phap as Array<Record<string, unknown>>;
+    const point: Record<string, unknown> = {
+      ...grammar[0],
+      example: '',
+      pinyin: '',
+    };
+    grammar[0] = point;
+    const file = run(vocab, lessons);
+    const topic = file.topics.find((t) => t.key === 'grammar');
+    expect(topic?.content).toEqual([
+      {
+        type: 'text',
+        value: [
+          point.pattern,
+          point.structure === point.pattern ? '' : point.structure,
+          point.explanation,
+          point.meaning,
+        ]
+          .map(String)
+          .filter((part) => part !== '')
+          .join('\n'),
+      },
+    ]);
+    expect(file.grammarNoExample).toBe(1);
+  });
+
+  it('drops a grammar point with no data and counts it', () => {
+    const { vocab, lessons } = fixture();
+    const grammar = lessons[0].ngu_phap as Array<Record<string, unknown>>;
+    grammar[0] = {
+      ...grammar[0],
+      explanation: '',
+      example: '',
+      pinyin: '',
+      meaning: '',
+    };
+    const file = run(vocab, lessons);
+    expect(file.grammarEmptyDropped).toBe(1);
+    expect(file.grammarAsText).toBe(0);
+  });
+
+  describe('exercise rows per lesson (PO 30/11: 150)', () => {
+    const SYL = [
+      'bā',
+      'bō',
+      'pá',
+      'mǎ',
+      'fó',
+      'dé',
+      'tè',
+      'nǐ',
+      'lù',
+      'gē',
+      'kě',
+      'hē',
+      'jī',
+      'qí',
+      'xǐ',
+      'zhū',
+      'chū',
+      'shū',
+      'rè',
+      'zì',
+      'cí',
+      'sī',
+    ];
+    // Synthetic lesson 1 of n distinct two-hanzi words (≈ 2.2 exercises each).
+    const big = (n: number) => {
+      const { vocab, lessons } = fixture();
+      vocab[0].tu_vung = Array.from({ length: n }, (_, k) => ({
+        id: k + 1,
+        han:
+          String.fromCodePoint(0x4e00 + 7 * k + 3) +
+          String.fromCodePoint(0x5e00 + k),
+        pinyin: `${SYL[k % SYL.length]} ${SYL[(k * 5 + 3) % SYL.length]}`,
+        vi: `nghĩa thử ${String(k)}`,
+        pos: 'danh từ',
+        audio_file: `t${String(k)}.mp3`,
+      }));
+      return { vocab, lessons };
+    };
+
+    it('keeps a lesson of 101–150 exercises', () => {
+      const { vocab, lessons } = big(60);
+      const count = run(vocab, lessons).exercises.length;
+      expect(count).toBeGreaterThan(100);
+      expect(count).toBeLessThanOrEqual(LESSON_EXERCISE_IMPORT_MAX_ROWS);
+    });
+
+    it('fails a lesson of more than 150 exercises', () => {
+      const { vocab, lessons } = big(70);
+      expect(issuesOf(() => run(vocab, lessons))).toContain(
+        'exercise_count lessons bai=1 exercises',
+      );
+    });
+
+    it('is the shared 150-row limit', () => {
+      expect(LESSON_EXERCISE_IMPORT_MAX_ROWS).toBe(150);
+    });
+  });
+
+  describe('overlay', () => {
+    const sha = (value: unknown) =>
+      createHash('sha256').update(String(value)).digest('hex');
+    const overlay = (lines: unknown[]) => ({
+      format: 'textbook-overlay',
+      formatVersion: 1,
+      grade: 1,
+      lines,
+    });
+
+    describe('vocabFixes (PO 30/11: 丟 → 丢)', () => {
+      const withFixes = (fixes: unknown[]) => ({
+        ...overlay([]),
+        vocabFixes: fixes,
+      });
+      const firstWord = (vocab: Array<Record<string, unknown>>) =>
+        (vocab[0].tu_vung as Array<Record<string, unknown>>)[0];
+
+      it('replaces the hanzi of one vocabulary word when the source still matches', () => {
+        const { vocab, lessons } = fixture();
+        const from = String(firstWord(vocab).han);
+        const file = run(
+          vocab,
+          lessons,
+          withFixes([
+            {
+              bai: 1,
+              word: 0,
+              from,
+              to: '鑫',
+              note: 'PO 30/11: chữ phồn thể.',
+            },
+          ]),
+        );
+        expect(file.words.map((w) => w.hanzi)).toContain('鑫');
+        expect(file.words.map((w) => w.hanzi)).not.toContain(from);
+        expect(file.overlayVocabFixed).toBe(1);
+      });
+
+      it('B replaces hanzi and pinyin when both sources still match', () => {
+        const { vocab, lessons } = fixture();
+        const word = firstWord(vocab);
+        const file = run(
+          vocab,
+          lessons,
+          withFixes([
+            {
+              bai: 1,
+              word: 0,
+              from: String(word.han),
+              to: '躲藏',
+              pinyinFrom: String(word.pinyin),
+              pinyinTo: 'duǒcáng',
+              note: 'PO 01/12: bỏ ngoặc theo giáo trình.',
+            },
+          ]),
+        );
+        expect(file.words.find((w) => w.hanzi === '躲藏')?.pinyin).toBe(
+          'duǒcáng',
+        );
+        expect(file.overlayVocabFixed).toBe(1);
+      });
+
+      it.each<[string, Record<string, unknown>, string]>([
+        [
+          'a source pinyin that changed',
+          { pinyinFrom: 'yǎinbiàn', pinyinTo: 'yǎnbiàn' },
+          'overlay_hash_mismatch overlay.vocabFixes[0]',
+        ],
+        [
+          'a pinyin target without its source',
+          { pinyinTo: 'yǎnbiàn' },
+          'overlay_invalid overlay.vocabFixes[0]',
+        ],
+        [
+          'an empty pinyin target',
+          { pinyinFrom: 'x', pinyinTo: ' ' },
+          'overlay_invalid overlay.vocabFixes[0]',
+        ],
+      ])('B refuses %s', (_label, change, issue) => {
+        const { vocab, lessons } = fixture();
+        const entry = {
+          bai: 1,
+          word: 0,
+          from: String(firstWord(vocab).han),
+          to: '鑫',
+          note: 'PO.',
+          ...change,
+        };
+        expect(
+          issuesOf(() => run(vocab, lessons, withFixes([entry]))),
+        ).toContain(issue);
+      });
+
+      it.each<[string, Record<string, unknown>, string]>([
+        [
+          'a source hanzi that changed',
+          { from: '丟' },
+          'overlay_hash_mismatch overlay.vocabFixes[0]',
+        ],
+        [
+          'a missing word',
+          { word: 99 },
+          'overlay_target_missing overlay.vocabFixes[0]',
+        ],
+        ['no note', { note: ' ' }, 'overlay_invalid overlay.vocabFixes[0]'],
+        [
+          'a non-hanzi target',
+          { to: 'diu' },
+          'overlay_invalid overlay.vocabFixes[0]',
+        ],
+      ])('refuses %s', (_label, change, issue) => {
+        const { vocab, lessons } = fixture();
+        const entry = {
+          bai: 1,
+          word: 0,
+          from: String(firstWord(vocab).han),
+          to: '鑫',
+          note: 'PO.',
+          ...change,
+        };
+        expect(
+          issuesOf(() => run(vocab, lessons, withFixes([entry]))),
+        ).toContain(issue);
+      });
+    });
+
+    it('fills only empty meaning and pinyin, and counts it', () => {
+      const { vocab, lessons } = fixture();
+      const [a] = linesOf(lessons);
+      linesOf(lessons)[0] = { ...a, meaning: '', pinyin: '' };
+      const file = run(
+        vocab,
+        lessons,
+        overlay([
+          {
+            bai: 1,
+            text: 0,
+            line: 0,
+            hanziSha256: sha(a.text_han),
+            meaning: 'Nghĩa phủ.',
+            pinyin: 'Bēn phủ.',
+          },
+        ]),
+      );
+      const topic = file.topics.find((t) => t.key === 'key_text');
+      expect(JSON.stringify(topic)).toContain('Nghĩa phủ.');
+      expect(JSON.stringify(topic)).toContain('Bēn phủ.');
+      expect(file.overlayFilled).toBe(2);
+    });
+
+    it('refuses an entry whose hanzi hash no longer matches', () => {
+      const { vocab, lessons } = fixture();
+      const [a] = linesOf(lessons);
+      linesOf(lessons)[0] = { ...a, meaning: '' };
+      expect(
+        issuesOf(() =>
+          run(
+            vocab,
+            lessons,
+            overlay([
+              {
+                bai: 1,
+                text: 0,
+                line: 0,
+                hanziSha256: sha('khác'),
+                meaning: 'x',
+              },
+            ]),
+          ),
+        ),
+      ).toContain('overlay_hash_mismatch overlay.lines[0]');
+    });
+
+    it('refuses to overwrite a field that already has a value', () => {
+      const { vocab, lessons } = fixture();
+      const [a] = linesOf(lessons);
+      expect(
+        issuesOf(() =>
+          run(
+            vocab,
+            lessons,
+            overlay([
+              {
+                bai: 1,
+                text: 0,
+                line: 0,
+                hanziSha256: sha(a.text_han),
+                meaning: 'x',
+              },
+            ]),
+          ),
+        ),
+      ).toContain('overlay_overwrite overlay.lines[0].meaning');
+    });
+
+    it('refuses an entry that points at no line, or the wrong grade', () => {
+      const { vocab, lessons } = fixture();
+      expect(
+        issuesOf(() =>
+          run(
+            vocab,
+            lessons,
+            overlay([
+              { bai: 1, text: 0, line: 9, hanziSha256: sha('x'), meaning: 'x' },
+            ]),
+          ),
+        ),
+      ).toContain('overlay_target_missing overlay.lines[0]');
+      expect(
+        issuesOf(() => run(vocab, lessons, { ...overlay([]), grade: 2 })),
+      ).toContain('overlay_invalid overlay.grade');
+    });
   });
 });
