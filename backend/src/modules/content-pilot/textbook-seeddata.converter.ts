@@ -149,6 +149,8 @@ export interface TextbookLessonFile {
 
 export interface TextbookKeyText {
   readonly dialogue: boolean;
+  /** M2.13g: a `paragraph` text, one `text` block per line (Q366). */
+  readonly paragraph: boolean;
   readonly audioRef: string;
   readonly hanzi: readonly string[];
   readonly lineAudioRefs: number;
@@ -919,6 +921,7 @@ function buildFile(
           : text.content.filter((line) => line.speaker !== '');
       return {
         dialogue: spoken.length > 0,
+        paragraph: text.type === 'paragraph',
         audioRef: text.audio_file,
         hanzi: (spoken.length > 0 ? spoken : text.content).map(
           (line) => line.text_han,

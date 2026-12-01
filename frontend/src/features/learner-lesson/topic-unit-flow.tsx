@@ -9,6 +9,7 @@ import { percentClass } from '@/features/learner-home/percent';
 import {
   DialogueLines,
   dialogueNumbers,
+  KeyTextParagraph,
   GrammarPointBody,
   ZhText,
 } from './topic-blocks-view';
@@ -217,9 +218,11 @@ export function KeyTextUnitFlow({
       {description && <p className="lu-sub">{description}</p>}
       {blocks.map((block, index) =>
         block.kind === 'text' ? (
-          <p key={index} className="lu-text">
-            <ZhText text={block.value} />
-          </p>
+          <KeyTextParagraph key={index} audio={block.audio}>
+            <p className="lu-text">
+              <ZhText text={block.value} />
+            </p>
+          </KeyTextParagraph>
         ) : (
           <DialogueLines
             key={index}

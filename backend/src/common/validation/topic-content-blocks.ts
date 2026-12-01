@@ -2,7 +2,8 @@ import { POSTGRESQL_INT4_MAX } from '../constants/database.constants';
 
 /**
  * Kiểm các block có cấu trúc trong `Topic.content` (mảng block JSON).
- * Chỉ kiểm `grammar_point` (topic `grammar`) và `dialogue` (topic `key_text`);
+ * Kiểm `grammar_point` (topic `grammar`), `dialogue` (topic `key_text`) và
+ * `audioMediaId` của `text` (chỉ topic `key_text`, M2.13g);
  * block khác (`text`, `vocabulary_list`, `image`, `audio`, …) và content không
  * phải mảng được bỏ qua để giữ tương thích ngược. Thuần, không phụ thuộc Nest —
  * dùng chung cho CMS và validator nạp nội dung pilot.
@@ -157,13 +158,12 @@ function checkGrammarPoint(
   }
 }
 
-function checkDialogue(
+// M2.13d: audio cả bài khoá, chỉ id Media (learner nhận bản chiếu, không id thô).
+function checkAudioMediaId(
   issues: Issues,
   block: Record<string, unknown>,
   path: string,
 ): void {
-  checkKeys(issues, block, ['type', 'lines', 'audioMediaId'], path);
-  // M2.13d: audio cả bài khoá, chỉ id Media (learner nhận bản chiếu, không id thô).
   if (
     'audioMediaId' in block &&
     !(
@@ -177,6 +177,15 @@ function checkDialogue(
       path: `${path}.audioMediaId`,
     });
   }
+}
+
+function checkDialogue(
+  issues: Issues,
+  block: Record<string, unknown>,
+  path: string,
+): void {
+  checkKeys(issues, block, ['type', 'lines', 'audioMediaId'], path);
+  checkAudioMediaId(issues, block, path);
   for (const [index, line] of checkArray(
     issues,
     block,
@@ -205,6 +214,19 @@ export function validateTopicContentBlocks(
   if (!Array.isArray(content)) return issues;
   for (const [index, block] of content.entries()) {
     if (!isRecord(block) || typeof block.type !== 'string') continue;
+    // M2.13g (Q366): audio cả đoạn trên block `text`, chỉ trong topic key_text;
+    // các key khác của `text` vẫn không kiểm (tương thích ngược).
+    if (block.type === 'text' && 'audioMediaId' in block) {
+      if (topicType === 'key_text') {
+        checkAudioMediaId(issues, block, `content[${index}]`);
+      } else {
+        issues.push({
+          code: 'topic_block_unknown_field',
+          path: `content[${index}].audioMediaId`,
+        });
+      }
+      continue;
+    }
     const requiredTopicType = BLOCK_TOPIC_TYPE.get(block.type);
     if (requiredTopicType === undefined) continue;
     const path = `content[${index}]`;

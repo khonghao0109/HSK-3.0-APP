@@ -171,6 +171,7 @@ describe('Textbook audio import (M2.13c vocabulary, M2.13d key text) E2E', () =>
       ['k4', 14],
       ['k5', 15],
       ['k6', 16],
+      ['k7', 17],
     ] as const) {
       writeFileSync(
         join(root, 'lessons', 'audio', `${name}.mp3`),
@@ -438,16 +439,31 @@ describe('Textbook audio import (M2.13c vocabulary, M2.13d key text) E2E', () =>
       keyTexts,
     });
     const KEY_TEXTS: TextbookAudioLesson['keyTexts'] = [
-      { dialogue: true, audioRef: 'audio/k1.mp3', hanzi: L1, lineAudioRefs: 2 },
-      { dialogue: true, audioRef: 'audio/k2.mp3', hanzi: L2, lineAudioRefs: 1 },
       {
         dialogue: true,
+        paragraph: false,
+        audioRef: 'audio/k1.mp3',
+        hanzi: L1,
+        lineAudioRefs: 2,
+      },
+      {
+        dialogue: true,
+        paragraph: false,
+        audioRef: 'audio/k2.mp3',
+        hanzi: L2,
+        lineAudioRefs: 1,
+      },
+      {
+        dialogue: true,
+        paragraph: false,
         audioRef: 'audio/k3.mp3',
         hanzi: ['不存在'],
         lineAudioRefs: 0,
       },
       {
+        // A dialogue text whose lines all lack a speaker: no block to match.
         dialogue: false,
+        paragraph: false,
         audioRef: 'audio/k3.mp3',
         hanzi: [],
         lineAudioRefs: 0,
@@ -507,7 +523,7 @@ describe('Textbook audio import (M2.13c vocabulary, M2.13d key text) E2E', () =>
           missing: 0,
           invalid: 0,
           lineAudioUnavailable: 3,
-          unsupportedText: 1,
+          speakerlessDialogue: 1,
           blockNotFound: 1,
           pending: 2,
           ingested: 0,
@@ -601,6 +617,7 @@ describe('Textbook audio import (M2.13c vocabulary, M2.13d key text) E2E', () =>
       const summary = await runKey(false, [
         {
           dialogue: true,
+          paragraph: false,
           audioRef: 'audio/k4.mp3',
           hanzi: L4,
           lineAudioRefs: 0,
@@ -630,6 +647,7 @@ describe('Textbook audio import (M2.13c vocabulary, M2.13d key text) E2E', () =>
       const texts = [
         {
           dialogue: true,
+          paragraph: false,
           audioRef: 'audio/k5.mp3',
           hanzi: L5,
           lineAudioRefs: 0,
@@ -690,6 +708,7 @@ describe('Textbook audio import (M2.13c vocabulary, M2.13d key text) E2E', () =>
         [
           {
             dialogue: true,
+            paragraph: false,
             audioRef: 'audio/k6.mp3',
             hanzi: L6,
             lineAudioRefs: 0,
@@ -716,6 +735,96 @@ describe('Textbook audio import (M2.13c vocabulary, M2.13d key text) E2E', () =>
         content: [dialogue(L6), { type: 'text', value: 'ghi chú' }],
       });
       await expect(blockAudio(id)).resolves.toBeUndefined();
+    });
+
+    it('K7. a paragraph gets its audio on the first text block of its one matching run (M2.13g)', async () => {
+      const P = ['䶑䶑䨻。', '䨺䨺䲜。'];
+      const text = (hanzi: string) => ({
+        type: 'text',
+        value: `${hanzi}\npinyin\nnghĩa`,
+      });
+      const created = await admin('/topics')
+        .send({
+          lessonId,
+          title: 'Bài khoá 7',
+          type: 'key_text',
+          content: [
+            dialogue(['䨻䨻。']),
+            // Narration between turns that repeats the first paragraph line.
+            text(P[0]),
+            dialogue(['䲜䲜。']),
+            text(P[0]),
+            text(P[1]),
+          ],
+          orderIndex: 15,
+          isPremium: false,
+          isLocked: false,
+        })
+        .expect(201);
+      const id = created.body.data.topic.id as number;
+      const base = `/topics/${String(id)}/revisions/${String(created.body.data.revision.id)}`;
+      await admin(`${base}/reviews`).send({ decision: 'approved' }).expect(201);
+      await admin(`${base}/publish`).send({}).expect(201);
+      await prisma.mediaUploadRateLimit.deleteMany({
+        where: { actorId: adminId },
+      });
+      const texts: TextbookAudioLesson['keyTexts'] = [
+        {
+          dialogue: false,
+          paragraph: true,
+          audioRef: 'audio/k7.mp3',
+          hanzi: P,
+          lineAudioRefs: 0,
+        },
+        // One line found twice (narration and paragraph): never guessed.
+        {
+          dialogue: false,
+          paragraph: true,
+          audioRef: 'audio/k7.mp3',
+          hanzi: [P[0]],
+          lineAudioRefs: 0,
+        },
+      ];
+
+      const dry = await runKey(true, texts, 'k7-ledger.json');
+      expect(dry.totals).toMatchObject({
+        pending: 1,
+        blockNotFound: 1,
+        speakerlessDialogue: 0,
+        errors: 0,
+      });
+      await expect(revisions(id)).resolves.toBe(1);
+
+      const summary = await runKey(false, texts, 'k7-ledger.json');
+      expect(summary.errorCodes).toEqual({});
+      expect(summary.totals).toMatchObject({
+        attached: 1,
+        topicsRevised: 1,
+        blockNotFound: 1,
+        errors: 0,
+      });
+      const media = await prisma.media.findFirstOrThrow({
+        where: { checksum: sha(17) },
+        select: { id: true },
+      });
+      const after = await topic(id);
+      expect(after.status).toBe('published');
+      const blocks = after.content as Array<{ audioMediaId?: number }>;
+      expect(blocks.map((block) => block.audioMediaId)).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        media.id,
+        undefined,
+      ]);
+      await expect(revisions(id)).resolves.toBe(2);
+
+      const again = await runKey(false, texts, 'k7-ledger.json');
+      expect(again.totals).toMatchObject({
+        attached: 0,
+        skippedHasAudio: 1,
+        topicsRevised: 0,
+      });
     });
   });
 });

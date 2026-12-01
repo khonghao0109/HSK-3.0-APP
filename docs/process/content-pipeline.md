@@ -1034,8 +1034,14 @@ API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=<token> DATABASE_URL=<db
   dòng chỉ là tên file trần, seeddata không có file: chỉ đếm vào `lineAudioUnavailable`.
 - Ghép bài khoá với block: trong topic `key_text` của bài (theo slug), block `dialogue` có hanzi
   các dòng trùng đúng thứ tự với bài khoá. Không khớp, hoặc khớp nhiều block → `blockNotFound`
-  (không đoán theo vị trí). Bài khoá đoạn văn → `unsupportedText`. Block đã có `audioMediaId` →
-  `skippedHasAudio`.
+  (không đoán theo vị trí). Block đã có `audioMediaId` → `skippedHasAudio`.
+- Bài khoá đoạn văn (M2.13g, Q366, `type: paragraph`): bộ chuyển tạo một block `text` mỗi dòng
+  (`hanzi\npinyin\nnghĩa`). Importer tìm **đúng một** dãy block `text` liên tiếp có dòng đầu của
+  `value` (phần trước `\n` đầu tiên) trùng các dòng của đoạn, đúng thứ tự, rồi gắn `audioMediaId`
+  vào block **đầu** của dãy; 0 hoặc ≥ 2 dãy → `blockNotFound`. Dòng dẫn truyện không người nói
+  giữa hội thoại không nhận audio riêng. Bài khoá hội thoại mà mọi dòng đều không có người nói
+  (không phải hội thoại, không phải đoạn văn) → `speakerlessDialogue` (trước M2.13g counter
+  `unsupportedText` đếm cả mọi đoạn văn).
 - Gắn qua CMS, không ghi `Topic.content` bằng Prisma: mỗi topic có block mới gắn nhận một revision
   `POST /admin/cms/topics/:id/revisions` (snapshot đầy đủ, block có `audioMediaId`); topic published
   thì `…/reviews` `approved` rồi `…/publish`; topic draft thì revision áp thẳng như CMS. Topic
@@ -1049,11 +1055,12 @@ API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=<token> DATABASE_URL=<db
   `topic_changed` (đếm `topicChanged`), không ghi đè chỉnh sửa của editor. Vẫn còn khe nhỏ giữa lần
   đọc lại và POST vì CMS chưa có "expected revision".
 - Summary theo bài: `texts`, `files`, `bytes`, `missing`, `invalid`, `lineAudioUnavailable`,
-  `unsupportedText`, `blockNotFound`, `pending` (dry-run), `ingested`, `attached`,
+  `speakerlessDialogue`, `blockNotFound`, `pending` (dry-run), `ingested`, `attached`,
   `skippedHasAudio`, `topicsRevised`, `topicChanged`, `errors`, cùng `errorCodes`; lệnh exit 1 khi có lỗi.
   `--dry-run` chỉ đọc (Prisma), không gọi API ghi.
 - Learner nhận `audio` của block `dialogue` ở 4 route topic (api.md A.7/A.8) và xin grant qua
-  `GET /media/:id/access`; nút "Nghe bài khoá" nằm ở lượt đầu của hội thoại.
+  `GET /media/:id/access`; nút "Nghe bài khoá" nằm ở lượt đầu của hội thoại. Block `text` có audio
+  đoạn văn (M2.13g) cũng trả `audio`; nút "Nghe cả đoạn" nằm ở đầu đoạn.
 
 **Sửa dữ liệu seeddata trong bộ chuyển (M2.13b FIX).**
 - Pinyin viết thanh 3 bằng dấu trăng (ă ĕ ĭ ŏ ŭ, cả chữ hoa) được đổi sang dấu móc (ǎ ě ǐ ǒ ǔ)

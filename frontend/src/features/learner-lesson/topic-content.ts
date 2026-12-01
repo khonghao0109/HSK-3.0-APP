@@ -35,14 +35,18 @@ export type DialogueBlock = {
   /** M2.13d: audio of the whole key text; absent when there is none. */
   audio?: { mediaId: number };
 };
+/** M2.13g (Q366): audio of the whole paragraph, on its first text block. */
+export type TextBlock = {
+  kind: 'text';
+  value: string;
+  audio?: { mediaId: number };
+};
+
 /** What a Bài khoá unit shows: dialogues and narrative paragraphs. */
-export type KeyTextBlock = DialogueBlock | { kind: 'text'; value: string };
+export type KeyTextBlock = DialogueBlock | TextBlock;
 
 export type TopicBlock =
-  | { kind: 'text'; value: string }
-  | { kind: 'vocabulary_list' }
-  | GrammarPointBlock
-  | DialogueBlock;
+  TextBlock | { kind: 'vocabulary_list' } | GrammarPointBlock | DialogueBlock;
 
 const CHIP_ROLES: readonly string[] = ['subj', 'verb', 'key', 'mw', 'other'];
 
@@ -119,12 +123,20 @@ function dialogue(block: Fields): DialogueBlock | null {
       : null;
   });
   if (!lines) return null;
+  const audio = audioOf(block);
+  return audio
+    ? { kind: 'dialogue', lines, audio }
+    : { kind: 'dialogue', lines };
+}
+
+/** The projected `audio` of a block, by media id only; null when invalid. */
+function audioOf(block: Fields): { mediaId: number } | null {
   const mediaId = record(block.audio)?.mediaId;
   return typeof mediaId === 'number' &&
     Number.isSafeInteger(mediaId) &&
     mediaId > 0
-    ? { kind: 'dialogue', lines, audio: { mediaId } }
-    : { kind: 'dialogue', lines };
+    ? { mediaId }
+    : null;
 }
 
 /** The sentence around the first occurrence of `highlight`. */
@@ -174,7 +186,12 @@ export function topicBlocks(content: unknown): TopicBlock[] {
     if (typeof block !== 'object' || block === null) continue;
     const { type, value } = block as { type?: unknown; value?: unknown };
     if (type === 'text' && typeof value === 'string' && value.trim() !== '') {
-      blocks.push({ kind: 'text', value: value.trim() });
+      const audio = audioOf(block as Fields);
+      blocks.push(
+        audio
+          ? { kind: 'text', value: value.trim(), audio }
+          : { kind: 'text', value: value.trim() },
+      );
     } else if (type === 'vocabulary_list' && value === 'lesson_words') {
       blocks.push({ kind: 'vocabulary_list' });
     } else if (type === 'grammar_point' || type === 'dialogue') {

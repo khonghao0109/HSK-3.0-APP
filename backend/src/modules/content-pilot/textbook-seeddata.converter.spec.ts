@@ -100,6 +100,7 @@ describe('convertTextbookSeeddata (M2.13a)', () => {
     expect(first.keyTexts).toEqual([
       {
         dialogue: true,
+        paragraph: false,
         audioRef: 't1_kt1.mp3',
         hanzi: ['犇骉！', '骉犇。'],
         lineAudioRefs: 2,

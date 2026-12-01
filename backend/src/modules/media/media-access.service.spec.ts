@@ -206,7 +206,16 @@ describe('MediaAccessService storage-provider affinity', () => {
         },
       },
       lesson: { is: buildAnyLessonReadyWhere() },
-      content: { array_contains: [{ type: 'dialogue', audioMediaId: 41 }] },
+      // M2.13g (Q366): also the first text block of a paragraph in key_text.
+      OR: [
+        {
+          content: { array_contains: [{ type: 'dialogue', audioMediaId: 41 }] },
+        },
+        {
+          type: 'key_text',
+          content: { array_contains: [{ type: 'text', audioMediaId: 41 }] },
+        },
+      ],
     };
     const audioFixture = () =>
       createFixture('s3', 's3', { type: 'audio', mimeType: 'audio/mpeg' });
@@ -220,6 +229,21 @@ describe('MediaAccessService storage-provider affinity', () => {
       expect(prisma.topic.findFirst).toHaveBeenCalledWith({
         where: keyTextWhere,
         select: { id: true },
+      });
+    });
+
+    it('grants learners audio of a paragraph text block only in a key_text topic (M2.13g)', async () => {
+      const { prisma, service } = audioFixture();
+      prisma.topic.findFirst.mockResolvedValueOnce({ id: 9 });
+      await expect(
+        service.createAccess({ id: 8, role: 'learner' }, 41),
+      ).resolves.toMatchObject({ success: true });
+      const [args] = prisma.topic.findFirst.mock.calls[0] as [
+        { where: { OR: unknown[] } },
+      ];
+      expect(args.where.OR).toContainEqual({
+        type: 'key_text',
+        content: { array_contains: [{ type: 'text', audioMediaId: 41 }] },
       });
     });
 

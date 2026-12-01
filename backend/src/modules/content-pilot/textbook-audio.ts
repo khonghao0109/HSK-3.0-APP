@@ -515,6 +515,34 @@ export function findDialogueBlock(
   return matches.length === 1 ? matches[0] : -1;
 }
 
+/**
+ * M2.13g (Q366): index of the first block of the one run of consecutive `text`
+ * blocks whose hanzi lines (the part of `value` before the first newline) are
+ * exactly `hanzi`, same order; else -1: no run, or several (never guess).
+ */
+export function findParagraphBlock(
+  content: unknown,
+  hanzi: readonly string[],
+): number {
+  if (!Array.isArray(content) || hanzi.length === 0) return -1;
+  const blocks = content as unknown[];
+  const lineAt = (index: number): string | null => {
+    const block = blocks[index];
+    return isRecord(block) &&
+      block.type === 'text' &&
+      typeof block.value === 'string'
+      ? block.value.split('\n')[0]
+      : null;
+  };
+  const matches: number[] = [];
+  for (let start = 0; start + hanzi.length <= blocks.length; start += 1) {
+    if (hanzi.every((line, i) => lineAt(start + i) === line)) {
+      matches.push(start);
+    }
+  }
+  return matches.length === 1 ? matches[0] : -1;
+}
+
 export interface TextbookKeyTextAudioOptions {
   readonly lessons: readonly TextbookAudioLesson[];
   readonly seeddataRoot: string;
@@ -533,9 +561,14 @@ export interface TextbookKeyTextLessonSummary {
   readonly invalid: number;
   /** Per-line refs: seeddata has no such files (M2.13d), counted only. */
   readonly lineAudioUnavailable: number;
-  /** Paragraph texts: only `dialogue` blocks carry audio. */
-  readonly unsupportedText: number;
-  /** Lesson, key_text topic or one exactly matching dialogue not found. */
+  /**
+   * M2.13g: dialogue texts whose lines all lack a speaker. The converter
+   * makes no dialogue block of them and they are not paragraphs (Q366), so
+   * their audio has no block. Before M2.13g, `unsupportedText` also counted
+   * every paragraph.
+   */
+  readonly speakerlessDialogue: number;
+  /** Lesson, key_text topic, one exact dialogue or paragraph run not found. */
   readonly blockNotFound: number;
   readonly pending: number;
   readonly ingested: number;
@@ -590,7 +623,8 @@ function snapshotOf(topic: {
 
 /**
  * M2.13d: audio cả bài khoá. Mỗi file mp3 đi qua media ingestion như audio từ
- * vựng; block `dialogue` khớp hanzi nhận `audioMediaId` qua CMS: một revision
+ * vựng; block `dialogue` khớp hanzi (M2.13g: hoặc block `text` đầu của dãy
+ * khớp một đoạn văn) nhận `audioMediaId` qua CMS: một revision
  * cho mỗi topic đổi (`POST /admin/cms/topics/:id/revisions`), topic published
  * thì review `approved` rồi publish. Topic published đang có bản sửa chưa
  * publish thì bỏ qua (`topic_pending_revision`) để không publish nhầm bản đó.
@@ -619,7 +653,7 @@ export async function importTextbookKeyTextAudio(
       missing: 0,
       invalid: 0,
       lineAudioUnavailable: 0,
-      unsupportedText: 0,
+      speakerlessDialogue: 0,
       blockNotFound: 0,
       pending: 0,
       ingested: 0,
@@ -658,8 +692,8 @@ export async function importTextbookKeyTextAudio(
     const seenFiles = new Set<string>();
     for (const text of lesson.keyTexts) {
       counts.lineAudioUnavailable += text.lineAudioRefs;
-      if (!text.dialogue) {
-        counts.unsupportedText += 1;
+      if (!text.dialogue && !text.paragraph) {
+        counts.speakerlessDialogue += 1;
         continue;
       }
       const resolved = resolveAudioPath(
@@ -694,7 +728,9 @@ export async function importTextbookKeyTextAudio(
         counts.bytes += bytes.length;
       }
       const hits = working.flatMap((entry) => {
-        const index = findDialogueBlock(entry.content, text.hanzi);
+        const index = text.dialogue
+          ? findDialogueBlock(entry.content, text.hanzi)
+          : findParagraphBlock(entry.content, text.hanzi);
         return index === -1 ? [] : [{ entry, index }];
       });
       if (hits.length !== 1) {
@@ -759,7 +795,7 @@ export async function importTextbookKeyTextAudio(
     missing: 0,
     invalid: 0,
     lineAudioUnavailable: 0,
-    unsupportedText: 0,
+    speakerlessDialogue: 0,
     blockNotFound: 0,
     pending: 0,
     ingested: 0,

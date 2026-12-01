@@ -13,6 +13,7 @@ import {
   AUDIO_MAX_BYTES,
   checkAudioBytes,
   findDialogueBlock,
+  findParagraphBlock,
   resolveAudioPath,
   shouldAttachAudio,
 } from './textbook-audio';
@@ -134,6 +135,54 @@ describe('textbook audio (M2.13c)', () => {
       expect(findDialogueBlock(content, ['再见', '你好'])).toBe(-1);
       expect(findDialogueBlock([...content, content[2]], ['谢谢'])).toBe(-1);
       expect(findDialogueBlock({ legacy: true }, ['谢谢'])).toBe(-1);
+    });
+  });
+  describe('findParagraphBlock (M2.13g, Q366)', () => {
+    const text = (hanzi: string) => ({
+      type: 'text',
+      value: `${hanzi}\npinyin\nnghĩa`,
+    });
+    const dialogue = {
+      type: 'dialogue',
+      lines: [{ speaker: 'A', hanzi: '你好', pinyin: 'p', vi: 'v' }],
+    };
+
+    it('finds the first block of the one run of text blocks equal to the paragraph', () => {
+      const content = [
+        dialogue,
+        text('第一句。'),
+        text('第二句。'),
+        text('别的'),
+      ];
+      expect(findParagraphBlock(content, ['第一句。', '第二句。'])).toBe(1);
+      expect(findParagraphBlock(content, ['第二句。', '别的'])).toBe(2);
+    });
+
+    it('refuses no match, a reordered or interrupted run, and two runs', () => {
+      const content = [text('甲'), text('乙')];
+      expect(findParagraphBlock(content, ['乙', '甲'])).toBe(-1);
+      expect(findParagraphBlock(content, ['甲', '丙'])).toBe(-1);
+      expect(
+        findParagraphBlock([text('甲'), dialogue, text('乙')], ['甲', '乙']),
+      ).toBe(-1);
+      expect(findParagraphBlock([...content, ...content], ['甲', '乙'])).toBe(
+        -1,
+      );
+      expect(findParagraphBlock({ legacy: true }, ['甲'])).toBe(-1);
+      expect(findParagraphBlock(content, [])).toBe(-1);
+    });
+
+    it('does not take a narration line inside a dialogue for a one-line paragraph that repeats it', () => {
+      // The same line as narration between dialogue turns and as a paragraph.
+      const content = [dialogue, text('他走了。'), dialogue, text('他走了。')];
+      expect(findParagraphBlock(content, ['他走了。'])).toBe(-1);
+    });
+
+    it('matches only the hanzi line, not pinyin or meaning', () => {
+      expect(findParagraphBlock([{ type: 'text', value: '甲' }], ['甲'])).toBe(
+        0,
+      );
+      expect(findParagraphBlock([text('甲')], ['pinyin'])).toBe(-1);
     });
   });
 });
