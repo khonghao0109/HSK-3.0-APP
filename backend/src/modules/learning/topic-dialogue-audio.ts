@@ -7,19 +7,27 @@ import {
 
 type AudioBlock = Record<string, unknown>;
 
+function isRecord(block: unknown): block is AudioBlock {
+  return typeof block === 'object' && block !== null && !Array.isArray(block);
+}
+
 /**
  * Blocks that carry key-text audio: every `dialogue` (always gets `audio`),
- * and a `text` only when it has `audioMediaId` (M2.13g, Q366: the first block
- * of a paragraph; the CMS allows it in key_text topics only).
+ * and, in a `key_text` topic only, a `text` with `audioMediaId` (M2.13g,
+ * Q366: the first block of a paragraph).
  */
-function isAudioBlock(block: unknown): block is AudioBlock {
-  if (typeof block !== 'object' || block === null || Array.isArray(block)) {
-    return false;
-  }
-  const record = block as Record<string, unknown>;
+function isAudioBlock(block: unknown, keyText: boolean): block is AudioBlock {
+  if (!isRecord(block)) return false;
   return (
-    record.type === 'dialogue' ||
-    (record.type === 'text' && 'audioMediaId' in record)
+    block.type === 'dialogue' ||
+    (keyText && block.type === 'text' && 'audioMediaId' in block)
+  );
+}
+
+/** Raw `audioMediaId` never reaches a learner, whatever the block. */
+function withoutMediaId(block: AudioBlock): AudioBlock {
+  return Object.fromEntries(
+    Object.entries(block).filter(([key]) => key !== 'audioMediaId'),
   );
 }
 
@@ -30,19 +38,22 @@ function audioMediaIdOf(block: AudioBlock): number | null {
 
 /**
  * M2.13d: learner không nhận `audioMediaId` thô của block `dialogue`. Mỗi block
- * `dialogue` (và `text` có `audioMediaId`, M2.13g) trả `audio: { mediaId, mimeType, duration } | null`, cùng luật
+ * `dialogue` (và `text` có `audioMediaId` của topic key_text, M2.13g) trả `audio: { mediaId, mimeType, duration } | null`, cùng luật
  * với audio của Word (audio, ready, chưa xoá). Mọi id của các topic được lấy
  * bằng một truy vấn; block khác và content không phải mảng giữ nguyên.
  */
-export async function projectTopicDialogueAudio<T extends { content: unknown }>(
+export async function projectTopicDialogueAudio<
+  T extends { content: unknown; type: string },
+>(
   client: Pick<Prisma.TransactionClient, 'media'>,
   topics: readonly T[],
 ): Promise<T[]> {
   const ids = new Set<number>();
   for (const topic of topics) {
     if (!Array.isArray(topic.content)) continue;
+    const keyText = topic.type === 'key_text';
     for (const block of topic.content as unknown[]) {
-      const id = isAudioBlock(block) ? audioMediaIdOf(block) : null;
+      const id = isAudioBlock(block, keyText) ? audioMediaIdOf(block) : null;
       if (id !== null) ids.add(id);
     }
   }
@@ -61,12 +72,16 @@ export async function projectTopicDialogueAudio<T extends { content: unknown }>(
       ? {
           ...topic,
           content: (topic.content as unknown[]).map((block) => {
-            if (!isAudioBlock(block)) return block;
+            if (!isAudioBlock(block, topic.type === 'key_text')) {
+              return isRecord(block) && 'audioMediaId' in block
+                ? withoutMediaId(block)
+                : block;
+            }
             const id = audioMediaIdOf(block);
-            const rest = Object.fromEntries(
-              Object.entries(block).filter(([key]) => key !== 'audioMediaId'),
-            );
-            return { ...rest, audio: (id && audio.get(id)) ?? null };
+            return {
+              ...withoutMediaId(block),
+              audio: (id && audio.get(id)) ?? null,
+            };
           }),
         }
       : topic,

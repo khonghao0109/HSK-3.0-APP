@@ -39,6 +39,7 @@ describe('projectTopicDialogueAudio (M2.13d)', () => {
     const topics = [
       {
         id: 1,
+        type: 'key_text',
         content: [
           { type: 'dialogue', lines: [line], audioMediaId: 7 },
           { type: 'dialogue', lines: [line], audioMediaId: 8 },
@@ -47,6 +48,7 @@ describe('projectTopicDialogueAudio (M2.13d)', () => {
       },
       {
         id: 2,
+        type: 'key_text',
         content: [
           { type: 'dialogue', lines: [line], audioMediaId: 9 },
           { type: 'dialogue', lines: [line], audioMediaId: 10 },
@@ -86,8 +88,12 @@ describe('projectTopicDialogueAudio (M2.13d)', () => {
   it('skips the query when no dialogue carries audio and keeps other content', async () => {
     const { findMany, prisma } = client([]);
     const topics = [
-      { id: 3, content: [{ type: 'vocabulary_list', value: 'lesson_words' }] },
-      { id: 4, content: { legacy: true } },
+      {
+        id: 3,
+        type: 'vocabulary',
+        content: [{ type: 'vocabulary_list', value: 'lesson_words' }],
+      },
+      { id: 4, type: 'key_text', content: { legacy: true } },
     ];
     expect(await projectTopicDialogueAudio(prisma, topics)).toEqual(topics);
     expect(findMany).not.toHaveBeenCalled();
@@ -101,6 +107,7 @@ describe('projectTopicDialogueAudio (M2.13d)', () => {
     const topics = [
       {
         id: 1,
+        type: 'key_text',
         content: [
           { type: 'text', value: '甲\np\nv', audioMediaId: 7 },
           { type: 'text', value: '乙\np\nv' },
@@ -122,5 +129,21 @@ describe('projectTopicDialogueAudio (M2.13d)', () => {
       { type: 'text', value: '丙\np\nv', audio: null },
     ]);
     expect(JSON.stringify(result)).not.toContain('audioMediaId');
+  });
+
+  it('gives a text block audio only in a key_text topic and never shows audioMediaId (M2.13g review)', async () => {
+    const { findMany, prisma } = client([ready(7)]);
+    const topics = [
+      {
+        id: 1,
+        type: 'grammar',
+        content: [{ type: 'text', value: '甲\np\nv', audioMediaId: 7 }],
+      },
+    ];
+
+    const result = await projectTopicDialogueAudio(prisma, topics);
+
+    expect(findMany).not.toHaveBeenCalled();
+    expect(result[0].content).toEqual([{ type: 'text', value: '甲\np\nv' }]);
   });
 });

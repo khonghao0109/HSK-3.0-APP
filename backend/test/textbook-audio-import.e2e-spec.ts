@@ -776,7 +776,16 @@ describe('Textbook audio import (M2.13c vocabulary, M2.13d key text) E2E', () =>
           hanzi: P,
           lineAudioRefs: 0,
         },
-        // One line found twice (narration and paragraph): never guessed.
+        // A dialogue between the two paragraphs, as in seeddata, so they are
+        // not one run; no block has its line (`blockNotFound`).
+        {
+          dialogue: true,
+          paragraph: false,
+          audioRef: 'audio/k7.mp3',
+          hanzi: ['䶰䶰。'],
+          lineAudioRefs: 0,
+        },
+        // One line that is narration or part of the other paragraph: never matched.
         {
           dialogue: false,
           paragraph: true,
@@ -789,7 +798,7 @@ describe('Textbook audio import (M2.13c vocabulary, M2.13d key text) E2E', () =>
       const dry = await runKey(true, texts, 'k7-ledger.json');
       expect(dry.totals).toMatchObject({
         pending: 1,
-        blockNotFound: 1,
+        blockNotFound: 2,
         speakerlessDialogue: 0,
         errors: 0,
       });
@@ -800,7 +809,7 @@ describe('Textbook audio import (M2.13c vocabulary, M2.13d key text) E2E', () =>
       expect(summary.totals).toMatchObject({
         attached: 1,
         topicsRevised: 1,
-        blockNotFound: 1,
+        blockNotFound: 2,
         errors: 0,
       });
       const media = await prisma.media.findFirstOrThrow({

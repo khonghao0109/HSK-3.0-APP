@@ -824,6 +824,10 @@ describe('Word audio for learners (M2.13c2) E2E', () => {
       ] as Array<Array<{ title: string; content: unknown }>>;
       for (const list of routes) {
         expect(keyContent(list)).toEqual(expected);
+        // A text block outside key_text gets no `audio` and loses its id.
+        expect(
+          list.find((topic) => topic.title === 'Ngữ pháp')?.content,
+        ).toEqual([paragraph]);
         expect(JSON.stringify(list)).not.toContain('audioMediaId');
       }
       await get(`/media/${paragraphKey}/access`).expect(200);

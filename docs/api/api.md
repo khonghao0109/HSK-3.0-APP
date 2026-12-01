@@ -1193,7 +1193,7 @@ gắn vào block `text` đầu của đoạn; chỉ hợp lệ trong topic `key_
 `topic_block_unknown_field` tại `content[i].audioMediaId`. Các field khác là string; độ dài tối thiểu tính sau trim, tối đa tính trên chuỗi gốc. Key lạ bị từ chối
 ở mọi cấp (block, chip, câu ví dụ, dòng thoại).
 
-CMS kiểm `grammar_point`/`dialogue` khi `POST /admin/cms/topics`, `POST …/topics/:topicId/revisions`
+CMS kiểm `grammar_point`/`dialogue` và `audioMediaId` của block `text` (M2.13g) khi `POST /admin/cms/topics`, `POST …/topics/:topicId/revisions`
 và khi publish (kiểm lại snapshot của bản sửa, chặn cả bản sửa lưu trước khi có luật). Lỗi đầu tiên
 → `422` `error.code = topic_content_invalid`, `error.details.path` (ví dụ
 `content[2].formula[0].role`, `content[0].examples[1].highlight`, `content[1].lines[3].speaker`;

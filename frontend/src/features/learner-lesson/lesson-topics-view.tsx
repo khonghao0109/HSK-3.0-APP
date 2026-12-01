@@ -23,6 +23,7 @@ import {
   dialogueNumbers,
   GrammarPointBody,
   KeyTextParagraph,
+  paragraphNumbers,
 } from './topic-blocks-view';
 import { TopicDoneButton } from './topic-done-button';
 import {
@@ -109,7 +110,11 @@ export async function LessonTopicsView({
               switch (block.kind) {
                 case 'text':
                   return (
-                    <KeyTextParagraph key={index} audio={block.audio}>
+                    <KeyTextParagraph
+                      key={index}
+                      audio={block.audio}
+                      number={paragraphNumbers(blocks)[index]}
+                    >
                       <p className="topic-card__text">{block.value}</p>
                     </KeyTextParagraph>
                   );

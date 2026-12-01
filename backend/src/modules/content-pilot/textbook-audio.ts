@@ -40,6 +40,8 @@ import {
  * + AuditLog `word.audio_attached` cho mỗi Word. Không in nội dung seeddata.
  */
 export const AUDIO_MAX_BYTES = 2 * 1024 * 1024;
+/** Whole key-text recordings are longer than one word (TL 01/12/2026). */
+export const KEY_TEXT_AUDIO_MAX_BYTES = 4 * 1024 * 1024;
 export const AUDIO_ATTACHED_AUDIT_ACTION = 'word.audio_attached';
 
 export type AudioFileIssue =
@@ -68,6 +70,7 @@ export function resolveAudioPath(
   seeddataRoot: string,
   baseDir: string,
   ref: string,
+  maxBytes = AUDIO_MAX_BYTES,
 ): { ok: true; path: string } | { ok: false; code: AudioFileIssue } {
   if (isAbsolute(ref)) return { ok: false, code: 'audio_path_outside_root' };
   const root = realpathSync(seeddataRoot);
@@ -85,15 +88,17 @@ export function resolveAudioPath(
     return { ok: false, code: 'audio_path_outside_root' };
   }
   // Before reading: never buffer an oversized file.
-  if (stat.size > AUDIO_MAX_BYTES)
-    return { ok: false, code: 'audio_too_large' };
+  if (stat.size > maxBytes) return { ok: false, code: 'audio_too_large' };
   return { ok: true, path: real };
 }
 
 /** Same signatures as the ingestion processor (ID3 tag or MPEG frame sync). */
-export function checkAudioBytes(bytes: Buffer): AudioFileIssue | null {
+export function checkAudioBytes(
+  bytes: Buffer,
+  maxBytes = AUDIO_MAX_BYTES,
+): AudioFileIssue | null {
   if (bytes.length === 0) return 'audio_empty';
-  if (bytes.length > AUDIO_MAX_BYTES) return 'audio_too_large';
+  if (bytes.length > maxBytes) return 'audio_too_large';
   const id3 =
     bytes.length >= 3 && bytes.subarray(0, 3).toString('ascii') === 'ID3';
   const sync =
@@ -516,16 +521,31 @@ export function findDialogueBlock(
 }
 
 /**
- * M2.13g (Q366): index of the first block of the one run of consecutive `text`
- * blocks whose hanzi lines (the part of `value` before the first newline) are
- * exactly `hanzi`, same order; else -1: no run, or several (never guess).
+ * M2.13g (Q366): index of the first block of `hanzi` inside the one whole run
+ * of consecutive `text` blocks whose hanzi lines (the part of `value` before
+ * the first newline) are exactly `before`, `hanzi`, `after`, same order; else
+ * -1: no run, or several (never guess). `before`/`after` are the lines of the
+ * seeddata paragraphs right next to this one in the same lesson: adjacent
+ * paragraphs become one run of text blocks. "Whole" means no `text` block
+ * right before or after the run, so a CMS line added to it breaks the match;
+ * a one-block run between two dialogue turns is narration, never matched.
  */
 export function findParagraphBlock(
   content: unknown,
   hanzi: readonly string[],
+  neighbours: {
+    readonly before?: readonly string[];
+    readonly after?: readonly string[];
+  } = {},
 ): number {
   if (!Array.isArray(content) || hanzi.length === 0) return -1;
+  const before = neighbours.before ?? [];
+  const run = [...before, ...hanzi, ...(neighbours.after ?? [])];
   const blocks = content as unknown[];
+  const typeAt = (index: number): unknown => {
+    const block = blocks[index];
+    return isRecord(block) ? block.type : undefined;
+  };
   const lineAt = (index: number): string | null => {
     const block = blocks[index];
     return isRecord(block) &&
@@ -535,12 +555,42 @@ export function findParagraphBlock(
       : null;
   };
   const matches: number[] = [];
-  for (let start = 0; start + hanzi.length <= blocks.length; start += 1) {
-    if (hanzi.every((line, i) => lineAt(start + i) === line)) {
-      matches.push(start);
+  for (let start = 0; start + run.length <= blocks.length; start += 1) {
+    const end = start + run.length;
+    if (typeAt(start - 1) === 'text' || typeAt(end) === 'text') continue;
+    const narration =
+      run.length === 1 &&
+      typeAt(start - 1) === 'dialogue' &&
+      typeAt(end) === 'dialogue';
+    if (narration) continue;
+    if (run.every((line, i) => lineAt(start + i) === line)) {
+      matches.push(start + before.length);
     }
   }
   return matches.length === 1 ? matches[0] : -1;
+}
+
+/**
+ * Lines of the key texts right before and after key text `index` that the
+ * converter also emits as text blocks only: paragraphs and dialogues without
+ * any speaker (whose `hanzi` are all their lines).
+ */
+export function paragraphNeighbours(
+  texts: readonly {
+    readonly dialogue: boolean;
+    readonly hanzi: readonly string[];
+  }[],
+  index: number,
+): { before: string[]; after: string[] } {
+  const before: string[] = [];
+  for (let i = index - 1; i >= 0 && !texts[i].dialogue; i -= 1) {
+    before.unshift(...texts[i].hanzi);
+  }
+  const after: string[] = [];
+  for (let i = index + 1; i < texts.length && !texts[i].dialogue; i += 1) {
+    after.push(...texts[i].hanzi);
+  }
+  return { before, after };
 }
 
 export interface TextbookKeyTextAudioOptions {
@@ -690,7 +740,7 @@ export async function importTextbookKeyTextAudio(
       attached: 0,
     }));
     const seenFiles = new Set<string>();
-    for (const text of lesson.keyTexts) {
+    for (const [textIndex, text] of lesson.keyTexts.entries()) {
       counts.lineAudioUnavailable += text.lineAudioRefs;
       if (!text.dialogue && !text.paragraph) {
         counts.speakerlessDialogue += 1;
@@ -700,6 +750,7 @@ export async function importTextbookKeyTextAudio(
         options.seeddataRoot,
         options.keyTextBaseDir,
         text.audioRef,
+        KEY_TEXT_AUDIO_MAX_BYTES,
       );
       if (!resolved.ok) {
         if (resolved.code === 'audio_missing') counts.missing += 1;
@@ -715,7 +766,7 @@ export async function importTextbookKeyTextAudio(
         fail('audio_unreadable');
         continue;
       }
-      const issue = checkAudioBytes(bytes);
+      const issue = checkAudioBytes(bytes, KEY_TEXT_AUDIO_MAX_BYTES);
       if (issue !== null) {
         counts.invalid += 1;
         fail(issue);
@@ -730,7 +781,11 @@ export async function importTextbookKeyTextAudio(
       const hits = working.flatMap((entry) => {
         const index = text.dialogue
           ? findDialogueBlock(entry.content, text.hanzi)
-          : findParagraphBlock(entry.content, text.hanzi);
+          : findParagraphBlock(
+              entry.content,
+              text.hanzi,
+              paragraphNeighbours(lesson.keyTexts, textIndex),
+            );
         return index === -1 ? [] : [{ entry, index }];
       });
       if (hits.length !== 1) {
