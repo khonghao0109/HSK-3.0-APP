@@ -524,7 +524,7 @@ Outcome: dữ liệu và tài khoản đủ an toàn để mở learner beta.
 
 | # | Bước | Trạng thái | Bằng chứng / ghi chú |
 | --- | --- | --- | --- |
-| M1.1 | Xác minh license/provenance 7 HSK word list; attribution CC-CEDICT (CC BY-SA 4.0) | ⬜ | Roadmap R1; Q196 (02/11) frontend hiển thị ghi công đủ, trước publish M2.1f; `DataSource` đã có bảng và provenance snapshot. Kiểm tra DB dev 13/09: CC-CEDICT có license CC BY-SA 4.0, 7 nguồn HSK list chưa có license |
+| M1.1 | Xác minh license/provenance 7 HSK word list; attribution CC-CEDICT (CC BY-SA 4.0) | ⬜ | Roadmap R1; Q196 (02/11) frontend hiển thị ghi công đủ, trước publish M2.1f; `DataSource` đã có bảng và provenance snapshot. Kiểm tra DB dev 13/09: CC-CEDICT có license CC BY-SA 4.0, 7 nguồn HSK list chưa có license Q196 (01/12) đã ghi công CC-CEDICT ở chi tiết từ, ôn tập và chân trang. Còn: giấy phép Arphic ở bảng viết (`stroke-data.ts:71` bỏ dòng license) và provenance pinyin/chữ phồn thể |
 | M1.2 | Workflow nghĩa tiếng Việt có reviewer và rollback (M1.2a), rồi nhập nghĩa đã duyệt cho 2.231 từ HSK1–HSK3 trước beta (M1.2b) | ⬜ | Rubric chất lượng: archive master plan §13.4. Chỉ tiêu 🔵 #12. Kiểm tra DB dev 13/09: 0 nghĩa tiếng Việt trên 200.156 nghĩa |
 | M1.3 | Loại content Temporary/fixture khỏi release candidate | ⬜ | Kiểm tra DB dev 13/09: toàn bộ 35 Lesson, 70 Topic, 14 Story là placeholder "Temporary" |
 | M1.4a | Refresh token lưu hash trong `UserSession`; access token gắn session (`sid`) | ✅ | B-03; schema ✅. 29/09: `1b27a45`, PR #5 run `36521807782`. Xoay vòng refresh token, DB lưu hash sha256, access token gắn sid; access giữ 7d |
