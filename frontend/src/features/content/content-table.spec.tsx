@@ -97,6 +97,18 @@ describe('ContentTable', () => {
     ).toHaveAttribute('href', '/admin/content/lessons/12');
   });
 
+  it('labels a textbook lesson without a Level as "Giáo trình" (ADR-009)', () => {
+    render(
+      <ContentTable
+        lessons={[{ ...draftAwaitingReview, levelId: null }]}
+        levels={levels}
+      />,
+    );
+    const row = screen.getByRole('row', { name: 'Bài học Bài 12: Du lịch' });
+    expect(within(row).getByText('Giáo trình')).toBeInTheDocument();
+    expect(within(row).queryByText('HSK 3')).not.toBeInTheDocument();
+  });
+
   it('falls back to "—" when the lesson level is not in the published level list', () => {
     render(<ContentTable lessons={[draftAwaitingReview]} levels={[]} />);
     const row = screen.getByRole('row', { name: 'Bài học Bài 12: Du lịch' });

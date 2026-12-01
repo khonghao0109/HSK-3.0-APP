@@ -68,20 +68,29 @@ export async function loadExerciseLessonOptions(): Promise<
       { code: level.code, order: level.orderIndex },
     ]),
   );
+  // ADR-009: bài giáo trình (levelId null) đứng sau mọi bài có Level, kể cả
+  // bài có Level chưa published (MAX_SAFE_INTEGER - 1 < MAX_SAFE_INTEGER).
+  const levelOrder = (levelId: number | null) =>
+    levelId === null
+      ? Number.MAX_SAFE_INTEGER
+      : (levelById.get(levelId)?.order ?? Number.MAX_SAFE_INTEGER - 1);
   // Backend `listLessons` đã orderBy levelId/orderIndex/id, nhưng thứ tự cấp
   // độ là orderIndex của Level; sắp ổn định lại theo đúng cấp độ/thứ tự.
   // X6: bài đã lưu trữ không xuất hiện trong ô chọn bài học.
   return lessons
     .filter((lesson) => lesson.status !== 'archived')
     .sort((a, b) => {
-      const levelA = levelById.get(a.levelId)?.order ?? Number.MAX_SAFE_INTEGER;
-      const levelB = levelById.get(b.levelId)?.order ?? Number.MAX_SAFE_INTEGER;
+      const levelA = levelOrder(a.levelId);
+      const levelB = levelOrder(b.levelId);
       return levelA - levelB || a.orderIndex - b.orderIndex || a.id - b.id;
     })
     .map((lesson) => ({
       id: lesson.id,
       title: lesson.title,
-      levelCode: levelById.get(lesson.levelId)?.code ?? '—',
+      levelCode:
+        lesson.levelId === null
+          ? 'Giáo trình'
+          : (levelById.get(lesson.levelId)?.code ?? '—'),
     }));
 }
 
