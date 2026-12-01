@@ -2,7 +2,14 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from 'react';
 
 import { Icon } from '@/components/ui/icon';
 import { useLearnerToast } from '@/features/learner-shell/learner-toast';
@@ -48,6 +55,9 @@ export function CourseList({
   );
   const [items, setItems] = useState(courses);
   const [busy, setBusy] = useState<string | null>(null);
+  // The refreshed list replaces `items`, so no write may start until it lands:
+  // a follow sent meanwhile would be overwritten by the older server list.
+  const [refreshing, startRefresh] = useTransition();
   const [leaving, setLeaving] = useState<CourseSummary | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -88,7 +98,7 @@ export function CourseList({
     apply: (list: CourseSummary[]) => CourseSummary[],
     message: string,
   ): Promise<boolean> {
-    if (sending.current) return false;
+    if (sending.current || refreshing) return false;
     sending.current = true;
     setBusy(code);
     const result = await call();
@@ -117,7 +127,7 @@ export function CourseList({
         })),
       courseCurrentToast(course.title),
     ).then((done) => {
-      if (done) router.refresh();
+      if (done) startRefresh(() => router.refresh());
     });
   }
 
@@ -184,7 +194,7 @@ export function CourseList({
               <Icon name="chevron-right" />
             </Link>
           );
-          const disabled = busy !== null;
+          const disabled = busy !== null || refreshing;
           return (
             <li key={course.code}>
               <article
