@@ -2495,7 +2495,7 @@ html:has(.learner-app) {
   margin: 0;
   font-weight: 600;
   color: var(--text-strong);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere; /* break-word keeps min-content wide: a long email would widen the grid track */
 }
 
 /* ---------- Khung module 02: đầu navy + tấm kem bo góc ---------- */

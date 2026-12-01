@@ -525,6 +525,14 @@
   background: var(--red-100);
 }
 
+/* Large zoom (≤ 299px): the decorative leading icon would push each row past
+   the viewport (195px in learner-auth.spec.ts); the chevron and text stay. */
+@media (max-width: 299px) {
+  .learner-app .privacy-rights__link > .icon:not(.privacy-rights__chev) {
+    display: none;
+  }
+}
+
 .learner-app .privacy-rights__exports {
   display: grid;
   gap: var(--sp-2);
