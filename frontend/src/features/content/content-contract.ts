@@ -70,7 +70,8 @@ export const revisionSummarySchema = z.object({
 
 const adminLessonSchema = z.object({
   id: z.number().int().positive(),
-  levelId: z.number().int().positive(),
+  // ADR-009: `null` for a textbook lesson without a Level.
+  levelId: z.number().int().positive().nullable(),
   title: z.string(),
   description: z.string().nullable(),
   orderIndex: z.number().int().positive(),

@@ -206,6 +206,30 @@ describe('LessonForm — edit (TL-15)', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it('edits a textbook lesson without a Level: no level select, no levelId sent (ADR-009)', async () => {
+    const fetchMock = stubFetch(200, {
+      success: true,
+      data: { lesson: { id: 41 }, revision: { id: 72 }, idempotent: false },
+    });
+    render(
+      <LessonForm
+        mode="edit"
+        lessonId={41}
+        levelText="Giáo trình"
+        archived={false}
+        initial={initial}
+      />,
+    );
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.getByText('Giáo trình')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu bản sửa' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    const [, init] = fetchMock.mock.calls[0] ?? [];
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    expect(body).not.toHaveProperty('levelId');
+    expect(screen.queryByText('Vui lòng chọn cấp độ.')).not.toBeInTheDocument();
+  });
+
   it('names the read-only level group "Cấp độ" (R13)', () => {
     renderEdit();
     expect(screen.getByRole('group', { name: /Cấp độ/u })).toHaveTextContent(

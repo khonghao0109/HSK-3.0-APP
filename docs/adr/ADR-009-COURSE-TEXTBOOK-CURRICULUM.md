@@ -199,7 +199,7 @@ nullable (forward-only).
 | `PUT /learning/current-course` | mới | Chọn khoá đang học |
 | `GET /learning/path` | đổi | Thêm tham số `course`; mặc định khoá đang học. Response gom theo unit thay vì Level; khoá topic vẫn có `levelCode` trên unit |
 | `GET /learning/home` | đổi | Bài tiếp theo lấy từ khoá đang học; thêm tóm tắt khoá |
-| `GET /learning/lessons`, `GET /lessons`, `GET /lessons/:id` | đổi | Thêm `course`, `unit`; `level` có thể null |
+| `GET /learning/lessons`, `GET /lessons`, `GET /lessons/:id` | giữ | Chỉ trả bài có Level; bài không Level → `404` ở `GET /lessons/:id` (api.md A.7c, test N2). Bài không Level chỉ phục vụ qua `GET /learning/lessons/:id` và `GET /learning/courses/:code`. TL 30/11/2026 (M2.13g): giữ như hiện trạng, không thêm `course`/`unit` |
 | `POST /learning/lessons/:id/start` (activity) | đổi | Luật mở khoá theo khoá thay cho theo Level |
 | `GET/PUT onboarding goal` | đổi | Thêm chọn khoá; band chỉ bắt buộc với khoá topic |
 | `GET/POST/PATCH /admin/cms/courses`, `/admin/cms/course-units` | mới | CRUD, publish, archive, công tắc bài khoá |

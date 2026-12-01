@@ -26,6 +26,7 @@ function levelText(
   lesson: AdminLessonListItem,
   levelCodeById: ReadonlyMap<number, string>,
 ): string {
+  if (lesson.levelId === null) return 'Giáo trình';
   const code = levelCodeById.get(lesson.levelId);
   return code ? levelLabel(code) : '—';
 }

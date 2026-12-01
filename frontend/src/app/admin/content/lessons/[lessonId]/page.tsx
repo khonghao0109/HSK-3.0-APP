@@ -98,7 +98,13 @@ export default async function LessonDetailPage({
             <LessonForm
               mode="edit"
               lessonId={lesson.id}
-              levelText={levelCode ? levelLabel(levelCode) : '—'}
+              levelText={
+                lesson.levelId === null
+                  ? 'Giáo trình'
+                  : levelCode
+                    ? levelLabel(levelCode)
+                    : '—'
+              }
               archived={lesson.status === 'archived'}
               initial={initial}
             />
