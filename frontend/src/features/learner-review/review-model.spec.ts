@@ -101,6 +101,7 @@ describe('reviewCardView (Q260)', () => {
       hanzi: '学习',
       pinyin: 'xuéxí',
       meaning: 'học tập; ôn luyện',
+      english: false,
       example: '我每天都学习中文。',
     });
   });
@@ -116,6 +117,7 @@ describe('reviewCardView (Q260)', () => {
       hanzi: '学习',
       pinyin: 'xuéxí', // Q354,
       meaning: 'to study',
+      english: true, // Q196: the card credits CC-CEDICT
       example: null,
     });
   });

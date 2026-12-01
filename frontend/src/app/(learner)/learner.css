@@ -9032,3 +9032,16 @@ html:has(.learner-app) {
   justify-content: space-between;
   gap: var(--sp-3);
 }
+
+/* Q196: source credit lines — links stay underlined, not colour-only. */
+.learner-app .src-credit {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.learner-app .src-credit a,
+.learner-app .word-ex footer a,
+.learner-app .wword-info a {
+  text-decoration: underline;
+}

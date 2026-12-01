@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { CedictMeaningCredit } from '@/features/learner-dictionary/source-credit';
 import { progressClass } from '@/features/learner-lesson/lesson-player-model';
 
 import {
@@ -441,6 +442,7 @@ export function ReviewSession({
                   </div>
                   <div className="fc-face fc-face--back" hidden={!flipped}>
                     <p className="fc-back__vi">{view.meaning}</p>
+                    {view.english ? <CedictMeaningCredit /> : null}
                     <p className="fc-back__py">
                       <span className="cn" lang="zh-Hans">
                         {view.hanzi}

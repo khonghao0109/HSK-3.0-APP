@@ -205,6 +205,33 @@ describe('ReviewSession (M3.3a)', () => {
     expect(screen.getByText('我每天都学习中文。')).toBeVisible();
   });
 
+  it.each([
+    ['an English fallback', null, 1],
+    ['a Vietnamese meaning', 'nghĩa 学习', 0],
+  ])(
+    'credits CC-CEDICT on the back face only for %s (Q196)',
+    async (_, vi, count) => {
+      const t = fake();
+      t.current.mockResolvedValue(
+        ok({ session: session(), items: [item(1, '学习', vi)] }),
+      );
+      const { container } = renderSession(t);
+      fireEvent.click(await screen.findByRole('button', { name: /Lật thẻ/ }));
+      const credits = container.querySelectorAll('.fc-face--back .src-credit');
+      expect(credits).toHaveLength(count);
+      if (count === 1) {
+        expect(credits[0]?.textContent).toBe(
+          'Nghĩa tiếng Anh: CC-CEDICT (mở tab mới), CC BY-SA 4.0 (mở tab mới)',
+        );
+        const links = within(credits[0] as HTMLElement).getAllByRole('link');
+        expect(links.map((link) => link.getAttribute('href'))).toEqual([
+          'https://www.mdbg.net/chinese/dictionary?page=cc-cedict',
+          'https://creativecommons.org/licenses/by-sa/4.0/',
+        ]);
+      }
+    },
+  );
+
   it('labels each grade with its preview interval (Q261)', async () => {
     const t = fake();
     t.current.mockResolvedValue(

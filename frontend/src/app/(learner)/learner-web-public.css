@@ -303,3 +303,17 @@
     outline-offset: 2px;
   }
 }
+
+@media (min-width: 1024px) {
+  /* Q196: the CC-CEDICT line under the copyright, on the navy footer. */
+  .learner-app .w-public .w-footer .src-credit {
+    color: var(--text-on-brand-muted);
+  }
+
+  /* Q42/Q69: every footer link is a 44px touch target. */
+  .learner-app .w-public .w-footer .src-credit a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

@@ -118,9 +118,12 @@ export function reviewCardView(word: ReviewWord): {
   hanzi: string;
   pinyin: string;
   meaning: string;
+  /** Q196: the meaning is the English (CC-CEDICT) fallback. */
+  english: boolean;
   example: string | null;
 } {
   const ordered = [...word.meanings].sort((a, b) => a.order - b.order);
+  const vietnamese = allVietnamese(ordered);
   const english = ordered
     .map((meaning) => meaning.en?.trim() ?? '')
     .filter((en) => en !== '')
@@ -128,7 +131,8 @@ export function reviewCardView(word: ReviewWord): {
   return {
     hanzi: word.hanzi,
     pinyin: displayPinyin(word),
-    meaning: allVietnamese(ordered) ?? english,
+    meaning: vietnamese ?? english,
+    english: vietnamese === null && english !== '',
     example: word.example,
   };
 }

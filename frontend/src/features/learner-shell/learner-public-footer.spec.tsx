@@ -88,4 +88,24 @@ describe('LearnerPublicFooter', () => {
     // hiện lại từ 1024px.
     expect(container.querySelector('footer')).toHaveClass('w-footer', 'w-only');
   });
+
+  it('credits CC-CEDICT with its licence next to the copyright line (Q196)', () => {
+    const { container } = render(<LearnerPublicFooter />);
+    const credit = container.querySelector(
+      '.w-footer .src-credit',
+    ) as HTMLElement;
+    expect(credit.textContent).toBe(
+      'Dữ liệu nghĩa tiếng Anh: CC-CEDICT (mở tab mới) (MDBG), giấy phép CC BY-SA 4.0 (mở tab mới)',
+    );
+    const links = within(credit).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      'https://www.mdbg.net/chinese/dictionary?page=cc-cedict',
+      'https://creativecommons.org/licenses/by-sa/4.0/',
+    ]);
+    for (const link of links) {
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      expect(within(link).getByText('(mở tab mới)')).toHaveClass('sr-only');
+    }
+  });
 });

@@ -68,7 +68,14 @@ const word: DictionaryWordDetail = {
     { order: 2, en: 'to study', vi: 'nghiên cứu' },
   ],
   levels: [{ code: 'HSK1', name: 'HSK 1' }],
-  sources: [{ name: 'Từ điển Hán Lộ', version: '1.0.0' }],
+  sources: [
+    {
+      name: 'Từ điển Hán Lộ',
+      version: '1.0.0',
+      license: null,
+      attribution: null,
+    },
+  ],
   audio: null,
   examples: [],
   related: [],
@@ -80,14 +87,24 @@ const examples: DictionaryWordDetail['examples'] = [
     pinyin: 'Wǒ zài xuéxí Zhōngwén.',
     vi: 'Tôi đang học tiếng Trung.',
     en: 'I am learning Chinese.',
-    source: { name: 'Kho câu A', version: '2.0.0' },
+    source: {
+      name: 'Kho câu A',
+      version: '2.0.0',
+      license: null,
+      attribution: null,
+    },
   },
   {
     hanzi: '他在大学学习历史。',
     pinyin: null,
     vi: null,
     en: null,
-    source: { name: 'Kho câu A', version: '2.0.0' },
+    source: {
+      name: 'Kho câu A',
+      version: '2.0.0',
+      license: null,
+      attribution: null,
+    },
   },
 ];
 
@@ -243,6 +260,28 @@ describe('Chi tiết từ page', () => {
     );
     expect(container.querySelector('.word-ex')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Ví dụ' })).toBeNull();
+  });
+
+  it('carries the CC-CEDICT licence and attribution to the aside (Q196)', async () => {
+    vi.mocked(getWord).mockResolvedValue({
+      ...word,
+      example: null,
+      sources: [
+        {
+          name: 'CC-CEDICT',
+          version: '2026-05-04',
+          license: 'CC BY-SA 4.0',
+          attribution: 'Published by MDBG',
+        },
+      ],
+    });
+    const { container } = render(
+      <LearnerToastProvider>{await page('11')}</LearnerToastProvider>,
+    );
+    const dd = container.querySelector('.wword-info dd a')?.closest('dd');
+    expect(dd?.textContent).toBe(
+      'CC-CEDICT · Published by MDBG · CC BY-SA 4.0 (mở tab mới)',
+    );
   });
 
   it('lists related words as links to their own page (Q307)', async () => {

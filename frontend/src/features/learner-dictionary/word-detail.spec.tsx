@@ -22,8 +22,20 @@ const xuexi: WordView = {
   meanings: ['học tập', 'nghiên cứu'],
   level: 'HSK 1',
   examples: [{ hanzi: '我每天都学习中文。', vi: null }],
-  exampleSources: [{ name: 'Từ điển Hán Lộ', version: '1.0.0' }],
-  source: { name: 'Từ điển Hán Lộ', version: '1.0.0' },
+  exampleSources: [
+    {
+      name: 'Từ điển Hán Lộ',
+      version: '1.0.0',
+      license: null,
+      attribution: null,
+    },
+  ],
+  source: {
+    name: 'Từ điển Hán Lộ',
+    version: '1.0.0',
+    license: null,
+    attribution: null,
+  },
   related: [],
 };
 
@@ -208,6 +220,86 @@ describe('WordDetail', () => {
     },
   );
 
+  describe('source attribution (Q196)', () => {
+    const cedict = {
+      name: 'CC-CEDICT',
+      version: '2026-05-04',
+      license: 'CC BY-SA 4.0',
+      attribution: 'Published by MDBG',
+    };
+    const DEED = 'https://creativecommons.org/licenses/by-sa/4.0/';
+
+    function asideSource(container: HTMLElement): HTMLElement {
+      const dt = Array.from(container.querySelectorAll('dt')).find(
+        (term) => term.textContent === 'Nguồn',
+      );
+      if (!dt?.nextElementSibling) throw new Error('missing Nguồn');
+      return dt.nextElementSibling as HTMLElement;
+    }
+
+    it('the aside shows the CC-CEDICT attribution and licence link, even without examples', () => {
+      const { container } = renderWord({ ...nihao, source: cedict });
+      expect(container.querySelector('.word-ex')).toBeNull();
+      const dd = asideSource(container);
+      expect(dd.textContent).toBe(
+        'CC-CEDICT · Published by MDBG · CC BY-SA 4.0 (mở tab mới)',
+      );
+      const link = within(dd).getByRole('link', { name: /CC BY-SA 4\.0/ });
+      expect(link).toHaveAttribute('href', DEED);
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      expect(within(link).getByText('(mở tab mới)')).toHaveClass('sr-only');
+    });
+
+    it('mobile, where the info card is hidden, credits the source with its licence link', () => {
+      const { container } = renderWord({ ...nihao, source: cedict });
+      expect(container.querySelector('.word-ex')).toBeNull();
+      const line = container.querySelector('.word-src');
+      expect(line).toHaveClass('m-only');
+      expect(line?.textContent).toBe(
+        'Nguồn: CC-CEDICT · Published by MDBG · CC BY-SA 4.0 (mở tab mới)',
+      );
+      expect(
+        within(line as HTMLElement).getByRole('link', {
+          name: /CC BY-SA 4\.0/,
+        }),
+      ).toHaveAttribute('href', DEED);
+    });
+
+    it.each([
+      ['a null licence', { license: null, attribution: 'Ai đó' }],
+      [
+        'a descriptive licence',
+        {
+          license: 'Original content authored for HSK 3.0 APP',
+          attribution: 'Nội dung do agent AI soạn nháp',
+        },
+      ],
+    ])(
+      'a source with %s shows only its name, no licence or attribution',
+      (_, extra) => {
+        const { container } = renderWord({
+          ...nihao,
+          source: { name: 'Kho X', version: '1.0.0', ...extra },
+        });
+        const dd = asideSource(container);
+        expect(dd.textContent).toBe('Kho X');
+        expect(within(dd).queryByRole('link')).toBeNull();
+      },
+    );
+
+    it('the example footer applies the same rule', () => {
+      const { container } = renderWord({ ...xuexi, exampleSources: [cedict] });
+      const footer = container.querySelector('.word-ex footer') as HTMLElement;
+      expect(footer.textContent).toBe(
+        'Nguồn: CC-CEDICT · Published by MDBG · CC BY-SA 4.0 (mở tab mới) · Phiên bản 2026-05-04',
+      );
+      expect(
+        within(footer).getByRole('link', { name: /CC BY-SA 4\.0/ }),
+      ).toHaveAttribute('href', DEED);
+    });
+  });
+
   it('joins several example sources on one footer line (Q-C)', () => {
     const { container } = renderWord({
       ...xuexi,
@@ -216,8 +308,18 @@ describe('WordDetail', () => {
         { hanzi: '他在大学学习历史。', vi: null },
       ],
       exampleSources: [
-        { name: 'Kho câu A', version: '2.0.0' },
-        { name: 'Kho câu B', version: '1.1.0' },
+        {
+          name: 'Kho câu A',
+          version: '2.0.0',
+          license: null,
+          attribution: null,
+        },
+        {
+          name: 'Kho câu B',
+          version: '1.1.0',
+          license: null,
+          attribution: null,
+        },
       ],
     });
     expect(
