@@ -1030,7 +1030,8 @@ API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=<token> DATABASE_URL=<db
 ```
 
 - Chỉ nạp audio cả bài khoá (`audio_file`, `audio/<tên>.mp3` tính từ thư mục `HSK<cấp>/`), cùng
-  luật đường dẫn, chữ ký, giới hạn 2 MiB, ingestion, idempotency và sổ như audio từ vựng. Ref từng
+  luật đường dẫn, chữ ký, ingestion, idempotency và sổ như audio từ vựng; giới hạn file là 4 MiB
+  (`KEY_TEXT_AUDIO_MAX_BYTES`, TL 01/12/2026) thay vì 2 MiB của audio từ vựng. Ref từng
   dòng chỉ là tên file trần, seeddata không có file: chỉ đếm vào `lineAudioUnavailable`.
 - Ghép bài khoá với block: trong topic `key_text` của bài (theo slug), block `dialogue` có hanzi
   các dòng trùng đúng thứ tự với bài khoá. Không khớp, hoặc khớp nhiều block → `blockNotFound`
@@ -1038,8 +1039,9 @@ API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=<token> DATABASE_URL=<db
 - Bài khoá đoạn văn (M2.13g, Q366, `type: paragraph`): bộ chuyển tạo một block `text` mỗi dòng
   (`hanzi\npinyin\nnghĩa`). Importer tìm **đúng một** dãy block `text` liên tiếp có dòng đầu của
   `value` (phần trước `\n` đầu tiên) trùng các dòng của đoạn, đúng thứ tự, rồi gắn `audioMediaId`
-  vào block **đầu** của dãy; 0 hoặc ≥ 2 dãy → `blockNotFound`. Dòng dẫn truyện không người nói
-  giữa hội thoại không nhận audio riêng. Bài khoá hội thoại mà mọi dòng đều không có người nói
+  vào block **đầu** của dãy; 0 hoặc ≥ 2 dãy → `blockNotFound`. Dãy phải trọn vẹn: block ngay
+  trước và ngay sau dãy không được là `text` (CMS chèn thêm dòng vào đoạn thì không khớp), và
+  dãy nằm giữa hai block `dialogue` là dòng dẫn truyện, không nhận audio riêng. Bài khoá hội thoại mà mọi dòng đều không có người nói
   (không phải hội thoại, không phải đoạn văn) → `speakerlessDialogue` (trước M2.13g counter
   `unsupportedText` đếm cả mọi đoạn văn).
 - Gắn qua CMS, không ghi `Topic.content` bằng Prisma: mỗi topic có block mới gắn nhận một revision

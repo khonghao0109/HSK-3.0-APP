@@ -14,6 +14,8 @@ import {
   checkAudioBytes,
   findDialogueBlock,
   findParagraphBlock,
+  paragraphNeighbours,
+  KEY_TEXT_AUDIO_MAX_BYTES,
   resolveAudioPath,
   shouldAttachAudio,
 } from './textbook-audio';
@@ -31,6 +33,10 @@ describe('textbook audio (M2.13c)', () => {
     writeFileSync(
       join(root, 'vocab', 'audio', 'big.mp3'),
       Buffer.alloc(AUDIO_MAX_BYTES + 1),
+    );
+    writeFileSync(
+      join(root, 'vocab', 'audio', 'huge.mp3'),
+      Buffer.alloc(KEY_TEXT_AUDIO_MAX_BYTES + 1),
     );
     symlinkSync(
       join(outside, 'secret.mp3'),
@@ -74,6 +80,41 @@ describe('textbook audio (M2.13c)', () => {
       expect(
         resolveAudioPath(root, join(root, 'vocab'), 'audio/big.mp3'),
       ).toEqual({ ok: false, code: 'audio_too_large' });
+    });
+
+    it('lets a key text file over 2 MiB up to 4 MiB through, not a vocabulary one (M2.13g)', () => {
+      const vocab = join(root, 'vocab');
+      expect(
+        resolveAudioPath(
+          root,
+          vocab,
+          'audio/big.mp3',
+          KEY_TEXT_AUDIO_MAX_BYTES,
+        ),
+      ).toMatchObject({ ok: true });
+      expect(
+        resolveAudioPath(
+          root,
+          vocab,
+          'audio/huge.mp3',
+          KEY_TEXT_AUDIO_MAX_BYTES,
+        ),
+      ).toEqual({ ok: false, code: 'audio_too_large' });
+      const mid = Buffer.concat([
+        Buffer.from('ID3'),
+        Buffer.alloc(AUDIO_MAX_BYTES),
+      ]);
+      expect(checkAudioBytes(mid, KEY_TEXT_AUDIO_MAX_BYTES)).toBeNull();
+      expect(checkAudioBytes(mid)).toBe('audio_too_large');
+      expect(
+        checkAudioBytes(
+          Buffer.concat([
+            Buffer.from('ID3'),
+            Buffer.alloc(KEY_TEXT_AUDIO_MAX_BYTES),
+          ]),
+          KEY_TEXT_AUDIO_MAX_BYTES,
+        ),
+      ).toBe('audio_too_large');
     });
 
     it('refuses a non-mp3 extension', () => {
@@ -154,8 +195,64 @@ describe('textbook audio (M2.13c)', () => {
         text('第二句。'),
         text('别的'),
       ];
-      expect(findParagraphBlock(content, ['第一句。', '第二句。'])).toBe(1);
-      expect(findParagraphBlock(content, ['第二句。', '别的'])).toBe(2);
+      expect(
+        findParagraphBlock(content, ['第一句。', '第二句。', '别的']),
+      ).toBe(1);
+    });
+
+    it('matches only a whole run of text blocks, never part of one', () => {
+      const run = [text('第一句。'), text('第二句。'), text('别的')];
+      expect(findParagraphBlock(run, ['第二句。', '别的'])).toBe(-1);
+      expect(findParagraphBlock(run, ['第一句。', '第二句。'])).toBe(-1);
+      // CMS added a line before the seeddata paragraph [A, B].
+      expect(
+        findParagraphBlock([text('Z'), text('A'), text('B')], ['A', 'B']),
+      ).toBe(-1);
+    });
+
+    it('finds each of two adjacent seeddata paragraphs inside their one whole run', () => {
+      const content = [dialogue, text('甲'), text('乙'), text('丙')];
+      // Paragraph 1 is [甲], paragraph 2 is [乙, 丙].
+      expect(findParagraphBlock(content, ['甲'], { after: ['乙', '丙'] })).toBe(
+        1,
+      );
+      expect(
+        findParagraphBlock(content, ['乙', '丙'], { before: ['甲'] }),
+      ).toBe(2);
+      // A CMS line added to the run still breaks it.
+      expect(
+        findParagraphBlock([...content, text('Z')], ['甲'], {
+          after: ['乙', '丙'],
+        }),
+      ).toBe(-1);
+    });
+
+    it('takes the neighbours of a key text from the adjacent key texts emitted as text blocks only', () => {
+      const texts = [
+        { dialogue: false, hanzi: ['甲'] },
+        { dialogue: true, hanzi: ['对话'] },
+        { dialogue: false, hanzi: ['乙'] },
+        { dialogue: false, hanzi: ['丙', '丁'] },
+      ];
+      // The third is a dialogue without speakers: text blocks too.
+      expect(paragraphNeighbours(texts, 0)).toEqual({ before: [], after: [] });
+      expect(paragraphNeighbours(texts, 2)).toEqual({
+        before: [],
+        after: ['丙', '丁'],
+      });
+      expect(paragraphNeighbours(texts, 3)).toEqual({
+        before: ['乙'],
+        after: [],
+      });
+    });
+
+    it('does not take a one-line paragraph for a narration line between dialogue turns', () => {
+      expect(
+        findParagraphBlock(
+          [dialogue, text('他走了。'), dialogue],
+          ['他走了。'],
+        ),
+      ).toBe(-1);
     });
 
     it('refuses no match, a reordered or interrupted run, and two runs', () => {
@@ -175,7 +272,7 @@ describe('textbook audio (M2.13c)', () => {
     it('does not take a narration line inside a dialogue for a one-line paragraph that repeats it', () => {
       // The same line as narration between dialogue turns and as a paragraph.
       const content = [dialogue, text('他走了。'), dialogue, text('他走了。')];
-      expect(findParagraphBlock(content, ['他走了。'])).toBe(-1);
+      expect(findParagraphBlock(content, ['他走了。'])).toBe(3);
     });
 
     it('matches only the hanzi line, not pinyin or meaning', () => {

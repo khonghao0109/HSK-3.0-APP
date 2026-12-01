@@ -7,6 +7,7 @@ import {
   dialogueNumbers,
   GrammarPointBody,
   KeyTextParagraph,
+  paragraphNumbers,
 } from './topic-blocks-view';
 
 const card: GrammarPointBlock = {
@@ -201,5 +202,50 @@ describe('KeyTextParagraph (M2.13g, Q366)', () => {
     );
     expect(screen.queryByRole('button')).toBeNull();
     expect(container.innerHTML).toBe('<p class="lu-text">他每天早上跑步。</p>');
+  });
+});
+
+describe('paragraph numbering (M2.13g review)', () => {
+  it('numbers the button and names the section when several paragraphs have audio', () => {
+    render(
+      <KeyTextParagraph audio={{ mediaId: 9 }} number={2}>
+        <p>他每天早上跑步。</p>
+      </KeyTextParagraph>,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Nghe cả đoạn 2' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: 'Đoạn văn 2' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps "Nghe cả đoạn" and still names the section for a single paragraph', () => {
+    render(
+      <KeyTextParagraph audio={{ mediaId: 9 }}>
+        <p>他每天早上跑步。</p>
+      </KeyTextParagraph>,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Nghe cả đoạn' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: 'Đoạn văn' }),
+    ).toBeInTheDocument();
+  });
+
+  it('numbers only text blocks with audio, only when more than one has it', () => {
+    const audio = { mediaId: 1 };
+    expect(
+      paragraphNumbers([
+        { kind: 'text', audio },
+        { kind: 'text' },
+        { kind: 'dialogue' },
+        { kind: 'text', audio },
+      ]),
+    ).toEqual([1, undefined, undefined, 2]);
+    expect(
+      paragraphNumbers([{ kind: 'text', audio }, { kind: 'text' }]),
+    ).toEqual([undefined, undefined]);
   });
 });

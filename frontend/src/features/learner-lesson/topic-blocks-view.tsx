@@ -177,19 +177,29 @@ export const PARAGRAPH_AUDIO_LABEL = 'Nghe cả đoạn';
  */
 export function KeyTextParagraph({
   audio,
+  number,
   children,
 }: {
   audio?: { mediaId: number };
+  /** 1-based, only when the topic has more than one paragraph with audio. */
+  number?: number;
   children: ReactNode;
 }) {
   if (!audio) return children;
   return (
-    <section className="lu-kt">
+    <section
+      className="lu-kt"
+      aria-label={number ? `Đoạn văn ${number}` : 'Đoạn văn'}
+    >
       <div className="lu-kt__head">
         <span className="lu-kt__say">
           <WordAudioButton
             audio={audio}
-            label={PARAGRAPH_AUDIO_LABEL}
+            label={
+              number
+                ? `${PARAGRAPH_AUDIO_LABEL} ${number}`
+                : PARAGRAPH_AUDIO_LABEL
+            }
             className="lu-say"
           />
         </span>
@@ -208,4 +218,15 @@ export function dialogueNumbers(
   return blocks.map((block) =>
     many && block.kind === 'dialogue' ? ++count : undefined,
   );
+}
+
+/** "Nghe cả đoạn n" of each paragraph with audio when there are several. */
+export function paragraphNumbers(
+  blocks: readonly { kind: string; audio?: unknown }[],
+): (number | undefined)[] {
+  const has = (block: { kind: string; audio?: unknown }) =>
+    block.kind === 'text' && Boolean(block.audio);
+  const many = blocks.filter(has).length > 1;
+  let count = 0;
+  return blocks.map((block) => (many && has(block) ? ++count : undefined));
 }

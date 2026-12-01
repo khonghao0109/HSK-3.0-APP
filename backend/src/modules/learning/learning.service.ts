@@ -153,6 +153,7 @@ export class LearningService {
           select: {
             id: true,
             title: true,
+            type: true,
             content: true,
             orderIndex: true,
           },
@@ -221,7 +222,15 @@ export class LearningService {
       success: true,
       data: serializePublicLessonDetail({
         ...rest,
-        topics: await projectTopicDialogueAudio(this.prisma, rest.topics),
+        // `type` only decides the projection; the detail response keeps its shape.
+        topics: (await projectTopicDialogueAudio(this.prisma, rest.topics)).map(
+          ({ id, title, content, orderIndex }) => ({
+            id,
+            title,
+            content,
+            orderIndex,
+          }),
+        ),
         courseRef,
       }),
     };
@@ -248,6 +257,7 @@ export class LearningService {
           id: true,
           lessonId: true,
           title: true,
+          type: true,
           content: true,
           orderIndex: true,
         },

@@ -10,6 +10,7 @@ import {
   DialogueLines,
   dialogueNumbers,
   KeyTextParagraph,
+  paragraphNumbers,
   GrammarPointBody,
   ZhText,
 } from './topic-blocks-view';
@@ -196,6 +197,7 @@ export function KeyTextUnitFlow({
   const [done, setDone] = useState(false);
   if (done) return <UnitResult {...unit} />;
   const numbers = dialogueNumbers(blocks);
+  const paragraphs = paragraphNumbers(blocks);
   return (
     <UnitFrame
       title={unit.title}
@@ -218,7 +220,11 @@ export function KeyTextUnitFlow({
       {description && <p className="lu-sub">{description}</p>}
       {blocks.map((block, index) =>
         block.kind === 'text' ? (
-          <KeyTextParagraph key={index} audio={block.audio}>
+          <KeyTextParagraph
+            key={index}
+            audio={block.audio}
+            number={paragraphs[index]}
+          >
             <p className="lu-text">
               <ZhText text={block.value} />
             </p>

@@ -3343,7 +3343,7 @@ export interface components {
             lines: components["schemas"]["TopicDialogueLineDto"][];
         };
         TopicItemDto: {
-            /** @description Block `dialogue` có dạng `TopicDialogueBlockDto` (M2.13d); cùng dạng ở lesson detail và lesson activity. */
+            /** @description Block `dialogue` có dạng `TopicDialogueBlockDto` (M2.13d); block `text` đầu một đoạn văn của topic key_text có thể có `audio` cùng dạng (M2.13g); cùng dạng ở lesson detail và lesson activity. */
             content: {
                 [key: string]: unknown;
             }[];
