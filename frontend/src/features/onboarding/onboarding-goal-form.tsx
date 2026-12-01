@@ -54,12 +54,14 @@ const BANDS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 const LEVEL_ALERT_ID = 'level-alert';
 
-/* Step indicator of the onboarding flow (Q8: the goal screen is 1/4). The
+const BACK_HREF = '/onboarding/course';
+
+/* Step indicator of the onboarding flow (Q362: the goal screen is 2/5). The
    mobile chrome and the web nav (`.obw-steps`) both read these constants so
    the two copies cannot drift apart. */
-const STEP_INDEX = 1;
-const STEP_TOTAL = 4;
-const STEP_MARKS = [1, 2, 3, 4] as const;
+const STEP_INDEX = 2;
+const STEP_TOTAL = 5;
+const STEP_MARKS = [1, 2, 3, 4, 5] as const;
 
 export const LEVELS_INFO: Record<
   number,
@@ -117,13 +119,11 @@ const DEFAULT_LEVEL_INFO: { title: string; desc: [string, string] } = {
 export function OnboardingGoalForm({
   initialPurpose,
   initialBand,
-  hasGoal,
   levels,
   notice,
 }: {
   initialPurpose: LearningPurpose;
   initialBand: number;
-  hasGoal: boolean;
   levels: LevelItem[];
   notice?: 'content_unavailable';
 }) {
@@ -191,15 +191,12 @@ export function OnboardingGoalForm({
       {/* Nav web (chỉ từ 1024px; mẫu web/onboarding-goal.html + css/onboarding.css).
           Chrome mobile bên dưới giữ nguyên và được ẩn bằng `.m-only`. */}
       <header className="w-pubnav obw-nav w-only">
-        {hasGoal ? (
-          <Link className="icon-btn" href="/learn" aria-label="Quay lại">
-            <svg className="icon" aria-hidden="true">
-              <use href="#i-arrow-left" />
-            </svg>
-          </Link>
-        ) : (
-          <span className="icon-btn" aria-hidden="true" />
-        )}
+        {/* Q362: back always returns to the course step (replaces Q9). */}
+        <Link className="icon-btn" href={BACK_HREF} aria-label="Quay lại">
+          <svg className="icon" aria-hidden="true">
+            <use href="#i-arrow-left" />
+          </svg>
+        </Link>
         <LearnerBrand href="/learn" />
         <div className="obw-steps">
           <ol aria-hidden="true">
@@ -222,22 +219,18 @@ export function OnboardingGoalForm({
       <main className="app ob w-wrap obw-body w-grid w-grid--main-aside">
         <div className="obw-col">
           <div className="ob__top m-only">
-            {hasGoal ? (
-              <Link className="icon-btn" href="/learn" aria-label="Quay lại">
-                <svg className="icon" aria-hidden="true">
-                  <use href="#i-arrow-left" />
-                </svg>
-              </Link>
-            ) : (
-              <span className="icon-btn" aria-hidden="true" />
-            )}
+            <Link className="icon-btn" href={BACK_HREF} aria-label="Quay lại">
+              <svg className="icon" aria-hidden="true">
+                <use href="#i-arrow-left" />
+              </svg>
+            </Link>
             <div className="ob__dots" aria-hidden="true">
-              <i className="is-on" />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
+              {STEP_MARKS.map((mark) => (
+                <i
+                  key={mark}
+                  className={mark === STEP_INDEX ? 'is-on' : undefined}
+                />
+              ))}
             </div>
             <p className="ob__step">
               <span aria-hidden="true">

@@ -38,6 +38,7 @@ const TITLES = {
   verify: 'Xác thực email · Hán Lộ',
   privacy: 'Chính sách bảo mật · Hán Lộ',
   terms: 'Điều khoản sử dụng · Hán Lộ',
+  course: 'Chọn khoá học · Hán Lộ',
   goal: 'Mục tiêu học tập · Hán Lộ',
   plan: 'Kế hoạch học mỗi ngày · Hán Lộ',
   home: 'Trang chủ · Hán Lộ',
@@ -464,8 +465,21 @@ test.describe('Learner accessibility (M2.7e)', () => {
     await audit(page, 'verify done', TITLES.verify);
   });
 
-  test('axe: onboarding goal and plan', async ({ page, baseURL }) => {
+  test('axe: onboarding course, goal and plan', async ({ page, baseURL }) => {
     await registerNewLearner(page, baseURL);
+    await page.goto('/onboarding/course');
+    await expect(
+      page.getByRole('heading', { name: 'Bạn muốn bắt đầu với khoá nào?' }),
+    ).toBeVisible();
+    await audit(page, 'course', TITLES.course);
+    await fail(page, '**/api/learner/current-course');
+    await page.getByRole('button', { name: /Tiếp tục/ }).click();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Chưa chọn được khoá.' }),
+    ).toBeVisible();
+    await audit(page, 'course 503', TITLES.course);
+    await page.unroute('**/api/learner/current-course');
+
     await page.goto('/onboarding/goal');
     await expect(
       page.getByRole('heading', { name: 'Mục tiêu học tập của bạn là gì?' }),

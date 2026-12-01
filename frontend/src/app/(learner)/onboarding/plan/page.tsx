@@ -31,7 +31,7 @@ export default async function OnboardingPlanPage({
     redirect('/onboarding/goal');
   }
 
-  const { purpose, band } = parsed.data;
+  const { purpose, band, course } = parsed.data;
 
   let authFailed = false;
   let currentGoal: UserGoal | null = null;
@@ -80,6 +80,7 @@ export default async function OnboardingPlanPage({
       initialDailyMinutes={initialDailyMinutes}
       initialReminderEnabled={initialReminderEnabled}
       initialReminderTime={initialReminderTime}
+      course={course}
     />
   );
 }

@@ -85,11 +85,10 @@ describe('OnboardingGoalPage', () => {
     expect(getPublicLevels).toHaveBeenCalledWith('learner-token');
     expect(props.initialPurpose).toBe('work');
     expect(props.initialBand).toBe(7);
-    expect(props.hasGoal).toBe(true);
     expect(props.levels).toEqual(levels);
   });
 
-  it('reports hasGoal false when the learner has no current goal, even with URL params', async () => {
+  it('uses the URL params when the learner has no current goal', async () => {
     vi.mocked(getCurrentGoal).mockResolvedValue(null);
 
     const props = await renderPage({ purpose: 'work', band: '7' });
@@ -97,7 +96,6 @@ describe('OnboardingGoalPage', () => {
     expect(getCurrentGoal).toHaveBeenCalledOnce();
     expect(props.initialPurpose).toBe('work');
     expect(props.initialBand).toBe(7);
-    expect(props.hasGoal).toBe(false);
   });
 
   it('prefills from the current goal when the URL has no purpose or band', async () => {
@@ -107,7 +105,6 @@ describe('OnboardingGoalPage', () => {
 
     expect(props.initialPurpose).toBe('hsk_exam');
     expect(props.initialBand).toBe(2);
-    expect(props.hasGoal).toBe(true);
   });
 
   it('redirects to /sign-in when there is no learner session', async () => {

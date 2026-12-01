@@ -294,3 +294,37 @@ test('Home "Học tiếp" opens lesson 1 of a picked textbook course (C3b-UI2)',
     ).toHaveAttribute('href', courseHref);
   }
 });
+
+test('onboarding: a new learner picks the textbook course, skips the goal and lands on it (Q362)', async ({
+  page,
+}) => {
+  const email = `learner.obcourse.${Date.now()}.${Math.floor(Math.random() * 10000)}@example.test`;
+  await page.goto('/sign-up');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(PASSWORD);
+  await page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ }).check();
+  await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
+
+  await expect(page).toHaveURL(/\/onboarding\/course$/);
+  const textbook = page.getByRole('radio', {
+    name: new RegExp(TEXTBOOK.title),
+  });
+  await textbook.click();
+  await expect(textbook).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: /Tiếp tục/ }).click();
+
+  await expect(page).toHaveURL(
+    `/onboarding/plan?purpose=hsk_exam&band=1&course=${TEXTBOOK.code}`,
+  );
+  // The goal screen is skipped, so back returns to the course step.
+  await expect(page.getByRole('link', { name: 'Quay lại' })).toHaveAttribute(
+    'href',
+    '/onboarding/course',
+  );
+  await page.getByRole('button', { name: /Tiếp tục/ }).click();
+  await expect(page).toHaveURL(/\/learn$/);
+
+  const block = page.getByRole('region', { name: TEXTBOOK.title });
+  await expect(block.getByText('Khoá đang học')).toBeVisible();
+  await expect(page.getByRole('region', { name: TOPIC_TITLE })).toHaveCount(0);
+});

@@ -64,7 +64,6 @@ describe('OnboardingGoalForm', () => {
       <OnboardingGoalForm
         initialPurpose="communication"
         initialBand={3}
-        hasGoal={false}
         levels={sampleLevels}
       />,
     );
@@ -115,7 +114,6 @@ describe('OnboardingGoalForm', () => {
       <OnboardingGoalForm
         initialPurpose="communication"
         initialBand={3}
-        hasGoal={false}
         levels={sampleLevels}
       />,
     );
@@ -144,7 +142,6 @@ describe('OnboardingGoalForm', () => {
       <OnboardingGoalForm
         initialPurpose="communication"
         initialBand={3}
-        hasGoal={false}
         levels={sampleLevels}
       />,
     );
@@ -198,7 +195,6 @@ describe('OnboardingGoalForm', () => {
       <OnboardingGoalForm
         initialPurpose="communication"
         initialBand={3}
-        hasGoal={false}
         levels={sampleLevels}
       />,
     );
@@ -230,7 +226,6 @@ describe('OnboardingGoalForm', () => {
       <OnboardingGoalForm
         initialPurpose="hsk_exam"
         initialBand={2}
-        hasGoal={false}
         levels={sampleLevels}
       />,
     );
@@ -253,7 +248,6 @@ describe('OnboardingGoalForm', () => {
       <OnboardingGoalForm
         initialPurpose="communication"
         initialBand={3}
-        hasGoal={false}
         levels={sampleLevels}
       />,
     );
@@ -299,7 +293,6 @@ describe('OnboardingGoalForm', () => {
       <OnboardingGoalForm
         initialPurpose="hsk_exam"
         initialBand={1}
-        hasGoal={false}
         levels={sampleLevels}
       />,
     );
@@ -312,59 +305,34 @@ describe('OnboardingGoalForm', () => {
     );
   });
 
-  it('complies with Q9 back button behavior for learner with and without goal', () => {
-    // 1. Without goal: no back link, first child has aria-hidden
-    const { unmount } = render(
-      <OnboardingGoalForm
-        initialPurpose="communication"
-        initialBand={3}
-        hasGoal={false}
-        levels={sampleLevels}
-      />,
-    );
-
-    expect(
-      screen.queryByRole('link', { name: 'Quay lại' }),
-    ).not.toBeInTheDocument();
-    const topContainer = document.querySelector<HTMLElement>('.ob__top')!;
-    expect(topContainer.firstElementChild).toHaveAttribute(
-      'aria-hidden',
-      'true',
-    );
-
-    unmount();
-
-    // 2. With goal: back link to /learn. The mobile chrome (`.ob__top`) and
-    // the web nav (`.obw-nav`) each keep one copy; below 1024px the web nav is
-    // `display: none` (`.w-only`) and from 1024px the mobile chrome is, so the
-    // rendered page never shows two back controls.
+  it('Q362: back returns to the course step in both the mobile chrome and the web nav', () => {
     render(
       <OnboardingGoalForm
         initialPurpose="communication"
         initialBand={3}
-        hasGoal={true}
         levels={sampleLevels}
       />,
     );
 
+    // The mobile chrome (`.ob__top`) and the web nav (`.obw-nav`) each keep
+    // one copy; CSS shows only one of them at a time.
     const backLink = within(
       document.querySelector<HTMLElement>('.ob__top')!,
     ).getByRole('link', { name: 'Quay lại' });
-    expect(backLink).toHaveAttribute('href', '/learn');
+    expect(backLink).toHaveAttribute('href', '/onboarding/course');
 
     const nav = document.querySelector<HTMLElement>('.obw-nav')!;
     expect(within(nav).getByRole('link', { name: 'Quay lại' })).toHaveAttribute(
       'href',
-      '/learn',
+      '/onboarding/course',
     );
   });
 
-  it('web nav (Q81): step 1/4 with a single readable label and four tick marks', () => {
+  it('web nav (Q81, Q362): step 2/5 with a single readable label and five tick marks', () => {
     render(
       <OnboardingGoalForm
         initialPurpose="communication"
         initialBand={3}
-        hasGoal={false}
         levels={sampleLevels}
       />,
     );
@@ -377,25 +345,25 @@ describe('OnboardingGoalForm', () => {
     expect(document.querySelector('.ob__top')).toHaveClass('m-only');
     expect(
       within(document.querySelector<HTMLElement>('.ob__top')!).getByText(
-        'Bước 1 trên 4',
+        'Bước 2 trên 5',
       ),
     ).toHaveClass('sr-only');
 
-    const count = within(nav).getByText('1/4');
-    expect(count).toHaveAttribute('aria-label', 'Bước 1 trên 4');
+    const count = within(nav).getByText('2/5');
+    expect(count).toHaveAttribute('aria-label', 'Bước 2 trên 5');
     // Exactly one readable label in the nav: the `ol` is decorative and no
     // `sr-only` copy repeats the sentence.
     expect(nav.querySelectorAll('.sr-only')).toHaveLength(0);
-    expect(within(nav).queryByText('Bước 1 trên 4')).toBeNull();
+    expect(within(nav).queryByText('Bước 2 trên 5')).toBeNull();
 
     const ticks = nav.querySelectorAll('.obw-steps ol li');
-    expect(ticks).toHaveLength(4);
+    expect(ticks).toHaveLength(5);
     expect(nav.querySelector('.obw-steps ol')).toHaveAttribute(
       'aria-hidden',
       'true',
     );
-    expect(ticks[0]).toHaveClass('is-done');
-    expect(ticks[1]).not.toHaveClass('is-done');
+    expect(ticks[1]).toHaveClass('is-done');
+    expect(ticks[2]).not.toHaveClass('is-done');
 
     expect(within(nav).getByRole('link', { name: 'Hán Lộ' })).toHaveAttribute(
       'href',
@@ -408,7 +376,6 @@ describe('OnboardingGoalForm', () => {
       <OnboardingGoalForm
         initialPurpose="communication"
         initialBand={3}
-        hasGoal={false}
         levels={sampleLevels}
       />,
     );
@@ -434,7 +401,6 @@ describe('OnboardingGoalForm', () => {
       <OnboardingGoalForm
         initialPurpose="communication"
         initialBand={3}
-        hasGoal={false}
         levels={sampleLevels}
       />,
     );
@@ -459,7 +425,6 @@ describe('OnboardingGoalForm', () => {
       <OnboardingGoalForm
         initialPurpose="communication"
         initialBand={3}
-        hasGoal={false}
         levels={sampleLevels}
         notice="content_unavailable"
       />,
@@ -478,7 +443,6 @@ describe('OnboardingGoalForm', () => {
       <OnboardingGoalForm
         initialPurpose="communication"
         initialBand={3}
-        hasGoal={false}
         levels={sampleLevels}
         notice="content_unavailable"
       />,
@@ -502,7 +466,6 @@ describe('OnboardingGoalForm', () => {
       <OnboardingGoalForm
         initialPurpose="communication"
         initialBand={3}
-        hasGoal={false}
         levels={sampleLevels}
         notice="content_unavailable"
       />,
@@ -526,7 +489,6 @@ describe('OnboardingGoalForm', () => {
       <OnboardingGoalForm
         initialPurpose="communication"
         initialBand={3}
-        hasGoal={false}
         levels={sampleLevels}
         notice="content_unavailable"
       />,
@@ -547,7 +509,6 @@ describe('OnboardingGoalForm', () => {
       <OnboardingGoalForm
         initialPurpose="communication"
         initialBand={3}
-        hasGoal={false}
         levels={sampleLevels}
         notice="content_unavailable"
       />,

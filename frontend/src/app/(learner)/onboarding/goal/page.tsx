@@ -67,13 +67,10 @@ export default async function OnboardingGoalPage({
 
   const band: number = parsedParams.band ?? currentGoal?.targetBand ?? 3;
 
-  const hasGoal = currentGoal !== null;
-
   return (
     <OnboardingGoalForm
       initialPurpose={purpose}
       initialBand={band}
-      hasGoal={hasGoal}
       levels={levels}
       notice={parsedParams.notice}
     />

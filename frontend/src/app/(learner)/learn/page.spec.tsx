@@ -144,15 +144,15 @@ describe('LearnerHomePage', () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it('sends set_goal to /onboarding/goal without fetching the goal', async () => {
+  it('sends set_goal to /onboarding/course without fetching the goal', async () => {
     vi.mocked(getLearningHome).mockResolvedValue({
       ...readyHome,
       nextStep: 'set_goal',
     });
     await expect(LearnerHomePage()).rejects.toThrow(
-      'NEXT_REDIRECT:/onboarding/goal',
+      'NEXT_REDIRECT:/onboarding/course',
     );
-    expect(redirect).toHaveBeenCalledWith('/onboarding/goal');
+    expect(redirect).toHaveBeenCalledWith('/onboarding/course');
     expect(getCurrentGoal).not.toHaveBeenCalled();
   });
 

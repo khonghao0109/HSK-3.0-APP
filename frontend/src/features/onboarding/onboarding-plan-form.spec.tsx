@@ -452,7 +452,7 @@ describe('OnboardingPlanForm', () => {
     );
   });
 
-  it('web nav (Q81): step 2/4 with a single readable label and two done ticks', () => {
+  it('web nav (Q81, Q362): step 3/5 with a single readable label and three done ticks', () => {
     render(
       <OnboardingPlanForm
         purpose="communication"
@@ -465,18 +465,17 @@ describe('OnboardingPlanForm', () => {
 
     const nav = document.querySelector<HTMLElement>('.obw-nav')!;
     expect(nav).toHaveClass('w-only');
-    const count = within(nav).getByText('2/4');
-    expect(count).toHaveAttribute('aria-label', 'Bước 2 trên 4');
+    const count = within(nav).getByText('3/5');
+    expect(count).toHaveAttribute('aria-label', 'Bước 3 trên 5');
     // One readable label only: the ticks are decorative and no `sr-only`
     // sentence repeats it.
     expect(nav.querySelectorAll('.sr-only')).toHaveLength(0);
-    expect(within(nav).queryByText('Bước 2 trên 4')).toBeNull();
+    expect(within(nav).queryByText('Bước 3 trên 5')).toBeNull();
 
     const ticks = nav.querySelectorAll('.obw-steps ol li');
-    expect(ticks).toHaveLength(4);
-    expect(ticks[0]).toHaveClass('is-done');
-    expect(ticks[1]).toHaveClass('is-done');
-    expect(ticks[2]).not.toHaveClass('is-done');
+    expect(ticks).toHaveLength(5);
+    expect(ticks[2]).toHaveClass('is-done');
+    expect(ticks[3]).not.toHaveClass('is-done');
     expect(nav.querySelector('.obw-steps ol')).toHaveAttribute(
       'aria-hidden',
       'true',
@@ -491,6 +490,30 @@ describe('OnboardingPlanForm', () => {
       'href',
       '/learn',
     );
+  });
+
+  it('Q362: back goes to the course step when a textbook course skipped the goal', () => {
+    render(
+      <OnboardingPlanForm
+        purpose="hsk_exam"
+        band={1}
+        initialDailyMinutes={15}
+        initialReminderEnabled={true}
+        initialReminderTime="19:00"
+        course="HSK2_TEXTBOOK"
+      />,
+    );
+    const nav = document.querySelector<HTMLElement>('.obw-nav')!;
+    expect(within(nav).getByRole('link', { name: 'Quay lại' })).toHaveAttribute(
+      'href',
+      '/onboarding/course',
+    );
+    expect(
+      within(document.querySelector<HTMLElement>('.ob__top')!).getByRole(
+        'link',
+        { name: 'Quay lại' },
+      ),
+    ).toHaveAttribute('href', '/onboarding/course');
   });
 
   it('keeps one copy of the three minute radios and the reminder switch', () => {

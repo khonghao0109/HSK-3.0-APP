@@ -17,11 +17,11 @@ import { useRadioGroup } from './use-radio-group';
 const MINUTES = [10, 15, 30] as const;
 type DailyMinutes = (typeof MINUTES)[number];
 
-/* Step indicator of the onboarding flow (Q8: the plan screen is 2/4). Shared
+/* Step indicator of the onboarding flow (Q362: the plan screen is 3/5). Shared
    by the mobile chrome and the web nav (`.obw-steps`) so they cannot drift. */
-const STEP_INDEX = 2;
-const STEP_TOTAL = 4;
-const STEP_MARKS = [1, 2, 3, 4] as const;
+const STEP_INDEX = 3;
+const STEP_TOTAL = 5;
+const STEP_MARKS = [1, 2, 3, 4, 5] as const;
 
 /* Nhãn mục tiêu học tập cho panel tóm tắt bản web. Bản mobile của màn Kế
    hoạch không hiển thị nhãn này nên không dùng chung được với màn Mục tiêu. */
@@ -58,9 +58,12 @@ export function OnboardingPlanForm({
   initialDailyMinutes,
   initialReminderEnabled,
   initialReminderTime,
+  course,
 }: {
   purpose: LearningPurpose;
   band: number;
+  /** Q362: set when a textbook course came straight from the course step. */
+  course?: string;
   initialDailyMinutes: DailyMinutes;
   initialReminderEnabled: boolean;
   initialReminderTime: string;
@@ -162,7 +165,10 @@ export function OnboardingPlanForm({
   };
 
   const tip = PLAN_TIPS[dailyMinutes];
-  const backHref = `/onboarding/goal?purpose=${purpose}&band=${band}`;
+  // Q362: a textbook course skipped the goal screen, so back is the course step.
+  const backHref = course
+    ? '/onboarding/course'
+    : `/onboarding/goal?purpose=${purpose}&band=${band}`;
 
   return (
     <div className="w-public">
@@ -198,12 +204,12 @@ export function OnboardingPlanForm({
               </svg>
             </Link>
             <div className="ob__dots" aria-hidden="true">
-              <i />
-              <i className="is-on" />
-              <i />
-              <i />
-              <i />
-              <i />
+              {STEP_MARKS.map((mark) => (
+                <i
+                  key={mark}
+                  className={mark === STEP_INDEX ? 'is-on' : undefined}
+                />
+              ))}
             </div>
             <p className="ob__step">
               <span aria-hidden="true">
