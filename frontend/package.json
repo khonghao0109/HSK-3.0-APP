@@ -18,7 +18,8 @@
     "test:generated-types": "node scripts/check-generated-types.mjs",
     "test:watch": "vitest",
     "test:e2e": "npm run build && playwright test",
-    "test:e2e:install": "playwright install chromium"
+    "test:e2e:install": "playwright install chromium",
+    "test:e2e:stack": "bash scripts/e2e-stack.sh"
   },
   "engines": {
     "node": ">=24 <25",
