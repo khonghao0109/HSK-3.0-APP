@@ -128,6 +128,8 @@ export interface TextbookAudioLesson {
 export function readTextbookAudioLessons(
   seeddataRoot: string,
   grade: number,
+  /** M2.13f: the same overlay as the grade import (`--overlay`). */
+  overlayPath?: string,
 ): {
   lessons: TextbookAudioLesson[];
   audioBaseDir: string;
@@ -150,6 +152,9 @@ export function readTextbookAudioLessons(
     lessons: read(paths.lessons, 'bài học'),
     grade,
     from: 1,
+    ...(overlayPath === undefined
+      ? {}
+      : { overlay: read(overlayPath, 'overlay') }),
   });
   return {
     lessons: files.map(({ fileName, content }) => ({

@@ -3,6 +3,13 @@ import { ExerciseType } from '@prisma/client';
 import { POSTGRESQL_INT4_MAX } from '../constants/database.constants';
 import { canonicalJson } from '../utils/canonical-json';
 
+/**
+ * Rows of one lesson-exercise import (CMS import API, textbook converter and
+ * importer). PO 30/11/2026: 150, so the longest textbook lessons need no split.
+ * Not `maxArrayLength`, which bounds arrays inside one exercise.
+ */
+export const LESSON_EXERCISE_IMPORT_MAX_ROWS = 150;
+
 export const LESSON_EXERCISE_AUTHORING_LIMITS = {
   maxStringLength: 4_096,
   maxArrayLength: 100,

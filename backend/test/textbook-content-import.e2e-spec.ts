@@ -582,143 +582,30 @@ describe('Textbook content import (M2.13a) E2E', () => {
       prisma.word.count({ where: { status: 'published' } }),
     ]);
 
-  it('[T9] --publish publishes lessons without draft words and blocks the others', async () => {
-    const wordsBefore = await prisma.word.count({
-      where: { status: 'published' },
-    });
-    const lessons = await publishGrade(seeddataTree('publish-tree'));
-    expect(
-      lessons.map((l) => [l.fileName, l.status, l.draftWordCount]),
-    ).toEqual([
-      ['lesson-01.json', 'skipped_published', 0],
-      ['lesson-02.json', 'blocked_draft_words', 1],
-      ['lesson-03.json', 'blocked_draft_words', 6],
-      ['lesson-04.json', 'published', 0],
-    ]);
-    expect(summarizeTextbookGrade(1, false, lessons)).toMatchObject({
-      lessons: 4,
-      published: 1,
-      skippedPublished: 1,
-      blockedDraftWords: 2,
-      failed: 0,
-    });
-    // --publish never approves a Word.
-    await expect(
-      prisma.word.count({ where: { status: 'published' } }),
-    ).resolves.toBe(wordsBefore);
-    const fourth = await prisma.lesson.findFirstOrThrow({
-      where: { slug: { startsWith: 'hsk2-textbook-g1-l04-' } },
-      select: { id: true, status: true, topics: { select: { status: true } } },
-    });
-    expect(fourth.status).toBe('published');
-    expect(fourth.topics.map((t) => t.status)).toEqual(['published']);
-    const third = await prisma.lesson.findFirstOrThrow({
-      where: { slug: { startsWith: 'hsk2-textbook-g1-l03-' } },
-      select: { status: true, exercises: { select: { status: true } } },
-    });
-    expect(third.status).toBe('draft');
-    expect(new Set(third.exercises.map((e) => e.status))).toEqual(
-      new Set(['draft']),
-    );
-    const seen = await request(app.getHttpServer())
-      .get(`/api/v1/learning/courses/${TEXTBOOK_COURSE.code}`)
-      .set('Authorization', `Bearer ${adminToken}`)
-      .expect(200);
-    expect(
-      (seen.body.data.units as Array<{ lessons: Array<{ id: number }> }>)
-        .flatMap((unit) => unit.lessons)
-        .map((row) => row.id),
-    ).toContain(fourth.id);
-  });
-
-  it('[T10] a second --publish run changes nothing', async () => {
-    const before = await courseState();
-    const lessons = await publishGrade(seeddataTree('publish-tree-2'));
-    expect(lessons.map((l) => l.status)).toEqual([
-      'skipped_published',
-      'blocked_draft_words',
-      'blocked_draft_words',
-      'skipped_published',
-    ]);
-    expect(await courseState()).toEqual(before);
-  });
-
-  it('[T11] --continue-on-error records a failing lesson, goes on and exits 1', async () => {
-    const root = seeddataTree('broken-tree', (vocab) => {
-      vocab[1] = { ...vocab[1], tu_vung: [] };
-    });
-    const options = {
-      seeddataRoot: root,
-      grade: 1,
-      outRoot: join(outDir, 'broken'),
-      dryRun: true,
-    };
-    await expect(
-      importTextbookGrade({ apiBaseUrl, adminToken, prisma }, options),
-    ).rejects.toThrow();
-    const lessons = await importTextbookGrade(
-      { apiBaseUrl, adminToken, prisma },
-      { ...options, continueOnError: true },
-    );
-    expect(lessons.map((l) => [l.fileName, l.status, l.errorCode])).toEqual([
-      ['lesson-01.json', 'skipped_published', null],
-      ['lesson-02.json', 'failed', 'lesson_empty'],
-      ['lesson-03.json', 'dry_run', null],
-      ['lesson-04.json', 'skipped_published', null],
-    ]);
-    // Async spawn: the API under test runs in this process and must keep serving.
-    const cli = await new Promise<{ status: number | null; stdout: string }>(
-      (resolveCli) => {
-        const child = spawn(
-          'npx',
-          [
-            'ts-node',
-            'scripts/content/import-textbook-grade.ts',
-            '--seeddata-root',
-            root,
-            '--grade',
-            '1',
-            '--dry-run',
-            '--continue-on-error',
-          ],
-          {
-            cwd: join(__dirname, '..'),
-            env: {
-              ...process.env,
-              API_BASE_URL: apiBaseUrl,
-              ADMIN_TOKEN: adminToken,
-            },
-          },
-        );
-        let stdout = '';
-        child.stdout.on('data', (chunk: Buffer) => {
-          stdout += chunk.toString('utf8');
-        });
-        child.on('close', (status) => resolveCli({ status, stdout }));
-      },
-    );
-    expect(cli.status).toBe(1);
-    const json = cli.stdout.slice(cli.stdout.indexOf('\n{') + 1);
-    expect(JSON.parse(json)).toMatchObject({
-      dryRun: true,
-      lessons: 4,
-      failed: 1,
-      failures: [{ fileName: 'lesson-02.json', errorCode: 'lesson_empty' }],
-    });
-    expect(cli.stdout).not.toContain('Câu lớp thử');
-  });
-
   // M2.13b FIX-3 (PO 24/11): 龘 of lesson 3 marked as a proper noun.
   const properTree = (name: string) =>
     seeddataTree(name, (vocab) => {
       const words = vocab[2].tu_vung as Array<Record<string, unknown>>;
       words[0] = { ...words[0], pos: 'Danh từ riêng' };
     });
+  // Only this suite's textbook Words: other e2e suites (dictionary-search)
+  // leave a published 龘 behind when they run first.
   const lessonThreeWords = () =>
     prisma.word.findMany({
-      where: { hanzi: { in: ['龘', '鱻'] } },
+      where: {
+        hanzi: { in: ['龘', '鱻'] },
+        sources: {
+          some: { dataSource: { code: TEXTBOOK_DATA_SOURCE.code } },
+        },
+      },
       orderBy: { hanzi: 'asc' },
-      select: { id: true, hanzi: true, status: true, publishedById: true },
+      select: {
+        id: true,
+        hanzi: true,
+        status: true,
+        publishedById: true,
+        pinyinTone: true,
+      },
     });
   const properAudits = () =>
     prisma.auditLog.findMany({
@@ -763,23 +650,32 @@ describe('Textbook content import (M2.13a) E2E', () => {
     await expect(properAudits()).resolves.toEqual([]);
   });
 
-  it('[T13] --publish approves the draft proper noun with one audit; a common draft word still blocks', async () => {
+  it('[T13] --publish approves the draft proper noun and, since PO 30/11, every eligible textbook-only draft', async () => {
     const actor = await prisma.user.findFirstOrThrow({
       where: { email: { startsWith: 'textbook-admin-' }, role: 'admin' },
       select: { id: true },
     });
     const lessons = await publishGrade(properTree('proper-publish'));
+    expect(lessons.map((l) => [l.fileName, l.status])).toEqual([
+      ['lesson-01.json', 'skipped_published'],
+      ['lesson-02.json', 'published'],
+      ['lesson-03.json', 'published'],
+      ['lesson-04.json', 'published'],
+    ]);
     const third = lessons.find((l) => l.fileName === 'lesson-03.json');
     expect([
       third?.status,
       third?.draftWordCount,
       third?.autoPublishedProperNouns,
-    ]).toEqual(['blocked_draft_words', 5, 1]);
+      third?.autoPublishedTextbookWords,
+      third?.keptDraftWords,
+    ]).toEqual(['published', 0, 1, 5, []]);
     expect(summarizeTextbookGrade(1, false, lessons)).toMatchObject({
       autoPublishedProperNouns: {
         total: 1,
         lessons: [{ fileName: 'lesson-03.json', count: 1 }],
       },
+      keptDraftWords: [],
     });
     const words = await lessonThreeWords();
     const proper = words.find((w) => w.hanzi === '龘');
@@ -789,7 +685,12 @@ describe('Textbook content import (M2.13a) E2E', () => {
       status: 'published',
       publishedById: actor.id,
     });
-    expect(common).toMatchObject({ hanzi: '鱻', status: 'draft' });
+    expect(common).toMatchObject({
+      hanzi: '鱻',
+      status: 'published',
+      publishedById: actor.id,
+    });
+    expect(common?.pinyinTone).toMatch(/^[a-z:]+[1-5]$/u);
     expect(await properAudits()).toEqual([
       {
         actorId: actor.id,
@@ -802,6 +703,14 @@ describe('Textbook content import (M2.13a) E2E', () => {
         },
       },
     ]);
+    await expect(
+      prisma.auditLog.count({
+        where: {
+          action: 'word.auto_published_textbook_word',
+          targetId: String(common?.id),
+        },
+      }),
+    ).resolves.toBe(1);
   });
 
   it('[T14] a second --publish run adds no audit', async () => {
@@ -809,7 +718,140 @@ describe('Textbook content import (M2.13a) E2E', () => {
     expect(lessons.map((l) => l.autoPublishedProperNouns)).toEqual([
       0, 0, 0, 0,
     ]);
+    expect(lessons.map((l) => l.autoPublishedTextbookWords)).toEqual([
+      0, 0, 0, 0,
+    ]);
     await expect(properAudits()).resolves.toHaveLength(1);
+  });
+
+  it('[T9] after [T13] every lesson is published; a --publish rerun skips them and approves no Word', async () => {
+    const wordsBefore = await prisma.word.count({
+      where: { status: 'published' },
+    });
+    const lessons = await publishGrade(seeddataTree('publish-tree'));
+    expect(
+      lessons.map((l) => [l.fileName, l.status, l.draftWordCount]),
+    ).toEqual([
+      ['lesson-01.json', 'skipped_published', 0],
+      ['lesson-02.json', 'skipped_published', 0],
+      ['lesson-03.json', 'skipped_published', 0],
+      ['lesson-04.json', 'skipped_published', 0],
+    ]);
+    expect(summarizeTextbookGrade(1, false, lessons)).toMatchObject({
+      lessons: 4,
+      published: 0,
+      skippedPublished: 4,
+      blockedDraftWords: 0,
+      failed: 0,
+    });
+    await expect(
+      prisma.word.count({ where: { status: 'published' } }),
+    ).resolves.toBe(wordsBefore);
+    // The dictionary Word the fixture reuses is never edited by the importer.
+    await expect(
+      prisma.word.findUniqueOrThrow({
+        where: { id: existingWordId },
+        select: { pinyinTone: true, publishedById: true },
+      }),
+    ).resolves.toEqual({ pinyinTone: null, publishedById: null });
+    const fourth = await prisma.lesson.findFirstOrThrow({
+      where: { slug: { startsWith: 'hsk2-textbook-g1-l04-' } },
+      select: { id: true, status: true, topics: { select: { status: true } } },
+    });
+    expect(fourth.status).toBe('published');
+    expect(fourth.topics.map((t) => t.status)).toEqual(['published']);
+    const third = await prisma.lesson.findFirstOrThrow({
+      where: { slug: { startsWith: 'hsk2-textbook-g1-l03-' } },
+      select: { status: true },
+    });
+    expect(third.status).toBe('published');
+    const seen = await request(app.getHttpServer())
+      .get(`/api/v1/learning/courses/${TEXTBOOK_COURSE.code}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(
+      (seen.body.data.units as Array<{ lessons: Array<{ id: number }> }>)
+        .flatMap((unit) => unit.lessons)
+        .map((row) => row.id),
+    ).toContain(fourth.id);
+  });
+
+  it('[T10] a second --publish run changes nothing', async () => {
+    const before = await courseState();
+    const lessons = await publishGrade(seeddataTree('publish-tree-2'));
+    expect(lessons.map((l) => l.status)).toEqual([
+      'skipped_published',
+      'skipped_published',
+      'skipped_published',
+      'skipped_published',
+    ]);
+    expect(await courseState()).toEqual(before);
+  });
+
+  it('[T11] --continue-on-error records a failing lesson, goes on and exits 1', async () => {
+    const root = seeddataTree('broken-tree', (vocab) => {
+      vocab[1] = { ...vocab[1], tu_vung: [] };
+    });
+    const options = {
+      seeddataRoot: root,
+      grade: 1,
+      outRoot: join(outDir, 'broken'),
+      dryRun: true,
+    };
+    await expect(
+      importTextbookGrade({ apiBaseUrl, adminToken, prisma }, options),
+    ).rejects.toThrow();
+    const lessons = await importTextbookGrade(
+      { apiBaseUrl, adminToken, prisma },
+      { ...options, continueOnError: true },
+    );
+    expect(lessons.map((l) => [l.fileName, l.status, l.errorCode])).toEqual([
+      ['lesson-01.json', 'skipped_published', null],
+      ['lesson-02.json', 'failed', 'lesson_empty'],
+      // Published by [T13] since PO 30/11 auto-publishes its textbook-only words.
+      ['lesson-03.json', 'skipped_published', null],
+      ['lesson-04.json', 'skipped_published', null],
+    ]);
+    // Async spawn: the API under test runs in this process and must keep serving.
+    const cli = await new Promise<{ status: number | null; stdout: string }>(
+      (resolveCli) => {
+        const child = spawn(
+          'npx',
+          [
+            'ts-node',
+            'scripts/content/import-textbook-grade.ts',
+            '--seeddata-root',
+            root,
+            '--grade',
+            '1',
+            '--dry-run',
+            '--continue-on-error',
+          ],
+          {
+            cwd: join(__dirname, '..'),
+            env: {
+              ...process.env,
+              API_BASE_URL: apiBaseUrl,
+              ADMIN_TOKEN: adminToken,
+            },
+          },
+        );
+        let stdout = '';
+        child.stdout.on('data', (chunk: Buffer) => {
+          stdout += chunk.toString('utf8');
+        });
+        child.on('close', (status) => resolveCli({ status, stdout }));
+      },
+    );
+    expect(cli.status).toBe(1);
+    const json = cli.stdout.slice(cli.stdout.indexOf('\n{') + 1);
+    expect(JSON.parse(json)).toMatchObject({
+      dryRun: true,
+      lessons: 4,
+      failed: 1,
+      failures: [{ fileName: 'lesson-02.json', errorCode: 'lesson_empty' }],
+    });
+    expect(cli.stdout).not.toContain('Câu lớp thử');
   });
 
   function admin(method: 'get' | 'post', path: string) {

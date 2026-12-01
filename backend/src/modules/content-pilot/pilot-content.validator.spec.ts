@@ -14,6 +14,7 @@ import {
   type PilotContentIssue,
   type PilotLessonSource,
   type PilotReferenceData,
+  stripToneMarks,
   toneMarkedPinyin,
 } from './pilot-content.validator';
 
@@ -955,6 +956,15 @@ describe('exercises[].topicKey: chỉ null hoặc topic quiz (Pha F, cách B)', 
         (issue) => issue.code,
       ),
     ).not.toContain('exercise_topic_not_quiz');
+  });
+});
+
+describe('stripToneMarks (M2.13f 2b-3)', () => {
+  it('strips capital tone marks and keeps the letter case', () => {
+    expect(stripToneMarks('Àidíshēng')).toBe('Aidisheng');
+    expect(stripToneMarks('Ānnà')).toBe('Anna');
+    expect(stripToneMarks('Liùyī Értóngjié')).toBe('Liuyi Ertongjie');
+    expect(stripToneMarks('Ǚ nǚ')).toBe('V nv');
   });
 });
 

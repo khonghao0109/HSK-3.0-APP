@@ -526,6 +526,22 @@ describe('Exercise Import Preview & Commit V1 E2E', () => {
     ).resolves.toBe(EXERCISE_IMPORT_V1_MAX_ROWS);
   });
 
+  it('11. refuses a batch above the 150-row limit before any write (PO 30/11/2026)', async () => {
+    expect(EXERCISE_IMPORT_V1_MAX_ROWS).toBe(150);
+    const before = await importCounts();
+    const rows = Array.from(
+      { length: EXERCISE_IMPORT_V1_MAX_ROWS + 1 },
+      (_, index) =>
+        fillBlankRow(`import-over-${suffix}-${index + 1}`, 3_000 + index),
+    );
+    // DTO validation (ArrayMaxSize) answers with the global validation status.
+    const response = await preview(
+      validPayload({ fileName: `exercise-import-over-${suffix}.json`, rows }),
+    ).expect(400);
+    expect(JSON.stringify(response.body)).toMatch(/rows/u);
+    expect(await importCounts()).toEqual(before);
+  });
+
   function validPayload(overrides: Partial<ImportPayload> = {}): ImportPayload {
     return {
       dataSourceId,

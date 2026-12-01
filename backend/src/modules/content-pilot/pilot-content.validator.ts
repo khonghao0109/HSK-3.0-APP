@@ -301,11 +301,20 @@ export function normalizePinyinForCompare(value: string): string {
   );
 }
 
-/** Q194: dạng pinyin không dấu, viết liền, chữ thường. */
+/**
+ * Q194: bỏ dấu thanh (cả chữ hoa có dấu, M2.13f), giữ hoa/thường và khoảng trắng;
+ * người gọi tự chuẩn hoá (`normalizePinyinForCompare`) trước khi so.
+ */
 export function stripToneMarks(value: string): string {
   let output = '';
-  for (const char of value) output += TONE_TO_BASE.get(char) ?? char;
-  return output.replace(/ü/gu, 'v');
+  for (const char of value) {
+    const lower = char.toLowerCase();
+    const base = TONE_TO_BASE.get(lower);
+    // Capitalised proper nouns (Àidíshēng) keep their case once stripped.
+    output +=
+      base === undefined ? char : lower === char ? base : base.toUpperCase();
+  }
+  return output.replace(/ü/gu, 'v').replace(/Ü/gu, 'V');
 }
 
 export function derivePilotLessonNumber(fileName: string): number | null {

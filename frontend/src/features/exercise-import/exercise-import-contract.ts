@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import { backendEnvelope, backendPage } from '@/lib/api/backend-envelope';
 
+import { EXERCISE_IMPORT_MAX_ROWS } from './exercise-import-values';
+
 /**
  * Contract của hai route BFF nhập bài tập (M5.1b2) — khớp response backend
  * A.9. Module kéo Zod nên CHỈ server code được import (service, route handler).
@@ -31,9 +33,9 @@ export const importRowErrorSchema = z.object({
  * cắt 100 lỗi đầu (thứ tự backend) và thêm `errorsTotal`.
  */
 const exerciseImportPreviewDataSchema = z.object({
-  totalRows: z.number().int().min(0).max(100),
-  validRows: z.number().int().min(0).max(100),
-  invalidRows: z.number().int().min(0).max(100),
+  totalRows: z.number().int().min(0).max(EXERCISE_IMPORT_MAX_ROWS),
+  validRows: z.number().int().min(0).max(EXERCISE_IMPORT_MAX_ROWS),
+  invalidRows: z.number().int().min(0).max(EXERCISE_IMPORT_MAX_ROWS),
   errors: z.array(z.unknown()),
   previewHash: z.string().regex(/^[a-f0-9]{64}$/u),
 });

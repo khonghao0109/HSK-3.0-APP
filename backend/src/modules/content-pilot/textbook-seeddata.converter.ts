@@ -1,5 +1,10 @@
+import { createHash } from 'node:crypto';
+
 import { normalizePinyin } from '../../common/utils/normalize-pinyin';
-import { validateLessonExerciseAuthoring } from '../../common/validation/lesson-exercise-authoring.validator';
+import {
+  LESSON_EXERCISE_IMPORT_MAX_ROWS,
+  validateLessonExerciseAuthoring,
+} from '../../common/validation/lesson-exercise-authoring.validator';
 import { validateTopicContentBlocks } from '../../common/validation/topic-content-blocks';
 
 import {
@@ -35,6 +40,7 @@ export const TEXTBOOK_DATA_SOURCE = {
 
 // Limits of the CMS blocks (`topic-content-blocks.ts`).
 const DIALOGUE_MAX_LINES = 40;
+const FORMULA_MAX_CHIPS = 12;
 const SLUG_TAIL_MAX = 60;
 
 export interface TextbookWord {
@@ -121,6 +127,24 @@ export interface TextbookLessonFile {
    * is how the audio importer finds the block. Per-line refs are only counted.
    */
   readonly keyTexts: readonly TextbookKeyText[];
+  /** Key-text lines without a speaker, emitted as paragraphs (M2.13f). */
+  readonly speakerlessLines: number;
+  /** Grade 5 grammar fields `category`/`case` read and dropped (M2.13f). */
+  readonly grammarFieldsIgnored: number;
+  /** Grammar points without an explanation, kept whole as text (M2.13f). */
+  readonly grammarAsText: number;
+  /** Grammar points with neither an explanation nor a meaning (M2.13f). */
+  /** Grammar points with more than 12 formula chips, kept as text (M2.13f). */
+  readonly grammarFormulaAsText: number;
+  /** Grammar points without an example, kept as text (M2.13f, PO 26/11). */
+  readonly grammarNoExample: number;
+  /** Grammar points whose example exceeds the CMS limits, kept as text (M2.13f). */
+  readonly grammarExampleAsText: number;
+  readonly grammarEmptyDropped: number;
+  /** Empty line fields filled from the overlay of this grade (M2.13f). */
+  readonly overlayFilled: number;
+  /** Vocabulary hanzi replaced by the overlay's `vocabFixes` (PO 30/11). */
+  readonly overlayVocabFixed: number;
 }
 
 export interface TextbookKeyText {
@@ -144,7 +168,11 @@ export interface TextbookSeeddataIssue {
     | 'grammar_meaning_empty'
     | 'block_invalid'
     | 'exercise_invalid'
-    | 'exercise_count';
+    | 'exercise_count'
+    | 'overlay_invalid'
+    | 'overlay_hash_mismatch'
+    | 'overlay_overwrite'
+    | 'overlay_target_missing';
   readonly path: string;
   /** Shape of the rejected value (type, never the value itself). */
   readonly detail?: string;
@@ -178,11 +206,24 @@ export interface ConvertTextbookInput {
   readonly from: number;
   /** Omitted: up to the last lesson of the vocabulary file (whole grade). */
   readonly to?: number;
+  /**
+   * M2.13f: line meanings/pinyin supplied outside seeddata
+   * (`content-pipeline.md` §9). Fills empty fields only.
+   */
+  readonly overlay?: unknown;
 }
 
 // `lessonNumber`: an int, or a label ending with it ("Bài 1") as in the vocab
 // file. `ignored`: a known field this phase does not use (may be absent).
-type FieldKind = 'text' | 'int' | 'lessonNumber' | 'id' | 'array' | 'ignored';
+// `optionalText`: a string that may be absent or empty (M2.13f).
+type FieldKind =
+  | 'text'
+  | 'optionalText'
+  | 'int'
+  | 'lessonNumber'
+  | 'id'
+  | 'array'
+  | 'ignored';
 
 const LESSON_LABEL = /^\D{0,12}?(\d+)$/u;
 
@@ -269,6 +310,7 @@ interface LessonGrammar {
 interface LessonRecord {
   bai: number;
   pinyinFixes: number;
+  grammarFieldsIgnored: number;
   ten: string;
   ten_vi: string;
   bai_khoa: LessonText[];
@@ -300,6 +342,13 @@ class Checker {
       const at = `${path}.${key}`;
       const field = record[key];
       if (kind === 'ignored') continue;
+      if (kind === 'optionalText') {
+        if (field !== undefined && typeof field !== 'string') {
+          this.issues.push({ code: 'field_type', path: at });
+          ok = false;
+        }
+        continue;
+      }
       if (field === undefined) {
         this.issues.push({ code: 'field_missing', path: at });
         ok = false;
@@ -385,13 +434,16 @@ const TEXT_FIELDS = {
   text_vi: 'ignored',
   fileURL: 'ignored',
 } as const;
+// M2.13f: a line without a speaker is a paragraph; line audio is optional;
+// `type` (`stage_direction`) marks narration and is not used.
 const LINE_FIELDS = {
-  speaker: 'text',
+  speaker: 'optionalText',
   text_han: 'text',
   pinyin: 'text',
   meaning: 'text',
-  audio: 'text',
+  audio: 'optionalText',
   speaker_vi: 'ignored',
+  type: 'ignored',
 } as const;
 const GRAMMAR_FIELDS = {
   pattern: 'text',
@@ -403,10 +455,22 @@ const GRAMMAR_FIELDS = {
   meaning: 'text',
   gramID: 'ignored',
   patternID: 'ignored',
+  // Grade 5 only (M2.13f): not used, counted.
+  category: 'ignored',
+  case: 'ignored',
 } as const;
+const GRAMMAR_COUNTED_IGNORED = ['category', 'case'];
 // Empty in part of the seeddata: not used, or handled per lesson in range.
 // `explanation` may be empty too: a point with neither is dropped (M2.13b FIX).
-const GRAMMAR_OPTIONAL_EMPTY = ['type', 'structure', 'meaning', 'explanation'];
+// M2.13f: grade 5 has points without an example (example/pinyin empty).
+const GRAMMAR_OPTIONAL_EMPTY = [
+  'type',
+  'structure',
+  'meaning',
+  'explanation',
+  'example',
+  'pinyin',
+];
 
 /** ASCII of a Vietnamese title: no diacritics, đ → d, kebab-case. */
 export function slugTail(title: string): string {
@@ -461,13 +525,16 @@ function readVocab(raw: unknown, check: Checker): Map<number, VocabLesson> {
     }
     let pinyinFixes = 0;
     let parentheticalStripped = 0;
+    // PO 01/12/2026 (2b-4): no surrounding spaces, no book-title marks 《》.
     const pinyin = (value: unknown): string => {
-      const fixed = fixBrevePinyin(value as string);
+      const fixed = fixBrevePinyin((value as string).trim());
       pinyinFixes += fixed.count;
       return fixed.value;
     };
     const han = (value: unknown): string => {
-      const stripped = stripParenthetical(value as string);
+      const stripped = stripParenthetical(
+        (value as string).trim().replace(/[《》]/gu, ''),
+      );
       if (stripped.stripped) parentheticalStripped += 1;
       return stripped.value;
     };
@@ -522,12 +589,10 @@ function readLessons(raw: unknown, check: Checker): Map<number, LessonRecord> {
           ? (text as Record<string, unknown>).content
           : undefined;
       check.array(lines, `${at}.content`).forEach((line, l) => {
-        // A paragraph has no speaker; a dialogue line must name one.
         const lineRecord = check.record(
           line,
           `${at}.content[${String(l)}]`,
           LINE_FIELDS,
-          textRecord?.type === 'paragraph' ? ['speaker'] : [],
         );
         if (lineRecord === null) ok = false;
       });
@@ -553,6 +618,11 @@ function readLessons(raw: unknown, check: Checker): Map<number, LessonRecord> {
     }
     const texts = source.bai_khoa as Array<Record<string, unknown>>;
     const grammar = source.ngu_phap as Array<Record<string, string>>;
+    const grammarFieldsIgnored = grammar.reduce(
+      (sum, item) =>
+        sum + GRAMMAR_COUNTED_IGNORED.filter((key) => key in item).length,
+      0,
+    );
     let pinyinFixes = 0;
     const pinyin = (value: string): string => {
       const fixed = fixBrevePinyin(value);
@@ -568,11 +638,11 @@ function readLessons(raw: unknown, check: Checker): Map<number, LessonRecord> {
         audio_file: text.audio_file as string,
         content: (text.content as Array<Record<string, string>>).map(
           (line) => ({
-            speaker: line.speaker,
+            speaker: (line.speaker ?? '').trim(),
             text_han: line.text_han,
             pinyin: pinyin(line.pinyin),
             meaning: line.meaning,
-            audio: line.audio,
+            audio: line.audio ?? '',
           }),
         ),
       })),
@@ -586,40 +656,54 @@ function readLessons(raw: unknown, check: Checker): Map<number, LessonRecord> {
         meaning: item.meaning,
       })),
     };
-    byNumber.set(bai, { ...record2, pinyinFixes });
+    byNumber.set(bai, { ...record2, pinyinFixes, grammarFieldsIgnored });
   });
   return byNumber;
 }
 
+function paragraph(line: LessonLine): TextbookBlock {
+  return {
+    type: 'text',
+    value: `${line.text_han}\n${line.pinyin}\n${line.meaning}`,
+  };
+}
+
+/**
+ * A paragraph text becomes one text block per line. In a dialogue, runs of
+ * lines with a speaker become dialogue blocks (at most 40 lines each) and a
+ * line without one (narration, M2.13f) a text block, in seeddata order.
+ */
 function keyTextBlocks(texts: readonly LessonText[]): TextbookBlock[] {
   const blocks: TextbookBlock[] = [];
   for (const text of texts) {
     if (text.type === 'paragraph') {
-      for (const line of text.content) {
-        blocks.push({
-          type: 'text',
-          value: `${line.text_han}\n${line.pinyin}\n${line.meaning}`,
-        });
-      }
+      for (const line of text.content) blocks.push(paragraph(line));
       continue;
     }
-    for (
-      let start = 0;
-      start < text.content.length;
-      start += DIALOGUE_MAX_LINES
-    ) {
+    let run: LessonLine[] = [];
+    const flush = () => {
+      if (run.length === 0) return;
       blocks.push({
         type: 'dialogue',
-        lines: text.content
-          .slice(start, start + DIALOGUE_MAX_LINES)
-          .map((line) => ({
-            speaker: line.speaker,
-            hanzi: line.text_han,
-            pinyin: line.pinyin,
-            vi: line.meaning,
-          })),
+        lines: run.map((line) => ({
+          speaker: line.speaker,
+          hanzi: line.text_han,
+          pinyin: line.pinyin,
+          vi: line.meaning,
+        })),
       });
+      run = [];
+    };
+    for (const line of text.content) {
+      if (line.speaker === '') {
+        flush();
+        blocks.push(paragraph(line));
+        continue;
+      }
+      run.push(line);
+      if (run.length === DIALOGUE_MAX_LINES) flush();
     }
+    flush();
   }
   return blocks;
 }
@@ -639,14 +723,30 @@ function grammarBlock(grammar: LessonGrammar): TextbookBlock {
       value: `${grammar.pattern}\n${grammar.explanation}`,
     };
   }
-  const source =
-    grammar.structure.trim() === '' ? grammar.pattern : grammar.structure;
-  // A chip longer than the CMS limit (zh ≤ 20) is split on spaces.
-  const chips = source
-    .split('+')
-    .flatMap((part) => (part.trim().length > 20 ? part.split(/\s+/u) : [part]))
-    .map((part) => part.trim())
-    .filter((part) => part !== '');
+  const chips = formulaChips(grammar);
+  // M2.13f (TL 26/11): without an explanation, or with more formula chips than
+  // the CMS allows, a grammar_point is invalid, so the point is kept as text
+  // with every field it has, one per line.
+  if (
+    grammar.explanation.trim() === '' ||
+    chips.length > FORMULA_MAX_CHIPS ||
+    exampleTooLong(grammar) ||
+    grammar.example.trim() === ''
+  ) {
+    return {
+      type: 'text',
+      value: [
+        grammar.pattern,
+        grammar.structure === grammar.pattern ? '' : grammar.structure,
+        grammar.explanation,
+        grammar.example,
+        grammar.pinyin,
+        grammar.meaning,
+      ]
+        .filter((part) => part.trim() !== '')
+        .join('\n'),
+    };
+  }
   return {
     type: 'grammar_point',
     title: grammar.pattern,
@@ -662,6 +762,26 @@ function grammarBlock(grammar: LessonGrammar): TextbookBlock {
   };
 }
 
+// CMS example limits (`topic-content-blocks.ts`): hanzi 120, pinyin/vi 240.
+function exampleTooLong(grammar: LessonGrammar): boolean {
+  return (
+    grammar.example.length > 120 ||
+    grammar.pinyin.length > 240 ||
+    grammar.meaning.length > 240
+  );
+}
+
+function formulaChips(grammar: LessonGrammar): string[] {
+  const source =
+    grammar.structure.trim() === '' ? grammar.pattern : grammar.structure;
+  // A chip longer than the CMS limit (zh ≤ 20) is split on spaces.
+  return source
+    .split('+')
+    .flatMap((part) => (part.trim().length > 20 ? part.split(/\s+/u) : [part]))
+    .map((part) => part.trim())
+    .filter((part) => part !== '');
+}
+
 function pad(value: number): string {
   return String(value).padStart(2, '0');
 }
@@ -671,6 +791,8 @@ function buildFile(
   vocab: VocabLesson,
   lesson: LessonRecord,
   gradePool: readonly ExerciseWord[],
+  overlayFilled: number,
+  overlayVocabFixed = 0,
 ): TextbookLessonFile {
   const number = pad(lesson.bai);
   const sourceKey = `hsk2-textbook:g${String(grade)}:l${number}`;
@@ -789,12 +911,56 @@ function buildFile(
       (item) => item.meaning.trim() === '',
     ).length,
     grammarPointsSkipped: lesson.ngu_phap.length - grammarPoints.length,
-    keyTexts: lesson.bai_khoa.map((text) => ({
-      dialogue: text.type !== 'paragraph',
-      audioRef: text.audio_file,
-      hanzi: text.content.map((line) => line.text_han),
-      lineAudioRefs: text.content.filter((line) => line.audio !== '').length,
-    })),
+    keyTexts: lesson.bai_khoa.map((text) => {
+      // The audio importer matches a dialogue block by its lines' hanzi.
+      const spoken =
+        text.type === 'paragraph'
+          ? []
+          : text.content.filter((line) => line.speaker !== '');
+      return {
+        dialogue: spoken.length > 0,
+        audioRef: text.audio_file,
+        hanzi: (spoken.length > 0 ? spoken : text.content).map(
+          (line) => line.text_han,
+        ),
+        lineAudioRefs: text.content.filter((line) => line.audio !== '').length,
+      };
+    }),
+    speakerlessLines: lesson.bai_khoa
+      .filter((text) => text.type !== 'paragraph')
+      .reduce(
+        (sum, text) =>
+          sum + text.content.filter((line) => line.speaker === '').length,
+        0,
+      ),
+    grammarFieldsIgnored: lesson.grammarFieldsIgnored,
+    grammarAsText: grammarPoints.filter(
+      (item) => item.meaning.trim() !== '' && item.explanation.trim() === '',
+    ).length,
+    grammarFormulaAsText: grammarPoints.filter(
+      (item) =>
+        item.meaning.trim() !== '' &&
+        item.explanation.trim() !== '' &&
+        formulaChips(item).length > FORMULA_MAX_CHIPS,
+    ).length,
+    grammarExampleAsText: grammarPoints.filter(
+      (item) =>
+        item.meaning.trim() !== '' &&
+        item.explanation.trim() !== '' &&
+        formulaChips(item).length <= FORMULA_MAX_CHIPS &&
+        exampleTooLong(item),
+    ).length,
+    grammarNoExample: grammarPoints.filter(
+      (item) =>
+        item.meaning.trim() !== '' &&
+        item.explanation.trim() !== '' &&
+        formulaChips(item).length <= FORMULA_MAX_CHIPS &&
+        !exampleTooLong(item) &&
+        item.example.trim() === '',
+    ).length,
+    grammarEmptyDropped: lesson.ngu_phap.length - grammarPoints.length,
+    overlayFilled,
+    overlayVocabFixed,
   };
 }
 
@@ -805,6 +971,199 @@ function isPhraseRow(hanzi: string): boolean {
 
 function toExerciseWord(word: VocabWord): ExerciseWord {
   return { hanzi: word.han, pinyin: word.pinyin, meaningVi: word.vi };
+}
+
+const OVERLAY_ENTRY_FIELDS = [
+  'bai',
+  'text',
+  'line',
+  'hanziSha256',
+  'meaning',
+  'pinyin',
+];
+const OVERLAY_FILL_FIELDS = ['meaning', 'pinyin'] as const;
+const OVERLAY_VOCAB_FIX_FIELDS = [
+  'bai',
+  'word',
+  'from',
+  'to',
+  'pinyinFrom',
+  'pinyinTo',
+  'note',
+];
+
+/**
+ * PO 30/11/2026: an overlay may correct one vocabulary hanzi (`vocabFixes`:
+ * lesson, word index, the exact source hanzi, the replacement and a mandatory
+ * note with the reason), and since PO 01/12 optionally its pinyin
+ * (`pinyinFrom`/`pinyinTo`). A changed source is refused, never guessed.
+ */
+function applyVocabFixes(
+  rawVocab: unknown,
+  overlay: unknown,
+  check: Checker,
+): { vocab: unknown; fixed: Map<number, number> } {
+  const fixed = new Map<number, number>();
+  const fixes =
+    typeof overlay === 'object' && overlay !== null && !Array.isArray(overlay)
+      ? (overlay as Record<string, unknown>).vocabFixes
+      : undefined;
+  if (fixes === undefined) return { vocab: rawVocab, fixed };
+  const vocab = structuredClone(rawVocab);
+  if (!Array.isArray(fixes)) {
+    check.issues.push({ code: 'overlay_invalid', path: 'overlay.vocabFixes' });
+    return { vocab, fixed };
+  }
+  const list = Array.isArray(vocab) ? (vocab as unknown[]) : [];
+  fixes.forEach((value, index) => {
+    const at = `overlay.vocabFixes[${String(index)}]`;
+    const entry =
+      typeof value === 'object' && value !== null && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : null;
+    if (
+      entry === null ||
+      Object.keys(entry).some(
+        (key) => !OVERLAY_VOCAB_FIX_FIELDS.includes(key),
+      ) ||
+      !isIndex(entry.bai) ||
+      !isIndex(entry.word) ||
+      typeof entry.from !== 'string' ||
+      typeof entry.to !== 'string' ||
+      !/^\p{Script=Han}+$/u.test(entry.to) ||
+      typeof entry.note !== 'string' ||
+      entry.note.trim() === '' ||
+      // PO 01/12/2026: an optional pinyin fix names its exact source too.
+      (entry.pinyinFrom === undefined) !== (entry.pinyinTo === undefined) ||
+      (entry.pinyinTo !== undefined &&
+        (typeof entry.pinyinFrom !== 'string' ||
+          typeof entry.pinyinTo !== 'string' ||
+          entry.pinyinTo.trim() === ''))
+    ) {
+      check.issues.push({ code: 'overlay_invalid', path: at });
+      return;
+    }
+    const lesson = list.find(
+      (item) =>
+        typeof item === 'object' &&
+        item !== null &&
+        lessonNumberOf((item as Record<string, unknown>).bai) === entry.bai,
+    ) as Record<string, unknown> | undefined;
+    const words = Array.isArray(lesson?.tu_vung) ? lesson.tu_vung : [];
+    const word = words[entry.word] as Record<string, unknown> | undefined;
+    if (typeof word !== 'object' || word === null) {
+      check.issues.push({ code: 'overlay_target_missing', path: at });
+      return;
+    }
+    if (
+      word.han !== entry.from ||
+      (entry.pinyinFrom !== undefined && word.pinyin !== entry.pinyinFrom)
+    ) {
+      check.issues.push({ code: 'overlay_hash_mismatch', path: at });
+      return;
+    }
+    word.han = entry.to;
+    if (entry.pinyinTo !== undefined) word.pinyin = entry.pinyinTo;
+    fixed.set(entry.bai, (fixed.get(entry.bai) ?? 0) + 1);
+  });
+  return { vocab, fixed };
+}
+
+function isIndex(value: unknown): value is number {
+  return Number.isSafeInteger(value) && (value as number) >= 0;
+}
+
+/**
+ * M2.13f: fills empty `meaning`/`pinyin` of key-text lines from an overlay
+ * (`seeddata/`, gitignored). An entry is keyed by lesson, text and line plus
+ * the sha256 of the line's hanzi, so a changed source line is refused rather
+ * than mismatched. Never overwrites a value. Returns a copy; input untouched.
+ */
+function applyOverlay(
+  rawLessons: unknown,
+  overlay: unknown,
+  grade: number,
+  check: Checker,
+): { lessons: unknown; filled: Map<number, number> } {
+  const filled = new Map<number, number>();
+  if (overlay === undefined) return { lessons: rawLessons, filled };
+  const lessons = structuredClone(rawLessons);
+  const record =
+    typeof overlay === 'object' && overlay !== null && !Array.isArray(overlay)
+      ? (overlay as Record<string, unknown>)
+      : null;
+  if (
+    record === null ||
+    record.format !== 'textbook-overlay' ||
+    record.formatVersion !== 1 ||
+    !Array.isArray(record.lines)
+  ) {
+    check.issues.push({ code: 'overlay_invalid', path: 'overlay' });
+    return { lessons, filled };
+  }
+  if (record.grade !== grade) {
+    check.issues.push({ code: 'overlay_invalid', path: 'overlay.grade' });
+    return { lessons, filled };
+  }
+  const list = Array.isArray(lessons) ? (lessons as unknown[]) : [];
+  (record.lines as unknown[]).forEach((value, index) => {
+    const at = `overlay.lines[${String(index)}]`;
+    const entry =
+      typeof value === 'object' && value !== null && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : null;
+    const fields = OVERLAY_FILL_FIELDS.filter(
+      (key) => entry !== null && key in entry,
+    );
+    if (
+      entry === null ||
+      Object.keys(entry).some((key) => !OVERLAY_ENTRY_FIELDS.includes(key)) ||
+      !isIndex(entry.bai) ||
+      !isIndex(entry.text) ||
+      !isIndex(entry.line) ||
+      typeof entry.hanziSha256 !== 'string' ||
+      !/^[0-9a-f]{64}$/u.test(entry.hanziSha256) ||
+      fields.length === 0 ||
+      fields.some(
+        (key) => typeof entry[key] !== 'string' || entry[key].trim() === '',
+      )
+    ) {
+      check.issues.push({ code: 'overlay_invalid', path: at });
+      return;
+    }
+    const lesson = list.find(
+      (item) =>
+        typeof item === 'object' &&
+        item !== null &&
+        (item as Record<string, unknown>).bai === entry.bai,
+    ) as Record<string, unknown> | undefined;
+    const texts = Array.isArray(lesson?.bai_khoa) ? lesson.bai_khoa : [];
+    const text = texts[entry.text] as Record<string, unknown> | undefined;
+    const lines = Array.isArray(text?.content) ? text.content : [];
+    const line = lines[entry.line] as Record<string, unknown> | undefined;
+    if (typeof line !== 'object' || line === null) {
+      check.issues.push({ code: 'overlay_target_missing', path: at });
+      return;
+    }
+    const hash = createHash('sha256')
+      .update(typeof line.text_han === 'string' ? line.text_han : '')
+      .digest('hex');
+    if (hash !== entry.hanziSha256) {
+      check.issues.push({ code: 'overlay_hash_mismatch', path: at });
+      return;
+    }
+    for (const key of fields) {
+      const current = line[key];
+      if (typeof current === 'string' && current.trim() !== '') {
+        check.issues.push({ code: 'overlay_overwrite', path: `${at}.${key}` });
+        continue;
+      }
+      line[key] = entry[key];
+      const bai = entry.bai;
+      filled.set(bai, (filled.get(bai) ?? 0) + 1);
+    }
+  });
+  return { lessons, filled };
 }
 
 export function convertTextbookSeeddata(
@@ -827,8 +1186,15 @@ export function convertTextbookSeeddataEach(input: ConvertTextbookInput): {
   failures: Array<{ bai: number; issues: TextbookSeeddataIssue[] }>;
 } {
   const check = new Checker();
-  const vocab = readVocab(input.vocab, check);
-  const lessons = readLessons(input.lessons, check);
+  const vocabFixes = applyVocabFixes(input.vocab, input.overlay, check);
+  const vocab = readVocab(vocabFixes.vocab, check);
+  const overlaid = applyOverlay(
+    input.lessons,
+    input.overlay,
+    input.grade,
+    check,
+  );
+  const lessons = readLessons(overlaid.lessons, check);
   if (check.issues.length > 0) throw new TextbookSeeddataError(check.issues);
 
   for (const bai of [...vocab.keys()].sort((a, b) => a - b)) {
@@ -883,9 +1249,16 @@ export function convertTextbookSeeddataEach(input: ConvertTextbookInput): {
       lessonFailed();
       continue;
     }
-    const content = buildFile(input.grade, vocabLesson, lesson, gradePool);
-    if (content.exercises.length > 100) {
-      // Exercise import accepts 1–100 rows per request.
+    const content = buildFile(
+      input.grade,
+      vocabLesson,
+      lesson,
+      gradePool,
+      overlaid.filled.get(bai) ?? 0,
+      vocabFixes.fixed.get(bai) ?? 0,
+    );
+    if (content.exercises.length > LESSON_EXERCISE_IMPORT_MAX_ROWS) {
+      // One exercise import request accepts the shared row limit.
       check.issues.push({
         code: 'exercise_count',
         path: `lessons bai=${String(bai)} exercises`,

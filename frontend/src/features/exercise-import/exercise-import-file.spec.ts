@@ -14,14 +14,14 @@ function bytes(text: string): number {
 }
 
 describe('parseExerciseImportFile (TL-25)', () => {
-  it('nhận một mảng 100 dòng object', () => {
-    const rows = Array.from({ length: 100 }, (_, index) => ({
+  it('nhận một mảng 150 dòng object (PO 30/11/2026)', () => {
+    const rows = Array.from({ length: 150 }, (_, index) => ({
       sourceKey: `row-${index + 1}`,
     }));
     const text = JSON.stringify(rows);
     const result = parseExerciseImportFile(text, bytes(text));
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.rows).toHaveLength(100);
+    if (result.ok) expect(result.rows).toHaveLength(150);
   });
 
   it('tệp rỗng bị chặn với lý do empty', () => {
@@ -63,15 +63,15 @@ describe('parseExerciseImportFile (TL-25)', () => {
     });
   });
 
-  it('101 dòng bị chặn với lý do too_many_rows', () => {
-    const rows = Array.from({ length: 101 }, (_, index) => ({
+  it('151 dòng bị chặn với lý do too_many_rows', () => {
+    const rows = Array.from({ length: 151 }, (_, index) => ({
       sourceKey: `row-${index + 1}`,
     }));
     const text = JSON.stringify(rows);
     expect(parseExerciseImportFile(text, bytes(text))).toEqual({
       ok: false,
       reason: 'too_many_rows',
-      maxRows: 100,
+      maxRows: 150,
     });
   });
 
