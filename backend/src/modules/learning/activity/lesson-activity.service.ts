@@ -18,7 +18,7 @@ import type { ApiSuccessResponse } from '../../../common/interfaces/api-response
 import {
   buildAnyLessonReadyWhere,
   buildLessonReadyWhere,
-  PUBLIC_CONTENT_WHERE,
+  PUBLIC_TOPIC_WHERE,
   PUBLIC_LESSON_WORD_WHERE,
 } from '../../../common/policies/lesson-readiness.policy';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -83,7 +83,7 @@ const PUBLIC_LESSON_GRAPH_SELECT = {
     },
   },
   topics: {
-    where: PUBLIC_CONTENT_WHERE,
+    where: PUBLIC_TOPIC_WHERE,
     orderBy: [{ orderIndex: 'asc' as const }, { id: 'asc' as const }],
     select: {
       id: true,

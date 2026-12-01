@@ -195,6 +195,16 @@ describe('MediaAccessService storage-provider affinity', () => {
     const keyTextWhere = {
       status: 'published',
       deletedAt: null,
+      NOT: {
+        type: 'key_text',
+        lesson: {
+          is: {
+            courseUnit: {
+              is: { course: { is: { keyTextVisible: false } } },
+            },
+          },
+        },
+      },
       lesson: { is: buildAnyLessonReadyWhere() },
       content: { array_contains: [{ type: 'dialogue', audioMediaId: 41 }] },
     };

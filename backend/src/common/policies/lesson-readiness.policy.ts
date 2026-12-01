@@ -10,9 +10,26 @@ export const PUBLIC_LESSON_WORD_WHERE = {
   word: { is: PUBLIC_CONTENT_WHERE },
 } satisfies Prisma.LessonWordWhereInput;
 
+/**
+ * Topics a learner sees (Q363, ADR-009 Q-C2): published, and not the key text
+ * of a course whose `keyTextVisible` is off. A lesson without a course unit
+ * fails the inner `is`, so NOT keeps its key text (D1).
+ */
+export const PUBLIC_TOPIC_WHERE = {
+  ...PUBLIC_CONTENT_WHERE,
+  NOT: {
+    type: 'key_text' as const,
+    lesson: {
+      is: {
+        courseUnit: { is: { course: { is: { keyTextVisible: false } } } },
+      },
+    },
+  },
+} satisfies Prisma.TopicWhereInput;
+
 export const LESSON_INSTRUCTIONAL_BLOCK_WHERE = {
   OR: [
-    { topics: { some: PUBLIC_CONTENT_WHERE } },
+    { topics: { some: PUBLIC_TOPIC_WHERE } },
     { stories: { some: PUBLIC_CONTENT_WHERE } },
   ],
 } satisfies Prisma.LessonWhereInput;

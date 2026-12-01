@@ -210,9 +210,10 @@ nullable (forward-only).
 
 - PO quyết dùng nguyên văn bài khoá. `Course.keyTextVisible` (mặc định `true`) là công tắc PO/admin
   bật tắt trên CMS; **không** chặn nạp hay publish.
-- Khi tắt: mọi topic `key_text` và block `dialogue` của khoá **bị lọc ở tầng serializer learner**
-  (cùng chỗ đã lọc topic chưa published: `learning.service.ts`, `public-lesson.serializer.ts`,
-  `lesson-activity.service.ts`, đường lộ trình). Không xoá, không archive: nội dung, revision,
+- Khi tắt: mọi topic `key_text` của khoá (block `dialogue` chỉ nằm trong topic này) **bị lọc bằng
+  điều kiện where `PUBLIC_TOPIC_WHERE` ở `lesson-readiness.policy.ts`**, dùng ở mọi chỗ đã lọc topic
+  chưa published: readiness, lesson detail, `/topics`, activity, bài tập public, grant audio bài
+  khoá (sửa 01/12/2026, M2.12c: cùng nghĩa với "lọc ở serializer" cũ, nhưng phủ cả readiness). Không xoá, không archive: nội dung, revision,
   `Progress`, attempt, event giữ nguyên (ADR-001); bật lại là hiện lại.
 - Readiness: bài chỉ còn topic `key_text` sau khi lọc thì coi như không có topic published (không
   vào được), còn topic khác thì vẫn học được.

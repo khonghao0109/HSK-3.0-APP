@@ -38,7 +38,24 @@ describe('public LessonExercise policy', () => {
         {
           OR: [
             { topicId: null },
-            { topic: { is: { status: 'published', deletedAt: null } } },
+            {
+              topic: {
+                is: {
+                  status: 'published',
+                  deletedAt: null,
+                  NOT: {
+                    type: 'key_text',
+                    lesson: {
+                      is: {
+                        courseUnit: {
+                          is: { course: { is: { keyTextVisible: false } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
           ],
         },
       ]),
