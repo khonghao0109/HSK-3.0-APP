@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
-import { dictionaryWordBaseSchema } from '@/features/learner-dictionary/dictionary-contract';
+import {
+  dictionaryWordBaseSchema,
+  wordAudioSchema,
+} from '@/features/learner-dictionary/dictionary-contract';
 import { backendEnvelope } from '@/lib/api/backend-envelope';
 
 // Server-only (Zod): docs/api/api.md A.7b. Client components import the
@@ -20,7 +23,8 @@ export const reviewItemSchema = z.object({
   cardId: id,
   state: z.string(),
   dueAt: z.string(),
-  word: dictionaryWordBaseSchema,
+  // Q364: the card word carries its ready audio (or null) for the listen button.
+  word: dictionaryWordBaseSchema.extend({ audio: wordAudioSchema }),
   preview: z.object({
     again: scheduleSchema,
     hard: scheduleSchema,

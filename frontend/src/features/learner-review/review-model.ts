@@ -31,6 +31,8 @@ export type ReviewWord = {
     vi: string | null;
     en: string | null;
   }>;
+  /** Q364: ready word audio, played on demand (never auto, Q66). */
+  audio: { mediaId: number } | null;
 };
 
 export type ReviewItem = {
@@ -121,6 +123,7 @@ export function reviewCardView(word: ReviewWord): {
   /** Q196: the meaning is the English (CC-CEDICT) fallback. */
   english: boolean;
   example: string | null;
+  audio: ReviewWord['audio'];
 } {
   const ordered = [...word.meanings].sort((a, b) => a.order - b.order);
   const vietnamese = allVietnamese(ordered);
@@ -134,6 +137,7 @@ export function reviewCardView(word: ReviewWord): {
     meaning: vietnamese ?? english,
     english: vietnamese === null && english !== '',
     example: word.example,
+    audio: word.audio,
   };
 }
 

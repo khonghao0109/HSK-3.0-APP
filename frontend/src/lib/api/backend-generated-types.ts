@@ -3671,7 +3671,8 @@ export interface components {
             /** @description C3b-UI2: `null` when no published course is current. */
             currentCourse?: components["schemas"]["LearningHomeCurrentCourseDto"] | null;
         };
-        DictionaryWordDetailDto: {
+        ReviewWordDto: {
+            audio: components["schemas"]["DictionaryWordAudioDto"] | null;
             id: number;
             hanzi: string;
             traditional: string | null;
@@ -3704,7 +3705,8 @@ export interface components {
             cardId: number;
             /** Format: date-time */
             dueAt: string;
-            word: components["schemas"]["DictionaryWordDetailDto"];
+            /** @description Word detail; `audio` is its ready audio or `null` (Q364). */
+            word: components["schemas"]["ReviewWordDto"];
             /** @description What each grade would do, computed with the request's `now`. */
             preview: components["schemas"]["ReviewPreviewDto"];
         };

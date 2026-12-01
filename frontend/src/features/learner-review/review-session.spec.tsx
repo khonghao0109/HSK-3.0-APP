@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ReviewSession } from './review-session';
@@ -26,6 +27,11 @@ function item(
   cardId: number,
   hanzi: string,
   vi: string | null = 'nghĩa ' + hanzi,
+  audio: {
+    mediaId: number;
+    mimeType: string | null;
+    duration: number | null;
+  } | null = null,
 ) {
   return {
     cardId,
@@ -36,6 +42,7 @@ function item(
       pinyinTone: null,
       example: cardId === 1 ? '我每天都学习中文。' : null,
       meanings: [{ order: 1, vi, en: 'en ' + hanzi }],
+      audio,
     },
     preview: {
       again: { dueAt: at(60_000) },
@@ -203,6 +210,78 @@ describe('ReviewSession (M3.3a)', () => {
     expect(card).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('nghĩa 学习')).toBeVisible();
     expect(screen.getByText('我每天都学习中文。')).toBeVisible();
+  });
+
+  describe('word audio on the front face (Q364)', () => {
+    const audio = { mediaId: 9, mimeType: 'audio/mpeg', duration: 1 };
+
+    function withAudio(t: Fake, value: typeof audio | null) {
+      t.current.mockResolvedValue(
+        ok({ session: session(), items: [item(1, '学习', 'học', value)] }),
+      );
+      return vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(new Response(null, { status: 404 }));
+    }
+
+    it('shows the listen button inside the card only when the word has audio', async () => {
+      const t = fake();
+      withAudio(t, audio);
+      const { container } = renderSession(t);
+      const say = await screen.findByRole('button', {
+        name: 'Nghe phát âm 学习',
+      });
+      expect(say).toHaveClass('fc-say');
+      expect(container.querySelector('.fc-hold .fc-say')).toBe(say);
+    });
+
+    it('has no listen button when the word has no audio', async () => {
+      const t = fake();
+      withAudio(t, null);
+      renderSession(t);
+      await screen.findByRole('button', { name: /Lật thẻ/ });
+      expect(
+        screen.queryByRole('button', { name: /Nghe phát âm/ }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('asks for a grant on click without flipping or grading', async () => {
+      const t = fake();
+      const fetchSpy = withAudio(t, audio);
+      renderSession(t);
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Nghe phát âm 学习' }),
+      );
+      await waitFor(() =>
+        expect(fetchSpy).toHaveBeenCalledWith('/api/learner/media/9/access'),
+      );
+      expect(screen.getByRole('button', { name: /Lật thẻ/ })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      expect(t.grade).not.toHaveBeenCalled();
+    });
+
+    it.each(['{Enter}', ' '])(
+      'plays with %s on the focused button without flipping or grading',
+      async (key) => {
+        const t = fake();
+        const fetchSpy = withAudio(t, audio);
+        const user = userEvent.setup();
+        renderSession(t);
+        const say = await screen.findByRole('button', {
+          name: 'Nghe phát âm 学习',
+        });
+        say.focus();
+        await user.keyboard(key);
+        await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+        expect(screen.getByRole('button', { name: /Lật thẻ/ })).toHaveAttribute(
+          'aria-pressed',
+          'false',
+        );
+        expect(t.grade).not.toHaveBeenCalled();
+      },
+    );
   });
 
   it.each([

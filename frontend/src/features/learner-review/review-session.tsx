@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { CedictMeaningCredit } from '@/features/learner-dictionary/source-credit';
 import { progressClass } from '@/features/learner-lesson/lesson-player-model';
+import { WordAudioButton } from '@/features/learner-lesson/word-audio-button';
 
 import {
   REVIEW_GRADES,
@@ -468,6 +469,11 @@ export function ReviewSession({
                     flipped ? 'Lật lại mặt trước' : 'Lật thẻ để xem nghĩa'
                   }
                   onClick={() => setFlipped((value) => !value)}
+                />
+                <WordAudioButton
+                  audio={view.audio}
+                  hanzi={view.hanzi}
+                  className="fc-say"
                 />
               </div>
               <p className="fc-hint">Chạm vào thẻ để lật mặt sau</p>

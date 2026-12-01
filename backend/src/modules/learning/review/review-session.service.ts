@@ -11,8 +11,8 @@ import type { ReviewEvent, ReviewSession } from '@prisma/client';
 
 import type { ApiSuccessResponse } from '../../../common/interfaces/api-response.interface';
 import {
-  toWordDetail,
-  WORD_DETAIL_INCLUDE,
+  toReviewWord,
+  WORD_REVIEW_INCLUDE,
 } from '../../dictionary/dictionary-word.mapper';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { parseIdempotencyKey } from '../activity/lesson-activity-idempotency';
@@ -205,7 +205,7 @@ export class ReviewSessionService {
         const pending = cardIds.filter((id) => !gradedIds.has(id));
         const cards = await tx.reviewCard.findMany({
           where: { id: { in: pending }, ...activeCardWhere(userId) },
-          include: { word: { include: WORD_DETAIL_INCLUDE } },
+          include: { word: { include: WORD_REVIEW_INCLUDE } },
         });
         const byId = new Map(cards.map((card) => [card.id, card]));
         const items = pending.flatMap((id) => {
@@ -216,7 +216,7 @@ export class ReviewSessionService {
                   cardId: card.id,
                   state: card.state,
                   dueAt: card.dueAt,
-                  word: toWordDetail(card.word),
+                  word: toReviewWord(card.word),
                   preview: buildReviewPreview(card, now),
                 },
               ]

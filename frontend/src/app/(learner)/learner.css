@@ -8440,6 +8440,46 @@ html:has(.learner-app) {
   cursor: pointer;
 }
 
+.learner-app .fc-say {
+  /* Q364: listen button of the front face, above the flip overlay (z 2). */
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 47px;
+  height: 47px;
+  margin-left: -23.5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--blue-600);
+  color: #fff;
+  box-shadow: 0 3px 10px rgb(30 100 224 / 25%);
+  cursor: pointer;
+  transition:
+    opacity var(--dur),
+    visibility var(--dur);
+}
+
+.learner-app .fc-say .icon {
+  width: 25px;
+  height: 25px;
+  stroke-width: 2.2;
+}
+
+.learner-app .fc-say:focus-visible {
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+
+.learner-app .fc-scene.is-flipped .fc-say {
+  /* visibility also drops it from the tab order of the back face */
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .learner-app .fc-flip:focus-visible {
   box-shadow: var(--focus-ring);
   outline: none;

@@ -3,8 +3,8 @@ import { Prisma } from '@prisma/client';
 
 import type { ApiSuccessResponse } from '../../../common/interfaces/api-response.interface';
 import {
-  toWordDetail,
-  WORD_DETAIL_INCLUDE,
+  toReviewWord,
+  WORD_REVIEW_INCLUDE,
 } from '../../dictionary/dictionary-word.mapper';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type { ReviewOverviewResponseDto } from './dto/review-overview-response.dto';
@@ -62,7 +62,7 @@ export class ReviewService {
           where,
           orderBy: [...DUE_CARD_ORDER],
           take: Math.min(limit, remaining),
-          include: { word: { include: WORD_DETAIL_INCLUDE } },
+          include: { word: { include: WORD_REVIEW_INCLUDE } },
         }),
         // One snapshot, so `dueCount` agrees with `items` under concurrent saves.
       ],
@@ -77,7 +77,7 @@ export class ReviewService {
           cardId: card.id,
           state: card.state,
           dueAt: card.dueAt,
-          word: toWordDetail(card.word),
+          word: toReviewWord(card.word),
           preview: buildReviewPreview(card, now),
         })),
       },

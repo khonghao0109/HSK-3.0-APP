@@ -51,6 +51,7 @@ const item = {
     ],
     levels: [],
     sources: [],
+    audio: { mediaId: 31, mimeType: 'audio/mpeg', duration: 1.5 },
   },
   preview: {
     again: preview('2026-11-12T08:01:00.000Z'),
@@ -139,6 +140,10 @@ describe('review BFF route handlers (M3.3a)', () => {
     const data = body.data as { items: Array<Record<string, unknown>> };
     expect(data.items[0]).not.toHaveProperty('userId');
     expect(JSON.stringify(body)).not.toContain('dropped');
+    // Q364: the word audio reaches the client as the backend sent it.
+    expect(data.items[0]?.word).toMatchObject({
+      audio: { mediaId: 31, mimeType: 'audio/mpeg', duration: 1.5 },
+    });
 
     const bad = vi.fn<Backend>();
     await expectStatus(

@@ -325,6 +325,8 @@ describe('Review session E2E (M3.2)', () => {
         who.cards[1].cardId,
       ]);
       expect(items[0].word.id).toBe(who.cards[1].wordId);
+      // Q364: session items share the queue word shape, audio included.
+      expect(items[0].word).toHaveProperty('audio', null);
       expect(Object.keys(items[0].preview)).toEqual([
         'again',
         'hard',

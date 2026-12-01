@@ -15586,9 +15586,18 @@
           "continueLesson"
         ]
       },
-      "DictionaryWordDetailDto": {
+      "ReviewWordDto": {
         "type": "object",
         "properties": {
+          "audio": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DictionaryWordAudioDto"
+              }
+            ]
+          },
           "id": {
             "type": "number"
           },
@@ -15633,6 +15642,7 @@
           }
         },
         "required": [
+          "audio",
           "id",
           "hanzi",
           "traditional",
@@ -15713,7 +15723,12 @@
             "type": "string"
           },
           "word": {
-            "$ref": "#/components/schemas/DictionaryWordDetailDto"
+            "description": "Word detail; `audio` is its ready audio or `null` (Q364).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewWordDto"
+              }
+            ]
           },
           "preview": {
             "description": "What each grade would do, computed with the request's `now`.",

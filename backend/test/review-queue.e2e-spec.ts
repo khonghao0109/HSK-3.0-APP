@@ -239,11 +239,43 @@ describe('Review queue E2E (M3.2)', () => {
       ],
       levels: [],
       sources: [],
+      audio: null,
     });
-    // M3.4b (Q306): only the dictionary detail carries these.
+    // M3.4b: only the dictionary detail carries these; Q364 adds `audio`.
     expect(response.body.data.items[0].word).not.toHaveProperty('examples');
     expect(response.body.data.items[0].word).not.toHaveProperty('related');
-    expect(response.body.data.items[0].word).not.toHaveProperty('audio');
+    expect(response.body.data.items[0].word).toHaveProperty('audio', null);
+  });
+
+  it('returns the ready audio of the card word (Q364)', async () => {
+    const listener = await register('listener');
+    const { wordId } = await card(listener, 'audio', { dueAt: ago(DAY) });
+    const media = await prisma.media.create({
+      data: {
+        url: `https://cdn.example.test/${tag}-review.mp3`,
+        type: 'audio',
+        mimeType: 'audio/mpeg',
+        duration: 2,
+        processingStatus: 'ready',
+        storageProvider: 's3',
+        storageKey: `private/${tag}-review.mp3`,
+      },
+      select: { id: true },
+    });
+    await prisma.word.update({
+      where: { id: wordId },
+      data: { audioId: media.id },
+    });
+
+    const response = await queue(listener).expect(200);
+    expect(response.body.data.items[0].word.audio).toEqual({
+      mediaId: media.id,
+      mimeType: 'audio/mpeg',
+      duration: 2,
+    });
+    const serialized = JSON.stringify(response.body);
+    expect(serialized).not.toContain('storageKey');
+    expect(serialized).not.toContain('cdn.example.test');
   });
 
   it('cuts items by limit but keeps the full dueCount', async () => {

@@ -40,6 +40,23 @@ function wordIds(): number[] {
   return ids;
 }
 
+/** Q364: gives the first fixture word a ready audio (idempotent per DB). */
+function attachAudio(): number {
+  const url = sqlLiteral('https://cdn.example.test/e2e-review-audio.mp3');
+  const id = Number(
+    queryDisposableDb(`WITH m AS (
+        INSERT INTO "Media" (url, type, "mimeType", duration, "processingStatus", "storageProvider", "storageKey", "updatedAt")
+        VALUES (${url}, 'audio'::"MediaType", 'audio/mpeg', 1, 'ready'::"MediaProcessingStatus", 's3', 'private/e2e-review-audio.mp3', now())
+        ON CONFLICT (url) DO UPDATE SET "updatedAt" = now()
+        RETURNING id)
+      UPDATE "Word" SET "audioId" = (SELECT id FROM m)
+      WHERE hanzi = ${sqlLiteral(WORDS[0].hanzi)}
+      RETURNING "audioId";`).split('\n')[0], // psql adds "UPDATE 1"
+  );
+  if (!id) throw new Error('review audio fixture missing');
+  return id;
+}
+
 /** Saves through the BFF from the page so the Origin check is real. */
 async function saveWords(page: Page, ids: number[]): Promise<void> {
   await page.goto('/learn');
@@ -164,6 +181,51 @@ test.describe('Learner review session (M3.3a)', () => {
     await expect(history.getByRole('row').nth(1)).toContainText('3 thẻ');
     await expect(history.getByRole('row').nth(1)).toContainText('67%');
     expect(await readCspViolations(page)).toEqual(csp);
+  });
+
+  test('plays the word audio from the front face without flipping (Q364)', async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    const mediaId = attachAudio();
+    await registerReadyLearner(page, baseURL);
+    await saveWords(page, ids);
+    await page.goto('/learn/review/session');
+    await expect(front(page)).toHaveText(WORDS[0].hanzi);
+
+    const say = page.getByRole('button', {
+      name: `Nghe phát âm ${WORDS[0].hanzi}`,
+    });
+    await expect(say).toBeVisible();
+    const box = await say.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    await page.screenshot({
+      path: testInfo.outputPath('review-audio-front.png'),
+    });
+
+    const access = `/api/learner/media/${String(mediaId)}/access`;
+    const clicked = page.waitForRequest((r) => r.url().endsWith(access));
+    await say.click();
+    await clicked;
+    await expect(flip(page)).toHaveAttribute('aria-pressed', 'false');
+    await expectCounter(page, '1 / 3');
+
+    for (const key of ['Enter', 'Space']) {
+      const pressed = page.waitForRequest((r) => r.url().endsWith(access));
+      await say.focus();
+      await page.keyboard.press(key);
+      await pressed;
+      await expect(flip(page)).toHaveAttribute('aria-pressed', 'false');
+      await expectCounter(page, '1 / 3');
+    }
+
+    await flip(page).click();
+    await expect(flip(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(say).toBeHidden();
+    await page.screenshot({
+      path: testInfo.outputPath('review-audio-back.png'),
+    });
   });
 
   test('does not grade the front face with a key or a click (Q266)', async ({
