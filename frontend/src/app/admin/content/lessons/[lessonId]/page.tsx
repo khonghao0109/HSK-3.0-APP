@@ -5,7 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 import { AdminBadge } from '@/features/admin-shell/admin-badge';
 import {
   contentStatusLabel,
-  levelLabel,
+  lessonLevelText,
 } from '@/features/admin-shell/admin-labels';
 import { redirectToSessionLogin } from '@/features/auth/session-redirect';
 import { ContentWorkflow } from '@/features/content/content-workflow';
@@ -98,13 +98,7 @@ export default async function LessonDetailPage({
             <LessonForm
               mode="edit"
               lessonId={lesson.id}
-              levelText={
-                lesson.levelId === null
-                  ? 'Giáo trình'
-                  : levelCode
-                    ? levelLabel(levelCode)
-                    : '—'
-              }
+              levelText={lessonLevelText(lesson.levelId, levelCode)}
               archived={lesson.status === 'archived'}
               initial={initial}
             />

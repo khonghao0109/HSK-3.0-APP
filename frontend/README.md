@@ -144,6 +144,11 @@ TEST_DATABASE_URL='postgresql://USER:PASSWORD@localhost:5432/hsk_frontend_consol
 AUTH_PASSWORD_PEPPER='test-pepper-at-least-16-characters' \
 npm run test:seed:frontend-console
 
+# khoá HSK3_TOPIC (learner-courses và learner-lesson cần); seed không tạo khoá này
+NODE_ENV=test \
+DATABASE_URL='postgresql://USER:PASSWORD@localhost:5432/hsk_frontend_console_test?schema=public' \
+npm run content:course:backfill
+
 # backend server — chạy với cùng database và pepper dưới NODE_ENV=test
 # backend vẫn đọc backend/.env; biến đặt trong lệnh sẽ ghi đè, vì vậy mọi provider phải đặt tường minh memory/test để e2e không chạm adapter thật.
 NODE_ENV=test \
@@ -170,6 +175,12 @@ npm run start
 npx playwright install chromium
 npm run test:e2e
 ```
+
+Một lệnh cho cả chuỗi trên (DB disposable riêng, backend 3315, frontend 3300,
+không đụng stack dev 3100/3200): `npm run test:e2e:stack -- e2e/learner-path.spec.ts`.
+Script `scripts/e2e-stack.sh` xoá và dựng lại database của nó (tên phải có đuôi
+disposable), đổi qua `E2E_STACK_DATABASE_URL`, `E2E_STACK_BACKEND_PORT`,
+`E2E_STACK_FRONTEND_PORT`, `E2E_STACK_LOG_DIR`. CI chưa chạy Playwright frontend.
 
 `MEDIA_INGESTION_ENABLED=true` cho fixture câu nghe (M2.5c) tải một file WAV qua
 `POST /admin/cms/media/ingestions` vào storage memory của chính backend đang chạy.

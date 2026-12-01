@@ -801,6 +801,14 @@ test.describe('Learner web frame (M2.10a) @web', () => {
       // web frame still applies while only ~720px of content fits.
       await page.evaluate(() => {
         document.documentElement.style.zoom = '2';
+        // The real learner's email length varies run to run; pin the worst
+        // case, one long unbroken address next to "Đăng xuất".
+        const email = document.querySelector(
+          '.profile__row + .profile__row dd',
+        );
+        if (email)
+          email.textContent =
+            'learner.lesson.band1.1796006152301.9999@example.test';
       });
       const boxes = await expectNoTextOverlap(page, `${route} zoom 200%`);
 
