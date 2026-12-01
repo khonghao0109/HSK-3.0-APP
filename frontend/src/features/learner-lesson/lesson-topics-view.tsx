@@ -22,6 +22,7 @@ import {
   DialogueLines,
   dialogueNumbers,
   GrammarPointBody,
+  KeyTextParagraph,
 } from './topic-blocks-view';
 import { TopicDoneButton } from './topic-done-button';
 import {
@@ -108,9 +109,9 @@ export async function LessonTopicsView({
               switch (block.kind) {
                 case 'text':
                   return (
-                    <p key={index} className="topic-card__text">
-                      {block.value}
-                    </p>
+                    <KeyTextParagraph key={index} audio={block.audio}>
+                      <p className="topic-card__text">{block.value}</p>
+                    </KeyTextParagraph>
                   );
                 case 'vocabulary_list':
                   return <WordList key={index} words={lessonWords.words} />;

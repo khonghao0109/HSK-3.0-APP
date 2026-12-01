@@ -92,4 +92,35 @@ describe('projectTopicDialogueAudio (M2.13d)', () => {
     expect(await projectTopicDialogueAudio(prisma, topics)).toEqual(topics);
     expect(findMany).not.toHaveBeenCalled();
   });
+
+  it('projects text block audio the same way (M2.13g, Q366) and leaves other text blocks untouched', async () => {
+    const { findMany, prisma } = client([
+      ready(7),
+      ready(8, { type: 'image' }),
+    ]);
+    const topics = [
+      {
+        id: 1,
+        content: [
+          { type: 'text', value: '甲\np\nv', audioMediaId: 7 },
+          { type: 'text', value: '乙\np\nv' },
+          { type: 'text', value: '丙\np\nv', audioMediaId: 8 },
+        ],
+      },
+    ];
+
+    const result = await projectTopicDialogueAudio(prisma, topics);
+
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(result[0].content).toEqual([
+      {
+        type: 'text',
+        value: '甲\np\nv',
+        audio: { mediaId: 7, mimeType: 'audio/mpeg', duration: 12 },
+      },
+      { type: 'text', value: '乙\np\nv' },
+      { type: 'text', value: '丙\np\nv', audio: null },
+    ]);
+    expect(JSON.stringify(result)).not.toContain('audioMediaId');
+  });
 });

@@ -6,6 +6,7 @@ import {
   DialogueLines,
   dialogueNumbers,
   GrammarPointBody,
+  KeyTextParagraph,
 } from './topic-blocks-view';
 
 const card: GrammarPointBlock = {
@@ -170,5 +171,35 @@ describe('dialogueNumbers', () => {
       2,
       3,
     ]);
+  });
+});
+
+describe('KeyTextParagraph (M2.13g, Q366)', () => {
+  it('puts one "Nghe cả đoạn" button above a paragraph that has audio', () => {
+    render(
+      <KeyTextParagraph audio={{ mediaId: 9 }}>
+        <p>他每天早上跑步。</p>
+      </KeyTextParagraph>,
+    );
+    expect(
+      screen.getAllByRole('button', { name: 'Nghe cả đoạn' }),
+    ).toHaveLength(1);
+    const button = screen.getByRole('button', { name: 'Nghe cả đoạn' });
+    expect(button).toHaveClass('lu-say');
+    const paragraph = screen.getByText('他每天早上跑步。');
+    expect(
+      button.compareDocumentPosition(paragraph) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('renders the paragraph alone without audio', () => {
+    const { container } = render(
+      <KeyTextParagraph>
+        <p className="lu-text">他每天早上跑步。</p>
+      </KeyTextParagraph>,
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(container.innerHTML).toBe('<p class="lu-text">他每天早上跑步。</p>');
   });
 });

@@ -731,5 +731,109 @@ describe('Word audio for learners (M2.13c2) E2E', () => {
       expect((await observe()).exercises).toEqual(['Câu của bài khoá']);
       await get(`/media/${hiddenKey}/access`).expect(200);
     });
+
+    it('W11. a paragraph text block of key_text projects audio on the four topic routes and grants it; hidden key text or another topic type does not (M2.13g, Q366)', async () => {
+      const paragraphKey = await audioMedia('course-key-paragraph', 'ready');
+      const grammarText = await audioMedia('course-grammar-text', 'ready');
+      const level = await prisma.level.findUniqueOrThrow({
+        where: { code: 'HSK7_9' },
+        select: { id: true },
+      });
+      const course = await prisma.course.create({
+        data: {
+          code: `M213G_PARA_${suffix.replace(/\D/gu, '')}`,
+          kind: 'topic',
+          curriculumVersion: 'HSK_2_0',
+          title: 'M2.13g paragraph',
+          orderIndex: 800_000 + Math.floor(Math.random() * 90_000),
+          status: 'published',
+          publishedAt: new Date(),
+        },
+        select: { id: true },
+      });
+      courseIds.push(course.id);
+      const unit = await prisma.courseUnit.create({
+        data: {
+          courseId: course.id,
+          orderIndex: 1,
+          title: 'Unit paragraph',
+          levelId: level.id,
+          status: 'published',
+        },
+        select: { id: true },
+      });
+      const paragraph = {
+        type: 'text',
+        value: '他每天跑步。\nTā měitiān pǎobù.\nAnh ấy chạy bộ mỗi ngày.',
+      };
+      const lesson = await prisma.lesson.create({
+        data: {
+          courseUnitId: unit.id,
+          levelId: level.id,
+          title: 'M2.13g paragraph lesson',
+          slug: `m213g-paragraph-${suffix}`,
+          orderIndex: 95_000 + Math.floor(Math.random() * 4_000),
+          status: 'published',
+          publishedAt: new Date(),
+          topics: {
+            create: [
+              {
+                title: 'Ngữ pháp',
+                type: 'grammar',
+                // Written past the CMS rule: a text block outside key_text.
+                content: [{ ...paragraph, audioMediaId: grammarText }],
+                orderIndex: 1,
+                status: 'published',
+                publishedAt: new Date(),
+              },
+              {
+                title: 'Bài khoá',
+                type: 'key_text',
+                content: [
+                  { ...paragraph, audioMediaId: paragraphKey },
+                  { type: 'text', value: '第二句。\ndì èr jù\ncâu hai' },
+                ],
+                orderIndex: 2,
+                status: 'published',
+                publishedAt: new Date(),
+              },
+            ],
+          },
+        },
+        select: { id: true },
+      });
+      courseLessonIds.push(lesson.id);
+
+      const keyContent = (list: Array<{ title: string; content: unknown }>) =>
+        list.find((topic) => topic.title === 'Bài khoá')?.content;
+      const expected = [
+        {
+          ...paragraph,
+          audio: { mediaId: paragraphKey, mimeType: 'audio/mpeg', duration: 2 },
+        },
+        { type: 'text', value: '第二句。\ndì èr jù\ncâu hai' },
+      ];
+      const routes = [
+        (await get(`/learning/lessons/${lesson.id}`).expect(200)).body.data
+          .topics,
+        (await get(`/learning/lessons/${lesson.id}/activity`).expect(200)).body
+          .data.topics,
+        (await get(`/learning/topics?lessonId=${lesson.id}`).expect(200)).body
+          .data,
+        (await get(`/topics?lessonId=${lesson.id}`).expect(200)).body.data,
+      ] as Array<Array<{ title: string; content: unknown }>>;
+      for (const list of routes) {
+        expect(keyContent(list)).toEqual(expected);
+        expect(JSON.stringify(list)).not.toContain('audioMediaId');
+      }
+      await get(`/media/${paragraphKey}/access`).expect(200);
+      await get(`/media/${grammarText}/access`).expect(403);
+
+      await prisma.course.update({
+        where: { id: course.id },
+        data: { keyTextVisible: false },
+      });
+      await get(`/media/${paragraphKey}/access`).expect(403);
+    });
   });
 });

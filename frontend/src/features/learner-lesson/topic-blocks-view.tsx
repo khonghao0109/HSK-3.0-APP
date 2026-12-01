@@ -1,4 +1,4 @@
-import { Fragment, type Ref } from 'react';
+import { Fragment, type ReactNode, type Ref } from 'react';
 
 import {
   type DialogueLine,
@@ -164,6 +164,37 @@ export function DialogueLines({
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+export const PARAGRAPH_AUDIO_LABEL = 'Nghe cả đoạn';
+
+/**
+ * M2.13g (Q366): a paragraph of a key text without speakers. Its one audio
+ * (on the first text block) gets a single button above it, styled as the
+ * dialogue one; a paragraph without audio renders as before.
+ */
+export function KeyTextParagraph({
+  audio,
+  children,
+}: {
+  audio?: { mediaId: number };
+  children: ReactNode;
+}) {
+  if (!audio) return children;
+  return (
+    <section className="lu-kt">
+      <div className="lu-kt__head">
+        <span className="lu-kt__say">
+          <WordAudioButton
+            audio={audio}
+            label={PARAGRAPH_AUDIO_LABEL}
+            className="lu-say"
+          />
+        </span>
+      </div>
+      {children}
     </section>
   );
 }

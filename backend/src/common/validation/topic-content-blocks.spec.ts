@@ -162,6 +162,55 @@ describe('validateTopicContentBlocks', () => {
     },
   );
 
+  describe('text audioMediaId (M2.13g, Q366)', () => {
+    const text = (extra: Record<string, unknown>) => ({
+      type: 'text',
+      value: '我们\nwǒmen\nchúng tôi',
+      ...extra,
+    });
+
+    it('accepts a positive int4 on a text block of a key_text topic', () => {
+      for (const audioMediaId of [1, 2_147_483_647]) {
+        expect(
+          validateTopicContentBlocks('key_text', [text({ audioMediaId })]),
+        ).toEqual([]);
+      }
+    });
+
+    it.each([0, -1, 1.5, 2_147_483_648, '7', null])(
+      'rejects text audioMediaId %p in key_text',
+      (audioMediaId) => {
+        expect(
+          validateTopicContentBlocks('key_text', [text({ audioMediaId })]),
+        ).toEqual([
+          {
+            code: 'topic_block_field_invalid',
+            path: 'content[0].audioMediaId',
+          },
+        ]);
+      },
+    );
+
+    it('rejects audioMediaId on a text block of another topic type', () => {
+      for (const type of ['grammar', 'vocabulary', 'culture']) {
+        expect(
+          validateTopicContentBlocks(type, [text({ audioMediaId: 7 })]),
+        ).toEqual([
+          {
+            code: 'topic_block_unknown_field',
+            path: 'content[0].audioMediaId',
+          },
+        ]);
+      }
+    });
+
+    it('keeps text blocks without audioMediaId unchecked', () => {
+      expect(
+        validateTopicContentBlocks('grammar', [text({ extra: 1 })]),
+      ).toEqual([]);
+    });
+  });
+
   it('rejects a highlight that is not in hanzi', () => {
     const example = {
       hanzi: '我是学生。',

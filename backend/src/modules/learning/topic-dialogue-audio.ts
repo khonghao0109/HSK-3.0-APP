@@ -5,25 +5,32 @@ import {
   projectPublicWordAudio,
 } from '../dictionary/public-word.policy';
 
-type DialogueBlock = Record<string, unknown> & { type: 'dialogue' };
+type AudioBlock = Record<string, unknown>;
 
-function isDialogue(block: unknown): block is DialogueBlock {
+/**
+ * Blocks that carry key-text audio: every `dialogue` (always gets `audio`),
+ * and a `text` only when it has `audioMediaId` (M2.13g, Q366: the first block
+ * of a paragraph; the CMS allows it in key_text topics only).
+ */
+function isAudioBlock(block: unknown): block is AudioBlock {
+  if (typeof block !== 'object' || block === null || Array.isArray(block)) {
+    return false;
+  }
+  const record = block as Record<string, unknown>;
   return (
-    typeof block === 'object' &&
-    block !== null &&
-    !Array.isArray(block) &&
-    (block as Record<string, unknown>).type === 'dialogue'
+    record.type === 'dialogue' ||
+    (record.type === 'text' && 'audioMediaId' in record)
   );
 }
 
-function audioMediaIdOf(block: DialogueBlock): number | null {
+function audioMediaIdOf(block: AudioBlock): number | null {
   const id = block.audioMediaId;
   return Number.isSafeInteger(id) && (id as number) > 0 ? (id as number) : null;
 }
 
 /**
  * M2.13d: learner không nhận `audioMediaId` thô của block `dialogue`. Mỗi block
- * `dialogue` trả `audio: { mediaId, mimeType, duration } | null`, cùng luật
+ * `dialogue` (và `text` có `audioMediaId`, M2.13g) trả `audio: { mediaId, mimeType, duration } | null`, cùng luật
  * với audio của Word (audio, ready, chưa xoá). Mọi id của các topic được lấy
  * bằng một truy vấn; block khác và content không phải mảng giữ nguyên.
  */
@@ -35,7 +42,7 @@ export async function projectTopicDialogueAudio<T extends { content: unknown }>(
   for (const topic of topics) {
     if (!Array.isArray(topic.content)) continue;
     for (const block of topic.content as unknown[]) {
-      const id = isDialogue(block) ? audioMediaIdOf(block) : null;
+      const id = isAudioBlock(block) ? audioMediaIdOf(block) : null;
       if (id !== null) ids.add(id);
     }
   }
@@ -54,7 +61,7 @@ export async function projectTopicDialogueAudio<T extends { content: unknown }>(
       ? {
           ...topic,
           content: (topic.content as unknown[]).map((block) => {
-            if (!isDialogue(block)) return block;
+            if (!isAudioBlock(block)) return block;
             const id = audioMediaIdOf(block);
             const rest = Object.fromEntries(
               Object.entries(block).filter(([key]) => key !== 'audioMediaId'),

@@ -81,9 +81,20 @@ export class MediaAccessService {
         ...PUBLIC_TOPIC_WHERE,
         // Cùng điều kiện với route learner: cả bài không có Level (ADR-009).
         lesson: { is: buildAnyLessonReadyWhere() },
-        content: {
-          array_contains: [{ type: 'dialogue', audioMediaId: mediaId }],
-        },
+        // M2.13g (Q366): also the first text block of a paragraph, key_text only.
+        OR: [
+          {
+            content: {
+              array_contains: [{ type: 'dialogue', audioMediaId: mediaId }],
+            },
+          },
+          {
+            type: 'key_text',
+            content: {
+              array_contains: [{ type: 'text', audioMediaId: mediaId }],
+            },
+          },
+        ],
       },
       select: { id: true },
     });

@@ -106,6 +106,18 @@ describe('topicBlocks: grammar_point and dialogue (Pha D, N5–N7)', () => {
     }
   });
 
+  it('keeps the paragraph audio of a text block by media id only (M2.13g, Q366)', () => {
+    const audio = { mediaId: 9, mimeType: 'audio/mpeg', duration: 30 };
+    expect(topicBlocks([{ type: 'text', value: ' 甲 ', audio }])).toEqual([
+      { kind: 'text', value: '甲', audio: { mediaId: 9 } },
+    ]);
+    for (const broken of [null, { mediaId: 0 }, { mediaId: '9' }]) {
+      expect(
+        topicBlocks([{ type: 'text', value: '甲', audio: broken }]),
+      ).toEqual([{ kind: 'text', value: '甲' }]);
+    }
+  });
+
   // Blocks saved before the CMS rule may be broken: skip, never crash.
   it.each([
     ['a missing title', { ...point, title: undefined }],
