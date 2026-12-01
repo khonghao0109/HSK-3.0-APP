@@ -19,7 +19,13 @@ export const dictionarySearchItemSchema = z.object({
   level: z.string().nullable(),
 });
 
-const sourceSchema = z.object({ name: z.string(), version: z.string() });
+// Q196: licence and attribution feed the credit line of the word page.
+const sourceSchema = z.object({
+  name: z.string(),
+  version: z.string(),
+  license: z.string().nullable(),
+  attribution: z.string().nullable(),
+});
 
 /**
  * The M2.6a word fields; `word` of the review routes (A.7b) is this subset

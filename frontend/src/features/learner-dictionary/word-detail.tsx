@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 
 import { LearnerBackButton } from '@/features/learner-auth/learner-back-button';
@@ -17,12 +17,16 @@ import {
 } from '@/lib/api/learner-session-failure';
 
 import { NO_VIETNAMESE } from './dictionary-display';
+import { type CreditSource, SourceCredit } from './source-credit';
 import { Icon } from '@/components/ui/icon';
 import { HanziCells } from '@/components/ui/hanzi-cells';
 import { WordAudioButton } from '@/features/learner-lesson/word-audio-button';
 
 export const SAVE_FAILED = 'Chưa lưu được. Vui lòng thử lại.';
 export const COPY_FAILED = 'Không sao chép được.';
+
+/** A data source with what its credit line needs (Q196). */
+export type WordSource = CreditSource & { version: string };
 
 /** What the word page shows; built on the server from the API word. */
 export type WordView = {
@@ -41,8 +45,8 @@ export type WordView = {
   /** API `examples[]`, or the old `Word.example` when it is empty (Q311). */
   examples: { hanzi: string; vi: string | null }[];
   /** Distinct sources of the shown examples (Q-C). */
-  exampleSources: { name: string; version: string }[];
-  source: { name: string; version: string } | null;
+  exampleSources: WordSource[];
+  source: WordSource | null;
   /** Q307: at most 4; pinyin with tone marks, first Vietnamese meaning. */
   related: {
     id: number;
@@ -348,6 +352,13 @@ export function WordDetail({
               </section>
             ) : null}
 
+            {/* Q196: the info card is web-only, so mobile credits the source here. */}
+            {word.source ? (
+              <p className="src-credit word-src m-only">
+                Nguồn: <SourceCredit source={word.source} />
+              </p>
+            ) : null}
+
             {/* M3.4c: mẫu word-full.html puts "Từ liên quan" before "Ví dụ". */}
             {word.related.length > 0 ? (
               <section className="word-rel" aria-labelledby="word-rel-title">
@@ -447,7 +458,7 @@ export function WordDetail({
                     // Q326: one line, as mẫu web/word-full.html.
                     <footer>
                       <span>
-                        Nguồn: {onlySource.name} · Phiên bản{' '}
+                        Nguồn: <SourceCredit source={onlySource} /> · Phiên bản{' '}
                         {onlySource.version}
                       </span>
                     </footer>
@@ -456,9 +467,12 @@ export function WordDetail({
                     <footer>
                       <span>
                         Nguồn:{' '}
-                        {word.exampleSources
-                          .map((source) => `${source.name} ${source.version}`)
-                          .join(' · ')}
+                        {word.exampleSources.map((source, index) => (
+                          <Fragment key={index}>
+                            {index > 0 ? ' · ' : null}
+                            <SourceCredit source={source} /> {source.version}
+                          </Fragment>
+                        ))}
                       </span>
                     </footer>
                   ) : null}
@@ -521,7 +535,9 @@ export function WordDetail({
                   <>
                     <div>
                       <dt>Nguồn</dt>
-                      <dd>{word.source.name}</dd>
+                      <dd>
+                        <SourceCredit source={word.source} />
+                      </dd>
                     </div>
                     <div>
                       <dt>Phiên bản</dt>

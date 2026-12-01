@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { CedictFooterCredit } from '@/features/learner-dictionary/source-credit';
+
 import { LearnerBrand } from './learner-brand';
 
 /**
@@ -79,6 +81,8 @@ export function LearnerPublicFooter() {
           ))}
         </div>
         <p className="w-footer__base">{PUBLIC_FOOTER_BASE}</p>
+        {/* Q196: CC-CEDICT credit of the public pages (web only, like the footer). */}
+        <CedictFooterCredit />
       </div>
     </footer>
   );

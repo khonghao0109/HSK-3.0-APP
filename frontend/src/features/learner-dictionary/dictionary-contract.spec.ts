@@ -111,14 +111,34 @@ describe('dictionary contract', () => {
       meta,
     });
     expect(parsed.data.sources).toEqual([
-      { name: 'Từ điển Hán Lộ', version: '1.0.0' },
+      {
+        name: 'Từ điển Hán Lộ',
+        version: '1.0.0',
+        license: null,
+        attribution: null,
+      },
     ]);
     expect(parsed.data.meanings).toEqual([
       { order: 1, en: 'to learn', vi: 'học tập' },
     ]);
   });
 
-  it('parses examples and related words (M3.4b) and drops their audio and source licence', () => {
+  it('keeps the licence and attribution of a source (Q196)', () => {
+    const cedict = {
+      name: 'CC-CEDICT',
+      version: '2026-05-04',
+      license: 'CC BY-SA 4.0',
+      attribution: 'Published by MDBG',
+    };
+    const parsed = backendDictionaryWordSchema.parse({
+      success: true,
+      data: { ...word, sources: [cedict] },
+      meta,
+    });
+    expect(parsed.data.sources).toEqual([cedict]);
+  });
+
+  it('parses examples and related words (M3.4b), drops their audio and keeps the source licence (Q196)', () => {
     const parsed = backendDictionaryWordSchema.parse({
       success: true,
       data: {
@@ -153,7 +173,12 @@ describe('dictionary contract', () => {
         pinyin: 'Wǒ zài xuéxí Zhōngwén.',
         vi: 'Tôi đang học tiếng Trung.',
         en: null,
-        source: { name: 'Từ điển Hán Lộ', version: '1.0.0' },
+        source: {
+          name: 'Từ điển Hán Lộ',
+          version: '1.0.0',
+          license: null,
+          attribution: null,
+        },
       },
     ]);
     expect(parsed.data.related).toEqual([

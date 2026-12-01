@@ -15,6 +15,7 @@ import {
 } from '@/features/learner-dictionary/dictionary-service';
 import {
   WordDetail,
+  type WordSource,
   type WordView,
 } from '@/features/learner-dictionary/word-detail';
 import { LearnerWebTopbar } from '@/features/learner-shell/learner-web-topbar';
@@ -46,9 +47,7 @@ export async function generateMetadata({
   }
 }
 
-function uniqueSources(
-  sources: readonly { name: string; version: string }[],
-): { name: string; version: string }[] {
+function uniqueSources(sources: readonly WordSource[]): WordSource[] {
   const seen = new Set<string>();
   return sources.filter((source) => {
     const key = JSON.stringify([source.name, source.version]);
@@ -99,7 +98,7 @@ export default async function WordPage({
       level: word.levels[0]?.name ?? null,
       // M2.13c2: id only; the bytes come through the learner media grant.
       audio: word.audio ? { mediaId: word.audio.mediaId } : null,
-      source: source ? { name: source.name, version: source.version } : null,
+      source: source ?? null,
       // Q311: the old single Word.example only when the API has no examples.
       ...(word.examples.length > 0
         ? {
@@ -114,9 +113,7 @@ export default async function WordPage({
           }
         : {
             examples: word.example ? [{ hanzi: word.example, vi: null }] : [],
-            exampleSources: source
-              ? [{ name: source.name, version: source.version }]
-              : [],
+            exampleSources: source ? [source] : [],
           }),
       related: word.related.map((item) => ({
         id: item.id,
