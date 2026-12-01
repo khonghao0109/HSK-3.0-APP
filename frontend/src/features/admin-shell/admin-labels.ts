@@ -583,6 +583,18 @@ export function levelLabel(code: string): string {
   return single ? `HSK ${single[1]}` : code;
 }
 
+/**
+ * Level cell of a lesson: ADR-009 textbook lessons have no Level and read
+ * "Giáo trình"; a Level missing from the loaded list reads "—".
+ */
+export function lessonLevelText(
+  levelId: number | null,
+  levelCode: string | undefined,
+): string {
+  if (levelId === null) return 'Giáo trình';
+  return levelCode ? levelLabel(levelCode) : '—';
+}
+
 export function reviewDecisionLabel(decision: string): string {
   return REVIEW_DECISION[decision] ?? decision;
 }

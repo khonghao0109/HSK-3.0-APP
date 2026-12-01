@@ -14,6 +14,7 @@ import {
   exerciseStatusLabel,
   exerciseTypeLabel,
   exerciseValidationMessage,
+  lessonLevelText,
   levelLabel,
   lifecycleLabel,
   mediaTypeLabel,
@@ -110,6 +111,13 @@ describe('admin-labels', () => {
     expect(levelLabel('HSK6')).toBe('HSK 6');
     expect(levelLabel('HSK7_9')).toBe('HSK 7–9');
     expect(levelLabel('OTHER')).toBe('OTHER');
+  });
+
+  it('labels the Level of a lesson, "Giáo trình" without one (ADR-009)', () => {
+    expect(lessonLevelText(null, undefined)).toBe('Giáo trình');
+    expect(lessonLevelText(null, 'HSK1')).toBe('Giáo trình');
+    expect(lessonLevelText(3, 'HSK7_9')).toBe('HSK 7–9');
+    expect(lessonLevelText(3, undefined)).toBe('—');
   });
 
   it('maps review decisions to Vietnamese', () => {
