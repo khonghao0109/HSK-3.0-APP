@@ -863,6 +863,39 @@ test.describe('Từ vựng unit: Viết (Pha G2d)', () => {
     expect(cspConsole).toEqual([]);
   });
 
+  test('Q365: Make Me a Hanzi strokes carry the Arphic credit line', async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    const { lessonId, reviewTopicId } = await seedVocabularyUnit();
+    seedStrokes();
+    // 我 from the real MAKEMEAHANZI_GRAPHICS source (migration 20261119130000).
+    queryDisposableDb(
+      `UPDATE "Character" SET "dataSourceId" = s.id FROM "DataSource" s
+        WHERE s.code = 'MAKEMEAHANZI_GRAPHICS' AND "Character".hanzi = '我';`,
+    );
+    await registerReadyLearner(page, baseURL);
+    await page.goto(
+      `/learn/lessons/${lessonId}/vocabulary?unit=${reviewTopicId}`,
+    );
+    await page.getByRole('button', { name: 'Viết', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: /^Viết 我/u });
+    await expect(dialog.locator('.g-attrib')).toHaveText(
+      'Dữ liệu nét chữ: Make Me a Hanzi (mở tab mới) (Shaunak Kishore), từ font Arphic PL KaitiM GB / UKai, Arphic Public License (mở tab mới)',
+    );
+    await expect(
+      dialog.getByRole('link', { name: 'Arphic Public License' }),
+    ).toHaveAttribute(
+      'href',
+      'https://github.com/skishore/makemeahanzi/blob/bddc96d41bef78427ed0e034e9f7e31d71fd1b92/APL/english/ARPHICPL.TXT',
+    );
+    await expectTargets44(page, '.g-attrib a');
+    await expectNoHorizontalScroll(page);
+    await dialog.screenshot({
+      path: testInfo.outputPath(`stroke-credit-${testInfo.project.name}.png`),
+    });
+  });
+
   test('a two-character word moves to its second character by itself (Q-G5)', async ({
     page,
     baseURL,

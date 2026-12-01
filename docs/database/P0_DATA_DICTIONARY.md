@@ -97,6 +97,17 @@ Nét chữ (Q357): `Character.strokeData = { strokes[], medians[] }` và `stroke
 content/hanzi/makemeahanzi/graphics-hsk1.jsonl` — 300 chữ của từ vựng HSK1; không ghi đè chữ của nguồn khác,
 không lấy pinyin/Hán Việt (`dictionary.txt` là LGPL, không dùng). `CharacterLevel` vẫn trống tới khi có 汉字表 chính thức.
 
+Provenance pinyin và chữ phồn thể (Q365, chỉ là luật, không đổi schema):
+
+- `Word.pinyin`, `Word.pinyinTone`, `Word.traditional` thuộc về nguồn chính của từ (`WordSource.isPrimary`), ghi công theo
+  `DataSource` đó. Từ điển nạp bằng `scripts/dictionary/seed.ts` có nguồn chính CC-CEDICT (CC BY-SA 4.0) và lấy
+  `pinyinTone`, `traditional` từ đó. Từ giáo trình mà importer M2.13 (`import-textbook-content.ts`) tạo mới có nguồn chính
+  `HSK20_TEXTBOOK_PO_V1`: `pinyin` theo giáo trình (PO 30/11), `pinyinTone` và `traditional` để `null`; từ đã có thì
+  importer dùng lại, không đổi nguồn.
+- `Character.pinyin` và `Character.traditional` **không được điền** khi chưa có nguồn riêng cho chúng: `Character.dataSource`
+  chỉ là nguồn của nét (`strokeData`, `strokeCount`). Hiện chỉ `hanzi-strokes.ts` ghi `Character` và nó không ghi hai cột
+  này (kiểm từ code 01/12/2026), nên chúng đang `null`.
+
 Điểm ngữ pháp và liên kết câu hỏi (Q357): bản nháp `content/hsk1/grammar/points.json` (38 điểm `HSK1-G001…G038`,
 DataSource `HSK30_GRAMMAR_CLAUDE_DRAFT`, migration `20261119140000_hsk1_grammar_data_source`) và
 `content/hsk1/exam/mock-01-links.json` (từ đích + mã ngữ pháp cho 40 câu mock-01). `npm run content:check:grammar`
