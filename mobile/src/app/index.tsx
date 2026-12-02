@@ -1,0 +1,54 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+
+import { AUTH_MESSAGES } from '../auth/auth-messages';
+import { useSession } from '../auth/session-context';
+import { semantic, space } from '../theme/tokens';
+import { Button } from '../ui/button';
+
+/** Start-up: stored refresh token → refresh → home; none or refused → welcome. */
+export default function StartScreen() {
+  const session = useSession();
+  const [unavailable, setUnavailable] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    session.restore().then((result) => {
+      if (!active) return;
+      if (result === 'signed-in') router.replace('/home');
+      else if (result === 'signed-out') router.replace('/welcome');
+      else setUnavailable(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [session, attempt]);
+
+  return (
+    <View style={styles.screen}>
+      {unavailable ? (
+        <>
+          <Text accessibilityRole="alert" style={styles.text}>
+            {AUTH_MESSAGES.network}
+          </Text>
+          <Button
+            label="Thử lại"
+            onPress={() => {
+              setUnavailable(false);
+              setAttempt((value) => value + 1);
+            }}
+          />
+        </>
+      ) : (
+        <ActivityIndicator accessibilityLabel="Đang tải" color={semantic.actionPrimary} />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, justifyContent: 'center', padding: space[6], gap: space[4] },
+  text: { color: semantic.textStrong, fontSize: 16, textAlign: 'center' },
+});
