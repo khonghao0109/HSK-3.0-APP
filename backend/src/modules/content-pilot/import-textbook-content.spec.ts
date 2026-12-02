@@ -146,3 +146,33 @@ describe('assertTextbookFile exercise rows (PO 30/11: 150)', () => {
     expect(() => assertTextbookFile(withRows(151))).toThrow(/150/u);
   });
 });
+
+describe('pickTextbookWordCandidate with a tone on n/m (M2.13i 嗯 ńg)', () => {
+  it('picks 嗯 ng2, not en1, for textbook ńg', () => {
+    expect(
+      pickTextbookWordCandidate([row(22598, 'en1'), row(121934, 'ng2')], 'ńg'),
+    ).toEqual({ match: row(121934, 'ng2'), ngNormalized: false });
+  });
+  it('picks the toned row over a toneless duplicate (demo 121934 vs 121939)', () => {
+    const duplicate = { id: 121939, pinyin: 'ng', pinyinTone: null };
+    expect(
+      pickTextbookWordCandidate(
+        [row(22598, 'en1'), row(121934, 'ng2'), duplicate],
+        'ńg',
+      ).match,
+    ).toEqual(row(121934, 'ng2'));
+  });
+  it.each([
+    ['ňg', 'ng3'],
+    ['ǹg', 'ng4'],
+    ['ḿ', 'm2'],
+  ])('matches %s to %s', (source, tone) => {
+    expect(pickTextbookWordCandidate([row(5, tone)], source)).toEqual({
+      match: row(5, tone),
+      ngNormalized: false,
+    });
+  });
+  it('is not a syllable variant of ng', () => {
+    expect(isTextbookSyllableVariant([row(121934, 'ng2')], 'ńg')).toBe(false);
+  });
+});

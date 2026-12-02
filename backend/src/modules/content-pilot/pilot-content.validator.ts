@@ -215,6 +215,9 @@ const TONE_TO_BASE: ReadonlyMap<string, string> = (() => {
   for (const [base, marks] of Object.entries(TONE_TABLE)) {
     for (const mark of marks) map.set(mark, base);
   }
+  // M2.13i: tone on a nasal syllable (嗯 ńg, 呣 ḿ); only `stripToneMarks` reads these.
+  for (const mark of 'ńňǹ') map.set(mark, 'n');
+  map.set('ḿ', 'm');
   return map;
 })();
 
@@ -240,10 +243,22 @@ function depth(
   return 1 + deepest;
 }
 
+const TONED_NASAL_MARKS: ReadonlyMap<string, string> = new Map([
+  ['n', 'ńňǹ'],
+  ['ng', 'ńňǹ'],
+  ['m', 'ḿ'],
+]);
+
 function markSyllable(syllable: string, tone: number): string {
   // CC-CEDICT viết ü là `u:` (nu:3 → nǚ).
   const syl = syllable.replace(/u:/gu, 'v').replace(/ü/gu, 'v');
   if (tone === 5 || tone === 0) return syl.replace(/v/gu, 'ü');
+  // M2.13i: 嗯 ng2 → ńg, 呣 m2 → ḿ (tone on the nasal).
+  // shortcut: tones 1/3/4 on m and tone 1 on n have no precomposed letter; add combining forms when a source needs them.
+  const nasal = TONED_NASAL_MARKS.get(syl);
+  if (nasal !== undefined && nasal[tone - 2] !== undefined) {
+    return nasal[tone - 2] + syl.slice(1);
+  }
   let target = -1;
   const atA = syl.indexOf('a');
   const atE = syl.indexOf('e');

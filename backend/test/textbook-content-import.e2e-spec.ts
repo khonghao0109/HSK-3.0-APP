@@ -1020,7 +1020,134 @@ describe('Textbook content import (M2.13a) E2E', () => {
     expect(exercises).toEqual([
       { status: 'published', _count: lessons[0].exerciseCount },
     ]);
-  });
+    // >120 exercises over HTTP: the 5 s default timed out under gate load (M2.13i).
+  }, 60_000);
+
+  it('[T17] a rerun after 429 reuses the 嗯 ńg Word of the first run (M2.13i)', async () => {
+    // 嗯 already in the dictionary as `en`, like CC-CEDICT on the demo DB.
+    const dictionary = await prisma.word.create({
+      data: {
+        hanzi: '嗯',
+        pinyin: 'en',
+        pinyinNormalized: 'en',
+        pinyinTone: 'en1',
+        status: 'published',
+        publishedAt: new Date(),
+      },
+      select: { id: true },
+    });
+    wordIdsToDelete.push(dictionary.id);
+    const words = [
+      { han: '嗯', pinyin: 'ńg' },
+      ...'ba pa ma fa da'.split(' ').map((syllable, index) => ({
+        han: String.fromCodePoint(0x3600 + index),
+        pinyin: syllable.replace('a', 'ā'),
+      })),
+    ].map((word, index) => ({
+      id: index + 1,
+      ...word,
+      vi: `nghĩa thử ${String(index + 1)}`,
+      pos: 'danh từ',
+      audio_file: `t17_${String(index + 1)}.mp3`,
+    }));
+    const lesson = (
+      JSON.parse(
+        readFileSync(
+          join(__dirname, 'fixtures/textbook', 'hsk1-ext-lessons.json'),
+          'utf8',
+        ),
+      ) as Array<Record<string, unknown>>
+    )[0];
+    const root = join(outDir, 'g4-ng');
+    const paths = textbookSeeddataPaths(root, 4);
+    for (const [target, value] of [
+      [
+        paths.vocab,
+        [
+          {
+            bai: 'Bài 1',
+            ten: lesson.ten,
+            ten_vi: lesson.ten_vi,
+            tu_vung: words,
+          },
+        ],
+      ],
+      [paths.lessons, [lesson]],
+    ] as const) {
+      mkdirSync(join(target, '..'), { recursive: true });
+      writeFileSync(target, JSON.stringify(value));
+    }
+    const options = {
+      seeddataRoot: root,
+      grade: 4,
+      outRoot: join(outDir, 'g4-ng-out'),
+      dryRun: false,
+      publish: true,
+      continueOnError: true,
+    };
+    let exercisePublishes = 0;
+    const throttled: typeof fetch = (input, init) => {
+      if (exercisePublishes >= 1) {
+        return Promise.resolve(
+          new Response('{}', { status: 429, headers: { 'retry-after': '1' } }),
+        );
+      }
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
+      if (
+        init?.method === 'POST' &&
+        /\/exercises\/\d+\/.*publish$/u.test(url)
+      ) {
+        exercisePublishes += 1;
+      }
+      return fetch(input, init);
+    };
+    const cut = await importTextbookGrade(
+      {
+        apiBaseUrl,
+        adminToken,
+        prisma,
+        fetchImpl: throttled,
+        sleep: () => Promise.resolve(),
+      },
+      options,
+    );
+    expect(cut.map((l) => l.status)).toEqual(['failed']);
+    const en = () =>
+      prisma.word.findMany({
+        where: { hanzi: '嗯', deletedAt: null },
+        select: { id: true, pinyin: true, pinyinTone: true, status: true },
+        orderBy: { id: 'asc' },
+      });
+    // The demo state of 01/12: a published textbook 嗯 ng2 beside `en`.
+    const first = await en();
+    expect(first.map((w) => [w.pinyin, w.pinyinTone, w.status])).toEqual([
+      ['en', 'en1', 'published'],
+      ['ng', 'ng2', 'published'],
+    ]);
+
+    const rerun = await importTextbookGrade(
+      { apiBaseUrl, adminToken, prisma },
+      options,
+    );
+    expect(rerun.map((l) => [l.status, l.errorCode])).toEqual([
+      ['published', null],
+    ]);
+    expect(rerun[0].keptDraftWords ?? []).toEqual([]);
+    expect(await en()).toEqual(first);
+    const linked = await prisma.lessonWord.findMany({
+      where: {
+        lesson: { slug: { startsWith: 'hsk2-textbook-g4-' } },
+        word: { hanzi: '嗯' },
+      },
+      select: { wordId: true },
+    });
+    expect(linked).toEqual([{ wordId: first[1].id }]);
+  }, 60_000);
 
   function admin(method: 'get' | 'post', path: string) {
     return request(app.getHttpServer())

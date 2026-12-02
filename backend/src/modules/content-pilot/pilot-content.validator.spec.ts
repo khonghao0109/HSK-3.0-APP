@@ -972,6 +972,10 @@ describe('toneMarkedPinyin', () => {
   it('marks ü written as u: (CC-CEDICT) or ü', () => {
     expect(toneMarkedPinyin('nu:3 er2')).toBe('nǚér');
     expect(toneMarkedPinyin('lu:4')).toBe('lǜ');
+    // M2.13i: tone on the nasal.
+    expect(toneMarkedPinyin('ng2')).toBe('ńg');
+    expect(toneMarkedPinyin('ng4')).toBe('ǹg');
+    expect(toneMarkedPinyin('m2')).toBe('ḿ');
     expect(toneMarkedPinyin('nü3')).toBe('nǚ');
     expect(toneMarkedPinyin('xue2 sheng5')).toBe('xuésheng');
   });
