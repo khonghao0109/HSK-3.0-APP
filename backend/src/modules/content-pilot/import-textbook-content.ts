@@ -620,7 +620,13 @@ export async function importTextbookLesson(
     throw new PilotImportError('internal', 'Không tạo được khoá/unit/bài');
   }
   steps.push('course', 'unit', 'lesson');
-  const topics = await ensureDraftTopics(api, lesson.id, file.topics, log);
+  const topics = await ensureDraftTopics(
+    api,
+    lesson.id,
+    file.topics,
+    log,
+    true,
+  );
   steps.push('topics');
 
   const created = await createDraftWords(

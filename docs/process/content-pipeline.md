@@ -974,6 +974,16 @@ API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=<token> DATABASE_URL=<db
   revision mới nhất (`/admin/cms/{topics|exercises|lessons}/:id/revisions/:revisionId/{reviews,publish}`,
   cùng thứ tự Bước 5 §7). Bài còn `LessonWord` trỏ Word chưa published → `blocked_draft_words`
   kèm số từ, không publish gì của bài đó, không tính là lỗi.
+- Bị 429 (M2.13h): mọi request HTTP của importer nội dung (`import-pilot-content`,
+  `import-textbook-content`, `import-textbook-grade`, `import-textbook-audio`, cùng cơ chế với
+  importer đề) chờ theo header `Retry-After` (giây; thiếu hoặc không hợp lệ thì 15 giây), in một
+  dòng `<METHOD> <path> → 429, chờ Ns`, rồi gửi lại đúng request đó, tối đa 20 lần; lần thứ 20 vẫn
+  429 thì lỗi như trước. Gửi lại an toàn vì throttler guard chặn request trước khi handler chạy.
+  Chạy lại `--publish` trên bài draft đã publish dở (topic/bài tập published một phần) publish
+  nốt phần còn lại, không tạo bài tập trùng: importer giáo trình dùng lại topic đã published khi
+  khớp `orderIndex` và title (importer pilot vẫn chỉ dùng lại topic draft, TL-217).
+- Danh sách bài tập của bài (publish và kiểm sau khi nạp) đọc mọi trang `limit=100` (giới hạn
+  tối đa của API) tới khi gặp trang ngắn, nên bài có tới 150 câu (PO 30/11/2026) được publish hết.
 - Tự duyệt tên riêng (M2.13b FIX-3, PO 24/11/2026): với `--publish`, trước khi kiểm từ nháp
   của bài, một `Word` được chuyển `draft → published` khi và chỉ khi: mọi `WordSource` của nó
   là `HSK20_TEXTBOOK_PO_V1` (Word do bộ nhập textbook tạo, không phải Word có sẵn trong từ
