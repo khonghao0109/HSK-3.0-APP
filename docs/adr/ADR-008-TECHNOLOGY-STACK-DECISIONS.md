@@ -42,6 +42,14 @@ Bằng chứng dùng để quyết định:
   cho web, mobile và `packages/contracts` vì Expo và Next.js không được kéo hai bản
   React. Trước thời điểm đó giữ lockfile riêng từng service. Nguồn cho
   `packages/contracts` là các file `frontend/src/features/*/*-contract.ts` hiện có.
+- **Sửa đổi 02/12/2026 (Q368, PO):** M7.7a chia hai pha. Pha A tạo `mobile/` với
+  `package.json` và `package-lock.json` riêng như `backend/` và `frontend/`; chưa có root
+  `package.json`, chưa đụng `backend/`, `frontend/`, Dockerfile hay harness release-evidence.
+  Pha B (task sau) mới chuyển sang npm workspaces và tách `packages/contracts/`. Lý do: đổi
+  cấu trúc cài đặt của web đang ổn định cùng lúc với khởi tạo app mobile có thể làm đỏ CI web;
+  tách ra để mỗi pha tự kiểm được. Trong Pha A phiên bản React của mobile theo Expo SDK, có thể
+  lệch web; Pha B thống nhất lại. Câu "Khi tạo `mobile/`, chuyển sang npm workspaces" ở trên
+  giữ nguyên ý định, chỉ đổi thứ tự thành sau Pha A.
 - Mobile gọi thẳng backend bằng bearer token trong SecureStore, không đi qua BFF web
   (ADR-003 chỉ áp dụng cho browser). Tiền đề backend phải xong trước dòng code mobile
   đầu tiên: refresh/revoke session (PLAN M1.4), rate limit theo user thay `req.ip`

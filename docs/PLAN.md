@@ -364,7 +364,7 @@ Vào: web đủ vòng học (GĐ5 M2.5, M2.6; GĐ6; GĐ7); tiền đề mobile M
 | # | Task | Trạng thái | Ghi chú |
 | --- | --- | --- | --- |
 | M7.7 | Mobile React Native + Expo tại `mobile/` | ⬜ | ADR-008 §1 đã chốt; bước cha của M7.7a–d |
-| M7.7a | Khởi tạo `mobile/` Expo + Expo Router; root npm workspaces + `packages/contracts/` sinh từ `openapi.json`; đăng ký, đăng nhập, token trong SecureStore, refresh xoay vòng | ⬜ | tuần 10; gọi backend trực tiếp, không qua BFF web; cải tiến R19 (mục 5.1) |
+| M7.7a | Khởi tạo `mobile/` Expo + Expo Router; root npm workspaces + `packages/contracts/` sinh từ `openapi.json`; đăng ký, đăng nhập, token trong SecureStore, refresh xoay vòng | 🟡 | tuần 10; gọi backend trực tiếp, không qua BFF web; cải tiến R19 (mục 5.1). 🟡 Pha A chờ review (Q368, 02/12): `mobile/` lockfile riêng, Expo SDK 58, đăng ký/đăng nhập/refresh single-flight/đăng xuất, gate R19, job CI `mobile`; Pha B (workspaces + `packages/contracts/`) chưa làm |
 | M7.7b | Onboarding, trang chủ, lộ trình, bài học, activity player 4 dạng | ⬜ | tuần 10; dùng lại API M2.B*, M2.5 |
 | M7.7c | Từ điển, ôn tập flashcard, thi thử, hồ sơ | ⬜ | tuần 11; cần M2.6, GĐ6, GĐ7 |
 | M7.7d | CI mobile (lint, typecheck, test) và bản build Android/iOS cài được cho demo | ⬜ | tuần 11 |
@@ -691,7 +691,7 @@ Checklist go-live và rollback chi tiết: archive master plan §27, §34, §35.
 | # | Task | Trạng thái | Ghi chú |
 | --- | --- | --- | --- |
 | M7.7 | Mobile React Native + Expo tại `mobile/` | ⬜ | ADR-008 §1 đã chốt; bước cha của M7.7a–d |
-| M7.7a | Khởi tạo `mobile/` Expo + Expo Router; root npm workspaces + `packages/contracts/` sinh từ `openapi.json`; đăng ký, đăng nhập, token trong SecureStore, refresh xoay vòng | ⬜ | tuần 10; gọi backend trực tiếp, không qua BFF web; cải tiến R19 (mục 5.1) |
+| M7.7a | Khởi tạo `mobile/` Expo + Expo Router; root npm workspaces + `packages/contracts/` sinh từ `openapi.json`; đăng ký, đăng nhập, token trong SecureStore, refresh xoay vòng | 🟡 | tuần 10; gọi backend trực tiếp, không qua BFF web; cải tiến R19 (mục 5.1). 🟡 Pha A chờ review (Q368, 02/12): `mobile/` lockfile riêng, Expo SDK 58, đăng ký/đăng nhập/refresh single-flight/đăng xuất, gate R19, job CI `mobile`; Pha B (workspaces + `packages/contracts/`) chưa làm |
 | M7.7b | Onboarding, trang chủ, lộ trình, bài học, activity player 4 dạng | ⬜ | tuần 10; dùng lại API M2.B*, M2.5 |
 | M7.7c | Từ điển, ôn tập flashcard, thi thử, hồ sơ | ⬜ | tuần 11; cần M2.6, GĐ6, GĐ7 |
 | M7.7d | CI mobile (lint, typecheck, test) và bản build Android/iOS cài được cho demo | ⬜ | tuần 11 |
@@ -964,3 +964,4 @@ Chỉ đưa vào mục 1 khi có lý do sản phẩm hoặc evidence; không tí
 | 23/11/2026 | GĐ5: thêm M2.11 ✅ bài học chia đơn vị (lesson-units, Pha B…G4b, 20–23/11, merge `75f58e7`…`013c32c`); thêm M2.12 ⬜ khoá học song song theo ADR-009 (Accepted `277df82`) với M2.12a 🟡 C1 expand (nhánh `feat/course`), M2.12b–d ⬜; thêm M2.13 ⬜ nạp giáo trình HSK 2.0 cấp 1 bài thử. Quyết định PO 20/11 và 23/11: giáo trình chuẩn HSK 2.0 sáu cấp trước, HSK 3.0 cấp 1–4 sau, khoá chuyên ngành không cấp về sau; khoá chạy song song, người học tự chọn; PO tự cung cấp từ vựng/ngữ pháp/bài khoá, bài khoá nguyên văn sách (PO nhận rủi ro bản quyền, công tắc `keyTextVisible`); matching lộ cặp đáp án trước khi nộp: chấp nhận. Đếm lại theo quy tắc 0.6 (bảng 1.1 lệch từ trước: GĐ5 44/54 → 45/55 vì M2.5f ✅ và thêm M2.9b; GĐ6 1/12 → 3/12; GĐ7 7/9 → 7/10): GĐ5 46/62, GĐ6 3/12, GĐ7 7/10, tổng 123/203. |
 | 23/11/2026 | GĐ5: M2.12a ✅ C1 expand (`dd391c4`, merge `6007ee8`) và M2.12b ✅ C2 backfill (`85972d9`, merge `f782f18`; demo: 7 unit, 25 bài được gán, 0 bài thiếu unit). M2.12c chia nhỏ, bắt đầu bằng API khoá học phía backend (chưa đổi UI). Tổng 125/203. |
 | 23/11/2026 | GĐ4: M1.7d ✅ ghi nhận muộn (code đã merge 02/11: backend `2d82c4a`, UI admin `b9cb309`; PLAN quên đánh dấu). GĐ4 12/18, tổng 126/203. |
+| 02/12/2026 | GĐ9: M7.7a 🟡 Pha A chờ review (Q368, PO 02/12): khởi tạo `mobile/` Expo SDK 58 + Expo Router, lockfile riêng, đăng ký, đăng nhập, refresh xoay vòng single-flight, đăng xuất, màn hết phiên, gate R19 (HTTPS, chặn AD_ID, không log auth), job CI `mobile`. Pha B (npm workspaces + `packages/contracts/`) để task sau. Không đổi số đếm tổng. |
