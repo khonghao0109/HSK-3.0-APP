@@ -96,6 +96,30 @@ export class ExamImportError extends Error {
 const defaultSleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Sends a request and, on 429, waits `Retry-After` seconds (15 when missing or
+ * invalid) and sends the same request again, at most 20 times in all; the
+ * last response is returned as is. Shared by every content importer (M2.13h).
+ * Safe to resend: the throttler guard refuses the request before any handler
+ * runs, so a 429 changed nothing on the server.
+ */
+export async function sendRetrying429(
+  send: () => Promise<Response>,
+  label: string,
+  log: ((line: string) => void) | undefined,
+  sleep: ((ms: number) => Promise<void>) | undefined,
+): Promise<Response> {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await send();
+    if (response.status !== 429 || attempt >= 20) return response;
+    const retryAfter = Number(response.headers.get('retry-after'));
+    const seconds =
+      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 15;
+    log?.(`${label} → 429, chờ ${seconds}s`);
+    await (sleep ?? defaultSleep)(seconds * 1000);
+  }
+}
+
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -144,18 +168,14 @@ export class Api {
     headers: Record<string, string> = {},
   ): Promise<unknown> {
     const isForm = body instanceof FormData;
-    // 429 bị từ chối trước khi xử lý (ingestion còn idempotent theo key), nên chờ rồi gửi lại.
-    for (let attempt = 1; ; attempt += 1) {
-      const response = await this.send(method, path, body, headers, isForm);
-      if (response.status !== 429 || attempt >= 20) {
-        return this.parse(method, path, response);
-      }
-      const retryAfter = Number(response.headers.get('retry-after'));
-      const seconds =
-        Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 15;
-      this.deps.log?.(`${method} ${path} → 429, chờ ${seconds}s`);
-      await (this.deps.sleep ?? defaultSleep)(seconds * 1000);
-    }
+    // Ingestion còn idempotent theo key, nên gửi lại sau 429 cũng an toàn.
+    const response = await sendRetrying429(
+      () => this.send(method, path, body, headers, isForm),
+      `${method} ${path}`,
+      this.deps.log,
+      this.deps.sleep,
+    );
+    return this.parse(method, path, response);
   }
 
   private send(

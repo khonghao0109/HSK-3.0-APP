@@ -4,6 +4,7 @@ import { basename } from 'node:path';
 
 import type { PrismaClient } from '@prisma/client';
 
+import { sendRetrying429 } from '../content-hsk1/import-exam';
 import { canonicalJson } from '../../common/utils/canonical-json';
 import {
   formatPilotIssues,
@@ -39,6 +40,8 @@ export interface PilotImportDependencies {
   /** Cho test truyền wrapper; mặc định `globalThis.fetch`. */
   readonly fetchImpl?: typeof fetch;
   readonly logger?: (line: string) => void;
+  /** Chờ khi bị 429 (M2.13h); test truyền hàm không chờ thật. */
+  readonly sleep?: (ms: number) => Promise<void>;
 }
 
 export interface PilotImportOptions {
@@ -273,6 +276,9 @@ function assertLessonFile(raw: unknown): LessonFile {
   };
 }
 
+/** Largest `limit` of the admin list endpoints (`PaginationQueryDto`). */
+const LIST_PAGE_LIMIT = 100;
+
 export class ApiClient {
   private readonly fetchImpl: typeof fetch;
 
@@ -285,6 +291,24 @@ export class ApiClient {
 
   async get(path: string): Promise<unknown> {
     return this.request('GET', path);
+  }
+
+  /**
+   * Every row of a paginated admin list (`limit` is at most 100 on the API;
+   * a textbook lesson has up to 150 exercises, PO 30/11/2026). Reads pages
+   * until one comes back short.
+   */
+  async getAll(path: string): Promise<unknown[]> {
+    const rows: unknown[] = [];
+    const separator = path.includes('?') ? '&' : '?';
+    for (let page = 1; ; page += 1) {
+      const data = await this.get(
+        `${path}${separator}page=${String(page)}&limit=${String(LIST_PAGE_LIMIT)}`,
+      );
+      const list = asArray(data, path);
+      rows.push(...list);
+      if (list.length < LIST_PAGE_LIMIT) return rows;
+    }
   }
 
   async post(
@@ -302,16 +326,26 @@ export class ApiClient {
     extraHeaders: Readonly<Record<string, string>> = {},
   ): Promise<unknown> {
     const url = `${this.deps.apiBaseUrl.replace(/\/$/, '')}${path}`;
-    const response = await this.fetchImpl(url, {
-      method,
-      headers: {
-        authorization: `Bearer ${this.deps.adminToken}`,
-        accept: 'application/json',
-        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-        ...extraHeaders,
-      },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
+    // M2.13h: 429 is refused by the throttler guard before any handler runs,
+    // so resending the same request cannot create anything twice.
+    const response = await sendRetrying429(
+      () =>
+        this.fetchImpl(url, {
+          method,
+          headers: {
+            authorization: `Bearer ${this.deps.adminToken}`,
+            accept: 'application/json',
+            ...(body === undefined
+              ? {}
+              : { 'content-type': 'application/json' }),
+            ...extraHeaders,
+          },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        }),
+      `${method} ${path}`,
+      this.log,
+      this.deps.sleep,
+    );
     const text = await response.text();
     let payload: unknown = null;
     if (text.length > 0) {
@@ -486,6 +520,12 @@ export async function ensureDraftTopics(
   lessonId: number,
   topics: readonly LessonFileTopic[],
   log: (line: string) => void,
+  /**
+   * M2.13h: the textbook importer reruns a draft lesson whose earlier
+   * `--publish` run stopped half way, so a topic it already published is
+   * reused as is (same title); the pilot importer keeps TL-217.
+   */
+  reusePublished = false,
 ): Promise<{ topicIds: Record<string, number>; created: number }> {
   const detail = asRecord(
     await api.get(`/admin/cms/lessons/${String(lessonId)}`),
@@ -512,8 +552,11 @@ export async function ensureDraftTopics(
   for (const topic of topics) {
     const found = byOrder.get(topic.orderIndex);
     if (found !== undefined) {
-      // TL-217: chỉ dùng lại khi khớp title VÀ status=draft.
-      if (found.status !== 'draft' || found.deletedAt !== null) {
+      // TL-217: chỉ dùng lại khi khớp title VÀ status=draft (giáo trình M2.13h: cả published, để chạy lại bài publish dở).
+      const reusable =
+        found.status === 'draft' ||
+        (reusePublished && found.status === 'published');
+      if (!reusable || found.deletedAt !== null) {
         throw new PilotImportError(
           'topic_not_draft',
           `Topic orderIndex=${String(topic.orderIndex)} của lesson ${String(lessonId)} có status=${found.status}; dừng`,
@@ -845,11 +888,8 @@ async function verifyImportedLesson(
       )})`,
     );
   }
-  const exercises = asArray(
-    await api.get(
-      `/admin/cms/exercises?lessonId=${String(lessonId)}&limit=100&page=1`,
-    ),
-    'verify exercises',
+  const exercises = await api.getAll(
+    `/admin/cms/exercises?lessonId=${String(lessonId)}`,
   );
   if (exercises.length !== expected.exerciseCount) {
     throw new PilotImportError(

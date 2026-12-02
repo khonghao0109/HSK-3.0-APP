@@ -316,11 +316,8 @@ async function publishLesson(
       latest.decision,
     );
   }
-  const exercises = asArray(
-    await api.get(
-      `/admin/cms/exercises?lessonId=${String(lessonId)}&page=1&limit=100`,
-    ),
-    'exercises',
+  const exercises = (
+    await api.getAll(`/admin/cms/exercises?lessonId=${String(lessonId)}`)
   ).map((row) => asRecord(row, 'exercises[]'));
   for (const exercise of exercises) {
     if (exercise.status !== 'draft' || exercise.deletedAt !== null) continue;

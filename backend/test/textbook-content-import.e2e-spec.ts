@@ -854,6 +854,174 @@ describe('Textbook content import (M2.13a) E2E', () => {
     expect(cli.stdout).not.toContain('Câu lớp thử');
   });
 
+  it('[T15] a --publish run cut off by 429 mid-lesson finishes on rerun without duplicate exercises (M2.13h)', async () => {
+    // Grade 2 of the same fixture: own slugs, lessons still draft.
+    const root = join(outDir, 'g2-429');
+    const paths = textbookSeeddataPaths(root, 2);
+    for (const [target, file] of [
+      [paths.vocab, 'hsk1-ext-vocab.json'],
+      [paths.lessons, 'hsk1-ext-lessons.json'],
+    ] as const) {
+      mkdirSync(join(target, '..'), { recursive: true });
+      writeFileSync(
+        target,
+        readFileSync(join(__dirname, 'fixtures/textbook', file), 'utf8'),
+      );
+    }
+    const options = {
+      seeddataRoot: root,
+      grade: 2,
+      outRoot: join(outDir, 'g2-429-out'),
+      dryRun: false,
+      publish: true,
+      continueOnError: true,
+    };
+    // After the first exercise is published the API answers only 429.
+    let exercisePublishes = 0;
+    const throttled: typeof fetch = (input, init) => {
+      if (exercisePublishes >= 1) {
+        return Promise.resolve(
+          new Response('{}', { status: 429, headers: { 'retry-after': '1' } }),
+        );
+      }
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
+      if (
+        init?.method === 'POST' &&
+        /\/exercises\/\d+\/.*publish$/u.test(url)
+      ) {
+        exercisePublishes += 1;
+      }
+      return fetch(input, init);
+    };
+    const waits: number[] = [];
+    // A variable, not a literal: code without `sleep` still compiles (TDD red).
+    const throttledDeps = {
+      apiBaseUrl,
+      adminToken,
+      prisma,
+      fetchImpl: throttled,
+      sleep: (ms: number) => {
+        waits.push(ms);
+        return Promise.resolve();
+      },
+    };
+    const cut = await importTextbookGrade(throttledDeps, options);
+    expect(cut.some((lesson) => lesson.status === 'failed')).toBe(true);
+    expect(waits.length).toBeGreaterThan(0);
+    const g2 = { slug: { startsWith: 'hsk2-textbook-g2-' } };
+    const exercises = () =>
+      prisma.lessonExercise.findMany({
+        where: { lesson: g2, deletedAt: null },
+        select: { lessonId: true, sourceKey: true, status: true },
+      });
+    // The demo case: a draft lesson with part of its exercises published.
+    const partial = await exercises();
+    expect(partial.filter((e) => e.status === 'published')).toHaveLength(1);
+    expect(
+      await prisma.lesson.count({ where: { ...g2, status: 'published' } }),
+    ).toBe(0);
+
+    const rerun = await importTextbookGrade(
+      { apiBaseUrl, adminToken, prisma },
+      options,
+    );
+    expect(rerun.map((lesson) => [lesson.status, lesson.errorCode])).toEqual(
+      rerun.map(() => ['published', null]),
+    );
+    const lessons = await prisma.lesson.findMany({
+      where: g2,
+      select: { status: true },
+    });
+    expect(lessons.map((lesson) => lesson.status)).toEqual(
+      rerun.map(() => 'published'),
+    );
+    const after = await exercises();
+    // Same count as a clean run and no duplicate source key in a lesson.
+    expect(after).toHaveLength(
+      rerun.reduce((sum, lesson) => sum + lesson.exerciseCount, 0),
+    );
+    expect(after.length).toBeGreaterThan(1);
+    expect(after.every((e) => e.status === 'published')).toBe(true);
+    const keys = after.map(
+      (e) => `${String(e.lessonId)}:${String(e.sourceKey)}`,
+    );
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('[T16] --publish publishes every exercise of a lesson with more than 100 (M2.13h)', async () => {
+    // 60 synthetic textbook-only words (one valid syllable each, Ext-A hanzi):
+    // two MCQs a word plus matching, over the 100-row page of the admin list.
+    const syllables = (
+      'ba pa ma fa da ta na la ga ka ha za ca sa zha cha sha bai pai mai ' +
+      'dai tai nai lai gai kai hai zai cai sai bao pao mao dao tao nao lao ' +
+      'gao kao hao zao cao sao ban pan man fan dan tan nan lan gan kan han ' +
+      'zan can san zhan chan bang pang mang'
+    ).split(' ');
+    const words = syllables.map((syllable, index) => ({
+      id: index + 1,
+      han: String.fromCodePoint(0x3500 + index),
+      pinyin: syllable.replace('a', 'ā'),
+      vi: `nghĩa thử ${String(index + 1)}`,
+      pos: 'danh từ',
+      audio_file: `t16_${String(index + 1)}.mp3`,
+    }));
+    const lesson = (
+      JSON.parse(
+        readFileSync(
+          join(__dirname, 'fixtures/textbook', 'hsk1-ext-lessons.json'),
+          'utf8',
+        ),
+      ) as Array<Record<string, unknown>>
+    )[0];
+    const root = join(outDir, 'g3-150');
+    const paths = textbookSeeddataPaths(root, 3);
+    for (const [target, value] of [
+      [
+        paths.vocab,
+        [
+          {
+            bai: 'Bài 1',
+            ten: lesson.ten,
+            ten_vi: lesson.ten_vi,
+            tu_vung: words,
+          },
+        ],
+      ],
+      [paths.lessons, [lesson]],
+    ] as const) {
+      mkdirSync(join(target, '..'), { recursive: true });
+      writeFileSync(target, JSON.stringify(value));
+    }
+    const lessons = await importTextbookGrade(
+      { apiBaseUrl, adminToken, prisma },
+      {
+        seeddataRoot: root,
+        grade: 3,
+        outRoot: join(outDir, 'g3-150-out'),
+        dryRun: false,
+        publish: true,
+      },
+    );
+    expect(lessons.map((l) => l.status)).toEqual(['published']);
+    expect(lessons[0].exerciseCount).toBeGreaterThan(100);
+    const exercises = await prisma.lessonExercise.groupBy({
+      by: ['status'],
+      where: {
+        lesson: { slug: { startsWith: 'hsk2-textbook-g3-' } },
+        deletedAt: null,
+      },
+      _count: true,
+    });
+    expect(exercises).toEqual([
+      { status: 'published', _count: lessons[0].exerciseCount },
+    ]);
+  });
+
   function admin(method: 'get' | 'post', path: string) {
     return request(app.getHttpServer())
       [method](`/api/v1${path}`)
