@@ -1020,7 +1020,8 @@ describe('Textbook content import (M2.13a) E2E', () => {
     expect(exercises).toEqual([
       { status: 'published', _count: lessons[0].exerciseCount },
     ]);
-  });
+    // 137 exercises over the HTTP API: slower than the 5 s default under load.
+  }, 60_000);
 
   function admin(method: 'get' | 'post', path: string) {
     return request(app.getHttpServer())
