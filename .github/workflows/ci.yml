@@ -163,6 +163,44 @@ jobs:
       - name: Generated types
         run: npm run test:generated-types
 
+  # M7.7a Pha A (Q368): Expo app in mobile/ with its own lockfile. `export:check`
+  # (bundle build) stays local until M7.7d.
+  mobile:
+    name: mobile
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Check out
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Generated types
+        run: |
+          npm run typegen:backend
+          git diff --exit-code src/api/backend-generated-types.ts
+
   # M1.8 / ADR-008 §11: build 2 image production (linux/amd64) và ghi image ID
   # vào job summary làm immutable artifact reference. Không push registry,
   # không ký/attest (đó là M6.2).
