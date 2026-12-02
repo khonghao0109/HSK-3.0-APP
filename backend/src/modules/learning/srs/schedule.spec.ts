@@ -722,6 +722,54 @@ describe('SRS schedule() — policy sm2-v1', () => {
       }
     });
 
+    it('M3.5: dueAt is strictly after now for edge cards (interval 0/3650, ease 1.3/5, reviewed in the future or 10000 days ago)', () => {
+      for (const state of ['learning', 'review', 'relearning'] as const) {
+        for (const intervalDays of [0, 1, 3650]) {
+          for (const easeFactor of [1.3, 5]) {
+            for (const repetitions of [0, 1, 2, 7]) {
+              for (const lastReviewedAt of [
+                null,
+                at(5 * DAY),
+                at(-10000 * DAY),
+              ]) {
+                const input = card({
+                  state,
+                  intervalDays,
+                  easeFactor,
+                  repetitions,
+                  lastReviewedAt,
+                });
+                for (const grade of GRADES) {
+                  const got = schedule(input, grade, NOW, SM2_V1_POLICY);
+                  expect(got.dueAt.getTime()).toBeGreaterThan(NOW.getTime());
+                  expect(got.intervalDays).toBeLessThanOrEqual(3650);
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    it('M3.5: an overdue learning card keeps its step schedule (elapsed time is only used in review)', () => {
+      const overdue = card({
+        state: 'learning',
+        repetitions: 1,
+        dueAt: at(-5 * DAY),
+        lastReviewedAt: at(-5 * DAY - 10 * MIN),
+      });
+      expect(schedule(overdue, 'hard', NOW, SM2_V1_POLICY)).toMatchObject({
+        state: 'learning',
+        dueAt: at(15 * MIN),
+        intervalDays: 0,
+      });
+      expect(schedule(overdue, 'good', NOW, SM2_V1_POLICY)).toMatchObject({
+        state: 'review',
+        dueAt: at(DAY),
+        intervalDays: 1,
+      });
+    });
+
     it('again in review is the only grade that raises lapses', () => {
       expect(schedule(REVIEW, 'again', NOW, SM2_V1_POLICY).lapses).toBe(2);
       for (const [, input] of STATES) {

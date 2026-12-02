@@ -309,7 +309,7 @@ Vào: GĐ5 có M2.5, M2.6. Ra: ôn đúng hạn, lịch sử review bất biến
 | M3.4b | API dictionary detail đầy đủ, ví dụ/audio, saved-word lifecycle | ⬜ | cải tiến R6 (mục 5.1) |
 | M3.4c | UI chi tiết từ | ⬜ | |
 | M3.4d | Bộ thủ và âm Hán Việt trong chi tiết từ; ví dụ câu theo M3.4a/b | ⬜ | khảo sát 10/10 (Hanzii); lợi thế riêng cho người Việt; cần nguồn dữ liệu có giấy phép (#2); cải tiến R7 (mục 5.1) |
-| M3.5 | Test scheduler correctness, retention, timezone | ⬜ | C-05 |
+| M3.5 | Test scheduler correctness, retention, timezone | ✅ | C-05; thêm test: dueAt > now với card biên, card learning quá hạn, `dayStartOf` DST New York/London và UTC+14/-11, e2e `review-scheduler` (round-trip UTC, `dueAt == now`, preview = kết quả chấm, đổi timezone giữa ngày, timezone sai, ReviewEvent bất biến qua bỏ lưu/ẩn danh/trigger/FK, xuất >1000 event); không thấy bug |
 | M3.6 | Sổ lỗi sai: ôn lại bài tập làm sai từ lịch sử attempt bất biến, sau M4 thêm câu thi làm sai | ⬜ | khảo sát 10/10 (Migii HSK); đọc từ `LessonExerciseAttempt`, không sửa lịch sử; cải tiến R8 (mục 5.1) |
 | M3.7 | Dạng bài nghe chép chính tả (dictation): validator, scorer, player | ⬜ | khảo sát 10/10 (Baolingo, Trùm Chinese); thêm vào shared validator và scorer `lesson-activity`; cải tiến R9 (mục 5.1) |
 | M3.8a | Video YouTube: schema video và câu phụ đề có mốc thời gian, tách từ theo từ điển, gắn cấp HSK; admin nhập phụ đề, duyệt, publish | ⬜ | khảo sát 10/10 (Baolingo); phụ đề tự soạn, không tải phụ đề hay video từ YouTube |
@@ -622,7 +622,7 @@ token trong browser storage (BFF đã đảm bảo cho admin ✅) · a11y/perf/s
 | M3.2 | Due queue, review session/event idempotency và concurrency | ✅ | trigger ownership card→session ✅; cải tiến R4 (mục 5.1) |
 | M3.3 | Flashcard và lịch ôn tập UI | ✅ | `03-dictionary-review-reader/03,04`; cải tiến R5 (mục 5.1) |
 | M3.4 | Dictionary detail, ví dụ/audio, saved-word lifecycle, bộ thủ và âm Hán Việt | ⬜ | `WordSense/WordExample` chưa có schema (mục 5); M3.4d cần nguồn có giấy phép; cải tiến R6, R7 (mục 5.1) |
-| M3.5 | Test scheduler correctness, retention, timezone | ⬜ | C-05 |
+| M3.5 | Test scheduler correctness, retention, timezone | ✅ | C-05; thêm test: dueAt > now với card biên, card learning quá hạn, `dayStartOf` DST New York/London và UTC+14/-11, e2e `review-scheduler` (round-trip UTC, `dueAt == now`, preview = kết quả chấm, đổi timezone giữa ngày, timezone sai, ReviewEvent bất biến qua bỏ lưu/ẩn danh/trigger/FK, xuất >1000 event); không thấy bug |
 | M3.6 | Sổ lỗi sai từ lịch sử attempt bất biến | ⬜ | Khảo sát đối thủ 10/10; cải tiến R8 (mục 5.1) |
 | M3.7 | Dạng bài nghe chép chính tả (dictation) | ⬜ | Khảo sát đối thủ 10/10; cải tiến R9 (mục 5.1) |
 | M3.8 | Video YouTube có phụ đề, shadowing, từ vựng theo cấp HSK | ⬜ | Khảo sát đối thủ 10/10; M3.8a backend và admin, M3.8b người học |
@@ -964,3 +964,4 @@ Chỉ đưa vào mục 1 khi có lý do sản phẩm hoặc evidence; không tí
 | 23/11/2026 | GĐ5: thêm M2.11 ✅ bài học chia đơn vị (lesson-units, Pha B…G4b, 20–23/11, merge `75f58e7`…`013c32c`); thêm M2.12 ⬜ khoá học song song theo ADR-009 (Accepted `277df82`) với M2.12a 🟡 C1 expand (nhánh `feat/course`), M2.12b–d ⬜; thêm M2.13 ⬜ nạp giáo trình HSK 2.0 cấp 1 bài thử. Quyết định PO 20/11 và 23/11: giáo trình chuẩn HSK 2.0 sáu cấp trước, HSK 3.0 cấp 1–4 sau, khoá chuyên ngành không cấp về sau; khoá chạy song song, người học tự chọn; PO tự cung cấp từ vựng/ngữ pháp/bài khoá, bài khoá nguyên văn sách (PO nhận rủi ro bản quyền, công tắc `keyTextVisible`); matching lộ cặp đáp án trước khi nộp: chấp nhận. Đếm lại theo quy tắc 0.6 (bảng 1.1 lệch từ trước: GĐ5 44/54 → 45/55 vì M2.5f ✅ và thêm M2.9b; GĐ6 1/12 → 3/12; GĐ7 7/9 → 7/10): GĐ5 46/62, GĐ6 3/12, GĐ7 7/10, tổng 123/203. |
 | 23/11/2026 | GĐ5: M2.12a ✅ C1 expand (`dd391c4`, merge `6007ee8`) và M2.12b ✅ C2 backfill (`85972d9`, merge `f782f18`; demo: 7 unit, 25 bài được gán, 0 bài thiếu unit). M2.12c chia nhỏ, bắt đầu bằng API khoá học phía backend (chưa đổi UI). Tổng 125/203. |
 | 23/11/2026 | GĐ4: M1.7d ✅ ghi nhận muộn (code đã merge 02/11: backend `2d82c4a`, UI admin `b9cb309`; PLAN quên đánh dấu). GĐ4 12/18, tổng 126/203. |
+| 02/12/2026 | GĐ6: M3.5 ✅ (TL review PASS): test lịch ôn SRS (tính lịch, múi giờ, retention); không đổi code production, không đổi số đếm. |
