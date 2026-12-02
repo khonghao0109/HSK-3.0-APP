@@ -1143,6 +1143,24 @@ API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=<token> DATABASE_URL=<db
   30/11/2026; cấp 5 bài 5, 6, 7, 21, 27, 28, 29 như `(躲) 藏` → 躲藏 `duǒcáng`, PO 01/12/2026);
   `from` và `pinyinFrom` phải khớp đúng nguồn, `pinyinFrom`/`pinyinTo` đi cùng nhau, `note` bắt
   buộc ghi lý do; đếm ở `overlayVocabFixed`.
+  Overlay có thể thêm `keyTextAudioFixes: [{"bai","text","from","to","sha256","note"}]` để trỏ
+  audio cả bài của một bài khoá sang file thay thế (Q367, PO 02/12/2026). `from` và `to` là đường
+  dẫn tương đối như `audio_file`, không tuyệt đối, không ra ngoài thư mục cấp; `from` phải bằng
+  đúng `audio_file` nguồn (lệch thì `overlay_hash_mismatch`, không đoán), bài khoá không có thì
+  `overlay_target_missing`, `sha256` là hash của file `to`, `note` bắt buộc. Importer audio
+  (`readTextbookAudioLessons`) kiểm file `to` qua `resolveAudioPath` (phải nằm trong
+  `--seeddata-root`) và kiểm sha256 trước khi nạp: sai thì dừng cả lượt (`overlay_invalid` kèm mã
+  đường dẫn, hoặc `overlay_hash_mismatch`); lúc đọc bytes để nạp, kiểm lại sha256 và đếm
+  `errors` nếu file đã đổi. `formatVersion` vẫn là 1: khoá mới là tuỳ chọn, overlay cũ đọc như
+  trước, và bộ chuyển chỉ đọc khoá này khi có.
+  Khi cổng media báo nhầm `POLYGLOT_DETECTED` (dữ liệu âm thanh tình cờ chứa chữ ký file khác,
+  `containsActiveContentMarker`): không hạ cổng quét. Mã hoá lại bằng ffmpeg với đúng bitrate,
+  sample rate, số kênh của bản gốc (đọc bằng `ffprobe`), chỉ giữ luồng audio, bỏ metadata:
+  `ffmpeg -nostdin -n -i <gốc>.mp3 -map 0:a:0 -map_metadata -1 -c:a libmp3lame -b:a <bitrate> -ar <rate> -ac <kênh> <gốc>.reencoded.mp3`.
+  Ghi bản mới cạnh bản gốc, giữ nguyên bản gốc (kiểm sha256 trước và sau), quét bản mới bằng đúng
+  danh sách dấu hiệu của cổng, so thời lượng qua `ffprobe` (lệch ≤ 0,1 s), rồi thêm mục
+  `keyTextAudioFixes` với sha256 của bản mới. Cấp 5 bài 8 `Bai08_BaiKhoa1.mp3` (M2.13j) là trường
+  hợp đầu tiên.
 - Importer (`pickTextbookWordCandidate`): khi pinyin nguồn không khớp, chấp nhận ứng viên từ
   điển duy nhất nếu hai bên chỉ khác đúng một `n`↔`ng` ở cuối một âm tiết (cùng thanh khi từ điển
   có thanh); hai ứng viên, khác chỗ khác hay khác hai chỗ thì không. Đếm ở `pinyinNgNormalized`.

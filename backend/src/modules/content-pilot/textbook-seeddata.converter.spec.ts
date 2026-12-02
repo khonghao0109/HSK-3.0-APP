@@ -914,6 +914,110 @@ describe('grades 3–5 rules (M2.13f)', () => {
       });
     });
 
+    describe('keyTextAudioFixes (PO 02/12/2026 Q367)', () => {
+      const SHA = 'a'.repeat(64);
+      const fix = (change: Record<string, unknown> = {}) => ({
+        bai: 1,
+        text: 0,
+        from: 'audio/Bai01_BaiKhoa1.mp3',
+        to: 'audio/Bai01_BaiKhoa1.reencoded.mp3',
+        sha256: SHA,
+        note: 'PO 02/12/2026 Q367',
+        ...change,
+      });
+      const withAudioFixes = (fixes: unknown[]) => ({
+        ...overlay([]),
+        keyTextAudioFixes: fixes,
+      });
+      const withSourceAudio = (lessons: Array<Record<string, unknown>>) => {
+        firstText(lessons).audio_file = 'audio/Bai01_BaiKhoa1.mp3';
+        return lessons;
+      };
+
+      it('points the key text at the replacement file and keeps its sha256', () => {
+        const { vocab, lessons } = fixture();
+        const file = run(
+          vocab,
+          withSourceAudio(lessons),
+          withAudioFixes([fix()]),
+        );
+        expect(file.keyTexts[0]).toMatchObject({
+          audioRef: 'audio/Bai01_BaiKhoa1.reencoded.mp3',
+          audioSha256: SHA,
+        });
+      });
+
+      it('accepts a file name that only starts with two dots', () => {
+        const { vocab, lessons } = fixture();
+        const file = run(
+          vocab,
+          withSourceAudio(lessons),
+          withAudioFixes([fix({ to: '..Bai01.reencoded.mp3' })]),
+        );
+        expect(file.keyTexts[0].audioRef).toBe('..Bai01.reencoded.mp3');
+      });
+
+      it('refuses a target that leaves its base dir', () => {
+        const { vocab, lessons } = fixture();
+        expect(
+          issuesOf(() =>
+            run(
+              vocab,
+              withSourceAudio(lessons),
+              withAudioFixes([fix({ to: 'audio/../../x.mp3' })]),
+            ),
+          ),
+        ).toContain('overlay_invalid overlay.keyTextAudioFixes[0]');
+      });
+
+      it('keeps the source audioRef and adds no sha256 without an overlay', () => {
+        const { vocab, lessons } = fixture();
+        const file = run(vocab, withSourceAudio(lessons));
+        expect(file.keyTexts[0].audioRef).toBe('audio/Bai01_BaiKhoa1.mp3');
+        expect(file.keyTexts[0]).not.toHaveProperty('audioSha256');
+      });
+
+      it.each<[string, Record<string, unknown>, string]>([
+        [
+          'a source audioRef that changed',
+          { from: 'audio/Bai01_BaiKhoa2.mp3' },
+          'overlay_hash_mismatch overlay.keyTextAudioFixes[0]',
+        ],
+        [
+          'a missing text',
+          { text: 9 },
+          'overlay_target_missing overlay.keyTextAudioFixes[0]',
+        ],
+        [
+          'an invalid sha256',
+          { sha256: 'abc' },
+          'overlay_invalid overlay.keyTextAudioFixes[0]',
+        ],
+        [
+          'an absolute target',
+          { to: '/etc/passwd.mp3' },
+          'overlay_invalid overlay.keyTextAudioFixes[0]',
+        ],
+        [
+          'no note',
+          { note: ' ' },
+          'overlay_invalid overlay.keyTextAudioFixes[0]',
+        ],
+        [
+          'an unknown field',
+          { extra: 1 },
+          'overlay_invalid overlay.keyTextAudioFixes[0]',
+        ],
+      ])('refuses %s', (_label, change, issue) => {
+        const { vocab, lessons } = fixture();
+        expect(
+          issuesOf(() =>
+            run(vocab, withSourceAudio(lessons), withAudioFixes([fix(change)])),
+          ),
+        ).toContain(issue);
+      });
+    });
+
     it('fills only empty meaning and pinyin, and counts it', () => {
       const { vocab, lessons } = fixture();
       const [a] = linesOf(lessons);

@@ -6,6 +6,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -18,7 +19,9 @@ import {
   KEY_TEXT_AUDIO_MAX_BYTES,
   resolveAudioPath,
   shouldAttachAudio,
+  verifyKeyTextAudioFixes,
 } from './textbook-audio';
+import { TextbookSeeddataError } from './textbook-seeddata.converter';
 
 describe('textbook audio (M2.13c)', () => {
   let root: string;
@@ -121,6 +124,90 @@ describe('textbook audio (M2.13c)', () => {
       expect(
         resolveAudioPath(root, join(root, 'vocab'), 'audio/a.wav'),
       ).toEqual({ ok: false, code: 'audio_not_mp3' });
+    });
+  });
+
+  describe('verifyKeyTextAudioFixes (Q367)', () => {
+    const sha = createHash('sha256').update('x').digest('hex');
+    const lessons = (audioRef: string, audioSha256?: string) => [
+      {
+        fileName: 'lesson-08.json',
+        keyTexts: [
+          {
+            dialogue: false,
+            paragraph: true,
+            audioRef,
+            ...(audioSha256 === undefined ? {} : { audioSha256 }),
+            hanzi: ['一'],
+            lineAudioRefs: 0,
+          },
+        ],
+      },
+    ];
+    const issuesOf = (run: () => void): string[] => {
+      try {
+        run();
+      } catch (error) {
+        if (error instanceof TextbookSeeddataError) {
+          return error.issues.map(
+            (issue) => `${issue.code} ${issue.path} ${issue.detail ?? ''}`,
+          );
+        }
+        throw error;
+      }
+      return [];
+    };
+
+    it('accepts a replacement file inside the root whose sha256 matches', () => {
+      expect(
+        issuesOf(() =>
+          verifyKeyTextAudioFixes(
+            root,
+            join(root, 'vocab'),
+            lessons('audio/a.mp3', sha),
+          ),
+        ),
+      ).toEqual([]);
+    });
+
+    it('ignores key texts the overlay did not fix', () => {
+      expect(
+        issuesOf(() =>
+          verifyKeyTextAudioFixes(
+            root,
+            join(root, 'vocab'),
+            lessons('audio/none.mp3'),
+          ),
+        ),
+      ).toEqual([]);
+    });
+
+    it('refuses a replacement file with another sha256', () => {
+      expect(
+        issuesOf(() =>
+          verifyKeyTextAudioFixes(
+            root,
+            join(root, 'vocab'),
+            lessons('audio/a.mp3', 'b'.repeat(64)),
+          ),
+        ),
+      ).toEqual(['overlay_hash_mismatch lesson-08.json keyTexts[0] ']);
+    });
+
+    it.each([
+      [
+        'a symlink leaving the root',
+        'audio/link.mp3',
+        'audio_path_outside_root',
+      ],
+      ['a parent traversal', '../../etc/passwd.mp3', 'audio_path_outside_root'],
+      ['a missing file', 'audio/none.mp3', 'audio_missing'],
+    ])('refuses %s', (_label, ref, code) => {
+      expect(
+        issuesOf(() =>
+          verifyKeyTextAudioFixes(root, join(root, 'vocab'), lessons(ref, sha)),
+        ),
+      ).toEqual([`overlay_invalid lesson-08.json keyTexts[0] ${code}`]);
     });
   });
 

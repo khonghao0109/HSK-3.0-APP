@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isAbsolute, normalize } from 'node:path';
 
 import { normalizePinyin } from '../../common/utils/normalize-pinyin';
 import {
@@ -152,6 +153,11 @@ export interface TextbookKeyText {
   /** M2.13g: a `paragraph` text, one `text` block per line (Q366). */
   readonly paragraph: boolean;
   readonly audioRef: string;
+  /**
+   * Q367: set only when the overlay's `keyTextAudioFixes` replaced
+   * `audioRef`; the audio importer refuses a file with another hash.
+   */
+  readonly audioSha256?: string;
   readonly hanzi: readonly string[];
   readonly lineAudioRefs: number;
 }
@@ -795,6 +801,7 @@ function buildFile(
   gradePool: readonly ExerciseWord[],
   overlayFilled: number,
   overlayVocabFixed = 0,
+  audioSha256: ReadonlyMap<number, string> = new Map(),
 ): TextbookLessonFile {
   const number = pad(lesson.bai);
   const sourceKey = `hsk2-textbook:g${String(grade)}:l${number}`;
@@ -913,16 +920,18 @@ function buildFile(
       (item) => item.meaning.trim() === '',
     ).length,
     grammarPointsSkipped: lesson.ngu_phap.length - grammarPoints.length,
-    keyTexts: lesson.bai_khoa.map((text) => {
+    keyTexts: lesson.bai_khoa.map((text, textIndex) => {
       // The audio importer matches a dialogue block by its lines' hanzi.
       const spoken =
         text.type === 'paragraph'
           ? []
           : text.content.filter((line) => line.speaker !== '');
+      const fixedSha = audioSha256.get(textIndex);
       return {
         dialogue: spoken.length > 0,
         paragraph: text.type === 'paragraph',
         audioRef: text.audio_file,
+        ...(fixedSha === undefined ? {} : { audioSha256: fixedSha }),
         hanzi: (spoken.length > 0 ? spoken : text.content).map(
           (line) => line.text_han,
         ),
@@ -1072,6 +1081,98 @@ function applyVocabFixes(
   return { vocab, fixed };
 }
 
+const OVERLAY_AUDIO_FIX_FIELDS = [
+  'bai',
+  'text',
+  'from',
+  'to',
+  'sha256',
+  'note',
+];
+
+/** Relative and inside its base dir; `resolveAudioPath` re-checks real paths. */
+function isRelativeRef(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.trim() !== '' &&
+    !isAbsolute(value) &&
+    normalize(value).split(/[\\/]/u)[0] !== '..'
+  );
+}
+
+/**
+ * PO 02/12/2026 (Q367): points one key text at a re-encoded copy of its audio
+ * when the media scan rejects the original by mistake. `from` must equal the
+ * source `audio_file`; `sha256` is the hash of `to`, checked by the audio
+ * importer when it reads the file. Mutates the (already cloned) lessons.
+ * Returns the expected hash per lesson and text index.
+ */
+function applyKeyTextAudioFixes(
+  lessons: unknown,
+  overlay: unknown,
+  check: Checker,
+): Map<number, Map<number, string>> {
+  const fixed = new Map<number, Map<number, string>>();
+  const fixes =
+    typeof overlay === 'object' && overlay !== null && !Array.isArray(overlay)
+      ? (overlay as Record<string, unknown>).keyTextAudioFixes
+      : undefined;
+  if (fixes === undefined) return fixed;
+  if (!Array.isArray(fixes)) {
+    check.issues.push({
+      code: 'overlay_invalid',
+      path: 'overlay.keyTextAudioFixes',
+    });
+    return fixed;
+  }
+  const list = Array.isArray(lessons) ? (lessons as unknown[]) : [];
+  fixes.forEach((value, index) => {
+    const at = `overlay.keyTextAudioFixes[${String(index)}]`;
+    const entry =
+      typeof value === 'object' && value !== null && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : null;
+    if (
+      entry === null ||
+      Object.keys(entry).some(
+        (key) => !OVERLAY_AUDIO_FIX_FIELDS.includes(key),
+      ) ||
+      !isIndex(entry.bai) ||
+      !isIndex(entry.text) ||
+      !isRelativeRef(entry.from) ||
+      !isRelativeRef(entry.to) ||
+      typeof entry.sha256 !== 'string' ||
+      !/^[0-9a-f]{64}$/u.test(entry.sha256) ||
+      typeof entry.note !== 'string' ||
+      entry.note.trim() === ''
+    ) {
+      check.issues.push({ code: 'overlay_invalid', path: at });
+      return;
+    }
+    const lesson = list.find(
+      (item) =>
+        typeof item === 'object' &&
+        item !== null &&
+        (item as Record<string, unknown>).bai === entry.bai,
+    ) as Record<string, unknown> | undefined;
+    const texts = Array.isArray(lesson?.bai_khoa) ? lesson.bai_khoa : [];
+    const text = texts[entry.text] as Record<string, unknown> | undefined;
+    if (typeof text !== 'object' || text === null) {
+      check.issues.push({ code: 'overlay_target_missing', path: at });
+      return;
+    }
+    if (text.audio_file !== entry.from) {
+      check.issues.push({ code: 'overlay_hash_mismatch', path: at });
+      return;
+    }
+    text.audio_file = entry.to;
+    const byText = fixed.get(entry.bai) ?? new Map<number, string>();
+    byText.set(entry.text, entry.sha256);
+    fixed.set(entry.bai, byText);
+  });
+  return fixed;
+}
+
 function isIndex(value: unknown): value is number {
   return Number.isSafeInteger(value) && (value as number) >= 0;
 }
@@ -1197,6 +1298,11 @@ export function convertTextbookSeeddataEach(input: ConvertTextbookInput): {
     input.grade,
     check,
   );
+  const audioFixes = applyKeyTextAudioFixes(
+    overlaid.lessons,
+    input.overlay,
+    check,
+  );
   const lessons = readLessons(overlaid.lessons, check);
   if (check.issues.length > 0) throw new TextbookSeeddataError(check.issues);
 
@@ -1259,6 +1365,7 @@ export function convertTextbookSeeddataEach(input: ConvertTextbookInput): {
       gradePool,
       overlaid.filled.get(bai) ?? 0,
       vocabFixes.fixed.get(bai) ?? 0,
+      audioFixes.get(bai),
     );
     if (content.exercises.length > LESSON_EXERCISE_IMPORT_MAX_ROWS) {
       // One exercise import request accepts the shared row limit.

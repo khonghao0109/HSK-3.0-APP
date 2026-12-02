@@ -29,7 +29,9 @@ import { textbookSeeddataPaths } from './import-textbook-grade';
 import {
   convertTextbookSeeddataEach,
   TEXTBOOK_DATA_SOURCE,
+  TextbookSeeddataError,
   type TextbookKeyText,
+  type TextbookSeeddataIssue,
 } from './textbook-seeddata.converter';
 
 /**
@@ -113,6 +115,40 @@ export function shouldAttachAudio(word: {
   return word.audioId === null && word.deletedAt === null;
 }
 
+/**
+ * Q367: a key text the overlay pointed at a replacement file must resolve
+ * inside the seeddata root and hash to the overlay's sha256. Throws before
+ * any upload; names lessons and indexes only, never seeddata content.
+ */
+export function verifyKeyTextAudioFixes(
+  seeddataRoot: string,
+  keyTextBaseDir: string,
+  lessons: ReadonlyArray<{
+    readonly fileName: string;
+    readonly keyTexts: readonly TextbookKeyText[];
+  }>,
+): void {
+  const issues: TextbookSeeddataIssue[] = [];
+  for (const lesson of lessons) {
+    lesson.keyTexts.forEach((text, index) => {
+      if (text.audioSha256 === undefined) return;
+      const path = `${lesson.fileName} keyTexts[${String(index)}]`;
+      const resolved = resolveAudioPath(
+        seeddataRoot,
+        keyTextBaseDir,
+        text.audioRef,
+        KEY_TEXT_AUDIO_MAX_BYTES,
+      );
+      if (!resolved.ok) {
+        issues.push({ code: 'overlay_invalid', path, detail: resolved.code });
+      } else if (sha256(readFileSync(resolved.path)) !== text.audioSha256) {
+        issues.push({ code: 'overlay_hash_mismatch', path });
+      }
+    });
+  }
+  if (issues.length > 0) throw new TextbookSeeddataError(issues);
+}
+
 export interface TextbookAudioLesson {
   readonly fileName: string;
   readonly slug: string;
@@ -161,6 +197,15 @@ export function readTextbookAudioLessons(
       ? {}
       : { overlay: read(overlayPath, 'overlay') }),
   });
+  const keyTextBaseDir = dirname(paths.lessons);
+  verifyKeyTextAudioFixes(
+    seeddataRoot,
+    keyTextBaseDir,
+    files.map(({ fileName, content }) => ({
+      fileName,
+      keyTexts: content.keyTexts,
+    })),
+  );
   return {
     lessons: files.map(({ fileName, content }) => ({
       fileName,
@@ -173,7 +218,7 @@ export function readTextbookAudioLessons(
       keyTexts: content.keyTexts,
     })),
     audioBaseDir: dirname(paths.vocab),
-    keyTextBaseDir: dirname(paths.lessons),
+    keyTextBaseDir,
     skippedLessons: failures.map((failure) => failure.bai),
   };
 }
@@ -773,6 +818,12 @@ export async function importTextbookKeyTextAudio(
         continue;
       }
       const digest = sha256(bytes);
+      // Q367: the file may have changed since `verifyKeyTextAudioFixes`.
+      if (text.audioSha256 !== undefined && digest !== text.audioSha256) {
+        counts.errors += 1;
+        fail('overlay_hash_mismatch');
+        continue;
+      }
       if (!seenFiles.has(digest)) {
         seenFiles.add(digest);
         counts.files += 1;
