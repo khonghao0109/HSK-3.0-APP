@@ -1,0 +1,45 @@
+# mobile/ — app Hán Lộ (Expo)
+
+M7.7a Pha A (Q368): Expo SDK 58, Expo Router, TypeScript, lockfile riêng (chưa dùng npm
+workspaces; Pha B sẽ chuyển). App gọi thẳng backend bằng bearer token (ADR-008 §1).
+
+## Chạy
+
+```bash
+npm ci
+EXPO_PUBLIC_API_BASE_URL=http://localhost:3000 npx expo start
+```
+
+`EXPO_PUBLIC_API_BASE_URL` là origin của backend (app tự thêm `/api/v1`), xem `.env.example`.
+Biến này được nhúng vào bundle nên không bao giờ là secret. Android emulator dùng
+`http://10.0.2.2:<port>`, máy thật dùng IP LAN của máy chạy backend.
+
+## Kiểm
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run typegen:backend && git diff --exit-code src/api/backend-generated-types.ts
+npm run export:check   # job nặng: bundle ios + android ra thư mục tạm, chưa chạy trên CI
+```
+
+## Phiên đăng nhập (`src/auth/session.ts`)
+
+- Refresh token lưu trong SecureStore (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`); access token chỉ ở bộ nhớ.
+- Single-flight: mọi request cùng cần refresh chờ chung một `POST /auth/refresh` (backend thu hồi
+  toàn bộ session nếu refresh token cũ bị dùng lại sau 10 giây).
+- Refresh chủ động khi access token còn dưới 2 phút; gặp 401 thì refresh một lần và gửi lại một lần.
+- Refresh trả 401: xoá storage, chuyển màn "Phiên đăng nhập đã hết hạn". Lỗi mạng/5xx: giữ token.
+- Đăng xuất: gọi `POST /auth/logout`, xoá storage trong `finally` kể cả khi lỗi mạng.
+
+## Gate bảo mật R19 (`docs/PLAN.md` mục 5.1)
+
+`src/__tests__/r19-config.test.js` kiểm trên cấu hình đã resolve (`expo config --type introspect`):
+
+- bản build không phải dev chỉ HTTPS: `config.ts` throw khi URL không phải `https:`; iOS ATS
+  `NSAllowsArbitraryLoads: false` không ngoại lệ (template Expo mặc định bật, `app.config.ts` ghi đè);
+  chỉ `APP_VARIANT=development` được `NSAllowsLocalNetworking`;
+- chặn `com.google.android.gms.permission.AD_ID`, không xin quyền Android hay Face ID nào;
+- không SDK analytics/session replay, không biến môi trường nào ngoài `EXPO_PUBLIC_API_BASE_URL`;
+- không `console.*` trong `src/` (ESLint `no-console` + test).

@@ -1,0 +1,142 @@
+import { router } from 'expo-router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { color, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
+import { Button } from './button';
+
+const COMING_SOON = 'Tính năng sắp ra mắt.';
+
+/** `.auth` of sign-in.html / sign-up.html: back, title, form slot, social buttons, legal line. */
+export function AuthScreen({
+  subtitle,
+  children,
+  terms,
+}: {
+  subtitle: string;
+  children: ReactNode;
+  /** Replaces the passive legal line (sign-up puts its consent checkbox here, Q188). */
+  terms?: ReactNode;
+}) {
+  const [toast, setToast] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  const showComingSoon = () => {
+    if (timer.current) clearTimeout(timer.current);
+    setToast(COMING_SOON);
+    timer.current = setTimeout(() => setToast(null), 2400);
+  };
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Quay lại"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}
+            style={styles.back}
+          >
+            <Text style={styles.backGlyph} importantForAccessibility="no">
+              ←
+            </Text>
+          </Pressable>
+          <Text accessibilityRole="header" style={styles.title}>
+            Chào mừng đến với{'\n'}
+            <Text style={styles.titleBrand}>Hán Lộ</Text>
+          </Text>
+          <Text style={styles.subtitle}>{subtitle}</Text>
+
+          {children}
+
+          <Text style={styles.divider}>hoặc</Text>
+          {/* shortcut: Google/Apple/Facebook logos need an SVG package outside the M7.7a list; OAuth is M2.1e. */}
+          <View style={styles.social}>
+            {['Google', 'Apple', 'Facebook'].map((provider) => (
+              <Button
+                key={provider}
+                variant="social"
+                label={`Tiếp tục với ${provider}`}
+                onPress={showComingSoon}
+              />
+            ))}
+          </View>
+          {toast ? (
+            <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.toast}>
+              {toast}
+            </Text>
+          ) : null}
+          {terms ?? (
+            <Text style={styles.terms}>
+              Bằng việc tiếp tục, bạn đồng ý với{'\n'}
+              <LegalLinks />
+            </Text>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+/** shortcut: terms/privacy screens come with M7.7b; until then the names are plain text. */
+export function LegalLinks() {
+  return (
+    <Text>
+      <Text style={styles.link}>Điều khoản sử dụng</Text> và{' '}
+      <Text style={styles.link}>Chính sách bảo mật</Text>
+    </Text>
+  );
+}
+
+export const authStyles = StyleSheet.create({
+  form: { marginTop: 35 },
+  gap: { marginTop: 26 },
+  submit: { marginTop: 28 },
+  forgot: {
+    alignSelf: 'flex-end',
+    minHeight: MIN_TOUCH,
+    justifyContent: 'center',
+    marginTop: 6,
+    paddingHorizontal: 2,
+  },
+  forgotText: { fontSize: fontSize.md, fontWeight: '600', color: color.jade800 },
+});
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
+  screen: {
+    width: '100%',
+    maxWidth: LEARNER_MAX_WIDTH,
+    alignSelf: 'center',
+    paddingTop: 20,
+    paddingHorizontal: 23,
+    paddingBottom: 40,
+  },
+  back: {
+    marginLeft: -11,
+    width: MIN_TOUCH,
+    height: MIN_TOUCH,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backGlyph: { fontSize: 24, color: color.navy900 },
+  title: {
+    marginTop: 20,
+    fontFamily: 'serif',
+    fontWeight: '700',
+    fontSize: 29,
+    lineHeight: 44,
+    color: color.navy900,
+  },
+  titleBrand: { color: color.jade700 },
+  subtitle: { marginTop: 10, fontSize: 17, lineHeight: 24, color: color.stone700 },
+  divider: { marginTop: 29, textAlign: 'center', fontSize: fontSize.md, color: color.stone600 },
+  social: { gap: 12, marginTop: 21 },
+  toast: { marginTop: 12, textAlign: 'center', color: semantic.textStrong, fontSize: fontSize.sm },
+  terms: { marginTop: 34, textAlign: 'center', fontSize: fontSize.sm, lineHeight: 24, color: color.stone700 },
+  link: { color: color.jade700, fontWeight: '500' },
+});

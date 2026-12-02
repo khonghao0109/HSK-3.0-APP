@@ -1,0 +1,26 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+import { color, fontSize, radius, space } from '../theme/tokens';
+
+/** `.alert--error`; announced by screen readers when it appears. */
+export function ErrorAlert({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.alert}>
+      <Text style={styles.text}>{message}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  alert: {
+    marginTop: 18,
+    paddingVertical: space[3],
+    paddingHorizontal: space[4],
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: color.alertErrorBorder,
+    backgroundColor: color.red100,
+  },
+  text: { color: color.alertErrorText, fontSize: fontSize.sm, lineHeight: 19 },
+});

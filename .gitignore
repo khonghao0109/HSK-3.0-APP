@@ -13,6 +13,13 @@ coverage/
 .next/
 **/.next/
 /frontend/next-env.d.ts
+# Expo mobile app (M7.7a): generated folders, never committed (managed workflow)
+/mobile/.expo/
+/mobile/dist/
+/mobile/ios/
+/mobile/android/
+/mobile/node_modules/
+/mobile/expo-env.d.ts
 out/
 **/out/
 .turbo/
