@@ -172,6 +172,8 @@ describe('Textbook audio import (M2.13c vocabulary, M2.13d key text) E2E', () =>
       ['k5', 15],
       ['k6', 16],
       ['k7', 17],
+      ['k8', 18],
+      ['k8.reencoded', 19],
     ] as const) {
       writeFileSync(
         join(root, 'lessons', 'audio', `${name}.mp3`),
@@ -834,6 +836,39 @@ describe('Textbook audio import (M2.13c vocabulary, M2.13d key text) E2E', () =>
         skippedHasAudio: 1,
         topicsRevised: 0,
       });
+    });
+
+    it('K8. a key text the overlay fixed loads the replacement file, and only with its sha256 (Q367)', async () => {
+      const L8 = ['䨻䶑䲜。'];
+      const id = await createTopic('Bài khoá 8', L8, 16, false);
+      await prisma.mediaUploadRateLimit.deleteMany({
+        where: { actorId: adminId },
+      });
+      const fixed = (audioSha256: string): TextbookAudioLesson['keyTexts'] => [
+        {
+          dialogue: true,
+          paragraph: false,
+          audioRef: 'audio/k8.reencoded.mp3',
+          audioSha256,
+          hanzi: L8,
+          lineAudioRefs: 0,
+        },
+      ];
+
+      const wrong = await runKey(false, fixed(sha(18)), 'k8-ledger.json');
+      expect(wrong.errorCodes).toEqual({ overlay_hash_mismatch: 1 });
+      expect(wrong.totals).toMatchObject({ errors: 1, attached: 0 });
+      await expect(blockAudio(id)).resolves.toBeUndefined();
+
+      const summary = await runKey(false, fixed(sha(19)), 'k8-ledger.json');
+      expect(summary.errorCodes).toEqual({});
+      expect(summary.totals).toMatchObject({ attached: 1, errors: 0 });
+      const media = await prisma.media.findMany({
+        where: { checksum: { in: [sha(18), sha(19)] } },
+        select: { id: true, checksum: true },
+      });
+      expect(media.map((row) => row.checksum)).toEqual([sha(19)]);
+      await expect(blockAudio(id)).resolves.toBe(media[0].id);
     });
   });
 });
