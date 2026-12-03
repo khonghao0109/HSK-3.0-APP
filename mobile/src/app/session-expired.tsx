@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { color, fontSize, radius, semantic, space } from '../theme/tokens';
+import { color, fontSize, radius, semantic, space, font } from '../theme/tokens';
 import { Button } from '../ui/button';
+import { Icon } from '../ui/icon';
 
 /** "Hết phiên đăng nhập" of docs/ui_reference/mobile/state-session.html (dialog on a scrim). */
 export default function SessionExpiredScreen() {
@@ -15,10 +16,7 @@ export default function SessionExpiredScreen() {
         style={styles.modal}
       >
         <View style={styles.icon}>
-          {/* shortcut: the clock icon needs an SVG package outside the M7.7a list. */}
-          <Text style={styles.iconGlyph} importantForAccessibility="no">
-            ⏱
-          </Text>
+          <Icon name="clock" size={28} color={color.jade700} />
         </View>
         <Text accessibilityRole="header" style={styles.title}>
           Phiên đăng nhập đã hết hạn
@@ -56,8 +54,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconGlyph: { fontSize: 26, color: color.jade700 },
-  title: { marginTop: space[4], fontSize: fontSize.lg, fontWeight: '700', color: color.navy900, textAlign: 'center' },
+  title: { marginTop: space[4], fontSize: fontSize.lg, fontFamily: font.sansBold, color: color.navy900, textAlign: 'center' },
   text: { marginTop: space[2], fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted, textAlign: 'center' },
   actions: { marginTop: space[5], alignSelf: 'stretch' },
 });

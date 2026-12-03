@@ -4,6 +4,7 @@ import { Pressable, Text, View, type TextInputInstance } from 'react-native';
 
 import { AUTH_MESSAGES, isValidEmail, loginErrorMessage } from '../auth/auth-messages';
 import { useSession } from '../auth/session-context';
+import { goAfterSignIn } from '../learn/onboarding-api';
 import { ErrorAlert } from '../ui/alert';
 import { AuthScreen, authStyles } from '../ui/auth-chrome';
 import { Button } from '../ui/button';
@@ -39,7 +40,7 @@ export default function SignInScreen() {
     setPending(true);
     try {
       await session.login({ email, password });
-      router.replace('/home');
+      await goAfterSignIn(session, (path) => router.replace(path));
     } catch (caught) {
       setError(loginErrorMessage(caught));
     } finally {
@@ -53,6 +54,7 @@ export default function SignInScreen() {
       <View style={authStyles.form}>
         <TextField
           label="Email"
+          icon="mail"
           value={email}
           onChangeText={setEmail}
           placeholder="Nhập email của bạn"
@@ -68,6 +70,7 @@ export default function SignInScreen() {
           <TextField
             ref={passwordRef}
             label="Mật khẩu"
+            icon="lock"
             value={password}
             onChangeText={setPassword}
             placeholder="Nhập mật khẩu"

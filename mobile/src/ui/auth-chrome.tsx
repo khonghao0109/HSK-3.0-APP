@@ -3,8 +3,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { color, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
+import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
 import { Button } from './button';
+import { Icon, Logo } from './icon';
 
 const COMING_SOON = 'Tính năng sắp ra mắt.';
 
@@ -41,9 +42,7 @@ export function AuthScreen({
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}
             style={styles.back}
           >
-            <Text style={styles.backGlyph} importantForAccessibility="no">
-              ←
-            </Text>
+            <Icon name="arrow-left" size={24} strokeWidth={2} color={color.navy900} />
           </Pressable>
           <Text accessibilityRole="header" style={styles.title}>
             Chào mừng đến với{'\n'}
@@ -54,12 +53,13 @@ export function AuthScreen({
           {children}
 
           <Text style={styles.divider}>hoặc</Text>
-          {/* shortcut: Google/Apple/Facebook logos need an SVG package outside the M7.7a list; OAuth is M2.1e. */}
+          {/* OAuth is M2.1e; the buttons only announce it for now. */}
           <View style={styles.social}>
-            {['Google', 'Apple', 'Facebook'].map((provider) => (
+            {(['Google', 'Apple', 'Facebook'] as const).map((provider) => (
               <Button
                 key={provider}
                 variant="social"
+                leading={<Logo name={provider === 'Google' ? 'google' : provider === 'Apple' ? 'apple' : 'facebook'} size={25.6} />}
                 label={`Tiếp tục với ${provider}`}
                 onPress={showComingSoon}
               />
@@ -103,7 +103,7 @@ export const authStyles = StyleSheet.create({
     marginTop: 6,
     paddingHorizontal: 2,
   },
-  forgotText: { fontSize: fontSize.md, fontWeight: '600', color: color.jade800 },
+  forgotText: { fontSize: fontSize.md, fontFamily: font.sansSemiBold, color: color.jade800 },
 });
 
 const styles = StyleSheet.create({
@@ -123,11 +123,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backGlyph: { fontSize: 24, color: color.navy900 },
   title: {
     marginTop: 20,
-    fontFamily: 'serif',
-    fontWeight: '700',
+    fontFamily: font.serifBold,
     fontSize: 29,
     lineHeight: 44,
     color: color.navy900,
@@ -138,5 +136,5 @@ const styles = StyleSheet.create({
   social: { gap: 12, marginTop: 21 },
   toast: { marginTop: 12, textAlign: 'center', color: semantic.textStrong, fontSize: fontSize.sm },
   terms: { marginTop: 34, textAlign: 'center', fontSize: fontSize.sm, lineHeight: 24, color: color.stone700 },
-  link: { color: color.jade700, fontWeight: '500' },
+  link: { color: color.jade700, fontFamily: font.sansMedium },
 });

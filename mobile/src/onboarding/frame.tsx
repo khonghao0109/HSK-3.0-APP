@@ -1,0 +1,81 @@
+import { router } from 'expo-router';
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
+import { Icon } from '../ui/icon';
+
+const TOTAL_STEPS = 5;
+
+/** `.ob` of onboarding-*.html: back, progress dots, "n/5", serif title, sub, sticky footer. */
+export function OnboardingFrame({
+  step,
+  title,
+  subtitle,
+  back,
+  footer,
+  children,
+}: {
+  step: number;
+  title: string;
+  subtitle?: string;
+  back: string | null;
+  footer: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <ScrollView contentContainerStyle={styles.main}>
+        <View style={styles.top}>
+          {back ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Quay lại"
+              onPress={() => router.replace(back)}
+              style={styles.back}
+            >
+              <Icon name="arrow-left" size={24} strokeWidth={2} color={color.navy900} />
+            </Pressable>
+          ) : (
+            <View style={styles.back} />
+          )}
+          <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {Array.from({ length: TOTAL_STEPS }, (_, index) => (
+              <View key={index} style={[styles.dot, index + 1 === step && styles.dotOn]} />
+            ))}
+          </View>
+          <Text style={styles.step} accessibilityLabel={`Bước ${step} trên ${TOTAL_STEPS}`}>
+            {step}/{TOTAL_STEPS}
+          </Text>
+        </View>
+        <Text accessibilityRole="header" style={styles.title}>
+          {title}
+        </Text>
+        {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
+        {children}
+      </ScrollView>
+      <View style={styles.footer}>{footer}</View>
+    </SafeAreaView>
+  );
+}
+
+export const obStyles = StyleSheet.create({
+  h2: { marginTop: 30, fontFamily: font.sansSemiBold, fontSize: 19, color: color.navy900 },
+  note: { marginTop: 16, flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
+  noteText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 20, color: semantic.textMuted },
+});
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
+  main: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingTop: 24, paddingHorizontal: 21, paddingBottom: 24 },
+  top: { flexDirection: 'row', alignItems: 'center', marginLeft: -11 },
+  back: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  dots: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 18 },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#e2e6ec' },
+  dotOn: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.jade600 },
+  step: { width: MIN_TOUCH, textAlign: 'right', fontFamily: font.sansMedium, fontSize: 15, color: color.navy900 },
+  title: { marginTop: 26, fontFamily: font.serifBold, fontSize: 21.4, lineHeight: 28, color: color.navy900 },
+  sub: { marginTop: 6, fontFamily: font.sans, fontSize: 15, lineHeight: 22, color: color.stone700 },
+  footer: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingHorizontal: 21, paddingTop: 12, paddingBottom: 24 },
+});

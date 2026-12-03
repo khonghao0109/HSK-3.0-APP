@@ -46,3 +46,17 @@ export const fontSize = { xs: 12, sm: 13, md: 15, base: 16, lg: 18, xl: 22, xxl:
 /** Minimum touch target (iOS HIG 44pt, mockup `.icon-btn` 2.75rem). */
 export const MIN_TOUCH = 44;
 export const LEARNER_MAX_WIDTH = 480;
+
+/**
+ * Font families loaded by src/app/_layout.tsx (keys of FONT_ASSETS). Custom fonts carry their weight
+ * in the family name, so use these instead of fontWeight. If loading fails the platform falls back
+ * to its system font.
+ */
+export const font = {
+  sans: 'Inter_400Regular',
+  sansMedium: 'Inter_500Medium',
+  sansSemiBold: 'Inter_600SemiBold',
+  sansBold: 'Inter_700Bold',
+  serifBold: 'NotoSerif_700Bold',
+  cnSerif: 'NotoSerifSC_500Medium',
+} as const;

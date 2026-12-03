@@ -1,6 +1,8 @@
-import { Pressable, StyleSheet, Text, type PressableProps } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View, type PressableProps } from 'react-native';
 
-import { color, fontSize, MIN_TOUCH, semantic } from '../theme/tokens';
+import { color, font, fontSize, MIN_TOUCH, semantic } from '../theme/tokens';
+import { Icon, type IconName } from './icon';
 
 type Variant = 'primary' | 'outline-navy' | 'social';
 
@@ -9,8 +11,9 @@ export function Button({
   variant = 'primary',
   disabled,
   trailing,
+  leading,
   ...rest
-}: PressableProps & { label: string; variant?: Variant; trailing?: string }) {
+}: PressableProps & { label: string; variant?: Variant; trailing?: IconName; leading?: ReactNode }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -25,11 +28,12 @@ export function Button({
       ]}
       {...rest}
     >
+      {leading ? <View style={styles.leading}>{leading}</View> : null}
       <Text style={[styles.label, variant !== 'primary' && styles.labelDark]}>{label}</Text>
       {trailing ? (
-        <Text style={styles.trailing} importantForAccessibility="no" accessibilityElementsHidden>
-          {trailing}
-        </Text>
+        <View style={styles.trailing}>
+          <Icon name={trailing} size={25.6} strokeWidth={2.4} color="#ffffff" />
+        </View>
       ) : null}
     </Pressable>
   );
@@ -54,17 +58,12 @@ const styles = StyleSheet.create({
   label: {
     color: '#ffffff',
     fontSize: fontSize.lg,
-    fontWeight: '600',
+    fontFamily: font.sansSemiBold,
     textAlign: 'center',
   },
-  labelDark: { color: color.navy900, fontSize: fontSize.base, fontWeight: '500' },
-  trailing: {
-    position: 'absolute',
-    right: 20,
-    color: '#ffffff',
-    fontSize: 26,
-    fontWeight: '600',
-  },
+  labelDark: { color: color.navy900, fontSize: fontSize.base, fontFamily: font.sansMedium },
+  leading: { position: 'absolute', left: 20 },
+  trailing: { position: 'absolute', right: 20 },
 });
 
 export const touchTarget = { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH } as const;

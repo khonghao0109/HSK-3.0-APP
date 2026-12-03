@@ -1,17 +1,14 @@
 import { forwardRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
-import { color, fontSize, MIN_TOUCH, semantic } from '../theme/tokens';
+import { color, fontSize, MIN_TOUCH, semantic, font } from '../theme/tokens';
+import { Icon, type IconName } from './icon';
 
-type Props = TextInputProps & { label: string; invalid?: boolean; secure?: boolean };
+type Props = TextInputProps & { label: string; icon: IconName; invalid?: boolean; secure?: boolean };
 
-/**
- * `.field` + `.input-wrap` of the mockup.
- * shortcut: the leading mail/lock icons and the eye icon need an SVG/icon package that is
- * not on the M7.7a dependency list; the toggle shows "Hiện"/"Ẩn" text until TL decides.
- */
+/** `.field` + `.input-wrap` of the mockup (leading icon, eye toggle for passwords). */
 export const TextField = forwardRef<TextInputInstance, Props>(function TextField(
-  { label, invalid, secure, style, ...rest },
+  { label, icon, invalid, secure, style, ...rest },
   ref,
 ) {
   const [focused, setFocused] = useState(false);
@@ -22,6 +19,9 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
         {label}
       </Text>
       <View style={styles.wrap}>
+        <View style={styles.lead} pointerEvents="none">
+          <Icon name={icon} size={25.6} strokeWidth={1.6} color={color.stone700} />
+        </View>
         <TextInput
           ref={ref}
           accessibilityLabel={label}
@@ -56,7 +56,7 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
             style={styles.toggle}
             hitSlop={4}
           >
-            <Text style={styles.toggleText}>{revealed ? 'Ẩn' : 'Hiện'}</Text>
+            <Icon name={revealed ? 'eye-off' : 'eye'} size={20} color={color.stone700} />
           </Pressable>
         ) : null}
       </View>
@@ -66,7 +66,7 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
 
 const styles = StyleSheet.create({
   field: { gap: 13 },
-  label: { fontSize: fontSize.base, lineHeight: 22, fontWeight: '600', color: semantic.textStrong },
+  label: { fontSize: fontSize.base, lineHeight: 22, fontFamily: font.sansSemiBold, color: semantic.textStrong },
   wrap: { justifyContent: 'center' },
   input: {
     minHeight: 50,
@@ -76,9 +76,11 @@ const styles = StyleSheet.create({
     backgroundColor: semantic.surfaceCard,
     color: semantic.textStrong,
     fontSize: fontSize.base,
-    paddingHorizontal: 16,
+    paddingLeft: 56,
+    paddingRight: 16,
   },
-  inputWithToggle: { paddingRight: 64 },
+  lead: { position: 'absolute', left: 16, zIndex: 1 },
+  inputWithToggle: { paddingRight: 52 },
   inputFocused: { borderColor: color.jade600, borderWidth: 3 },
   inputInvalid: { borderColor: color.red600 },
   toggle: {
@@ -89,5 +91,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  toggleText: { color: color.stone700, fontSize: fontSize.md, fontWeight: '600' },
 });

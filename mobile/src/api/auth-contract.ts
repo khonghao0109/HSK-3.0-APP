@@ -7,7 +7,7 @@ type Schemas = components['schemas'];
 /** docs/api/api.md §1: every JSON response is `{ success, data | error, meta }`. */
 const metaSchema = z.object({ requestId: z.string(), timestamp: z.string() });
 
-const successEnvelope = <T extends z.ZodType>(data: T) =>
+export const successEnvelope = <T extends z.ZodType>(data: T) =>
   z.object({ success: z.literal(true), data, meta: metaSchema });
 
 // A.2: refresh tokens are 32 random bytes, base64url, exactly 43 characters.
@@ -45,7 +45,7 @@ export type RegisterBody = Schemas['RegisterDto'];
 export type LoginBody = Schemas['LoginDto'];
 
 // Compile-time drift check against backend-generated-types.ts (H.10 OpenAPI).
-type Assignable<From, To> = From extends To ? true : never;
+export type Assignable<From, To> = From extends To ? true : never;
 const contractMatchesOpenApi: [
   Assignable<AuthTokens, Pick<Schemas['AuthTokenResponseDto'], keyof AuthTokens>>,
   Assignable<Schemas['AuthTokenResponseDto'], AuthTokens>,

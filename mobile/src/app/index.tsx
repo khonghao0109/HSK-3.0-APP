@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { AUTH_MESSAGES } from '../auth/auth-messages';
 import { useSession } from '../auth/session-context';
+import { goAfterSignIn } from '../learn/onboarding-api';
 import { semantic, space } from '../theme/tokens';
 import { Button } from '../ui/button';
 
@@ -17,9 +18,11 @@ export default function StartScreen() {
     let active = true;
     session.restore().then((result) => {
       if (!active) return;
-      if (result === 'signed-in') router.replace('/home');
+      if (result === 'signed-in') void goAfterSignIn(session, (path) => router.replace(path));
       else if (result === 'signed-out') router.replace('/welcome');
       else setUnavailable(true);
+    }, () => {
+      if (active) setUnavailable(true);
     });
     return () => {
       active = false;
