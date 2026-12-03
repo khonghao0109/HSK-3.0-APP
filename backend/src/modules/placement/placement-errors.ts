@@ -14,6 +14,10 @@ export const PLACEMENT_ERROR_CODES = {
   expired: 'PLACEMENT_EXPIRED',
   bankUnavailable: 'PLACEMENT_BANK_UNAVAILABLE',
   idempotencyKeyReused: 'IDEMPOTENCY_KEY_REUSED',
+  notCompleted: 'PLACEMENT_NOT_COMPLETED',
+  alreadyApplied: 'PLACEMENT_ALREADY_APPLIED',
+  goalChanged: 'PLACEMENT_GOAL_CHANGED',
+  goalRequired: 'PLACEMENT_GOAL_REQUIRED',
 } as const;
 
 export const placementDisabled = () =>
@@ -65,4 +69,29 @@ export const placementIdempotencyKeyReused = () =>
   new ConflictException({
     code: PLACEMENT_ERROR_CODES.idempotencyKeyReused,
     message: 'Idempotency key was already used for another request.',
+  });
+
+/** Result, review and apply exist only for a `completed` attempt (§4.4, Q378). */
+export const placementNotCompleted = () =>
+  new ConflictException({
+    code: PLACEMENT_ERROR_CODES.notCompleted,
+    message: 'Placement attempt is not completed.',
+  });
+
+export const placementAlreadyApplied = () =>
+  new ConflictException({
+    code: PLACEMENT_ERROR_CODES.alreadyApplied,
+    message: 'This placement result was already applied.',
+  });
+
+export const placementGoalChanged = () =>
+  new ConflictException({
+    code: PLACEMENT_ERROR_CODES.goalChanged,
+    message: 'The active goal changed; reload the result.',
+  });
+
+export const placementGoalRequired = () =>
+  new ConflictException({
+    code: PLACEMENT_ERROR_CODES.goalRequired,
+    message: 'Set a learning goal before applying the result.',
   });

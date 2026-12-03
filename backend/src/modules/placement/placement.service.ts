@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import {
   ContentStatus,
   Prisma,
@@ -15,14 +15,29 @@ import { ExamQuestionAnswersDto } from '../exam/dto/exam-response.dto';
 import { maskArrangeTokens } from '../exam/exam-snapshot.builder';
 import { projectAnswers } from '../exam/exam.serializer';
 import {
+  readGoalAndPlan,
+  writeGoal,
+  writeLearningPlan,
+} from '../onboarding/onboarding.service';
+import type {
+  LearningPlanView,
+  UserGoalView,
+} from '../onboarding/onboarding.types';
+import {
+  placementAlreadyApplied,
   placementAnswerInvalid,
   placementBankUnavailable,
   placementExpired,
+  placementGoalChanged,
+  placementGoalRequired,
   placementIdempotencyKeyReused,
+  placementNotCompleted,
   placementNotFound,
   placementNotInProgress,
   placementQuestionMismatch,
 } from './placement-errors';
+import { PLACEMENT_ENABLED } from './placement-feature.guard';
+export { PLACEMENT_TTL_MS } from './placement-snapshot';
 import { gradePlacementAnswer } from './placement-grading';
 import {
   PLACEMENT_MAX_QUESTIONS,
@@ -40,14 +55,14 @@ import {
 } from './placement-question-picker';
 import {
   PLACEMENT_ALGORITHM,
+  PLACEMENT_TTL_MS,
   isPlacementSnapshot,
+  type PlacementApplied,
   type PlacementItem,
   type PlacementRung,
   type PlacementSnapshot,
 } from './placement-snapshot';
 
-/** §1.2: an attempt not finished within 24 hours of `startedAt` is abandoned. */
-export const PLACEMENT_TTL_MS = 24 * 60 * 60 * 1000;
 /** §2.4: questions of the last two attempts are avoided when possible. */
 const RECENT_ATTEMPTS = 2;
 /** §2.1: rungs 1–6 map to HSK1…HSK6; HSK7_9 bands wait for band tags (Q377). */
@@ -83,12 +98,263 @@ export type PlacementAnswerView = {
   nextQuestion: PlacementQuestionView | null;
 };
 
+/** §4.4 `PlacementResultView`. */
+export type PlacementResultView = {
+  id: number;
+  status: 'completed';
+  completedAt: string;
+  durationSeconds: number;
+  recommendedLevel: { id: number; code: string; name: string };
+  recommendedBand: number | null;
+  atLeast: boolean;
+  confidence: NonNullable<PlacementSnapshot['confidence']>;
+  confidenceReasons: PlacementSnapshot['confidenceReasons'];
+  finishReason: NonNullable<PlacementSnapshot['finishReason']>;
+  answeredCount: number;
+  correctCount: number;
+  skills: Array<{ skill: Skill; answered: number; correct: number }>;
+  applied: { appliedAt: string | null; learningPlanId: number | null };
+  currentGoal: {
+    id: number;
+    targetLevelId: number;
+    targetBand: number | null;
+  } | null;
+};
+
+/** Q378: one answered question with its key, only for a `completed` attempt. */
+export type PlacementReviewItem = {
+  index: number;
+  type: PlacementItem['type'];
+  skill: Skill;
+  content: string;
+  answers: ExamQuestionAnswersDto;
+  image: PlacementItem['presented']['image'];
+  learnerAnswer: Prisma.JsonValue;
+  correctAnswer: Prisma.JsonValue;
+  isCorrect: boolean;
+  explanation: string | null;
+};
+
+export type PlacementReviewView = { id: number; items: PlacementReviewItem[] };
+
+export type PlacementApplyView = {
+  placementId: number;
+  goal: UserGoalView;
+  learningPlan: LearningPlanView;
+};
+
+/** Q372: radar order; only skills that were asked are listed. */
+const SKILL_ORDER: readonly Skill[] = [
+  'listening',
+  'reading',
+  'writing',
+  'speaking',
+];
+
 type Tx = Prisma.TransactionClient;
 type Candidate = { id: number; skill: Skill };
 
 @Injectable()
 export class PlacementService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(PLACEMENT_ENABLED) private readonly enabled: boolean,
+  ) {}
+
+  /**
+   * §4.8: the onboarding choice screen offers placement when the flag is on,
+   * the bank has a usable first rung and the learner is not on a textbook
+   * course (Q374: textbook learners see it only from the profile).
+   */
+  async isAvailableFor(userId: number): Promise<boolean> {
+    if (!this.enabled) return false;
+    const textbook = await this.prisma.courseEnrollment.findFirst({
+      where: {
+        userId,
+        isCurrent: true,
+        status: 'active',
+        course: { kind: 'textbook' },
+      },
+      select: { id: true },
+    });
+    if (textbook) return false;
+    return (await this.usableRungs(this.prisma)).length > 0;
+  }
+
+  async latestResult(userId: number): Promise<PlacementResultView | null> {
+    const latest = await this.prisma.placementAttempt.findFirst({
+      where: { userId, status: 'completed' },
+      orderBy: [{ completedAt: 'desc' }, { id: 'desc' }],
+      select: { id: true },
+    });
+    return latest ? this.result(userId, latest.id) : null;
+  }
+
+  async result(
+    userId: number,
+    attemptId: number,
+  ): Promise<PlacementResultView> {
+    const attempt = await this.ownCompleted(userId, attemptId);
+    const snapshot = readSnapshot(attempt);
+    const level = await this.prisma.level.findUniqueOrThrow({
+      where: { id: requireValue(attempt.recommendedLevelId, attempt.id) },
+      select: { id: true, code: true, name: true },
+    });
+    const goal = await this.prisma.userGoal.findFirst({
+      where: { userId, isActive: true },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { id: true, targetLevelId: true, targetBand: true },
+    });
+    const answered = snapshot.items.filter((item) => item.answeredAt !== null);
+    const completedAt = requireValue(attempt.completedAt, attempt.id);
+    return {
+      id: attempt.id,
+      status: 'completed',
+      completedAt: completedAt.toISOString(),
+      durationSeconds: Math.round(
+        (completedAt.getTime() - attempt.startedAt.getTime()) / 1000,
+      ),
+      recommendedLevel: level,
+      recommendedBand: attempt.recommendedBand,
+      atLeast: snapshot.estimate?.atLeast === true,
+      confidence: requireValue(snapshot.confidence, attempt.id),
+      confidenceReasons: snapshot.confidenceReasons,
+      finishReason: requireValue(snapshot.finishReason, attempt.id),
+      answeredCount: answered.length,
+      correctCount: answered.filter((item) => item.isCorrect === true).length,
+      skills: SKILL_ORDER.flatMap((skill) => {
+        const stats = snapshot.skills[skill];
+        return stats && stats.answered > 0 ? [{ skill, ...stats }] : [];
+      }),
+      applied: {
+        appliedAt: snapshot.applied?.appliedAt ?? null,
+        learningPlanId: snapshot.applied?.learningPlanId ?? null,
+      },
+      currentGoal: goal,
+    };
+  }
+
+  /** Q378: the frozen question, the learner's answer and the key, item by item. */
+  async review(
+    userId: number,
+    attemptId: number,
+  ): Promise<PlacementReviewView> {
+    const attempt = await this.ownCompleted(userId, attemptId);
+    const snapshot = readSnapshot(attempt);
+    return {
+      id: attempt.id,
+      items: snapshot.items
+        .filter((item) => item.answeredAt !== null)
+        .map((item) => ({
+          index: item.index,
+          type: item.type,
+          skill: item.skill,
+          content: item.presented.content,
+          answers: projectAnswers(item.type, item.presented.answers),
+          image: item.presented.image,
+          learnerAnswer: item.answer,
+          correctAnswer: item.correctAnswer,
+          isCorrect: item.isCorrect === true,
+          explanation: item.explanation,
+        })),
+    };
+  }
+
+  /**
+   * §4.5 (Q379, Q381): new goal at the recommended level and a new plan, in one
+   * transaction with the same writers as `POST /onboarding/goals` and
+   * `POST /learning-plans`. A provisional result applies like a sufficient one.
+   */
+  async apply(
+    userId: number,
+    attemptId: number,
+    body: { idempotencyKey: string; expectedGoalId: number | null },
+  ): Promise<PlacementApplyView> {
+    const requestHash = sha256CanonicalJson({
+      expectedGoalId: body.expectedGoalId,
+    });
+    return this.prisma.$transaction(async (tx) => {
+      await lockActiveUser(tx, userId);
+      const attempt = await lockOwnAttempt(tx, userId, attemptId);
+      const snapshot = readSnapshot(attempt);
+      const applied = snapshot.applied ?? null;
+
+      if (applied?.idempotencyKey === body.idempotencyKey) {
+        if (applied.requestHash !== requestHash) {
+          throw placementIdempotencyKeyReused();
+        }
+        return {
+          placementId: attempt.id,
+          ...(await readGoalAndPlan(
+            tx,
+            applied.goalId,
+            applied.learningPlanId,
+          )),
+        };
+      }
+      if (attempt.status !== 'completed') throw placementNotCompleted();
+      if (applied) throw placementAlreadyApplied();
+
+      const goal = await tx.userGoal.findFirst({
+        where: { userId, isActive: true },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: {
+          id: true,
+          dailyMinutes: true,
+          learningPurpose: true,
+          reminderEnabled: true,
+          reminderTime: true,
+        },
+      });
+      if (!goal) throw placementGoalRequired();
+      if (goal.id !== body.expectedGoalId) throw placementGoalChanged();
+
+      const now = new Date();
+      const newGoal = await writeGoal(tx, userId, {
+        targetLevelId: requireValue(attempt.recommendedLevelId, attempt.id),
+        targetBand: attempt.recommendedBand,
+        dailyMinutes: goal.dailyMinutes,
+        learningPurpose: goal.learningPurpose,
+        reminderEnabled: goal.reminderEnabled,
+        reminderTime: goal.reminderTime
+          ? goal.reminderTime.toISOString().slice(11, 16)
+          : null,
+        startDate: now.toISOString().slice(0, 10),
+      });
+      const learningPlan = await writeLearningPlan(tx, userId, attempt.id);
+      const response: PlacementApplyView = {
+        placementId: attempt.id,
+        goal: newGoal,
+        learningPlan,
+      };
+      const record: PlacementApplied = {
+        appliedAt: now.toISOString(),
+        idempotencyKey: body.idempotencyKey,
+        requestHash,
+        goalId: newGoal.id,
+        learningPlanId: learningPlan.id,
+      };
+      snapshot.applied = record;
+      await tx.placementAttempt.update({
+        where: { id: attempt.id },
+        data: { detailSnapshot: toJson(snapshot) },
+      });
+      return response;
+    });
+  }
+
+  /** Owner-only (404 otherwise), then `completed` only (409 otherwise). */
+  private async ownCompleted(
+    userId: number,
+    attemptId: number,
+  ): Promise<PlacementAttempt> {
+    const attempt = await this.prisma.placementAttempt.findFirst({
+      where: { id: attemptId, userId },
+    });
+    if (!attempt) throw placementNotFound();
+    if (attempt.status !== 'completed') throw placementNotCompleted();
+    return attempt;
+  }
 
   async start(
     userId: number,
@@ -345,7 +611,7 @@ export class PlacementService {
   }
 
   /** §2.1: the longest run HSK1, HSK2, … of published levels with enough questions. */
-  private async usableRungs(tx: Tx): Promise<PlacementRung[]> {
+  private async usableRungs(tx: Tx | PrismaService): Promise<PlacementRung[]> {
     const levels = await tx.level.findMany({
       where: {
         code: { in: [...RUNG_CODES] },
@@ -367,7 +633,10 @@ export class PlacementService {
   }
 
   /** §2.4 eligibility, evaluated on the live bank each time a question is served. */
-  private async candidates(tx: Tx, levelId: number): Promise<Candidate[]> {
+  private async candidates(
+    tx: Tx | PrismaService,
+    levelId: number,
+  ): Promise<Candidate[]> {
     const rows = await tx.question.findMany({
       where: {
         levelId,
@@ -555,6 +824,14 @@ function readSnapshot(attempt: PlacementAttempt): PlacementSnapshot {
   return attempt.detailSnapshot;
 }
 
+/** A completed attempt always carries these; a missing one is a server bug (500). */
+function requireValue<T>(value: T | null | undefined, attemptId: number): T {
+  if (value === null || value === undefined) {
+    throw new Error(`placement ${String(attemptId)} is missing a result field`);
+  }
+  return value;
+}
+
 function isExpired(attempt: PlacementAttempt, now: Date): boolean {
   return now.getTime() >= expiresAt(attempt).getTime();
 }
@@ -653,6 +930,6 @@ function storedJson(value: Prisma.InputJsonValue): Prisma.JsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.JsonValue;
 }
 
-function toJson(snapshot: PlacementSnapshot): Prisma.InputJsonValue {
-  return JSON.parse(JSON.stringify(snapshot)) as Prisma.InputJsonValue;
+function toJson(value: object): Prisma.InputJsonValue {
+  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }

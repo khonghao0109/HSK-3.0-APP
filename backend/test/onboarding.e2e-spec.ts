@@ -203,6 +203,7 @@ describe('Onboarding Goal & Learning Plan V1 E2E', () => {
         hasActiveLearningPlan: false,
         hasUsableLearningPlan: false,
         hasCompletedPlacement: false,
+        placementAvailable: false,
         nextStep: 'set_goal',
       },
       meta: envelopeMeta(),

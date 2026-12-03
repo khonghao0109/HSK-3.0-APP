@@ -22,11 +22,15 @@ import { OPENAPI_BEARER_AUTH } from '../../common/openapi/openapi.constants';
 import { ParsePositiveSafeIntegerPipe } from '../../common/pipes/parse-positive-safe-integer.pipe';
 import {
   AnswerPlacementDto,
+  ApplyPlacementDto,
   StartPlacementDto,
 } from './dto/placement-request.dto';
 import {
   PlacementAbandonViewDto,
   PlacementAnswerViewDto,
+  PlacementApplyViewDto,
+  PlacementResultViewDto,
+  PlacementReviewViewDto,
   PlacementViewDto,
 } from './dto/placement-response.dto';
 import { PlacementFeatureGuard } from './placement-feature.guard';
@@ -40,6 +44,7 @@ type AuthenticatedRequest = Request & {
 export const PLACEMENT_START_LIMIT_PER_HOUR = 10;
 export const PLACEMENT_ANSWER_LIMIT_PER_MINUTE = 60;
 export const PLACEMENT_READ_LIMIT_PER_MINUTE = 60;
+export const PLACEMENT_APPLY_LIMIT_PER_HOUR = 10;
 
 function testAwareLimit(limit: number): number {
   return process.env.NODE_ENV === 'test' ? 1_000 : limit;
@@ -50,6 +55,8 @@ export const placementStartLimit = () =>
 export const placementAnswerLimit = () =>
   testAwareLimit(PLACEMENT_ANSWER_LIMIT_PER_MINUTE);
 export const placementReadLimit = () => PLACEMENT_READ_LIMIT_PER_MINUTE;
+export const placementApplyLimit = () =>
+  testAwareLimit(PLACEMENT_APPLY_LIMIT_PER_HOUR);
 
 /**
  * M2.3a Pha A, A.6b learner placement (docs/product/placement-spec.md §4).
@@ -125,6 +132,66 @@ export class PlacementController {
     return {
       success: true,
       data: await this.placement.abandon(request.user.id, id),
+    };
+  }
+
+  /** §4.4: the newest `completed` attempt, or `data: null`. */
+  @Get('latest-result')
+  @Throttle({ default: { limit: placementReadLimit, ttl: 60_000 } })
+  @Header('Cache-Control', 'no-store')
+  @ApiEnvelope(PlacementResultViewDto)
+  async latestResult(
+    @Req() request: AuthenticatedRequest,
+  ): Promise<ApiSuccessResponse<PlacementResultViewDto | null>> {
+    return {
+      success: true,
+      data: await this.placement.latestResult(request.user.id),
+    };
+  }
+
+  @Get(':id/result')
+  @Throttle({ default: { limit: placementReadLimit, ttl: 60_000 } })
+  @Header('Cache-Control', 'no-store')
+  @ApiEnvelope(PlacementResultViewDto)
+  async result(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', ParsePositiveSafeIntegerPipe) id: number,
+  ): Promise<ApiSuccessResponse<PlacementResultViewDto>> {
+    return {
+      success: true,
+      data: await this.placement.result(request.user.id, id),
+    };
+  }
+
+  /** Q378: each question with the learner's answer and the key; `completed` only. */
+  @Get(':id/review')
+  @Throttle({ default: { limit: placementReadLimit, ttl: 60_000 } })
+  @Header('Cache-Control', 'no-store')
+  @ApiEnvelope(PlacementReviewViewDto)
+  async review(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', ParsePositiveSafeIntegerPipe) id: number,
+  ): Promise<ApiSuccessResponse<PlacementReviewViewDto>> {
+    return {
+      success: true,
+      data: await this.placement.review(request.user.id, id),
+    };
+  }
+
+  /** §4.5 (#13): new goal and learning plan from the result; replay → same body. */
+  @Post(':id/apply')
+  @HttpCode(HttpStatus.CREATED)
+  @Throttle({ default: { limit: placementApplyLimit, ttl: 3_600_000 } })
+  @Header('Cache-Control', 'no-store')
+  @ApiEnvelope(PlacementApplyViewDto)
+  async apply(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', ParsePositiveSafeIntegerPipe) id: number,
+    @Body() dto: ApplyPlacementDto,
+  ): Promise<ApiSuccessResponse<PlacementApplyViewDto>> {
+    return {
+      success: true,
+      data: await this.placement.apply(request.user.id, id, dto),
     };
   }
 }

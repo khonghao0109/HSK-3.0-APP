@@ -11,6 +11,8 @@ export interface OnboardingStatusView {
   hasActiveLearningPlan: boolean;
   hasUsableLearningPlan: boolean;
   hasCompletedPlacement: boolean;
+  /** §4.8: offer the placement choice in onboarding (flag, bank, not textbook). */
+  placementAvailable: boolean;
   nextStep: OnboardingNextStep;
 }
 
