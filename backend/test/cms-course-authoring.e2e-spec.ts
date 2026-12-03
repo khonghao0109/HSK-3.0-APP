@@ -46,7 +46,9 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
         exceptionFactory: createSafeValidationException,
       }),
     );
-    await app.init();
+    // Bind 127.0.0.1 once: supertest's per-request listen(0) binds `::`, and on
+    // macOS another process's 127.0.0.1 listener on that port then gets the request.
+    await app.listen(0, '127.0.0.1');
     prisma = app.get(PrismaService);
 
     const admin = await register('admin');
