@@ -41,6 +41,9 @@ export interface BankIssue {
   readonly message: string;
 }
 
+/** Tag của câu nhập từ đề mẫu HSK 3.0 chính thức (Q369/Q370). */
+export const IMPORTED_EXAM_TAG = 'hsk30';
+
 const HAN = /\p{Script=Han}/gu;
 const SOURCE_KEY = /^[a-z0-9]+(:[a-z0-9-]+)+$/u;
 /** "汉字 (pinyin)" – pinyin kết thúc ở ")" cuối đoạn hoặc trước " ★ ". */
@@ -161,7 +164,11 @@ export function validateBankFiles(
         if (new Set(answers).size !== answers.length)
           add('set_answer_reused', at, 'mỗi phương án chỉ đúng cho một câu');
         const optionCount = part.questions[0]?.options.length ?? 0;
-        if (optionCount - part.questions.length !== 1)
+        // Q370: bộ của đề nhập từ nguồn chính thức (tag `hsk30`) giữ đúng số phương án.
+        const imported = part.questions.every((q) =>
+          q.tags.includes(IMPORTED_EXAM_TAG),
+        );
+        if (!imported && optionCount - part.questions.length !== 1)
           add('set_extra_option', at, 'cần đúng một phương án thừa');
       }
     }

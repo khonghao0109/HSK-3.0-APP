@@ -19,11 +19,14 @@ export interface ExamOption {
 }
 export interface ExamQuestion {
   readonly sourceKey: string;
-  readonly type: 'mcq';
+  readonly type: 'mcq' | 'fill_blank';
   readonly prompt: string;
   readonly imageKey: string | null;
   readonly options: readonly ExamOption[];
+  /** `mcq`: phương án đúng; `fill_blank` bỏ qua field này. */
   readonly answer: { readonly optionId: string };
+  /** Chỉ `fill_blank` (M4.6b, text_exact của đề HSK 3.0). */
+  readonly acceptedTexts?: readonly string[];
   readonly transcript: unknown;
   readonly explanation: string;
   readonly difficulty: number;
@@ -36,8 +39,9 @@ export interface ExamPart {
   readonly imageKey: string | null;
   readonly questions: readonly ExamQuestion[];
 }
+export type ExamSkill = 'listening' | 'reading' | 'writing';
 export interface ExamSection {
-  readonly skill: 'listening' | 'reading';
+  readonly skill: ExamSkill;
   readonly title: string;
   readonly instruction: string;
   readonly parts: readonly ExamPart[];
@@ -45,6 +49,12 @@ export interface ExamSection {
 export interface ExamImage {
   readonly key: string;
   readonly altVi: string;
+  /** File trong `imagesDir`; mặc định `<key>.png`. */
+  readonly file?: string;
+  /** sha256 của file png; importer kiểm trước khi tải lên (M4.6b). */
+  readonly sha256?: string;
+  /** sha256 của ảnh nguồn (webp) đã ghép/đổi thành file này. */
+  readonly sourceSha256?: readonly string[];
 }
 export interface ExamFile {
   readonly test: { readonly sourceKey: string };
@@ -58,7 +68,7 @@ export interface DemoTest {
   readonly instruction: string;
   readonly durationMinutes: number;
   readonly passScore: number;
-  readonly sections: readonly ('listening' | 'reading')[];
+  readonly sections: readonly ExamSkill[];
 }
 
 export interface ExamLedger {
@@ -147,8 +157,15 @@ export function questionPayload(
     skill,
     levelId,
     content: question.prompt,
-    answers: { options: question.options },
-    correctAnswer: { optionId: question.answer.optionId },
+    ...(question.type === 'fill_blank'
+      ? {
+          answers: {},
+          correctAnswer: { acceptedTexts: [...(question.acceptedTexts ?? [])] },
+        }
+      : {
+          answers: { options: question.options },
+          correctAnswer: { optionId: question.answer.optionId },
+        }),
     explanation: question.explanation,
     objective: null,
     difficulty: question.difficulty,
@@ -288,8 +305,15 @@ export async function importExam(
   // 1. Ảnh ghép → media (Idempotency-Key = sha256 nội dung + alt).
   const mediaIds: Record<string, number> = {};
   for (const image of options.file.images) {
-    const bytes = readFileSync(join(options.imagesDir, `${image.key}.png`));
+    const fileName = image.file ?? `${image.key}.png`;
+    const bytes = readFileSync(join(options.imagesDir, fileName));
     const digest = sha256(bytes);
+    if (image.sha256 !== undefined && image.sha256 !== digest) {
+      throw new ExamImportError(
+        'image_sha256_mismatch',
+        `${fileName}: sha256 ${digest} khác manifest ${image.sha256}`,
+      );
+    }
     const known = ledger.media[image.key];
     if (known !== undefined && known.sha256 === digest) {
       mediaIds[image.key] = known.id;
@@ -303,7 +327,7 @@ export async function importExam(
     form.append(
       'file',
       new Blob([new Uint8Array(bytes)], { type: 'image/png' }),
-      `${image.key}.png`,
+      fileName,
     );
     const key = `hsk1-exam-${sha256(`${digest}\n${image.altVi}`).slice(0, 48)}`;
     const data = await api.request(

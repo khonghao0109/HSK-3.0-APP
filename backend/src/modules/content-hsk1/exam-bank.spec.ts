@@ -100,4 +100,41 @@ describe('exam question files (Q357)', () => {
       ]),
     );
   });
+
+  // Q370: bộ của đề nhập từ nguồn chính thức (tag `hsk30`) giữ đúng số phương án.
+  it('accepts an imported hsk30 pool with no spare option, still rejects an ordinary one', () => {
+    const fivePool = (tags: readonly string[]): BankFile => ({
+      test: { sourceKey: 't:pool5' },
+      sections: [
+        {
+          skill: 'reading',
+          parts: [
+            {
+              key: 'p1',
+              blueprintPart: 'r3',
+              questions: ['a', 'b', 'c', 'd', 'e'].map((answer, index) => ({
+                sourceKey: `t:pool5-${tags.length}-${answer}`,
+                type: 'mcq',
+                prompt: `${'我你他她们'[index]}好。 (hǎo.)`,
+                options: ['a', 'b', 'c', 'd', 'e'].map((id) => ({
+                  id: `opt-${id}`,
+                  text: '茶 (chá)',
+                })),
+                answer: { optionId: `opt-${answer}` },
+                explanation: 'x',
+                difficulty: 2,
+                tags: ['chon-tu-dien', ...tags],
+              })),
+            },
+          ],
+        },
+      ],
+    });
+    const codesOf = (file: BankFile) =>
+      validateBankFiles([{ path: 'x', file }], blueprints, syllables).map(
+        (issue) => issue.code,
+      );
+    expect(codesOf(fivePool(['hsk30']))).not.toContain('set_extra_option');
+    expect(codesOf(fivePool([]))).toContain('set_extra_option');
+  });
 });

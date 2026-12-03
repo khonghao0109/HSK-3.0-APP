@@ -1164,3 +1164,60 @@ API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=<token> DATABASE_URL=<db
 - Importer (`pickTextbookWordCandidate`): khi pinyin nguồn không khớp, chấp nhận ứng viên từ
   điển duy nhất nếu hai bên chỉ khác đúng một `n`↔`ng` ở cuối một âm tiết (cùng thanh khi từ điển
   có thanh); hai ứng viên, khác chỗ khác hay khác hai chỗ thì không. Đếm ở `pinyinNgNormalized`.
+
+## 10. Đề mẫu HSK 3.0 (M4.6b, Q369/Q370)
+
+Nguồn: `seeddata/Dethi/HSK3.0_HSK{1,2,3}_DeThi/` (gitignored, PO 23/11/2026 cho dùng; chỉ đọc).
+Mỗi cấp 6 đề `data/De0N.json`, ảnh `webp` và một file mp3 cho cả phần Nghe trong `assets/De0N/`.
+Không tải gì từ mạng: URL `assets.baolingo.app/hsk-exams/<a>/<b>.webp` ứng với file
+`assets/De0N/<a>_<b>.webp`. Lần này chỉ nạp Đọc và Viết `text_exact` (Q369).
+
+**Bước 1 — chuyển đổi** (không cần backend):
+
+```bash
+npm run content:convert:hsk30-exam -- --source <seeddata>/Dethi --out /tmp/hsk-m46b/out [--levels 1,2,3]
+```
+
+Ghi `<out>/exam/hsk<L>-De0N.json` (định dạng `ExamFile` của `importExam`), `<out>/png/*.png` và
+`<out>/skipped.json`, in tổng kết theo cấp. Dữ liệu nguồn sai (thiếu đáp án, đáp án không có
+trong phương án, thiếu `explanation.vi`, thiếu file ảnh) dừng với `paper_code` và số câu; không đoán.
+
+**Bước 2 — nạp** (mọi bản ghi `draft`, idempotent theo ledger `sourceKey → id`):
+
+```bash
+API_BASE_URL=... ADMIN_TOKEN=... npm run content:import:exam -- --file /tmp/hsk-m46b/out/exam/hsk1-De01.json \
+  --images /tmp/hsk-m46b/out/png --ledger <ledger.json> --level HSK1 --data-source <mã DataSource> [--dry-run]
+```
+
+Chạy cho từng file của 18 đề với **cùng** một ledger. Importer kiểm sha256 của png theo
+manifest (`images[].sha256`) trước khi tải lên. Importer chưa có `--publish`; duyệt và xuất bản
+qua CMS như mọi câu khác.
+
+**Ánh xạ nguồn → hệ thống**
+
+| Nguồn (`section` / `archetype` / `hsk_type` / `group_kind`) | Hệ thống | Ghi chú |
+| --- | --- | --- |
+| reading `single_choice` SC-07, SC-08 (`standalone`, `passage_set`) | `mcq`, 3 phương án | Đoạn văn của nhóm ghép vào đầu `content` của mỗi câu (player không hiện `QuestionGroup.content`, structure DTO không nhận `content`) |
+| reading `pool_match` PM-03, PM-04 (`pool_match_set`, bể câu/từ) | `mcq`, mọi câu của bộ dùng chung phương án | Một nhóm đề cho mỗi bộ; bể 5 không có phương án thừa vẫn giữ (Q370, tag `hsk30`) |
+| reading `pool_match` PM-02 (`pool_match_set`, bể tranh) | `mcq`, phương án là nhãn A–F | Các tranh ghép thành một png có nhãn (như Q350), gắn `imageId` của nhóm |
+| writing `pool_match` PM-06 (HSK2, bể bộ thủ) | `mcq` + ảnh riêng của câu (`imageId`) | Ảnh của câu đổi webp → png |
+| writing `text_exact` TE-02 | `fill_blank`, `acceptedTexts = [expected_answer]` | Chỗ trống hiện pinyin đích `（ de ）`; chấm theo `lessonExerciseTextMatchKey` (NFKC, trim, gộp khoảng trắng) |
+| writing `free_writing` FW-04 (HSK3) | — | Bỏ qua `free_writing_not_auto_graded`, không chấm tự động |
+| mọi câu `listening`, nhóm `dialogue_set`/`audio_set` | — | Bỏ qua `listening_deferred` (Q369) |
+
+`sourceKey = hsk30:<paper_code>:q<NNN>`; tag `hsk30` + mã dạng (`pm-03`, `te-02`…); độ khó = cấp.
+Pinyin chỉ in ở cấp 1–2 (đề thật cấp 3 không có pinyin). Ảnh: alt tiếng Việt chung ("Tranh A, B…
+để ghép với câu", "Hình của câu N"), chưa có mô tả riêng từng tranh.
+
+**Cấu trúc đề sau khi bỏ Nghe:** mỗi file một đề `HSK 3.0 · Đề mẫu NN` (cấp lấy từ Level), phần
+Đọc + Viết (cấp 1 chỉ Đọc). `test-publish-blockers` không bắt buộc phần Nghe; điểm tối đa do
+server tính 100 điểm/phần. Điểm đạt = 60 × số phần (60 hoặc 120), thời gian = 1 phút/câu còn lại.
+
+| Cấp | Câu nguồn | Nạp (Đọc + Viết) | Bỏ qua Nghe | Bỏ qua `free_writing` | Câu/đề | Thời gian, điểm đạt | png |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| HSK1 | 240 | 120 (120 + 0) | 120 | 0 | 20 | 20 phút, 60/100 | 6 ảnh ghép (36 webp) |
+| HSK2 | 360 | 210 (150 + 60) | 150 | 0 | 35 | 35 phút, 120/200 | 6 ảnh ghép + 30 ảnh câu (66 webp) |
+| HSK3 | 420 | 210 (180 + 30) | 180 | 30 (12,5% của Đọc + Viết) | 35 | 35 phút, 120/200 | 0 |
+
+**Còn mở:** DataSource cho ảnh đề mẫu chưa có trên môi trường thật (cần migration như
+`20261124090000_hsk20_textbook_data_source`); ảnh nguồn có watermark "Baolingo"; phần Nghe (Q369).

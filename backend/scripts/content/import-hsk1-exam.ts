@@ -13,6 +13,10 @@ import {
  *
  *   API_BASE_URL=... ADMIN_TOKEN=... npm run content:import:exam -- \
  *     --file content/hsk1/exam/mock-01.json --ledger <ledger.json> [--images <dir>] [--dry-run]
+ *     [--level HSK1] [--data-source HSK30_IMG_FIGMA_AI_SLICE01]
+ *
+ * Đề HSK 3.0 (M4.6b): --file <out>/exam/hsk2-De01.json --images <out>/png --level HSK2
+ *   --data-source <mã nguồn của đề mẫu>; ảnh png được kiểm sha256 theo manifest.
  *
  * Sổ (ledger) `sourceKey → id` riêng cho mỗi môi trường; giữ lại để nạp lại không tạo trùng.
  */
@@ -41,8 +45,9 @@ async function main() {
         arg(args, '--images') ?? join(homedir(), 'hsk-media/hsk1-slice/images'),
       ),
       ledgerPath: resolve(ledger),
-      dataSourceCode: 'HSK30_IMG_FIGMA_AI_SLICE01',
-      levelCode: 'HSK1',
+      dataSourceCode:
+        arg(args, '--data-source') ?? 'HSK30_IMG_FIGMA_AI_SLICE01',
+      levelCode: arg(args, '--level') ?? 'HSK1',
       dryRun: args.includes('--dry-run'),
     },
   );
