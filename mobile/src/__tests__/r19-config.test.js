@@ -25,6 +25,30 @@ function sourceFiles(dir) {
   });
 }
 
+/** Already in the app manifest Expo's template generates (`expo config --type introspect`). */
+const TEMPLATE_PERMISSIONS = [
+  'android.permission.INTERNET',
+  'android.permission.READ_EXTERNAL_STORAGE',
+  'android.permission.SYSTEM_ALERT_WINDOW',
+  'android.permission.VIBRATE',
+  'android.permission.WRITE_EXTERNAL_STORAGE',
+];
+
+/** `uses-permission` of every installed package's Android library manifest (merged in by a native build). */
+function libraryPermissions(modules) {
+  return fs.readdirSync(modules, { withFileTypes: true }).flatMap((entry) => {
+    if (!entry.isDirectory() || entry.name.startsWith('.')) return [];
+    const dir = path.join(modules, entry.name);
+    if (entry.name.startsWith('@')) return libraryPermissions(dir);
+    const manifest = path.join(dir, 'android/src/main/AndroidManifest.xml');
+    const own = fs.existsSync(manifest)
+      ? [...fs.readFileSync(manifest, 'utf8').matchAll(/<uses-permission[^>]*?android:name="([^"]+)"/g)].map((match) => match[1])
+      : [];
+    const nested = path.join(dir, 'node_modules');
+    return fs.existsSync(nested) ? [...own, ...libraryPermissions(nested)] : own;
+  });
+}
+
 describe('R19 mobile security gate', () => {
   let release;
   beforeAll(() => {
@@ -47,7 +71,18 @@ describe('R19 mobile security gate', () => {
     });
   }, 120000);
 
-  it('blocks AD_ID and requests no Android or Face ID permission', () => {
+  // The one exception: MODIFY_AUDIO_SETTINGS, from expo-audio (README, "Gate bảo mật R19").
+  // Not checked: manifests of Maven artifacts that only a Gradle build resolves (no merged manifest here).
+  it('adds no Android permission beyond the Expo template except MODIFY_AUDIO_SETTINGS', () => {
+    const app = release._internal.modResults.android.manifest.manifest['uses-permission']
+      .filter((permission) => permission.$['tools:node'] !== 'remove')
+      .map((permission) => permission.$['android:name']);
+    expect(app.sort()).toEqual(TEMPLATE_PERMISSIONS);
+    const added = libraryPermissions(path.join(root, 'node_modules')).filter((name) => !TEMPLATE_PERMISSIONS.includes(name));
+    expect([...new Set(added)]).toEqual(['android.permission.MODIFY_AUDIO_SETTINGS']);
+  });
+
+  it('blocks AD_ID, and the app config itself requests no Android or Face ID permission', () => {
     expect(release.android.blockedPermissions).toContain('com.google.android.gms.permission.AD_ID');
     expect(release.android.permissions).toEqual([]);
     expect(release.ios.infoPlist).not.toHaveProperty('NSFaceIDUsageDescription');

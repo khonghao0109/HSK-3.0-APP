@@ -9,6 +9,7 @@ import { SessionProvider } from '../auth/session-context';
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({ id: '7', title: 'Gia đình', meta: 'HSK 1 • Bài 2', locked: '1' }),
+  useFocusEffect: () => undefined,
 }));
 jest.mock('../config', () => ({ getApiBaseUrl: () => 'https://api.test' }));
 

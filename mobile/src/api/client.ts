@@ -17,14 +17,14 @@ export async function requestJson<T>(
   session: Requester,
   path: string,
   parse: (body: unknown) => T,
-  init?: { method: 'POST' | 'PUT' | 'DELETE'; body?: unknown },
+  init?: { method: 'POST' | 'PUT' | 'DELETE'; body?: unknown; headers?: Record<string, string> },
 ): Promise<T> {
   const response = await session.request(
     path,
     init
       ? {
           method: init.method,
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...init.headers },
           body: JSON.stringify(init.body ?? {}),
         }
       : undefined,
