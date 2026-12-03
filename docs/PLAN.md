@@ -365,7 +365,7 @@ Vào: web đủ vòng học (GĐ5 M2.5, M2.6; GĐ6; GĐ7); tiền đề mobile M
 | --- | --- | --- | --- |
 | M7.7 | Mobile React Native + Expo tại `mobile/` | ⬜ | ADR-008 §1 đã chốt; bước cha của M7.7a–d |
 | M7.7a | Khởi tạo `mobile/` Expo + Expo Router; root npm workspaces + `packages/contracts/` sinh từ `openapi.json`; đăng ký, đăng nhập, token trong SecureStore, refresh xoay vòng | 🟡 | tuần 10; gọi backend trực tiếp, không qua BFF web; cải tiến R19 (mục 5.1). 🟡 Pha A chờ review (Q368, 02/12): `mobile/` lockfile riêng, Expo SDK 58, đăng ký/đăng nhập/refresh single-flight/đăng xuất, gate R19, job CI `mobile`; Pha B (workspaces + `packages/contracts/`) chưa làm |
-| M7.7b | Onboarding, trang chủ, lộ trình, bài học, activity player 4 dạng | ⬜ | tuần 10; dùng lại API M2.B*, M2.5 |
+| M7.7b | Onboarding, trang chủ, lộ trình, bài học, activity player 4 dạng | 🟡 Pha 1 code xong, chờ chạy thật K4: icon/font theo mockup, consent, onboarding chọn khoá → mục tiêu → kế hoạch, trang chủ, lộ trình dạng đường, khoá học; Pha 2 = bài học + player | tuần 10; dùng lại API M2.B*, M2.5 |
 | M7.7c | Từ điển, ôn tập flashcard, thi thử, hồ sơ | ⬜ | tuần 11; cần M2.6, GĐ6, GĐ7 |
 | M7.7d | CI mobile (lint, typecheck, test) và bản build Android/iOS cài được cho demo | ⬜ | tuần 11 |
 | M7.3 | Thông báo đẩy nhắc lịch học qua Expo Notifications, gắn job M2.B7 | ⬜ | tuần 11; dùng tuỳ chọn reminder đã lưu ở UserGoal thay điều kiện M5.8; cải tiến R20 (mục 5.1) |
@@ -692,7 +692,7 @@ Checklist go-live và rollback chi tiết: archive master plan §27, §34, §35.
 | --- | --- | --- | --- |
 | M7.7 | Mobile React Native + Expo tại `mobile/` | ⬜ | ADR-008 §1 đã chốt; bước cha của M7.7a–d |
 | M7.7a | Khởi tạo `mobile/` Expo + Expo Router; root npm workspaces + `packages/contracts/` sinh từ `openapi.json`; đăng ký, đăng nhập, token trong SecureStore, refresh xoay vòng | 🟡 | tuần 10; gọi backend trực tiếp, không qua BFF web; cải tiến R19 (mục 5.1). 🟡 Pha A chờ review (Q368, 02/12): `mobile/` lockfile riêng, Expo SDK 58, đăng ký/đăng nhập/refresh single-flight/đăng xuất, gate R19, job CI `mobile`; Pha B (workspaces + `packages/contracts/`) chưa làm |
-| M7.7b | Onboarding, trang chủ, lộ trình, bài học, activity player 4 dạng | ⬜ | tuần 10; dùng lại API M2.B*, M2.5 |
+| M7.7b | Onboarding, trang chủ, lộ trình, bài học, activity player 4 dạng | 🟡 Pha 1 code xong, chờ chạy thật K4: icon/font theo mockup, consent, onboarding chọn khoá → mục tiêu → kế hoạch, trang chủ, lộ trình dạng đường, khoá học; Pha 2 = bài học + player | tuần 10; dùng lại API M2.B*, M2.5 |
 | M7.7c | Từ điển, ôn tập flashcard, thi thử, hồ sơ | ⬜ | tuần 11; cần M2.6, GĐ6, GĐ7 |
 | M7.7d | CI mobile (lint, typecheck, test) và bản build Android/iOS cài được cho demo | ⬜ | tuần 11 |
 | M7.3 | Thông báo đẩy nhắc lịch học qua Expo Notifications, gắn job M2.B7 | ⬜ | tuần 11; dùng tuỳ chọn reminder đã lưu ở UserGoal thay điều kiện M5.8; cải tiến R20 (mục 5.1) |
@@ -967,3 +967,4 @@ Chỉ đưa vào mục 1 khi có lý do sản phẩm hoặc evidence; không tí
 | 02/12/2026 | GĐ9: M7.7a 🟡 Pha A xong, TL review PASS, merge `f03d9a0` (Q368, PO 02/12): khởi tạo `mobile/` Expo SDK 58 + Expo Router, lockfile riêng, đăng ký, đăng nhập, refresh xoay vòng single-flight, đăng xuất, màn hết phiên, gate R19 (HTTPS, chặn AD_ID, không log auth), job CI `mobile`. Pha B (npm workspaces + `packages/contracts/`) để task sau. Không đổi số đếm tổng. |
 | 02/12/2026 | GĐ6: M3.5 ✅ (TL review PASS): test lịch ôn SRS (tính lịch, múi giờ, retention); không đổi code production, không đổi số đếm. |
 | 02/12/2026 | GĐ7: M4.6b 🟡 code xong (TL review PASS), chờ DataSource (Q371) và nạp demo (Q369/Q370, PO 02/12): nhập đề mẫu HSK 3.0 cấp 1–3 từ seeddata, chỉ phần Đọc và Viết `text_exact`; ảnh webp đổi sang png (TL), bộ dùng chung đáp án của đề nhập giữ đủ phương án (tag `hsk30`). Nạp thử 18 đề trên DB disposable, nạp lại không trùng, thi thử HSK1/HSK2 De01 chấm đúng. Không đổi số đếm tổng. |
+| 02/12/2026 | GĐ9: M7.7b 🟡 Pha 1 code xong (TL review PASS), chờ chạy thật K4: `mobile/` thêm icon SVG chép từ sprite mockup (react-native-svg), font Inter/Noto Serif/Noto Serif SC (OFL 1.1, expo-font), màn consent khi gặp 403 CONSENT_REQUIRED (chống lặp), onboarding theo `nextStep` (khoá → mục tiêu → kế hoạch), trang chủ, lộ trình dạng đường, danh sách/chi tiết khoá, màn bài khoá; tab chưa có màn hiện trạng thái sắp có; contract Zod cho mọi response mới. Chạy thật trên Simulator/Expo Go chưa làm (xem báo cáo). |

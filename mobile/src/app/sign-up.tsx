@@ -6,8 +6,9 @@ import type { CurrentLegalDocument } from '../api/auth-contract';
 import { fetchCurrentLegalDocuments } from '../api/legal';
 import { AUTH_MESSAGES, isValidEmail, registerErrorMessage } from '../auth/auth-messages';
 import { useSession } from '../auth/session-context';
+import { goAfterSignIn } from '../learn/onboarding-api';
 import { getApiBaseUrl } from '../config';
-import { color, fontSize, MIN_TOUCH, semantic } from '../theme/tokens';
+import { color, fontSize, MIN_TOUCH, semantic, font } from '../theme/tokens';
 import { ErrorAlert } from '../ui/alert';
 import { AuthScreen, authStyles, LegalLinks } from '../ui/auth-chrome';
 import { Button } from '../ui/button';
@@ -68,7 +69,7 @@ export default function SignUpScreen() {
         password,
         acceptedDocuments: legalDocuments.map(({ type, version, sha256 }) => ({ type, version, sha256 })),
       });
-      router.replace('/home');
+      await goAfterSignIn(session, (path) => router.replace(path));
     } catch (caught) {
       setError(registerErrorMessage(caught));
       if (caught instanceof Error && 'status' in caught && caught.status === 409) setInvalid('email');
@@ -101,6 +102,7 @@ export default function SignUpScreen() {
       <View style={authStyles.form}>
         <TextField
           label="Email"
+          icon="mail"
           value={email}
           onChangeText={setEmail}
           placeholder="Nhập email của bạn"
@@ -116,6 +118,7 @@ export default function SignUpScreen() {
           <TextField
             ref={passwordRef}
             label="Mật khẩu"
+            icon="lock"
             value={password}
             onChangeText={setPassword}
             placeholder="Nhập mật khẩu"
@@ -152,6 +155,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxChecked: { backgroundColor: semantic.actionPrimary, borderColor: semantic.actionPrimary },
-  tick: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
+  tick: { color: '#ffffff', fontSize: 14, fontFamily: font.sansBold },
   consentText: { flex: 1, fontSize: fontSize.sm, lineHeight: 20, color: color.stone700 },
 });
