@@ -12,6 +12,14 @@ export const LEARNING_PURPOSES = [
 ] as const;
 export type LearningPurpose = (typeof LEARNING_PURPOSES)[number];
 
+/** Labels of the onboarding summary panels. */
+export const PURPOSE_LABELS: Record<LearningPurpose, string> = {
+  communication: 'Giao tiếp',
+  study_abroad: 'Du học',
+  hsk_exam: 'Thi HSK',
+  work: 'Công việc',
+};
+
 function isLearningPurpose(value: unknown): value is LearningPurpose {
   return (
     typeof value === 'string' &&

@@ -238,6 +238,32 @@ không gửi body thô sang backend:
   envelope sai `503`; mọi response `no-store`. Proxy không cần matcher mới
   (`/api/learner/exam/:path*` đã phủ).
 
+## BFF bài xếp trình độ của learner
+
+M2.3b Pha A (A.6b): màn `/onboarding/placement` (chọn lối vào, chỉ khi
+`/onboarding/status` trả `placementAvailable: true`) và `/onboarding/placement/test`
+gọi BFF same-origin; browser không giữ token, response `no-store`, backend envelope
+được lọc theo allow-list và trả `503` nếu có key đáp án (R1, R11).
+
+| BFF                                                   | Backend                                                | Body (strict)                             |
+| ----------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| `POST /api/learner/onboarding/placements`             | `POST /api/v1/onboarding/placements` (tạo hoặc resume) | `{ idempotencyKey }`                      |
+| `GET /api/learner/onboarding/placements/current`      | `GET …/current`                                        | —                                         |
+| `POST /api/learner/onboarding/placements/:id/answers` | `POST …/:id/answers`                                   | `{ questionKey, answer, idempotencyKey }` |
+| `POST /api/learner/onboarding/placements/:id/abandon` | `POST …/:id/abandon`                                   | bỏ qua, BFF gửi `{}`                      |
+
+Ba route `POST` kiểm tra Origin (`403`); `:id` sai trả `404`; body sai `400`; không
+có phiên learner `401`. `409` chỉ chuyển tiếp mã mà màn hình xử lý được và bỏ
+`details`: tạo bài `PLACEMENT_BANK_UNAVAILABLE`; trả lời
+`PLACEMENT_QUESTION_MISMATCH` (client đọc lại `current`),
+`PLACEMENT_NOT_IN_PROGRESS`, `PLACEMENT_EXPIRED`, `IDEMPOTENCY_KEY_REUSED`; bỏ bài
+`PLACEMENT_NOT_IN_PROGRESS`. Proxy không cần matcher mới
+(`/api/learner/onboarding/:path*` đã phủ). Ảnh câu xin grant qua
+`GET /api/learner/media/:id/access`.
+
+Playwright của luồng này chỉ chạy khi backend bật cờ:
+`PLACEMENT_ENABLED=true npm run test:e2e:stack -- e2e/learner-placement.spec.ts`.
+
 ## Cấu trúc chính
 
 ```text

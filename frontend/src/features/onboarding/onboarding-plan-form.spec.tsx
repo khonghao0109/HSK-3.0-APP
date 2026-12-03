@@ -582,4 +582,25 @@ describe('OnboardingPlanForm', () => {
       'Học 30 phút mỗi ngày giúp bạn tăng tốc',
     );
   });
+
+  it('goes to the placement step only when the page asks for it (M2.3b)', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      Response.json({ success: true }, { status: 200 }),
+    );
+    render(
+      <OnboardingPlanForm
+        purpose="communication"
+        band={3}
+        initialDailyMinutes={15}
+        initialReminderEnabled={true}
+        initialReminderTime="19:00"
+        nextHref="/onboarding/placement"
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith('/onboarding/placement'),
+    );
+  });
 });

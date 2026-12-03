@@ -585,3 +585,373 @@
 .learner-app .w-public .obw-minute b {
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- M2.3b placement: chọn lối vào (mẫu web/placement-choice.html,
+   web/css/ux-b.css .uxb-choice) và làm bài (web/placement-test.html, khung
+   .w-focus + .uxb-exlayout). Màn làm bài không nằm trong .w-public. ---------- */
+@media (min-width: 1024px) {
+  .learner-app .w-public .obc-list {
+    gap: var(--sp-4);
+    margin-top: var(--sp-8);
+  }
+
+  .learner-app .w-public .obc-card {
+    display: flex;
+    gap: var(--sp-5);
+    padding: var(--sp-6);
+    border: 2px solid var(--border-default);
+    box-shadow: var(--shadow-card);
+    color: var(--text-body);
+  }
+
+  .learner-app .w-public .obc-card:hover {
+    border-color: var(--jade-600);
+  }
+
+  .learner-app .w-public .obc-card[aria-checked='true'] {
+    border-color: var(--jade-700);
+  }
+
+  .learner-app .w-public .obc-card__ico {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    background: var(--jade-50);
+  }
+
+  .learner-app .w-public .obc-card__text {
+    display: grid;
+    flex: 1;
+    gap: var(--sp-1);
+    min-width: 0;
+  }
+
+  .learner-app .w-public .obc-card__title {
+    font-size: var(--fs-lg);
+    color: var(--text-strong);
+  }
+
+  .learner-app .w-public .obc-card__desc {
+    margin: 0;
+    font-size: var(--fs-md);
+    color: var(--text-body);
+  }
+
+  .learner-app .w-public .obc-card__meta {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
+
+  .learner-app .w-public .obc-card__check {
+    position: static;
+    flex: none;
+    width: 28px;
+    height: 28px;
+  }
+
+  .learner-app .w-public .obc-picked {
+    margin-top: var(--sp-8);
+    padding: var(--sp-6);
+  }
+
+  /* The plan page pins `.obw-tip` to row 4; here it follows the DOM. */
+  .learner-app .w-public .obc .obw-col > .obw-tip {
+    grid-row: auto;
+    align-items: flex-start;
+    margin-top: var(--sp-6);
+    padding: var(--sp-4) var(--sp-5);
+    font-size: var(--fs-md);
+  }
+
+  /* Web mockup: "Quay lại" under the primary action of the summary card. */
+  .learner-app .w-public .obw-summary .obc-back {
+    display: flex;
+    min-height: 44px;
+    font-size: var(--fs-md);
+  }
+
+  .learner-app .app.pt {
+    max-width: none;
+    min-height: 100vh;
+    padding: 0;
+    background: var(--cream-100);
+    box-shadow: none;
+  }
+
+  .learner-app .pt-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    column-gap: var(--sp-6);
+    row-gap: 0;
+    height: 72px;
+    padding: 0 40px;
+    border-bottom: 1px solid var(--border-default);
+    background: var(--surface-card);
+  }
+
+  .learner-app .pt-bar > .icon-btn {
+    margin-left: 0;
+    color: var(--text-strong);
+  }
+
+  .learner-app .pt-bar__main {
+    display: flex;
+    grid-area: 1 / 2;
+    align-items: center;
+    gap: var(--sp-5);
+    min-width: 0;
+  }
+
+  .learner-app .pt-title {
+    flex: none;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+
+  .learner-app .pt-bar .progress {
+    flex: 1;
+    height: 12px;
+  }
+
+  .learner-app .pt-count {
+    grid-area: 1 / 3;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+
+  .learner-app .pt-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--sp-6);
+    width: 100%;
+    max-width: calc(760px + 80px);
+    margin: 0 auto;
+    padding: var(--sp-8) 40px var(--sp-10);
+  }
+
+  .learner-app .pt-card,
+  .learner-app .pt-panel {
+    padding: var(--sp-6);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-lg);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .learner-app .pt-panel {
+    display: grid;
+    gap: var(--sp-3);
+    align-content: start;
+  }
+
+  .learner-app .pt-panel h2,
+  .learner-app .pt-panel p {
+    margin: 0;
+  }
+
+  .learner-app .pt-panel h2 {
+    font-family: var(--font-sans);
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+
+  .learner-app .pt-panel .progress {
+    height: 8px;
+  }
+
+  .learner-app .pt-fine {
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    color: var(--text-muted);
+  }
+
+  .learner-app .pt-parts {
+    display: grid;
+    gap: var(--sp-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .learner-app .pt-parts li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-3);
+    padding: var(--sp-3);
+    border-radius: var(--r-md);
+    background: var(--cream-100);
+  }
+
+  .learner-app .pt-parts li.is-on {
+    background: var(--jade-50);
+    box-shadow: inset 0 0 0 1px var(--jade-200);
+  }
+
+  .learner-app .pt-parts__no {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    background: var(--surface-card);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+
+  .learner-app .pt-parts li.is-on .pt-parts__no {
+    border-color: var(--jade-800);
+    background: var(--jade-800);
+    color: var(--white);
+  }
+
+  .learner-app .pt-parts b,
+  .learner-app .pt-parts small {
+    display: block;
+  }
+
+  .learner-app .pt-parts b {
+    font-size: var(--fs-md);
+    color: var(--text-strong);
+  }
+
+  .learner-app .pt-parts small {
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+
+  .learner-app .pt-callout {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-3);
+    padding: var(--sp-4) var(--sp-5);
+    border-radius: var(--r-md);
+    background: var(--blue-100);
+    color: var(--alert-info-text);
+    font-size: var(--fs-md);
+    line-height: 1.5;
+  }
+
+  .learner-app .pt-callout .icon {
+    flex: none;
+    margin-top: 1px;
+  }
+
+  .learner-app .pt-kicker {
+    display: block;
+    margin-top: 0;
+  }
+
+  .learner-app .pt-content {
+    margin-top: var(--sp-4);
+  }
+
+  .learner-app .pt-q,
+  .learner-app .pt .pr-q {
+    margin-top: var(--sp-5);
+    font-family: var(--font-serif);
+    font-size: var(--fs-2xl);
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-strong);
+  }
+
+  .learner-app .pt-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3);
+    margin-top: var(--sp-6);
+  }
+
+  .learner-app .pt-opt {
+    display: grid;
+    align-content: center;
+    justify-content: start;
+    justify-items: center;
+    gap: var(--sp-1);
+    min-height: 88px;
+    padding: var(--sp-3) var(--sp-4);
+    border: 2px solid var(--border-default);
+    border-radius: var(--r-lg);
+  }
+
+  .learner-app .pt-opt:hover {
+    border-color: var(--border-strong);
+  }
+
+  .learner-app .pt-opt[aria-checked='true'] {
+    border-color: var(--jade-700);
+  }
+
+  .learner-app .pt-opt .cn {
+    font-size: var(--fs-base);
+  }
+
+  .learner-app .pt-opt__mark {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--stone-700);
+  }
+
+  .learner-app .pt-opt[aria-checked='true'] .pt-opt__mark {
+    border-color: var(--jade-800);
+    background: var(--jade-800);
+    color: var(--white);
+  }
+
+  .learner-app .pt-foot {
+    display: flex;
+    justify-content: center;
+    margin: auto 0 0;
+    padding: var(--sp-4) 40px;
+    border-top: 1px solid var(--border-default);
+    background: var(--surface-card);
+  }
+
+  .learner-app .pt-foot::before {
+    content: '';
+    flex: 1;
+    max-width: 580px;
+  }
+
+  .learner-app .pt-next {
+    width: 180px;
+    min-height: 48px;
+    font-size: var(--fs-base);
+  }
+
+  .learner-app .pt-dialog .btn {
+    min-height: 48px;
+  }
+
+  .learner-app .pt-next .w-only {
+    display: inline;
+  }
+
+  .learner-app .pt-next .icon {
+    display: inline-block;
+  }
+}
+
+@media (min-width: 1280px) {
+  .learner-app .pt-body:not(.pt-body--single) {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+
+  .learner-app .pt-panel {
+    position: sticky;
+    top: calc(72px + var(--sp-4));
+  }
+}

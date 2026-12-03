@@ -70,6 +70,9 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/admin\/audit-logs(?:\?[^#]*)?$/,
   /^\/api\/v1\/levels$/,
   /^\/api\/v1\/onboarding\/status$/,
+  // M2.3b: A.6b placement attempt routes; result, review and apply are Pha B.
+  /^\/api\/v1\/onboarding\/placements(?:\/current)?$/,
+  /^\/api\/v1\/onboarding\/placements\/\d+\/(?:answers|abandon)$/,
   /^\/api\/v1\/onboarding\/goals$/,
   /^\/api\/v1\/onboarding\/goals\/current$/,
   /^\/api\/v1\/learning-plans$/,
