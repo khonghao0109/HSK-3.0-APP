@@ -246,6 +246,7 @@ Cập nhật: 03/12/2026 (thêm Q372–Q381 ngày 03/12/2026, placement M2.3a; t
 | Q379 | **Xác nhận kết quả đổi cấp của mục tiêu và tạo lại lộ trình** (PO 03/12/2026, PO-8), theo mô hình hiện tại; không tự áp dụng khi người học chưa bấm (#13). | Placement (M2.3) | — |
 | Q380 | **Placement và thi thử dùng chung ngân hàng câu** (PO 03/12/2026, PO-9); chấp nhận người học gặp lại câu đã biết đáp án (cùng tinh thần matching lộ đáp án). | Placement (M2.3), Thi thử | — |
 | Q381 | **Kết quả tạm vẫn được xác nhận áp dụng, kèm nhãn "kết quả tạm"** (PO 03/12/2026, PO-10). | Placement (M2.3) | — |
+| Q382 | **Thẻ thay cho "Bắt đầu từ HSK 1" ở màn chọn lối vào placement ghi theo cấp mục tiêu đã chọn** (ví dụ "Lộ trình HSK 3"), bỏ "~500 từ" của mockup. Lý do: bước này nằm sau màn Kế hoạch, lộ trình đã được tạo theo cấp đó (PO 03/12/2026). | Placement (M2.3b) | — |
 
 Ghi chú: **Q129** để dành cho chính sách khoá đăng nhập (login lockout), chờ PO; không dùng cho M4.2c.
 
