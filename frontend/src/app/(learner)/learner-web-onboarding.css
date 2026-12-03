@@ -955,3 +955,242 @@
     top: calc(72px + var(--sp-4));
   }
 }
+
+/* ---------- M2.3b Pha B: kết quả (mẫu web/placement-result.html, khung
+   .w-focus + ux-b .uxb-resultpage) ---------- */
+@media (min-width: 1024px) {
+  .learner-app .app.prx {
+    max-width: none;
+    min-height: 100vh;
+    padding: 0;
+    background: var(--cream-100);
+    box-shadow: none;
+  }
+
+  .learner-app .prx:not(.prv) .prx-bar,
+  .learner-app .prv .prx-bar {
+    position: sticky;
+    top: 0;
+    left: auto;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-6);
+    height: 72px;
+    margin: 0;
+    padding: 0 40px;
+    border-bottom: 1px solid var(--border-default);
+    background: var(--surface-card);
+  }
+
+  .learner-app .prx-bar > .icon-btn {
+    color: var(--text-strong);
+  }
+
+  .learner-app .prx-bar > .icon-btn .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .learner-app .prx-bar__title.w-only {
+    display: block;
+  }
+
+  .learner-app .prx-bar__title {
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+
+  .learner-app .prx-bar .prx-bar__again {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-size: var(--fs-md);
+    font-weight: 600;
+    color: var(--jade-800);
+    text-decoration: none;
+  }
+
+  .learner-app .prx-body {
+    gap: var(--sp-6);
+    width: 100%;
+    max-width: calc(760px + 80px);
+    margin: 0 auto;
+    padding: var(--sp-8) 40px var(--sp-10);
+  }
+
+  .learner-app .prx-hero,
+  .learner-app .prx-skills {
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-lg);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .learner-app .prx-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-6);
+    padding: var(--sp-6) var(--sp-8);
+    text-align: left;
+  }
+
+  .learner-app .prx-hero__art {
+    flex: none;
+    width: 200px;
+    margin: 0;
+    border-radius: var(--r-lg);
+    background: var(--jade-50);
+  }
+
+  .learner-app .prx-hero__body {
+    display: grid;
+    flex: 1 1 320px;
+    justify-items: start;
+    gap: var(--sp-2);
+    min-width: 0;
+  }
+
+  .learner-app .prx-kicker.w-only {
+    display: block;
+  }
+
+  .learner-app .prx-title {
+    font-size: var(--fs-2xl);
+    line-height: 1.25;
+    color: var(--text-strong);
+  }
+
+  .learner-app .prx-lead {
+    font-size: var(--fs-base);
+    color: var(--text-muted);
+  }
+
+  .learner-app .prx-score {
+    justify-content: flex-start;
+    margin: 0;
+  }
+
+  .learner-app .prx-score b {
+    font-size: var(--fs-3xl);
+  }
+
+  .learner-app .prx-dot {
+    margin: 0 var(--sp-2);
+  }
+
+  .learner-app .prx-badge,
+  .learner-app .prx-reasons {
+    margin: 0;
+  }
+
+  .learner-app .prx-skills {
+    display: grid;
+    gap: var(--sp-4);
+    padding: var(--sp-6);
+  }
+
+  .learner-app .prx-h2 {
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+
+  .learner-app .prx-bars.w-only {
+    display: grid;
+    gap: var(--sp-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .learner-app .prx-bars li {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr) 76px;
+    align-items: center;
+    gap: var(--sp-3);
+  }
+
+  .learner-app .prx-bars__name,
+  .learner-app .prx-bars__value {
+    font-size: var(--fs-md);
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+
+  .learner-app .prx-bars__name {
+    font-weight: 600;
+  }
+
+  .learner-app .prx-bars__value {
+    text-align: right;
+  }
+
+  .learner-app .prx-bars .progress {
+    height: 8px;
+  }
+
+  .learner-app .prx-skills .prx-fine {
+    text-align: left;
+  }
+
+  .learner-app .prx-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3);
+    margin-top: var(--sp-6);
+  }
+
+  .learner-app .prx-actions .btn {
+    padding: 0 var(--sp-6);
+    font-size: var(--fs-base);
+  }
+
+  .learner-app .prx-actions .prx-main {
+    min-height: 56px;
+    padding: 0 var(--sp-8);
+    border-radius: var(--r-md);
+    font-size: var(--fs-lg);
+  }
+
+  .learner-app .prx-actions .prx-alert,
+  .learner-app .prx-actions .prx-note {
+    flex-basis: 100%;
+  }
+
+  .learner-app .prx-later {
+    padding: 0;
+  }
+
+  /* The page is cream-100 too, so the note needs a card to stand out. */
+  .learner-app .prx-note {
+    border: 1px solid var(--border-default);
+    background: var(--surface-card);
+  }
+
+  .learner-app .prx-body > .prx-fine {
+    text-align: left;
+  }
+
+  .learner-app .prv-item {
+    padding: var(--sp-6);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Below the hero card of the profile, above privacy (grid of Q17). */
+  .learner-app .profile__placement {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: var(--sp-6);
+    padding: var(--sp-6);
+  }
+
+  .learner-app .profile:has(> .profile__placement) .profile__privacy {
+    grid-row: 4;
+  }
+}

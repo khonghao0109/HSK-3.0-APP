@@ -7,6 +7,10 @@ import { getServerLearnerSession } from '@/features/learner-auth/server-learner-
 import { LearnerWebTopbar } from '@/features/learner-shell/learner-web-topbar';
 import { getLearningHome } from '@/features/learner-home/learning-home-service';
 import { getOptionalConsents } from '@/features/legal/legal-documents-service';
+import { PlacementProfileSection } from '@/features/learner-placement/placement-profile-section';
+import type { PlacementResult } from '@/features/learner-placement/placement-result-model';
+import { getLatestPlacementResult } from '@/features/learner-placement/placement-service';
+import { getOnboardingStatus } from '@/features/onboarding/onboarding-service';
 import { OptionalConsentSwitches } from '@/features/privacy/optional-consent-switches';
 import { PrivacyRightsPanel } from '@/features/privacy/privacy-rights-panel';
 import { isAuthFailure } from '@/lib/api/api-error';
@@ -15,6 +19,28 @@ import { redirectIfConsentRequired } from '@/lib/api/learner-session-failure';
 export const metadata: Metadata = {
   title: 'Hồ sơ',
 };
+
+type Placement = {
+  /** null: placement is off or unknown, so the section is not shown. */
+  section: { latest: PlacementResult | null } | null;
+  error: unknown;
+};
+
+/** Never throws: a failed read only hides the section or its summary. */
+async function readPlacement(token: string): Promise<Placement> {
+  try {
+    const status = await getOnboardingStatus(token);
+    if (status.placementEnabled !== true) return { section: null, error: null };
+  } catch (error) {
+    return { section: null, error };
+  }
+  try {
+    const latest = await getLatestPlacementResult(token);
+    return { section: { latest }, error: null };
+  } catch (error) {
+    return { section: { latest: null }, error };
+  }
+}
 
 /**
  * Minimal profile until module 04/06 ships (Q17): name, email, sign out, and
@@ -38,6 +64,7 @@ export default async function LearnerProfilePage() {
     (state) => ({ state, error: null }),
     (error: unknown) => ({ state: null, error }),
   );
+  const placementRead = readPlacement(session.token);
   try {
     const home = await getLearningHome(session.token);
     greetingName = home.greetingName;
@@ -52,6 +79,11 @@ export default async function LearnerProfilePage() {
   if (consents.error !== null) {
     redirectIfConsentRequired(consents.error, '/learn/profile');
     if (isAuthFailure(consents.error)) authFailed = true;
+  }
+  const placement = await placementRead;
+  if (placement.error !== null) {
+    redirectIfConsentRequired(placement.error, '/learn/profile');
+    if (isAuthFailure(placement.error)) authFailed = true;
   }
   if (authFailed) {
     redirect('/sign-in');
@@ -83,6 +115,9 @@ export default async function LearnerProfilePage() {
           </div>
         </dl>
         <LearnerLogoutButton />
+        {placement.section ? (
+          <PlacementProfileSection latest={placement.section.latest} />
+        ) : null}
         <section
           className="profile__privacy"
           aria-labelledby="profile-privacy-title"

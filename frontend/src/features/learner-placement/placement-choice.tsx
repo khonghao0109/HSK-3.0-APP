@@ -17,25 +17,34 @@ import { PLACEMENT_TEST_HREF } from './placement-model';
 const STEP_TOTAL = 5;
 const STEP_MARKS = [1, 2, 3, 4, 5] as const;
 
-const CHOICES = [
-  {
-    id: 'placement',
-    icon: 'clipboard-check',
-    title: 'Làm bài xếp trình độ',
-    desc: 'Hán Lộ gợi ý cấp HSK và lộ trình phù hợp với trình độ hiện tại của bạn.',
-    meta: '~15 phút · tối đa 20 câu',
-  },
-  {
-    id: 'hsk1',
-    icon: 'book-open',
-    title: 'Bắt đầu từ HSK 1',
-    desc: 'Dành cho người mới bắt đầu: học từ vựng, ngữ pháp và bài luyện tập nền tảng.',
-    meta: 'Lộ trình HSK 1 · ~500 từ',
-  },
-] as const;
+type Choice = 'placement' | 'plan';
+const CHOICE_IDS: readonly Choice[] = ['placement', 'plan'];
 
-type Choice = (typeof CHOICES)[number]['id'];
-const CHOICE_IDS: readonly Choice[] = CHOICES.map((choice) => choice.id);
+const TEST_TITLE = 'Làm bài xếp trình độ';
+
+/** Q382: the other card names the level of the plan just created. */
+function planTitle(band: number): string {
+  return `Lộ trình HSK ${String(band)}`;
+}
+
+function choices(band: number) {
+  return [
+    {
+      id: 'placement',
+      icon: 'clipboard-check',
+      title: TEST_TITLE,
+      desc: 'Hán Lộ gợi ý cấp HSK và lộ trình phù hợp với trình độ hiện tại của bạn.',
+      meta: '~15 phút · tối đa 20 câu',
+    },
+    {
+      id: 'plan',
+      icon: 'book-open',
+      title: planTitle(band),
+      desc: 'Học ngay theo lộ trình của mục tiêu đã chọn: từ vựng, ngữ pháp và bài luyện tập.',
+      meta: 'Theo mục tiêu bạn đã chọn',
+    },
+  ] as const;
+}
 
 type Goal = Pick<
   UserGoal,
@@ -65,8 +74,7 @@ export function PlacementChoice({ goal }: { goal: Goal }) {
     ? `/onboarding/plan?purpose=${goal.learningPurpose}&band=${String(goal.targetBand)}`
     : '/onboarding/goal';
   const toTest = choice === 'placement';
-  const choiceTitle =
-    CHOICES.find((item) => item.id === choice)?.title ?? CHOICES[0].title;
+  const choiceTitle = toTest ? TEST_TITLE : planTitle(goal.targetBand);
 
   const back = confirming ? (
     <button
@@ -154,8 +162,8 @@ export function PlacementChoice({ goal }: { goal: Goal }) {
               <p className="tip obw-tip">
                 <Icon name="clock" />
                 <span>
-                  Nếu đổi ý, bạn có thể bắt đầu từ HSK 1 bất cứ lúc nào trong
-                  Cài đặt tài khoản.
+                  Nếu đổi ý, bạn có thể học theo lộ trình HSK {goal.targetBand}{' '}
+                  ngay và làm bài xếp trình độ sau trong Hồ sơ.
                 </span>
               </p>
             </>
@@ -170,7 +178,7 @@ export function PlacementChoice({ goal }: { goal: Goal }) {
                 role="radiogroup"
                 aria-label="Chọn cách bắt đầu học"
               >
-                {CHOICES.map((item, index) => {
+                {choices(goal.targetBand).map((item, index) => {
                   const selected = item.id === choice;
                   return (
                     <button
@@ -261,7 +269,7 @@ export function PlacementChoice({ goal }: { goal: Goal }) {
             </button>
           ) : (
             <Link className="btn btn--primary btn--block" href="/learn">
-              Bắt đầu học HSK 1
+              {`Bắt đầu học HSK ${String(goal.targetBand)}`}
               <Icon name="arrow-right" className="obw-cta__arrow w-only" />
             </Link>
           )}
@@ -285,7 +293,9 @@ export function PlacementChoice({ goal }: { goal: Goal }) {
             className={confirming ? 'obc-later obc-later--alt' : 'obc-later'}
             href="/learn"
           >
-            {confirming ? 'Bắt đầu từ HSK 1 thay vì làm bài' : 'Làm sau'}
+            {confirming
+              ? `Học lộ trình HSK ${String(goal.targetBand)} thay vì làm bài`
+              : 'Làm sau'}
           </Link>
           <p className="obw-summary__note w-only">
             <Icon name="info" />

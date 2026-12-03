@@ -77,6 +77,104 @@ const abandonViewSchema = z.object({
   status: z.literal('abandoned'),
 }) satisfies z.ZodType<Schemas['PlacementAbandonViewDto']>;
 
+// §4.4: only for a `completed` attempt of the owner.
+const resultSchema = z.object({
+  id: z.number().int().positive(),
+  status: z.literal('completed'),
+  completedAt: z.string(),
+  durationSeconds: z.number().int().nonnegative(),
+  recommendedLevel: z.object({
+    id: z.number().int().positive(),
+    code: z.string(),
+    name: z.string(),
+  }),
+  recommendedBand: z.number().int().min(1).max(9).nullable(),
+  atLeast: z.boolean(),
+  confidence: z.enum(['sufficient', 'provisional']),
+  confidenceReasons: z.array(
+    z.enum([
+      'too_few_questions',
+      'ceiling_reached',
+      'not_converged',
+      'bank_exhausted',
+    ]),
+  ),
+  finishReason: z.enum([
+    'converged',
+    'floor',
+    'ceiling',
+    'max_questions',
+    'bank_exhausted',
+  ]),
+  answeredCount: z.number().int().nonnegative(),
+  correctCount: z.number().int().nonnegative(),
+  skills: z.array(
+    z.object({
+      skill: skillSchema,
+      answered: z.number().int().positive(),
+      correct: z.number().int().nonnegative(),
+    }),
+  ),
+  applied: z.object({
+    appliedAt: z.string().nullable(),
+    learningPlanId: z.number().int().positive().nullable(),
+  }),
+  currentGoal: z
+    .object({
+      id: z.number().int().positive(),
+      targetLevelId: z.number().int().positive(),
+      targetBand: z.number().int().nullable(),
+    })
+    .nullable(),
+}) satisfies z.ZodType<Schemas['PlacementResultViewDto']>;
+
+/** Q378: the bank's key shapes; `tokenIds` refer to the masked tokens. */
+const correctAnswerSchema = z.union([
+  z.object({ optionId: z.string() }),
+  z.object({ value: z.boolean() }),
+  z.object({
+    acceptedTexts: z.array(z.string()),
+    caseSensitive: z.boolean().optional(),
+  }),
+  z.object({ tokenIds: z.array(z.string()) }),
+]);
+
+const reviewSchema = z.object({
+  id: z.number().int().positive(),
+  items: z.array(
+    z.object({
+      index: z.number().int().positive(),
+      type: questionSchema.shape.type,
+      skill: skillSchema,
+      content: z.string(),
+      answers: questionSchema.shape.answers,
+      image: questionSchema.shape.image,
+      learnerAnswer: examAnswerSchema,
+      correctAnswer: correctAnswerSchema,
+      isCorrect: z.boolean(),
+      explanation: z.string().nullable(),
+    }),
+  ),
+});
+
+export const placementApplyInputSchema = z.strictObject({
+  idempotencyKey: z.uuid(),
+  expectedGoalId: z.number().int().min(1).max(2_147_483_647).nullable(),
+});
+
+// The browser only needs to know which goal and plan now exist.
+const applyViewSchema = z.object({
+  placementId: z.number().int().positive(),
+  goal: z.object({ id: z.number().int().positive() }),
+  learningPlan: z.object({ id: z.number().int().positive() }),
+});
+
+export const placementResultEnvelopeSchema = backendEnvelope(resultSchema);
+export const placementLatestResultEnvelopeSchema = backendEnvelope(
+  resultSchema.nullable(),
+);
+export const placementReviewEnvelopeSchema = backendEnvelope(reviewSchema);
+export const placementApplyEnvelopeSchema = backendEnvelope(applyViewSchema);
 export const placementViewEnvelopeSchema = backendEnvelope(viewSchema);
 export const placementCurrentEnvelopeSchema = backendEnvelope(
   viewSchema.nullable(),

@@ -240,24 +240,36 @@ không gửi body thô sang backend:
 
 ## BFF bài xếp trình độ của learner
 
-M2.3b Pha A (A.6b): màn `/onboarding/placement` (chọn lối vào, chỉ khi
-`/onboarding/status` trả `placementAvailable: true`) và `/onboarding/placement/test`
-gọi BFF same-origin; browser không giữ token, response `no-store`, backend envelope
-được lọc theo allow-list và trả `503` nếu có key đáp án (R1, R11).
+M2.3b (A.6b). Màn `/onboarding/placement` (chọn lối vào, chỉ khi
+`/onboarding/status` trả `placementAvailable: true`), `/onboarding/placement/test`,
+`/onboarding/placement/result` (bài `completed` mới nhất) và
+`/onboarding/placement/review/:id` (xem lại kèm đáp án, Q378); Hồ sơ có lối vào khi
+`placementEnabled: true`, kể cả khoá giáo trình (Q374; kết quả chỉ tham khảo, UI ẩn nút
+áp dụng, backend `apply` không chặn theo khoá). Browser gọi BFF same-origin và không giữ
+token; response `no-store`, backend envelope được lọc theo allow-list và trả `503` nếu có
+key cấm (R1, R11). `result`/`latest-result` được trả `correctCount`; `review` được trả đáp
+án nhưng vẫn cấm key của snapshot và ngân hàng câu. Trang server đọc qua cùng allow-list.
 
-| BFF                                                   | Backend                                                | Body (strict)                             |
-| ----------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
-| `POST /api/learner/onboarding/placements`             | `POST /api/v1/onboarding/placements` (tạo hoặc resume) | `{ idempotencyKey }`                      |
-| `GET /api/learner/onboarding/placements/current`      | `GET …/current`                                        | —                                         |
-| `POST /api/learner/onboarding/placements/:id/answers` | `POST …/:id/answers`                                   | `{ questionKey, answer, idempotencyKey }` |
-| `POST /api/learner/onboarding/placements/:id/abandon` | `POST …/:id/abandon`                                   | bỏ qua, BFF gửi `{}`                      |
+| BFF                                                    | Backend                                                | Body (strict)                             |
+| ------------------------------------------------------ | ------------------------------------------------------ | ----------------------------------------- |
+| `POST /api/learner/onboarding/placements`              | `POST /api/v1/onboarding/placements` (tạo hoặc resume) | `{ idempotencyKey }`                      |
+| `GET /api/learner/onboarding/placements/current`       | `GET …/current`                                        | —                                         |
+| `POST /api/learner/onboarding/placements/:id/answers`  | `POST …/:id/answers`                                   | `{ questionKey, answer, idempotencyKey }` |
+| `POST /api/learner/onboarding/placements/:id/abandon`  | `POST …/:id/abandon`                                   | bỏ qua, BFF gửi `{}`                      |
+| `GET /api/learner/onboarding/placements/latest-result` | `GET …/latest-result`                                  | —                                         |
+| `GET /api/learner/onboarding/placements/:id/result`    | `GET …/:id/result`                                     | —                                         |
+| `GET /api/learner/onboarding/placements/:id/review`    | `GET …/:id/review`                                     | —                                         |
+| `POST /api/learner/onboarding/placements/:id/apply`    | `POST …/:id/apply`                                     | `{ idempotencyKey, expectedGoalId }`      |
 
-Ba route `POST` kiểm tra Origin (`403`); `:id` sai trả `404`; body sai `400`; không
+Bốn route `POST` kiểm tra Origin (`403`); `:id` sai trả `404`; body sai `400`; không
 có phiên learner `401`. `409` chỉ chuyển tiếp mã mà màn hình xử lý được và bỏ
 `details`: tạo bài `PLACEMENT_BANK_UNAVAILABLE`; trả lời
 `PLACEMENT_QUESTION_MISMATCH` (client đọc lại `current`),
 `PLACEMENT_NOT_IN_PROGRESS`, `PLACEMENT_EXPIRED`, `IDEMPOTENCY_KEY_REUSED`; bỏ bài
-`PLACEMENT_NOT_IN_PROGRESS`. Proxy không cần matcher mới
+`PLACEMENT_NOT_IN_PROGRESS`; ba route đọc kết quả `PLACEMENT_NOT_COMPLETED`; `apply`
+`PLACEMENT_NOT_COMPLETED`, `PLACEMENT_ALREADY_APPLIED`, `PLACEMENT_GOAL_CHANGED`,
+`PLACEMENT_GOAL_REQUIRED`, `IDEMPOTENCY_KEY_REUSED`, còn `409` khác (cấp đề xuất hết
+bài học) giữ `409` không kèm mã. Proxy không cần matcher mới
 (`/api/learner/onboarding/:path*` đã phủ). Ảnh câu xin grant qua
 `GET /api/learner/media/:id/access`.
 

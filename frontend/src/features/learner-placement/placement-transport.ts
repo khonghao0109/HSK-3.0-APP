@@ -6,6 +6,10 @@ import type {
   PlacementAnswerView,
   PlacementView,
 } from './placement-model';
+import type {
+  PlacementApplied,
+  PlacementResult,
+} from './placement-result-model';
 
 // Zod-free BFF calls of the placement screens (M2.3b). The caller owns the
 // idempotency key, so a retry can resend exactly the same request.
@@ -89,6 +93,11 @@ export const placementTransport = {
   ) => call<PlacementAnswerView>(`${BASE}/${String(id)}/answers`, body),
   abandon: (id: number) =>
     call<PlacementAbandonView>(`${BASE}/${String(id)}/abandon`, {}),
+  result: (id: number) => call<PlacementResult>(`${BASE}/${String(id)}/result`),
+  apply: (
+    id: number,
+    body: { idempotencyKey: string; expectedGoalId: number | null },
+  ) => call<PlacementApplied>(`${BASE}/${String(id)}/apply`, body),
   /** A same-origin `src` for a question picture, through the media BFF. */
   imageSrc: async (mediaId: number): Promise<string | null> => {
     const result = await call<{ src?: unknown }>(

@@ -1,32 +1,66 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
+import { getCourses } from '@/features/learner-course/course-service';
+import { hskRung } from '@/features/learner-placement/placement-result-model';
+import { PlacementResultScreen } from '@/features/learner-placement/placement-result-screen';
+import { getLatestPlacementResult } from '@/features/learner-placement/placement-service';
+import { getPublicLevels } from '@/features/onboarding/onboarding-service';
+import { BackendRequestError, isAuthFailure } from '@/lib/api/api-error';
+import { redirectIfConsentRequired } from '@/lib/api/learner-session-failure';
 
 export const metadata: Metadata = {
-  title: 'Đã làm xong bài xếp trình độ',
+  title: 'Kết quả xếp trình độ',
 };
 
-// shortcut: Pha A placeholder with no result data; M2.3b Pha B replaces it
-// with the real result screen (confidence label, radar, apply, "Làm lại").
-export default async function OnboardingPlacementResultPage() {
+async function load(token: string) {
+  const [result, courses] = await Promise.all([
+    getLatestPlacementResult(token),
+    getCourses(token),
+  ]);
+  const goal = result?.currentGoal ?? null;
+  let goalRung = goal?.targetBand ?? null;
+  // Goals written without a band: the level code says the rung.
+  if (goal && goalRung === null) {
+    const level = (await getPublicLevels(token)).find(
+      (item) => item.id === goal.targetLevelId,
+    );
+    goalRung = level ? hskRung(level.code, null) : null;
+  }
+  // Q374: same rule as the backend, the current course is a textbook.
+  const textbook = courses.some(
+    (course) => course.isCurrent && course.kind === 'textbook',
+  );
+  return { result, goalRung, textbook };
+}
+
+/** M2.3b Pha B: the newest completed attempt (spec §4.4). */
+export default async function PlacementResultPage() {
   const session = await getServerLearnerSession();
   if (session.state !== 'learner' || !session.token) {
     redirect('/sign-in');
   }
+
+  let data: Awaited<ReturnType<typeof load>>;
+  try {
+    data = await load(session.token);
+  } catch (error) {
+    redirectIfConsentRequired(error, '/onboarding/placement/result');
+    if (isAuthFailure(error)) redirect('/sign-in');
+    // Flag off: placement does not exist for this learner.
+    if (error instanceof BackendRequestError && error.status === 404) {
+      redirect('/learn');
+    }
+    throw error;
+  }
+  if (data.result === null) redirect('/learn');
+
   return (
-    <main className="app ob obc">
-      <h1 className="ob__title">Bạn đã làm xong bài xếp trình độ</h1>
-      <p className="ob__sub">
-        Màn kết quả chi tiết đang được hoàn thiện. Mục tiêu và lộ trình của bạn
-        chưa thay đổi.
-      </p>
-      <div className="ob__footer">
-        <Link className="btn btn--primary btn--block" href="/learn">
-          Tiếp tục
-        </Link>
-      </div>
-    </main>
+    <PlacementResultScreen
+      initialResult={data.result}
+      initialGoalRung={data.goalRung}
+      textbook={data.textbook}
+    />
   );
 }

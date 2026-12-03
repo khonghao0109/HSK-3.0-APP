@@ -26,12 +26,13 @@ describe('PlacementChoice (onboarding 4/5 and 5/5)', () => {
     const group = screen.getByRole('radiogroup', {
       name: 'Chọn cách bắt đầu học',
     });
-    const [placement, hsk1] = within(group).getAllByRole('radio');
+    const [placement, plan] = within(group).getAllByRole('radio');
     expect(placement).toHaveAttribute('aria-checked', 'true');
     expect(placement).toHaveTextContent('Làm bài xếp trình độ');
     expect(placement).toHaveTextContent('~15 phút · tối đa 20 câu');
-    expect(hsk1).toHaveAttribute('aria-checked', 'false');
-    expect(hsk1).toHaveTextContent('Bắt đầu từ HSK 1');
+    expect(plan).toHaveAttribute('aria-checked', 'false');
+    expect(plan).toHaveTextContent('Lộ trình HSK 3');
+    expect(document.body.textContent).not.toMatch(/HSK 1|500 từ/);
     expect(summaryValue('Mục tiêu')).toBe('Giao tiếp');
     expect(summaryValue('Trình độ mục tiêu')).toBe('HSK 3');
     expect(summaryValue('Mỗi ngày')).toBe('15 phút');
@@ -45,7 +46,7 @@ describe('PlacementChoice (onboarding 4/5 and 5/5)', () => {
     }
   });
 
-  it('lets the learner skip: "Làm sau" and "Bắt đầu từ HSK 1" go to /learn without any request', async () => {
+  it('lets the learner skip: "Làm sau" and the plan card go to /learn without any request', async () => {
     const user = userEvent.setup();
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     render(<PlacementChoice goal={goal} />);
@@ -58,12 +59,12 @@ describe('PlacementChoice (onboarding 4/5 and 5/5)', () => {
     });
     placement.focus();
     await user.keyboard('{ArrowDown}');
-    const hsk1 = screen.getByRole('radio', { name: /Bắt đầu từ HSK 1/ });
-    expect(hsk1).toHaveFocus();
-    expect(hsk1).toHaveAttribute('aria-checked', 'true');
-    expect(summaryValue('Cách bắt đầu')).toBe('Bắt đầu từ HSK 1');
+    const plan = screen.getByRole('radio', { name: /Lộ trình HSK 3/ });
+    expect(plan).toHaveFocus();
+    expect(plan).toHaveAttribute('aria-checked', 'true');
+    expect(summaryValue('Cách bắt đầu')).toBe('Lộ trình HSK 3');
     expect(
-      screen.getByRole('link', { name: 'Bắt đầu học HSK 1' }),
+      screen.getByRole('link', { name: 'Bắt đầu học HSK 3' }),
     ).toHaveAttribute('href', '/learn');
     expect(screen.queryByRole('button', { name: 'Tiếp tục' })).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -89,8 +90,14 @@ describe('PlacementChoice (onboarding 4/5 and 5/5)', () => {
       '/onboarding/placement/test',
     );
     expect(
-      screen.getByRole('link', { name: 'Bắt đầu từ HSK 1 thay vì làm bài' }),
+      screen.getByRole('link', {
+        name: 'Học lộ trình HSK 3 thay vì làm bài',
+      }),
     ).toHaveAttribute('href', '/learn');
+    expect(
+      screen.getByText(/làm bài xếp trình độ sau trong Hồ sơ/),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('HSK 1');
 
     const [back] = screen.getAllByRole('button', { name: 'Quay lại' });
     if (!back) throw new Error('no back button');
@@ -99,5 +106,27 @@ describe('PlacementChoice (onboarding 4/5 and 5/5)', () => {
       'Bạn muốn bắt đầu thế nào?',
     );
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('follows the goal level on every Q382 string', async () => {
+    const user = userEvent.setup();
+    render(<PlacementChoice goal={{ ...goal, targetBand: 5 }} />);
+    await user.click(screen.getByRole('radio', { name: /Lộ trình HSK 5/ }));
+    expect(summaryValue('Trình độ mục tiêu')).toBe('HSK 5');
+    expect(summaryValue('Cách bắt đầu')).toBe('Lộ trình HSK 5');
+    expect(
+      screen.getByRole('link', { name: 'Bắt đầu học HSK 5' }),
+    ).toHaveAttribute('href', '/learn');
+    await user.click(
+      screen.getByRole('radio', { name: /Làm bài xếp trình độ/ }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+    expect(screen.getByText(/học theo lộ trình HSK/)).toHaveTextContent(
+      'học theo lộ trình HSK 5 ngay',
+    );
+    expect(
+      screen.getByRole('link', { name: 'Học lộ trình HSK 5 thay vì làm bài' }),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('HSK 3');
   });
 });
