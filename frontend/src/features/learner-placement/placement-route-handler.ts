@@ -22,11 +22,20 @@ import {
   placementAbandonEnvelopeSchema,
   placementAnswerEnvelopeSchema,
   placementAnswerInputSchema,
+  placementApplyEnvelopeSchema,
+  placementApplyInputSchema,
   placementCurrentEnvelopeSchema,
+  placementLatestResultEnvelopeSchema,
+  placementResultEnvelopeSchema,
+  placementReviewEnvelopeSchema,
   placementStartInputSchema,
   placementViewEnvelopeSchema,
 } from './placement-contract';
-import { PLACEMENT_FORBIDDEN_KEYS } from './placement-forbidden-keys';
+import {
+  PLACEMENT_FORBIDDEN_KEYS,
+  PLACEMENT_RESULT_FORBIDDEN_KEYS,
+  PLACEMENT_REVIEW_FORBIDDEN_KEYS,
+} from './placement-forbidden-keys';
 
 /**
  * M2.3b: BFF of A.6b (ADR-003). The learner token stays server-side; only the
@@ -41,6 +50,14 @@ const ANSWER_CONFLICTS = [
   'IDEMPOTENCY_KEY_REUSED',
 ];
 const ABANDON_CONFLICTS = ['PLACEMENT_NOT_IN_PROGRESS'];
+const READ_CONFLICTS = ['PLACEMENT_NOT_COMPLETED'];
+const APPLY_CONFLICTS = [
+  'PLACEMENT_NOT_COMPLETED',
+  'PLACEMENT_ALREADY_APPLIED',
+  'PLACEMENT_GOAL_CHANGED',
+  'PLACEMENT_GOAL_REQUIRED',
+  'IDEMPOTENCY_KEY_REUSED',
+];
 
 type Forward = {
   path: string;
@@ -48,12 +65,17 @@ type Forward = {
   body?: unknown;
   schema: z.ZodType<{ success: true; data: unknown }>;
   conflicts?: readonly string[];
+  /** Keys that fail the response closed; the running-attempt list by default. */
+  forbidden?: readonly string[];
+  /** A 409 outside `conflicts` stays a bare 409 instead of a 503. */
+  keepOtherConflicts?: boolean;
 };
 
 function errorResponse(
   error: unknown,
   deps: OnboardingHandlerDependencies,
   conflicts: readonly string[],
+  keepOtherConflicts: boolean,
 ): NextResponse {
   const status = statusFromError(error);
   if (isConsentRequiredError(error)) return consentRequiredResponse();
@@ -68,7 +90,7 @@ function errorResponse(
   if (status === 409) {
     const code = error instanceof BackendRequestError ? error.code : undefined;
     if (code === undefined || !conflicts.includes(code)) {
-      return safeResponse(503);
+      return safeResponse(keepOtherConflicts ? 409 : 503);
     }
     const { kind, message } = normalizeApiFailure({ status: 409 });
     return noStore(
@@ -87,7 +109,15 @@ function errorResponse(
 async function forward(
   request: NextRequest,
   deps: OnboardingHandlerDependencies,
-  { path, method, body, schema, conflicts = [] }: Forward,
+  {
+    path,
+    method,
+    body,
+    schema,
+    conflicts = [],
+    forbidden = PLACEMENT_FORBIDDEN_KEYS,
+    keepOtherConflicts = false,
+  }: Forward,
 ): Promise<NextResponse> {
   const token = request.cookies.get(deps.learnerCookieName)?.value;
   if (!token) return safeResponse(401);
@@ -100,11 +130,11 @@ async function forward(
       ...(body === undefined ? {} : { body }),
     });
   } catch (error: unknown) {
-    return errorResponse(error, deps, conflicts);
+    return errorResponse(error, deps, conflicts, keepOtherConflicts);
   }
 
   // R11: a backend regression fails closed instead of leaking an answer key.
-  if (firstForbiddenKey(raw, PLACEMENT_FORBIDDEN_KEYS) !== null) {
+  if (firstForbiddenKey(raw, forbidden) !== null) {
     return safeResponse(503);
   }
   const parsed = schema.safeParse(raw);
@@ -184,5 +214,76 @@ export async function handlePlacementAbandon(
     body: {},
     schema: placementAbandonEnvelopeSchema,
     conflicts: ABANDON_CONFLICTS,
+  });
+}
+
+/** `GET /api/learner/onboarding/placements/latest-result` (§4.4). */
+export async function handlePlacementLatestResult(
+  request: NextRequest,
+  deps: OnboardingHandlerDependencies,
+): Promise<NextResponse> {
+  return forward(request, deps, {
+    path: '/api/v1/onboarding/placements/latest-result',
+    method: 'GET',
+    schema: placementLatestResultEnvelopeSchema,
+    forbidden: PLACEMENT_RESULT_FORBIDDEN_KEYS,
+    conflicts: READ_CONFLICTS,
+  });
+}
+
+/** `GET /api/learner/onboarding/placements/:id/result`. */
+export async function handlePlacementResult(
+  request: NextRequest,
+  rawId: string,
+  deps: OnboardingHandlerDependencies,
+): Promise<NextResponse> {
+  const id = parseAttemptId(rawId);
+  if (id === null) return safeResponse(404);
+  return forward(request, deps, {
+    path: `/api/v1/onboarding/placements/${String(id)}/result`,
+    method: 'GET',
+    schema: placementResultEnvelopeSchema,
+    forbidden: PLACEMENT_RESULT_FORBIDDEN_KEYS,
+    conflicts: READ_CONFLICTS,
+  });
+}
+
+/** `GET /api/learner/onboarding/placements/:id/review` (Q378). */
+export async function handlePlacementReview(
+  request: NextRequest,
+  rawId: string,
+  deps: OnboardingHandlerDependencies,
+): Promise<NextResponse> {
+  const id = parseAttemptId(rawId);
+  if (id === null) return safeResponse(404);
+  return forward(request, deps, {
+    path: `/api/v1/onboarding/placements/${String(id)}/review`,
+    method: 'GET',
+    schema: placementReviewEnvelopeSchema,
+    forbidden: PLACEMENT_REVIEW_FORBIDDEN_KEYS,
+    conflicts: READ_CONFLICTS,
+  });
+}
+
+/** `POST /api/learner/onboarding/placements/:id/apply` (§4.5). */
+export async function handlePlacementApply(
+  request: NextRequest,
+  rawId: string,
+  deps: OnboardingHandlerDependencies,
+): Promise<NextResponse> {
+  if (!isSameOrigin(request, deps.appOrigin)) return safeResponse(403);
+  const id = parseAttemptId(rawId);
+  if (id === null) return safeResponse(404);
+  const input = placementApplyInputSchema.safeParse(await readJson(request));
+  if (!input.success) return safeResponse(400);
+  return forward(request, deps, {
+    path: `/api/v1/onboarding/placements/${String(id)}/apply`,
+    method: 'POST',
+    body: input.data,
+    schema: placementApplyEnvelopeSchema,
+    forbidden: PLACEMENT_RESULT_FORBIDDEN_KEYS,
+    conflicts: APPLY_CONFLICTS,
+    // A.6: the recommended level lost its last ready lesson.
+    keepOtherConflicts: true,
   });
 }

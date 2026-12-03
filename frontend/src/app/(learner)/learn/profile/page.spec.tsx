@@ -8,6 +8,10 @@ import { LearnerToastProvider } from '@/features/learner-shell/learner-toast';
 import { BackendRequestError, normalizeApiFailure } from '@/lib/api/api-error';
 
 import { getOptionalConsents } from '@/features/legal/legal-documents-service';
+import type { PlacementResult } from '@/features/learner-placement/placement-result-model';
+import { getLatestPlacementResult } from '@/features/learner-placement/placement-service';
+import type { OnboardingStatus } from '@/features/onboarding/onboarding-contract';
+import { getOnboardingStatus } from '@/features/onboarding/onboarding-service';
 
 import LearnerProfilePage, { metadata } from './page';
 
@@ -26,6 +30,12 @@ vi.mock('@/features/learner-home/learning-home-service', () => ({
 vi.mock('@/features/legal/legal-documents-service', () => ({
   getOptionalConsents: vi.fn(),
 }));
+vi.mock('@/features/onboarding/onboarding-service', () => ({
+  getOnboardingStatus: vi.fn(),
+}));
+vi.mock('@/features/learner-placement/placement-service', () => ({
+  getLatestPlacementResult: vi.fn(),
+}));
 // Its own behaviour is proven in privacy-rights-panel.spec.tsx.
 vi.mock('@/features/privacy/privacy-rights-panel', () => ({
   PrivacyRightsPanel: ({ variant }: { variant?: string }) => (
@@ -40,6 +50,19 @@ const home: LearningHome = {
   streakDays: 0,
   continueLesson: null,
 };
+
+function status(placementEnabled?: boolean): OnboardingStatus {
+  return {
+    hasActiveGoal: true,
+    hasActiveLearningPlan: true,
+    hasUsableLearningPlan: true,
+    hasCompletedPlacement: false,
+    // A textbook learner: never offered in onboarding (Q374).
+    placementAvailable: false,
+    ...(placementEnabled === undefined ? {} : { placementEnabled }),
+    nextStep: 'ready',
+  };
+}
 
 function rowValue(term: string): string | null {
   return screen.getByText(term).nextElementSibling?.textContent ?? null;
@@ -57,6 +80,8 @@ describe('LearnerProfilePage', () => {
       analytics: false,
       marketing: false,
     });
+    vi.mocked(getOnboardingStatus).mockResolvedValue(status(false));
+    vi.mocked(getLatestPlacementResult).mockResolvedValue(null);
   });
 
   it('sets the page title', () => {
@@ -210,5 +235,98 @@ describe('LearnerProfilePage', () => {
     await expect(LearnerProfilePage()).rejects.toThrow(
       'NEXT_REDIRECT:/sign-in',
     );
+  });
+
+  describe('placement entry (spec §1.1, Q374)', () => {
+    const latest: PlacementResult = {
+      id: 7,
+      status: 'completed',
+      completedAt: '2026-12-02T18:30:00.000Z',
+      durationSeconds: 760,
+      recommendedLevel: { id: 2, code: 'HSK2', name: 'HSK 2' },
+      recommendedBand: null,
+      atLeast: false,
+      confidence: 'provisional',
+      confidenceReasons: ['not_converged'],
+      finishReason: 'max_questions',
+      answeredCount: 20,
+      correctCount: 9,
+      skills: [{ skill: 'reading', answered: 20, correct: 9 }],
+      applied: { appliedAt: null, learningPlanId: null },
+      currentGoal: { id: 12, targetLevelId: 3, targetBand: 3 },
+    };
+
+    async function renderProfile() {
+      vi.mocked(getLearningHome).mockResolvedValue(home);
+      render(
+        <LearnerToastProvider>
+          {await LearnerProfilePage()}
+        </LearnerToastProvider>,
+      );
+    }
+
+    const section = () =>
+      screen.queryByRole('region', { name: 'Xếp trình độ' });
+
+    it('offers the test when placement is enabled, even to a textbook learner', async () => {
+      vi.mocked(getOnboardingStatus).mockResolvedValue(status(true));
+      await renderProfile();
+      const found = section();
+      if (!found) throw new Error('no placement section');
+      expect(
+        within(found).getByRole('link', { name: /Làm bài xếp trình độ/ }),
+      ).toHaveAttribute('href', '/onboarding/placement/test');
+      expect(
+        within(found).queryByRole('link', { name: /Xem kết quả/ }),
+      ).toBeNull();
+    });
+
+    it('summarises the latest result with its label and date, and links to it', async () => {
+      vi.mocked(getOnboardingStatus).mockResolvedValue(status(true));
+      vi.mocked(getLatestPlacementResult).mockResolvedValue(latest);
+      await renderProfile();
+      const link = screen.getByRole('link', { name: /Xem kết quả/ });
+      expect(link).toHaveAttribute('href', '/onboarding/placement/result');
+      // 18:30 UTC is already 03/12 in the app time zone (Q168).
+      expect(link).toHaveTextContent('HSK 2 · Kết quả tạm · 03/12/2026');
+    });
+
+    it('is absent when placement is off, and then reads no result', async () => {
+      for (const enabled of [false, undefined]) {
+        vi.mocked(getOnboardingStatus).mockResolvedValue(status(enabled));
+        await renderProfile();
+        expect(section()).toBeNull();
+        document.body.innerHTML = '';
+      }
+      expect(getLatestPlacementResult).not.toHaveBeenCalled();
+    });
+
+    it('keeps the profile when the placement reads fail', async () => {
+      const down = new BackendRequestError(
+        normalizeApiFailure({ status: 503 }),
+      );
+      vi.mocked(getOnboardingStatus).mockRejectedValue(down);
+      await renderProfile();
+      expect(section()).toBeNull();
+      expect(rowValue('Email')).toBe('learner@example.com');
+      document.body.innerHTML = '';
+
+      vi.mocked(getOnboardingStatus).mockResolvedValue(status(true));
+      vi.mocked(getLatestPlacementResult).mockRejectedValue(down);
+      await renderProfile();
+      expect(
+        screen.getByRole('link', { name: /Làm bài xếp trình độ/ }),
+      ).toBeInTheDocument();
+    });
+
+    it('sends a lost session to sign-in', async () => {
+      vi.mocked(getLearningHome).mockResolvedValue(home);
+      vi.mocked(getOnboardingStatus).mockRejectedValue(
+        new BackendRequestError(normalizeApiFailure({ status: 401 })),
+      );
+      await expect(LearnerProfilePage()).rejects.toThrow(
+        'NEXT_REDIRECT:/sign-in',
+      );
+    });
   });
 });

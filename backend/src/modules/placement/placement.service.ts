@@ -36,6 +36,7 @@ import {
   placementNotInProgress,
   placementQuestionMismatch,
 } from './placement-errors';
+import type { PlacementStatus } from './placement-availability';
 import { PLACEMENT_ENABLED } from './placement-feature.guard';
 export { PLACEMENT_TTL_MS } from './placement-snapshot';
 import { gradePlacementAnswer } from './placement-grading';
@@ -162,12 +163,16 @@ export class PlacementService {
   ) {}
 
   /**
-   * §4.8: the onboarding choice screen offers placement when the flag is on,
-   * the bank has a usable first rung and the learner is not on a textbook
-   * course (Q374: textbook learners see it only from the profile).
+   * §4.8: placement is enabled when the flag is on and the bank has a usable
+   * first rung. The onboarding choice step also needs a learner who is not on
+   * a textbook course (Q374: textbook learners see it only from the profile).
    */
-  async isAvailableFor(userId: number): Promise<boolean> {
-    if (!this.enabled) return false;
+  async statusFor(userId: number): Promise<PlacementStatus> {
+    const placementEnabled =
+      this.enabled && (await this.usableRungs(this.prisma)).length > 0;
+    if (!placementEnabled) {
+      return { placementEnabled, placementAvailable: false };
+    }
     const textbook = await this.prisma.courseEnrollment.findFirst({
       where: {
         userId,
@@ -177,8 +182,7 @@ export class PlacementService {
       },
       select: { id: true },
     });
-    if (textbook) return false;
-    return (await this.usableRungs(this.prisma)).length > 0;
+    return { placementEnabled, placementAvailable: textbook === null };
   }
 
   async latestResult(userId: number): Promise<PlacementResultView | null> {

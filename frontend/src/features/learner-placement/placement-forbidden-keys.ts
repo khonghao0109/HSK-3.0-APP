@@ -15,3 +15,24 @@ export const PLACEMENT_FORBIDDEN_KEYS: readonly string[] = [
   'detailSnapshot',
   'seed',
 ];
+
+/** `result` and `latest-result` show `correctCount` on purpose (§4.4). */
+export const PLACEMENT_RESULT_FORBIDDEN_KEYS: readonly string[] =
+  PLACEMENT_FORBIDDEN_KEYS.filter((key) => key !== 'correctCount');
+
+/**
+ * `review` (Q378) may carry the key of a `completed` attempt; the ladder
+ * state and the bank identity of a question still never leave the server.
+ */
+export const PLACEMENT_REVIEW_FORBIDDEN_KEYS: readonly string[] = [
+  'detailSnapshot',
+  'seed',
+  'rung',
+  'levelId',
+  'levelCode',
+  'score',
+  'recommendedLevelId',
+  'contentHash',
+  'questionId',
+  'questionVersion',
+];

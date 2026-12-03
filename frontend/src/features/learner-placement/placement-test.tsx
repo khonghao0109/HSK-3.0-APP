@@ -27,6 +27,7 @@ import {
   type PlacementQuestion,
   type PlacementView,
 } from './placement-model';
+import { QuestionImage } from './placement-question-image';
 import {
   placementTransport,
   type PlacementFailure,
@@ -319,7 +320,7 @@ export function PlacementTest() {
     setQuitting(true);
     setQuitError(null);
     const result = await placementTransport.abandon(attempt.id);
-    // Same destination as "Bắt đầu từ HSK 1" on the choice step.
+    // Same destination as the plan card of the choice step.
     if (result.ok || result.reason === 'unavailable') {
       router.replace('/learn');
       return;
@@ -719,54 +720,5 @@ function Options({
         );
       })}
     </div>
-  );
-}
-
-/** The picture of the pending question, through a same-origin media grant. */
-function QuestionImage({ mediaId, alt }: { mediaId: number; alt: string }) {
-  const [src, setSrc] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  // A new grant per try: the signed URL expires.
-  const [tries, setTries] = useState(0);
-
-  useEffect(() => {
-    let live = true;
-    void placementTransport.imageSrc(mediaId).then((value) => {
-      if (!live) return;
-      if (value === null) setFailed(true);
-      else setSrc(value);
-    });
-    return () => {
-      live = false;
-    };
-  }, [mediaId, tries]);
-
-  if (failed) {
-    return (
-      <div className="pt-imgerr" role="alert">
-        <span>Không tải được hình của câu này.</span>
-        <button
-          className="btn btn--outline"
-          type="button"
-          onClick={() => {
-            setFailed(false);
-            setSrc(null);
-            setTries((count) => count + 1);
-          }}
-        >
-          Tải lại hình
-        </button>
-      </div>
-    );
-  }
-  if (src === null) return <div className="pt-image" aria-busy="true" />;
-  return (
-    // A plain <img>: the src is a signed same-origin BFF URL.
-    <img
-      className="pt-image"
-      src={src}
-      alt={alt}
-      onError={() => setFailed(true)}
-    />
   );
 }

@@ -123,6 +123,14 @@ describe('onboarding-contract', () => {
       expect(onboardingStatusSchema.parse(data).placementAvailable).not.toBe(
         true,
       );
+      // M2.3b Pha B: the profile signal, also off when absent.
+      expect(
+        onboardingStatusSchema.parse({ ...data, placementEnabled: true })
+          .placementEnabled,
+      ).toBe(true);
+      expect(onboardingStatusSchema.parse(data).placementEnabled).not.toBe(
+        true,
+      );
     });
 
     it('validates onboarding complete input schema with strict constraints', () => {

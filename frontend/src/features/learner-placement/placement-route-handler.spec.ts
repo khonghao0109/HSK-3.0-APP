@@ -9,11 +9,19 @@ import {
 import { createBackendClient } from '@/lib/api/backend-client';
 import type { OnboardingHandlerDependencies } from '@/features/onboarding/onboarding-route-handler';
 
-import { PLACEMENT_FORBIDDEN_KEYS } from './placement-forbidden-keys';
+import {
+  PLACEMENT_FORBIDDEN_KEYS,
+  PLACEMENT_RESULT_FORBIDDEN_KEYS,
+  PLACEMENT_REVIEW_FORBIDDEN_KEYS,
+} from './placement-forbidden-keys';
 import {
   handlePlacementAbandon,
   handlePlacementAnswer,
+  handlePlacementApply,
   handlePlacementCurrent,
+  handlePlacementLatestResult,
+  handlePlacementResult,
+  handlePlacementReview,
   handlePlacementStart,
 } from './placement-route-handler';
 
@@ -484,8 +492,396 @@ describe('placement BFF never leaks answers (R1, R11)', () => {
   });
 });
 
+function resultView(extra: Record<string, unknown> = {}) {
+  return {
+    id: 7,
+    status: 'completed',
+    completedAt: '2026-12-03T10:12:00.000Z',
+    durationSeconds: 760,
+    recommendedLevel: { id: 2, code: 'HSK2', name: 'HSK 2' },
+    recommendedBand: null,
+    atLeast: false,
+    confidence: 'sufficient',
+    confidenceReasons: [],
+    finishReason: 'converged',
+    answeredCount: 8,
+    correctCount: 5,
+    skills: [{ skill: 'reading', answered: 6, correct: 4 }],
+    applied: { appliedAt: null, learningPlanId: null },
+    currentGoal: { id: 12, targetLevelId: 3, targetBand: 3 },
+    ...extra,
+  };
+}
+
+function reviewItem(extra: Record<string, unknown> = {}) {
+  return {
+    index: 1,
+    type: 'mcq',
+    skill: 'reading',
+    content: '他在哪儿？',
+    answers: { options: [{ id: 'a', text: '学校' }] },
+    image: { mediaId: 12, kind: 'image' },
+    learnerAnswer: { choice: 'a' },
+    correctAnswer: { optionId: 'a' },
+    isCorrect: true,
+    explanation: 'Vì…',
+    ...extra,
+  };
+}
+
+const reads = [
+  {
+    name: 'latest-result',
+    run: (r: NextRequest, d: OnboardingHandlerDependencies) =>
+      handlePlacementLatestResult(r, d),
+    path: '/api/v1/onboarding/placements/latest-result',
+    data: () => resultView(),
+  },
+  {
+    name: 'result',
+    run: (r: NextRequest, d: OnboardingHandlerDependencies) =>
+      handlePlacementResult(r, '7', d),
+    path: '/api/v1/onboarding/placements/7/result',
+    data: () => resultView(),
+  },
+  {
+    name: 'review',
+    run: (r: NextRequest, d: OnboardingHandlerDependencies) =>
+      handlePlacementReview(r, '7', d),
+    path: '/api/v1/onboarding/placements/7/review',
+    data: () => ({ id: 7, items: [reviewItem()] }),
+  },
+];
+
+const get = (cookie = true) =>
+  request('/x', { method: 'GET', origin: null, cookie });
+
+describe.each(reads)('placement BFF $name (read)', (route) => {
+  it('attaches the learner token, strips unknown fields and never returns it', async () => {
+    const d = deps(async () =>
+      envelope({ ...route.data(), internalNote: 'x' }),
+    );
+    const response = await route.run(get(), d.value);
+
+    expect(response.status).toBe(200);
+    expect(d.calls).toEqual([
+      { path: route.path, options: { token: TOKEN, method: 'GET' } },
+    ]);
+    const text = await response.text();
+    expect(JSON.parse(text)).toEqual({ success: true, data: route.data() });
+    expect(text).not.toContain(TOKEN);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('needs a session, forwards "not completed" without details and maps errors', async () => {
+    expect(
+      (await route.run(get(false), deps(async () => null).value)).status,
+    ).toBe(401);
+
+    const unfinished = await route.run(
+      get(),
+      deps(async () => Promise.reject(failure(409, 'PLACEMENT_NOT_COMPLETED')))
+        .value,
+    );
+    expect(unfinished.status).toBe(409);
+    const body = (await unfinished.json()) as {
+      error: Record<string, unknown>;
+    };
+    expect(body.error.code).toBe('PLACEMENT_NOT_COMPLETED');
+    expect(body).not.toHaveProperty('data');
+    expect(body.error).not.toHaveProperty('details');
+
+    for (const [backend, expected] of [
+      [404, 404],
+      [429, 429],
+      [500, 503],
+    ] as const) {
+      const response = await route.run(
+        get(),
+        deps(async () => Promise.reject(failure(backend))).value,
+      );
+      expect(response.status).toBe(expected);
+    }
+  });
+});
+
+describe('placement BFF result allow-list (R11)', () => {
+  it('forbids the same keys as the running test except the counts the result shows', () => {
+    expect(
+      PLACEMENT_FORBIDDEN_KEYS.filter(
+        (key) => !PLACEMENT_RESULT_FORBIDDEN_KEYS.includes(key),
+      ),
+    ).toEqual(['correctCount']);
+  });
+
+  it.each(PLACEMENT_RESULT_FORBIDDEN_KEYS)(
+    'result and latest-result fail closed on %s',
+    async (key) => {
+      for (const run of [reads[0], reads[1]]) {
+        const response = await run!.run(
+          get(),
+          deps(async () => envelope(resultView({ [key]: 'LEAKED' }))).value,
+        );
+        expect(response.status).toBe(503);
+        expect(await response.text()).not.toContain('LEAKED');
+      }
+    },
+  );
+
+  // Written out, so it still holds if the list above ever loses the key.
+  it('never lets detailSnapshot through result or latest-result', async () => {
+    const leaked = resultView({ detailSnapshot: { items: [] } });
+    for (const response of [
+      await handlePlacementResult(
+        get(),
+        '7',
+        deps(async () => envelope(leaked)).value,
+      ),
+      await handlePlacementLatestResult(
+        get(),
+        deps(async () => envelope(leaked)).value,
+      ),
+    ]) {
+      expect(response.status).toBe(503);
+      expect(await response.text()).not.toContain('detailSnapshot');
+    }
+  });
+
+  it('passes null through when there is no completed attempt', async () => {
+    const response = await handlePlacementLatestResult(
+      get(),
+      deps(async () => envelope(null)).value,
+    );
+    expect(await response.json()).toEqual({ success: true, data: null });
+  });
+
+  it('answers 404 for a bad id without a backend call', async () => {
+    for (const id of ['0', 'abc', '2147483648']) {
+      const d = deps(async () => envelope(resultView()));
+      for (const run of [handlePlacementResult, handlePlacementReview]) {
+        expect((await run(get(), id, d.value)).status).toBe(404);
+      }
+      expect(d.calls).toEqual([]);
+    }
+  });
+});
+
+describe('placement BFF review allow-list (Q378)', () => {
+  it('carries the key of a completed attempt in every answer shape', async () => {
+    const items = [
+      reviewItem(),
+      reviewItem({
+        index: 2,
+        type: 'true_false',
+        answers: {},
+        image: null,
+        learnerAnswer: { value: false },
+        correctAnswer: { value: true },
+        isCorrect: false,
+        explanation: null,
+      }),
+      reviewItem({
+        index: 3,
+        type: 'fill_blank',
+        answers: {},
+        learnerAnswer: { text: '喝' },
+        correctAnswer: { acceptedTexts: ['喝'], caseSensitive: false },
+      }),
+      reviewItem({
+        index: 4,
+        type: 'arrange_sentence',
+        answers: { tokens: [{ id: 't1', text: '我' }] },
+        learnerAnswer: { order: ['t1'] },
+        correctAnswer: { tokenIds: ['t1'] },
+      }),
+    ];
+    const response = await handlePlacementReview(
+      get(),
+      '7',
+      deps(async () => envelope({ id: 7, items })).value,
+    );
+    expect(await response.json()).toEqual({
+      success: true,
+      data: { id: 7, items },
+    });
+  });
+
+  it.each(PLACEMENT_REVIEW_FORBIDDEN_KEYS)(
+    'still fails closed on the snapshot key %s',
+    async (key) => {
+      const response = await handlePlacementReview(
+        get(),
+        '7',
+        deps(async () =>
+          envelope({ id: 7, items: [reviewItem({ [key]: 'LEAKED' })] }),
+        ).value,
+      );
+      expect(response.status).toBe(503);
+      expect(await response.text()).not.toContain('LEAKED');
+    },
+  );
+
+  it('never lets an unfinished attempt through', async () => {
+    // A 409 whose details carry the pending question.
+    const refused = await handlePlacementReview(
+      get(),
+      '7',
+      deps(async () => Promise.reject(failure(409, 'PLACEMENT_NOT_COMPLETED')))
+        .value,
+    );
+    expect(refused.status).toBe(409);
+    // A backend that answered with the running view instead of a review.
+    const running = await handlePlacementReview(
+      get(),
+      '7',
+      deps(async () => envelope(view({ question: question() }))).value,
+    );
+    expect(running.status).toBe(503);
+    expect(await running.text()).not.toContain('他在哪儿');
+  });
+});
+
+describe('placement BFF apply', () => {
+  const body = { idempotencyKey: KEY, expectedGoalId: 12 };
+  const applied = {
+    placementId: 7,
+    goal: { id: 13, targetLevelId: 2, dailyMinutes: 15 },
+    learningPlan: { id: 44, items: [{ id: 1 }] },
+  };
+
+  it('checks Origin and cookie, rebuilds the body and returns only ids', async () => {
+    for (const origin of ['https://evil.test', null]) {
+      const d = deps(async () => envelope(applied));
+      const response = await handlePlacementApply(
+        request('/x', { body, origin }),
+        '7',
+        d.value,
+      );
+      expect(response.status).toBe(403);
+      expect(d.calls).toEqual([]);
+    }
+    expect(
+      (
+        await handlePlacementApply(
+          request('/x', { body, cookie: false }),
+          '7',
+          deps(async () => envelope(applied)).value,
+        )
+      ).status,
+    ).toBe(401);
+
+    const d = deps(async () => envelope(applied));
+    const response = await handlePlacementApply(
+      request('/x', { body }),
+      '7',
+      d.value,
+    );
+    expect(response.status).toBe(200);
+    expect(d.calls).toEqual([
+      {
+        path: '/api/v1/onboarding/placements/7/apply',
+        options: { token: TOKEN, method: 'POST', body },
+      },
+    ]);
+    expect(await response.json()).toEqual({
+      success: true,
+      data: { placementId: 7, goal: { id: 13 }, learningPlan: { id: 44 } },
+    });
+  });
+
+  it('requires expectedGoalId (or null) and a uuid key, nothing else', async () => {
+    for (const bad of [
+      { idempotencyKey: KEY },
+      { idempotencyKey: KEY, expectedGoalId: 0 },
+      { idempotencyKey: KEY, expectedGoalId: '12' },
+      { idempotencyKey: 'x', expectedGoalId: 12 },
+      { ...body, targetLevelId: 9 },
+    ]) {
+      const d = deps(async () => envelope(applied));
+      const response = await handlePlacementApply(
+        request('/x', { body: bad }),
+        '7',
+        d.value,
+      );
+      expect(response.status).toBe(400);
+      expect(d.calls).toEqual([]);
+    }
+    const d = deps(async () => envelope(applied));
+    await handlePlacementApply(
+      request('/x', { body: { ...body, expectedGoalId: null } }),
+      '7',
+      d.value,
+    );
+    expect(d.calls[0]?.options?.body).toEqual({
+      idempotencyKey: KEY,
+      expectedGoalId: null,
+    });
+  });
+
+  it('forwards the apply conflict codes; another 409 stays a bare 409', async () => {
+    for (const code of [
+      'PLACEMENT_NOT_COMPLETED',
+      'PLACEMENT_ALREADY_APPLIED',
+      'PLACEMENT_GOAL_CHANGED',
+      'PLACEMENT_GOAL_REQUIRED',
+      'IDEMPOTENCY_KEY_REUSED',
+    ]) {
+      const response = await handlePlacementApply(
+        request('/x', { body }),
+        '7',
+        deps(async () => Promise.reject(failure(409, code))).value,
+      );
+      expect(response.status).toBe(409);
+      expect(
+        ((await response.json()) as { error: { code?: string } }).error.code,
+      ).toBe(code);
+    }
+    // A.6: the recommended level has no ready lesson.
+    const bare = await handlePlacementApply(
+      request('/x', { body }),
+      '7',
+      deps(async () => Promise.reject(failure(409, 'CONFLICT'))).value,
+    );
+    expect(bare.status).toBe(409);
+    const text = await bare.text();
+    expect(text).not.toContain('CONFLICT"');
+    expect(text).not.toContain('stay on the server');
+  });
+
+  it('fails closed on a forbidden key in the applied goal or plan', async () => {
+    const response = await handlePlacementApply(
+      request('/x', { body }),
+      '7',
+      deps(async () =>
+        envelope({
+          ...applied,
+          learningPlan: { id: 44, detailSnapshot: 'LEAKED' },
+        }),
+      ).value,
+    );
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain('LEAKED');
+  });
+
+  it('keeps consent, 404 and 429, and turns the rest into 503', async () => {
+    for (const [error, expected] of [
+      [failure(403, CONSENT_REQUIRED_CODE), 403],
+      [failure(404), 404],
+      [failure(429), 429],
+      [failure(500), 503],
+    ] as const) {
+      const response = await handlePlacementApply(
+        request('/x', { body }),
+        '7',
+        deps(async () => Promise.reject(error)).value,
+      );
+      expect(response.status).toBe(expected);
+    }
+  });
+});
+
 describe('backend client allow-list', () => {
-  it('lets the four A.6b paths through and nothing next to them', async () => {
+  it('lets the A.6b paths through and nothing next to them', async () => {
     const seen: string[] = [];
     const client = createBackendClient({
       baseUrl: 'http://backend.invalid',
@@ -502,12 +898,16 @@ describe('backend client allow-list', () => {
       '/api/v1/onboarding/placements/current',
       '/api/v1/onboarding/placements/7/answers',
       '/api/v1/onboarding/placements/7/abandon',
+      '/api/v1/onboarding/placements/latest-result',
+      '/api/v1/onboarding/placements/7/result',
+      '/api/v1/onboarding/placements/7/review',
+      '/api/v1/onboarding/placements/7/apply',
     ];
     for (const path of allowed) await client.request(path);
     expect(seen).toEqual(allowed);
     for (const path of [
       '/api/v1/onboarding/placements/7',
-      '/api/v1/onboarding/placements/7/apply',
+      '/api/v1/onboarding/placements/7/media-grants',
       '/api/v1/onboarding/placements/current?x=1',
     ]) {
       await expect(client.request(path)).rejects.toMatchObject({

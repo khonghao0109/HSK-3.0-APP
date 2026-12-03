@@ -438,14 +438,20 @@ describe('Placement result, review, apply (M2.3a Pha B) E2E', () => {
       .expect(403);
   });
 
-  it('[R7] /onboarding/status: placementAvailable needs the flag, a bank, and no textbook course (Q374)', async () => {
+  it('[R7] /onboarding/status: placementAvailable needs the flag, a bank, and no textbook course (Q374); placementEnabled ignores the course', async () => {
     const a = await register('r7a');
     const hsk1Id = await usableLevel('HSK1', 1);
     for (let i = 0; i < 6; i += 1) {
       questionIds.push(await bankQuestion(hsk1Id, `r7-${String(i)}`));
     }
-    expect((await status(app, a)).placementAvailable).toBe(true);
-    expect((await status(appOff, a)).placementAvailable).toBe(false);
+    await expect(status(app, a)).resolves.toMatchObject({
+      placementAvailable: true,
+      placementEnabled: true,
+    });
+    await expect(status(appOff, a)).resolves.toMatchObject({
+      placementAvailable: false,
+      placementEnabled: false,
+    });
 
     const course = await prisma.course.create({
       data: {
@@ -463,7 +469,27 @@ describe('Placement result, review, apply (M2.3a Pha B) E2E', () => {
     await prisma.courseEnrollment.create({
       data: { userId: a.userId, courseId: course.id, isCurrent: true },
     });
-    expect((await status(app, a)).placementAvailable).toBe(false);
+    await expect(status(app, a)).resolves.toMatchObject({
+      placementAvailable: false,
+      placementEnabled: true,
+    });
+
+    // No usable first rung: both are off. Suites run in band; restored below.
+    await prisma.level.update({
+      where: { id: hsk1Id },
+      data: { status: ContentStatus.draft },
+    });
+    try {
+      await expect(status(app, a)).resolves.toMatchObject({
+        placementAvailable: false,
+        placementEnabled: false,
+      });
+    } finally {
+      await prisma.level.update({
+        where: { id: hsk1Id },
+        data: { status: ContentStatus.published },
+      });
+    }
   });
 
   // --- helpers -------------------------------------------------------------
@@ -497,7 +523,10 @@ describe('Placement result, review, apply (M2.3a Pha B) E2E', () => {
       .get('/api/v1/onboarding/status')
       .set('Authorization', `Bearer ${user.token}`)
       .expect(200);
-    return response.body.data as { placementAvailable: boolean };
+    return response.body.data as {
+      placementAvailable: boolean;
+      placementEnabled: boolean;
+    };
   }
 
   async function setGoal(user: User, levelId: number): Promise<number> {

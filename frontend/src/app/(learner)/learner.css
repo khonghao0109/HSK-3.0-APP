@@ -5376,11 +5376,13 @@ html:has(.learner-app) {
 .learner-app .ob .btn--primary,
 .learner-app .exi .btn--primary,
 .learner-app .pt .btn--primary,
+.learner-app .prx .btn--primary,
 .learner-app .welcome .btn--primary:hover,
 .learner-app .auth .btn--primary:hover,
 .learner-app .ob .btn--primary:hover,
 .learner-app .exi .btn--primary:hover,
-.learner-app .pt .btn--primary:hover {
+.learner-app .pt .btn--primary:hover,
+.learner-app .prx .btn--primary:hover {
   background: var(--jade-800);
 }
 
@@ -9599,5 +9601,453 @@ html:has(.learner-app) {
   .learner-app .obc-card[aria-checked='true'],
   .learner-app .pt-opt[aria-checked='true'] {
     border: 3px solid Highlight;
+  }
+}
+
+/* ---------- M2.3b Pha B: kết quả (mẫu mobile/placement-result.html,
+   mobile/css/m01.css .pr) và xem lại (không có mẫu riêng) ---------- */
+.learner-app .app.prx {
+  padding: 0 21px var(--sp-8);
+}
+
+/* Mobile mockup: the back arrow sits over the hero art. */
+.learner-app .prx:not(.prv) .prx-bar {
+  position: absolute;
+  top: min(14.2vw, 68px);
+  left: 6px;
+  z-index: 1;
+}
+
+.learner-app .prx-bar > .icon-btn {
+  color: var(--navy-900);
+}
+
+.learner-app .prv .prx-bar {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-3);
+  margin-left: -11px;
+  padding-top: var(--sp-8);
+}
+
+.learner-app .prx-bar__title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--navy-900);
+}
+
+.learner-app .prx-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.learner-app .prx-hero {
+  text-align: center;
+}
+
+/* Full bleed over the 21px page padding, as in the mobile mockup. */
+.learner-app .prx-hero__art {
+  display: block;
+  width: calc(100% + 42px);
+  max-width: none;
+  height: auto;
+  margin: min(10.6vw, 51px) -21px 0;
+}
+
+.learner-app .prx-kicker {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jade-800);
+}
+
+.learner-app .prx-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+/* Q93: the mockup jade-600 is below AA on cream. */
+.learner-app .prx-hsk {
+  color: var(--jade-800);
+}
+
+.learner-app .prx-lead {
+  margin: var(--sp-1) 0 0;
+  font-size: 0.875rem;
+  color: var(--stone-700);
+}
+
+.learner-app .prx-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--sp-1);
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-md);
+  color: var(--text-muted);
+}
+
+.learner-app .prx-score b {
+  font-size: var(--fs-2xl);
+  line-height: 1;
+  color: var(--jade-800);
+}
+
+.learner-app .prx-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin: var(--sp-3) 0 0;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.learner-app .prx-badge--sufficient {
+  background: var(--jade-100);
+  color: var(--jade-800);
+}
+
+/* Q154 pair: 6.6:1 on amber-100. */
+.learner-app .prx-badge--provisional {
+  background: var(--amber-100);
+  color: var(--text-on-amber);
+}
+
+.learner-app .prx-reasons {
+  display: grid;
+  gap: var(--sp-1);
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.learner-app .prx-h2 {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--navy-900);
+}
+
+@media (max-width: 1023px) {
+  .learner-app .prx-skills .prx-h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.learner-app .prx-radar {
+  display: block;
+  width: 100%;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.learner-app .prx-radar__grid {
+  fill: none;
+  /* Mockup grid colour; between the slate-200 and slate-300 tokens. */
+  stroke: #d9dee6;
+  stroke-width: 1;
+}
+
+.learner-app .prx-radar__area {
+  fill: rgb(14 162 134 / 18%);
+  stroke: var(--jade-600);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.learner-app .prx-radar__dot {
+  fill: var(--jade-600);
+}
+
+.learner-app .prx-radar text {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  text-anchor: middle;
+  fill: var(--navy-900);
+}
+
+.learner-app .prx-radar .prx-radar__value {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.learner-app .prx-fine {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.learner-app .prx-actions {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.learner-app .prx-actions .btn {
+  min-height: 48px;
+  white-space: normal;
+  text-align: center;
+}
+
+.learner-app .prx-actions .prx-main {
+  min-height: 60px;
+  border-radius: 14px;
+  font-size: 1.125rem;
+}
+
+.learner-app .prx-alert {
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+}
+
+.learner-app .prx-alert > span {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.learner-app .prx-alert__action {
+  margin-left: auto;
+}
+
+/* `.alert a` would otherwise restyle the action link as inline text. */
+.learner-app .prx-alert a.prx-alert__action {
+  display: inline-flex;
+  margin: 0 0 0 auto;
+  padding: 0 var(--sp-5);
+  font-weight: 600;
+  color: var(--text-strong);
+  text-decoration: none;
+}
+
+.learner-app .prx-note {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--cream-100);
+  color: var(--stone-700);
+  font-size: var(--fs-md);
+}
+
+.learner-app .prx-later {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--jade-800);
+  text-decoration: none;
+}
+
+.learner-app .prx-later:hover {
+  text-decoration: underline;
+}
+
+.learner-app .prv-summary {
+  margin: var(--sp-3) 0 0;
+  color: var(--text-muted);
+}
+
+.learner-app .prv-list {
+  display: grid;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learner-app .prv-item {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  overflow-wrap: anywhere;
+}
+
+.learner-app .prv-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.learner-app .prv-item__title {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.learner-app .prv-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 2px var(--sp-3);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.learner-app .prv-verdict.is-correct {
+  background: var(--ex-right-bg);
+  color: var(--jade-800);
+}
+
+.learner-app .prv-verdict.is-wrong {
+  background: var(--red-100);
+  color: var(--ex-wrong-text);
+}
+
+.learner-app .prv-content {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: 1.6;
+  color: var(--text-strong);
+}
+
+.learner-app .prv-item .pt-image,
+.learner-app .prv-item .pt-imgerr {
+  margin-top: 0;
+}
+
+.learner-app .prv-options,
+.learner-app .prv-answers {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learner-app .prv-option,
+.learner-app .prv-answers > div {
+  padding: var(--sp-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-md);
+}
+
+.learner-app .prv-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.learner-app .prv-option__letter {
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.learner-app .prv-option__marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin-left: auto;
+}
+
+.learner-app .prv-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.learner-app .prv-option.is-correct .prv-mark {
+  color: var(--jade-800);
+}
+
+.learner-app .prv-option.is-wrong .prv-mark {
+  color: var(--ex-wrong-text);
+}
+
+.learner-app .prv-option.is-correct,
+.learner-app .prv-answers > .is-correct {
+  border-color: var(--ex-right-border);
+  background: var(--ex-right-bg);
+}
+
+.learner-app .prv-option.is-wrong,
+.learner-app .prv-answers > .is-wrong {
+  border-color: var(--ex-wrong-border);
+  background: var(--red-100);
+}
+
+.learner-app .prv-answers dt {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.learner-app .prv-answers dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.learner-app .prv-explanation {
+  margin: 0;
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--cream-100);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+}
+
+.learner-app .prv .btn {
+  justify-self: center;
+}
+
+/* "Xếp trình độ" on the profile: the card of the privacy section. */
+.learner-app .profile__placement {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+}
+
+@media (forced-colors: active) {
+  .learner-app .prx-radar__grid {
+    stroke: CanvasText;
+  }
+
+  .learner-app .prx-radar__area {
+    stroke: Highlight;
+  }
+
+  .learner-app .prx-radar text {
+    fill: CanvasText;
   }
 }

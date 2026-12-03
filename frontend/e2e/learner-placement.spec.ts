@@ -15,7 +15,10 @@ import { queryDisposableDb, sqlLiteral } from './support/disposable-db';
 import {
   PASSWORD,
   backendLogin,
+  call,
+  publishCourseUnitLessons,
   readCspViolations,
+  registerReadyLearner,
   sharedExamMedia,
   watchCsp,
 } from './support/learner-fixtures';
@@ -31,6 +34,17 @@ const ADMIN_PASSWORD = 'FrontendTest-Admin-123';
 const MARK = 'e2e-placement';
 const HIDDEN_EXPLANATION = 'e2e-placement-secret-explanation';
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+/** Option order of the seeded questions: `o1`, the second, is correct. */
+const WRONG = 0;
+const RIGHT = 1;
+const TEXTBOOK = {
+  code: 'E2E_PLACEMENT_BOOK',
+  kind: 'textbook',
+  curriculumVersion: 'HSK_2_0',
+  title: 'Giáo trình xếp trình độ',
+  description: 'Khoá giáo trình của spec placement.',
+  orderIndex: 91,
+};
 
 /** Evidence screenshots at CSS scale, only when a directory is given. */
 const SHOTS_DIR = process.env.HSK_SHOTS_DIR;
@@ -131,6 +145,21 @@ test.beforeAll(async () => {
         '{"optionId":"o1"}'::jsonb, ${sqlLiteral(HIDDEN_EXPLANATION)}, 'published'::"ContentStatus", now(), now()
       FROM "Level" l CROSS JOIN generate_series(1, 8) AS n
       WHERE l.code IN ('HSK1', 'HSK2', 'HSK3')`);
+    const books = await call<
+      Array<{ id: number; code: string; status: string }>
+    >(api, 'GET', '/admin/cms/courses?kind=textbook', admin);
+    let book = books.find((item) => item.code === TEXTBOOK.code);
+    book ??= await call<{ id: number; code: string; status: string }>(
+      api,
+      'POST',
+      '/admin/cms/courses',
+      admin,
+      TEXTBOOK,
+    );
+    if (book.status !== 'published') {
+      await call(api, 'POST', `/admin/cms/courses/${book.id}/publish`, admin);
+    }
+    await publishCourseUnitLessons(book.id, ['Bài 1 giáo trình placement']);
   } finally {
     await api.dispose();
   }
@@ -178,14 +207,68 @@ async function openTest(page: Page): Promise<void> {
   await expect(page.getByRole('radio').first()).toBeVisible();
 }
 
-/** Picks the first option and sends it; returns the answer response body. */
-async function answerFirst(page: Page): Promise<{ data: { status: string } }> {
+/** Picks one option and sends it; returns the answer response body. */
+async function answerOption(
+  page: Page,
+  option: number,
+): Promise<{ data: { status: string } }> {
   const response = page.waitForResponse((r) => r.url().endsWith('/answers'));
-  await page.getByRole('radio').first().click();
+  await page.getByRole('radio').nth(option).click();
   await page.locator('.pt-next').click();
   const result = await response;
   expect(result.status()).toBe(200);
   return (await result.json()) as { data: { status: string } };
+}
+
+/** Answers the same option until the attempt is completed. */
+async function finishTest(page: Page, option: number): Promise<void> {
+  for (let index = 1; index <= 20; index += 1) {
+    await expect(page.locator('.pt-count')).toHaveText(
+      `Câu ${String(index)} · tối đa 20 câu`,
+    );
+    if ((await answerOption(page, option)).data.status === 'completed') break;
+  }
+  await expect(page).toHaveURL(/\/onboarding\/placement\/result$/);
+}
+
+/** The mockups: a radar below 1024px, one bar per skill from 1024px. */
+async function expectResultLayout(page: Page, info: TestInfo) {
+  const radar = page.getByRole('img', { name: 'Tỉ lệ đúng theo kỹ năng' });
+  const bars = page.locator('.prx-bars');
+  await expect(page.locator('.prx-bar__title')).toBeVisible({
+    visible: isWeb(info),
+  });
+  await expect(radar).toBeVisible({ visible: !isWeb(info) });
+  await expect(bars).toBeVisible({ visible: isWeb(info) });
+  // The badge on the art names the same level as the heading.
+  const level = await page.locator('.prx-hsk').innerText();
+  await expect(page.locator('.prx-hero__art')).toHaveText(
+    level.replace(' ', ''),
+  );
+  // Mobile mockup: the art bleeds over the page padding.
+  if (!isWeb(info)) {
+    const art = await page.locator('.prx-hero__art').boundingBox();
+    const screen = await page.locator('.app.prx').boundingBox();
+    expect(Math.round(art?.width ?? 0)).toBe(Math.round(screen?.width ?? -1));
+  }
+}
+
+function activeGoalAndPlan(email: string): string {
+  return queryDisposableDb(
+    `SELECT l.code || '|' || coalesce(p."generatedFromPlacementId"::text, '-')
+       FROM "User" u
+       JOIN "UserGoal" g ON g."userId" = u.id AND g."isActive"
+       JOIN "Level" l ON l.id = g."targetLevelId"
+       JOIN "LearningPlan" p ON p."userId" = u.id AND p.status = 'active'
+      WHERE u.email = ${sqlLiteral(email)}`,
+  );
+}
+
+function latestAttemptId(email: string): string {
+  return queryDisposableDb(
+    `SELECT max(p.id) FROM "PlacementAttempt" p JOIN "User" u ON u.id = p."userId"
+      WHERE u.email = ${sqlLiteral(email)}`,
+  );
 }
 
 function collectKeys(value: unknown, keys: string[] = []): string[] {
@@ -227,7 +310,7 @@ async function expectAxeClean(page: Page, state: string) {
   ).toEqual([]);
 }
 
-test('onboarding → placement → completed → placeholder → /learn, never leaking an answer', async ({
+test('onboarding → placement → completed → result → "Để sau", never leaking an answer', async ({
   page,
 }, info) => {
   const csp = await watchCsp(page);
@@ -242,6 +325,10 @@ test('onboarding → placement → completed → placeholder → /learn, never l
   await expect(
     page.getByRole('radio', { name: /Làm bài xếp trình độ/ }),
   ).toHaveAttribute('aria-checked', 'true');
+  // Q382: the other card follows the goal level (the default is HSK 3).
+  await expect(
+    page.getByRole('radio', { name: /Lộ trình HSK 3/ }),
+  ).toBeVisible();
   await shot(page, info, '1-choice');
   await expectChoiceLayout(page, info);
   await expectAxeClean(page, 'choice');
@@ -273,7 +360,7 @@ test('onboarding → placement → completed → placeholder → /learn, never l
   let status = 'in_progress';
   for (let index = 1; index <= 20 && status === 'in_progress'; index += 1) {
     expect(await page.content()).not.toContain(HIDDEN_EXPLANATION);
-    status = (await answerFirst(page)).data.status;
+    status = (await answerOption(page, WRONG)).data.status;
     if (status === 'in_progress') {
       await expect(page.locator('.pt-count')).toHaveText(
         `Câu ${String(index + 1)} · tối đa 20 câu`,
@@ -295,11 +382,15 @@ test('onboarding → placement → completed → placeholder → /learn, never l
       keys.filter((key) => PLACEMENT_FORBIDDEN_KEYS.includes(key)),
     ).toEqual([]);
   }
-  await shot(page, info, '5-result-placeholder');
-  await expectAxeClean(page, 'result placeholder');
+  await expect(
+    page.getByRole('heading', { level: 1, name: /Bạn nên bắt đầu từ HSK 1/ }),
+  ).toBeVisible();
+  expect(await page.content()).not.toContain(HIDDEN_EXPLANATION);
 
-  await page.getByRole('link', { name: 'Tiếp tục' }).click();
+  const before = activeGoalAndPlan(email);
+  await page.getByRole('link', { name: 'Để sau' }).click();
   await expect(page).toHaveURL(/\/learn$/);
+  expect(activeGoalAndPlan(email)).toBe(before);
   expect(await readCspViolations(page)).toEqual([]);
   expect(csp).toEqual([]);
 });
@@ -309,7 +400,7 @@ test('reload resumes the pending question; quitting abandons and returns to /lea
 }, info) => {
   const email = await signUpToChoice(page);
   await openTest(page);
-  await answerFirst(page);
+  await answerOption(page, WRONG);
   await expect(page.locator('.pt-count')).toHaveText('Câu 2 · tối đa 20 câu');
   const pending = await page.locator('#pt-content').innerText();
 
@@ -364,4 +455,150 @@ test('an attempt ended elsewhere shows a notice, and Back does not start another
   await page.goBack();
   await expect(page).not.toHaveURL(/\/placement\/test$/);
   expect(attempts(email)).toBe('abandoned');
+});
+
+test('sufficient result → review every question → "Làm lại" starts a new attempt', async ({
+  page,
+}, info) => {
+  const email = await signUpToChoice(page);
+  await openTest(page);
+  await finishTest(page, WRONG);
+
+  await expect(page.getByText('Đủ tin cậy', { exact: true })).toBeVisible();
+  await expect(page.getByText('/8 câu đúng')).toBeVisible();
+  await expect(
+    page.getByRole('button', {
+      name: 'Học từ HSK 1 (thấp hơn mục tiêu HSK 3)',
+    }),
+  ).toBeVisible();
+  await expectResultLayout(page, info);
+  await shot(page, info, '6-result-sufficient');
+  await expectAxeClean(page, 'sufficient result');
+  await expectNoSidewaysScroll(page, 'sufficient result');
+
+  await page.getByRole('link', { name: 'Xem lại từng câu' }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/onboarding/placement/review/${latestAttemptId(email)}$`),
+  );
+  const items = page
+    .getByRole('list', { name: 'Các câu đã làm' })
+    .locator(':scope > li');
+  await expect(items).toHaveCount(8);
+  const first = items.first();
+  await expect(first.locator('.prv-content')).toContainText(`${MARK} HSK`);
+  await expect(first.locator('.prv-verdict')).toHaveText('Sai');
+  await expect(first).toContainText('Bạn chọn');
+  await expect(first).toContainText('Đáp án đúng');
+  await expect(first).toContainText(HIDDEN_EXPLANATION);
+  const picture = first.getByRole('img', { name: 'Hình minh hoạ câu 1' });
+  await expect
+    .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await shot(page, info, '8-review');
+  await expectAxeClean(page, 'review');
+  await expectNoSidewaysScroll(page, 'review');
+  // The long list scrolls down to the last question and the link under it.
+  const bottomBack = page
+    .getByRole('link', { name: 'Quay lại kết quả' })
+    .last();
+  await bottomBack.scrollIntoViewIfNeeded();
+  await expect(bottomBack).toBeInViewport();
+  await expect(items.last()).toBeInViewport();
+  await bottomBack.click();
+  await expect(page).toHaveURL(/\/onboarding\/placement\/result$/);
+
+  await page.getByRole('link', { name: 'Làm lại' }).first().click();
+  await expect(page).toHaveURL(/\/onboarding\/placement\/test$/);
+  await expect(page.locator('.pt-count')).toHaveText('Câu 1 · tối đa 20 câu');
+  expect(attempts(email)).toBe('completed,in_progress');
+});
+
+test('provisional result at the ceiling → apply → /learn with the new plan', async ({
+  page,
+}, info) => {
+  const email = await signUpToChoice(page);
+  await openTest(page);
+  await finishTest(page, RIGHT);
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: /Bạn đạt ít nhất HSK 3/ }),
+  ).toBeVisible();
+  await expect(page.getByText('Kết quả tạm', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('list', { name: 'Vì sao đây là kết quả tạm' }),
+  ).toContainText('cấp cao nhất hiện có câu hỏi');
+  await shot(page, info, '7-result-provisional');
+  await expectAxeClean(page, 'provisional result');
+  await expectNoSidewaysScroll(page, 'provisional result');
+
+  const apply = page.getByRole('button', { name: 'Bắt đầu học HSK 3' });
+  await expect(apply).toHaveCSS('background-color', 'rgb(6, 122, 96)');
+  await apply.click();
+  await expect(page).toHaveURL(/\/learn$/);
+  expect(activeGoalAndPlan(email)).toBe(`HSK3|${latestAttemptId(email)}`);
+});
+
+test('profile entry: a topic learner takes the test and reads the summary', async ({
+  page,
+  baseURL,
+}, info) => {
+  await registerReadyLearner(page, baseURL, 3);
+  await page.goto('/learn/profile');
+  const section = page.getByRole('region', { name: 'Xếp trình độ' });
+  await expect(section.getByRole('link', { name: /Xem kết quả/ })).toHaveCount(
+    0,
+  );
+  await section.getByRole('link', { name: /Làm bài xếp trình độ/ }).click();
+  await expect(page).toHaveURL(/\/onboarding\/placement\/test$/);
+  await finishTest(page, RIGHT);
+
+  await page.goto('/learn/profile');
+  const summary = section.getByRole('link', { name: /Xem kết quả/ });
+  await expect(summary).toContainText(
+    /Ít nhất HSK 3 · Kết quả tạm · \d{2}\/\d{2}\/\d{4}/,
+  );
+  await shot(page, info, '9-profile');
+  await expectAxeClean(page, 'profile');
+  await expectNoSidewaysScroll(page, 'profile');
+  await summary.click();
+  await expect(
+    page.getByRole('button', { name: 'Bắt đầu học HSK 3' }),
+  ).toBeVisible();
+});
+
+test('profile entry: a textbook learner gets a result for reference only (Q374)', async ({
+  page,
+  baseURL,
+}, info) => {
+  const email = await registerReadyLearner(page, baseURL, 3);
+  // In-page fetch: the production session cookie is `Secure`, which the
+  // Playwright request context does not send over http.
+  const switched = await page.evaluate(async (courseCode: string) => {
+    const response = await fetch('/api/learner/current-course', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ courseCode }),
+    });
+    return response.status;
+  }, TEXTBOOK.code);
+  expect(switched).toBe(200);
+
+  // Never offered in onboarding.
+  await page.goto('/onboarding/placement');
+  await expect(page).toHaveURL(/\/learn$/);
+
+  await page.goto('/learn/profile');
+  await page.getByRole('link', { name: /Làm bài xếp trình độ/ }).click();
+  await finishTest(page, WRONG);
+  const before = activeGoalAndPlan(email);
+  await expect(page.getByText(/chỉ để tham khảo/)).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Bắt đầu học|Học từ/ }),
+  ).toHaveCount(0);
+  await shot(page, info, '10-result-textbook');
+  await expectAxeClean(page, 'textbook result');
+  await expectNoSidewaysScroll(page, 'textbook result');
+  await page.getByRole('link', { name: 'Về trang chủ' }).click();
+  await expect(page).toHaveURL(/\/learn$/);
+  expect(activeGoalAndPlan(email)).toBe(before);
 });

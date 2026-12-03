@@ -63,6 +63,8 @@ export const onboardingStatusSchema = z.object({
   hasCompletedPlacement: z.boolean(),
   /** M2.3a §4.8: show the placement step. Absent means off (today's flow). */
   placementAvailable: z.boolean().optional(),
+  /** M2.3b: flag and bank, whatever the course; the profile entry (§1.1). */
+  placementEnabled: z.boolean().optional(),
   nextStep: onboardingNextStepSchema,
 });
 export type OnboardingStatus = z.infer<typeof onboardingStatusSchema>;
