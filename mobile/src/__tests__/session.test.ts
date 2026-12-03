@@ -1,3 +1,4 @@
+import { requestJson } from '../api/client';
 import {
   ApiError,
   createAuthSession,
@@ -422,5 +423,74 @@ describe('logout', () => {
     expect(storage.items.size).toBe(0);
     expect(session.getStatus()).toBe('signed-out');
     await expect(session.request('/auth/me')).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+// M7.7b-UI B: a request the network never answers must fail after 15 s instead of hanging.
+describe('request timeout', () => {
+  // Never settles unless aborted, like a TCP connection the OS silently drops.
+  const hang: Handler = (_url, init) =>
+    new Promise<Response>((_resolve, reject) => {
+      init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    });
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('fails login with NetworkError after 15 seconds, not before', async () => {
+    const { session } = setup(hang);
+    let settled: unknown = 'pending';
+    session.login({ email: 'a@b.vn', password: 'secret1' }).catch((e: unknown) => {
+      settled = e;
+    });
+    await jest.advanceTimersByTimeAsync(14_999);
+    expect(settled).toBe('pending');
+    await jest.advanceTimersByTimeAsync(1);
+    expect(settled).toBeInstanceOf(NetworkError);
+  });
+
+  it('fails register and authenticated requests the same way', async () => {
+    const { session } = setup(hang);
+    const register = session.register({ email: 'a@b.vn', password: 'longpass1' });
+    const assertion = expect(register).rejects.toBeInstanceOf(NetworkError);
+    await jest.advanceTimersByTimeAsync(15_000);
+    await assertion;
+  });
+
+  it('keeps the stored token when the refresh times out (like a network error)', async () => {
+    const storage = new MemoryStorage();
+    storage.items.set(REFRESH_STORAGE_KEY, storedRefresh());
+    const { session } = setup(hang, storage);
+    const restore = session.restore();
+    await jest.advanceTimersByTimeAsync(15_000);
+    await expect(restore).resolves.toBe('unavailable');
+    expect(storage.items.get(REFRESH_STORAGE_KEY)).toBe(storedRefresh());
+  });
+  // Review: headers arrive, then the body stalls. The timer must stay armed until the body is read.
+  const stalledBody: Handler = (_url, init) =>
+    Promise.resolve({
+      ok: true,
+      status: 201,
+      json: () =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        }),
+    } as Response);
+
+  it('fails login with NetworkError when the body stalls after the headers', async () => {
+    const { session } = setup(stalledBody);
+    const login = session.login({ email: 'a@b.vn', password: 'secret1' });
+    const assertion = expect(login).rejects.toBeInstanceOf(NetworkError);
+    await jest.advanceTimersByTimeAsync(15_000);
+    await assertion;
+  });
+
+  it('fails an authenticated JSON read the same way', async () => {
+    const storage = new MemoryStorage();
+    storage.items.set(REFRESH_STORAGE_KEY, storedRefresh());
+    const { session } = setup(stalledBody, storage);
+    const assertion = expect(requestJson(session, '/learning/home', (b) => b)).rejects.toBeInstanceOf(NetworkError);
+    await jest.advanceTimersByTimeAsync(60_000);
+    await assertion;
   });
 });

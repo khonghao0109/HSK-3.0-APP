@@ -4,11 +4,17 @@
  */
 export const color = {
   navy900: '#0b1c46',
+  navy100: '#e7ebf5',
   jade800: '#067a60',
   jade700: '#028e6a',
   jade600: '#0ea286',
   jade50: '#effaf6',
   cream50: '#fefaf2',
+  cream100: '#f8f2e6',
+  amber500: '#f5b40a',
+  amber100: '#fff4d6',
+  amberText: '#7a5300',
+  slate200: '#e2e7ee',
   paper: '#ffffff',
   sand300: '#e8e4de',
   sand400: '#d9d3ca',

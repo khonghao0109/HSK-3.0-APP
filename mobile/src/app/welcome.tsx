@@ -1,20 +1,26 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { color, LEARNER_MAX_WIDTH, semantic, font } from '../theme/tokens';
 import { Button } from '../ui/button';
 
 /** docs/ui_reference/mobile/welcome.html; positions are the mockup's `cqw` values. */
 export default function WelcomeScreen() {
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const cqw = Math.min(windowWidth, LEARNER_MAX_WIDTH) / 100;
   const brandSize = 16 * cqw;
   const taglineSize = 4.2 * cqw;
+  // Mockup line-height is 1em; RN's natural line box is taller, so lift the row by half the extra.
+  const [brandBox, setBrandBox] = useState(0);
+  const brandLift = brandBox > brandSize ? (brandBox - brandSize) / 2 : 0;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    // Like the mockup the art starts under the status bar (its sky is pale, so the dark icons
+    // stay legible); a top inset pushed "Đăng nhập" off a 440×956 screen (M7.7b-UI).
+    <View testID="welcome-root" style={[styles.safe, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       <ScrollView contentContainerStyle={styles.screen}>
         <View style={{ marginTop: 9.7 * cqw }}>
           <Image
@@ -27,7 +33,8 @@ export default function WelcomeScreen() {
             accessible
             accessibilityRole="header"
             accessibilityLabel="Hán Lộ"
-            style={[styles.brandRow, { left: 7.2 * cqw, top: 32.1 * cqw }]}
+            onLayout={(event) => setBrandBox(event.nativeEvent.layout.height)}
+            style={[styles.brandRow, { left: 7.2 * cqw, top: 32.1 * cqw - brandLift }]}
           >
             <BrandText size={brandSize}>H</BrandText>
             <AccentA size={brandSize} />
@@ -45,7 +52,7 @@ export default function WelcomeScreen() {
           <Text
             importantForAccessibility="no-hide-descendants"
             accessibilityElementsHidden
-            style={[styles.hanzi, { left: 7.9 * cqw, top: 75.6 * cqw, fontSize: 10.6 * cqw }]}
+            style={[styles.hanzi, { left: 7.9 * cqw, top: 75.6 * cqw, fontSize: 10.6 * cqw, lineHeight: 12.2 * cqw }]}
           >
             {'汉\n路'}
           </Text>
@@ -58,7 +65,8 @@ export default function WelcomeScreen() {
               gap: 4.9 * cqw,
               paddingHorizontal: 5.5 * cqw,
               paddingTop: 2.6 * cqw,
-              paddingBottom: Math.max(24, 0.125 * windowHeight),
+              // Mockup max(24px, 12.5vh) assumes no home indicator; on a phone only the inset fits.
+              paddingBottom: Math.max(24, insets.bottom),
             },
           ]}
         >
@@ -74,12 +82,12 @@ export default function WelcomeScreen() {
             label="Đăng nhập"
             variant="outline-navy"
             style={{ minHeight: 16.2 * cqw, borderRadius: 3.3 * cqw }}
-            labelStyle={{ fontSize: 4.4 * cqw }}
+            labelStyle={{ fontSize: 4.4 * cqw, fontFamily: font.sansSemiBold }}
             onPress={() => router.push('/sign-in')}
           />
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -116,6 +124,7 @@ const styles = StyleSheet.create({
   brand: { fontFamily: font.serifBold, color: color.navy900, letterSpacing: -0.08 },
   acuteBody: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
   tagline: { position: 'absolute', color: color.stone700, fontFamily: font.sans },
-  hanzi: { position: 'absolute', color: color.cinnabar600, lineHeight: undefined },
+  // Mockup: Kaiti, else Noto Serif SC (Kaiti is not on iOS/Android); 1.6cqw letter-spacing runs vertically.
+  hanzi: { position: 'absolute', color: color.cinnabar600, fontFamily: font.cnSerif },
   actions: { marginTop: 'auto', paddingTop: 10, paddingBottom: 24 },
 });

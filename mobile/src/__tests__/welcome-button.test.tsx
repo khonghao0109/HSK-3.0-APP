@@ -50,3 +50,29 @@ describe('Button screen overrides (K4)', () => {
     expect(StyleSheet.flatten(screen.getByTestId('button-trailing').props.style).right).toBe(20);
   });
 });
+
+describe('welcome fits a 440×956 phone without scrolling (M7.7b-UI)', () => {
+  it('lets the art run under the status bar and pads the buttons only by the home indicator', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <WelcomeScreen />
+      </SafeAreaProvider>,
+    );
+    // Mockup: art 9.7cqw from the top edge, image 158.7cqw, buttons 2.6+17.1+4.9+16.2cqw.
+    // 43 + 698 + 180 = 921pt; only the 34pt home indicator is left below at 956pt.
+    const root = StyleSheet.flatten(screen.getByTestId('welcome-root').props.style);
+    expect(root.paddingTop ?? 0).toBe(0);
+    const actions = StyleSheet.flatten(screen.getByLabelText('Bắt đầu').props.style);
+    expect(actions.paddingBottom).toBe(34);
+  });
+});
+
+describe('Button size md is the mockup .btn (M7.7b-UI)', () => {
+  it('is 44pt tall with a 15pt label, 12pt radius and the icon inline after the label', async () => {
+    await render(<Button size="md" label="Học tiếp" trailing="arrow-right" />);
+    const button = StyleSheet.flatten(screen.getByRole('button', { name: 'Học tiếp' }).props.style);
+    expect(button).toMatchObject({ minHeight: 44, borderRadius: 12, flexDirection: 'row', gap: 8 });
+    expect(StyleSheet.flatten(screen.getByText('Học tiếp').props.style).fontSize).toBe(15);
+    expect(StyleSheet.flatten(screen.getByTestId('button-trailing').props.style ?? {}).position).toBeUndefined();
+  });
+});

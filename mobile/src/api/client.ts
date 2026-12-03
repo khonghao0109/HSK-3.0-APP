@@ -1,4 +1,5 @@
-import { ApiError, type AuthSession } from '../auth/session';
+import { ApiError, NetworkError, type AuthSession } from '../auth/session';
+import { isAbortError } from './timeout';
 import { parseErrorEnvelope } from './auth-contract';
 
 type Requester = Pick<AuthSession, 'request'>;
@@ -28,7 +29,10 @@ export async function requestJson<T>(
         }
       : undefined,
   );
-  const body: unknown = await response.json().catch(() => null);
+  const body: unknown = await response.json().catch((error: unknown) => {
+    if (isAbortError(error)) throw new NetworkError();
+    return null;
+  });
   if (!response.ok) {
     const error = parseErrorEnvelope(body);
     throw new ApiError(response.status, error?.code ?? null, error?.message ?? null);

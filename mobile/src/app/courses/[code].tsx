@@ -18,12 +18,13 @@ import {
 } from '../../learn/course-model';
 import { openLesson } from '../../learn/navigation';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../../theme/tokens';
+import { color, font, fontSize, LEARNER_MAX_WIDTH, semantic } from '../../theme/tokens';
 import { AppBar } from '../../ui/app-bar';
 import { Button } from '../../ui/button';
 import { CourseMeta, CourseProgress } from '../../ui/course-parts';
 import { Icon } from '../../ui/icon';
 import { LessonTrail } from '../../ui/lesson-trail';
+import { NextLessonBar } from '../../ui/next-lesson-bar';
 import { ScreenState, StaleBanner } from '../../ui/screen-state';
 import { TabBar } from '../../ui/tab-bar';
 import { useToast } from '../../ui/toast';
@@ -70,9 +71,24 @@ export default function CourseDetailScreen() {
         )}
         {data ? <StaleBanner status={status} onRetry={retry} /> : null}
       </ScrollView>
+      {data ? <CourseNextBar course={data} /> : null}
       {toast}
       <TabBar current="learn" />
     </SafeAreaView>
+  );
+}
+
+/** `.path-next` of course-detail.html: only for the current course (others start it in the summary). */
+function CourseNextBar({ course }: { course: CourseDetail }) {
+  const next = nextCourseLesson(course);
+  if (!course.isCurrent || !next) return null;
+  return (
+    <NextLessonBar
+      title={`${next.unit.title} · ${next.lesson.title}`}
+      action="Học tiếp"
+      actionLabel={`Học tiếp bài ${next.lesson.title}`}
+      onPress={() => openLesson(next.lesson, `${unitMeta(next.unit)} · Bài ${next.lesson.position}`)}
+    />
   );
 }
 
@@ -97,48 +113,16 @@ function CourseBody({
 
   return (
     <>
-      <CourseMeta course={course} />
-      <Text accessibilityRole="header" style={styles.h1}>
-        {course.title}
-      </Text>
-      {course.description ? <Text style={styles.desc}>{course.description}</Text> : null}
-      <CourseProgress label="Tiến độ khoá" progress={course.progress} />
-
-      {next ? (
-        <View style={styles.next}>
-          <Text style={styles.nextLabel}>Bài tiếp theo</Text>
-          <View style={styles.nextRow}>
-            <View style={styles.no}>
-              <Text style={styles.noText}>{next.lesson.position}</Text>
-            </View>
-            <View style={styles.grow}>
-              <Text style={styles.nextMeta}>
-                {`${unitMeta(next.unit)} · Bài ${next.lesson.position}${next.lesson.completionPercent > 0 ? ` · đã học ${Math.round(next.lesson.completionPercent)}%` : ''}`}
-              </Text>
-              <Text style={styles.nextTitle}>{next.lesson.title}</Text>
-            </View>
-          </View>
-          {course.isCurrent ? (
-            <Button
-              label="Học tiếp"
-              accessibilityLabel={`Học tiếp bài ${next.lesson.title}`}
-              trailing="arrow-right"
-              onPress={() => openLesson(next.lesson, `${unitMeta(next.unit)} · Bài ${next.lesson.position}`)}
-            />
-          ) : (
-            <Button label="Học khoá này" disabled={busy} onPress={onMakeCurrent} />
-          )}
-        </View>
-      ) : !course.isCurrent ? (
-        <Button label="Học khoá này" disabled={busy} onPress={onMakeCurrent} />
-      ) : null}
-
-      <View style={styles.rule}>
-        <Icon name="info" size={18} color={semantic.textMuted} />
-        <View style={styles.grow}>
-          <Text style={styles.ruleTitle}>Cách mở bài</Text>
-          <Text style={styles.desc}>{course.kind === 'topic' ? COURSE_RULE.perUnit : COURSE_RULE.sequential}</Text>
-        </View>
+      <View testID="course-summary" style={styles.summary}>
+        <CourseMeta course={course} />
+        <Text accessibilityRole="header" style={styles.h1}>
+          {course.title}
+        </Text>
+        <CourseProgress label="Tiến độ khoá" progress={course.progress} />
+        <Text testID="course-rule" style={styles.rule}>
+          {course.kind === 'topic' ? COURSE_RULE.perUnit : COURSE_RULE.sequential}
+        </Text>
+        {!course.isCurrent ? <Button size="md" label="Học khoá này" disabled={busy} onPress={onMakeCurrent} /> : null}
       </View>
 
       <Text accessibilityRole="header" style={styles.h2}>
@@ -174,7 +158,9 @@ function CourseBody({
                 {state.icon ? <Icon name={state.icon} size={16} color={color.stone700} /> : null}
                 <Text style={[styles.unitStateText, state.label === 'Đang học' && styles.unitCurrent]}>{state.label}</Text>
               </View>
-              <Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={18} color={color.navy900} />
+              <View style={expanded && styles.chevOpen}>
+                <Icon name="chevron-down" size={20} color={color.stone600} />
+              </View>
             </Pressable>
             {expanded ? (
               <LessonTrail
@@ -194,27 +180,23 @@ function CourseBody({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.navy900 },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
-  content: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', padding: 16, gap: 14 },
-  h1: { fontFamily: font.serifBold, fontSize: 22, color: color.navy900 },
+  // Bottom room for the fixed "Bài tiếp theo" bar (52) and its 10pt gap.
+  content: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingTop: 18, paddingHorizontal: 16, paddingBottom: 76, gap: 14 },
+  // course.css `.mc-summary`, `.mc-h1`, `.mc-rule`.
+  summary: { gap: 8, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
+  h1: { fontFamily: font.serifBold, fontSize: 22, lineHeight: 28.6, color: color.navy900 },
   h2: { marginTop: 4, fontFamily: font.sansBold, fontSize: 15, color: color.navy900 },
-  desc: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
-  next: { gap: 10, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
-  nextLabel: { fontFamily: font.sansBold, fontSize: 15, color: color.navy900 },
-  nextRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 10, backgroundColor: '#f8f1e4' },
-  no: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: color.jade800 },
-  noText: { fontFamily: font.sansBold, fontSize: 13, color: '#ffffff' },
+  rule: { fontFamily: font.sans, fontSize: 13, lineHeight: 19, color: color.stone700 },
   grow: { flex: 1, gap: 2 },
-  nextMeta: { fontFamily: font.sans, fontSize: 12, color: color.stone600 },
-  nextTitle: { fontFamily: font.sansBold, fontSize: 15, color: color.navy900 },
-  rule: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
-  ruleTitle: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.navy900 },
   unit: { borderRadius: 14, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard, overflow: 'hidden' },
-  unitHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: MIN_TOUCH, paddingVertical: 12, paddingHorizontal: 14 },
+  // `.mc-unit__head`: 60pt row; the chevron turns 180° when open.
+  unitHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 60, paddingVertical: 10, paddingHorizontal: 14 },
+  chevOpen: { transform: [{ rotate: '180deg' }] },
   unitName: { fontFamily: font.sansBold, fontSize: fontSize.base, color: color.navy900 },
   vol: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textMuted },
   cn: { fontFamily: font.cnSerif },
-  unitSub: { fontFamily: font.sans, fontSize: 12, color: semantic.textMuted },
+  unitSub: { fontFamily: font.sans, fontSize: 12, color: color.stone600 },
   unitState: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  unitStateText: { fontFamily: font.sansSemiBold, fontSize: 12, color: color.stone700 },
+  unitStateText: { fontFamily: font.sansSemiBold, fontSize: 12, color: color.stone600 },
   unitCurrent: { color: color.jade800 },
 });

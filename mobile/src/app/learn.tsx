@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { requestJson } from '../api/client';
 import { parseCourseList, parseLearningPath, type LearningPath } from '../api/learning-contract';
@@ -12,9 +12,10 @@ import { onboardingRoute } from '../learn/onboarding-api';
 import { routeForOnboarding } from '../learn/onboarding-routing';
 import { openLesson } from '../learn/navigation';
 import { useResource } from '../learn/use-resource';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
+import { color, font, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
 import { Icon } from '../ui/icon';
 import { LessonTrail } from '../ui/lesson-trail';
+import { NextLessonBar } from '../ui/next-lesson-bar';
 import { ScreenState, StaleBanner } from '../ui/screen-state';
 import { TabBar } from '../ui/tab-bar';
 
@@ -48,8 +49,6 @@ export default function LearnPathScreen() {
   }, [data, session]);
 
   const next = data?.path.nextLesson ?? null;
-  // The tab bar adds the home-indicator inset below its 56pt row; the card sits 10pt above it.
-  const insets = useSafeAreaInsets();
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       {/* Light icons on the navy app bar (the root layout's default is dark). */}
@@ -78,29 +77,12 @@ export default function LearnPathScreen() {
         )}
       </ScrollView>
       {next ? (
-        <View style={[styles.next, { bottom: 66 + insets.bottom }]} accessibilityLabel="Bài tiếp theo">
-          <Icon name="book-open" size={22} color={color.jade700} />
-          <View style={styles.grow}>
-            <Text style={styles.nextLabel}>Bài tiếp theo</Text>
-            <Text style={styles.nextTitle} numberOfLines={2}>
-              {next.title}
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Bắt đầu bài ${next.title}`}
-            onPress={() =>
-              openLesson(
-                { id: next.lessonId, title: next.title },
-                `${levelLabel(next.levelCode)} • Bài ${next.position}`,
-              )
-            }
-            style={styles.nextBtn}
-          >
-            <Text style={styles.nextBtnText}>Bắt đầu</Text>
-            <Icon name="arrow-right" size={15} strokeWidth={2.2} color="#ffffff" />
-          </Pressable>
-        </View>
+        <NextLessonBar
+          title={next.title}
+          action="Bắt đầu"
+          actionLabel={`Bắt đầu bài ${next.title}`}
+          onPress={() => openLesson({ id: next.lessonId, title: next.title }, `${levelLabel(next.levelCode)} • Bài ${next.position}`)}
+        />
       ) : null}
       <TabBar current="learn" />
     </SafeAreaView>
@@ -129,7 +111,7 @@ function PathLevels({ path }: { path: LearningPath }) {
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               onPress={() => setCode(l.code)}
-              style={styles.tab}
+              style={[styles.tab, on && styles.tabOn]}
             >
               <Text style={[styles.tabText, on && styles.tabTextOn]}>{levelLabel(l.code)}</Text>
               {on ? <View style={styles.tabLine} /> : null}
@@ -158,6 +140,9 @@ function PathLevels({ path }: { path: LearningPath }) {
   );
 }
 
+// m02.css `--m02-hairline`.
+const HAIRLINE = '#efe9e2';
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.navy900 },
   head: { height: 59, justifyContent: 'center', paddingHorizontal: 16, paddingBottom: 12 },
@@ -166,41 +151,14 @@ const styles = StyleSheet.create({
   sheetContent: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingBottom: 72 },
   courseLink: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', minHeight: MIN_TOUCH, paddingHorizontal: 16 },
   courseLinkText: { fontFamily: font.sansSemiBold, fontSize: 15, color: color.jade800 },
-  tabs: { flexGrow: 0, borderBottomWidth: 1, borderBottomColor: semantic.borderDefault, paddingLeft: 11, paddingRight: 6 },
-  tab: { minWidth: MIN_TOUCH, height: MIN_TOUCH, justifyContent: 'flex-end', paddingHorizontal: 11, paddingBottom: 10 },
-  tabText: { fontFamily: font.sansMedium, fontSize: 12, color: '#3c4757' },
+  // `.path-tabs`/`.path-tab` of m02.css: 10px labels, the picked one 12.5px bold and wider.
+  tabs: { flexGrow: 0, height: 45, borderBottomWidth: 1, borderBottomColor: HAIRLINE, paddingLeft: 11, paddingRight: 6 },
+  tab: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, justifyContent: 'flex-end', paddingHorizontal: 6, paddingBottom: 10 },
+  tabOn: { paddingHorizontal: 11 },
+  tabText: { fontFamily: font.sansMedium, fontSize: 10, color: '#3c4757' },
   tabTextOn: { fontFamily: font.sansBold, fontSize: 12.5, color: color.jade700 },
   tabLine: { position: 'absolute', left: 11, right: 11, bottom: -1, height: 3, borderRadius: 3, backgroundColor: color.jade600 },
   panel: { paddingHorizontal: 16, paddingTop: 14 },
   title: { fontFamily: font.sansBold, fontSize: 15.5, lineHeight: 20, color: semantic.textStrong },
   sub: { marginTop: 2, fontFamily: font.sans, fontSize: 12, lineHeight: 16, color: semantic.textMuted },
-  next: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 11,
-    minHeight: 52,
-    paddingLeft: 11,
-    paddingRight: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: semantic.borderDefault,
-    backgroundColor: color.paper,
-  },
-  grow: { flex: 1, minWidth: 0 },
-  nextLabel: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textStrong },
-  nextTitle: { fontFamily: font.sansSemiBold, fontSize: 14, color: semantic.textStrong },
-  nextBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minWidth: 105,
-    minHeight: MIN_TOUCH,
-    borderRadius: 8,
-    backgroundColor: color.jade800,
-  },
-  nextBtnText: { fontFamily: font.sansBold, fontSize: fontSize.xs, color: '#ffffff' },
 });

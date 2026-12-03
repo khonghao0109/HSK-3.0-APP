@@ -62,8 +62,20 @@ export function OnboardingFrame({
 
 export const obStyles = StyleSheet.create({
   h2: { marginTop: 30, fontFamily: font.sansSemiBold, fontSize: 19, color: color.navy900 },
-  note: { marginTop: 16, flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
-  noteText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 20, color: semantic.textMuted },
+  // `.mc-note`: sand box with a jade info icon.
+  note: {
+    marginTop: 16,
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'flex-start',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: semantic.borderDefault,
+    backgroundColor: color.cream100,
+  },
+  noteText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.stone700 },
 });
 
 const styles = StyleSheet.create({

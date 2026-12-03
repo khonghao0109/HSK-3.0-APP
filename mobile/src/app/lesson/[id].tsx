@@ -1,21 +1,54 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useLocalSearchParams } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { TOAST_COMING_SOON, TOAST_LOCKED } from '../../learn/format';
-import { color, font, fontSize, MIN_TOUCH, semantic } from '../../theme/tokens';
-import { Icon } from '../../ui/icon';
-import { ProgressBar } from '../../ui/progress';
-import { StateBlock } from '../../ui/screen-state';
-import { TabBar } from '../../ui/tab-bar';
-import { useToast } from '../../ui/toast';
+import { requestJson } from "../../api/client";
+import {
+  parseLessonSummary,
+  type LessonSummary,
+} from "../../api/lesson-contract";
+import {
+  levelLabel,
+  TOAST_COMING_SOON,
+  TOAST_LOCKED,
+} from "../../learn/format";
+import { useResource } from "../../learn/use-resource";
+import { color, font, fontSize, MIN_TOUCH, semantic } from "../../theme/tokens";
+import { Icon } from "../../ui/icon";
+import { ProgressBar } from "../../ui/progress";
+import { StateBlock } from "../../ui/screen-state";
+import { TabBar } from "../../ui/tab-bar";
+import { useToast } from "../../ui/toast";
 
-// shortcut: row counts ("3 từ mới"…) need the lesson-detail contract of M7.7b Pha 2; rows show titles only.
-const ROWS = [
-  { title: 'Từ vựng', art: require('../../../assets/lesson-row-vocab.png') },
-  { title: 'Ngữ pháp', art: require('../../../assets/lesson-row-grammar.png') },
-  { title: 'Luyện tập', art: require('../../../assets/lesson-row-practice.png') },
+// Row numbers come from the lesson activity; without it the rows show titles only (no made-up counts).
+const ROWS: {
+  title: string;
+  art: number;
+  count: (s: LessonSummary["sections"]) => string;
+}[] = [
+  {
+    title: "Từ vựng",
+    art: require("../../../assets/lesson-row-vocab.png"),
+    count: (s) => `${s.vocabulary.wordCount} từ mới`,
+  },
+  {
+    title: "Ngữ pháp",
+    art: require("../../../assets/lesson-row-grammar.png"),
+    count: (s) => `${s.grammar.topicCount} điểm ngữ pháp`,
+  },
+  {
+    title: "Luyện tập",
+    art: require("../../../assets/lesson-row-practice.png"),
+    count: (s) => `${s.practice.exerciseCount} bài luyện tập`,
+  },
 ];
 
 /**
@@ -23,20 +56,41 @@ const ROWS = [
  * shortcut: the open state is a temporary "Bài học" screen until Pha 2 ships the player.
  */
 export default function LessonScreen() {
-  const params = useLocalSearchParams<{ id: string; title?: string; meta?: string; locked?: string }>();
+  const params = useLocalSearchParams<{
+    id: string;
+    title?: string;
+    meta?: string;
+    locked?: string;
+  }>();
   const { show, toast } = useToast();
-  const locked = params.locked === '1';
-  const title = params.title ?? 'Bài học';
+  const locked = params.locked === "1";
+  const { data } = useResource((session) =>
+    locked
+      ? requestJson(
+          session,
+          `/learning/lessons/${encodeURIComponent(params.id)}/activity`,
+          parseLessonSummary,
+        )
+      : Promise.resolve(null),
+  );
+  const title = data?.lesson.title ?? params.title ?? "Bài học";
+  const badge = data
+    ? `${data.level ? `${levelLabel(data.level.code)} • ` : ""}Bài ${data.position}`
+    : params.meta;
+  const description = data?.lesson.description?.trim() || null;
+  const percent = Math.round(data?.progress.completionPercent ?? 0);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={["top"]}>
       {/* Light icons on the navy app bar (the root layout's default is dark). */}
       <StatusBar style="light" />
       <View style={styles.bar}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Quay lại lộ trình"
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/learn'))}
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace("/learn")
+          }
           style={styles.iconBtn}
         >
           <Icon name="arrow-left" size={22} strokeWidth={2} color="#ffffff" />
@@ -54,34 +108,59 @@ export default function LessonScreen() {
         </Pressable>
       </View>
       {locked ? (
-        <ScrollView contentContainerStyle={styles.sheet}>
+        <ScrollView style={styles.sheet} contentContainerStyle={styles.sheetContent}>
           <View style={styles.hero}>
-            <Text accessibilityRole="header" style={styles.heroTitle}>
-              {title}
-            </Text>
-            {params.meta ? <Text style={styles.badge}>{params.meta}</Text> : null}
-            <ProgressBar label="Tiến độ bài học" value={0} />
-            <Text style={styles.pct}>
-              <Text style={styles.pctStrong}>0%</Text> hoàn thành
-            </Text>
+            <View style={styles.heroArt}>
+              <Icon name="book-open" size={44} color={color.jade700} />
+            </View>
+            <View style={styles.heroInfo}>
+              <Text accessibilityRole="header" style={styles.heroTitle}>
+                {title}
+              </Text>
+              {badge ? (
+                <View testID="lesson-badge" style={styles.badge}>
+                  <Text style={styles.badgeText}>{badge}</Text>
+                </View>
+              ) : null}
+              {description ? (
+                <Text style={styles.desc}>{description}</Text>
+              ) : null}
+              <View style={styles.heroBar}>
+                <ProgressBar label="Tiến độ bài học" value={percent} />
+              </View>
+              <Text style={styles.pct}>
+                <Text style={styles.pctStrong}>{percent}%</Text> hoàn thành
+              </Text>
+            </View>
           </View>
           <Text accessibilityRole="header" style={styles.section}>
             Nội dung bài học
           </Text>
-          {ROWS.map((row) => (
-            <Pressable
-              key={row.title}
-              accessibilityRole="button"
-              accessibilityLabel={`${row.title}, đã khoá`}
-              accessibilityState={{ disabled: true }}
-              onPress={() => show(TOAST_LOCKED)}
-              style={styles.row}
-            >
-              <Image source={row.art} style={styles.rowArt} />
-              <Text style={styles.rowTitle}>{row.title}</Text>
-              <Icon name="lock-fill" size={20} color={color.stone500} />
-            </Pressable>
-          ))}
+          {ROWS.map((row) => {
+            const count = data ? row.count(data.sections) : null;
+            return (
+              <Pressable
+                key={row.title}
+                accessibilityRole="button"
+                accessibilityLabel={`${row.title}${count ? `, ${count}` : ""}, đã khoá`}
+                accessibilityState={{ disabled: true }}
+                onPress={() => show(TOAST_LOCKED)}
+                style={styles.row}
+              >
+                <Image source={row.art} style={styles.rowArt} />
+                <View style={styles.rowBody}>
+                  <Text style={styles.rowTitle}>{row.title}</Text>
+                  {count ? <Text style={styles.rowMeta}>{count}</Text> : null}
+                </View>
+                <Icon
+                  name="lock-fill"
+                  size={12}
+                  strokeWidth={2.4}
+                  color={color.stone500}
+                />
+              </Pressable>
+            );
+          })}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Tiếp tục học"
@@ -90,12 +169,23 @@ export default function LessonScreen() {
             style={styles.cta}
           >
             <Text style={styles.ctaText}>Tiếp tục học</Text>
-            <Icon name="arrow-right" size={20} color={color.stone600} />
+            <View style={styles.ctaIcon}>
+              <Icon
+                name="arrow-right"
+                size={18}
+                strokeWidth={2}
+                color={SLATE_700}
+              />
+            </View>
           </Pressable>
         </ScrollView>
       ) : (
         <View style={styles.placeholder}>
-          <StateBlock icon="book-open" title="Bài học" text="Màn học bài sẽ có trong bản cập nhật tới." />
+          <StateBlock
+            icon="book-open"
+            title="Bài học"
+            text="Màn học bài sẽ có trong bản cập nhật tới."
+          />
         </View>
       )}
       {toast}
@@ -104,49 +194,142 @@ export default function LessonScreen() {
   );
 }
 
+const SLATE_700 = "#3c4757";
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.navy900 },
-  bar: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 6 },
-  iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  barTitle: { flex: 1, textAlign: 'center', fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: '#ffffff' },
-  sheet: {
-    flexGrow: 1,
-    gap: 10,
-    padding: 16,
-    backgroundColor: semantic.surfaceCanvas,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+  bar: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 56,
+    paddingHorizontal: 6,
   },
-  hero: { gap: 6, padding: 16, borderRadius: 14, backgroundColor: semantic.surfaceCard, borderWidth: 1, borderColor: semantic.borderDefault },
-  heroTitle: { fontFamily: font.serifBold, fontSize: 22, color: color.navy900 },
-  badge: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
-  pct: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
-  pctStrong: { fontFamily: font.sansBold, color: color.navy900 },
-  section: { marginTop: 6, fontFamily: font.sansBold, fontSize: 15, color: color.navy900 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 60,
-    paddingHorizontal: 14,
-    borderRadius: 14,
+  iconBtn: {
+    width: MIN_TOUCH,
+    height: MIN_TOUCH,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  barTitle: {
+    flex: 1,
+    textAlign: "center",
+    fontFamily: font.sansSemiBold,
+    fontSize: fontSize.lg,
+    color: "#ffffff",
+  },
+  // m02.css `.m02-sheet` + `.lesson`.
+  // The rounded sheet is the ScrollView itself, so content is not clipped under the bar.
+  sheet: {
+    flex: 1,
+    marginTop: -12,
+    backgroundColor: semantic.surfaceCanvas,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+  },
+  sheetContent: { paddingTop: 18, paddingLeft: 20, paddingRight: 17, paddingBottom: 24 },
+  // `.lesson-hero`: 139×116 art, then title, badge, description, progress.
+  hero: { flexDirection: "row", gap: 18, alignItems: "flex-start" },
+  heroArt: {
+    width: 139,
+    height: 116,
+    borderRadius: 12,
+    backgroundColor: color.jade50,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroInfo: { flex: 1, minWidth: 0, paddingTop: 2 },
+  heroTitle: {
+    fontFamily: font.sansBold,
+    fontSize: 18,
+    lineHeight: 21.6,
+    color: color.navy900,
+  },
+  badge: {
+    alignSelf: "flex-start",
+    marginTop: 2,
+    height: 20,
+    paddingHorizontal: 6,
+    justifyContent: "center",
     borderWidth: 1,
     borderColor: semantic.borderDefault,
-    backgroundColor: semantic.surfaceCard,
-    opacity: 0.85,
+    borderRadius: 6,
+    backgroundColor: color.paper,
   },
-  rowArt: { width: 36, height: 32, resizeMode: 'contain' },
-  rowTitle: { flex: 1, fontFamily: font.sansBold, fontSize: fontSize.base, color: color.navy900 },
+  badgeText: { fontFamily: font.sansMedium, fontSize: 11.5, color: "#1f4f9c" },
+  desc: {
+    marginTop: 14,
+    fontFamily: font.sans,
+    fontSize: 12,
+    lineHeight: 14.5,
+    color: color.stone700,
+  },
+  heroBar: { marginTop: 12 },
+  pct: {
+    marginTop: 5,
+    fontFamily: font.sans,
+    fontSize: 13,
+    color: color.stone700,
+  },
+  pctStrong: { fontFamily: font.sansSemiBold, color: color.jade800 },
+  section: {
+    marginTop: 16,
+    marginBottom: 5,
+    fontFamily: font.sansBold,
+    fontSize: 15.5,
+    lineHeight: 20,
+    color: color.navy900,
+  },
+  // `.lrow`: 49pt row, 36pt art, title over its count, lock at the end.
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    minHeight: 49,
+    marginBottom: 4.8,
+    paddingLeft: 13,
+    paddingRight: 16.5,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#efe9e2",
+    backgroundColor: color.paper,
+    shadowColor: "#14182b",
+    shadowOpacity: 0.04,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
+  },
+  rowArt: { width: 36, height: 32, resizeMode: "contain" },
+  rowBody: { flex: 1, gap: 1.5, paddingTop: 3 },
+  rowTitle: {
+    fontFamily: font.sansMedium,
+    fontSize: 11.5,
+    lineHeight: 14,
+    color: color.navy900,
+  },
+  rowMeta: {
+    fontFamily: font.sans,
+    fontSize: 11.5,
+    lineHeight: 14,
+    color: "#6b7686",
+  },
+  // `.lesson-cta[aria-disabled]`: slate until the lesson opens.
   cta: {
     marginTop: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minHeight: 50,
-    borderRadius: 12,
-    backgroundColor: color.sand300,
+    marginHorizontal: 2,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 44,
+    paddingRight: 26,
+    borderRadius: 10,
+    backgroundColor: color.slate200,
   },
-  ctaText: { fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: color.stone600 },
-  placeholder: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: semantic.surfaceCanvas },
+  ctaText: { fontFamily: font.sansSemiBold, fontSize: 14, color: SLATE_700 },
+  ctaIcon: { position: "absolute", right: 18 },
+  placeholder: {
+    flex: 1,
+    justifyContent: "center",
+    padding: 20,
+    backgroundColor: semantic.surfaceCanvas,
+  },
 });

@@ -8,7 +8,7 @@ import { useSession } from '../../auth/session-context';
 import { useResource } from '../../learn/use-resource';
 import { OnboardingFrame, obStyles } from '../../onboarding/frame';
 import { Radio, RadioCard } from '../../onboarding/option';
-import { color, font, fontSize, semantic } from '../../theme/tokens';
+import { color, font, fontSize } from '../../theme/tokens';
 import { ErrorAlert } from '../../ui/alert';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
@@ -82,11 +82,15 @@ export default function OnboardingCourse() {
               return (
                 <RadioCard key={course.code} label={course.title} selected={on} onPress={() => setPicked(course.code)}>
                   <View style={styles.row}>
-                    <View style={styles.icon}>
-                      <Icon name={course.kind === 'textbook' ? 'book-open' : 'layers'} size={22} color={color.jade700} />
+                    <View testID="course-icon" style={styles.icon}>
+                      <Icon name={course.kind === 'textbook' ? 'book-open' : 'layers'} size={22} color={color.navy900} />
                     </View>
                     <View style={styles.body}>
-                      {course.code === RECOMMENDED ? <Text style={styles.rec}>Gợi ý cho người mới</Text> : null}
+                      {course.code === RECOMMENDED ? (
+                        <View testID="course-rec" style={styles.rec}>
+                          <Text style={styles.recText}>Gợi ý cho người mới</Text>
+                        </View>
+                      ) : null}
                       <Text style={styles.name}>{course.title}</Text>
                       {course.description ? <Text style={styles.desc}>{course.description}</Text> : null}
                     </View>
@@ -96,8 +100,8 @@ export default function OnboardingCourse() {
               );
             })}
           </View>
-          <View style={obStyles.note} accessibilityLiveRegion="polite">
-            <Icon name="info" size={18} color={semantic.textMuted} />
+          <View testID="ob-note" style={obStyles.note} accessibilityLiveRegion="polite">
+            <Icon name="info" size={18} color={color.jade800} />
             <Text style={obStyles.noteText}>
               {textbook
                 ? 'Bước tiếp theo: chọn thời gian học mỗi ngày (khoá giáo trình không hỏi cấp HSK 3.0).'
@@ -112,11 +116,12 @@ export default function OnboardingCourse() {
 }
 
 const styles = StyleSheet.create({
-  list: { marginTop: 22, gap: 12 },
+  list: { marginTop: 20, gap: 12 },
   row: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  icon: { width: 40, height: 40, borderRadius: 10, backgroundColor: color.jade50, alignItems: 'center', justifyContent: 'center' },
-  body: { flex: 1, gap: 4 },
-  rec: { alignSelf: 'flex-start', fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: color.jade800 },
-  name: { fontFamily: font.sansBold, fontSize: fontSize.base, color: semantic.textStrong },
-  desc: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
+  icon: { width: 44, height: 44, borderRadius: 12, backgroundColor: color.navy100, alignItems: 'center', justifyContent: 'center' },
+  body: { flex: 1, gap: 3, alignItems: 'flex-start' },
+  rec: { paddingHorizontal: 8, paddingVertical: 1, borderRadius: 999, backgroundColor: color.amber100 },
+  recText: { fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: color.amberText },
+  name: { fontFamily: font.sansBold, fontSize: fontSize.base, color: color.navy900 },
+  desc: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.stone700 },
 });

@@ -3,9 +3,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle } from 'react-native-svg';
 
 import { requestJson } from '../api/client';
 import { parseLearningHome, type LearningHome } from '../api/learning-contract';
+import { parseReviewDue } from '../api/review-contract';
 import { useSession } from '../auth/session-context';
 import { homeDateLabel, levelLabel, percentOf, TOAST_COMING_SOON, TOAST_NOTIFICATIONS } from '../learn/format';
 import { onboardingRoute } from '../learn/onboarding-api';
@@ -20,15 +22,21 @@ import { ScreenState, StaleBanner } from '../ui/screen-state';
 import { TabBar } from '../ui/tab-bar';
 import { useToast } from '../ui/toast';
 
+// `.home-explore__icon--*` of docs/ui_reference/mobile/css/m02.css.
+const AMBER = { bg: '#fdf0d5', fg: '#b26a00' };
+const RED = { bg: '#fde4df', fg: '#c8283a' };
+const JADE = { bg: color.jade50, fg: color.jade700 };
+const BLUE = { bg: '#e5eefc', fg: '#1e64e0' };
+const VIOLET = { bg: '#efecfb', fg: '#6a55cf' };
 const EXPLORE: { label: string; icon: IconName; bg: string; fg: string }[] = [
-  { label: 'Thi thử', icon: 'trophy', bg: '#fff4d6', fg: '#9a5b00' },
-  { label: 'Phát âm', icon: 'mic', bg: color.red100, fg: '#b3261e' },
-  { label: 'Đọc hiểu', icon: 'book-open', bg: color.jade50, fg: color.jade800 },
-  { label: 'Tài liệu', icon: 'file-text', bg: '#e8f0fe', fg: '#1d4ed8' },
-  { label: 'Trợ lý AI', icon: 'sparkles', bg: '#f1ebfd', fg: '#6d28d9' },
-  { label: 'Hội thoại', icon: 'message-circle', bg: color.jade50, fg: color.jade800 },
-  { label: 'Nhận diện chữ', icon: 'file-stack', bg: '#e8f0fe', fg: '#1d4ed8' },
-  { label: 'Hỗ trợ', icon: 'help-circle', bg: '#fff4d6', fg: '#9a5b00' },
+  { label: 'Thi thử', icon: 'trophy', ...AMBER },
+  { label: 'Phát âm', icon: 'mic', ...RED },
+  { label: 'Đọc hiểu', icon: 'book-open', ...JADE },
+  { label: 'Tài liệu', icon: 'file-text', ...BLUE },
+  { label: 'Trợ lý AI', icon: 'sparkles', ...VIOLET },
+  { label: 'Hội thoại', icon: 'message-circle', ...JADE },
+  { label: 'Nhận diện chữ', icon: 'file-stack', ...BLUE },
+  { label: 'Hỗ trợ', icon: 'help-circle', ...AMBER },
 ];
 
 
@@ -37,13 +45,19 @@ export default function HomeScreen() {
   const session = useSession();
   const { show, toast } = useToast();
   const { data, status, retry } = useResource((s) => requestJson(s, '/learning/home', parseLearningHome));
+  // The review card is optional: without the overview it is left out, home still works.
+  const review = useResource((s) => requestJson(s, '/review/overview', parseReviewDue));
+  const reviewRetry = review.retry;
   // Coming back (e.g. after "Học khoá này") reloads; the old data stays visible meanwhile.
   const focused = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      if (focused.current) retry();
+      if (focused.current) {
+        retry();
+        reviewRetry();
+      }
       focused.current = true;
-    }, [retry]),
+    }, [retry, reviewRetry]),
   );
 
   useEffect(() => {
@@ -100,7 +114,7 @@ export default function HomeScreen() {
           </View>
         </View>
         <View style={styles.body}>
-          {data ? <HomeBody home={data} onToast={show} /> : <ScreenState status={status} onRetry={retry} />}
+          {data ? <HomeBody home={data} due={review.data?.dueToday ?? null} onToast={show} /> : <ScreenState status={status} onRetry={retry} />}
           {data ? <StaleBanner status={status} onRetry={retry} /> : null}
         </View>
       </ScrollView>
@@ -110,7 +124,35 @@ export default function HomeScreen() {
   );
 }
 
-function HomeBody({ home, onToast }: { home: LearningHome; onToast: (text: string) => void }) {
+/** `.home-gauge`: the web's arc of minutesToday/target from 225° (0/15 is an empty ring). */
+function GoalGauge({ minutes, target }: { minutes: number; target: number }) {
+  const r = (GAUGE - GAUGE_STROKE) / 2;
+  const length = 2 * Math.PI * r;
+  const on = target > 0 ? length * Math.min(1, minutes / target) : 0;
+  const c = GAUGE / 2;
+  return (
+    <Svg width={GAUGE} height={GAUGE} style={StyleSheet.absoluteFill}>
+      <Circle cx={c} cy={c} r={r} stroke={color.slate200} strokeWidth={GAUGE_STROKE} fill="none" />
+      <Circle
+        testID="gauge-arc"
+        cx={c}
+        cy={c}
+        r={r}
+        stroke={color.jade600}
+        strokeWidth={GAUGE_STROKE}
+        fill="none"
+        strokeDasharray={[on, length - on]}
+        // SVG starts at 3 o'clock; CSS conic `from 225deg` starts 135° further clockwise.
+        rotation={135}
+        origin={`${c}, ${c}`}
+      />
+    </Svg>
+  );
+}
+const GAUGE = 72;
+const GAUGE_STROKE = 7;
+
+function HomeBody({ home, due, onToast }: { home: LearningHome; due: number | null; onToast: (text: string) => void }) {
   const goal = home.dailyGoal;
   const course = home.currentCourse ?? null;
   const lesson = home.continueLesson;
@@ -123,7 +165,8 @@ function HomeBody({ home, onToast }: { home: LearningHome; onToast: (text: strin
           accessibilityLabel={`Mục tiêu hôm nay: ${goal ? `${goal.minutesToday} trên ${goal.targetMinutes} phút` : 'Chưa có mục tiêu'}`}
         >
           <Text style={styles.statTitle}>Mục tiêu hôm nay</Text>
-          <View style={[styles.gauge, goal && goal.minutesToday >= goal.targetMinutes && styles.gaugeDone]}>
+          <View style={styles.gauge}>
+            <GoalGauge minutes={goal?.minutesToday ?? 0} target={goal?.targetMinutes ?? 0} />
             <Text style={styles.gaugeValue}>
               {goal ? goal.minutesToday : '—'}
               {goal ? <Text style={styles.gaugeSmall}>/{goal.targetMinutes}</Text> : null}
@@ -134,7 +177,7 @@ function HomeBody({ home, onToast }: { home: LearningHome; onToast: (text: strin
         <View style={styles.stat} accessible accessibilityLabel={`Chuỗi ngày học: ${home.streakDays} ngày`}>
           <Text style={styles.statTitle}>Chuỗi ngày học</Text>
           <View style={styles.streak}>
-            <Icon name="flame" size={38} color={color.cinnabar600} />
+            <Image source={require('../../assets/fire.png')} style={styles.fire} accessibilityIgnoresInvertColors />
             <View>
               <Text style={styles.streakValue}>{home.streakDays}</Text>
               <Text style={styles.streakUnit}>ngày</Text>
@@ -185,6 +228,7 @@ function HomeBody({ home, onToast }: { home: LearningHome; onToast: (text: strin
                 <Icon name="chevron-right" size={20} color={color.navy900} />
               </Pressable>
               <Button
+                size="md"
                 label="Học tiếp"
                 accessibilityLabel={`Học tiếp bài ${course.nextLesson.title}`}
                 trailing="arrow-right"
@@ -196,6 +240,7 @@ function HomeBody({ home, onToast }: { home: LearningHome; onToast: (text: strin
             </>
           ) : (
             <Button
+              size="md"
               variant="outline-navy"
               label="Xem lộ trình khoá"
               onPress={() => router.push(`/courses/${encodeURIComponent(course.code)}`)}
@@ -221,10 +266,34 @@ function HomeBody({ home, onToast }: { home: LearningHome; onToast: (text: strin
         </>
       ) : null}
 
+      {due !== null ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Ôn tập: ${due > 0 ? `${due} thẻ đến hạn ôn` : 'Không có thẻ đến hạn'}`}
+          onPress={() => onToast(TOAST_COMING_SOON)}
+          style={styles.review}
+        >
+          <Image source={require('../../assets/review-icon.png')} style={styles.reviewIcon} accessibilityIgnoresInvertColors />
+          <View style={styles.grow}>
+            <Text style={styles.reviewTitle}>Ôn tập</Text>
+            {/* The overview has one total, not words/grammar apart like the mockup; web copy when 0. */}
+            <Text style={styles.reviewText}>{due > 0 ? `${due} thẻ đến hạn ôn` : 'Không có thẻ đến hạn'}</Text>
+          </View>
+          <View style={styles.reviewArt}>
+            <Icon name="calendar" size={40} color={color.amber500} />
+            {due > 0 ? (
+              <View testID="review-badge" style={styles.badge}>
+                <Text style={styles.badgeText}>{due > 99 ? '99+' : due}</Text>
+              </View>
+            ) : null}
+          </View>
+        </Pressable>
+      ) : null}
+
       <Text accessibilityRole="header" style={styles.section}>
         Khám phá
       </Text>
-      <View style={styles.explore}>
+      <View testID="home-explore" style={styles.explore}>
         {EXPLORE.map((item) => (
           <Pressable
             key={item.label}
@@ -234,7 +303,7 @@ function HomeBody({ home, onToast }: { home: LearningHome; onToast: (text: strin
             style={styles.exploreItem}
           >
             <View style={[styles.exploreIcon, { backgroundColor: item.bg }]}>
-              <Icon name={item.icon} size={22} color={item.fg} />
+              <Icon name={item.icon} size={20} strokeWidth={2} color={item.fg} />
             </View>
             <Text style={styles.exploreLabel}>{item.label}</Text>
           </Pressable>
@@ -280,17 +349,8 @@ const styles = StyleSheet.create({
     backgroundColor: semantic.surfaceCard,
   },
   statTitle: { fontFamily: font.sansMedium, fontSize: 12, color: color.navy900 },
-  gauge: {
-    marginTop: 6,
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    borderWidth: 7,
-    borderColor: color.jade600,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  gaugeDone: { borderColor: color.jade800 },
+  gauge: { marginTop: 5, width: GAUGE, height: GAUGE, alignItems: 'center', justifyContent: 'center' },
+  fire: { width: 36, height: 38 },
   gaugeValue: { fontFamily: font.sansBold, fontSize: 20, color: color.navy900 },
   gaugeSmall: { fontFamily: font.sansMedium, fontSize: 13 },
   gaugeUnit: { fontFamily: font.sans, fontSize: 12, color: color.navy900 },
@@ -322,8 +382,48 @@ const styles = StyleSheet.create({
   nextTitle: { fontFamily: font.sansBold, fontSize: 15, color: color.navy900 },
   lessonRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   lessonArt: { width: 44, height: 44, borderRadius: 12, backgroundColor: color.jade50, alignItems: 'center', justifyContent: 'center' },
-  explore: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
-  exploreItem: { width: '25%', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingVertical: 4 },
-  exploreIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  exploreLabel: { fontFamily: font.sansMedium, fontSize: 12, color: color.navy900, textAlign: 'center' },
+  review: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 9,
+    paddingLeft: 12,
+    paddingRight: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: semantic.borderDefault,
+    backgroundColor: semantic.surfaceCard,
+  },
+  reviewIcon: { width: 29, height: 29 },
+  reviewTitle: { fontFamily: font.sansBold, fontSize: 16, color: color.navy900 },
+  reviewText: { fontFamily: font.sans, fontSize: 13, color: color.navy900 },
+  reviewArt: { width: 56, height: 48, alignItems: 'center', justifyContent: 'flex-end' },
+  badge: {
+    position: 'absolute',
+    top: -2,
+    right: 0,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+    backgroundColor: color.red600,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontFamily: font.sansBold, fontSize: 11, color: '#ffffff' },
+  // `.home-explore`: the shortcuts sit in one card, 4 per row.
+  explore: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: 4,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: semantic.borderDefault,
+    backgroundColor: semantic.surfaceCard,
+  },
+  exploreItem: { width: '25%', alignItems: 'center', gap: 6, minHeight: 76, paddingVertical: 6, paddingHorizontal: 2, borderRadius: 10 },
+  exploreIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  exploreLabel: { fontFamily: font.sansSemiBold, fontSize: 12, lineHeight: 15, color: color.navy900, textAlign: 'center' },
 });
