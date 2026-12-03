@@ -29,7 +29,7 @@ import {
 const ADMIN_EMAIL = 'admin.frontend@example.test';
 const ADMIN_PASSWORD = 'FrontendTest-Admin-123';
 const MARK = 'e2e-placement';
-const SECRET = 'e2e-placement-secret-explanation';
+const HIDDEN_EXPLANATION = 'e2e-placement-secret-explanation';
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 /** Evidence screenshots at CSS scale, only when a directory is given. */
@@ -128,7 +128,7 @@ test.beforeAll(async () => {
       SELECT ${sqlLiteral(MARK)} || ' ' || l.code || ' 第' || n || '题', 'mcq'::"QuestionType",
         (CASE WHEN n % 2 = 0 THEN 'writing' ELSE 'reading' END)::"Skill", l.id, ${String(imageId)},
         '{"options":[{"id":"o0","text":"他在学校学习。"},{"id":"o1","text":"他去图书馆。"},{"id":"o2","text":"他回家了。"}]}'::jsonb,
-        '{"optionId":"o1"}'::jsonb, ${sqlLiteral(SECRET)}, 'published'::"ContentStatus", now(), now()
+        '{"optionId":"o1"}'::jsonb, ${sqlLiteral(HIDDEN_EXPLANATION)}, 'published'::"ContentStatus", now(), now()
       FROM "Level" l CROSS JOIN generate_series(1, 8) AS n
       WHERE l.code IN ('HSK1', 'HSK2', 'HSK3')`);
   } finally {
@@ -272,7 +272,7 @@ test('onboarding → placement → completed → placeholder → /learn, never l
 
   let status = 'in_progress';
   for (let index = 1; index <= 20 && status === 'in_progress'; index += 1) {
-    expect(await page.content()).not.toContain(SECRET);
+    expect(await page.content()).not.toContain(HIDDEN_EXPLANATION);
     status = (await answerFirst(page)).data.status;
     if (status === 'in_progress') {
       await expect(page.locator('.pt-count')).toHaveText(
@@ -289,7 +289,7 @@ test('onboarding → placement → completed → placeholder → /learn, never l
 
   expect(bodies.length).toBeGreaterThan(8);
   for (const body of bodies) {
-    expect(body).not.toContain(SECRET);
+    expect(body).not.toContain(HIDDEN_EXPLANATION);
     const keys = collectKeys(JSON.parse(body));
     expect(
       keys.filter((key) => PLACEMENT_FORBIDDEN_KEYS.includes(key)),
