@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -29,6 +29,8 @@ export function Button({
   trailingInset,
   ...rest
 }: Omit<PressableProps, 'style'> & {
+  /** For screen-reader focus. */
+  ref?: Ref<ComponentRef<typeof View>>;
   label: string;
   variant?: Variant;
   size?: Size;

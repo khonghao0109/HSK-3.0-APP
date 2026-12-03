@@ -16,8 +16,9 @@ import {
   type MatchingPair,
 } from '../learn/exercise-model';
 import { formatClock } from '../learn/format';
-import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { color, font, fontSize, MIN_TOUCH, radius, semantic, space, hanText } from '../theme/tokens';
 import { Icon } from './icon';
+import { focusForScreenReader } from './screen-reader-focus';
 
 const HAN = /\p{Script=Han}/u;
 const choiceFont = (text: string) => (HAN.test(text) ? styles.cn : styles.vi);
@@ -272,8 +273,7 @@ export function Matching({
     const locked = matchingProgress(moves).locked;
     const start = pairs.findIndex((p) => p.id === matched);
     const next = pairs.map((_, step) => pairs[(start + step + 1) % pairs.length]).find((p) => p && !locked.has(p.id));
-    const node = next ? words.current.get(next.id) : undefined;
-    if (node) AccessibilityInfo.sendAccessibilityEvent(node, 'focus');
+    focusForScreenReader(next ? words.current.get(next.id) : null);
   }, [moves, pairs]);
   const rows = matchingRows(pairs.map((p) => p.id), rightOrder, moves);
 
@@ -361,7 +361,7 @@ const box = {
 } as const;
 
 const styles = StyleSheet.create({
-  cn: { fontFamily: font.cnSerif, fontSize: fontSize.lg, color: '#111111', textAlign: 'center' },
+  cn: { ...hanText, fontSize: fontSize.lg, color: '#111111', textAlign: 'center' },
   vi: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: '#111111', textAlign: 'center' },
   wrongText: { color: '#b3261e' },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
   chipUsed: { backgroundColor: color.sand300, borderColor: color.sand300, opacity: 0.6 },
   hidden: { opacity: 0 },
   fill: { gap: space[4] },
-  sentence: { fontFamily: font.cnSerif, fontSize: 22, lineHeight: 36, color: semantic.textStrong },
+  sentence: { ...hanText, fontSize: 22, lineHeight: 36, color: semantic.textStrong },
   blank: { textDecorationLine: 'underline', color: color.jade800 },
   input: { minHeight: 48, paddingHorizontal: space[3], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: color.paper, fontSize: fontSize.lg, color: semantic.textStrong },
   matching: { gap: space[3] },

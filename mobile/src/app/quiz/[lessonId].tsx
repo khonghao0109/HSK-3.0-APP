@@ -1,28 +1,35 @@
 /**
  * Kiểm tra of a lesson (web /learn/lessons/:id/practice, M7.7b Pha 2b): every exercise, from the
  * first unanswered one. After the last one the open topics are closed and the lesson completed (Q58);
- * opening it with every question answered does the same. Score and "Bài tiếp theo" are Pha 2c.
+ * opening it with every question answered does the same. Then the completion screen (lesson-complete).
  */
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { requestJson } from '../../api/client';
+import { parseLearningPath } from '../../api/learning-contract';
 import type { LessonActivity } from '../../api/lesson-content-contract';
 import { LessonAudioProvider } from '../../audio/lesson-audio';
 import { askConsentIfRequired } from '../../auth/app-session';
 import { useSession } from '../../auth/session-context';
 import { ApiError } from '../../auth/session';
 import { firstPendingIndex, orderExercises } from '../../learn/exercise-model';
+import { levelLabel, TOAST_COMING_SOON } from '../../learn/format';
+import { nextStepAfter } from '../../learn/lesson-complete';
 import { completeTopic, finishLesson, readActivity } from '../../learn/lesson-progress';
 import { lessonUnits, QUIZ_LOCKED_META } from '../../learn/lesson-units';
-import { backToLesson } from '../../learn/navigation';
+import { backToLesson, replaceWithLesson } from '../../learn/navigation';
 import { useResource } from '../../learn/use-resource';
-import { font, fontSize, semantic, space } from '../../theme/tokens';
+import { color, font, fontSize, MIN_TOUCH, semantic, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
+import { DoneButton, DoneScreen } from '../../ui/done-screen';
 import { ExercisePlayer } from '../../ui/exercise-player';
+import { focusForScreenReader } from '../../ui/screen-reader-focus';
 import { ScreenState, StateBlock } from '../../ui/screen-state';
+import { useToast } from '../../ui/toast';
 import { useAnnounce } from '../../ui/use-announce';
 
 export default function QuizScreen() {
@@ -131,10 +138,11 @@ function LessonResult({ lessonId, title, ready }: { lessonId: number; title: str
     run();
   }, [run]);
   useAnnounce(save === 'saved' ? 'Đã hoàn thành bài học' : save === 'failed' ? RESULT_FAILED : null);
+  if (save === 'saved') return <LessonComplete lessonId={lessonId} title={title} />;
   return (
     <View style={styles.center} accessibilityLiveRegion="polite">
       <Text accessibilityRole="header" style={styles.title}>
-        {save === 'saved' ? 'Đã hoàn thành bài học' : 'Bạn đã làm xong phần luyện tập'}
+        Bạn đã làm xong phần luyện tập
       </Text>
       <Text style={styles.text}>{title}</Text>
       {save === 'saving' ? <Text style={styles.text}>Đang lưu kết quả bài học…</Text> : null}
@@ -151,7 +159,89 @@ function LessonResult({ lessonId, title, ready }: { lessonId: number; title: str
   );
 }
 
+const SUMMARY_FAILED = 'Chưa tải được điểm và bài tiếp theo.';
+
+/** lesson-complete.html as the web renders it: the score once, then "Ôn từ mới" and "Bài tiếp theo". */
+function LessonComplete({ lessonId, title }: { lessonId: number; title: string }) {
+  // Read after the save: the score is written when the lesson completes (A.7).
+  const { data, status, retry } = useResource(async (session) => {
+    const [activity, path] = await Promise.all([
+      readActivity(session, lessonId),
+      requestJson(session, '/learning/path', parseLearningPath),
+    ]);
+    return { score: activity.progress.score, next: nextStepAfter(path, lessonId) };
+  });
+  const { show, toast } = useToast();
+  const score = data && data.score !== null ? Math.round(data.score) : null;
+  const next = data?.next;
+  useAnnounce(status === 'error' || status === 'offline' ? SUMMARY_FAILED : null);
+  // The pressed button and the saving view are gone: the screen reader goes to the status.
+  const done = useRef<ComponentRef<typeof Text>>(null);
+  useEffect(() => focusForScreenReader(done.current), []);
+  return (
+    <View style={styles.flex}>
+      <DoneScreen>
+        <Text ref={done} style={styles.kicker}>
+          Đã hoàn thành bài học
+        </Text>
+        <Text accessibilityRole="header" style={styles.doneTitle}>
+          {title}
+        </Text>
+        {/* Always mounted: Android only reads changes of a live region that is already there. */}
+        <View testID="done-summary" accessibilityLiveRegion="polite" style={styles.summary}>
+          {data ? (
+            <>
+              <Text accessible accessibilityLabel={score === null ? 'Chưa có điểm' : `Điểm ${score}%`} style={styles.score}>
+                {score === null ? '—' : score}
+                {score === null ? null : <Text style={styles.percent}>%</Text>}
+              </Text>
+              <View style={styles.actions}>
+                {/* Q60: the review screens are not built (web: the same toast). */}
+                <DoneButton label="Ôn từ mới" light leading="book-open-text" grow={164.8} onPress={() => show(TOAST_COMING_SOON)} />
+                <DoneButton
+                  label={next ? 'Bài tiếp theo' : 'Về lộ trình'}
+                  trailing="arrow-right"
+                  grow={187.8}
+                  onPress={() =>
+                    next
+                      ? replaceWithLesson(next.lesson, `${levelLabel(next.levelCode)} • Bài ${next.lesson.position}`, next.lesson.state === 'locked')
+                      : router.replace('/learn')
+                  }
+                />
+              </View>
+            </>
+          ) : status === 'loading' ? (
+            <ActivityIndicator color="#ffffff" accessibilityLabel="Đang tải điểm" />
+          ) : (
+            <View style={styles.summaryFailed}>
+              <Text accessibilityRole="alert" style={styles.kicker}>
+                {SUMMARY_FAILED}
+              </Text>
+              <DoneButton label="Thử lại" light onPress={retry} />
+            </View>
+          )}
+        </View>
+        {/* The web leaves with the browser's back; the app has no header here. */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Về bài học" onPress={() => backToLesson(lessonId)} style={styles.quiet}>
+          <Text style={styles.quietText}>Về bài học</Text>
+        </Pressable>
+      </DoneScreen>
+      {toast}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  kicker: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: '#ffffff', textAlign: 'center' },
+  doneTitle: { fontFamily: font.sansSemiBold, fontSize: 20, color: '#ffffff', textAlign: 'center' },
+  score: { marginTop: space[4], fontFamily: font.serifBold, fontSize: 48, color: color.jade200, textAlign: 'center' },
+  percent: { fontSize: 26 },
+  summary: { gap: space[3] },
+  actions: { flexDirection: 'row', gap: space[3], marginTop: space[6] },
+  summaryFailed: { gap: space[3], marginTop: space[4] },
+  quiet: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  quietText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: '#ffffff', textDecorationLine: 'underline' },
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   center: { flex: 1, justifyContent: 'center', padding: space[5], gap: space[3] },
   title: { fontFamily: font.sansBold, fontSize: fontSize.xl, color: semantic.textStrong, textAlign: 'center' },

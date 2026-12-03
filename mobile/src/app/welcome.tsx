@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, LEARNER_MAX_WIDTH, semantic, font } from '../theme/tokens';
+import { color, LEARNER_MAX_WIDTH, semantic, font, hanText } from '../theme/tokens';
 import { Button } from '../ui/button';
 
 /** docs/ui_reference/mobile/welcome.html; positions are the mockup's `cqw` values. */
@@ -125,6 +125,6 @@ const styles = StyleSheet.create({
   acuteBody: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
   tagline: { position: 'absolute', color: color.stone700, fontFamily: font.sans },
   // Mockup: Kaiti, else Noto Serif SC (Kaiti is not on iOS/Android); 1.6cqw letter-spacing runs vertically.
-  hanzi: { position: 'absolute', color: color.cinnabar600, fontFamily: font.cnSerif },
+  hanzi: { position: 'absolute', color: color.cinnabar600, ...hanText },
   actions: { marginTop: 'auto', paddingTop: 10, paddingBottom: 24 },
 });

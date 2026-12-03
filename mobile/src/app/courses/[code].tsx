@@ -18,7 +18,7 @@ import {
 } from '../../learn/course-model';
 import { openLesson } from '../../learn/navigation';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, semantic } from '../../theme/tokens';
+import { color, font, fontSize, LEARNER_MAX_WIDTH, semantic, hanText } from '../../theme/tokens';
 import { AppBar } from '../../ui/app-bar';
 import { Button } from '../../ui/button';
 import { CourseMeta, CourseProgress } from '../../ui/course-parts';
@@ -192,9 +192,10 @@ const styles = StyleSheet.create({
   // `.mc-unit__head`: 60pt row; the chevron turns 180° when open.
   unitHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 60, paddingVertical: 10, paddingHorizontal: 14 },
   chevOpen: { transform: [{ rotate: '180deg' }] },
-  unitName: { fontFamily: font.sansBold, fontSize: fontSize.base, color: color.navy900 },
+  // A line height on the root: Android would pad the nested Han volume label to its font box.
+  unitName: { fontFamily: font.sansBold, fontSize: fontSize.base, lineHeight: 24, color: color.navy900 },
   vol: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textMuted },
-  cn: { fontFamily: font.cnSerif },
+  cn: { ...hanText },
   unitSub: { fontFamily: font.sans, fontSize: 12, color: color.stone600 },
   unitState: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   unitStateText: { fontFamily: font.sansSemiBold, fontSize: 12, color: color.stone600 },

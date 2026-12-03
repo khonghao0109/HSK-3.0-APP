@@ -15,7 +15,7 @@ import {
   type GrammarPointBlock,
   type KeyTextBlock,
 } from '../learn/topic-blocks';
-import { color, font, fontSize, radius, semantic, space } from '../theme/tokens';
+import { color, font, fontSize, radius, semantic, space, hanText } from '../theme/tokens';
 
 const card = {
   padding: space[5],
@@ -26,7 +26,7 @@ const card = {
 } as const;
 
 /** A lesson image through a fresh media grant; nothing shows while it loads or when it fails. */
-function MediaImage({ mediaId, alt, style }: { mediaId: number; alt: string; style?: ImageStyle }) {
+export function MediaImage({ mediaId, alt, style }: { mediaId: number; alt: string; style?: ImageStyle }) {
   const session = useSession();
   const [uri, setUri] = useState<string | null>(null);
   useEffect(() => {
@@ -39,23 +39,6 @@ function MediaImage({ mediaId, alt, style }: { mediaId: number; alt: string; sty
     };
   }, [mediaId, session]);
   return uri ? <Image source={{ uri }} accessibilityLabel={alt} style={style ?? styles.media} resizeMode="cover" /> : null;
-}
-
-/** vu-card / vu-card-noimg: image, pinyin above the hanzi, audio, meaning. */
-export function WordCard({ word }: { word: LessonWord }) {
-  const meaning = word.meanings.map((m) => m.vi?.trim()).filter(Boolean).join('; ');
-  return (
-    <View style={[card, styles.word, !word.image && styles.wordNoImg]}>
-      {word.image ? <MediaImage mediaId={word.image.id} alt={word.image.altText ?? word.hanzi} /> : null}
-      <Text style={styles.wordPy}>{word.pinyin}</Text>
-      <Text accessibilityRole="header" style={[styles.wordHz, !word.image && styles.wordHzBig]}>
-        {word.hanzi}
-      </Text>
-      {/* Q66: no speaker without audio. */}
-      {word.audio ? <AudioButton mediaId={word.audio.mediaId} label={`Nghe phát âm ${word.hanzi}`} text="Nghe" /> : null}
-      {meaning ? <Text style={styles.wordVi}>{meaning}</Text> : null}
-    </View>
-  );
 }
 
 /** The lesson's words of an old grammar topic with a `vocabulary_list` block (web WordList, Q175, Q355). */
@@ -177,31 +160,25 @@ export function KeyText({ blocks }: { blocks: KeyTextBlock[] }) {
 
 const styles = StyleSheet.create({
   media: { width: '100%', aspectRatio: 1.6, borderRadius: radius.xl, backgroundColor: color.jade50 },
-  word: { alignItems: 'center', gap: space[2] },
-  wordNoImg: { paddingVertical: space[8] },
-  wordPy: { fontFamily: font.sans, fontSize: fontSize.lg, color: semantic.textMuted, letterSpacing: 0.4 },
-  wordHz: { fontFamily: font.cnSerif, fontSize: 64, lineHeight: 76, color: semantic.textStrong },
-  wordHzBig: { fontSize: 88, lineHeight: 104 },
-  wordVi: { fontFamily: font.sans, fontSize: fontSize.lg, color: semantic.textStrong, textAlign: 'center' },
   sub: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textMuted, marginBottom: space[4] },
   h2: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginVertical: space[4] },
   chip: { paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1 },
-  chipZh: { fontFamily: font.cnSerif, fontSize: fontSize.lg, color: semantic.textStrong },
+  chipZh: { ...hanText, fontSize: fontSize.lg, color: semantic.textStrong },
   chipVi: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
   body: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 24, color: '#2a2f45' },
   example: { marginTop: space[3], gap: 2 },
-  exCn: { fontFamily: font.cnSerif, fontSize: fontSize.lg, color: semantic.textStrong },
+  exCn: { ...hanText, fontSize: fontSize.lg, color: semantic.textStrong },
   exPy: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted, marginTop: 2 },
-  hl: { backgroundColor: color.amber100, fontFamily: font.cnSerif },
+  hl: { backgroundColor: color.amber100, ...hanText },
   wordList: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
   listItem: { ...card, flexBasis: '45%', flexGrow: 1, padding: space[3], alignItems: 'center', gap: 2 },
   tile: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: color.jade50 },
-  listHz: { fontFamily: font.cnSerif, fontSize: 28, color: semantic.textStrong },
+  listHz: { ...hanText, fontSize: 28, color: semantic.textStrong },
   listVi: { fontFamily: font.sans, fontSize: fontSize.md, color: '#2a2f45', textAlign: 'center' },
   keyText: { gap: space[3] },
   paragraph: { ...card, gap: space[3] },
-  paraText: { fontFamily: font.cnSerif, fontSize: fontSize.lg, lineHeight: 30, color: semantic.textStrong },
+  paraText: { ...hanText, fontSize: fontSize.lg, lineHeight: 30, color: semantic.textStrong },
   dialogue: { gap: space[3] },
   line: {
     flexDirection: 'row',
@@ -217,6 +194,6 @@ const styles = StyleSheet.create({
   speakerText: { fontFamily: font.sansBold, fontSize: fontSize.md, color: color.jade800 },
   speakerTextB: { color: '#5a43b8' },
   lineBody: { flex: 1, minWidth: 0 },
-  lineCn: { fontFamily: font.cnSerif, fontSize: fontSize.lg, color: semantic.textStrong },
+  lineCn: { ...hanText, fontSize: fontSize.lg, color: semantic.textStrong },
   lineVi: { fontFamily: font.sans, fontSize: fontSize.md, color: '#2a2f45', marginTop: space[1] },
 });

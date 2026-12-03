@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { UNIT_BADGES, type LessonUnit } from '../learn/lesson-units';
 import { TOAST_LOCKED } from '../learn/format';
 import { openQuiz } from '../learn/navigation';
-import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { color, font, fontSize, MIN_TOUCH, radius, semantic, space, hanText } from '../theme/tokens';
 import { Icon } from './icon';
 
 const BADGE_TONE = {
@@ -83,12 +83,12 @@ const styles = StyleSheet.create({
   rowLocked: { backgroundColor: color.cream100 },
   pressed: { backgroundColor: color.jade50 },
   badge: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontFamily: font.cnSerif, fontSize: fontSize.lg },
+  badgeText: { ...hanText, fontSize: fontSize.lg },
   body: { flex: 1, minWidth: 0, gap: 2 },
   title: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   muted: { color: semantic.textMuted },
   meta: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
-  metaCn: { fontFamily: font.cnSerif },
+  metaCn: { ...hanText },
   end: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
   endText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textMuted },
   doneText: { color: color.jade800 },
