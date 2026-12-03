@@ -1,0 +1,408 @@
+/**
+ * The answer area of each exercise type (practice-mcq, practice-listening, practice, matching
+ * mockups; behaviour of the web lesson player). Everything is done by tapping.
+ */
+import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { AudioButton, useLessonAudio, type PlaybackRate } from '../audio/lesson-audio';
+import {
+  FILL_BLANK_MAX_LENGTH,
+  matchingProgress,
+  matchingRows,
+  splitBlank,
+  type Choice,
+  type MatchingMove,
+  type MatchingPair,
+} from '../learn/exercise-model';
+import { formatClock } from '../learn/format';
+import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { Icon } from './icon';
+
+const HAN = /\p{Script=Han}/u;
+const choiceFont = (text: string) => (HAN.test(text) ? styles.cn : styles.vi);
+
+type Mark = 'right' | 'wrong' | null;
+const MARK_STYLE = { right: 'optRight', wrong: 'optWrong' } as const;
+
+function MarkIcon({ mark }: { mark: Mark }) {
+  if (!mark) return null;
+  return (
+    <View style={[styles.mark, mark === 'wrong' && styles.markWrong]}>
+      <Icon name={mark === 'right' ? 'check' : 'x'} size={12} strokeWidth={3} color="#ffffff" />
+    </View>
+  );
+}
+
+/** mcq and listening options (2×2 grid, Q45): radios; choosing one sends it. */
+export function Choices({
+  options,
+  chosen,
+  result,
+  locked,
+  onChoose,
+}: {
+  options: Choice[];
+  chosen: string | null;
+  /** After checking: whether the pick was right and, after a miss, the right option (G3). */
+  result: { correct: boolean; answerId: string | null } | null;
+  locked: boolean;
+  onChoose: (id: string) => void;
+}) {
+  return (
+    <View style={styles.options} accessibilityRole="radiogroup">
+      {options.map((option) => {
+        const checked = chosen === option.id;
+        const isAnswer = !!result && !result.correct && result.answerId === option.id;
+        const mark: Mark = isAnswer || (checked && result?.correct) ? 'right' : checked && result ? 'wrong' : null;
+        const spoken = isAnswer ? ', đáp án đúng' : mark === 'right' ? ', đúng' : mark === 'wrong' ? ', sai' : '';
+        return (
+          <Pressable
+            key={option.id}
+            accessibilityRole="radio"
+            accessibilityLabel={`${option.text}${spoken}`}
+            accessibilityState={{ checked, disabled: locked }}
+            disabled={locked}
+            onPress={() => onChoose(option.id)}
+            style={[styles.opt, checked && !result && styles.optPicked, mark && styles[MARK_STYLE[mark]]]}
+          >
+            <Text style={[choiceFont(option.text), mark === 'wrong' && styles.wrongText]}>{option.text}</Text>
+            <MarkIcon mark={mark} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Bars of the decorative wave (Q55): heights on a 24-unit track; heard bars follow the real position. */
+const WAVE = [20, 21, 10, 22, 24, 22, 4, 4, 4, 4, 4, 5, 5, 6, 8, 6, 10, 14, 9, 6, 11, 15, 8, 12, 10, 7, 18, 22, 13, 8, 6, 9, 11, 16, 12, 8, 6, 5, 5, 6, 4, 4, 5, 4, 6, 8, 10, 7, 5, 4, 4, 4, 3, 3, 3, 3, 2, 2];
+
+
+const RATES: { rate: PlaybackRate; label: string }[] = [
+  { rate: 0.75, label: '0,75×' },
+  { rate: 1, label: '1×' },
+];
+
+/**
+ * The audio card and tool row of listening_choice (Q54–Q57, Q170, Q171): no autoplay, no transcript.
+ * The play button is the 2a AudioButton, so unlike the web a second press stops (no pause and resume),
+ * and the wave goes back to the start when the sound stops or ends.
+ */
+export function ListeningAudio({ mediaId, duration }: { mediaId: number; duration: number | null }) {
+  const { current, clip, rate, setRate } = useLessonAudio();
+  const mine = current?.mediaId === mediaId ? clip : null;
+  // The file's own length once it plays; until then the one the activity gave (Q55).
+  const total = mine?.duration ?? duration;
+  const heard = mine ? Math.round(Math.min(1, mine.time / mine.duration) * WAVE.length) : 0;
+  return (
+    <View style={styles.listening}>
+      <View style={styles.audio}>
+        <AudioButton mediaId={mediaId} label="Phát âm thanh" />
+        <View style={styles.track}>
+          <View style={styles.wave} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+            {WAVE.map((height, i) => (
+              <View key={i} style={[styles.waveBar, { height }, i < heard && styles.waveHeard]} />
+            ))}
+          </View>
+          {total ? (
+            <View style={styles.times}>
+              <Text style={styles.time}>{formatClock(mine?.time ?? 0)}</Text>
+              <Text style={styles.time}>{formatClock(Math.ceil(total))}</Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
+      <View style={styles.tools}>
+        <View style={styles.speed}>
+          {RATES.map((item) => (
+            <Pressable
+              key={item.label}
+              accessibilityRole="button"
+              accessibilityLabel={`Tốc độ phát ${item.label}`}
+              accessibilityState={{ selected: rate === item.rate }}
+              onPress={() => setRate(item.rate)}
+              style={[styles.tool, rate === item.rate && styles.toolOn]}
+            >
+              <Text style={[styles.toolText, rate === item.rate && styles.toolTextOn]}>{item.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <AudioButton mediaId={mediaId} label="Nghe lại" text="Nghe lại" restart />
+      </View>
+      <Text accessibilityLiveRegion="polite" style={styles.speedNote}>{`Tốc độ ${rate === 1 ? '1×' : '0,75×'}`}</Text>
+    </View>
+  );
+}
+
+/** practice.html: tap a word to place it, tap a placed word to take it back (Q52, Q53). */
+export function ArrangeSentence({
+  tokens,
+  placed,
+  locked,
+  result,
+  onChange,
+}: {
+  tokens: Choice[];
+  placed: string[];
+  locked: boolean;
+  result: { correct: boolean } | null;
+  onChange: (tokenIds: string[]) => void;
+}) {
+  return (
+    <View style={styles.arrange}>
+      <Text style={styles.hint}>(Chạm vào từ để ghép câu)</Text>
+      <View style={styles.bank}>
+        {tokens.map((token) => {
+          const used = placed.includes(token.id);
+          return (
+            <Pressable
+              key={token.id}
+              accessibilityRole="button"
+              accessibilityLabel={used ? `${token.text}, đã dùng` : `Thêm ${token.text}`}
+              accessibilityState={{ disabled: used || locked }}
+              disabled={used || locked}
+              onPress={() => onChange([...placed, token.id])}
+              style={[styles.chip, styles.bankChip, used && styles.chipUsed]}
+            >
+              <Text style={[choiceFont(token.text), used && styles.hidden]}>{token.text}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={styles.answerRow}>
+        {placed.length === 0 ? <Text style={styles.empty}>Chạm vào các từ ở trên để ghép câu</Text> : null}
+        {placed.map((id) => {
+          const token = tokens.find((t) => t.id === id);
+          return token ? (
+            <Pressable
+              key={id}
+              accessibilityRole="button"
+              accessibilityLabel={`Bỏ ${token.text} khỏi câu`}
+              accessibilityState={{ disabled: locked }}
+              disabled={locked}
+              onPress={() => onChange(placed.filter((other) => other !== id))}
+              style={[styles.chip, result && (result.correct ? styles.optRight : styles.optWrong)]}
+            >
+              <Text style={choiceFont(token.text)}>{token.text}</Text>
+            </Pressable>
+          ) : null;
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** The sentence with its underlined blank and the one input under it (Q47). */
+export function FillBlank({
+  headingRef,
+  prompt,
+  value,
+  locked,
+  onChange,
+  onSubmit,
+}: {
+  headingRef: Ref<ComponentRef<typeof Text>>;
+  prompt: string;
+  value: string;
+  locked: boolean;
+  onChange: (text: string) => void;
+  onSubmit: () => void;
+}) {
+  const [before, after] = splitBlank(prompt);
+  return (
+    <View style={styles.fill}>
+      <Text ref={headingRef} accessibilityRole="header" accessibilityLabel={`${before}(chỗ trống)${after}`} style={styles.sentence}>
+        {before}
+        <Text style={styles.blank}>{value.trim() || '　　　'}</Text>
+        {after}
+      </Text>
+      <TextInput
+        accessibilityLabel="Câu trả lời của bạn"
+        value={value}
+        onChangeText={onChange}
+        onSubmitEditing={onSubmit}
+        editable={!locked}
+        maxLength={FILL_BLANK_MAX_LENGTH}
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="done"
+        style={styles.input}
+      />
+    </View>
+  );
+}
+
+type Side = 'left' | 'right';
+const WRONG_MS = 700;
+
+/**
+ * matching.html: tap one side, then the other. A right pair locks and joins its row; the log is the answer.
+ * shortcut: the matched meaning moves at once, without the web's 180 ms slide; add it with an animated
+ * meaning column if the PO wants that parity.
+ */
+export function Matching({
+  pairs,
+  rightOrder,
+  moves,
+  locked,
+  onMove,
+}: {
+  pairs: MatchingPair[];
+  rightOrder: string[];
+  moves: MatchingMove[];
+  locked: boolean;
+  onMove: (move: MatchingMove) => void;
+}) {
+  const [picked, setPicked] = useState<{ side: Side; id: string } | null>(null);
+  const [wrong, setWrong] = useState<MatchingMove | null>(null);
+  useEffect(() => {
+    if (!wrong) return;
+    const timer = setTimeout(() => setWrong(null), WRONG_MS);
+    return () => clearTimeout(timer);
+  }, [wrong]);
+  const done = matchingProgress(moves).locked;
+  const words = useRef(new Map<string, ComponentRef<typeof View>>());
+  const focusAfter = useRef<string | null>(null);
+  // The matched cells are locked now: the screen reader goes to the next open word, wrapping (web).
+  useEffect(() => {
+    const matched = focusAfter.current;
+    focusAfter.current = null;
+    if (!matched) return;
+    const locked = matchingProgress(moves).locked;
+    const start = pairs.findIndex((p) => p.id === matched);
+    const next = pairs.map((_, step) => pairs[(start + step + 1) % pairs.length]).find((p) => p && !locked.has(p.id));
+    const node = next ? words.current.get(next.id) : undefined;
+    if (node) AccessibilityInfo.sendAccessibilityEvent(node, 'focus');
+  }, [moves, pairs]);
+  const rows = matchingRows(pairs.map((p) => p.id), rightOrder, moves);
+
+  const tap = (side: Side, id: string) => {
+    if (locked || wrong || done.has(id)) return;
+    if (!picked || picked.side === side) {
+      setPicked(picked?.side === side && picked.id === id ? null : { side, id });
+      return;
+    }
+    const move = side === 'right' ? { leftId: picked.id, rightId: id } : { leftId: id, rightId: picked.id };
+    setPicked(null);
+    const word = pairs.find((p) => p.id === move.leftId);
+    const meaning = pairs.find((p) => p.id === move.rightId);
+    if (!word || !meaning) return;
+    const spoken = word.leftReading ? `${word.left} ${word.leftReading}` : word.left;
+    if (move.leftId === move.rightId) {
+      focusAfter.current = move.leftId;
+      const left = pairs.length - done.size - 1;
+      AccessibilityInfo.announceForAccessibility(
+        `Đúng: ${spoken} là ${meaning.right}. ${left > 0 ? `Còn ${left} cặp.` : `Đã ghép xong cả ${pairs.length} cặp.`}`,
+      );
+    } else {
+      setWrong(move);
+      AccessibilityInfo.announceForAccessibility(`Chưa đúng: ${spoken} không phải ${meaning.right}. Chọn lại.`);
+    }
+    onMove(move);
+  };
+
+  const cell = (side: Side, pair: MatchingPair) => {
+    const text = side === 'left' ? pair.left : pair.right;
+    const name = side === 'left' && pair.leftReading ? `${pair.leftReading} ${pair.left}` : text;
+    const matched = done.has(pair.id);
+    const selected = picked?.side === side && picked.id === pair.id;
+    const missed = wrong !== null && (side === 'left' ? wrong.leftId : wrong.rightId) === pair.id;
+    return (
+      <Pressable
+        ref={
+          side === 'left'
+            ? (node) => {
+                if (node) words.current.set(pair.id, node);
+              }
+            : undefined
+        }
+        accessibilityRole="button"
+        accessibilityLabel={matched ? `${name}, đã ghép` : name}
+        accessibilityState={{ selected, disabled: matched || locked }}
+        disabled={matched || locked}
+        onPress={() => tap(side, pair.id)}
+        style={[styles.cell, selected && styles.optPicked, matched && styles.optRight, missed && styles.optWrong]}
+      >
+        {side === 'left' && pair.leftReading ? <Text style={styles.reading}>{pair.leftReading}</Text> : null}
+        <Text style={[choiceFont(text), missed && styles.wrongText]}>{text}</Text>
+        <MarkIcon mark={matched ? 'right' : missed ? 'wrong' : null} />
+      </Pressable>
+    );
+  };
+
+  return (
+    <View style={styles.matching}>
+      <Text style={styles.hint}>Chọn một ô bên trái, rồi chọn nghĩa của nó bên phải. Bấm lại ô đang chọn để bỏ chọn.</Text>
+      <View style={styles.matchRow}>
+        <Text style={styles.column}>Từ</Text>
+        <Text style={styles.column}>Nghĩa</Text>
+      </View>
+      {pairs.map((pair, i) => {
+        const meaning = pairs.find((p) => p.id === rows[i]);
+        return (
+          <View key={pair.id} style={styles.matchRow}>
+            <View style={styles.half}>{cell('left', pair)}</View>
+            <View style={styles.half}>{meaning ? cell('right', meaning) : null}</View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const box = {
+  borderWidth: 1,
+  borderColor: '#efe9e2',
+  borderRadius: 10,
+  backgroundColor: color.paper,
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
+
+const styles = StyleSheet.create({
+  cn: { fontFamily: font.cnSerif, fontSize: fontSize.lg, color: '#111111', textAlign: 'center' },
+  vi: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: '#111111', textAlign: 'center' },
+  wrongText: { color: '#b3261e' },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  opt: { ...box, flexBasis: '47%', flexGrow: 1, minHeight: 54, padding: space[3] },
+  optPicked: { borderWidth: 1.5, borderColor: color.jade700 },
+  optRight: { borderWidth: 1.5, borderColor: '#2f9c7f', backgroundColor: '#eef8f3' },
+  optWrong: { borderWidth: 1.5, borderColor: color.red600, backgroundColor: color.red100 },
+  mark: { position: 'absolute', top: -4, right: -4, width: 19, height: 19, borderRadius: radius.pill, backgroundColor: color.jade600, alignItems: 'center', justifyContent: 'center' },
+  markWrong: { backgroundColor: color.red600 },
+  listening: { gap: space[2] },
+  audio: { ...box, flexDirection: 'row', justifyContent: 'flex-start', gap: space[3], padding: space[2] },
+  track: { flex: 1 },
+  times: { flexDirection: 'row', justifyContent: 'space-between' },
+  time: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted, fontVariant: ['tabular-nums'] },
+  wave: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 24, overflow: 'hidden' },
+  waveBar: { width: 2, borderRadius: 2, backgroundColor: '#d9d8dd' },
+  waveHeard: { backgroundColor: color.jade600 },
+  tools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: space[2] },
+  speed: { flexDirection: 'row', gap: space[2] },
+  tool: { ...box, minWidth: 56, minHeight: MIN_TOUCH, paddingHorizontal: space[3] },
+  toolOn: { borderColor: color.jade700, backgroundColor: color.jade50 },
+  toolText: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textStrong },
+  toolTextOn: { fontFamily: font.sansBold, color: color.jade800 },
+  speedNote: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
+  arrange: { gap: space[3] },
+  hint: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
+  answerRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH },
+  empty: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
+  bank: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: space[3], borderBottomWidth: 1, borderColor: '#efe9e2' },
+  chip: { ...box, minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, paddingHorizontal: space[3] },
+  bankChip: { backgroundColor: color.jade50, borderColor: color.jade50 },
+  chipUsed: { backgroundColor: color.sand300, borderColor: color.sand300, opacity: 0.6 },
+  hidden: { opacity: 0 },
+  fill: { gap: space[4] },
+  sentence: { fontFamily: font.cnSerif, fontSize: 22, lineHeight: 36, color: semantic.textStrong },
+  blank: { textDecorationLine: 'underline', color: color.jade800 },
+  input: { minHeight: 48, paddingHorizontal: space[3], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: color.paper, fontSize: fontSize.lg, color: semantic.textStrong },
+  matching: { gap: space[3] },
+  matchRow: { flexDirection: 'row', gap: space[3], alignItems: 'stretch' },
+  half: { flex: 1 },
+  column: { flex: 1, fontFamily: font.sansBold, fontSize: fontSize.sm, color: semantic.textStrong },
+  cell: { ...box, flex: 1, minHeight: 64, padding: space[2], borderRadius: radius.lg },
+  reading: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
+});

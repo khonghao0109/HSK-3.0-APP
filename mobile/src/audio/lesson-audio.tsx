@@ -25,7 +25,19 @@ type Current = { mediaId: number; phase: Phase; retried: boolean };
  * player had when this source was set: until it sends a new one, the status is the previous sound's.
  */
 type Request = { mediaId: number; phase: 'loading' | 'error'; retried: boolean; before?: AudioStatus };
-type LessonAudio = { current: Current | null; toggle: (mediaId: number) => void };
+export type PlaybackRate = 0.75 | 1;
+type LessonAudio = {
+  current: Current | null;
+  /** Where the playing sound is, and its length as read from the file (seconds); null when none plays. */
+  clip: { time: number; duration: number } | null;
+  toggle: (mediaId: number) => void;
+  stop: () => void;
+  /** Starts the sound from the beginning, playing or not. */
+  replay: (mediaId: number) => void;
+  /** One speed for every sound of this screen, applied at once (Q171). */
+  rate: PlaybackRate;
+  setRate: (rate: PlaybackRate) => void;
+};
 
 const AudioContext = createContext<LessonAudio | null>(null);
 
@@ -106,28 +118,46 @@ export function LessonAudioProvider({ children }: { children: ReactNode }) {
     [current, load, stop],
   );
 
-  return <AudioContext.Provider value={{ current, toggle }}>{children}</AudioContext.Provider>;
+  const replay = useCallback((mediaId: number) => void load(mediaId, false), [load]);
+  const [rate, setRateState] = useState<PlaybackRate>(1);
+  const setRate = useCallback(
+    (next: PlaybackRate) => {
+      player.setPlaybackRate(next);
+      setRateState(next);
+    },
+    [player],
+  );
+  const clip = current?.phase === 'playing' && status.duration > 0 ? { time: status.currentTime, duration: status.duration } : null;
+
+  return <AudioContext.Provider value={{ current, clip, toggle, stop, replay, rate, setRate }}>{children}</AudioContext.Provider>;
 }
 
-function useLessonAudio(): LessonAudio {
+export function useLessonAudio(): LessonAudio {
   const audio = useContext(AudioContext);
   if (!audio) throw new Error('useLessonAudio must be used inside LessonAudioProvider.');
   return audio;
 }
 
-type AudioButtonProps = { mediaId: number; label: string; text?: string; variant?: 'circle' | 'pill' };
+type AudioButtonProps = {
+  mediaId: number;
+  label: string;
+  text?: string;
+  variant?: 'circle' | 'pill';
+  /** "Nghe lại": always from the start; the sound's state and error show on its main button. */
+  restart?: boolean;
+};
 
 /** lesson-units `.lu-say` (pill, with text) or vu-card `.uxa-say` (44 px circle). */
-export function AudioButton({ mediaId, label, text, variant = text ? 'pill' : 'circle' }: AudioButtonProps) {
-  const { current, toggle } = useLessonAudio();
-  const mine = current?.mediaId === mediaId ? current.phase : null;
+export function AudioButton({ mediaId, label, text, variant = text ? 'pill' : 'circle', restart = false }: AudioButtonProps) {
+  const { current, toggle, replay } = useLessonAudio();
+  const mine = !restart && current?.mediaId === mediaId ? current.phase : null;
   return (
     <View style={styles.wrap}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ busy: mine === 'loading', selected: mine === 'playing' }}
-        onPress={() => toggle(mediaId)}
+        onPress={() => (restart ? replay(mediaId) : toggle(mediaId))}
         style={({ pressed }) => [variant === 'pill' ? styles.pill : styles.circle, pressed && styles.pressed]}
       >
         {mine === 'loading' ? <ActivityIndicator size="small" color={color.navy900} /> : <Icon name="volume" size={20} color={color.navy900} />}

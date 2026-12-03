@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { UNIT_BADGES, type LessonUnit } from '../learn/lesson-units';
 import { TOAST_LOCKED } from '../learn/format';
+import { openQuiz } from '../learn/navigation';
 import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
 import { Icon } from './icon';
 
@@ -13,10 +14,10 @@ const BADGE_TONE = {
   quiz: { bg: '#eef1f5', fg: '#3c4757' },
 } as const;
 
-/** Where a unit row leads: its unit screen, or the temporary Kiểm tra screen (Pha 2b). */
+/** Where a unit row leads: its unit screen, or Kiểm tra. */
 export function openUnit(lessonId: number, unit: LessonUnit) {
-  if (unit.kind === 'quiz') router.push({ pathname: '/quiz/[lessonId]', params: { lessonId: String(lessonId) } });
-  else if (unit.topicId !== null) router.push({ pathname: '/unit/[topicId]', params: { topicId: String(unit.topicId), lessonId: String(lessonId) } });
+  if (unit.kind === 'quiz') openQuiz(lessonId);
+  else if (unit.topicId !== null) router.navigate({ pathname: '/unit/[topicId]', params: { topicId: String(unit.topicId), lessonId: String(lessonId) } });
 }
 
 /** The unit "Tiếp tục học" opens: the first open unit not done yet, else the first one. */

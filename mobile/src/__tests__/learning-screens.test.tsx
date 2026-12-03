@@ -18,7 +18,7 @@ import { TabBar } from '../ui/tab-bar';
 import { semantic } from '../theme/tokens';
 
 jest.mock('expo-router', () => ({
-  router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), canGoBack: () => true },
+  router: { replace: jest.fn(), push: jest.fn(), navigate: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({}),
 }));
 jest.mock('../config', () => ({ getApiBaseUrl: () => 'https://api.test' }));
@@ -195,7 +195,7 @@ describe('learning path', () => {
     expect(screen.getByRole('button', { name: 'Bài 1, Bài số 1, đã hoàn thành' })).toBeTruthy();
     expect(screen.getByText('Đang học · 40%')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Bài 3, Bài số 3, đã khoá' }));
-    expect(router.push).toHaveBeenCalledWith({
+    expect(router.navigate).toHaveBeenCalledWith({
       pathname: '/lesson/[id]',
       params: { id: '3', title: 'Bài số 3', meta: 'HSK 1 • Bài 3', locked: '1' },
     });

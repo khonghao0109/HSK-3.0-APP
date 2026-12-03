@@ -12,7 +12,7 @@ import { useSession } from '../auth/session-context';
 import { homeDateLabel, levelLabel, percentOf, TOAST_COMING_SOON, TOAST_NOTIFICATIONS } from '../learn/format';
 import { onboardingRoute } from '../learn/onboarding-api';
 import { routeForOnboarding } from '../learn/onboarding-routing';
-import { openLesson } from '../learn/navigation';
+import { openCourses, openLesson } from '../learn/navigation';
 import { useResource } from '../learn/use-resource';
 import { color, font, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
 import { Button } from '../ui/button';
@@ -192,7 +192,7 @@ function HomeBody({ home, due, onToast }: { home: LearningHome; due: number | nu
             <Text accessibilityRole="header" style={styles.section}>
               Khoá đang học
             </Text>
-            <Pressable accessibilityRole="link" onPress={() => router.push('/courses')} style={styles.link}>
+            <Pressable accessibilityRole="link" onPress={() => openCourses()} style={styles.link}>
               <Text style={styles.linkText}>Đổi khoá</Text>
               <Icon name="chevron-right" size={18} color={color.jade800} />
             </Pressable>
@@ -213,7 +213,7 @@ function HomeBody({ home, due, onToast }: { home: LearningHome; due: number | nu
               <Pressable
                 accessibilityRole="link"
                 accessibilityLabel={`Bài ${course.nextLesson.position}: ${course.nextLesson.title}, xem lộ trình khoá`}
-                onPress={() => router.push(`/courses/${encodeURIComponent(course.code)}`)}
+                onPress={() => openCourses(course.code)}
                 style={styles.next}
               >
                 <View style={styles.no}>
@@ -243,7 +243,7 @@ function HomeBody({ home, due, onToast }: { home: LearningHome; due: number | nu
               size="md"
               variant="outline-navy"
               label="Xem lộ trình khoá"
-              onPress={() => router.push(`/courses/${encodeURIComponent(course.code)}`)}
+              onPress={() => openCourses(course.code)}
             />
           )}
         </View>
