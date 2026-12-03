@@ -1,5 +1,6 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useCallback, useRef } from "react";
 import {
   Image,
   Pressable,
@@ -20,11 +21,14 @@ import {
   TOAST_COMING_SOON,
   TOAST_LOCKED,
 } from "../../learn/format";
+import { loadLesson } from "../../learn/lesson-progress";
+import { lessonUnits } from "../../learn/lesson-units";
 import { useResource } from "../../learn/use-resource";
+import { continueUnit, LessonUnitsList, openUnit } from "../../ui/lesson-units-list";
+import { ScreenState, StaleBanner } from "../../ui/screen-state";
 import { color, font, fontSize, MIN_TOUCH, semantic } from "../../theme/tokens";
 import { Icon } from "../../ui/icon";
 import { ProgressBar } from "../../ui/progress";
-import { StateBlock } from "../../ui/screen-state";
 import { TabBar } from "../../ui/tab-bar";
 import { useToast } from "../../ui/toast";
 
@@ -51,10 +55,7 @@ const ROWS: {
   },
 ];
 
-/**
- * Lesson route. Locked → lesson-locked.html; open lessons are the lesson player of M7.7b Pha 2.
- * shortcut: the open state is a temporary "Bài học" screen until Pha 2 ships the player.
- */
+/** Lesson route. Locked → lesson-locked.html; open → lesson-units.html (M7.7b Pha 2a). */
 export default function LessonScreen() {
   const params = useLocalSearchParams<{
     id: string;
@@ -64,6 +65,17 @@ export default function LessonScreen() {
   }>();
   const { show, toast } = useToast();
   const locked = params.locked === "1";
+  const lessonId = Number(params.id);
+  const open = useResource((session) => (locked ? Promise.resolve(null) : loadLesson(session, lessonId)));
+  // Coming back from a unit reads the progress again; the old list stays visible meanwhile.
+  const focused = useRef(false);
+  const reload = open.retry;
+  useFocusEffect(
+    useCallback(() => {
+      if (focused.current) reload();
+      focused.current = true;
+    }, [reload]),
+  );
   const { data } = useResource((session) =>
     locked
       ? requestJson(
@@ -73,7 +85,7 @@ export default function LessonScreen() {
         )
       : Promise.resolve(null),
   );
-  const title = data?.lesson.title ?? params.title ?? "Bài học";
+  const title = data?.lesson.title ?? open.data?.activity.lesson.title ?? params.title ?? "Bài học";
   const badge = data
     ? `${data.level ? `${levelLabel(data.level.code)} • ` : ""}Bài ${data.position}`
     : params.meta;
@@ -98,6 +110,8 @@ export default function LessonScreen() {
         <Text style={styles.barTitle} numberOfLines={1}>
           {title}
         </Text>
+        {/* lesson-units.html has no heart: a 44pt spacer keeps the title centred. */}
+        {locked ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Yêu thích bài học"
@@ -106,6 +120,9 @@ export default function LessonScreen() {
         >
           <Icon name="heart" size={22} color="#ffffff" />
         </Pressable>
+        ) : (
+          <View style={styles.iconBtn} />
+        )}
       </View>
       {locked ? (
         <ScrollView style={styles.sheet} contentContainerStyle={styles.sheetContent}>
@@ -180,13 +197,7 @@ export default function LessonScreen() {
           </Pressable>
         </ScrollView>
       ) : (
-        <View style={styles.placeholder}>
-          <StateBlock
-            icon="book-open"
-            title="Bài học"
-            text="Màn học bài sẽ có trong bản cập nhật tới."
-          />
-        </View>
+        <OpenLesson lessonId={lessonId} state={open} onLocked={show} />
       )}
       {toast}
       <TabBar current="learn" />
@@ -195,6 +206,84 @@ export default function LessonScreen() {
 }
 
 const SLATE_700 = "#3c4757";
+
+function OpenLesson({
+  lessonId,
+  state,
+  onLocked,
+}: {
+  lessonId: number;
+  state: ReturnType<typeof useResource<Awaited<ReturnType<typeof loadLesson>>>>;
+  onLocked: (text: string) => void;
+}) {
+  const { data, status, retry } = state;
+  if (status !== "ready" && !data) {
+    return (
+      <View style={styles.placeholder}>
+        <ScreenState status={status} onRetry={retry} />
+      </View>
+    );
+  }
+  if (!data) {
+    // lesson-not-found.html (Q41).
+    return (
+      <View style={styles.placeholder}>
+        <View style={styles.nf}>
+          <View style={styles.nfArt}>
+            <Icon name="book-open" size={34} color={color.stone600} />
+          </View>
+          <Text accessibilityRole="header" style={styles.nfTitle}>Không tìm thấy bài học</Text>
+          <Text style={styles.nfText}>Bài học này không tồn tại hoặc chưa mở.</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.replace("/learn")} style={[styles.cta, styles.ctaOpen, styles.nfCta]}>
+            <Text style={[styles.ctaText, styles.ctaTextOpen]}>Về lộ trình</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+  const { activity, words } = data;
+  const units = lessonUnits({ ...activity, words }, activity.state === "locked");
+  const next = continueUnit(units);
+  const percent = Math.round(activity.progress.completionPercent);
+  const badge = `${activity.level ? `${levelLabel(activity.level.code)} • ` : ""}Bài ${activity.position}`;
+  return (
+    <ScrollView style={styles.sheet} contentContainerStyle={styles.sheetContent}>
+      <View style={styles.hero}>
+        <View style={[styles.heroArt, styles.heroArtSquare]}>
+          <Icon name="book-open" size={44} color={color.jade700} />
+        </View>
+        <View style={styles.heroInfo}>
+          <Text accessibilityRole="header" style={styles.heroTitle}>{activity.lesson.title}</Text>
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{badge}</Text>
+          </View>
+          {activity.lesson.description?.trim() ? <Text style={styles.desc}>{activity.lesson.description.trim()}</Text> : null}
+          <View style={styles.heroBar}>
+            <ProgressBar label="Tiến độ bài học" value={percent} />
+          </View>
+          <Text style={styles.pct}>
+            <Text style={styles.pctStrong}>{percent}%</Text> hoàn thành
+          </Text>
+        </View>
+      </View>
+      <Text accessibilityRole="header" style={styles.section}>Đơn vị học</Text>
+      <LessonUnitsList lessonId={lessonId} units={units} onLocked={onLocked} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Tiếp tục học"
+        accessibilityState={{ disabled: !next }}
+        onPress={() => (next ? openUnit(lessonId, next) : onLocked(TOAST_LOCKED))}
+        style={[styles.cta, next && styles.ctaOpen, styles.ctaGap]}
+      >
+        <Text style={[styles.ctaText, next && styles.ctaTextOpen]}>Tiếp tục học</Text>
+        <View style={styles.ctaIcon}>
+          <Icon name="arrow-right" size={18} strokeWidth={2} color={next ? "#ffffff" : SLATE_700} />
+        </View>
+      </Pressable>
+      <StaleBanner status={status} onRetry={retry} />
+    </ScrollView>
+  );
+}
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.navy900 },
@@ -326,6 +415,15 @@ const styles = StyleSheet.create({
   },
   ctaText: { fontFamily: font.sansSemiBold, fontSize: 14, color: SLATE_700 },
   ctaIcon: { position: "absolute", right: 18 },
+  heroArtSquare: { width: 116, height: 116 },
+  ctaOpen: { backgroundColor: color.jade800 },
+  ctaTextOpen: { color: "#ffffff" },
+  ctaGap: { marginTop: 16 },
+  nf: { alignItems: "center", gap: 10, maxWidth: 340, alignSelf: "center", width: "100%" },
+  nfArt: { width: 72, height: 72, borderRadius: 18, backgroundColor: color.cream100, alignItems: "center", justifyContent: "center" },
+  nfTitle: { fontFamily: font.sansBold, fontSize: 20, color: "#14182b" },
+  nfText: { fontFamily: font.sans, fontSize: 14, color: color.stone700, textAlign: "center" },
+  nfCta: { alignSelf: "stretch", marginTop: 10 },
   placeholder: {
     flex: 1,
     justifyContent: "center",

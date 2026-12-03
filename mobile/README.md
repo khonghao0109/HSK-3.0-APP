@@ -53,7 +53,17 @@ npm run export:check   # job nặng: bundle ios + android ra thư mục tạm, c
 - bản build không phải dev chỉ HTTPS: `config.ts` throw khi URL không phải `https:`; iOS ATS
   `NSAllowsArbitraryLoads: false` không ngoại lệ (template Expo mặc định bật, `app.config.ts` ghi đè);
   chỉ `APP_VARIANT=development` được `NSAllowsLocalNetworking`;
-- chặn `com.google.android.gms.permission.AD_ID`, không xin quyền Android hay Face ID nào;
+- chặn `com.google.android.gms.permission.AD_ID`; app config không tự xin quyền Android hay Face ID nào
+  (`android.permissions: []`);
+- ngoài các quyền template Expo đã có sẵn trong manifest (`INTERNET`, `VIBRATE`, `SYSTEM_ALERT_WINDOW`,
+  `READ_EXTERNAL_STORAGE` và `WRITE_EXTERNAL_STORAGE` tới SDK 32), **ngoại lệ duy nhất** là
+  `android.permission.MODIFY_AUDIO_SETTINGS` do thư viện `expo-audio` khai. Lý do: mỗi lần app gọi
+  `setAudioModeAsync`, `expo-audio` đổi cài đặt âm thanh của máy (`AudioManager.setMode`,
+  `setSpeakerphoneOn`), việc quyền này cho phép. Quyền mức normal, cấp khi cài, không có hộp thoại
+  (https://developer.android.com/reference/android/Manifest.permission#MODIFY_AUDIO_SETTINGS).
+  Test đỏ khi có quyền khác trong manifest app đã introspect hoặc trong
+  `node_modules/**/android/src/main/AndroidManifest.xml`. **Không** kiểm: manifest đã merge của bản
+  build Gradle, gồm các thư viện Maven kéo về lúc build; cần kiểm lại trên APK thật (M7.7d);
 - không SDK analytics/session replay, không biến môi trường nào ngoài `EXPO_PUBLIC_API_BASE_URL`;
 - không `console.*` trong `src/` (ESLint `no-console` + test).
 
