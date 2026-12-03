@@ -11,8 +11,21 @@ EXPO_PUBLIC_API_BASE_URL=http://localhost:3000 npx expo start
 ```
 
 `EXPO_PUBLIC_API_BASE_URL` là origin của backend (app tự thêm `/api/v1`), xem `.env.example`.
-Biến này được nhúng vào bundle nên không bao giờ là secret. Android emulator dùng
-`http://10.0.2.2:<port>`, máy thật dùng IP LAN của máy chạy backend.
+Biến này được nhúng vào bundle nên không bao giờ là secret.
+
+### Mạng Android khi dev (M7.7b-UI)
+
+- Emulator: `adb reverse tcp:<port> tcp:<port>` rồi chạy với
+  `EXPO_PUBLIC_API_BASE_URL=http://localhost:<port>`. Cách này đi qua loopback, không phụ thuộc
+  `10.0.2.2` hay mạng cục bộ.
+- Máy thật: dùng IP LAN của máy chạy backend (`http://<IP LAN>:<port>`), cùng Wi-Fi. Nếu Android hỏi
+  quyền truy cập mạng cục bộ / thiết bị ở gần, chọn **Cho phép**; từ chối thì request tới IP LAN bị
+  chặn và app báo lỗi mạng sau 15 giây.
+- Vì sao không thêm permission: Android 17 chỉ chặn mạng cục bộ với app target SDK 37+
+  (quyền `ACCESS_LOCAL_NETWORK`, nhóm `NEARBY_DEVICES`). App này target SDK 36, nên quyền được cấp
+  ngầm qua `INTERNET`; tài liệu dặn app target ≤36 không khai báo `ACCESS_LOCAL_NETWORK`. Khi nâng
+  target lên 37 phải xin quyền này lúc chạy.
+  Nguồn: https://developer.android.com/privacy-and-security/local-network-permission
 
 ## Kiểm
 

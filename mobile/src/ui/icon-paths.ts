@@ -11,6 +11,7 @@ export const ICONS = {
   "check": [{"t":"path","a":{"d":"M20 6 9 17l-5-5"}}],
   "check-circle": [{"t":"circle","a":{"cx":"12","cy":"12","r":"10","fill":"currentColor","stroke":"none"}},{"t":"path","a":{"d":"m8 12.5 2.8 2.8L16.5 9.5","stroke":"#fff","strokeWidth":"2.2"}}],
   "search": [{"t":"circle","a":{"cx":"11","cy":"11","r":"7"}},{"t":"path","a":{"d":"m20 20-3.5-3.5"}}],
+  "calendar": [{"t":"rect","a":{"x":"3","y":"4","width":"18","height":"18","rx":"2"}},{"t":"path","a":{"d":"M16 2v4M8 2v4M3 10h18"}}],
   "layers": [{"t":"rect","a":{"x":"3","y":"4","width":"18","height":"5","rx":"1.5"}},{"t":"rect","a":{"x":"3","y":"11","width":"18","height":"5","rx":"1.5"}},{"t":"path","a":{"d":"M7 20h10"}}],
   "user": [{"t":"circle","a":{"cx":"12","cy":"8","r":"4"}},{"t":"path","a":{"d":"M4 21a8 8 0 0 1 16 0"}}],
   "home": [{"t":"path","a":{"d":"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"}}],

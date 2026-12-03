@@ -35,7 +35,7 @@ export function RadioCard({
 
 export function Radio({ selected }: { selected: boolean }) {
   return (
-    <View style={[styles.radio, selected && styles.radioOn]}>{selected ? <View style={styles.radioDot} /> : null}</View>
+    <View style={[styles.radio, selected && styles.radioOn]} />
   );
 }
 
@@ -43,14 +43,15 @@ const styles = StyleSheet.create({
   card: {
     minHeight: MIN_TOUCH,
     borderRadius: 14,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: semantic.borderDefault,
     backgroundColor: semantic.surfaceCard,
     padding: 14,
   },
-  on: { borderColor: color.jade600, backgroundColor: color.jade50 },
+  // `[aria-checked='true']` of .mc-option/.goal/.minute: 2px jade border on a near-white card.
+  on: { borderWidth: 2, borderColor: color.jade600, backgroundColor: '#fbfefc' },
   off: { opacity: 0.5 },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: semantic.borderStrong, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: color.jade600 },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.jade600 },
+  // `.mc-option__radio`: a 2px stone ring, a 6px jade-700 ring when picked.
+  radio: { width: 22, height: 22, marginTop: 2, borderRadius: 11, borderWidth: 2, borderColor: color.stone600 },
+  radioOn: { borderWidth: 6, borderColor: color.jade700 },
 });

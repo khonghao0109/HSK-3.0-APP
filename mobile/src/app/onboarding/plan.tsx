@@ -31,6 +31,13 @@ const MESSAGES = {
   offline: 'Không kết nối được. Kiểm tra mạng rồi thử lại.',
 } as const;
 
+/** `.minute`: jade when picked; "Tăng tốc" (30) keeps its red; the rest navy. */
+function minuteColor(value: number, chosen: number): string {
+  if (value === chosen) return color.jade600;
+  return value === 30 ? FAST_RED : color.navy900;
+}
+const FAST_RED = '#e2553a';
+
 /** onboarding-plan.html (step 3/5): minutes per day, time, reminder; saves goal + plan. */
 export default function OnboardingPlan() {
   const session = useSession();
@@ -98,9 +105,13 @@ export default function OnboardingPlan() {
                 onPress={() => setMinutes(m.value)}
                 style={styles.minute}
               >
-                <Text style={styles.minuteValue}>{m.value}</Text>
-                <Text style={styles.minuteUnit}>phút</Text>
-                <Text style={styles.minuteLabel}>{m.label}</Text>
+                <Text testID="minute-value" style={[styles.minuteValue, { color: minuteColor(m.value, chosenMinutes) }]}>
+                  {m.value}
+                </Text>
+                <Text style={[styles.minuteUnit, { color: minuteColor(m.value, chosenMinutes) }]}>phút</Text>
+                <Text testID="minute-label" style={styles.minuteLabel}>
+                  {m.label}
+                </Text>
               </RadioCard>
             ))}
           </View>
@@ -121,8 +132,8 @@ export default function OnboardingPlan() {
               </Pressable>
             ))}
           </View>
-          <View style={styles.remind}>
-            <Icon name="bell" size={22} color={color.navy900} />
+          <View testID="plan-remind" style={styles.remind}>
+            <Icon name="bell" size={25.6} color={color.navy900} />
             <View style={styles.remindBody}>
               <Text style={styles.remindTitle}>Nhận nhắc nhở học tập</Text>
               <Text style={styles.remindSub}>Nhắc nhở sẽ được gửi khi tính năng ra mắt</Text>
@@ -131,12 +142,15 @@ export default function OnboardingPlan() {
               accessibilityLabel="Nhận nhắc nhở học tập"
               value={chosenReminder}
               onValueChange={setReminder}
+              // Android's default thumb is a teal-on-teal tint; the mockup thumb is white on jade.
               trackColor={{ true: color.jade600, false: color.sand400 }}
+              thumbColor="#ffffff"
+              ios_backgroundColor={color.sand400}
             />
           </View>
-          <View style={obStyles.note} accessibilityLiveRegion="polite">
-            <Icon name="sparkles" size={18} color={color.jade700} />
-            <Text style={obStyles.noteText}>{MINUTES.find((m) => m.value === chosenMinutes)?.tip}</Text>
+          <View testID="plan-tip" style={styles.tip} accessibilityLiveRegion="polite">
+            <Icon name="sparkles" size={24} color={color.amber500} />
+            <Text style={styles.tipText}>{MINUTES.find((m) => m.value === chosenMinutes)?.tip}</Text>
           </View>
           {message ? <ErrorAlert message={MESSAGES[message]} /> : null}
           {message === 'content_unavailable' || message === 'level_unavailable' ? (
@@ -155,11 +169,11 @@ export default function OnboardingPlan() {
 }
 
 const styles = StyleSheet.create({
-  minutes: { marginTop: 22, flexDirection: 'row', gap: 10 },
-  minute: { flex: 1, alignItems: 'center', gap: 2 },
-  minuteValue: { fontFamily: font.sansBold, fontSize: 28, color: color.navy900 },
-  minuteUnit: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
-  minuteLabel: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
+  minutes: { marginTop: 30, flexDirection: 'row', gap: 10 },
+  minute: { flex: 1, alignItems: 'center', gap: 2, paddingTop: 22, paddingBottom: 20, paddingHorizontal: 4 },
+  minuteValue: { fontFamily: font.sansBold, fontSize: 45.6, lineHeight: 46, letterSpacing: -0.9 },
+  minuteUnit: { fontFamily: font.sansSemiBold, fontSize: fontSize.base },
+  minuteLabel: { marginTop: 12, fontFamily: font.sans, fontSize: 13, color: color.stone600 },
   times: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   time: {
     minHeight: MIN_TOUCH,
@@ -175,8 +189,31 @@ const styles = StyleSheet.create({
   timeOn: { borderColor: color.jade600, backgroundColor: color.jade50 },
   timeText: { fontFamily: font.sansMedium, fontSize: fontSize.base, color: color.navy900 },
   timeTextOn: { color: color.jade800 },
-  remind: { marginTop: 22, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  remind: {
+    marginTop: 22,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 18,
+    paddingLeft: 18,
+    paddingRight: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: semantic.borderDefault,
+    backgroundColor: semantic.surfaceCard,
+  },
   remindBody: { flex: 1 },
   remindTitle: { fontFamily: font.sansSemiBold, fontSize: fontSize.base, color: color.navy900 },
-  remindSub: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
+  remindSub: { fontFamily: font.sans, fontSize: fontSize.xs, color: color.stone600 },
+  tip: {
+    marginTop: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 22,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    backgroundColor: color.cream100,
+  },
+  tipText: { flex: 1, fontFamily: font.sans, fontSize: 13, lineHeight: 20, color: color.stone700 },
 });

@@ -86,8 +86,8 @@ export default function CoursesScreen() {
               Chọn khoá để học
             </Text>
             <Text style={styles.lead}>Theo nhiều khoá, học tiếp một khoá.</Text>
-            <View style={styles.note}>
-              <Icon name="info" size={18} color={semantic.textMuted} />
+            <View testID="courses-note" style={styles.note}>
+              <Icon name="info" size={17.6} color={color.jade800} />
               <Text style={styles.noteText}>
                 <Text style={styles.bold}>Đang học</Text>: khoá Trang chủ dùng cho “Học tiếp”.{' '}
                 <Text style={styles.bold}>Đang theo</Text>: khoá bạn đã thêm. Đổi khoá hay bỏ theo dõi đều giữ tiến độ.
@@ -95,24 +95,25 @@ export default function CoursesScreen() {
             </View>
             <StaleBanner status={status} onRetry={retry} />
             {data.map((course) => (
-              <View key={course.code} style={[styles.card, course.isCurrent && styles.cardCurrent]}>
+              <View key={course.code} testID="course-card" style={[styles.card, course.isCurrent && styles.cardCurrent]}>
                 <CourseMeta course={course} />
                 <Text accessibilityRole="header" style={styles.title}>
                   {course.title}
                 </Text>
                 {course.description ? <Text style={styles.desc}>{course.description}</Text> : null}
                 <CourseProgress label={`Tiến độ ${course.title}`} progress={course.progress} />
-                <View style={styles.actions}>
+                <View testID="course-actions" style={styles.actions}>
                   {course.isCurrent ? (
-                    <Button label="Học tiếp" trailing="arrow-right" onPress={() => view(course)} />
+                    <Button size="md" label="Học tiếp" trailing="arrow-right" onPress={() => view(course)} />
                   ) : (
                     <>
-                      <Button label="Học khoá này" disabled={busy} onPress={() => void makeCurrent(course)} />
+                      <Button size="md" label="Học khoá này" disabled={busy} onPress={() => void makeCurrent(course)} />
                       {!course.enrolled ? (
                         <Button
-                          variant="outline-navy"
+                          size="md"
+                          variant="outline"
                           label="Theo dõi"
-                          leading={<Icon name="plus" color={color.navy900} />}
+                          leading={<Icon name="plus" size={18} color={color.navy900} />}
                           disabled={busy}
                           onPress={() => void follow(course)}
                         />
@@ -134,7 +135,7 @@ export default function CoursesScreen() {
                       accessibilityLabel={`Bỏ theo dõi ${course.title}`}
                       disabled={busy}
                       onPress={() => setLeaving(course)}
-                      style={styles.link}
+                      style={[styles.link, styles.ghost]}
                     >
                       <Text style={styles.ghostText}>Bỏ theo dõi</Text>
                     </Pressable>
@@ -178,20 +179,40 @@ export default function CoursesScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.navy900 },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
-  content: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', padding: 16, gap: 14 },
-  h1: { fontFamily: font.serifBold, fontSize: 22, color: color.navy900 },
-  lead: { marginTop: -8, fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textMuted },
-  note: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
-  noteText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
+  // course.css `.mc-body`, `.mc-h1`, `.mc-lead`, `.mc-note`, `.mc-card`, `.mc-actions`.
+  content: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingTop: 18, paddingHorizontal: 16, paddingBottom: 24, gap: 14 },
+  h1: { fontFamily: font.serifBold, fontSize: 22, lineHeight: 28.6, color: color.navy900 },
+  lead: { marginTop: -12, fontFamily: font.sans, fontSize: 14, color: color.stone700 },
+  note: {
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'flex-start',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: semantic.borderDefault,
+    backgroundColor: color.cream100,
+  },
+  noteText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.stone700 },
   bold: { fontFamily: font.sansBold, color: color.navy900 },
-  card: { gap: 10, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
-  cardCurrent: { borderColor: color.jade600, borderWidth: 1.5 },
-  title: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: color.navy900 },
-  desc: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
-  actions: { gap: 8 },
-  link: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: MIN_TOUCH },
+  card: { gap: 8, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
+  cardCurrent: { borderColor: color.jade700, borderWidth: 2 },
+  title: { fontFamily: font.sansBold, fontSize: 17, color: color.navy900 },
+  desc: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.stone700 },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: semantic.borderDefault,
+  },
+  link: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: MIN_TOUCH, paddingHorizontal: 4 },
   linkText: { fontFamily: font.sansSemiBold, fontSize: 15, color: color.jade800 },
-  ghostText: { fontFamily: font.sansSemiBold, fontSize: 15, color: color.stone700 },
+  ghost: { marginLeft: 'auto' },
+  ghostText: { fontFamily: font.sansSemiBold, fontSize: 14, color: color.stone700 },
   scrim: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: color.scrim },
   dialog: { gap: 12, padding: 20, borderRadius: 16, backgroundColor: semantic.surfaceCard },
   danger: { minHeight: 50, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#b3261e' },

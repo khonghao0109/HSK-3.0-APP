@@ -8,6 +8,7 @@
  *   user when a rotated refresh token is reused after 10 s (docs/api/api.md A.2).
  * - Nothing here logs: no token, password or auth body ever reaches the console (R19).
  */
+import { fetchWithTimeout, isAbortError } from '../api/timeout';
 import {
   parseErrorEnvelope,
   parseTokenResponse,
@@ -118,14 +119,17 @@ export function createAuthSession({
 
   async function send(path: string, init: RequestInit): Promise<Response> {
     try {
-      return await fetchFn(`${baseUrl}${API_PREFIX}${path}`, init);
+      return await fetchWithTimeout(fetchFn, `${baseUrl}${API_PREFIX}${path}`, init);
     } catch {
       throw new NetworkError();
     }
   }
 
   async function toApiError(response: Response): Promise<ApiError> {
-    const body: unknown = await response.json().catch(() => null);
+    const body: unknown = await response.json().catch((error: unknown) => {
+      if (isAbortError(error)) throw new NetworkError();
+      return null;
+    });
     const error = parseErrorEnvelope(body);
     return new ApiError(response.status, error?.code ?? null, error?.message ?? null);
   }
@@ -139,7 +143,10 @@ export function createAuthSession({
   }
 
   async function acceptTokens(response: Response, startedAt: number): Promise<string> {
-    const tokens: AuthTokens = parseTokenResponse(await response.json());
+    const raw: unknown = await response.json().catch((error: unknown) => {
+      throw isAbortError(error) ? new NetworkError() : error;
+    });
+    const tokens: AuthTokens = parseTokenResponse(raw);
     if (startedAt !== generation) throw new SessionExpiredError();
     await storage.setItem(
       REFRESH_STORAGE_KEY,
