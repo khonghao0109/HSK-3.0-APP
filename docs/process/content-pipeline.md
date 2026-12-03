@@ -1186,7 +1186,7 @@ trong phương án, thiếu `explanation.vi`, thiếu file ảnh) dừng với `
 
 ```bash
 API_BASE_URL=... ADMIN_TOKEN=... npm run content:import:exam -- --file /tmp/hsk-m46b/out/exam/hsk1-De01.json \
-  --images /tmp/hsk-m46b/out/png --ledger <ledger.json> --level HSK1 --data-source <mã DataSource> [--dry-run]
+  --images /tmp/hsk-m46b/out/png --ledger <ledger.json> --level HSK1 --data-source HSK30_EXAM_SAMPLE_V1 [--dry-run]
 ```
 
 Chạy cho từng file của 18 đề với **cùng** một ledger. Importer kiểm sha256 của png theo
@@ -1219,5 +1219,9 @@ server tính 100 điểm/phần. Điểm đạt = 60 × số phần (60 hoặc 1
 | HSK2 | 360 | 210 (150 + 60) | 150 | 0 | 35 | 35 phút, 120/200 | 6 ảnh ghép + 30 ảnh câu (66 webp) |
 | HSK3 | 420 | 210 (180 + 30) | 180 | 30 (12,5% của Đọc + Viết) | 35 | 35 phút, 120/200 | 0 |
 
-**Còn mở:** DataSource cho ảnh đề mẫu chưa có trên môi trường thật (cần migration như
-`20261124090000_hsk20_textbook_data_source`); ảnh nguồn có watermark "Baolingo"; phần Nghe (Q369).
+**DataSource** (Q371, PO 02/12/2026): `HSK30_EXAM_SAMPLE_V1`, tạo bằng migration
+`20261203090000_hsk30_exam_sample_data_source`. Ảnh giữ nguyên watermark "Baolingo", không sửa ảnh;
+giấy phép chưa xác minh, chỉ dùng cho demo và đồ án; trước khi phát hành thật phải xin phép hoặc
+thay ảnh.
+
+**Còn mở:** phần Nghe (Q369); giấy phép ảnh trước khi phát hành (Q371).

@@ -1399,3 +1399,14 @@ NOTHING` vào `DataSource` (code `HSK20_TEXTBOOK_PO_V1`, version `1.0.0`), giố
 - Kiểm sau chạy: `SELECT count(*) FROM "DataSource" WHERE code = 'HSK20_TEXTBOOK_PO_V1'` ra `1`.
 - Kiểm tự động: `test/textbook-content-import.e2e-spec.ts` (dòng tồn tại, attribution không nhắc
   nguồn trung gian).
+
+## 37. DataSource đề mẫu HSK 3.0 — `HSK30_EXAM_SAMPLE_V1` (M4.6b-F1)
+
+Migration `20261203090000_hsk30_exam_sample_data_source`: một `INSERT … ON CONFLICT ("code") DO
+NOTHING` vào `DataSource` (code `HSK30_EXAM_SAMPLE_V1`, version `1.0.0`), giống mẫu mục 36.
+
+- Mục đích: gắn nguồn cho media ảnh của 18 đề mẫu HSK 3.0 cấp 1–3 do `content:import:exam` nạp (Q369–Q371).
+- Giấy phép: chưa xác minh, chỉ dùng cho demo và đồ án (Q371); điều kiện ở mục 2 về license vẫn áp dụng trước production.
+- Rủi ro: chỉ thêm một dòng, không khoá bảng lớn; chạy lại không đổi gì.
+- Rollback: forward-only. Không xoá dòng khi đã có `Media` trỏ tới (trigger `DataSource_media_provenance_guard`).
+- Kiểm sau chạy: `SELECT count(*) FROM "DataSource" WHERE code = 'HSK30_EXAM_SAMPLE_V1'` ra `1`.
