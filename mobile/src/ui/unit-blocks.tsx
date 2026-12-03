@@ -1,6 +1,6 @@
 /** What a unit step shows: vu-card, grammar-point and key-text of the mockup (M7.7b Pha 2a). */
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View, type ImageStyle } from 'react-native';
 
 import { requestJson } from '../api/client';
 import { parseMediaGrant, type LessonWord } from '../api/lesson-content-contract';
@@ -26,7 +26,7 @@ const card = {
 } as const;
 
 /** A lesson image through a fresh media grant; nothing shows while it loads or when it fails. */
-function MediaImage({ mediaId, alt }: { mediaId: number; alt: string }) {
+function MediaImage({ mediaId, alt, style }: { mediaId: number; alt: string; style?: ImageStyle }) {
   const session = useSession();
   const [uri, setUri] = useState<string | null>(null);
   useEffect(() => {
@@ -38,7 +38,7 @@ function MediaImage({ mediaId, alt }: { mediaId: number; alt: string }) {
       live = false;
     };
   }, [mediaId, session]);
-  return uri ? <Image source={{ uri }} accessibilityLabel={alt} style={styles.media} resizeMode="cover" /> : null;
+  return uri ? <Image source={{ uri }} accessibilityLabel={alt} style={style ?? styles.media} resizeMode="cover" /> : null;
 }
 
 /** vu-card / vu-card-noimg: image, pinyin above the hanzi, audio, meaning. */
@@ -54,6 +54,24 @@ export function WordCard({ word }: { word: LessonWord }) {
       {/* Q66: no speaker without audio. */}
       {word.audio ? <AudioButton mediaId={word.audio.mediaId} label={`Nghe phát âm ${word.hanzi}`} text="Nghe" /> : null}
       {meaning ? <Text style={styles.wordVi}>{meaning}</Text> : null}
+    </View>
+  );
+}
+
+/** The lesson's words of an old grammar topic with a `vocabulary_list` block (web WordList, Q175, Q355). */
+export function WordList({ words }: { words: LessonWord[] }) {
+  return (
+    <View accessibilityRole="list" accessibilityLabel={`${words.length} từ trong bài`} style={styles.wordList}>
+      {words.map((word) => (
+        <View key={word.id} accessible style={styles.listItem}>
+          {word.image ? (
+            <MediaImage mediaId={word.image.id} alt={word.image.altText ?? word.hanzi} style={styles.tile} />
+          ) : null}
+          <Text style={styles.listHz}>{word.hanzi}</Text>
+          <Text style={styles.exPy}>{word.pinyin}</Text>
+          <Text style={styles.listVi}>{word.meanings.map((m) => m.vi?.trim()).find(Boolean) ?? 'Chưa có nghĩa tiếng Việt'}</Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -176,6 +194,11 @@ const styles = StyleSheet.create({
   exCn: { fontFamily: font.cnSerif, fontSize: fontSize.lg, color: semantic.textStrong },
   exPy: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted, marginTop: 2 },
   hl: { backgroundColor: color.amber100, fontFamily: font.cnSerif },
+  wordList: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
+  listItem: { ...card, flexBasis: '45%', flexGrow: 1, padding: space[3], alignItems: 'center', gap: 2 },
+  tile: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: color.jade50 },
+  listHz: { fontFamily: font.cnSerif, fontSize: 28, color: semantic.textStrong },
+  listVi: { fontFamily: font.sans, fontSize: fontSize.md, color: '#2a2f45', textAlign: 'center' },
   keyText: { gap: space[3] },
   paragraph: { ...card, gap: space[3] },
   paraText: { fontFamily: font.cnSerif, fontSize: fontSize.lg, lineHeight: 30, color: semantic.textStrong },

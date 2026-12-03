@@ -8,6 +8,7 @@ import CoursesScreen from '../app/courses/index';
 import HomeScreen from '../app/home';
 import LearnPathScreen from '../app/learn';
 import LessonScreen from '../app/lesson/[id]';
+import QuizScreen from '../app/quiz/[lessonId]';
 import OnboardingCourseScreen from '../app/onboarding/course';
 import type { AuthSession } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
@@ -22,10 +23,15 @@ jest.mock('expo-status-bar', () => ({
 }));
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), canGoBack: () => true },
-  useLocalSearchParams: () => ({ code: 'K4', id: '1' }),
+  useLocalSearchParams: () => ({ code: 'K4', id: '1', lessonId: '1' }),
   useFocusEffect: () => undefined,
 }));
 jest.mock('../config', () => ({ getApiBaseUrl: () => 'https://api.test' }));
+jest.mock('expo-audio', () => ({
+  useAudioPlayer: () => ({ pause: jest.fn() }),
+  useAudioPlayerStatus: () => ({ playing: false, error: null }),
+  setAudioModeAsync: jest.fn(async () => undefined),
+}));
 
 // Requests never settle: the bar must already be light while the screen is loading.
 const session: AuthSession = {
@@ -70,5 +76,12 @@ describe('status bar icons over the navy app bar (K4)', () => {
   it('cream screens keep the root dark icons', async () => {
     await show(OnboardingCourseScreen);
     expect(styles).not.toContain('light');
+  });
+});
+
+describe('status bar icons over the cream Kiểm tra screen (F2)', () => {
+  it('are dark while it loads', async () => {
+    await show(QuizScreen);
+    expect(styles.at(-1)).toBe('dark');
   });
 });

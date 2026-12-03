@@ -37,3 +37,9 @@ export function levelLabel(code: string): string {
 }
 
 export const percentOf = (done: number, total: number) => (total > 0 ? Math.round((done / total) * 100) : 0);
+
+/** `m:ss` of a clip, whole seconds rounded down (web formatClock, Q55). */
+export function formatClock(seconds: number): string {
+  const total = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}

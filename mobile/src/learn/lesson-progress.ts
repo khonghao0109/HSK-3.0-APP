@@ -1,6 +1,8 @@
+import { parseAttempt } from '../api/attempt-contract';
 import { requestJson } from '../api/client';
-import { parseLessonActivity, parseLessonWords, parseWriteAck, type LessonActivity } from '../api/lesson-content-contract';
+import { parseLessonActivity, parseLessonProgress, parseLessonWords, parseWriteAck, type LessonActivity } from '../api/lesson-content-contract';
 import { ApiError, type AuthSession } from '../auth/session';
+import type { PlayerAnswer } from './exercise-model';
 
 type Requester = Pick<AuthSession, 'request'>;
 
@@ -28,7 +30,7 @@ export const readActivity = (session: Requester, lessonId: number) =>
   requestJson(session, `/learning/lessons/${lessonId}/activity`, parseLessonActivity);
 
 // shortcut: Math.random keys (no crypto dependency); a key only has to be unique per user write.
-const freshKey = () => `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+export const freshKey = () => `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
 /** POST with `Idempotency-Key` (A.7); a 409 is returned for the caller to resolve from state, except missing exercises. */
 async function write(session: Requester, path: string, key: string): Promise<'ok' | 'conflict'> {
@@ -56,8 +58,8 @@ export async function startLesson(session: Requester, lessonId: number, known?: 
  * Web BFF handleTopicComplete: start the lesson and the topic when needed, then complete it.
  * A 409 counts as success only when the topic reads done afterwards.
  */
-export async function completeTopic(session: Requester, lessonId: number, topicId: number): Promise<void> {
-  const activity = await readActivity(session, lessonId);
+export async function completeTopic(session: Requester, lessonId: number, topicId: number, known?: LessonActivity): Promise<void> {
+  const activity = known ?? (await readActivity(session, lessonId));
   const topic = activity.topics.find((item) => item.id === topicId);
   if (!topic) throw new ApiError(404, null, null);
   if (topic.progress.status === 'done') return;
@@ -70,6 +72,34 @@ export async function completeTopic(session: Requester, lessonId: number, topicI
   if ((await write(session, `/learning/topics/${topicId}/complete`, freshKey())) === 'ok') return;
   const after = await readActivity(session, lessonId);
   if (after.topics.find((item) => item.id === topicId)?.progress.status !== 'done') throw new ProgressNotSavedError();
+}
+
+/** A retry passes the same key, answer and duration: the backend replays it (A.7). */
+export const submitAttempt = (session: Requester, exerciseId: number, sent: { answer: PlayerAnswer; durationSeconds: number; key: string }) =>
+  requestJson(session, `/learning/exercises/${exerciseId}/attempts`, parseAttempt, {
+    method: 'POST',
+    body: { answer: sent.answer, durationSeconds: sent.durationSeconds },
+    headers: { 'Idempotency-Key': sent.key },
+  });
+
+/**
+ * Web BFF handleLessonComplete (Q58): close every open topic with no unanswered exercise (also those
+ * without exercises), then complete the lesson. A 409 counts as success only when progress reads done.
+ */
+export async function finishLesson(session: Requester, lessonId: number): Promise<void> {
+  const activity = await readActivity(session, lessonId);
+  // Closing a topic starts the lesson; one that has only a story has none (the web starts it on opening).
+  if (activity.progress.status === 'not_started' && activity.topics.length === 0) await startLesson(session, lessonId, activity);
+  for (const topic of activity.topics) {
+    if (topic.progress.status === 'done' || topic.exercises.some((exercise) => exercise.latestAttempt === null)) continue;
+    // The activity read once serves every topic (the read is limited to 20/min).
+    await completeTopic(session, lessonId, topic.id, activity);
+  }
+  // A done lesson may still gain topics to close, but is not completed again.
+  if (activity.progress.status === 'done') return;
+  if ((await write(session, `/learning/lessons/${lessonId}/complete`, freshKey())) === 'ok') return;
+  const after = await requestJson(session, `/progress/lessons/${lessonId}`, parseLessonProgress);
+  if (after.status !== 'done') throw new ProgressNotSavedError();
 }
 
 /** The units list and unit screens: activity plus the lesson's words; null when the lesson is missing (404). */

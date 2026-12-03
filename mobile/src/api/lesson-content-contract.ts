@@ -6,7 +6,17 @@ import type { components } from './backend-generated-types';
 type Schemas = components['schemas'];
 
 const progressStatus = z.enum(['not_started', 'learning', 'done']);
-const exercise = z.object({ id: z.number().int(), latestAttempt: z.unknown().nullable() });
+/** One public question (A.7). `content` is read per type by learn/exercise-model.ts; unknown keys are dropped there. */
+const exercise = z.object({
+  id: z.number().int(),
+  type: z.string(),
+  prompt: z.string(),
+  content: z.unknown(),
+  orderIndex: z.number().int(),
+  media: z.object({ id: z.number().int().positive(), type: z.string(), duration: z.number().nullable().default(null) }).nullable(),
+  latestAttempt: z.unknown().nullable(),
+});
+export type ActivityExercise = z.infer<typeof exercise>;
 
 /**
  * `GET /learning/lessons/:id/activity` (A.7): what the units list and the unit screens read.
@@ -59,12 +69,15 @@ const contractMatchesOpenApi: [
   Assignable<Schemas['LessonActivityResponseDto'], Omit<LessonActivity, 'topics' | 'standaloneExercises'>>,
   Assignable<Pick<Schemas['LessonActivityTopicDto'], 'id' | 'title' | 'subtitle' | 'orderIndex'>, Pick<ActivityTopic, 'id' | 'title' | 'subtitle' | 'orderIndex'>>,
   Assignable<Schemas['LessonDetailWordDto'], Omit<LessonWord, 'meanings' | 'audio'>>,
-] = [true, true, true];
+  Assignable<Pick<Schemas['LessonActivityExerciseDto'], 'id' | 'type' | 'prompt' | 'orderIndex'>, Pick<ActivityExercise, 'id' | 'type' | 'prompt' | 'orderIndex'>>,
+] = [true, true, true, true];
 void contractMatchesOpenApi;
 
 export const parseLessonActivity = (body: unknown) => successEnvelope(activity).parse(body).data;
 export const parseLessonWords = (body: unknown) => successEnvelope(lessonWords).parse(body).data.words;
 export const parseMediaGrant = (body: unknown) => successEnvelope(mediaGrant).parse(body).data;
+const lessonProgress = z.object({ status: progressStatus });
+export const parseLessonProgress = (body: unknown) => successEnvelope(lessonProgress).parse(body).data;
 /** A.7 writes: only success matters; the state is read back from the activity. */
 export const parseWriteAck = (body: unknown) => {
   successEnvelope(z.unknown()).parse(body);

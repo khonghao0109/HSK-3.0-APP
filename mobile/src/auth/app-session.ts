@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
 
+import { isConsentRequired } from '../api/client';
+
 import { createConsentGate, type ConsentGate } from './consent-gate';
 import { getApiBaseUrl } from '../config';
 import { secureTokenStorage } from './secure-token-storage';
@@ -23,4 +25,9 @@ let appConsentGate: ConsentGate | null = null;
 export function getConsentGate(): ConsentGate {
   appConsentGate ??= createConsentGate(() => router.push('/consent'));
   return appConsentGate;
+}
+
+/** A write refused for a missing consent opens the consent screen; the learner then retries. */
+export function askConsentIfRequired(error: unknown) {
+  if (isConsentRequired(error)) getConsentGate().onConsentRequired();
 }

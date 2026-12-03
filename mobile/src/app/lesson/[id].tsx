@@ -23,6 +23,7 @@ import {
 } from "../../learn/format";
 import { loadLesson } from "../../learn/lesson-progress";
 import { lessonUnits } from "../../learn/lesson-units";
+import { openQuiz } from "../../learn/navigation";
 import { useResource } from "../../learn/use-resource";
 import { continueUnit, LessonUnitsList, openUnit } from "../../ui/lesson-units-list";
 import { ScreenState, StaleBanner } from "../../ui/screen-state";
@@ -244,6 +245,10 @@ function OpenLesson({
   const { activity, words } = data;
   const units = lessonUnits({ ...activity, words }, activity.state === "locked");
   const next = continueUnit(units);
+  // Every unit done but the lesson not: the practice screen completes it (web "Tiếp tục học"), at once
+  // when every question has an attempt, by its button when the lesson has none.
+  const toFinish = activity.state !== "locked" && activity.progress.status !== "done" && units.every((unit) => unit.done);
+  const enabled = toFinish || next !== null;
   const percent = Math.round(activity.progress.completionPercent);
   const badge = `${activity.level ? `${levelLabel(activity.level.code)} • ` : ""}Bài ${activity.position}`;
   return (
@@ -271,13 +276,13 @@ function OpenLesson({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Tiếp tục học"
-        accessibilityState={{ disabled: !next }}
-        onPress={() => (next ? openUnit(lessonId, next) : onLocked(TOAST_LOCKED))}
-        style={[styles.cta, next && styles.ctaOpen, styles.ctaGap]}
+        accessibilityState={{ disabled: !enabled }}
+        onPress={() => (toFinish ? openQuiz(lessonId) : next ? openUnit(lessonId, next) : onLocked(TOAST_LOCKED))}
+        style={[styles.cta, enabled && styles.ctaOpen, styles.ctaGap]}
       >
-        <Text style={[styles.ctaText, next && styles.ctaTextOpen]}>Tiếp tục học</Text>
+        <Text style={[styles.ctaText, enabled && styles.ctaTextOpen]}>Tiếp tục học</Text>
         <View style={styles.ctaIcon}>
-          <Icon name="arrow-right" size={18} strokeWidth={2} color={next ? "#ffffff" : SLATE_700} />
+          <Icon name="arrow-right" size={18} strokeWidth={2} color={enabled ? "#ffffff" : SLATE_700} />
         </View>
       </Pressable>
       <StaleBanner status={status} onRetry={retry} />
