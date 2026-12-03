@@ -3,6 +3,10 @@
 Cấu trúc dưới đây **chỉ dùng cho đề demo** "Đề thi thử HSK1 – số 1" của lát cắt Bài 1 + đề thi. Khi PO chốt #15,
 cập nhật file này và soạn đề 2 theo cấu trúc đã chốt.
 
+Cấu trúc và thang điểm chính thức của mọi cấp (1–6, 7–9): [hsk30-exam-structure.md](./hsk30-exam-structure.md).
+Lưu ý: trang chính thức cấp 1 ghi tổng **35 phút** (Nghe ~12 + chép phiếu 3 + Đọc 20). Con số ~40 phút ở mục 2 là
+của mẫu đề, đã tính cả 5 phút điền thông tin.
+
 ## 1. Căn cứ
 
 | Văn bản | Nguồn | Ghi chú |
