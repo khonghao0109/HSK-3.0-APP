@@ -1,0 +1,68 @@
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+
+/** M2.3a: error codes of A.6b (docs/product/placement-spec.md §4.7). */
+export const PLACEMENT_ERROR_CODES = {
+  disabled: 'PLACEMENT_DISABLED',
+  notFound: 'PLACEMENT_NOT_FOUND',
+  answerInvalid: 'PLACEMENT_ANSWER_INVALID',
+  questionMismatch: 'PLACEMENT_QUESTION_MISMATCH',
+  notInProgress: 'PLACEMENT_NOT_IN_PROGRESS',
+  expired: 'PLACEMENT_EXPIRED',
+  bankUnavailable: 'PLACEMENT_BANK_UNAVAILABLE',
+  idempotencyKeyReused: 'IDEMPOTENCY_KEY_REUSED',
+} as const;
+
+export const placementDisabled = () =>
+  new NotFoundException({
+    code: PLACEMENT_ERROR_CODES.disabled,
+    message: 'Placement is not available.',
+  });
+
+/** Another learner's attempt answers exactly like a missing one. */
+export const placementNotFound = () =>
+  new NotFoundException({
+    code: PLACEMENT_ERROR_CODES.notFound,
+    message: 'Placement attempt was not found.',
+  });
+
+export const placementAnswerInvalid = (field: string) =>
+  new BadRequestException({
+    code: PLACEMENT_ERROR_CODES.answerInvalid,
+    message: 'Answer does not match the question.',
+    field,
+  });
+
+export const placementQuestionMismatch = (current: unknown) =>
+  new ConflictException({
+    code: PLACEMENT_ERROR_CODES.questionMismatch,
+    message: 'This is not the question waiting for an answer.',
+    current,
+  });
+
+export const placementNotInProgress = () =>
+  new ConflictException({
+    code: PLACEMENT_ERROR_CODES.notInProgress,
+    message: 'Placement attempt is no longer in progress.',
+  });
+
+export const placementExpired = () =>
+  new ConflictException({
+    code: PLACEMENT_ERROR_CODES.expired,
+    message: 'Placement attempt expired.',
+  });
+
+export const placementBankUnavailable = () =>
+  new ConflictException({
+    code: PLACEMENT_ERROR_CODES.bankUnavailable,
+    message: 'Not enough placement questions are published.',
+  });
+
+export const placementIdempotencyKeyReused = () =>
+  new ConflictException({
+    code: PLACEMENT_ERROR_CODES.idempotencyKeyReused,
+    message: 'Idempotency key was already used for another request.',
+  });

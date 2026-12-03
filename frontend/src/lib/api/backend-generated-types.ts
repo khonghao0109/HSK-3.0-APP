@@ -2145,6 +2145,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/onboarding/placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlacementController_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/placements/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The live attempt, or `data: null` when there is none (or it expired). */
+        get: operations["PlacementController_current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/placements/{id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlacementController_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/placements/{id}/abandon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlacementController_abandon"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4240,6 +4305,64 @@ export interface components {
         };
         SaveExamAnswersDto: {
             items: components["schemas"]["SaveExamAnswersItemDto"][];
+        };
+        PlacementImageDto: {
+            mediaId: number;
+            /** @enum {string} */
+            kind: "audio" | "image" | "pdf" | "video";
+        };
+        PlacementQuestionDto: {
+            /** @description Opaque key to answer with; not the bank question id. */
+            key: string;
+            /** @description 1-based position in this attempt. */
+            index: number;
+            /** @enum {string} */
+            type: "listening" | "reading" | "writing" | "speaking" | "mcq" | "true_false" | "fill_blank" | "arrange_sentence";
+            /** @enum {string} */
+            skill: "listening" | "reading" | "writing" | "speaking";
+            content: string;
+            answers: components["schemas"]["ExamQuestionAnswersDto"];
+            image: components["schemas"]["PlacementImageDto"] | null;
+        };
+        PlacementViewDto: {
+            id: number;
+            /** @enum {string} */
+            status: "completed" | "in_progress" | "abandoned";
+            startedAt: string;
+            /** @description `startedAt` + 24 h; after it the attempt is abandoned (§1.2). */
+            expiresAt: string;
+            serverNow: string;
+            answeredCount: number;
+            /** @description Upper bound; the attempt may finish earlier (Q372: "tối đa 20 câu"). */
+            maxQuestions: number;
+            /** @description Question waiting for an answer; null once the attempt is not in progress. */
+            question: components["schemas"]["PlacementQuestionDto"] | null;
+        };
+        StartPlacementDto: {
+            /** Format: uuid */
+            idempotencyKey: string;
+        };
+        PlacementAnswerViewDto: {
+            /** @enum {boolean} */
+            accepted: true;
+            /** @enum {string} */
+            status: "in_progress" | "completed";
+            id: number;
+            /** @description True when this request replays an answer already stored with the same key. */
+            replayed: boolean;
+            answeredCount: number;
+            nextQuestion: components["schemas"]["PlacementQuestionDto"] | null;
+        };
+        AnswerPlacementDto: {
+            questionKey: string;
+            answer: Record<string, never>;
+            /** Format: uuid */
+            idempotencyKey: string;
+        };
+        PlacementAbandonViewDto: {
+            /** @enum {string} */
+            status: "abandoned";
+            id: number;
         };
         ApiResponseMetaDto: {
             /** Format: date-time */
@@ -8963,6 +9086,131 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    PlacementController_start: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartPlacementDto"];
+            };
+        };
+        responses: {
+            /** @description The live attempt of this learner, or a replay of the same key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PlacementViewDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    PlacementController_current: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PlacementViewDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    PlacementController_answer: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerPlacementDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PlacementAnswerViewDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    PlacementController_abandon: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PlacementAbandonViewDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
                 };
             };
             default: components["responses"]["ErrorEnvelope"];

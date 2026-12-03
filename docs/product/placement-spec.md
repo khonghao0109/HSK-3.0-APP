@@ -182,31 +182,32 @@ Mọi trường hợp khác là `confidence = "provisional"` (UI: "kết quả t
 - `not_converged`;
 - `bank_exhausted`.
 
-Riêng `floor`: ≥ 8 câu không thể xảy ra nếu bài bắt đầu ở rung 2 rồi sai liền. Trường hợp này luôn
-là `provisional` với `too_few_questions`, và người học vẫn được gợi ý HSK1 (người mới).
+Riêng `floor`: với sàn 8 câu (Q373), `floor` chỉ dừng khi đã làm ≥ 8 câu (sai liền từ rung 2 thì
+dừng ở câu 8, rung 1 đã làm 7 câu), nên đạt `sufficient`. `ceiling` và `bank_exhausted` không áp
+sàn: có thể dừng sớm và luôn `provisional`.
 
 ### 2.8 Ba ví dụ chạy tay
 
 Cả ba ví dụ đều có `R_max = 3` (ngân hàng hiện tại) và `R_start = 2`.
 
-**Ví dụ A — hội tụ ở HSK2.** Chuỗi trả lời: Đ, S, Đ, S.
+**Ví dụ A — hội tụ ở HSK2, áp sàn 8 câu (Q373).** Chuỗi trả lời: Đ, S, Đ, S, Đ, S, Đ, S.
 
 | Câu | Rung | Kết quả | Đổi chiều | Rung kế |
 | --- | --- | --- | --- | --- |
 | 1 | 2 | Đ | — | 3 |
 | 2 | 3 | S | đỉnh 3 | 2 |
 | 3 | 2 | Đ | đáy 2 | 3 |
-| 4 | 3 | S | đỉnh 3 | — |
+| 4–7 | 3, 2, 3, 2 | S, Đ, S, Đ | đỉnh 3 / đáy 2 xen kẽ | — |
+| 8 | 3 | S | đỉnh 3 | — |
 
-Sau câu 3 đã có 2 lần đổi chiều (đỉnh 3, đáy 2), hai rung kề nhau, nên bài dừng với
-`converged` ngay sau câu 3. Câu 4 không được hỏi.
+Không có sàn thì bài đã dừng `converged` sau câu 3 (đỉnh 3, đáy 2 kề nhau) với 3 câu, kết quả tạm.
+Sàn 8 câu (Q373) giữ bài tới câu 8: cặp đổi chiều cuối (đáy 2 ở câu 7, đỉnh 3 ở câu 8) kề nhau →
+`converged`.
 
-Kết quả: `R_est = 2` (HSK2). Mới làm 3 câu < 8, nên `provisional`, `too_few_questions`.
+Kết quả: `R_est = 2` (HSK2), ở rung 2 đã làm 4 câu → `sufficient`. Đây là ca e2e
+`[P3]` của `backend/test/placement.e2e-spec.ts`; unit test ở `placement-ladder.spec.ts`.
 
-→ Để có kết quả "đủ tin cậy" cần nhiều câu hơn. Vì vậy câu hỏi PO-2 đề xuất đặt sàn **tối thiểu
-8 câu** trước khi được dừng sớm.
-
-**Ví dụ B — với sàn tối thiểu 8 câu (khuyến nghị PO-2).** Chuỗi trả lời: Đ, Đ, S, Đ, Đ, S, Đ, S.
+**Ví dụ B — với sàn tối thiểu 8 câu (Q373).** Chuỗi trả lời: Đ, Đ, S, Đ, Đ, S, Đ, S.
 
 | Câu | Rung | Kết quả | Ghi chú |
 | --- | --- | --- | --- |

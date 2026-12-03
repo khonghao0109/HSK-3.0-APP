@@ -426,7 +426,7 @@ function projectMedia(media: ExamSnapshotMedia | null) {
  * authoring form may store extra keys (grading rules, correctness flags), and
  * those are dropped here by construction rather than deleted afterwards.
  */
-function projectAnswers(
+export function projectAnswers(
   type: QuestionType,
   answers: Prisma.JsonValue,
 ): ExamQuestionAnswersDto {
