@@ -248,7 +248,7 @@ Cập nhật: 03/12/2026 (thêm Q372–Q381 ngày 03/12/2026, placement M2.3a; t
 | Q381 | **Kết quả tạm vẫn được xác nhận áp dụng, kèm nhãn "kết quả tạm"** (PO 03/12/2026, PO-10). | Placement (M2.3) | — |
 | Q382 | **Thẻ thay cho "Bắt đầu từ HSK 1" ở màn chọn lối vào placement ghi theo cấp mục tiêu đã chọn** (ví dụ "Lộ trình HSK 3"), bỏ "~500 từ" của mockup. Lý do: bước này nằm sau màn Kế hoạch, lộ trình đã được tạo theo cấp đó (PO 03/12/2026). | Placement (M2.3b) | — |
 | Q383 | **Màn kết quả placement không có thẻ "Lộ trình gợi ý: 12 tuần" và nút "Xem lộ trình HSK N" của mockup; không quy ra điểm /100 mà hiện số câu đúng (tổng và từng kỹ năng, ví dụ "5/8 câu đúng"), thanh và radar theo tỉ lệ đúng.** Lý do: backend không có dữ liệu lộ trình theo tuần; bài không tính đạt/chưa đạt (spec §2.6) (PO 03/12/2026, trong M2.3b Pha B). | Placement (M2.3b, M7.7) | — |
-| Q384 | **Khoá giáo trình thấy kết quả placement ở Hồ sơ chỉ để tham khảo, không có nút áp dụng** (§1.3, Q374). Backend `apply` hiện chưa chặn khoá giáo trình; chỉ ẩn ở UI (TL 03/12/2026, xem backlog). | Placement (M2.3b) | — |
+| Q384 | **Khoá giáo trình thấy kết quả placement ở Hồ sơ chỉ để tham khảo, không có nút áp dụng** (§1.3, Q374). Backend `apply` trả `409 PLACEMENT_NOT_APPLICABLE` khi khoá hiện hành là khoá giáo trình đã xuất bản (M2.3b-F1, `e901f61`; TL 03/12/2026). | Placement (M2.3b) | — |
 
 Ghi chú: **Q129** để dành cho chính sách khoá đăng nhập (login lockout), chờ PO; không dùng cho M4.2c.
 
