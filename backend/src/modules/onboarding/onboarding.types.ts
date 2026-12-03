@@ -13,6 +13,8 @@ export interface OnboardingStatusView {
   hasCompletedPlacement: boolean;
   /** §4.8: offer the placement choice in onboarding (flag, bank, not textbook). */
   placementAvailable: boolean;
+  /** §4.8: flag and bank, whatever the course; the profile entry (§1.1). */
+  placementEnabled: boolean;
   nextStep: OnboardingNextStep;
 }
 

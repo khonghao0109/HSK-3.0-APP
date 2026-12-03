@@ -112,35 +112,34 @@ export class OnboardingService {
   async getStatus(
     userId: number,
   ): Promise<ApiSuccessResponse<OnboardingStatusView>> {
-    const [goal, plan, completedPlacementCount, placementAvailable] =
-      await Promise.all([
-        this.prisma.userGoal.findFirst({
-          where: { userId, isActive: true },
-          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-          select: {
-            targetLevelId: true,
-            targetBand: true,
-            startDate: true,
+    const [goal, plan, completedPlacementCount, placement] = await Promise.all([
+      this.prisma.userGoal.findFirst({
+        where: { userId, isActive: true },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: {
+          targetLevelId: true,
+          targetBand: true,
+          startDate: true,
+        },
+      }),
+      this.prisma.learningPlan.findFirst({
+        where: { userId, status: 'active' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: {
+          targetLevelId: true,
+          targetBand: true,
+          startDate: true,
+          items: {
+            orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
+            select: { lessonId: true },
           },
-        }),
-        this.prisma.learningPlan.findFirst({
-          where: { userId, status: 'active' },
-          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-          select: {
-            targetLevelId: true,
-            targetBand: true,
-            startDate: true,
-            items: {
-              orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
-              select: { lessonId: true },
-            },
-          },
-        }),
-        this.prisma.placementAttempt.count({
-          where: { userId, status: 'completed' },
-        }),
-        this.placement.isAvailableFor(userId),
-      ]);
+        },
+      }),
+      this.prisma.placementAttempt.count({
+        where: { userId, status: 'completed' },
+      }),
+      this.placement.statusFor(userId),
+    ]);
 
     const hasActiveGoal = goal !== null;
     const hasActiveLearningPlan = plan !== null;
@@ -179,7 +178,8 @@ export class OnboardingService {
         hasActiveLearningPlan,
         hasUsableLearningPlan,
         hasCompletedPlacement: completedPlacementCount > 0,
-        placementAvailable,
+        placementAvailable: placement.placementAvailable,
+        placementEnabled: placement.placementEnabled,
         nextStep,
       },
     };

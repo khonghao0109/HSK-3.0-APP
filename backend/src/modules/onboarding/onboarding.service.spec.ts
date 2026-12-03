@@ -71,8 +71,18 @@ function createHarness() {
     placementAttempt: { count: jest.fn() },
   } as unknown as PrismaService;
 
-  const placement = { isAvailableFor: jest.fn().mockResolvedValue(false) };
-  return { service: new OnboardingService(prisma, placement), prisma, tx };
+  const placement = {
+    statusFor: jest.fn().mockResolvedValue({
+      placementEnabled: false,
+      placementAvailable: false,
+    }),
+  };
+  return {
+    service: new OnboardingService(prisma, placement),
+    prisma,
+    tx,
+    placement,
+  };
 }
 
 describe('OnboardingService availability status', () => {
@@ -122,9 +132,27 @@ describe('OnboardingService availability status', () => {
         hasUsableLearningPlan: false,
         hasCompletedPlacement: false,
         placementAvailable: false,
+        placementEnabled: false,
         nextStep: 'set_goal',
       },
     });
+  });
+
+  it('passes both placement signals of the placement module through (M2.3b)', async () => {
+    const { service, prisma, placement } = createHarness();
+    mockStatus(prisma, { goal: null, plan: null, readyLessonIds: [] });
+    placement.statusFor.mockResolvedValue({
+      placementEnabled: true,
+      placementAvailable: false,
+    });
+
+    const { data } = await service.getStatus(7);
+
+    expect(data).toMatchObject({
+      placementEnabled: true,
+      placementAvailable: false,
+    });
+    expect(placement.statusFor).toHaveBeenCalledWith(7);
   });
 
   it('returns generate_plan when ready content exists without a usable plan', async () => {
