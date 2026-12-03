@@ -4,7 +4,7 @@
  * fill_blank and arrange_sentence wait for "Xác nhận". Nothing is written before the learner answers.
  */
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { Attempt } from '../api/attempt-contract';
 import { askConsentIfRequired } from '../auth/app-session';
@@ -22,12 +22,13 @@ import {
   type PlayerInput,
 } from '../learn/exercise-model';
 import { freshKey, LessonLockedError, startLesson, submitAttempt } from '../learn/lesson-progress';
-import { color, font, fontSize, radius, semantic, space } from '../theme/tokens';
+import { color, font, fontSize, semantic, space } from '../theme/tokens';
 import { Button } from './button';
 import { ArrangeSentence, Choices, FillBlank, ListeningAudio, Matching } from './exercise-bodies';
+import { FeedbackCard } from './feedback-card';
 import { FlowHeader } from './flow-header';
-import { Icon } from './icon';
 import { StateBlock } from './screen-state';
+import { focusForScreenReader } from './screen-reader-focus';
 import { useAnnounce } from './use-announce';
 
 export const SUBMIT_FAILED = 'Không gửi được câu trả lời. Vui lòng thử lại.';
@@ -36,7 +37,6 @@ const SENTENCE_END = /[.。!?！？]$/u;
 const joinSpoken = (parts: (string | null)[]) =>
   parts.reduce<string>((all, part) => (!part ? all : !all ? part : `${all}${SENTENCE_END.test(all) ? ' ' : '. '}${part}`), '');
 
-const TONE_INK = { right: color.jade600, wrong: color.red600, neutral: semantic.textStrong } as const;
 
 type Sent = { answer: PlayerAnswer; key: string; durationSeconds: number };
 
@@ -145,7 +145,7 @@ function Question({
   const focusPrompt = useRef(moved);
   useEffect(() => {
     shownAt.current = Date.now();
-    if (focusPrompt.current && heading.current) AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
+    return focusPrompt.current ? focusForScreenReader(heading.current) : undefined;
   }, []);
   const locked = sending || result !== null;
   const answer = buildAnswer(exercise, input);
@@ -272,16 +272,7 @@ function Question({
       <View style={styles.foot}>
         <View testID="feedback-live" accessibilityLiveRegion="polite">
           {feedback ? (
-            <View testID="feedback-card" style={[styles.feedback, tone === 'wrong' && styles.feedbackWrong, tone === 'neutral' && styles.feedbackNeutral]}>
-              <Icon name={tone === 'wrong' ? 'x' : tone === 'neutral' ? 'check' : 'check-circle'} size={28} color={TONE_INK[tone]} />
-              <View style={styles.flex}>
-                <Text style={[styles.feedbackTitle, tone === 'wrong' && styles.feedbackTitleWrong, tone === 'neutral' && styles.feedbackTitleNeutral]}>
-                  {feedback.title}
-                </Text>
-                {feedback.text ? <Text style={styles.feedbackText}>{feedback.text}</Text> : null}
-                {feedback.answer ? <Text style={styles.feedbackAnswer}>{feedback.answer}</Text> : null}
-              </View>
-            </View>
+            <FeedbackCard tone={tone} title={feedback.title} text={feedback.text} answer={feedback.answer} />
           ) : sending && isChoice ? (
             <Text style={styles.note}>Đang chấm…</Text>
           ) : failed ? (
@@ -311,14 +302,6 @@ const styles = StyleSheet.create({
   main: { padding: space[4], paddingBottom: space[6], gap: space[4] },
   prompt: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textStrong },
   foot: { paddingHorizontal: space[4], paddingVertical: space[3], gap: space[2] },
-  feedback: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderWidth: 1, borderColor: '#e3ead8', borderRadius: radius.md, backgroundColor: '#f2f6ea' },
-  feedbackWrong: { borderColor: '#f6c9c4', backgroundColor: color.red100 },
-  feedbackNeutral: { borderColor: semantic.borderDefault, backgroundColor: color.paper },
-  feedbackTitle: { fontFamily: font.sansBold, fontSize: fontSize.md, color: '#0f6b4c' },
-  feedbackTitleWrong: { color: '#b3261e' },
-  feedbackTitleNeutral: { color: semantic.textStrong },
-  feedbackText: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textStrong },
-  feedbackAnswer: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textStrong },
   note: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted, textAlign: 'center' },
   error: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.alertErrorText, textAlign: 'center' },
 });

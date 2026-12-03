@@ -1,32 +1,33 @@
 /**
- * One "Đơn vị học" of a lesson, step by step (web topic-unit-flow / vocabulary-unit-flow, M7.7b Pha 2a):
- * Từ vựng = one card per word (vu-card), Ngữ pháp = one card per point (grammar-point),
- * Bài khoá = the whole text (key-text). Then the unit's unanswered questions (Pha 2b), then the result
- * (unit-complete), which saves the topic as done. The vocabulary drills belong to Pha 2c.
+ * One "Đơn vị học" of a lesson, step by step (web topic-unit-flow / vocabulary-unit-flow):
+ * Từ vựng = card, câu ví dụ, chọn nghĩa and review drills per vocabulary-unit-flow (Pha 2c),
+ * Ngữ pháp = one card per point (grammar-point), Bài khoá = the whole text (key-text). Then the unit's
+ * unanswered questions (Pha 2b), then the result (unit-complete), which saves the topic as done.
  */
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRef, useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LessonAudioProvider } from '../../audio/lesson-audio';
 import { askConsentIfRequired } from '../../auth/app-session';
 import { useSession } from '../../auth/session-context';
 import { firstPendingIndex, orderExercises } from '../../learn/exercise-model';
-import { completeTopic, isExercisesRequired, loadLesson } from '../../learn/lesson-progress';
+import { completeTopic, loadLesson } from '../../learn/lesson-progress';
 import { lessonUnits, nextUnit, type LessonUnit } from '../../learn/lesson-units';
 import { backToLesson } from '../../learn/navigation';
 import { topicBlocks, unitBlocks } from '../../learn/topic-blocks';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, radius, semantic, space } from '../../theme/tokens';
+import { color, font, fontSize, semantic, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { ExercisePlayer } from '../../ui/exercise-player';
 import { FlowHeader } from '../../ui/flow-header';
-import { openUnit } from '../../ui/lesson-units-list';
 import { ScreenState, StateBlock } from '../../ui/screen-state';
-import { GrammarCard, KeyText, WordCard, WordList } from '../../ui/unit-blocks';
+import { GrammarCard, KeyText, WordList } from '../../ui/unit-blocks';
+import { UnitResult } from '../../ui/unit-result';
 import { useAnnounce } from '../../ui/use-announce';
+import { VocabularyFlow } from '../../ui/vocabulary-flow';
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadLesson>>>;
 
@@ -90,7 +91,7 @@ function UnitFlow({ data, unit, lessonId }: { data: Loaded; unit: LessonUnit; le
   // Nothing to show or answer: the learner marks it done, opening it writes nothing.
   if (total === 0 && practice.exercises.length === 0) return <EmptyUnit lessonId={lessonId} topicId={topic.id} done={unit.done} />;
 
-  if (index >= total) {
+  const end = (summary?: ReactNode, footer?: ReactNode) => {
     if (pending) {
       return (
         <ExercisePlayer
@@ -123,9 +124,23 @@ function UnitFlow({ data, unit, lessonId }: { data: Loaded; unit: LessonUnit; le
       }));
     };
     return (
-      <UnitResult key={practice.round} title={title} lessonId={lessonId} topicId={topic.id} next={nextUnit(units, topic.id)} onMissing={doMissing} />
+      <UnitResult
+        key={practice.round}
+        title={title}
+        lessonId={lessonId}
+        topicId={topic.id}
+        next={nextUnit(units, topic.id)}
+        onMissing={doMissing}
+        summary={summary}
+        footer={footer}
+      />
     );
+  };
+
+  if (unit.kind === 'vocabulary' && words.length > 0) {
+    return <VocabularyFlow title={title} lessonWords={data.words} topicId={topic.id} onExit={() => backToLesson(lessonId)} renderEnd={end} />;
   }
+  if (index >= total) return end();
   const shown = index + 1;
   return (
     <View style={styles.flex}>
@@ -140,19 +155,16 @@ function UnitFlow({ data, unit, lessonId }: { data: Loaded; unit: LessonUnit; le
         value={Math.round((shown / total) * 100)}
       />
       <ScrollView contentContainerStyle={styles.main}>
-        {unit.kind === 'vocabulary' && words[index] ? <WordCard word={words[index]} /> : null}
         {isGrammar && points[index] ? <GrammarCard point={points[index]} index={index} total={points.length} /> : null}
         {passage.length > 0 ? <KeyText blocks={passage} /> : null}
         {wordList.length > 0 ? <WordList words={wordList} /> : null}
       </ScrollView>
       <View style={styles.foot}>
-        {isGrammar || isPassage ? (
-          <Button label="Về bài" variant="outline" size="md" style={styles.flex} onPress={() => backToLesson(lessonId)} />
-        ) : null}
+        <Button label="Về bài" variant="outline" size="md" style={styles.flex} onPress={() => backToLesson(lessonId)} />
         <Button
-          label={isGrammar ? 'Đã hiểu' : isPassage ? 'Hoàn thành' : 'Tiếp'}
+          label={isGrammar ? 'Đã hiểu' : 'Hoàn thành'}
           size="md"
-          trailing={isGrammar || isPassage ? 'check' : 'arrow-right'}
+          trailing="check"
           style={styles.flex}
           onPress={() => setIndex((value) => value + 1)}
         />
@@ -162,9 +174,6 @@ function UnitFlow({ data, unit, lessonId }: { data: Loaded; unit: LessonUnit; le
 }
 
 const MARK_FAILED = 'Chưa lưu được. Bạn thử lại nhé.';
-const SAVE_FAILED = 'Chưa lưu được tiến độ.';
-const QUESTIONS_LEFT = 'Đơn vị này còn bài tập chưa làm.';
-const READ_FAILED = 'Chưa mở được bài tập. Vui lòng thử lại.';
 
 /** A unit with neither content nor questions (web legacy page, "Đánh dấu đã học"). */
 function EmptyUnit({ lessonId, topicId, done }: { lessonId: number; topicId: number; done: boolean }) {
@@ -203,116 +212,6 @@ function EmptyUnit({ lessonId, topicId, done }: { lessonId: number; topicId: num
   );
 }
 
-type Save = 'saving' | 'saved' | 'failed' | 'exercises';
-
-/** unit-complete.html: saves the topic once; "Về bài" and "Đơn vị tiếp" wait for the save. */
-export function UnitResult({
-  title,
-  lessonId,
-  topicId,
-  next,
-  onMissing,
-}: {
-  title: string;
-  lessonId: number;
-  topicId: number;
-  next: LessonUnit | null;
-  /** Reads the unit again and opens its unanswered questions. */
-  onMissing: () => Promise<void>;
-}) {
-  const session = useSession();
-  const [save, setSave] = useState<Save>('saving');
-  const [attempt, setAttempt] = useState(0);
-  const [reading, setReading] = useState<'idle' | 'busy' | 'failed'>('idle');
-  // One write per attempt, even if the effect runs twice.
-  const sent = useRef(-1);
-  useEffect(() => {
-    if (sent.current === attempt) return;
-    sent.current = attempt;
-    setSave('saving');
-    completeTopic(session, lessonId, topicId).then(
-      () => setSave('saved'),
-      (error: unknown) => {
-        askConsentIfRequired(error);
-        setSave(isExercisesRequired(error) ? 'exercises' : 'failed');
-      },
-    );
-  }, [attempt, session, lessonId, topicId]);
-  useAnnounce(save === 'failed' ? SAVE_FAILED : reading === 'failed' ? READ_FAILED : save === 'exercises' ? QUESTIONS_LEFT : null);
-  const busy = save === 'saving';
-  // The button that had the screen reader's focus is gone: it goes to the result's title (web).
-  const heading = useRef<ComponentRef<typeof Text>>(null);
-  useEffect(() => {
-    if (heading.current) AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
-  }, []);
-  // The navy result fills the safe areas too (unit-complete.html has no cream strips).
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.result, { marginTop: -insets.top, marginBottom: -insets.bottom, paddingTop: insets.top + space[5], paddingBottom: insets.bottom + space[5] }]}>
-      <StatusBar style="light" />
-      <Text style={styles.kicker}>Bạn đã hoàn thành đơn vị học</Text>
-      <Text ref={heading} accessibilityRole="header" style={styles.resultTitle}>
-        {title}
-      </Text>
-      {save === 'failed' ? (
-        <View style={styles.failed} accessibilityRole="alert">
-          <Text style={styles.failedText}>{SAVE_FAILED}</Text>
-          <Button label="Thử lại" size="md" variant="outline" onPress={() => setAttempt((value) => value + 1)} />
-        </View>
-      ) : null}
-      {/* A question published while the unit was open: the backend wants it answered first. */}
-      {save === 'exercises' ? (
-        <View style={styles.failed}>
-          <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.failedText}>
-            {QUESTIONS_LEFT}
-          </Text>
-          {reading === 'failed' ? (
-            <Text accessibilityLiveRegion="polite" style={styles.failedText}>
-              {READ_FAILED}
-            </Text>
-          ) : null}
-          <Button
-            label="Làm bài tập còn thiếu"
-            size="md"
-            variant="outline"
-            disabled={reading === 'busy'}
-            onPress={() => {
-              setReading('busy');
-              onMissing().catch((error: unknown) => {
-                askConsentIfRequired(error);
-                setReading('failed');
-              });
-            }}
-          />
-        </View>
-      ) : null}
-      <View style={styles.actions}>
-        <Button
-          label="Về bài"
-          size="md"
-          variant="outline"
-          disabled={busy}
-          style={[styles.flex, styles.resultBtn]}
-          onPress={() => backToLesson(lessonId)}
-        />
-        {next && save !== 'exercises' ? (
-          <Button
-            label="Đơn vị tiếp"
-            size="md"
-            trailing="arrow-right"
-            disabled={busy}
-            style={[styles.flex, styles.resultBtn]}
-            onPress={() => {
-              router.back();
-              openUnit(lessonId, next);
-            }}
-          />
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   flex: { flex: 1 },
@@ -321,11 +220,5 @@ const styles = StyleSheet.create({
   empty: { flex: 1, justifyContent: 'center' },
   emptySave: { alignSelf: 'center', alignItems: 'center' },
   savedText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.jade800 },
-  result: { flex: 1, backgroundColor: color.navy900, padding: space[5], justifyContent: 'center', gap: space[3] },
-  kicker: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: '#ffffff' },
-  resultTitle: { fontFamily: font.sansBold, fontSize: 19.5, color: '#ffffff' },
-  failed: { gap: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: color.red100 },
   failedText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.alertErrorText },
-  actions: { flexDirection: 'row', gap: space[3], marginTop: space[4] },
-  resultBtn: { minHeight: 48, borderRadius: 10 },
 });

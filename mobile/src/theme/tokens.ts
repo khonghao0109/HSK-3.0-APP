@@ -8,6 +8,9 @@ export const color = {
   jade800: '#067a60',
   jade700: '#028e6a',
   jade600: '#0ea286',
+  jade200: '#bfe9dc',
+  jade100: '#dff4ed',
+  blue600: '#1e64e0',
   jade50: '#effaf6',
   cream50: '#fefaf2',
   cream100: '#f8f2e6',
@@ -33,6 +36,7 @@ export const semantic = {
   surfaceCanvas: color.cream50,
   surfaceCard: color.paper,
   textStrong: color.navy900,
+  textBody: '#2a2f45',
   textMuted: color.stone600,
   textSubtle: color.stone500,
   textBrand: color.jade700,
@@ -66,3 +70,6 @@ export const font = {
   serifBold: 'NotoSerif_700Bold',
   cnSerif: 'NotoSerifSC_500Medium',
 } as const;
+
+// Android pads Noto Serif SC to its bounding box (about 2.86em); iOS does not (K0 of M7.7b Pha 2c).
+export const hanText = { fontFamily: font.cnSerif, includeFontPadding: false } as const;

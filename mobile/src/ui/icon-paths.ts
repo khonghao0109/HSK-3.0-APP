@@ -45,6 +45,11 @@ export const ICONS = {
   "bookmark": [{"t":"path","a":{"d":"M19 21 12 16l-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"}}],
   "plus": [{"t":"path","a":{"d":"M12 5v14M5 12h14"}}],
   "award": [{"t":"circle","a":{"cx":"12","cy":"8","r":"6"}},{"t":"path","a":{"d":"M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"}}],
+  "x-circle": [{"t":"circle","a":{"cx":"12","cy":"12","r":"10","fill":"currentColor","stroke":"none"}},{"t":"path","a":{"d":"m9 9 6 6M15 9l-6 6","stroke":"#fff","strokeWidth":"2.2"}}],
+  "check-circle-line": [{"t":"circle","a":{"cx":"12","cy":"12","r":"9.5"}},{"t":"path","a":{"d":"m8 12.5 2.8 2.8L16.5 9.5"}}],
+  "bookmark-fill": [{"t":"path","a":{"fill":"currentColor","stroke":"none","d":"M6 3h12a1 1 0 0 1 1 1v18l-7-4-7 4V4a1 1 0 0 1 1-1Z"}}],
+  "pencil": [{"t":"path","a":{"d":"M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"}},{"t":"path","a":{"d":"m15 5 4 4"}}],
+  "book-open-text": [{"t":"path","a":{"d":"M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2Z"}},{"t":"path","a":{"d":"M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z"}},{"t":"path","a":{"d":"M5.5 9h3M5.5 12.5h3"}},{"t":"circle","a":{"cx":"7","cy":"6.6","r":".9","fill":"currentColor","stroke":"none"}}],
 } as const satisfies Record<string, readonly IconElement[]>;
 
 export const LOGOS = {

@@ -37,7 +37,7 @@ const activity = z.object({
   lesson: z.object({ id: z.number().int(), title: z.string(), description: z.string().nullable() }),
   level: z.object({ code: z.string() }).nullable(),
   position: z.number().int(),
-  progress: z.object({ status: progressStatus, completionPercent: z.number().min(0).max(100) }),
+  progress: z.object({ status: progressStatus, completionPercent: z.number().min(0).max(100), score: z.number().nullable().default(null) }),
   topics: z.array(activityTopic),
   standaloneExercises: z.array(exercise),
 });

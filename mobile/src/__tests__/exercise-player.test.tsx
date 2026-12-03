@@ -116,6 +116,7 @@ function backend(options: Options = {}) {
     }
     if (path === '/learning/lessons/7') return ok({ words: [] });
     if (path === '/progress/lessons/7') return ok({ status: options.progressAfter ?? 'learning' });
+    if (path === '/learning/path') return ok({ nextStep: 'ready', goal: null, levels: [], nextLesson: null });
     if (path === '/media/9/access') return ok({ url: '/api/v1/media/9/content?expires=1&signature=s', expiresAt: meta.timestamp });
     throw new Error(`unexpected ${path}`);
   });
