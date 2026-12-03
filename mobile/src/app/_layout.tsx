@@ -1,10 +1,11 @@
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { getAppSession } from '../auth/app-session';
+import { resetTo } from '../auth/reset-stack';
 import { SessionProvider, useSessionStatus } from '../auth/session-context';
 import { FONT_ASSETS } from '../theme/fonts';
 import { semantic } from '../theme/tokens';
@@ -15,7 +16,8 @@ export const FONT_WAIT_MS = 3000;
 function ExpiredSessionRedirect() {
   const status = useSessionStatus();
   useEffect(() => {
-    if (status === 'expired') router.replace('/session-expired');
+    // Reset so Back cannot return to the screens of the expired session.
+    if (status === 'expired') resetTo('/session-expired');
   }, [status]);
   return null;
 }

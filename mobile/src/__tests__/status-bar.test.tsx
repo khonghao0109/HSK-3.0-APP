@@ -1,0 +1,74 @@
+import { render } from '@testing-library/react-native';
+import type { ComponentType } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import ConsentScreen from '../app/consent';
+import CourseDetailScreen from '../app/courses/[code]';
+import CoursesScreen from '../app/courses/index';
+import HomeScreen from '../app/home';
+import LearnPathScreen from '../app/learn';
+import LessonScreen from '../app/lesson/[id]';
+import OnboardingCourseScreen from '../app/onboarding/course';
+import type { AuthSession } from '../auth/session';
+import { SessionProvider } from '../auth/session-context';
+import { ComingSoonTab } from '../ui/coming-soon';
+
+const styles: (string | undefined)[] = [];
+jest.mock('expo-status-bar', () => ({
+  StatusBar: ({ style }: { style?: string }) => {
+    styles.push(style);
+    return null;
+  },
+}));
+jest.mock('expo-router', () => ({
+  router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), canGoBack: () => true },
+  useLocalSearchParams: () => ({ code: 'K4', id: '1' }),
+  useFocusEffect: () => undefined,
+}));
+jest.mock('../config', () => ({ getApiBaseUrl: () => 'https://api.test' }));
+
+// Requests never settle: the bar must already be light while the screen is loading.
+const session: AuthSession = {
+  getStatus: () => 'signed-in',
+  subscribe: () => () => undefined,
+  restore: jest.fn(),
+  login: jest.fn(),
+  register: jest.fn(),
+  request: () => new Promise<Response>(() => undefined),
+  logout: jest.fn(),
+};
+const metrics = { frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 24, left: 0, right: 0, bottom: 24 } };
+const show = (Screen: ComponentType) =>
+  render(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <SessionProvider session={session}>
+        <Screen />
+      </SessionProvider>
+    </SafeAreaProvider>,
+  );
+
+beforeEach(() => {
+  styles.length = 0;
+});
+
+// K4 Android: the root layout's dark status bar left dark icons on the navy app bars.
+describe('status bar icons over the navy app bar (K4)', () => {
+  const navy: [string, ComponentType][] = [
+    ['home', HomeScreen],
+    ['learning path', LearnPathScreen],
+    ['courses', CoursesScreen],
+    ['course detail', CourseDetailScreen],
+    ['lesson', LessonScreen],
+    ['consent', ConsentScreen],
+    ['coming-soon tab', () => <ComingSoonTab tab="review" title="Ôn tập" icon="layers" />],
+  ];
+  it.each(navy)('%s asks for light icons', async (_name, Screen) => {
+    await show(Screen);
+    expect(styles).toContain('light');
+  });
+
+  it('cream screens keep the root dark icons', async () => {
+    await show(OnboardingCourseScreen);
+    expect(styles).not.toContain('light');
+  });
+});

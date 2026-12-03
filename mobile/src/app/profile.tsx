@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { requestJson } from '../api/client';
 import { parseMeResponse } from '../api/auth-contract';
+import { resetTo } from '../auth/reset-stack';
 import { useSession } from '../auth/session-context';
 import { useResource } from '../learn/use-resource';
 import { font, fontSize, semantic } from '../theme/tokens';
@@ -22,7 +22,7 @@ export default function ProfileTab() {
   const signOut = async () => {
     setSigningOut(true);
     await session.logout();
-    router.replace('/welcome');
+    resetTo('/welcome');
   };
 
   return (

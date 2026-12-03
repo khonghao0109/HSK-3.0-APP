@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, Text, View, type TextInputInstance } from 'react-native';
 
 import { AUTH_MESSAGES, isValidEmail, loginErrorMessage } from '../auth/auth-messages';
+import { resetTo } from '../auth/reset-stack';
 import { useSession } from '../auth/session-context';
 import { goAfterSignIn } from '../learn/onboarding-api';
 import { ErrorAlert } from '../ui/alert';
@@ -40,7 +40,7 @@ export default function SignInScreen() {
     setPending(true);
     try {
       await session.login({ email, password });
-      await goAfterSignIn(session, (path) => router.replace(path));
+      await goAfterSignIn(session, resetTo);
     } catch (caught) {
       setError(loginErrorMessage(caught));
     } finally {

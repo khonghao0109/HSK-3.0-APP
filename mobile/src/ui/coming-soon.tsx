@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -20,13 +21,15 @@ export function ComingSoonTab({
   children?: ReactNode;
 }) {
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView testID="coming-soon-root" style={styles.safe} edges={['top']}>
+      {/* Light icons on the navy app bar (the root layout's default is dark). */}
+      <StatusBar style="light" />
       <View style={styles.appbar}>
         <Text accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
       </View>
-      <View style={styles.body}>
+      <View testID="coming-soon-body" style={styles.body}>
         <StateBlock icon={icon} title="Sắp có" text="Tính năng sắp ra mắt.">
           {children}
         </StateBlock>
@@ -37,8 +40,9 @@ export function ComingSoonTab({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
+  // Navy under the status bar like every other app-bar screen; the body keeps the canvas.
+  safe: { flex: 1, backgroundColor: color.navy900 },
   appbar: { minHeight: 56, alignItems: 'center', justifyContent: 'center', backgroundColor: color.navy900 },
   title: { color: '#ffffff', fontFamily: font.sansSemiBold, fontSize: fontSize.lg },
-  body: { flex: 1, justifyContent: 'center', padding: 20 },
+  body: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: semantic.surfaceCanvas },
 });

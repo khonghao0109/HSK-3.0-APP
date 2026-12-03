@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -54,6 +55,8 @@ export default function CourseDetailScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      {/* Light icons on the navy app bar (the root layout's default is dark). */}
+      <StatusBar style="light" />
       <AppBar title="Lộ trình khoá" backLabel="Quay lại" fallback="/courses" />
       <ScrollView style={styles.body} contentContainerStyle={styles.content}>
         {data ? (

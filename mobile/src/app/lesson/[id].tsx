@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -29,6 +30,8 @@ export default function LessonScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      {/* Light icons on the navy app bar (the root layout's default is dark). */}
+      <StatusBar style="light" />
       <View style={styles.bar}>
         <Pressable
           accessibilityRole="button"

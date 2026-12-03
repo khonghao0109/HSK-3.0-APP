@@ -2,6 +2,7 @@ import { requestJson } from '../api/client';
 import { parseLevels, parseOnboardingStatus, type LearningPurpose } from '../api/onboarding-contract';
 import { ApiError, type AuthSession } from '../auth/session';
 import { levelForBand } from './goal-model';
+import { vietnamDate } from '../learn/format';
 
 type Requester = Pick<AuthSession, 'request'>;
 
@@ -17,7 +18,8 @@ export type PlanResult = 'ok' | 'level_unavailable' | 'content_unavailable' | 'c
 
 /** YYYY-MM-DD in Vietnam time. */
 export function todayInVietnam(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(now);
+  const { year, month, day } = vietnamDate(now);
+  return `${year}-${month}-${day}`;
 }
 
 /** Same steps as the web plan action: resolve level, save goal, generate plan. */

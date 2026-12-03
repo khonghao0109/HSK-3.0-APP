@@ -13,7 +13,9 @@ import { getConsentGate } from '../auth/app-session';
 import { ApiError, NetworkError, type AuthSession } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
 import { useResource } from '../learn/use-resource';
+import { ComingSoonTab } from '../ui/coming-soon';
 import { TabBar } from '../ui/tab-bar';
+import { semantic } from '../theme/tokens';
 
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), canGoBack: () => true },
@@ -197,6 +199,41 @@ describe('learning path', () => {
       pathname: '/lesson/[id]',
       params: { id: '3', title: 'Bài số 3', meta: 'HSK 1 • Bài 3', locked: '1' },
     });
+  });
+});
+
+describe('learning path on a phone with a home indicator (K4)', () => {
+  it('keeps the next-lesson card above the tab bar and its bottom inset', async () => {
+    const session = fakeSession((p) => ok(p === '/learning/path' ? path : { courses: [] }));
+    const withInset = { ...metrics, insets: { ...metrics.insets, bottom: 34 } };
+    await render(
+      <SafeAreaProvider initialMetrics={withInset}>
+        <SessionProvider session={session}>
+          <LearnPathScreen />
+        </SessionProvider>
+      </SafeAreaProvider>,
+    );
+    const card = await screen.findByLabelText('Bài tiếp theo');
+    // Tab row 56 + home indicator 34 + the mockup's 10pt gap.
+    expect(StyleSheet.flatten(card.props.style).bottom).toBe(100);
+  });
+});
+
+describe('consent screen status bar (K4)', () => {
+  it('paints the status-bar strip navy like its app bar, with the cream body below', async () => {
+    const session = fakeSession((path) => ok(path === '/users/me/consents' ? blocked : null));
+    await render(<ConsentScreen />, { wrapper: wrap(session) });
+    await screen.findByText('Chúng tôi đã cập nhật điều khoản');
+    expect(StyleSheet.flatten(screen.getByTestId('consent-root').props.style).backgroundColor).toBe('#0b1c46');
+    expect(StyleSheet.flatten(screen.getByTestId('consent-body').props.style).backgroundColor).toBe(semantic.surfaceCanvas);
+  });
+});
+
+describe('coming-soon tabs (K4)', () => {
+  it('paints the status-bar strip navy like the app bar, with the cream body below', async () => {
+    await render(<ComingSoonTab tab="profile" title="Hồ sơ" icon="user" />, { wrapper: wrap(fakeSession(() => ok({}))) });
+    expect(StyleSheet.flatten(screen.getByTestId('coming-soon-root').props.style).backgroundColor).toBe('#0b1c46');
+    expect(StyleSheet.flatten(screen.getByTestId('coming-soon-body').props.style).backgroundColor).toBe(semantic.surfaceCanvas);
   });
 });
 

@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -46,13 +47,18 @@ export default function ConsentScreen() {
   useEffect(() => () => getConsentGate().closed('dismissed'), []);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView testID="consent-root" style={styles.safe} edges={['top']}>
+      {/* Light icons on the navy app bar (the root layout's default is dark). */}
+      <StatusBar style="light" />
       <View style={styles.appbar}>
         <Text accessibilityRole="header" style={styles.appbarTitle}>
           Điều khoản & quyền riêng tư
         </Text>
       </View>
-      {data && data.length > 0 ? <ConsentForm docs={data} /> : <ScreenState status={status} onRetry={retry} />}
+      {/* The status-bar strip stays navy like the app bar; the body below is cream. */}
+      <SafeAreaView testID="consent-body" style={styles.body} edges={['bottom']}>
+        {data && data.length > 0 ? <ConsentForm docs={data} /> : <ScreenState status={status} onRetry={retry} />}
+      </SafeAreaView>
     </SafeAreaView>
   );
 }
@@ -149,7 +155,8 @@ function ConsentForm({ docs }: { docs: DueDocument[] }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
+  safe: { flex: 1, backgroundColor: color.navy900 },
+  body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   appbar: { minHeight: 56, alignItems: 'center', justifyContent: 'center', backgroundColor: color.navy900 },
   appbarTitle: { color: '#ffffff', fontFamily: font.sansSemiBold, fontSize: fontSize.lg },
   main: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', padding: 20, gap: 16 },
