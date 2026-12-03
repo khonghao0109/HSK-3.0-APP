@@ -1410,3 +1410,33 @@ NOTHING` vào `DataSource` (code `HSK30_EXAM_SAMPLE_V1`, version `1.0.0`), giố
 - Rủi ro: chỉ thêm một dòng, không khoá bảng lớn; chạy lại không đổi gì.
 - Rollback: forward-only. Không xoá dòng khi đã có `Media` trỏ tới (trigger `DataSource_media_provenance_guard`).
 - Kiểm sau chạy: `SELECT count(*) FROM "DataSource" WHERE code = 'HSK30_EXAM_SAMPLE_V1'` ra `1`.
+
+## 38. Placement — `PlacementAttempt.idempotencyKey` và một bài đang làm (M2.3a Pha A)
+
+Migration `20261203120000_placement_attempt_idempotency`, chỉ thêm (placement-spec §3.2):
+
+- Cột `PlacementAttempt."idempotencyKey" TEXT NULL` + unique `("userId", "idempotencyKey")`
+  (`PlacementAttempt_userId_idempotencyKey_key`, Prisma `@@unique`). Bài cũ giữ `NULL`; Postgres
+  coi các `NULL` là khác nhau nên không đụng nhau.
+- Partial unique chỉ có trong SQL: `PlacementAttempt_one_in_progress_per_user_key` trên `("userId")
+  WHERE "status" = 'in_progress'` (ghi chú ở `schema.prisma`). Tầng chính là khoá `User FOR
+  UPDATE` của service; index chặn mọi writer đi vòng.
+- Không thêm cột hết hạn (24 giờ tính từ `startedAt`) và không đổi enum (`abandoned` đã có).
+  `confirmedAt` của §3.2 để Pha B (`apply`).
+- Preflight: trước deploy chạy
+  `SELECT "userId", count(*) FROM "PlacementAttempt" WHERE status = 'in_progress' GROUP BY 1 HAVING count(*) > 1`.
+  Phải rỗng; có dòng thì `CREATE UNIQUE INDEX` dừng migration. Chưa có API nào tạo placement trước
+  M2.3a nên dự kiến rỗng; nếu có, xử lý tay (chuyển bài cũ hơn sang `abandoned`) sau khi TL duyệt.
+- Khoá: `ALTER TABLE ADD COLUMN` nullable không default (không rewrite bảng) và hai `CREATE UNIQUE
+  INDEX` trên bảng nhỏ; khoá `ACCESS EXCLUSIVE`/`SHARE` ngắn trên `PlacementAttempt`.
+- Rollback: forward-only. App cũ bỏ qua cột mới; không drop cột/index. Lỗi thì forward-fix (§12).
+- Kiểm: `npm run test:db:placement` (`backend/scripts/test/run-placement-schema-integration.ts`).
+  Runner tự tạo rồi drop hai DB disposable trên server của `TEST_DATABASE_URL` (cần
+  `NODE_ENV=test` và `DATABASE_URL` trùng `TEST_DATABASE_URL`, như `test:db:course`):
+  (1) dựng mới từ 0 lên head, không drift, chạy `test/database/placement-idempotency.integration.sql`;
+  (2) áp tới migration trước, ghi 4 bài cũ (`placement-idempotency.legacy-seed.sql`: 2 `completed`,
+  1 `in_progress`, 1 `abandoned`), áp migration, kiểm bài cũ không đổi và key `NULL`
+  (`placement-idempotency.legacy-assert.sql`), rồi chạy lại bộ ràng buộc. Bộ ràng buộc (BEGIN/ROLLBACK):
+  bài `in_progress` thứ hai của một user bị từ chối; `completed`/`abandoned` không tính; user khác
+  có bài riêng và dùng cùng key; key trùng của một user bị từ chối; nhiều key `NULL`; xong bài thì
+  tạo được bài mới.

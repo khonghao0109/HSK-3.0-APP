@@ -37,6 +37,7 @@ import { PostgresThrottlerStorage } from './infrastructure/rate-limit/postgres-t
 import { RateLimitModule } from './infrastructure/rate-limit/rate-limit.module';
 import { JobsModule } from './infrastructure/jobs/jobs.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
+import { PlacementModule } from './modules/placement/placement.module';
 import { UserModule } from './modules/user/user.module';
 import { PrismaModule } from './prisma/prisma.module';
 
@@ -86,6 +87,7 @@ import { PrismaModule } from './prisma/prisma.module';
     ExamModule,
     MediaModule,
     OnboardingModule,
+    PlacementModule,
   ],
   controllers: [],
   providers: [

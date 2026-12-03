@@ -424,6 +424,8 @@ model PlacementAttempt {
   detailSnapshot     Json?
   recommendedLevelId Int?
   recommendedBand    Int?
+  /// M2.3a: idempotency of `POST /onboarding/placements`; null on rows created before it.
+  idempotencyKey     String?
   startedAt          DateTime               @default(now())
   completedAt        DateTime?
   createdAt          DateTime               @default(now())
@@ -433,6 +435,9 @@ model PlacementAttempt {
   recommendedLevel Level?         @relation(fields: [recommendedLevelId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   learningPlans    LearningPlan[]
 
+  // SQL-only (migration 20261203120000): partial unique
+  // PlacementAttempt_one_in_progress_per_user_key ("userId") WHERE status = 'in_progress'.
+  @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([recommendedLevelId])
