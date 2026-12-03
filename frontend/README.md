@@ -245,8 +245,8 @@ M2.3b (A.6b). Màn `/onboarding/placement` (chọn lối vào, chỉ khi
 `/onboarding/placement/result` (bài `completed` mới nhất) và
 `/onboarding/placement/review/:id` (xem lại kèm đáp án, Q378); Hồ sơ có lối vào khi
 `placementEnabled: true`, kể cả khoá giáo trình (Q374; kết quả chỉ tham khảo, UI ẩn nút
-áp dụng, backend `apply` không chặn theo khoá). Browser gọi BFF same-origin và không giữ
-token; response `no-store`, backend envelope được lọc theo allow-list và trả `503` nếu có
+áp dụng, backend `apply` trả `409` cho khoá giáo trình, Q384). Browser gọi BFF
+same-origin và không giữ token; response `no-store`, backend envelope được lọc theo allow-list và trả `503` nếu có
 key cấm (R1, R11). `result`/`latest-result` được trả `correctCount`; `review` được trả đáp
 án nhưng vẫn cấm key của snapshot và ngân hàng câu. Trang server đọc qua cùng allow-list.
 
@@ -268,8 +268,9 @@ có phiên learner `401`. `409` chỉ chuyển tiếp mã mà màn hình xử l�
 `PLACEMENT_NOT_IN_PROGRESS`, `PLACEMENT_EXPIRED`, `IDEMPOTENCY_KEY_REUSED`; bỏ bài
 `PLACEMENT_NOT_IN_PROGRESS`; ba route đọc kết quả `PLACEMENT_NOT_COMPLETED`; `apply`
 `PLACEMENT_NOT_COMPLETED`, `PLACEMENT_ALREADY_APPLIED`, `PLACEMENT_GOAL_CHANGED`,
-`PLACEMENT_GOAL_REQUIRED`, `IDEMPOTENCY_KEY_REUSED`, còn `409` khác (cấp đề xuất hết
-bài học) giữ `409` không kèm mã. Proxy không cần matcher mới
+`PLACEMENT_GOAL_REQUIRED`, `PLACEMENT_NOT_APPLICABLE` (đang theo khoá giáo trình,
+Q384; màn kết quả chuyển sang chế độ chỉ tham khảo), `IDEMPOTENCY_KEY_REUSED`, còn
+`409` khác (cấp đề xuất hết bài học) giữ `409` không kèm mã. Proxy không cần matcher mới
 (`/api/learner/onboarding/:path*` đã phủ). Ảnh câu xin grant qua
 `GET /api/learner/media/:id/access`.
 

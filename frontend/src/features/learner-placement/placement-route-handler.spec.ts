@@ -824,6 +824,7 @@ describe('placement BFF apply', () => {
       'PLACEMENT_ALREADY_APPLIED',
       'PLACEMENT_GOAL_CHANGED',
       'PLACEMENT_GOAL_REQUIRED',
+      'PLACEMENT_NOT_APPLICABLE',
       'IDEMPOTENCY_KEY_REUSED',
     ]) {
       const response = await handlePlacementApply(

@@ -10,6 +10,7 @@ import {
   Prisma,
   QuestionType,
   Skill,
+  type CourseKind,
 } from '@prisma/client';
 import request from 'supertest';
 
@@ -90,7 +91,7 @@ describe('Placement result, review, apply (M2.3a Pha B) E2E', () => {
   const mediaIds: number[] = [];
   const questionIds: number[] = [];
   const lessonIds: number[] = [];
-  let courseId: number | null = null;
+  const courseIds: Partial<Record<CourseKind, number>> = {};
   let hsk4Id: number;
   let lessonId: number;
   let liveQuestionId: number;
@@ -160,9 +161,9 @@ describe('Placement result, review, apply (M2.3a Pha B) E2E', () => {
         await prisma.courseEnrollment.deleteMany({
           where: { userId: { in: userIds } },
         });
-        if (courseId !== null) {
-          await prisma.course.delete({ where: { id: courseId } });
-        }
+        await prisma.course.deleteMany({
+          where: { id: { in: Object.values(courseIds) } },
+        });
         await prisma.questionTag.deleteMany({
           where: { questionId: { in: questionIds } },
         });
@@ -453,21 +454,12 @@ describe('Placement result, review, apply (M2.3a Pha B) E2E', () => {
       placementEnabled: false,
     });
 
-    const course = await prisma.course.create({
-      data: {
-        code: `PLB_${suffix}`.slice(0, 40),
-        kind: 'textbook',
-        curriculumVersion: 'HSK_2_0',
-        title: 'Giáo trình',
-        orderIndex: 900_000 + Math.floor(Math.random() * 90_000),
-        status: ContentStatus.published,
-        publishedAt: new Date(),
-      },
-      select: { id: true },
-    });
-    courseId = course.id;
     await prisma.courseEnrollment.create({
-      data: { userId: a.userId, courseId: course.id, isCurrent: true },
+      data: {
+        userId: a.userId,
+        courseId: await suiteCourse('textbook'),
+        isCurrent: true,
+      },
     });
     await expect(status(app, a)).resolves.toMatchObject({
       placementAvailable: false,
@@ -492,7 +484,109 @@ describe('Placement result, review, apply (M2.3a Pha B) E2E', () => {
     }
   });
 
+  it('[R8] apply on a current textbook course → 409 PLACEMENT_NOT_APPLICABLE and nothing changes; a replay still answers (Q384)', async () => {
+    const a = await register('r8a');
+    const done = await completedAttempt(a.userId, await imageMedia('r8'), 0);
+    // As a course switch does: the other enrollment stays, no longer current.
+    const follow = async (kind: CourseKind) => {
+      const courseId = await suiteCourse(kind);
+      await prisma.courseEnrollment.updateMany({
+        where: { userId: a.userId },
+        data: { isCurrent: false },
+      });
+      await prisma.courseEnrollment.upsert({
+        where: { userId_courseId: { userId: a.userId, courseId } },
+        create: { userId: a.userId, courseId, isCurrent: true },
+        update: { isCurrent: true },
+      });
+    };
+    await follow('textbook');
+
+    // Not "set a goal first": a textbook learner has no goal step to go to.
+    const noGoal = await apply(a, done, randomUUID(), null).expect(409);
+    expect(noGoal.body.error.code).toBe('PLACEMENT_NOT_APPLICABLE');
+
+    const goalId = await setGoal(a, await usableLevel('HSK1', 1));
+    const state = async () => ({
+      goals: await prisma.userGoal.findMany({
+        where: { userId: a.userId },
+        select: { id: true, isActive: true, targetLevelId: true },
+        orderBy: { id: 'asc' },
+      }),
+      plans: await prisma.learningPlan.findMany({
+        where: { userId: a.userId },
+        select: { id: true, status: true, generatedFromPlacementId: true },
+        orderBy: { id: 'asc' },
+      }),
+    });
+    const before = await state();
+    const refused = await apply(a, done, randomUUID(), goalId).expect(409);
+    expect(refused.body.error.code).toBe('PLACEMENT_NOT_APPLICABLE');
+    expect(await state()).toEqual(before);
+    const untouched = await get(a, `/${String(done)}/result`).expect(200);
+    expect(untouched.body.data.applied).toEqual({
+      appliedAt: null,
+      learningPlanId: null,
+    });
+
+    // On a topic course the same attempt applies.
+    await follow('topic');
+    const key = randomUUID();
+    const applied = await apply(a, done, key, goalId).expect(201);
+
+    // Back on the textbook: the replay of that success is not refused.
+    await follow('textbook');
+    const after = await state();
+    const replay = await apply(a, done, key, goalId).expect(201);
+    expect(replay.body.data.goal.id).toBe(applied.body.data.goal.id);
+    expect(replay.body.data.learningPlan.id).toBe(
+      applied.body.data.learningPlan.id,
+    );
+    const again = await apply(a, done, randomUUID(), goalId).expect(409);
+    expect(again.body.error.code).toBe('PLACEMENT_ALREADY_APPLIED');
+    expect(await state()).toEqual(after);
+  });
+
+  it("[R9] apply: an archived textbook course is nobody's current course (ADR-009), so it does not refuse", async () => {
+    const a = await register('r9a');
+    const done = await completedAttempt(a.userId, await imageMedia('r9'), 0);
+    const textbook = await suiteCourse('textbook');
+    await prisma.courseEnrollment.create({
+      data: { userId: a.userId, courseId: textbook, isCurrent: true },
+    });
+    const goalId = await setGoal(a, await usableLevel('HSK1', 1));
+    const publish = (status: ContentStatus) =>
+      prisma.course.update({ where: { id: textbook }, data: { status } });
+
+    await publish(ContentStatus.archived);
+    try {
+      await apply(a, done, randomUUID(), goalId).expect(201);
+    } finally {
+      await publish(ContentStatus.published);
+    }
+  });
+
   // --- helpers -------------------------------------------------------------
+
+  /** One published course of each kind for the suite; removed in `afterAll`. */
+  async function suiteCourse(kind: CourseKind): Promise<number> {
+    const known = courseIds[kind];
+    if (known !== undefined) return known;
+    const course = await prisma.course.create({
+      data: {
+        code: `PLB_${kind.toUpperCase()}_${suffix}`.slice(0, 40),
+        kind,
+        curriculumVersion: kind === 'textbook' ? 'HSK_2_0' : 'HSK_3_0',
+        title: 'Khoá thử placement',
+        orderIndex: 900_000 + Math.floor(Math.random() * 90_000),
+        status: ContentStatus.published,
+        publishedAt: new Date(),
+      },
+      select: { id: true },
+    });
+    courseIds[kind] = course.id;
+    return course.id;
+  }
 
   function get(user: User, path: string) {
     return request(app.getHttpServer())

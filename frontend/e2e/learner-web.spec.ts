@@ -19,6 +19,7 @@ import {
   BACKEND,
   PASSWORD,
 } from './support/learner-fixtures';
+import { expectProfileInsideGutters } from './support/profile-layout';
 
 // M2.10a: from 1024px the learner screens sit in the `.w-app` frame
 // (sidebar + top bar, Q81). Only desktop-1024 and desktop-1440 run these
@@ -1521,5 +1522,23 @@ test.describe('Learner mobile: .w-only parts are hidden below 1024px', () => {
     ).toBeVisible();
     await expectWOnlyHidden(page, 'practice-listening');
     console.log('M2.10b 6 :: .w-only hidden at 390px on 4 states');
+  });
+});
+
+// M2.3b-F1: runs on every project (1440, 1024, 768, 390).
+test.describe('Hồ sơ layout', () => {
+  test('profile cards stay inside the page gutters with a long email', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn/profile');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hồ sơ');
+    // The email length varies run to run; pin one long unbroken address.
+    // Strict locator: fails if the e-mail row is ever renamed.
+    await page.locator('.profile__row + .profile__row dd').evaluate((el) => {
+      el.textContent = 'learner.lesson.band1.1796006152301.9999@example.test';
+    });
+    await expectProfileInsideGutters(page);
   });
 });

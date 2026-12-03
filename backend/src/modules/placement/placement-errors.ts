@@ -18,6 +18,7 @@ export const PLACEMENT_ERROR_CODES = {
   alreadyApplied: 'PLACEMENT_ALREADY_APPLIED',
   goalChanged: 'PLACEMENT_GOAL_CHANGED',
   goalRequired: 'PLACEMENT_GOAL_REQUIRED',
+  notApplicable: 'PLACEMENT_NOT_APPLICABLE',
 } as const;
 
 export const placementDisabled = () =>
@@ -94,4 +95,11 @@ export const placementGoalRequired = () =>
   new ConflictException({
     code: PLACEMENT_ERROR_CODES.goalRequired,
     message: 'Set a learning goal before applying the result.',
+  });
+
+/** Q374, Q384: on a textbook course the result is for reference only. */
+export const placementNotApplicable = () =>
+  new ConflictException({
+    code: PLACEMENT_ERROR_CODES.notApplicable,
+    message: 'A textbook course does not take the placement result.',
   });

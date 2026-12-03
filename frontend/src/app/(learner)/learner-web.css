@@ -1119,10 +1119,12 @@
      button); the text track grows to its content so a long email stays on
      one line when the row has room; the last track takes the rest. No column
      gap (it would also sit before that track): the avatar and the button
-     carry the spacing. */
+     carry the spacing. The 23rem is what those two take, so at 1024px the
+     text track gives way instead of pushing every card into the gutter
+     (M2.3b-F1). */
   .learner-app .profile {
     grid-template-columns:
-      auto minmax(min(22rem, 100%), max-content) auto
+      auto minmax(min(22rem, 100% - 23rem), max-content) auto
       minmax(0, 1fr);
     align-items: center;
     gap: 0;
@@ -1214,8 +1216,9 @@
     color: var(--text-muted);
   }
 
-  /* At 200% zoom the text track shrinks to 22rem: a long name or email
-     wraps there instead of running under the sign-out button. */
+  /* When the row is tight (1024px, 200% zoom) the text track shrinks below
+     22rem: a long name or email wraps there instead of running under the
+     sign-out button. */
   .learner-app .profile__row dd {
     overflow-wrap: anywhere;
   }

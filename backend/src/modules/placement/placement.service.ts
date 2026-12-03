@@ -8,6 +8,7 @@ import {
   type Skill,
 } from '@prisma/client';
 
+import { PUBLIC_CONTENT_WHERE } from '../../common/policies/lesson-readiness.policy';
 import { sha256CanonicalJson } from '../../common/utils/canonical-json';
 import { PrismaService } from '../../prisma/prisma.service';
 import { validateExamAnswerShape } from '../exam/exam-answer.validator';
@@ -31,6 +32,7 @@ import {
   placementGoalChanged,
   placementGoalRequired,
   placementIdempotencyKeyReused,
+  placementNotApplicable,
   placementNotCompleted,
   placementNotFound,
   placementNotInProgress,
@@ -155,6 +157,24 @@ const SKILL_ORDER: readonly Skill[] = [
 type Tx = Prisma.TransactionClient;
 type Candidate = { id: number; skill: Skill };
 
+/** Q374: the learner's current course is a textbook one. */
+async function followsTextbook(
+  db: Tx,
+  userId: number,
+  course: Prisma.CourseWhereInput = {},
+): Promise<boolean> {
+  const enrollment = await db.courseEnrollment.findFirst({
+    where: {
+      userId,
+      isCurrent: true,
+      status: 'active',
+      course: { ...course, kind: 'textbook' },
+    },
+    select: { id: true },
+  });
+  return enrollment !== null;
+}
+
 @Injectable()
 export class PlacementService {
   constructor(
@@ -173,16 +193,8 @@ export class PlacementService {
     if (!placementEnabled) {
       return { placementEnabled, placementAvailable: false };
     }
-    const textbook = await this.prisma.courseEnrollment.findFirst({
-      where: {
-        userId,
-        isCurrent: true,
-        status: 'active',
-        course: { kind: 'textbook' },
-      },
-      select: { id: true },
-    });
-    return { placementEnabled, placementAvailable: textbook === null };
+    const textbook = await followsTextbook(this.prisma, userId);
+    return { placementEnabled, placementAvailable: !textbook };
   }
 
   async latestResult(userId: number): Promise<PlacementResultView | null> {
@@ -298,6 +310,13 @@ export class PlacementService {
       }
       if (attempt.status !== 'completed') throw placementNotCompleted();
       if (applied) throw placementAlreadyApplied();
+      // Before the goal checks: the textbook flow has no goal screen. A course
+      // switch locks the same `User` row, so it cannot slip in between. An
+      // unpublished course is nobody's current course (ADR-009), so the screen
+      // that offered the button and this refusal agree.
+      if (await followsTextbook(tx, userId, PUBLIC_CONTENT_WHERE)) {
+        throw placementNotApplicable();
+      }
 
       const goal = await tx.userGoal.findFirst({
         where: { userId, isActive: true },

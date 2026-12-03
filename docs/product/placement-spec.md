@@ -392,6 +392,9 @@ Sai shape/id → `400 PLACEMENT_ANSWER_INVALID` với `details.field` (như `EXA
 
 Endpoint này chỉ chạy khi người học bấm nút xác nhận ("Bắt đầu học HSK N"). Trong một transaction:
 
+0. Sau bước replay idempotency (§4.6) và kiểm trạng thái bài: người học đang theo khoá
+   `textbook` đang xuất bản → `409 PLACEMENT_NOT_APPLICABLE`, không đổi gì (§1.3, Q374, Q384).
+   Replay của một lần áp dụng đã thành công vẫn trả lại kết quả cũ.
 1. Đọc goal active. Nếu `goal.id ≠ expectedGoalId` (goal đã đổi ở tab khác) → `409
    PLACEMENT_GOAL_CHANGED`.
 2. Có goal → tạo goal mới với `targetLevelId`/`targetBand` theo kết quả, giữ `dailyMinutes`,
@@ -435,7 +438,7 @@ Endpoint này chỉ chạy khi người học bấm nút xác nhận ("Bắt đ�
 | `401` | — | chưa đăng nhập, account không active |
 | `404` | `PLACEMENT_DISABLED` | flag tắt |
 | `404` | `PLACEMENT_NOT_FOUND` | không có hoặc không phải của mình |
-| `409` | `PLACEMENT_QUESTION_MISMATCH`, `PLACEMENT_NOT_IN_PROGRESS`, `PLACEMENT_EXPIRED`, `PLACEMENT_NOT_COMPLETED`, `PLACEMENT_ALREADY_APPLIED`, `PLACEMENT_GOAL_CHANGED`, `PLACEMENT_GOAL_REQUIRED`, `IDEMPOTENCY_KEY_REUSED` | như trên |
+| `409` | `PLACEMENT_QUESTION_MISMATCH`, `PLACEMENT_NOT_IN_PROGRESS`, `PLACEMENT_EXPIRED`, `PLACEMENT_NOT_COMPLETED`, `PLACEMENT_ALREADY_APPLIED`, `PLACEMENT_NOT_APPLICABLE`, `PLACEMENT_GOAL_CHANGED`, `PLACEMENT_GOAL_REQUIRED`, `IDEMPOTENCY_KEY_REUSED` | như trên |
 | `409` | `PLACEMENT_BANK_UNAVAILABLE` | lúc tạo bài, rung bắt đầu không có đủ `MIN_POOL_PER_RUNG` câu |
 | `429` | — | vượt rate limit |
 
@@ -445,6 +448,10 @@ Giữ nguyên shape. `hasCompletedPlacement` vẫn là "có bài `completed`". T
 `placementAvailable: boolean` (flag bật **và** ngân hàng đủ cho rung bắt đầu **và** người học
 không đang học khoá giáo trình, Q374), để client quyết định có hiện màn chọn 3/4 hay không. Đây
 là thay đổi chỉ thêm field. Pha B luôn trả field này (không tuỳ chọn).
+
+Thêm tiếp `placementEnabled: boolean` (M2.3b Pha B): flag bật **và** ngân hàng đủ cho rung bắt
+đầu, **không** xét loại khoá. Hồ sơ dùng nó cho lối vào "Làm bài xếp trình độ" (§1.1), nơi khoá
+giáo trình cũng thấy (Q374). Luôn trả (không tuỳ chọn).
 
 ## 5. Ảnh hưởng tới `LearningPlan` và mục tiêu
 
