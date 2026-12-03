@@ -119,7 +119,7 @@ Chúng tôi **không** lưu: mật khẩu dạng đọc được, token gốc, h
 | Chống lạm dụng, chống dò mật khẩu, bảo vệ hệ thống | Lợi ích hợp pháp của chúng tôi và của người dùng; `[CẦN LEGAL]` xác nhận |
 | Gửi mail giao dịch (xác thực email, đặt lại mật khẩu, thông báo xoá tài khoản) | Thực hiện hợp đồng; `[CẦN LEGAL]` xác nhận |
 | Chỉ số sản phẩm **dạng tổng hợp** từ dữ liệu học có sẵn | Lợi ích hợp pháp. Lựa chọn đồng ý "phân tích sản phẩm" chỉ áp dụng cho việc ghi sự kiện sử dụng chi tiết (chưa có) |
-| Phân tích sản phẩm bổ sung, thông báo/marketing, ghi âm phát âm | **Chỉ khi bạn đồng ý** — hiện chưa có, xem mục 6 |
+| Phân tích sản phẩm bổ sung, thông báo/marketing, ghi âm gửi lên máy chủ để chấm phát âm | **Chỉ khi bạn đồng ý** — hiện chưa có, xem mục 6 |
 
 Chúng tôi không bán dữ liệu cá nhân và không dùng dữ liệu học của bạn để chạy quảng cáo.
 
@@ -173,7 +173,7 @@ Ngoài việc đồng ý với Điều khoản và Chính sách bảo mật khi 
 | --- | --- | --- |
 | Phân tích sản phẩm | **Chưa có** lựa chọn này trong app | Sẽ xin đồng ý riêng trước khi ghi sự kiện sử dụng chi tiết. Chỉ số tổng hợp từ dữ liệu học có sẵn không cần lựa chọn này |
 | Thông báo, nhắc học và marketing | **Chưa có**; hiện không gửi thông báo hay marketing | Sẽ xin đồng ý riêng; có thể tắt từng loại |
-| Ghi âm phát âm | **Chưa có** tính năng ghi âm | Sẽ xin quyền micro và đồng ý riêng trước lần ghi đầu; bản ghi bị xoá sau 30 ngày |
+| Ghi âm để tự nghe lại | Có trên web và ứng dụng: bản ghi **chỉ nằm trên thiết bị của bạn**, không gửi về máy chủ, không chấm điểm, và bị xoá khi bạn ghi lại, huỷ hoặc rời màn luyện nói. Quyền dùng micro do trình duyệt hoặc hệ điều hành hỏi trước lần ghi đầu | Nếu sau này có chấm phát âm cần gửi bản ghi lên máy chủ, chúng tôi sẽ xin đồng ý riêng trước lần gửi đầu và nêu rõ thời hạn lưu |
 
 Nếu bạn rút lại đồng ý với văn bản bắt buộc, tài khoản không thể tiếp tục hoạt động: chúng tôi
 hướng bạn sang luồng xoá tài khoản. Trong thời gian chờ xoá, bạn vẫn đăng nhập để huỷ được. Sau
