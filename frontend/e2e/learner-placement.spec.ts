@@ -22,6 +22,7 @@ import {
   sharedExamMedia,
   watchCsp,
 } from './support/learner-fixtures';
+import { expectProfileInsideGutters } from './support/profile-layout';
 
 // M2.3b: the placement flow against a real backend started with
 // PLACEMENT_ENABLED=true (playwright.config.ts runs this file only then):
@@ -195,6 +196,21 @@ function attempts(email: string): string {
        FROM "PlacementAttempt" p JOIN "User" u ON u.id = p."userId"
       WHERE u.email = ${sqlLiteral(email)}`,
   );
+}
+
+/** Switches the current course to the textbook fixture. */
+async function followTextbook(page: Page): Promise<void> {
+  // In-page fetch: the production session cookie is `Secure`, which the
+  // Playwright request context does not send over http.
+  const switched = await page.evaluate(async (courseCode: string) => {
+    const response = await fetch('/api/learner/current-course', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ courseCode }),
+    });
+    return response.status;
+  }, TEXTBOOK.code);
+  expect(switched).toBe(200);
 }
 
 async function openTest(page: Page): Promise<void> {
@@ -538,6 +554,32 @@ test('provisional result at the ceiling → apply → /learn with the new plan',
   expect(activeGoalAndPlan(email)).toBe(`HSK3|${latestAttemptId(email)}`);
 });
 
+test('moving to a textbook course on the result screen: apply is refused and nothing changes (Q384)', async ({
+  page,
+}, info) => {
+  const email = await signUpToChoice(page);
+  await openTest(page);
+  await finishTest(page, RIGHT);
+  const apply = page.getByRole('button', { name: 'Bắt đầu học HSK 3' });
+  await expect(apply).toBeVisible();
+  const before = activeGoalAndPlan(email);
+
+  // The screen still believes the learner is on a topic course.
+  await followTextbook(page);
+  await apply.click();
+
+  await expect(page.locator('.prx-alert')).toContainText(
+    'Bạn vừa chuyển sang khoá giáo trình nên chưa áp dụng được.',
+  );
+  await expect(apply).toHaveCount(0);
+  await expect(page.getByText(/chỉ để tham khảo/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Về trang chủ' })).toBeFocused();
+  await shot(page, info, '11-result-switched');
+  await expectAxeClean(page, 'switched to textbook');
+  await expectNoSidewaysScroll(page, 'switched to textbook');
+  expect(activeGoalAndPlan(email)).toBe(before);
+});
+
 test('profile entry: a topic learner takes the test and reads the summary', async ({
   page,
   baseURL,
@@ -557,6 +599,7 @@ test('profile entry: a topic learner takes the test and reads the summary', asyn
   await expect(summary).toContainText(
     /Ít nhất HSK 3 · Kết quả tạm · \d{2}\/\d{2}\/\d{4}/,
   );
+  await expectProfileInsideGutters(page);
   await shot(page, info, '9-profile');
   await expectAxeClean(page, 'profile');
   await expectNoSidewaysScroll(page, 'profile');
@@ -571,17 +614,7 @@ test('profile entry: a textbook learner gets a result for reference only (Q374)'
   baseURL,
 }, info) => {
   const email = await registerReadyLearner(page, baseURL, 3);
-  // In-page fetch: the production session cookie is `Secure`, which the
-  // Playwright request context does not send over http.
-  const switched = await page.evaluate(async (courseCode: string) => {
-    const response = await fetch('/api/learner/current-course', {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ courseCode }),
-    });
-    return response.status;
-  }, TEXTBOOK.code);
-  expect(switched).toBe(200);
+  await followTextbook(page);
 
   // Never offered in onboarding.
   await page.goto('/onboarding/placement');

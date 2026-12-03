@@ -40,6 +40,8 @@ const UNAVAILABLE =
   'Chưa áp dụng được: bài xếp trình độ hoặc cấp đề xuất hiện không khả dụng.';
 const APPLY_FAILED = 'Chưa áp dụng được. Kiểm tra mạng rồi thử lại.';
 const APPLY_REJECTED = 'Chưa áp dụng được kết quả này. Vui lòng tải lại trang.';
+const NOT_APPLICABLE =
+  'Bạn vừa chuyển sang khoá giáo trình nên chưa áp dụng được. Lộ trình hiện tại của bạn không thay đổi.';
 const RATE_LIMITED = 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.';
 
 type Problem = {
@@ -56,7 +58,7 @@ type Problem = {
 export function PlacementResultScreen({
   initialResult,
   initialGoalRung,
-  textbook,
+  textbook: initialTextbook,
 }: {
   initialResult: PlacementResult;
   /** HSK rung of the active goal; null when there is none. */
@@ -66,12 +68,14 @@ export function PlacementResultScreen({
 }) {
   const router = useRouter();
   const [result, setResult] = useState(initialResult);
+  const [textbook, setTextbook] = useState(initialTextbook);
   const [goalRung, setGoalRung] = useState(initialGoalRung);
   const [appliedElsewhere, setAppliedElsewhere] = useState(false);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const busyRef = useRef(false);
-  // The confirming button, or "Vào lộ trình" once applied.
+  // The confirming button, "Vào lộ trình" once applied, or the way home once
+  // the result is only for reference.
   const mainRef = useRef<HTMLButtonElement & HTMLAnchorElement>(null);
   const [focusTick, setFocusTick] = useState(0);
   // A retry for the same goal resends the same key (§4.6).
@@ -149,6 +153,11 @@ export function PlacementResultScreen({
     } else if (code === 'PLACEMENT_ALREADY_APPLIED') {
       setAppliedElsewhere(true);
       setProblem(null);
+      setFocusTick((tick) => tick + 1);
+    } else if (code === 'PLACEMENT_NOT_APPLICABLE') {
+      // Q384: the current course changed while this screen was open.
+      setTextbook(true);
+      setProblem({ message: NOT_APPLICABLE, action: null });
       setFocusTick((tick) => tick + 1);
     } else if (code === 'PLACEMENT_GOAL_REQUIRED') {
       setProblem({ message: GOAL_REQUIRED, action: 'goal' });
@@ -349,7 +358,11 @@ export function PlacementResultScreen({
             Làm lại
           </Link>
           {applied ? null : (
-            <Link className="prx-later" href="/learn">
+            <Link
+              className="prx-later"
+              href="/learn"
+              ref={textbook ? mainRef : undefined}
+            >
               {textbook ? 'Về trang chủ' : 'Để sau'}
             </Link>
           )}

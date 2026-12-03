@@ -424,6 +424,23 @@ describe('PlacementResultScreen: apply (#13, Q379, Q381)', () => {
     }
   });
 
+  it('turns into the reference-only screen when the learner moved to a textbook course (Q384)', async () => {
+    const user = userEvent.setup();
+    const sent = bff(fail(409, 'PLACEMENT_NOT_APPLICABLE'));
+    show();
+    await user.click(applyButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Bạn vừa chuyển sang khoá giáo trình nên chưa áp dụng được. Lộ trình hiện tại của bạn không thay đổi.',
+    );
+    expect(screen.queryByRole('button', { name: /HSK 2|Thử lại/ })).toBeNull();
+    expect(screen.getByText(/chỉ để tham khảo/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Để sau' })).toBeNull();
+    // The button that had focus is gone.
+    expect(screen.getByRole('link', { name: 'Về trang chủ' })).toHaveFocus();
+    expect(sent).toHaveLength(1);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it('links an unfinished attempt back to the test', async () => {
     const user = userEvent.setup();
     bff(fail(409, 'PLACEMENT_NOT_COMPLETED'));
