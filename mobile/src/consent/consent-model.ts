@@ -1,4 +1,5 @@
 import type { DocumentConsentState } from '../api/consent-contract';
+import { vietnamDate } from '../learn/format';
 
 export const DOC_NAMES = { terms: 'Điều khoản sử dụng', privacy: 'Chính sách bảo mật' } as const;
 
@@ -24,12 +25,8 @@ export function formatDate(iso: string | null): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    timeZone: 'Asia/Ho_Chi_Minh',
-  }).format(date);
+  const { day, month, year } = vietnamDate(date);
+  return `${day}/${month}/${year}`;
 }
 
 export function agreementSentence(docs: DueDocument[]): string {

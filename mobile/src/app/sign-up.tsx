@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type TextInputInstance } from 'react-native';
 
 import type { CurrentLegalDocument } from '../api/auth-contract';
 import { fetchCurrentLegalDocuments } from '../api/legal';
 import { AUTH_MESSAGES, isValidEmail, registerErrorMessage } from '../auth/auth-messages';
+import { resetTo } from '../auth/reset-stack';
 import { useSession } from '../auth/session-context';
 import { goAfterSignIn } from '../learn/onboarding-api';
 import { getApiBaseUrl } from '../config';
@@ -69,7 +69,7 @@ export default function SignUpScreen() {
         password,
         acceptedDocuments: legalDocuments.map(({ type, version, sha256 }) => ({ type, version, sha256 })),
       });
-      await goAfterSignIn(session, (path) => router.replace(path));
+      await goAfterSignIn(session, resetTo);
     } catch (caught) {
       setError(registerErrorMessage(caught));
       if (caught instanceof Error && 'status' in caught && caught.status === 409) setInvalid('email');

@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,8 +8,10 @@ import { Button } from '../ui/button';
 
 /** docs/ui_reference/mobile/welcome.html; positions are the mockup's `cqw` values. */
 export default function WelcomeScreen() {
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const cqw = Math.min(windowWidth, LEARNER_MAX_WIDTH) / 100;
+  const brandSize = 16 * cqw;
+  const taglineSize = 4.2 * cqw;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -20,14 +23,24 @@ export default function WelcomeScreen() {
             accessibilityIgnoresInvertColors
             importantForAccessibility="no"
           />
-          <Text
+          <View
+            accessible
             accessibilityRole="header"
-            style={[styles.brand, { left: 7.2 * cqw, top: 32.1 * cqw, fontSize: 16 * cqw }]}
+            accessibilityLabel="Hán Lộ"
+            style={[styles.brandRow, { left: 7.2 * cqw, top: 32.1 * cqw }]}
           >
-            Hán Lộ
-          </Text>
-          <Text style={[styles.tagline, { left: 7.2 * cqw, top: 56.3 * cqw, fontSize: 4.2 * cqw }]}>
-            {'Con đường chinh phục\n tiếng Trung'}
+            <BrandText size={brandSize}>H</BrandText>
+            <AccentA size={brandSize} />
+            <BrandText size={brandSize}>n Lộ</BrandText>
+          </View>
+          {/* HTML collapses the space after <br>; RN would render it, so the line starts bare. */}
+          <Text
+            style={[
+              styles.tagline,
+              { left: 7.2 * cqw, top: 56.3 * cqw, fontSize: taglineSize, lineHeight: 1.38 * taglineSize },
+            ]}
+          >
+            {'Con đường chinh phục\ntiếng Trung'}
           </Text>
           <Text
             importantForAccessibility="no-hide-descendants"
@@ -39,21 +52,70 @@ export default function WelcomeScreen() {
         </View>
         <View
           accessibilityLabel="Bắt đầu"
-          style={[styles.actions, { gap: 4.9 * cqw, paddingHorizontal: 5.5 * cqw }]}
+          style={[
+            styles.actions,
+            {
+              gap: 4.9 * cqw,
+              paddingHorizontal: 5.5 * cqw,
+              paddingTop: 2.6 * cqw,
+              paddingBottom: Math.max(24, 0.125 * windowHeight),
+            },
+          ]}
         >
-          <Button label="Bắt đầu học" trailing="chevron-right" onPress={() => router.push('/sign-up')} />
-          <Button label="Đăng nhập" variant="outline-navy" onPress={() => router.push('/sign-in')} />
+          <Button
+            label="Bắt đầu học"
+            trailing="chevron-right"
+            trailingInset={5.4 * cqw}
+            style={{ minHeight: 17.1 * cqw, borderRadius: 3.3 * cqw }}
+            labelStyle={{ fontSize: 5.2 * cqw }}
+            onPress={() => router.push('/sign-up')}
+          />
+          <Button
+            label="Đăng nhập"
+            variant="outline-navy"
+            style={{ minHeight: 16.2 * cqw, borderRadius: 3.3 * cqw }}
+            labelStyle={{ fontSize: 4.4 * cqw }}
+            onPress={() => router.push('/sign-in')}
+          />
         </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
+function BrandText({ size, children }: { size: number; children: string }) {
+  return <Text style={[styles.brand, { fontSize: size }]}>{children}</Text>;
+}
+
+/** welcome.html `.acute`: the "á" is jade, its body is overdrawn in navy below 33.5% of its box. */
+function AccentA({ size }: { size: number }) {
+  // Mockup box is 1em (line-height 1); RN uses the natural line box, so cut from its em top.
+  const [boxHeight, setBoxHeight] = useState(0);
+  const cut = (boxHeight - size) / 2 + size * 0.335;
+  return (
+    <View>
+      <Text
+        onLayout={(event) => setBoxHeight(event.nativeEvent.layout.height)}
+        style={[styles.brand, { fontSize: size, color: color.jade600 }]}
+      >
+        á
+      </Text>
+      {boxHeight > 0 ? (
+        <View style={[styles.acuteBody, { top: cut }]}>
+          <Text style={[styles.brand, { fontSize: size, marginTop: -cut }]}>á</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   screen: { flexGrow: 1, width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center' },
-  brand: { position: 'absolute', fontFamily: font.cnSerif, color: color.navy900 },
-  tagline: { position: 'absolute', lineHeight: undefined, color: color.stone700 },
+  brandRow: { position: 'absolute', flexDirection: 'row' },
+  brand: { fontFamily: font.serifBold, color: color.navy900, letterSpacing: -0.08 },
+  acuteBody: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
+  tagline: { position: 'absolute', color: color.stone700, fontFamily: font.sans },
   hanzi: { position: 'absolute', color: color.cinnabar600, lineHeight: undefined },
   actions: { marginTop: 'auto', paddingTop: 10, paddingBottom: 24 },
 });

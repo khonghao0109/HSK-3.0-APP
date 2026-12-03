@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { requestJson } from '../api/client';
 import { parseCourseList, parseLearningPath, type LearningPath } from '../api/learning-contract';
@@ -47,8 +48,12 @@ export default function LearnPathScreen() {
   }, [data, session]);
 
   const next = data?.path.nextLesson ?? null;
+  // The tab bar adds the home-indicator inset below its 56pt row; the card sits 10pt above it.
+  const insets = useSafeAreaInsets();
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      {/* Light icons on the navy app bar (the root layout's default is dark). */}
+      <StatusBar style="light" />
       <View style={styles.head}>
         <Text style={styles.logo}>Hán Lộ</Text>
       </View>
@@ -73,7 +78,7 @@ export default function LearnPathScreen() {
         )}
       </ScrollView>
       {next ? (
-        <View style={styles.next} accessibilityLabel="Bài tiếp theo">
+        <View style={[styles.next, { bottom: 66 + insets.bottom }]} accessibilityLabel="Bài tiếp theo">
           <Icon name="book-open" size={22} color={color.jade700} />
           <View style={styles.grow}>
             <Text style={styles.nextLabel}>Bài tiếp theo</Text>
@@ -173,7 +178,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 16,
     right: 16,
-    bottom: 66,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 11,

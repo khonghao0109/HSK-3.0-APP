@@ -52,7 +52,11 @@ export function AuthScreen({
 
           {children}
 
-          <Text style={styles.divider}>hoặc</Text>
+          <View style={styles.divider}>
+            <View style={styles.dividerRule} />
+            <Text style={styles.dividerText}>hoặc</Text>
+            <View style={styles.dividerRule} />
+          </View>
           {/* OAuth is M2.1e; the buttons only announce it for now. */}
           <View style={styles.social}>
             {(['Google', 'Apple', 'Facebook'] as const).map((provider) => (
@@ -132,7 +136,10 @@ const styles = StyleSheet.create({
   },
   titleBrand: { color: color.jade700 },
   subtitle: { marginTop: 10, fontSize: 17, lineHeight: 24, color: color.stone700 },
-  divider: { marginTop: 29, textAlign: 'center', fontSize: fontSize.md, color: color.stone600 },
+  // base.css `.divider-text`: flex rules either side of the word, gap sp-3.
+  divider: { marginTop: 29, minHeight: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  dividerRule: { flex: 1, height: 1, backgroundColor: semantic.borderDefault },
+  dividerText: { fontSize: fontSize.md, color: color.stone600 },
   social: { gap: 12, marginTop: 21 },
   toast: { marginTop: 12, textAlign: 'center', color: semantic.textStrong, fontSize: fontSize.sm },
   terms: { marginTop: 34, textAlign: 'center', fontSize: fontSize.sm, lineHeight: 24, color: color.stone700 },

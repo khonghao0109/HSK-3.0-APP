@@ -1,5 +1,14 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type PressableProps } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type PressableProps,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 
 import { color, font, fontSize, MIN_TOUCH, semantic } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
@@ -12,8 +21,21 @@ export function Button({
   disabled,
   trailing,
   leading,
+  style,
+  labelStyle,
+  trailingInset,
   ...rest
-}: PressableProps & { label: string; variant?: Variant; trailing?: IconName; leading?: ReactNode }) {
+}: Omit<PressableProps, 'style'> & {
+  label: string;
+  variant?: Variant;
+  trailing?: IconName;
+  leading?: ReactNode;
+  /** Screen-specific size (min height, radius) from its mockup; merged over the base. */
+  style?: StyleProp<ViewStyle>;
+  labelStyle?: StyleProp<TextStyle>;
+  /** Distance of the trailing icon from the right edge (default 20). */
+  trailingInset?: number;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -23,15 +45,16 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         styles[variant],
+        style,
         disabled && styles.disabled,
         pressed && styles.pressed,
       ]}
       {...rest}
     >
       {leading ? <View style={styles.leading}>{leading}</View> : null}
-      <Text style={[styles.label, variant !== 'primary' && styles.labelDark]}>{label}</Text>
+      <Text style={[styles.label, variant !== 'primary' && styles.labelDark, labelStyle]}>{label}</Text>
       {trailing ? (
-        <View style={styles.trailing}>
+        <View testID="button-trailing" style={[styles.trailing, trailingInset !== undefined && { right: trailingInset }]}>
           <Icon name={trailing} size={25.6} strokeWidth={2.4} color="#ffffff" />
         </View>
       ) : null}
