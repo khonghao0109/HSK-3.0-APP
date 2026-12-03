@@ -1,4 +1,15 @@
-import { IsDefined, IsString, IsUUID, Length } from 'class-validator';
+import {
+  IsDefined,
+  IsInt,
+  IsString,
+  IsUUID,
+  Length,
+  Max,
+  Min,
+  ValidateIf,
+} from 'class-validator';
+
+import { POSTGRESQL_INT4_MAX } from '../../../common/constants/database.constants';
 
 /** A.6b `POST /onboarding/placements`. */
 export class StartPlacementDto {
@@ -21,4 +32,19 @@ export class AnswerPlacementDto {
 
   @IsUUID()
   idempotencyKey!: string;
+}
+
+/**
+ * A.6b `POST /onboarding/placements/:id/apply` (§4.5). `expectedGoalId` is the
+ * goal the result screen showed (`null` when it showed none); it is required.
+ */
+export class ApplyPlacementDto {
+  @IsUUID()
+  idempotencyKey!: string;
+
+  @ValidateIf((dto: ApplyPlacementDto) => dto.expectedGoalId !== null)
+  @IsInt()
+  @Min(1)
+  @Max(POSTGRESQL_INT4_MAX)
+  expectedGoalId!: number | null;
 }

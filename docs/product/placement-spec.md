@@ -299,7 +299,9 @@ thêm câu HSK3 không cho thêm thông tin.
 - partial unique index `PlacementAttempt(userId) WHERE status = 'in_progress'`. Index này bảo đảm
   bất biến "tối đa một bài đang làm" ở mức DB, thay vì chỉ dựa vào khoá row `User`;
 - cột `confirmedAt DateTime?` trên `PlacementAttempt`, ghi lúc người học bấm xác nhận áp dụng kết
-  quả (mục 5). Nếu không thêm cột thì ghi vào `detailSnapshot.appliedAt`.
+  quả (mục 5). Nếu không thêm cột thì ghi vào `detailSnapshot.appliedAt`. **Pha B chọn cách thứ
+  hai:** `detailSnapshot.applied = { appliedAt, idempotencyKey, requestHash, goalId,
+  learningPlanId }`, không có migration; `LearningPlan.generatedFromPlacementId` đã có sẵn.
 
 ## 4. API đề xuất (mục A.6b mới của `api.md`)
 
@@ -381,7 +383,9 @@ Sai shape/id → `400 PLACEMENT_ANSWER_INVALID` với `details.field` (như `EXA
 
 - `skills` chỉ có kỹ năng thật sự được hỏi. Không có Nghe hay Từ vựng như radar 5 trục của mockup
   (câu hỏi PO-1).
-- Không trả lại từng câu cùng đáp án ở Phase 1 (câu hỏi PO-7).
+- Từng câu cùng đáp án nằm ở route riêng `GET /onboarding/placements/:id/review`, chỉ cho bài
+  `completed` của chính người học (Q378, PO-7 chọn B). Route này đọc bản câu đã đóng băng trong
+  `detailSnapshot`, không đọc ngân hàng.
 - Bài chưa `completed` → `409 PLACEMENT_NOT_COMPLETED`.
 
 ### 4.5 `apply`: xác nhận đặt trình độ (#13)
@@ -437,9 +441,10 @@ Endpoint này chỉ chạy khi người học bấm nút xác nhận ("Bắt đ�
 
 ### 4.8 `/onboarding/status`
 
-Giữ nguyên shape. `hasCompletedPlacement` vẫn là "có bài `completed`". Thêm field tuỳ chọn
-`placementAvailable: boolean` (flag bật **và** ngân hàng đủ cho rung bắt đầu), để client quyết
-định có hiện màn chọn 3/4 hay không. Đây là thay đổi chỉ thêm field.
+Giữ nguyên shape. `hasCompletedPlacement` vẫn là "có bài `completed`". Thêm field
+`placementAvailable: boolean` (flag bật **và** ngân hàng đủ cho rung bắt đầu **và** người học
+không đang học khoá giáo trình, Q374), để client quyết định có hiện màn chọn 3/4 hay không. Đây
+là thay đổi chỉ thêm field. Pha B luôn trả field này (không tuỳ chọn).
 
 ## 5. Ảnh hưởng tới `LearningPlan` và mục tiêu
 

@@ -10,6 +10,9 @@ import type {
 /** `PlacementAttempt.detailSnapshot`, spec §3.1. Server-only: has the answers. */
 export const PLACEMENT_ALGORITHM = 'placement-v1';
 
+/** §1.2: an attempt not finished within 24 hours of `startedAt` is abandoned. */
+export const PLACEMENT_TTL_MS = 24 * 60 * 60 * 1000;
+
 export type PlacementPresented = {
   content: string;
   answers: Prisma.JsonValue;
@@ -62,6 +65,17 @@ export type PlacementSnapshot = {
   vocabularyEstimate: null;
   grammarEstimate: null;
   abandonReason: 'learner' | 'expired' | null;
+  /** §4.5/§4.6: set once by `apply`; absent on Pha A snapshots. */
+  applied?: PlacementApplied | null;
+};
+
+/** `apply` outcome; a key replay re-reads this goal and plan. */
+export type PlacementApplied = {
+  appliedAt: string;
+  idempotencyKey: string;
+  requestHash: string;
+  goalId: number;
+  learningPlanId: number;
 };
 
 /** Structural check of a stored snapshot; a broken one is a server bug (500). */

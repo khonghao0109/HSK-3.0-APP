@@ -8872,6 +8872,496 @@
         ]
       }
     },
+    "/api/v1/onboarding/placements": {
+      "post": {
+        "operationId": "PlacementController_start",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPlacementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The live attempt of this learner, or a replay of the same key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlacementViewDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "Placement"
+        ]
+      }
+    },
+    "/api/v1/onboarding/placements/current": {
+      "get": {
+        "operationId": "PlacementController_current",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlacementViewDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "The live attempt, or `data: null` when there is none (or it expired).",
+        "tags": [
+          "Placement"
+        ]
+      }
+    },
+    "/api/v1/onboarding/placements/{id}/answers": {
+      "post": {
+        "operationId": "PlacementController_answer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerPlacementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlacementAnswerViewDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "Placement"
+        ]
+      }
+    },
+    "/api/v1/onboarding/placements/{id}/abandon": {
+      "post": {
+        "operationId": "PlacementController_abandon",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlacementAbandonViewDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "Placement"
+        ]
+      }
+    },
+    "/api/v1/onboarding/placements/latest-result": {
+      "get": {
+        "operationId": "PlacementController_latestResult",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlacementResultViewDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "§4.4: the newest `completed` attempt, or `data: null`.",
+        "tags": [
+          "Placement"
+        ]
+      }
+    },
+    "/api/v1/onboarding/placements/{id}/result": {
+      "get": {
+        "operationId": "PlacementController_result",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlacementResultViewDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "Placement"
+        ]
+      }
+    },
+    "/api/v1/onboarding/placements/{id}/review": {
+      "get": {
+        "operationId": "PlacementController_review",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlacementReviewViewDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "Q378: each question with the learner's answer and the key; `completed` only.",
+        "tags": [
+          "Placement"
+        ]
+      }
+    },
+    "/api/v1/onboarding/placements/{id}/apply": {
+      "post": {
+        "operationId": "PlacementController_apply",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyPlacementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlacementApplyViewDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "§4.5 (#13): new goal and learning plan from the result; replay → same body.",
+        "tags": [
+          "Placement"
+        ]
+      }
+    },
     "/api/v1/exam/tests": {
       "get": {
         "operationId": "ExamController_listTests",
@@ -9794,251 +10284,6 @@
         },
         "tags": [
           "Media"
-        ]
-      }
-    },
-    "/api/v1/onboarding/placements": {
-      "post": {
-        "operationId": "PlacementController_start",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/RequestId"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StartPlacementDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The live attempt of this learner, or a replay of the same key.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/PlacementViewDto"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMetaDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/ErrorEnvelope"
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ],
-        "tags": [
-          "Placement"
-        ]
-      }
-    },
-    "/api/v1/onboarding/placements/current": {
-      "get": {
-        "operationId": "PlacementController_current",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/RequestId"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/PlacementViewDto"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMetaDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/ErrorEnvelope"
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ],
-        "summary": "The live attempt, or `data: null` when there is none (or it expired).",
-        "tags": [
-          "Placement"
-        ]
-      }
-    },
-    "/api/v1/onboarding/placements/{id}/answers": {
-      "post": {
-        "operationId": "PlacementController_answer",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/RequestId"
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AnswerPlacementDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/PlacementAnswerViewDto"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMetaDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/ErrorEnvelope"
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ],
-        "tags": [
-          "Placement"
-        ]
-      }
-    },
-    "/api/v1/onboarding/placements/{id}/abandon": {
-      "post": {
-        "operationId": "PlacementController_abandon",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/RequestId"
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/PlacementAbandonViewDto"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMetaDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/ErrorEnvelope"
-          }
-        },
-        "security": [
-          {
-            "JWT": []
-          }
-        ],
-        "tags": [
-          "Placement"
         ]
       }
     }
@@ -16492,6 +16737,586 @@
           "startDate"
         ]
       },
+      "ExamQuestionOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ]
+      },
+      "ExamQuestionAnswersDto": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamQuestionOptionDto"
+            }
+          },
+          "tokens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamQuestionOptionDto"
+            }
+          }
+        }
+      },
+      "PlacementImageDto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "audio",
+              "image",
+              "pdf",
+              "video"
+            ]
+          }
+        },
+        "required": [
+          "mediaId",
+          "kind"
+        ]
+      },
+      "PlacementQuestionDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Opaque key to answer with; not the bank question id."
+          },
+          "index": {
+            "type": "number",
+            "description": "1-based position in this attempt."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "listening",
+              "reading",
+              "writing",
+              "speaking",
+              "mcq",
+              "true_false",
+              "fill_blank",
+              "arrange_sentence"
+            ]
+          },
+          "skill": {
+            "type": "string",
+            "enum": [
+              "listening",
+              "reading",
+              "writing",
+              "speaking"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "answers": {
+            "$ref": "#/components/schemas/ExamQuestionAnswersDto"
+          },
+          "image": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacementImageDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "index",
+          "type",
+          "skill",
+          "content",
+          "answers",
+          "image"
+        ]
+      },
+      "PlacementViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "in_progress",
+              "abandoned"
+            ],
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "`startedAt` + 24 h; after it the attempt is abandoned (§1.2)."
+          },
+          "serverNow": {
+            "type": "string"
+          },
+          "answeredCount": {
+            "type": "number"
+          },
+          "maxQuestions": {
+            "type": "number",
+            "description": "Upper bound; the attempt may finish earlier (Q372: \"tối đa 20 câu\")."
+          },
+          "question": {
+            "nullable": true,
+            "description": "Question waiting for an answer; null once the attempt is not in progress.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacementQuestionDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "startedAt",
+          "expiresAt",
+          "serverNow",
+          "answeredCount",
+          "maxQuestions",
+          "question"
+        ]
+      },
+      "StartPlacementDto": {
+        "type": "object",
+        "properties": {
+          "idempotencyKey": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "idempotencyKey"
+        ]
+      },
+      "PlacementAnswerViewDto": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "status": {
+            "enum": [
+              "in_progress",
+              "completed"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when this request replays an answer already stored with the same key."
+          },
+          "answeredCount": {
+            "type": "number"
+          },
+          "nextQuestion": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacementQuestionDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "status",
+          "id",
+          "replayed",
+          "answeredCount",
+          "nextQuestion"
+        ]
+      },
+      "AnswerPlacementDto": {
+        "type": "object",
+        "properties": {
+          "questionKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "answer": {
+            "type": "object"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "questionKey",
+          "answer",
+          "idempotencyKey"
+        ]
+      },
+      "PlacementAbandonViewDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "abandoned"
+            ]
+          },
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "id"
+        ]
+      },
+      "PlacementSkillStatDto": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "type": "string",
+            "enum": [
+              "listening",
+              "reading",
+              "writing",
+              "speaking"
+            ]
+          },
+          "answered": {
+            "type": "number"
+          },
+          "correct": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "skill",
+          "answered",
+          "correct"
+        ]
+      },
+      "PlacementLevelDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
+      },
+      "PlacementAppliedDto": {
+        "type": "object",
+        "properties": {
+          "appliedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "learningPlanId": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "appliedAt",
+          "learningPlanId"
+        ]
+      },
+      "PlacementCurrentGoalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "targetLevelId": {
+            "type": "number"
+          },
+          "targetBand": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "targetLevelId",
+          "targetBand"
+        ]
+      },
+      "PlacementResultViewDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed"
+            ]
+          },
+          "confidence": {
+            "enum": [
+              "sufficient",
+              "provisional"
+            ],
+            "type": "string"
+          },
+          "confidenceReasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "too_few_questions",
+                "ceiling_reached",
+                "not_converged",
+                "bank_exhausted"
+              ]
+            }
+          },
+          "finishReason": {
+            "type": "string",
+            "enum": [
+              "converged",
+              "floor",
+              "ceiling",
+              "max_questions",
+              "bank_exhausted"
+            ]
+          },
+          "skills": {
+            "description": "Q372: only the skills that were asked.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacementSkillStatDto"
+            }
+          },
+          "id": {
+            "type": "number"
+          },
+          "completedAt": {
+            "type": "string"
+          },
+          "durationSeconds": {
+            "type": "number"
+          },
+          "recommendedLevel": {
+            "$ref": "#/components/schemas/PlacementLevelDto"
+          },
+          "recommendedBand": {
+            "type": "number",
+            "nullable": true,
+            "description": "Set only for HSK 7–9 rungs (none yet, Q377)."
+          },
+          "atLeast": {
+            "type": "boolean",
+            "description": "Ceiling reached: \"at least\" the recommended level."
+          },
+          "answeredCount": {
+            "type": "number"
+          },
+          "correctCount": {
+            "type": "number"
+          },
+          "applied": {
+            "$ref": "#/components/schemas/PlacementAppliedDto"
+          },
+          "currentGoal": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacementCurrentGoalDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "confidence",
+          "confidenceReasons",
+          "finishReason",
+          "skills",
+          "id",
+          "completedAt",
+          "durationSeconds",
+          "recommendedLevel",
+          "recommendedBand",
+          "atLeast",
+          "answeredCount",
+          "correctCount",
+          "applied",
+          "currentGoal"
+        ]
+      },
+      "PlacementReviewItemDto": {
+        "type": "object",
+        "properties": {
+          "learnerAnswer": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "correctAnswer": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "index": {
+            "type": "number"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "listening",
+              "reading",
+              "writing",
+              "speaking",
+              "mcq",
+              "true_false",
+              "fill_blank",
+              "arrange_sentence"
+            ]
+          },
+          "skill": {
+            "type": "string",
+            "enum": [
+              "listening",
+              "reading",
+              "writing",
+              "speaking"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "description": "Text as frozen when the question was served, not the live bank row."
+          },
+          "answers": {
+            "$ref": "#/components/schemas/ExamQuestionAnswersDto"
+          },
+          "image": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacementImageDto"
+              }
+            ]
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "explanation": {
+            "type": "string",
+            "nullable": true,
+            "description": "Vietnamese explanation when the bank has one."
+          }
+        },
+        "required": [
+          "learnerAnswer",
+          "correctAnswer",
+          "index",
+          "type",
+          "skill",
+          "content",
+          "answers",
+          "image",
+          "isCorrect",
+          "explanation"
+        ]
+      },
+      "PlacementReviewViewDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacementReviewItemDto"
+            }
+          },
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "id"
+        ]
+      },
+      "PlacementApplyViewDto": {
+        "type": "object",
+        "properties": {
+          "goal": {
+            "type": "object",
+            "description": "Same shape as `GET /onboarding/goals/current`.",
+            "additionalProperties": true
+          },
+          "learningPlan": {
+            "type": "object",
+            "description": "Same shape as `GET /learning-plans/current`.",
+            "additionalProperties": true
+          },
+          "placementId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "goal",
+          "learningPlan",
+          "placementId"
+        ]
+      },
+      "ApplyPlacementDto": {
+        "type": "object",
+        "properties": {
+          "idempotencyKey": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedGoalId": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "idempotencyKey",
+          "expectedGoalId"
+        ]
+      },
       "ExamListActiveAttemptDto": {
         "type": "object",
         "properties": {
@@ -16807,38 +17632,6 @@
           "mimeType",
           "durationMs"
         ]
-      },
-      "ExamQuestionOptionDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "text": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "text"
-        ]
-      },
-      "ExamQuestionAnswersDto": {
-        "type": "object",
-        "properties": {
-          "options": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ExamQuestionOptionDto"
-            }
-          },
-          "tokens": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ExamQuestionOptionDto"
-            }
-          }
-        }
       },
       "ExamAttemptQuestionDto": {
         "type": "object",
@@ -17896,236 +18689,6 @@
         },
         "required": [
           "items"
-        ]
-      },
-      "PlacementImageDto": {
-        "type": "object",
-        "properties": {
-          "mediaId": {
-            "type": "number"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "audio",
-              "image",
-              "pdf",
-              "video"
-            ]
-          }
-        },
-        "required": [
-          "mediaId",
-          "kind"
-        ]
-      },
-      "PlacementQuestionDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "description": "Opaque key to answer with; not the bank question id."
-          },
-          "index": {
-            "type": "number",
-            "description": "1-based position in this attempt."
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "listening",
-              "reading",
-              "writing",
-              "speaking",
-              "mcq",
-              "true_false",
-              "fill_blank",
-              "arrange_sentence"
-            ]
-          },
-          "skill": {
-            "type": "string",
-            "enum": [
-              "listening",
-              "reading",
-              "writing",
-              "speaking"
-            ]
-          },
-          "content": {
-            "type": "string"
-          },
-          "answers": {
-            "$ref": "#/components/schemas/ExamQuestionAnswersDto"
-          },
-          "image": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PlacementImageDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "key",
-          "index",
-          "type",
-          "skill",
-          "content",
-          "answers",
-          "image"
-        ]
-      },
-      "PlacementViewDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number"
-          },
-          "status": {
-            "enum": [
-              "completed",
-              "in_progress",
-              "abandoned"
-            ],
-            "type": "string"
-          },
-          "startedAt": {
-            "type": "string"
-          },
-          "expiresAt": {
-            "type": "string",
-            "description": "`startedAt` + 24 h; after it the attempt is abandoned (§1.2)."
-          },
-          "serverNow": {
-            "type": "string"
-          },
-          "answeredCount": {
-            "type": "number"
-          },
-          "maxQuestions": {
-            "type": "number",
-            "description": "Upper bound; the attempt may finish earlier (Q372: \"tối đa 20 câu\")."
-          },
-          "question": {
-            "nullable": true,
-            "description": "Question waiting for an answer; null once the attempt is not in progress.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PlacementQuestionDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "status",
-          "startedAt",
-          "expiresAt",
-          "serverNow",
-          "answeredCount",
-          "maxQuestions",
-          "question"
-        ]
-      },
-      "StartPlacementDto": {
-        "type": "object",
-        "properties": {
-          "idempotencyKey": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "idempotencyKey"
-        ]
-      },
-      "PlacementAnswerViewDto": {
-        "type": "object",
-        "properties": {
-          "accepted": {
-            "type": "boolean",
-            "enum": [
-              true
-            ]
-          },
-          "status": {
-            "enum": [
-              "in_progress",
-              "completed"
-            ],
-            "type": "string"
-          },
-          "id": {
-            "type": "number"
-          },
-          "replayed": {
-            "type": "boolean",
-            "description": "True when this request replays an answer already stored with the same key."
-          },
-          "answeredCount": {
-            "type": "number"
-          },
-          "nextQuestion": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PlacementQuestionDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "accepted",
-          "status",
-          "id",
-          "replayed",
-          "answeredCount",
-          "nextQuestion"
-        ]
-      },
-      "AnswerPlacementDto": {
-        "type": "object",
-        "properties": {
-          "questionKey": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          },
-          "answer": {
-            "type": "object"
-          },
-          "idempotencyKey": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "questionKey",
-          "answer",
-          "idempotencyKey"
-        ]
-      },
-      "PlacementAbandonViewDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "abandoned"
-            ]
-          },
-          "id": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "status",
-          "id"
         ]
       },
       "ApiResponseMetaDto": {

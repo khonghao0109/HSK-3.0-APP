@@ -2,7 +2,7 @@
 
 ## 0. Trạng thái tài liệu
 
-Cập nhật 03/12/2026 (M2.3a Pha A): thêm A.6b, 4 route placement sau feature flag `PLACEMENT_ENABLED` (mặc định tắt): bắt đầu, bài đang làm, trả lời, bỏ bài; không trả đáp án hay đúng/sai khi bài chưa xong (R1); route `…/complete` dự kiến bị bỏ vì server tự kết thúc bài; `result`, `latest-result`, xem lại và `apply` để Pha B. Trước đó: cập nhật 01/12/2026 (M2.13g, Q366): block `text` của topic `key_text` nhận `audioMediaId` tuỳ chọn trong CMS (block đầu của một đoạn văn bài khoá; topic loại khác từ chối key này); 4 route learner trả `audio` thay cho id thô ở block `text` đó (A.7, A.8), block `text` không có audio giữ nguyên dạng; `GET /media/:mediaId/access` cấp grant cho audio đó (A.11). Trước đó, cùng ngày (Q364): `word` của hàng đợi và phiên ôn (A.7b) thêm `audio` (audio ready của Word hoặc `null`, cùng shape với A.5), phát qua `GET /media/:mediaId/access`. Trước đó, cùng ngày (M2.12c, Q363): khi `Course.keyTextVisible = false`, topic `key_text` của bài thuộc khoá đó bị ẩn ở mọi route learner (A.4, A.7, A.7c), kể cả readiness, bài tập gắn topic đó và grant audio bài khoá (A.11); shape response không đổi. Trước đó, 25/11/2026 (M2.13d): block `dialogue` của `Topic.content` nhận `audioMediaId` tuỳ chọn trong CMS; 4 route learner trả `audio` thay cho id thô (A.7, A.8) và `GET /media/:mediaId/access` cấp grant cho audio đó. Trước đó, 16/11/2026 (M3.4b, Q303–Q311): `GET /dictionary/words/:id` thêm `audio` (khi đó luôn `null`; M2.13c2, 24/11/2026, bật audio ready của Word cho trường này và thêm `words[].audio` ở lesson detail), `examples[]`, `related[]` (A.5); `word` của A.7b là tập con. Trước đó (M3.4a, Q293): `GET /dictionary` nhận pinyin có dấu thanh, số thanh, viết liền hoặc cách, `v` = `ü`; xếp khớp trọn > tiền tố > trigram (A.5, R6); 18/11/2026: thêm tiêu chí đúng thanh điệu đã gõ ngay sau khớp trọn. Response không đổi. Trước đó, 12/11/2026 (M3.3 Pha C): thêm `GET`/`PUT /review/preferences` (Q279–Q280), lọc cấp và trần thẻ mỗi ngày cho hàng đợi và phiên ôn (Q281/Q282, `dailyLimitReached`, `409 REVIEW_DAILY_LIMIT_REACHED`), `retrySessionId` cho `POST /review/sessions` (Q278), `timezone` trong `GET /review/overview` (Q276); tất cả ở A.7b. M3.3 Pha B: thêm `GET /review/overview` (A.7b, Q268). Trước đó (M3.2 Pha B): thêm 4 route phiên ôn `/review/sessions…` (A.7b, Q253/Q254), hàng đợi lọc bằng `PUBLIC_WORD_WHERE` (Q255). Pha A: thêm `GET /review/queue` (A.7b, Q252, R4); lưu từ lần đầu tạo `ReviewCard` (A.5, Q251). Trước đó, 02/11/2026 (M4.3 Pha A3, trên baseline A2 `0fc94a6`): thêm `GET /exam/attempts/:attemptId/result` và `GET /exam/attempts/:attemptId/review` (Q147/Q148/Q151), mã lỗi `EXAM_ATTEMPT_NOT_TERMINAL` và `EXAM_RESULT_UNAVAILABLE` (Q156/Q157), chấm lười ở lần đọc đầu. Tài liệu chia hai phần:
+Cập nhật 03/12/2026 (M2.3a Pha B): A.6b thêm `latest-result`, `:id/result`, `:id/review` (xem lại từng câu kèm đáp án, chỉ bài `completed`, Q378) và `:id/apply` (tạo goal và lộ trình mới từ kết quả, Q379, Q381); mã lỗi `PLACEMENT_NOT_COMPLETED`, `PLACEMENT_ALREADY_APPLIED`, `PLACEMENT_GOAL_CHANGED`, `PLACEMENT_GOAL_REQUIRED`; `GET /onboarding/status` thêm `placementAvailable` (A.6); `GET /media/:mediaId/access` cấp grant cho ảnh câu placement của chính người học (A.11). Không migration. Trước đó, cùng ngày (M2.3a Pha A): thêm A.6b, 4 route placement sau feature flag `PLACEMENT_ENABLED` (mặc định tắt): bắt đầu, bài đang làm, trả lời, bỏ bài; không trả đáp án hay đúng/sai khi bài chưa xong (R1); route `…/complete` dự kiến bị bỏ vì server tự kết thúc bài; `result`, `latest-result`, xem lại và `apply` để Pha B. Trước đó: cập nhật 01/12/2026 (M2.13g, Q366): block `text` của topic `key_text` nhận `audioMediaId` tuỳ chọn trong CMS (block đầu của một đoạn văn bài khoá; topic loại khác từ chối key này); 4 route learner trả `audio` thay cho id thô ở block `text` đó (A.7, A.8), block `text` không có audio giữ nguyên dạng; `GET /media/:mediaId/access` cấp grant cho audio đó (A.11). Trước đó, cùng ngày (Q364): `word` của hàng đợi và phiên ôn (A.7b) thêm `audio` (audio ready của Word hoặc `null`, cùng shape với A.5), phát qua `GET /media/:mediaId/access`. Trước đó, cùng ngày (M2.12c, Q363): khi `Course.keyTextVisible = false`, topic `key_text` của bài thuộc khoá đó bị ẩn ở mọi route learner (A.4, A.7, A.7c), kể cả readiness, bài tập gắn topic đó và grant audio bài khoá (A.11); shape response không đổi. Trước đó, 25/11/2026 (M2.13d): block `dialogue` của `Topic.content` nhận `audioMediaId` tuỳ chọn trong CMS; 4 route learner trả `audio` thay cho id thô (A.7, A.8) và `GET /media/:mediaId/access` cấp grant cho audio đó. Trước đó, 16/11/2026 (M3.4b, Q303–Q311): `GET /dictionary/words/:id` thêm `audio` (khi đó luôn `null`; M2.13c2, 24/11/2026, bật audio ready của Word cho trường này và thêm `words[].audio` ở lesson detail), `examples[]`, `related[]` (A.5); `word` của A.7b là tập con. Trước đó (M3.4a, Q293): `GET /dictionary` nhận pinyin có dấu thanh, số thanh, viết liền hoặc cách, `v` = `ü`; xếp khớp trọn > tiền tố > trigram (A.5, R6); 18/11/2026: thêm tiêu chí đúng thanh điệu đã gõ ngay sau khớp trọn. Response không đổi. Trước đó, 12/11/2026 (M3.3 Pha C): thêm `GET`/`PUT /review/preferences` (Q279–Q280), lọc cấp và trần thẻ mỗi ngày cho hàng đợi và phiên ôn (Q281/Q282, `dailyLimitReached`, `409 REVIEW_DAILY_LIMIT_REACHED`), `retrySessionId` cho `POST /review/sessions` (Q278), `timezone` trong `GET /review/overview` (Q276); tất cả ở A.7b. M3.3 Pha B: thêm `GET /review/overview` (A.7b, Q268). Trước đó (M3.2 Pha B): thêm 4 route phiên ôn `/review/sessions…` (A.7b, Q253/Q254), hàng đợi lọc bằng `PUBLIC_WORD_WHERE` (Q255). Pha A: thêm `GET /review/queue` (A.7b, Q252, R4); lưu từ lần đầu tạo `ReviewCard` (A.5, Q251). Trước đó, 02/11/2026 (M4.3 Pha A3, trên baseline A2 `0fc94a6`): thêm `GET /exam/attempts/:attemptId/result` và `GET /exam/attempts/:attemptId/review` (Q147/Q148/Q151), mã lỗi `EXAM_ATTEMPT_NOT_TERMINAL` và `EXAM_RESULT_UNAVAILABLE` (Q156/Q157), chấm lười ở lần đọc đầu. Tài liệu chia hai phần:
 
 - **Part A — Đã triển khai**: chỉ gồm endpoint có controller trong `backend/src/modules`,
   mô tả đúng request/response như code hiện tại (kể cả chỗ chưa đẹp).
@@ -652,7 +652,7 @@ Envelope §1. `userId` luôn lấy từ JWT. Write khoá row `User`
 
 | Method | Path | Body | `data` | Status |
 | --- | --- | --- | --- | --- |
-| `GET` | `/onboarding/status` | — | `{ hasActiveGoal, hasActiveLearningPlan, hasUsableLearningPlan, hasCompletedPlacement, nextStep }` | 200 |
+| `GET` | `/onboarding/status` | — | `{ hasActiveGoal, hasActiveLearningPlan, hasUsableLearningPlan, hasCompletedPlacement, placementAvailable, nextStep }` | 200 |
 | `GET` | `/onboarding/goals/current` | — | `UserGoal` hoặc `null` | 200 |
 | `POST` | `/onboarding/goals` | `CreateGoal` | `UserGoal` (idempotent nếu trùng goal hiện hành) | 201 |
 | `GET` | `/learning-plans/current` | — | `LearningPlan` hoặc `null` | 200 |
@@ -660,6 +660,10 @@ Envelope §1. `userId` luôn lấy từ JWT. Write khoá row `User`
 
 `nextStep ∈ set_goal | content_unavailable | generate_plan | ready`. `hasCompletedPlacement`
 true khi có `PlacementAttempt` status `completed`; bài placement tạo qua A.6b.
+`placementAvailable` (M2.3a Pha B, §4.8) true khi flag `PLACEMENT_ENABLED` bật, ngân hàng có bậc
+HSK1 dùng được (như lúc bắt đầu bài, A.6b) và người học không có enrollment hiện hành
+(`isCurrent`, `active`) vào khoá `textbook`: khoá giáo trình không gợi ý placement ở onboarding,
+chỉ ở Hồ sơ (Q374). `nextStep` không thêm giá trị mới.
 
 `CreateGoal`: `targetLevelId` int ≥ 1 (level phải published) · `targetBand?` int 1–9 trong
 `minBand..maxBand`, bắt buộc với `HSK7_9` · `dailyMinutes` int 1–1440 · `learningPurpose?`
@@ -677,7 +681,7 @@ lesson: { id, title, description, orderIndex, slug } }] }` — items chỉ gồm
 Lỗi: `400` DTO/band/thiếu goal; `404` level không public; `409` không còn Lesson ready hoặc
 dữ liệu cần repair.
 
-### A.6b Placement — học viên (M2.3a Pha A, JWT, feature flag)
+### A.6b Placement — học viên (M2.3a, JWT, feature flag)
 
 Đặc tả nghiệp vụ: [../product/placement-spec.md](../product/placement-spec.md) (bậc thang §2,
 `detailSnapshot` §3.1, quyết định PO Q372–Q381). Envelope §1. Flag `PLACEMENT_ENABLED=true`
@@ -694,6 +698,10 @@ PLACEMENT_NOT_FOUND` như bài không tồn tại. Mọi write khoá row `User F
 | `GET` | `/onboarding/placements/current` | — | `PlacementView` của bài `in_progress` còn hạn, hoặc `null` | `200` |
 | `POST` | `/onboarding/placements/:id/answers` | `{ "questionKey": "<string 1–64>", "answer": <Answer>, "idempotencyKey": "<uuid>" }` | `PlacementAnswerView` | `200` |
 | `POST` | `/onboarding/placements/:id/abandon` | `{}` | `{ id, status: "abandoned" }` | `200`; idempotent |
+| `GET` | `/onboarding/placements/latest-result` | — | `PlacementResultView` của bài `completed` mới nhất (`completedAt`, rồi `id` giảm dần), hoặc `null` | `200` |
+| `GET` | `/onboarding/placements/:id/result` | — | `PlacementResultView` | `200` |
+| `GET` | `/onboarding/placements/:id/review` | — | `PlacementReview` | `200` |
+| `POST` | `/onboarding/placements/:id/apply` | `{ "idempotencyKey": "<uuid>", "expectedGoalId": <int ≥ 1> \| null }` | `{ placementId, goal: UserGoal, learningPlan: LearningPlan }` (shape A.6) | `201`; replay key → `201` cùng goal và plan |
 
 `PlacementView`: `{ id, status, startedAt, expiresAt, serverNow, answeredCount, maxQuestions: 20,
 question: null | { key, index, type, skill, content, answers, image: null | { mediaId, kind } } }`.
@@ -708,9 +716,15 @@ chấm thi thử (`scoreExamAttempt`).
 
 `PlacementAnswerView`: `{ id, accepted: true, replayed, answeredCount, status: "in_progress" |
 "completed", nextQuestion }`. Không có đúng/sai của câu vừa nộp: với bậc thang, đúng/sai cũng
-làm lộ hướng đi. `status: "completed"` thì `nextQuestion: null`; kết quả đọc ở Pha B.
+làm lộ hướng đi. `status: "completed"` thì `nextQuestion: null`; client đọc `GET …/:id/result`.
 
-**Không bao giờ có trong response** khi bài chưa xong (R1, R11): `correctAnswer`, `explanation`,
+Ảnh của câu (`image.mediaId`) lấy qua `GET /media/:mediaId/access` (A.11): grant chỉ cấp cho ảnh
+của câu đang chờ trả lời trong bài `in_progress` còn hạn của chính người học, hoặc ảnh của bất kỳ
+câu nào trong bài `completed` của người đó (màn xem lại). Ảnh câu đã trả lời của bài đang làm,
+bài `abandoned`, bài của người khác, hay khi flag tắt → `403`.
+
+**Không bao giờ có trong response** khi bài chưa `completed` (R1, R11), kể cả response lỗi của
+`result`/`review`: `correctAnswer`, `explanation`,
 `acceptedTexts`, `caseSensitive`, `tokenIds`, `optionId`, `isCorrect`, `contentHash`,
 `questionId`, `questionVersion`, rung, level, điểm, `detailSnapshot`, seed. Client trả lời
 bằng `questionKey` mờ do server sinh, không bằng id ngân hàng. Test
@@ -742,8 +756,53 @@ Không đổi `UserGoal`, `LearningPlan` hay enrollment (#13).
 **Bỏ bài.** `in_progress` → `abandoned` (`abandonReason: "learner"`); đã `abandoned` → `200`
 không đổi gì; đã `completed` → `409 PLACEMENT_NOT_IN_PROGRESS`.
 
+**Kết quả** (§4.4). Chỉ bài `completed` (không → `409 PLACEMENT_NOT_COMPLETED`, không kèm
+dữ liệu bài). `PlacementResultView`: `{ id, status: "completed", completedAt, durationSeconds,
+recommendedLevel: { id, code, name }, recommendedBand, atLeast, confidence: "sufficient" |
+"provisional", confidenceReasons, finishReason, answeredCount, correctCount, skills: [{ skill,
+answered, correct }], applied: { appliedAt, learningPlanId }, currentGoal: { id, targetLevelId,
+targetBand } | null }`.
+- `skills` chỉ có kỹ năng đã được hỏi, theo thứ tự `listening`, `reading`, `writing`,
+  `speaking`; không có trục Nghe hay Từ vựng (Q372).
+- `confidenceReasons ⊂ too_few_questions | ceiling_reached | not_converged | bank_exhausted`;
+  rỗng khi `sufficient` (Q381). `atLeast: true` khi chạm trần ngân hàng.
+- `durationSeconds = completedAt − startedAt` (giây, làm tròn). `correctCount` = số câu đúng.
+- `applied` là `null`/`null` khi chưa áp dụng. `currentGoal` là goal đang active, để client so
+  với cấp đề xuất và gửi lại `expectedGoalId`.
+
+**Xem lại** (Q378). Chỉ chủ bài (khác → `404 PLACEMENT_NOT_FOUND`) và chỉ bài `completed`
+(`in_progress` hay `abandoned` → `409 PLACEMENT_NOT_COMPLETED`). `PlacementReview`: `{ id,
+items: [{ index, type, skill, content, answers, image, learnerAnswer, correctAnswer, isCorrect,
+explanation }] }`. Nội dung là bản đã đóng băng trong `detailSnapshot` lúc câu được hỏi (cùng
+`questionVersion`/`contentHash`), không đọc lại câu trong ngân hàng: sửa câu sau đó không đổi màn
+xem lại. `answers` như `PlacementView`; `learnerAnswer` có shape `Answer`; `correctAnswer` có shape
+của ngân hàng (`{ optionId }`, `{ value }`, `{ acceptedTexts, caseSensitive? }`, `{ tokenIds }`
+theo token đã che của bài). `explanation` là giải thích tiếng Việt của câu, `null` khi không có.
+
+**Áp dụng** (§4.5, #13, Q379). Trong một transaction khoá `User` rồi `PlacementAttempt FOR
+UPDATE`, thứ tự kiểm:
+
+1. Key đã dùng để áp dụng bài này: cùng `expectedGoalId` → trả lại goal và plan đã tạo (`201`);
+   khác → `409 IDEMPOTENCY_KEY_REUSED`.
+2. Bài không `completed` → `409 PLACEMENT_NOT_COMPLETED`.
+3. Bài đã áp dụng (key khác) → `409 PLACEMENT_ALREADY_APPLIED`.
+4. Không có goal active → `409 PLACEMENT_GOAL_REQUIRED`: client đưa người học qua màn mục tiêu
+   với cấp đã điền sẵn.
+5. `expectedGoalId` khác goal active (goal đổi ở tab khác) → `409 PLACEMENT_GOAL_CHANGED`.
+
+Rồi ghi goal bằng chính logic `POST /onboarding/goals`: cấp và band theo kết quả, giữ
+`dailyMinutes`, `learningPurpose`, nhắc giờ, `startDate` = hôm nay (UTC); goal cũ
+`isActive = false`. Goal hiện tại đã trùng hệt (cùng cấp, band, phút, nhắc giờ, `startDate`) thì giữ
+nguyên goal đó như `POST /onboarding/goals`, không tạo dòng mới. Rồi tạo plan bằng chính logic `POST /learning-plans` với
+`generatedFromPlacementId = id`; plan active cũ chuyển `cancelled`, tiến độ học giữ nguyên. Cấp
+đề xuất không còn Lesson ready → `409` như A.6, không ghi gì. Kết quả `provisional` áp dụng như
+`sufficient` (Q381). `appliedAt`, key và id goal/plan lưu trong `detailSnapshot.applied`, nên
+không cần migration. Hai lần áp dụng song song cho cùng một bài: một `201`, một `409
+PLACEMENT_ALREADY_APPLIED`.
+
 Rate limit theo user: `POST /onboarding/placements` 10/giờ; `answers` và `abandon` 60/phút;
-`GET current` 60/phút. Dưới `NODE_ENV=test` hai giới hạn ghi nâng lên 1 000 như A.9d.
+`apply` 10/giờ; các route `GET` 60/phút. Dưới `NODE_ENV=test` các giới hạn ghi nâng lên 1 000
+như A.9d.
 
 | Status | Code | Khi |
 | --- | --- | --- |
@@ -753,6 +812,8 @@ Rate limit theo user: `POST /onboarding/placements` 10/giờ; `answers` và `aba
 | `404` | `PLACEMENT_DISABLED` | flag tắt |
 | `404` | `PLACEMENT_NOT_FOUND` | không có, hoặc không phải của mình |
 | `409` | `PLACEMENT_QUESTION_MISMATCH`, `PLACEMENT_NOT_IN_PROGRESS`, `PLACEMENT_EXPIRED`, `PLACEMENT_BANK_UNAVAILABLE`, `IDEMPOTENCY_KEY_REUSED` | như trên |
+| `409` | `PLACEMENT_NOT_COMPLETED`, `PLACEMENT_ALREADY_APPLIED`, `PLACEMENT_GOAL_REQUIRED`, `PLACEMENT_GOAL_CHANGED` | kết quả, xem lại, áp dụng (như trên) |
+| `409` | — | áp dụng khi cấp đề xuất không còn Lesson ready (như A.6) |
 | `429` | — | vượt rate limit |
 
 ### A.7 Lesson activity và Progress (JWT)
@@ -2108,7 +2169,7 @@ finalize. Chi tiết ADR-005 và runbook.
 
 | Method | Path | Auth | Response |
 | --- | --- | --- | --- |
-| `GET` | `/media/:mediaId/access` | JWT (admin, hoặc learner khi media được một exercise public tham chiếu: cùng điều kiện với route attempts, xem dưới bảng; hoặc media `image` là ảnh bìa của bài ready, hay ảnh của Word published thuộc một bài ready, Q350; hoặc media `audio` là audio của Word public trong từ điển hay Word published thuộc một bài ready, M2.13c2; hoặc media `audio` là `audioMediaId` của một block `dialogue` trong Topic published, chưa xoá, thuộc bài ready, M2.13d, hay của một block `text` trong Topic `key_text` cùng điều kiện, M2.13g); 120/phút/user | `200` `data: { expiresAt, url }`; `url` tương đối `/api/v1/media/:id/content?expires=&signature=`; không đủ quyền → `403`; media không ready → `404` |
+| `GET` | `/media/:mediaId/access` | JWT (admin, hoặc learner khi media được một exercise public tham chiếu: cùng điều kiện với route attempts, xem dưới bảng; hoặc media `image` là ảnh bìa của bài ready, hay ảnh của Word published thuộc một bài ready, Q350; hoặc media `audio` là audio của Word public trong từ điển hay Word published thuộc một bài ready, M2.13c2; hoặc media `audio` là `audioMediaId` của một block `dialogue` trong Topic published, chưa xoá, thuộc bài ready, M2.13d, hay của một block `text` trong Topic `key_text` cùng điều kiện, M2.13g; hoặc media `image` của câu placement của chính learner khi flag `PLACEMENT_ENABLED` bật: câu đang chờ của bài `in_progress` còn hạn, hay câu bất kỳ của bài `completed`, M2.3a Pha B, A.6b); 120/phút/user | `200` `data: { expiresAt, url }`; `url` tương đối `/api/v1/media/:id/content?expires=&signature=`; không đủ quyền → `403`; media không ready → `404` |
 | `GET` | `/media/:mediaId/content?expires=<unix>&signature=<64 hex>` | public (capability URL; TTL learner cố định 300 giây, admin theo `MEDIA_ACCESS_TTL_SECONDS` 60–600 giây, mặc định 300); 60/phút/grant và 600/phút/IP | bytes thô, không envelope, với `Content-Type`, `Content-Length`, `Accept-Ranges: bytes`, `Content-Disposition: inline`, `Cache-Control: private, no-store`, `nosniff`, `X-Request-ID`. Một range `bytes` hợp lệ → `206` với `Content-Range: bytes s-e/size`; range ngoài kích thước → `416` envelope JSON (`error.code` `MEDIA_RANGE_NOT_SATISFIABLE`) kèm `Content-Range: bytes */size`; header hỏng, nhiều range hoặc unit khác → `200` cả file. Lỗi khác vẫn là envelope JSON: grant sai/hết hạn → `403` (xét trước Range); `429` của backend; `503` với `error.code` `MEDIA_STORAGE_UNAVAILABLE` / `MEDIA_STORAGE_PROVIDER_MISMATCH` / `MEDIA_STORAGE_INTEGRITY_ERROR` |
 
 Learner chỉ nhận grant khi có ít nhất một `LessonExercise` dùng media thoả đúng predicate
@@ -2315,7 +2376,6 @@ code sẽ tự vào spec đó.
 | `POST` | `/auth/verify-email`, `/auth/forgot-password`, `/auth/reset-password` | Xác minh email, reset mật khẩu | M1 |
 | `GET/PATCH` | `/users/me/profile`; `PATCH` `/users/me` | Hồ sơ | M1 |
 | `POST/GET` | `/privacy/consents`, `/privacy/exports`, `/privacy/deletion-requests` | Privacy lifecycle (ADR-001); consent đã làm ở A.3b với path `/users/me/consents` (M1.7b2) | M1 |
-| `GET`/`POST` | `/onboarding/placements/latest-result`, `/onboarding/placements/:id/result`, xem lại từng câu (Q378), `/onboarding/placements/:id/apply` | Placement Pha B (feature flag); Pha A ở A.6b | M2.3a |
 | `PATCH` | `/learning-plans/items/:id` | Trạng thái item trong plan | M2 |
 | `PATCH` | `/dictionary/words/:id/progress` | Tiến độ học từ | M3 |
 | `GET` | `/review/due`; `POST` `/review/sessions`, `/review/cards/:id/grade` | SRS | M3 |

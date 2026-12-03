@@ -71,7 +71,8 @@ function createHarness() {
     placementAttempt: { count: jest.fn() },
   } as unknown as PrismaService;
 
-  return { service: new OnboardingService(prisma), prisma, tx };
+  const placement = { isAvailableFor: jest.fn().mockResolvedValue(false) };
+  return { service: new OnboardingService(prisma, placement), prisma, tx };
 }
 
 describe('OnboardingService availability status', () => {
@@ -120,6 +121,7 @@ describe('OnboardingService availability status', () => {
         hasActiveLearningPlan: false,
         hasUsableLearningPlan: false,
         hasCompletedPlacement: false,
+        placementAvailable: false,
         nextStep: 'set_goal',
       },
     });

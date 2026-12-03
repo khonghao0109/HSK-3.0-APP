@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -10,6 +11,10 @@ import { LearningPurpose, Prisma } from '@prisma/client';
 import { ApiSuccessResponse } from '../../common/interfaces/api-response.interface';
 import { buildLessonReadyWhere } from '../../common/policies/lesson-readiness.policy';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  PLACEMENT_AVAILABILITY,
+  type PlacementAvailability,
+} from '../placement/placement-availability';
 
 import { CreateGoalDto } from './dto/create-goal.dto';
 import {
@@ -98,38 +103,44 @@ type PlanRecord = Prisma.LearningPlanGetPayload<{ select: typeof PLAN_SELECT }>;
 
 @Injectable()
 export class OnboardingService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(PLACEMENT_AVAILABILITY)
+    private readonly placement: PlacementAvailability,
+  ) {}
 
   async getStatus(
     userId: number,
   ): Promise<ApiSuccessResponse<OnboardingStatusView>> {
-    const [goal, plan, completedPlacementCount] = await Promise.all([
-      this.prisma.userGoal.findFirst({
-        where: { userId, isActive: true },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        select: {
-          targetLevelId: true,
-          targetBand: true,
-          startDate: true,
-        },
-      }),
-      this.prisma.learningPlan.findFirst({
-        where: { userId, status: 'active' },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        select: {
-          targetLevelId: true,
-          targetBand: true,
-          startDate: true,
-          items: {
-            orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
-            select: { lessonId: true },
+    const [goal, plan, completedPlacementCount, placementAvailable] =
+      await Promise.all([
+        this.prisma.userGoal.findFirst({
+          where: { userId, isActive: true },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: {
+            targetLevelId: true,
+            targetBand: true,
+            startDate: true,
           },
-        },
-      }),
-      this.prisma.placementAttempt.count({
-        where: { userId, status: 'completed' },
-      }),
-    ]);
+        }),
+        this.prisma.learningPlan.findFirst({
+          where: { userId, status: 'active' },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: {
+            targetLevelId: true,
+            targetBand: true,
+            startDate: true,
+            items: {
+              orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
+              select: { lessonId: true },
+            },
+          },
+        }),
+        this.prisma.placementAttempt.count({
+          where: { userId, status: 'completed' },
+        }),
+        this.placement.isAvailableFor(userId),
+      ]);
 
     const hasActiveGoal = goal !== null;
     const hasActiveLearningPlan = plan !== null;
@@ -168,6 +179,7 @@ export class OnboardingService {
         hasActiveLearningPlan,
         hasUsableLearningPlan,
         hasCompletedPlacement: completedPlacementCount > 0,
+        placementAvailable,
         nextStep,
       },
     };
@@ -194,86 +206,7 @@ export class OnboardingService {
   ): Promise<ApiSuccessResponse<UserGoalView>> {
     const result = this.prisma.$transaction(async (tx) => {
       await this.lockActiveUser(tx, userId);
-
-      const level = await tx.level.findFirst({
-        where: {
-          id: dto.targetLevelId,
-          status: 'published',
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          code: true,
-          name: true,
-          minBand: true,
-          maxBand: true,
-        },
-      });
-
-      if (!level) {
-        throw new NotFoundException('Target level is not available.');
-      }
-
-      const targetBand = resolveTargetBand(
-        dto.targetBand,
-        level.minBand,
-        level.maxBand,
-      );
-      const parsedStartDate = parseDateOnly(dto.startDate, 'startDate');
-      const parsedReminderTime = resolveReminderTime(
-        dto.reminderEnabled,
-        dto.reminderTime,
-      );
-
-      const activeGoals = await tx.userGoal.findMany({
-        where: { userId, isActive: true },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        select: GOAL_SELECT,
-      });
-
-      if (activeGoals.length > 1) {
-        throw new ConflictException(
-          'Multiple active goals require administrative repair.',
-        );
-      }
-
-      const currentGoal = activeGoals[0];
-      if (
-        currentGoal &&
-        isSameGoal(currentGoal, {
-          targetLevelId: level.id,
-          targetBand,
-          dailyMinutes: dto.dailyMinutes,
-          learningPurpose: dto.learningPurpose ?? null,
-          reminderEnabled: dto.reminderEnabled,
-          reminderTime: parsedReminderTime,
-          startDate: parsedStartDate,
-        })
-      ) {
-        return { success: true as const, data: serializeGoal(currentGoal) };
-      }
-
-      await tx.userGoal.updateMany({
-        where: { userId, isActive: true },
-        data: { isActive: false },
-      });
-
-      const createdGoal = await tx.userGoal.create({
-        data: {
-          userId,
-          targetLevelId: level.id,
-          targetBand,
-          dailyMinutes: dto.dailyMinutes,
-          learningPurpose: dto.learningPurpose ?? null,
-          reminderEnabled: dto.reminderEnabled,
-          reminderTime: parsedReminderTime,
-          startDate: parsedStartDate,
-          isActive: true,
-        },
-        select: GOAL_SELECT,
-      });
-
-      return { success: true as const, data: serializeGoal(createdGoal) };
+      return { success: true as const, data: await writeGoal(tx, userId, dto) };
     });
     return result.catch((error: unknown) =>
       rethrowActiveUniqueConflict(
@@ -303,89 +236,10 @@ export class OnboardingService {
   ): Promise<ApiSuccessResponse<LearningPlanView>> {
     const result = this.prisma.$transaction(async (tx) => {
       await this.lockActiveUser(tx, userId);
-
-      const goal = await tx.userGoal.findFirst({
-        where: { userId, isActive: true },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        select: GOAL_SELECT,
-      });
-
-      if (!goal) {
-        throw new BadRequestException(
-          'An active goal is required before generating a learning plan.',
-        );
-      }
-
-      const activePlans = await tx.learningPlan.findMany({
-        where: { userId, status: 'active' },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        select: PLAN_SELECT,
-      });
-
-      if (activePlans.length > 1) {
-        throw new ConflictException(
-          'Multiple active learning plans require administrative repair.',
-        );
-      }
-
-      const lessons = await tx.lesson.findMany({
-        where: buildLessonReadyWhere({ levelId: goal.targetLevelId }),
-        orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
-        select: {
-          id: true,
-          title: true,
-          description: true,
-          orderIndex: true,
-          slug: true,
-        },
-      });
-
-      if (lessons.length === 0) {
-        throw new ConflictException(
-          'No published lessons are available for the selected level.',
-        );
-      }
-
-      const currentPlan = activePlans[0];
-      if (
-        currentPlan &&
-        isPlanForGoal(currentPlan, goal) &&
-        hasSameLessonSnapshot(currentPlan, lessons)
-      ) {
-        return { success: true as const, data: serializePlan(currentPlan) };
-      }
-
-      const scheduledItems = lessons.map((lesson, index) => ({
-        lessonId: lesson.id,
-        orderIndex: index + 1,
-        scheduledDate: addUtcDays(goal.startDate, index),
-      }));
-      const endDate = scheduledItems[scheduledItems.length - 1].scheduledDate;
-
-      if (currentPlan) {
-        await tx.learningPlan.updateMany({
-          where: { userId, status: 'active' },
-          data: { status: 'cancelled' },
-        });
-      }
-
-      const plan = await tx.learningPlan.create({
-        data: {
-          userId,
-          targetLevelId: goal.targetLevelId,
-          targetBand: goal.targetBand,
-          generatedFromPlacementId: null,
-          status: 'active',
-          startDate: goal.startDate,
-          endDate,
-          items: {
-            create: scheduledItems,
-          },
-        },
-        select: PLAN_SELECT,
-      });
-
-      return { success: true as const, data: serializePlan(plan) };
+      return {
+        success: true as const,
+        data: await writeLearningPlan(tx, userId, null),
+      };
     });
     return result.catch((error: unknown) =>
       rethrowActiveUniqueConflict(
@@ -409,6 +263,209 @@ export class OnboardingService {
       throw new UnauthorizedException('Account is not available.');
     }
   }
+}
+
+/**
+ * `POST /onboarding/goals` inside a caller's transaction; the caller has
+ * already locked the `User` row (also reused by placement `apply`, Q379).
+ */
+export async function writeGoal(
+  tx: Prisma.TransactionClient,
+  userId: number,
+  dto: CreateGoalDto,
+): Promise<UserGoalView> {
+  const level = await tx.level.findFirst({
+    where: {
+      id: dto.targetLevelId,
+      status: 'published',
+      deletedAt: null,
+    },
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      minBand: true,
+      maxBand: true,
+    },
+  });
+
+  if (!level) {
+    throw new NotFoundException('Target level is not available.');
+  }
+
+  const targetBand = resolveTargetBand(
+    dto.targetBand,
+    level.minBand,
+    level.maxBand,
+  );
+  const parsedStartDate = parseDateOnly(dto.startDate, 'startDate');
+  const parsedReminderTime = resolveReminderTime(
+    dto.reminderEnabled,
+    dto.reminderTime,
+  );
+
+  const activeGoals = await tx.userGoal.findMany({
+    where: { userId, isActive: true },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    select: GOAL_SELECT,
+  });
+
+  if (activeGoals.length > 1) {
+    throw new ConflictException(
+      'Multiple active goals require administrative repair.',
+    );
+  }
+
+  const currentGoal = activeGoals[0];
+  if (
+    currentGoal &&
+    isSameGoal(currentGoal, {
+      targetLevelId: level.id,
+      targetBand,
+      dailyMinutes: dto.dailyMinutes,
+      learningPurpose: dto.learningPurpose ?? null,
+      reminderEnabled: dto.reminderEnabled,
+      reminderTime: parsedReminderTime,
+      startDate: parsedStartDate,
+    })
+  ) {
+    return serializeGoal(currentGoal);
+  }
+
+  await tx.userGoal.updateMany({
+    where: { userId, isActive: true },
+    data: { isActive: false },
+  });
+
+  const createdGoal = await tx.userGoal.create({
+    data: {
+      userId,
+      targetLevelId: level.id,
+      targetBand,
+      dailyMinutes: dto.dailyMinutes,
+      learningPurpose: dto.learningPurpose ?? null,
+      reminderEnabled: dto.reminderEnabled,
+      reminderTime: parsedReminderTime,
+      startDate: parsedStartDate,
+      isActive: true,
+    },
+    select: GOAL_SELECT,
+  });
+
+  return serializeGoal(createdGoal);
+}
+
+/**
+ * `POST /learning-plans` inside a caller's transaction (User row locked).
+ * `placementId` marks a plan applied from a placement result (§5).
+ */
+export async function writeLearningPlan(
+  tx: Prisma.TransactionClient,
+  userId: number,
+  placementId: number | null,
+): Promise<LearningPlanView> {
+  const goal = await tx.userGoal.findFirst({
+    where: { userId, isActive: true },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    select: GOAL_SELECT,
+  });
+
+  if (!goal) {
+    throw new BadRequestException(
+      'An active goal is required before generating a learning plan.',
+    );
+  }
+
+  const activePlans = await tx.learningPlan.findMany({
+    where: { userId, status: 'active' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    select: PLAN_SELECT,
+  });
+
+  if (activePlans.length > 1) {
+    throw new ConflictException(
+      'Multiple active learning plans require administrative repair.',
+    );
+  }
+
+  const lessons = await tx.lesson.findMany({
+    where: buildLessonReadyWhere({ levelId: goal.targetLevelId }),
+    orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      orderIndex: true,
+      slug: true,
+    },
+  });
+
+  if (lessons.length === 0) {
+    throw new ConflictException(
+      'No published lessons are available for the selected level.',
+    );
+  }
+
+  const currentPlan = activePlans[0];
+  if (
+    currentPlan &&
+    // A placement apply always records its own plan (§5).
+    (placementId === null ||
+      currentPlan.generatedFromPlacementId === placementId) &&
+    isPlanForGoal(currentPlan, goal) &&
+    hasSameLessonSnapshot(currentPlan, lessons)
+  ) {
+    return serializePlan(currentPlan);
+  }
+
+  const scheduledItems = lessons.map((lesson, index) => ({
+    lessonId: lesson.id,
+    orderIndex: index + 1,
+    scheduledDate: addUtcDays(goal.startDate, index),
+  }));
+  const endDate = scheduledItems[scheduledItems.length - 1].scheduledDate;
+
+  if (currentPlan) {
+    await tx.learningPlan.updateMany({
+      where: { userId, status: 'active' },
+      data: { status: 'cancelled' },
+    });
+  }
+
+  const plan = await tx.learningPlan.create({
+    data: {
+      userId,
+      targetLevelId: goal.targetLevelId,
+      targetBand: goal.targetBand,
+      generatedFromPlacementId: placementId,
+      status: 'active',
+      startDate: goal.startDate,
+      endDate,
+      items: {
+        create: scheduledItems,
+      },
+    },
+    select: PLAN_SELECT,
+  });
+
+  return serializePlan(plan);
+}
+
+/** The goal and plan an earlier write produced, for an idempotent replay. */
+export async function readGoalAndPlan(
+  tx: Prisma.TransactionClient,
+  goalId: number,
+  planId: number,
+): Promise<{ goal: UserGoalView; learningPlan: LearningPlanView }> {
+  const goal = await tx.userGoal.findUniqueOrThrow({
+    where: { id: goalId },
+    select: GOAL_SELECT,
+  });
+  const plan = await tx.learningPlan.findUniqueOrThrow({
+    where: { id: planId },
+    select: PLAN_SELECT,
+  });
+  return { goal: serializeGoal(goal), learningPlan: serializePlan(plan) };
 }
 
 // UserGoal_userId_active_key / LearningPlan_userId_active_key reject a second

@@ -27,6 +27,8 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { PUBLIC_WORD_WHERE } from '../dictionary/public-word.policy';
 import { PUBLIC_LESSON_EXERCISE_WHERE } from '../learning/public-exercise.policy';
+import { readPlacementEnabled } from '../placement/placement-feature.guard';
+import { PLACEMENT_TTL_MS } from '../placement/placement-snapshot';
 import { MediaObservabilityService } from '../../infrastructure/observability/media-observability.service';
 import {
   canonicalMediaContentResource,
@@ -55,6 +57,7 @@ export class MediaAccessService {
   private readonly signingSecret: string;
   private readonly previousSigningSecret: string | undefined;
   private readonly adminAccessTtlSeconds: number;
+  private readonly placementEnabled = readPlacementEnabled();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -99,6 +102,40 @@ export class MediaAccessService {
       select: { id: true },
     });
     return topic !== null;
+  }
+
+  /**
+   * M2.3a Pha B: an image of the learner's own placement attempt — the
+   * question waiting for an answer in a live attempt, or any question of a
+   * `completed` attempt (review, Q378). Nothing while the flag is off.
+   */
+  private async isOwnPlacementImage(
+    userId: number,
+    mediaId: number,
+  ): Promise<boolean> {
+    if (!this.placementEnabled) return false;
+    const image = { presented: { image: { mediaId } } };
+    const attempt = await this.prisma.placementAttempt.findFirst({
+      where: {
+        userId,
+        OR: [
+          {
+            status: 'completed',
+            detailSnapshot: { path: ['items'], array_contains: [image] },
+          },
+          {
+            status: 'in_progress',
+            startedAt: { gt: new Date(Date.now() - PLACEMENT_TTL_MS) },
+            detailSnapshot: {
+              path: ['items'],
+              array_contains: [{ ...image, answeredAt: null }],
+            },
+          },
+        ],
+      },
+      select: { id: true },
+    });
+    return attempt !== null;
   }
 
   async createAccess(actor: AuthenticatedMediaActor, mediaId: number) {
@@ -181,7 +218,11 @@ export class MediaAccessService {
       actor.role !== 'admin' &&
       !learnerVisible &&
       !wordAudioVisible &&
-      !(media.type === 'audio' && (await this.isKeyTextAudio(mediaId)))
+      !(media.type === 'audio' && (await this.isKeyTextAudio(mediaId))) &&
+      !(
+        media.type === 'image' &&
+        (await this.isOwnPlacementImage(actor.id, mediaId))
+      )
     ) {
       throw new ForbiddenException('Media asset access is not allowed.');
     }
