@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
-import { getCurrentGoal } from '@/features/onboarding/onboarding-service';
+import {
+  getCurrentGoal,
+  getOnboardingStatus,
+} from '@/features/onboarding/onboarding-service';
 import {
   planPageSearchParamsSchema,
   type UserGoal,
@@ -35,9 +38,18 @@ export default async function OnboardingPlanPage({
 
   let authFailed = false;
   let currentGoal: UserGoal | null = null;
+  let placementAvailable = false;
 
   try {
-    currentGoal = await getCurrentGoal(session.token);
+    // M2.3b: textbook plans never lead to placement (Q374). A failed status
+    // read only drops the optional step; the goal read still reports auth and
+    // consent failures.
+    const [goal, status] = await Promise.all([
+      getCurrentGoal(session.token),
+      course ? null : getOnboardingStatus(session.token).catch(() => null),
+    ]);
+    currentGoal = goal;
+    placementAvailable = status?.placementAvailable === true;
   } catch (error) {
     redirectIfConsentRequired(error, '/onboarding/plan');
     if (
@@ -81,6 +93,7 @@ export default async function OnboardingPlanPage({
       initialReminderEnabled={initialReminderEnabled}
       initialReminderTime={initialReminderTime}
       course={course}
+      nextHref={placementAvailable ? '/onboarding/placement' : '/learn'}
     />
   );
 }

@@ -19,9 +19,13 @@ export const FORBIDDEN_KEYS = [
 /**
  * TL-171: walks an already-parsed payload and returns the first forbidden key
  * it finds (R11). Used by the result BFF to fail closed (503) instead of ever
- * forwarding a key that the backend must not expose.
+ * forwarding a key that the backend must not expose. M2.3b passes its own
+ * longer list for placement.
  */
-export function firstForbiddenKey(value: unknown): string | null {
+export function firstForbiddenKey(
+  value: unknown,
+  forbidden: readonly string[] = FORBIDDEN_KEYS,
+): string | null {
   const stack: unknown[] = [value];
   while (stack.length > 0) {
     const current = stack.pop();
@@ -31,7 +35,7 @@ export function firstForbiddenKey(value: unknown): string | null {
     }
     if (current === null || typeof current !== 'object') continue;
     for (const [key, nested] of Object.entries(current)) {
-      if ((FORBIDDEN_KEYS as readonly string[]).includes(key)) return key;
+      if (forbidden.includes(key)) return key;
       stack.push(nested);
     }
   }

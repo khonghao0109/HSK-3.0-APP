@@ -6,6 +6,7 @@ import {
   levelsResponseSchema,
   onboardingCompleteInputSchema,
   onboardingStatusResponseSchema,
+  onboardingStatusSchema,
   planPageSearchParamsSchema,
   userGoalSchema,
 } from './onboarding-contract';
@@ -105,6 +106,23 @@ describe('onboarding-contract', () => {
           data: validStatus,
         }).success,
       ).toBe(true);
+    });
+
+    it('keeps placementAvailable of onboarding status (M2.3b), absent means off', () => {
+      const data = {
+        hasActiveGoal: true,
+        hasActiveLearningPlan: true,
+        hasUsableLearningPlan: true,
+        hasCompletedPlacement: false,
+        nextStep: 'ready',
+      };
+      expect(
+        onboardingStatusSchema.parse({ ...data, placementAvailable: true })
+          .placementAvailable,
+      ).toBe(true);
+      expect(onboardingStatusSchema.parse(data).placementAvailable).not.toBe(
+        true,
+      );
     });
 
     it('validates onboarding complete input schema with strict constraints', () => {

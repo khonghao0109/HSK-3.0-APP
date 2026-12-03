@@ -10,7 +10,11 @@ import {
   isConsentRequiredResponse,
 } from '@/lib/api/learner-session-failure';
 
-import { localDateString, type LearningPurpose } from './onboarding-values';
+import {
+  PURPOSE_LABELS,
+  localDateString,
+  type LearningPurpose,
+} from './onboarding-values';
 import { ONBOARDING_ERROR_MESSAGES } from './onboarding-messages';
 import { useRadioGroup } from './use-radio-group';
 
@@ -22,15 +26,6 @@ type DailyMinutes = (typeof MINUTES)[number];
 const STEP_INDEX = 3;
 const STEP_TOTAL = 5;
 const STEP_MARKS = [1, 2, 3, 4, 5] as const;
-
-/* Nhãn mục tiêu học tập cho panel tóm tắt bản web. Bản mobile của màn Kế
-   hoạch không hiển thị nhãn này nên không dùng chung được với màn Mục tiêu. */
-const PURPOSE_LABELS: Record<LearningPurpose, string> = {
-  communication: 'Giao tiếp',
-  study_abroad: 'Du học',
-  hsk_exam: 'Thi HSK',
-  work: 'Công việc',
-};
 
 export const PLAN_TIPS: Record<DailyMinutes, [string, string]> = {
   10: [
@@ -59,6 +54,7 @@ export function OnboardingPlanForm({
   initialReminderEnabled,
   initialReminderTime,
   course,
+  nextHref = '/learn',
 }: {
   purpose: LearningPurpose;
   band: number;
@@ -67,6 +63,8 @@ export function OnboardingPlanForm({
   initialDailyMinutes: DailyMinutes;
   initialReminderEnabled: boolean;
   initialReminderTime: string;
+  /** M2.3b: the placement step when it is available, else `/learn` (Q8). */
+  nextHref?: '/learn' | '/onboarding/placement';
 }) {
   const router = useRouter();
   const submittingRef = useRef(false);
@@ -113,7 +111,7 @@ export function OnboardingPlanForm({
       });
 
       if (response.status === 200) {
-        router.replace('/learn');
+        router.replace(nextHref);
         return;
       }
 

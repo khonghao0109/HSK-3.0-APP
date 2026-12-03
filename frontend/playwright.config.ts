@@ -6,7 +6,14 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${port}`;
 export default defineConfig({
   testDir: './e2e',
   // Vitest unit specs for e2e helpers live here; they are not browser tests.
-  testIgnore: ['**/e2e/support/**'],
+  // M2.3b: the placement spec needs a backend with PLACEMENT_ENABLED=true (off
+  // by default, and it would add the placement step to every onboarding spec).
+  testIgnore: [
+    '**/e2e/support/**',
+    ...(process.env.PLACEMENT_ENABLED === 'true'
+      ? []
+      : ['**/learner-placement.spec.ts']),
+  ],
   fullyParallel: false,
   forbidOnly: true,
   retries: 0,
