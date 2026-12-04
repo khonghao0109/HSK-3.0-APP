@@ -33,6 +33,8 @@ import {
   createSingleFlight,
   type AudioPreload,
 } from './exam-audio-preload';
+import { createListeningClock } from './exam-listening-clock';
+import { ExamSectionAudio } from './exam-section-audio';
 import {
   goToConsent,
   isConsentRequiredResponse,
@@ -234,6 +236,46 @@ export function ExamTake({ attempt }: { attempt: ExamAttemptView }) {
   const preloaderRef = useRef<AudioPreload | null>(null);
   const mediaRetryRef = useRef<Set<number>>(new Set());
   const reviewHeadingRef = useRef<HTMLHeadingElement | null>(null);
+
+  // Q387: một đồng hồ nghe cho cả lượt, dựng lúc mount; mọi phần Nghe neo vào đó.
+  const listeningSections = attempt.sections.filter((section) => section.audio);
+  const [listeningClock] = useState(() =>
+    listeningSections.length === 0
+      ? null
+      : createListeningClock({
+          startedAt: attempt.startedAt,
+          serverNow: attempt.serverNow,
+          refresh: async () => {
+            const response = await fetch(
+              `/api/learner/exam/attempts/${String(attempt.id)}`,
+              { cache: 'no-store', signal: AbortSignal.timeout(5_000) },
+            );
+            if (!response.ok) return null;
+            const payload = (await response.json()) as {
+              data?: { serverNow?: unknown };
+            };
+            const serverNow = payload.data?.serverNow;
+            return typeof serverNow === 'string' ? serverNow : null;
+          },
+        }),
+  );
+  const [listeningSectionKey, setListeningSectionKey] = useState(
+    listeningSections[0]?.key,
+  );
+  // Sang phần Nghe khác thì đổi file; xem phần không có audio thì file cũ chạy tiếp.
+  const viewedSection = flat[index]?.section;
+  if (viewedSection?.audio && viewedSection.key !== listeningSectionKey) {
+    setListeningSectionKey(viewedSection.key);
+  }
+  const listening = listeningSections.find(
+    (section) => section.key === listeningSectionKey,
+  );
+  const listeningMediaId = listening?.audio?.mediaId;
+  const loadListeningSrc = useCallback(async () => {
+    if (listeningMediaId === undefined) return null;
+    const grants = await loadGrantsRef.current?.();
+    return grants?.get(listeningMediaId) ?? null;
+  }, [listeningMediaId]);
 
   useEffect(() => {
     lockedRef.current = locked;
@@ -515,7 +557,7 @@ export function ExamTake({ attempt }: { attempt: ExamAttemptView }) {
     const hasMedia = entries.some((entry) => {
       const audio = audioOf(entry);
       const image = entry.question.image ?? entry.group.image;
-      return audio !== null || image !== null;
+      return audio !== null || image !== null || Boolean(entry.section.audio);
     });
     if (!hasMedia) return;
     let cancelled = false;
@@ -1388,7 +1430,9 @@ export function ExamTake({ attempt }: { attempt: ExamAttemptView }) {
 
   return (
     <div className={`ex ext${reviewMode ? ' is-review' : ''}`}>
-      <header className="ex-bar ext-bar">
+      <header
+        className={`ex-bar ext-bar${listening && !locked ? ' has-listen' : ''}`}
+      >
         {/* 2b-6 V3: nền navy chỉ thuộc hàng X+title (58px theo m04). */}
         <div className="ext-bar__row">
           {/* Q225: inside the review mode the left button returns to the
@@ -1498,6 +1542,15 @@ export function ExamTake({ attempt }: { attempt: ExamAttemptView }) {
             )}
           </p>
         </div>
+        {listening && listeningClock && !locked ? (
+          <ExamSectionAudio
+            key={listening.key}
+            title={listening.title}
+            clock={listeningClock}
+            loadSrc={loadListeningSrc}
+            muted={listeningKey !== null}
+          />
+        ) : null}
       </header>
 
       <main className="ext-main">

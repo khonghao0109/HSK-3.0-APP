@@ -103,7 +103,7 @@ thi thật.
 | Việc | Ở đâu |
 |---|---|
 | #15 chốt cấu trúc chính thức: bảng mục 2 là đề xuất. PO chốt thì đổi blueprint `hsk1-standard` và bỏ nhãn "tạm" ở `hsk1-exam-spec.md` | PLAN M4.6 |
-| Phần Nghe cấp 1–3: player web/mobile và nạp demo | Q387, PLAN M4.6c |
+| Phần Nghe cấp 1–3: player mobile, nghe ở màn xem lại, nạp demo (player web: M4.6c Pha B) | Q387, PLAN M4.6c |
 | Phần Nghe cấp 4–6 (chờ `cloze`) | Chưa có task |
 | `cloze` và `free_writing` | Chưa có task |
 | Thời gian từng phần cấp 3; điểm đỗ cấp 5–6 | Đọc lại [CTI-3], [CTI-5], [CTI-6] (trang hay lỗi tải) hoặc gói mẫu `HSK3.0.zip` |

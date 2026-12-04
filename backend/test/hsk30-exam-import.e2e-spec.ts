@@ -606,7 +606,7 @@ describe('HSK 3.0 sample exam import (M4.6b, Q369/Q370) E2E', () => {
       mediaId: audioId,
       kind: 'audio',
       mimeType: 'audio/mpeg',
-      durationMs: expect.any(Number),
+      durationMs: 1_000,
     });
     const body = JSON.stringify(first);
     expect(body).not.toMatch(/看图|听到|storageKey|media\/\d{4}|signature/u);

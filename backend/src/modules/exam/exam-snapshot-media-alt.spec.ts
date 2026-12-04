@@ -34,3 +34,23 @@ describe('exam snapshot media alt text (Q350)', () => {
     expect(mediaAltText(null)).toBeNull();
   });
 });
+
+describe('exam snapshot media duration', () => {
+  const audio = {
+    id: 9,
+    url: 'urn:x',
+    type: 'audio' as const,
+    mimeType: 'audio/mpeg',
+    processingStatus: 'ready' as const,
+    deletedAt: null,
+  };
+
+  it('writes durationMs in milliseconds from Media.duration seconds', () => {
+    expect(
+      projectExamSnapshotMedia({ ...audio, duration: 795 })?.durationMs,
+    ).toBe(795_000);
+    expect(
+      projectExamSnapshotMedia({ ...audio, duration: null })?.durationMs,
+    ).toBeNull();
+  });
+});

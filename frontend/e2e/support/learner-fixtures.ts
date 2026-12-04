@@ -664,6 +664,7 @@ export type ExamQuestionInput = {
   explanation: string;
   audioId?: number;
   imageId?: number;
+  tags?: string[];
 };
 
 /** Creates, approves and publishes one question through the Admin CMS. */
@@ -688,6 +689,7 @@ async function publishExamQuestion(
       explanation: input.explanation,
       ...(input.audioId === undefined ? {} : { audioId: input.audioId }),
       ...(input.imageId === undefined ? {} : { imageId: input.imageId }),
+      ...(input.tags === undefined ? {} : { tags: input.tags }),
     },
   );
   const questionId = created.question?.id;
@@ -1243,6 +1245,127 @@ export async function seedExamReviewFixtures(
       questionCount: 5,
       durationMinutes: 45,
     };
+  } finally {
+    await api.dispose();
+  }
+}
+
+/** MPEG-1 Layer III 128 kbps tự tạo, im lặng, ~26 ms mỗi khung (không đọc seeddata). */
+function silentMp3(seconds: number, seed: string): Buffer {
+  const frames = Math.ceil((seconds * 44_100) / 1_152);
+  const bytes = Buffer.alloc(frames * 417);
+  for (let index = 0; index < frames; index += 1) {
+    bytes.set([0xff, 0xfb, 0x90, 0x64], index * 417);
+  }
+  // Checksum riêng cho mỗi lượt seed; nằm trong phần dữ liệu của khung đầu.
+  bytes.write(seed.slice(0, 64), 40);
+  return bytes;
+}
+
+export type ExamListeningFixture = { testId: number; seconds: number };
+
+/**
+ * M4.6c Pha B (Q387): đề có phần Nghe một file cho cả phần + phần Đọc. Câu Nghe
+ * mang tag `hsk30` như đề mẫu nhập nên không có audio riêng.
+ */
+export async function seedExamListeningFixture(
+  prefix: string,
+): Promise<ExamListeningFixture> {
+  const api = await playwrightRequest.newContext();
+  try {
+    const admin = await backendLogin(api, ADMIN.email, ADMIN.password);
+    const hsk3 = await levelId(api, 'HSK3');
+    const seconds = 90;
+    const source = queryDisposableDb(
+      'SELECT id FROM "DataSource" ORDER BY id LIMIT 1',
+    );
+    const upload = await retryOn429(
+      () =>
+        api.post(
+          `${BACKEND}/admin/cms/media/ingestions?dataSourceId=${source}`,
+          {
+            headers: {
+              authorization: `Bearer ${admin}`,
+              'idempotency-key': createHash('sha256')
+                .update(`e2e-listening-${prefix}`)
+                .digest('hex'),
+            },
+            multipart: {
+              file: {
+                name: 'e2e-listening-section.mp3',
+                mimeType: 'audio/mpeg',
+                buffer: silentMp3(seconds, prefix),
+              },
+            },
+          },
+        ),
+      (response) => (response.status() === 429 ? response : null),
+    );
+    expect(upload.status(), 'listening mp3 ingestion').toBe(201);
+    const audioId = (
+      (await upload.json()) as { data: { media: { id: number } } }
+    ).data.media.id;
+
+    const ask = (skill: 'listening' | 'reading', index: number) =>
+      publishExamQuestion(api, admin, hsk3, {
+        type: 'mcq',
+        skill,
+        content: `${skill === 'listening' ? 'Nghe' : 'Đọc'} ${prefix} (${String(index)})`,
+        answers: {
+          options: [
+            { id: 'a', text: 'A' },
+            { id: 'b', text: 'B' },
+          ],
+        },
+        correctAnswer: { optionId: 'a' },
+        explanation: 'Đáp án A.',
+        ...(skill === 'listening' ? { tags: ['hsk30'] } : {}),
+      });
+    const listening = [await ask('listening', 1), await ask('listening', 2)];
+    const reading = [await ask('reading', 1)];
+
+    const draft = await callWithRetry<{ id: number; updatedAt: string }>(
+      api,
+      'POST',
+      '/admin/cms/tests',
+      admin,
+      {
+        levelId: hsk3,
+        title: `Đề nghe cả phần ${prefix}`,
+        duration: 30,
+        passScore: 120,
+      },
+    );
+    const structured = await callWithRetry<{ id: number; updatedAt: string }>(
+      api,
+      'PUT',
+      `/admin/cms/tests/${draft.id}/structure`,
+      admin,
+      {
+        expectedUpdatedAt: draft.updatedAt,
+        sections: [
+          {
+            skill: 'listening',
+            title: 'Nghe hiểu',
+            audioId,
+            groups: [{ title: 'Phần nghe', questionIds: listening }],
+          },
+          {
+            skill: 'reading',
+            title: 'Đọc hiểu',
+            groups: [{ title: 'Phần đọc', questionIds: reading }],
+          },
+        ],
+      },
+    );
+    await callWithRetry(
+      api,
+      'POST',
+      `/admin/cms/tests/${draft.id}/publish`,
+      admin,
+      { expectedUpdatedAt: structured.updatedAt },
+    );
+    return { testId: draft.id, seconds };
   } finally {
     await api.dispose();
   }
