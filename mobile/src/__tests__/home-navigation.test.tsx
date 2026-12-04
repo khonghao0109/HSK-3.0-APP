@@ -2,7 +2,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Stack, router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import HomeScreen from '../app/home';
@@ -73,6 +73,15 @@ describe('a quick double tap on Home', () => {
     await act(async () => router.back());
     expect(screen).toHavePathname('/home');
     expect(router.canGoBack()).toBe(false);
+  });
+});
+
+describe('the course card with large text', () => {
+  it('lets "Đổi khoá" drop under the heading instead of running off the card', async () => {
+    await open();
+    const link = await screen.findByRole('link', { name: 'Đổi khoá' });
+    expect(StyleSheet.flatten(link.parent!.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    expect(StyleSheet.flatten(screen.getByRole('header', { name: 'Khoá đang học' }).props.style).flexShrink).toBe(1);
   });
 });
 

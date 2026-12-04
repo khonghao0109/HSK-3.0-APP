@@ -40,6 +40,24 @@ function PlacementTest() {
   }, [focusTick]);
   useAnnounce(problem?.message ?? (notice ? NOTICES[notice] : info));
   useAnnounce(quit.error);
+  // A complaint and its "Thử lại" end the scrolling area, below the fold with large text: go there once
+  // when they are laid out, and again when it comes back. Later layouts only mean it moved while the
+  // learner edits above it.
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const revealed = useRef(false);
+  const revealProblem = useCallback(() => {
+    revealed.current = true;
+    scroller.current?.scrollToEnd();
+  }, []);
+  useEffect(() => {
+    if (!problem) revealed.current = false;
+    else if (revealed.current) revealProblem();
+  }, [problem, revealProblem]);
+  // A new question starts at its top, wherever the last one was scrolled to.
+  const questionKey = attempt?.question.key;
+  useEffect(() => {
+    scroller.current?.scrollTo({ y: 0, animated: false });
+  }, [questionKey]);
 
   // Android back asks like "Thoát"; while the dialog is open the dialog takes it.
   const openQuit = useRef(test.openQuit);
@@ -76,7 +94,7 @@ function PlacementTest() {
             <Text style={styles.count}>{placementProgress(attempt.question.index, attempt.maxQuestions)}</Text>
           </View>
         ) : null}
-        <ScrollView style={styles.flex} contentContainerStyle={styles.main} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroller} style={styles.flex} contentContainerStyle={styles.main} keyboardShouldPersistTaps="handled">
           {info ? (
             <Text accessibilityLiveRegion="polite" style={styles.info}>
               {info}
@@ -110,7 +128,12 @@ function PlacementTest() {
             </Text>
           )}
           {problem ? (
-            <View style={styles.problem}>
+            <View
+              style={styles.problem}
+              onLayout={() => {
+                if (!revealed.current) revealProblem();
+              }}
+            >
               <ErrorAlert message={problem.message} />
               {problem.retry ? (
                 // Busy, not `disabled`: it keeps the screen reader's focus.
@@ -171,8 +194,9 @@ const styles = StyleSheet.create({
   close: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, paddingLeft: 14, fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: color.navy900 },
   progress: { ...column, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14, marginTop: 14 },
-  // With large text the count wraps under the bar instead of squeezing it away.
-  bar: { flexGrow: 1, flexBasis: 120 },
+  // 100 still leaves "Câu 20 · tối đa 20 câu" beside the bar on a 320 pt phone; with large text the
+  // count wraps under the bar instead of squeezing it away.
+  bar: { flexGrow: 1, flexBasis: 100 },
   count: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: color.navy900 },
   main: { ...column, paddingTop: 26, paddingBottom: space[6], gap: space[4] },
   info: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.amberText, backgroundColor: color.amber100, borderRadius: 10, padding: space[3] },

@@ -1,7 +1,7 @@
 /** The placement test (M7.7c Pha A; web placement-test, spec §1.2 and §4.1–4.3, Q372). */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { AccessibilityInfo, AppState, BackHandler, StyleSheet, type AppStateStatus } from 'react-native';
+import { AccessibilityInfo, AppState, BackHandler, ScrollView, StyleSheet, type AppStateStatus } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import PlacementTestScreen from '../app/onboarding/placement/test';
@@ -15,6 +15,8 @@ jest.mock('expo-router', () => {
   return {
     router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), dismissAll: jest.fn(), canDismiss: () => false, canGoBack: () => true },
     useFocusEffect: (effect: () => (() => void) | undefined) => useEffect(() => effect(), [effect]),
+    // Nothing underneath: leaving goes home (placement-quit-navigation covers Hồ sơ).
+    useNavigation: () => ({ getState: () => ({ index: 0, routes: [] }) }),
   };
 });
 jest.mock('expo-audio', () => jest.requireActual<typeof import('../../test-support/fake-media')>('../../test-support/fake-media').expoAudio);
@@ -641,5 +643,79 @@ describe('quitting', () => {
     await answer.release(fail(409, 'PLACEMENT_EXPIRED'));
     expect(screen.queryByText('Thoát bài kiểm tra?')).toBeNull();
     expect(screen.getByText('Bài kiểm tra đã quá 24 giờ nên không còn hiệu lực.')).toBeTruthy();
+  });
+});
+
+describe('small screens and large text', () => {
+  const flat = (node: ReturnType<typeof screen.getByText> | null) => StyleSheet.flatten(node?.props.style);
+
+  it('keeps the count beside the progress bar on a 320 pt phone', async () => {
+    await show();
+    const count = screen.getByText('Câu 1 · tối đa 20 câu');
+    const row = flat(count.parent);
+    const bar = flat(screen.getByRole('progressbar', { name: 'Tiến độ bài kiểm tra' }).parent);
+    expect(row).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    expect(bar.flexGrow).toBe(1);
+    // 157 pt: "Câu 20 · tối đa 20 câu" in Inter Medium 15, from the font's advance widths.
+    expect(Number(bar.flexBasis) + Number(row.gap) + 157).toBeLessThanOrEqual(320 - 2 * Number(row.paddingHorizontal));
+  });
+
+  it('lets the option letter grow with the text', async () => {
+    await show();
+    const mark = flat(screen.getByText('A').parent);
+    expect(mark).toMatchObject({ minWidth: 36, minHeight: 36 });
+    expect(mark.width).toBeUndefined();
+    expect(mark.height).toBeUndefined();
+  });
+
+  // The nearest box around the complaint that is told where it landed, inside the scrolling area.
+  const complaintBox = (inside: string) => {
+    let box = screen.getByText(inside).parent;
+    while (box && box.type !== 'RCTScrollView' && !box.props.onLayout) box = box.parent;
+    expect(box?.props.onLayout).toBeDefined();
+    return box!;
+  };
+  const laidOut = (inside: string, y: number) => fireEvent(complaintBox(inside), 'layout', { nativeEvent: { layout: { x: 0, y, width: 300, height: 120 } } });
+
+  it('scrolls to a complaint and its "Thử lại" once they are laid out', async () => {
+    const toEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd');
+    on(ANSWER, () => new NetworkError());
+    await show();
+    await press(/^A\. /);
+    await next();
+    toEnd.mockClear();
+    await laidOut('Thử lại', 640);
+    expect(toEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not pull the view back down when the complaint only moves, as answers are edited above it', async () => {
+    const toEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd');
+    await show();
+    await next();
+    await laidOut('Hãy chọn một đáp án.', 640);
+    toEnd.mockClear();
+    await laidOut('Hãy chọn một đáp án.', 700);
+    expect(toEnd).not.toHaveBeenCalled();
+  });
+
+  it('scrolls to it again when the same complaint comes back', async () => {
+    const toEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd');
+    await show();
+    await next();
+    await laidOut('Hãy chọn một đáp án.', 640);
+    toEnd.mockClear();
+    await next();
+    expect(toEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the next question from its top, wherever the last one was scrolled to', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    on(ANSWER, () => ok(accepted(mcq(2))));
+    await show();
+    await press(/^A\. /);
+    scrollTo.mockClear();
+    await next();
+    expect(screen.getByText('Câu 2 · tối đa 20 câu')).toBeOnTheScreen();
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
   });
 });

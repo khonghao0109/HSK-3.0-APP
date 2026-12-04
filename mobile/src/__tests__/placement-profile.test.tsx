@@ -1,6 +1,7 @@
 /** "Xếp trình độ" in Hồ sơ: the way back for whoever chose "Làm sau" (M7.7c Pha B, spec §1.1, Q374; web placement-profile-section). */
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import ProfileTab from '../app/profile';
@@ -106,6 +107,15 @@ const START_ROW = 'Làm bài xếp trình độ. ~15 phút · tối đa 20 câu'
 const section = () => screen.queryByRole('header', { name: 'Xếp trình độ' });
 
 describe('Xếp trình độ in Hồ sơ', () => {
+  it('scrolls with the rest of the tab, so large text cannot push anything off the screen', async () => {
+    await show();
+    const body = screen.getByTestId('coming-soon-body');
+    expect(body.type).toBe('RCTScrollView');
+    expect(StyleSheet.flatten(body.props.contentContainerStyle)).toMatchObject({ flexGrow: 1 });
+    expect(within(body).getByRole('header', { name: 'Xếp trình độ' })).toBeTruthy();
+    expect(within(body).getByRole('button', { name: 'Đăng xuất' })).toBeTruthy();
+  });
+
   it.each([
     ['switched off', { placementEnabled: false }],
     ['not said', { placementEnabled: undefined }],

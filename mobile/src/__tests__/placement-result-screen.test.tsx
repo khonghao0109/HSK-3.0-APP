@@ -1,7 +1,7 @@
 /** The placement result and apply (M7.7c Pha B; web placement-result-screen, spec §4.4, §4.5, §5, Q372, Q374, Q381, Q383, Q384). */
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { AccessibilityInfo, BackHandler } from 'react-native';
+import { AccessibilityInfo, BackHandler, Dimensions, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import PlacementResultScreen from '../app/onboarding/placement/result';
@@ -97,8 +97,10 @@ function held() {
 let backHandlers: Parameters<typeof BackHandler.addEventListener>[1][] = [];
 const hardwareBack = () => backHandlers.at(-1)?.({ type: 'hardwareBackPress', timeStamp: 0 });
 const announce = jest.fn();
+const textSize = (fontScale: number) => Dimensions.set({ window: { width: 412, height: 915, scale: 3, fontScale } });
 beforeEach(() => {
   jest.clearAllMocks();
+  textSize(1);
   const gate = getConsentGate();
   gate.onConsentRequired();
   gate.closed('accepted');
@@ -561,5 +563,34 @@ describe('the placement radar', () => {
     on(LATEST, () => ok(result({ skills: [...base.skills, { skill: 'listening', answered: 2, correct: 1 }] })));
     await show();
     expect(outerRing()).toBe(false);
+  });
+});
+
+describe('the radar with large text', () => {
+  // SVG text does not follow Dynamic Type: the scores move to real text under the drawing.
+  const drawn = () => JSON.stringify(screen.toJSON());
+
+  it('writes the scores outside the drawing, where they grow with the text', async () => {
+    textSize(1.6);
+    await show();
+    expect(screen.getByText('Đọc hiểu 4/6 câu đúng')).toBeTruthy();
+    expect(screen.getByText('Viết 2/3 câu đúng')).toBeTruthy();
+    expect(drawn()).not.toContain('"content":"4/6"');
+    expect(screen.getByLabelText('Tỉ lệ đúng theo kỹ năng. Đọc hiểu 4/6 câu đúng, Viết 2/3 câu đúng.')).toBeTruthy();
+  });
+
+  it('keeps them in the drawing at the usual size, as the mockup', async () => {
+    await show();
+    expect(screen.queryByText('Đọc hiểu 4/6 câu đúng')).toBeNull();
+    expect(drawn()).toContain('"content":"4/6"');
+  });
+});
+
+describe('the back button of the result', () => {
+  it('sits over the art, at the top left, large enough to press', async () => {
+    await show();
+    const back = screen.getByRole('button', { name: 'Quay lại' });
+    expect(StyleSheet.flatten(back.props.style)).toMatchObject({ position: 'absolute', left: 6, top: 14, width: 44, height: 44 });
+    expect(within(back.parent!).getByTestId('placement-hero-rung', { includeHiddenElements: true })).toBeTruthy();
   });
 });
