@@ -57,7 +57,7 @@ foundation và beta (GĐ11) làm sau bảo vệ.
 - "Staging" trong điều kiện ra của GĐ5 (M2.E) được thoả bằng bản deploy demo TN.1 cho tới
   khi có GĐ11.
 - Hoãn sau bảo vệ, giữ nguyên trạng thái: phần còn lại của GĐ3 (M0.3–M0.5, M0.E, #11);
-  M5.5–M5.7; M2.1e OAuth; toàn bộ GĐ11 và GĐ12.
+  M5.5–M5.7; M2.1e OAuth; M3.8a/b video và M7.5b OCR camera (PO 04/12/2026); toàn bộ GĐ11 và GĐ12.
 
 ### 1.1 Tiến độ theo giai đoạn
 
@@ -146,16 +146,16 @@ Thứ tự ưu tiên và cắt phạm vi chờ PO duyệt; khi task xong thì đ
 | GĐ6 | M3.4a–M3.4d | Chi tiết từ đầy đủ: nghĩa, ví dụ, audio, bộ thủ, Hán Việt, sổ từ | **kiểm lại trạng thái**: mobile M7.7b đã dùng `GET /dictionary/words/:id` có ví dụ |
 | GĐ6 | M3.6 | Sổ lỗi sai | |
 | GĐ6 | M3.7 | Dạng bài nghe chép chính tả | |
-| GĐ6 | M3.8a, M3.8b | Học qua video có phụ đề | ứng viên cắt phạm vi |
+| GĐ6 | ~~M3.8a, M3.8b~~ | Học qua video có phụ đề | ⏸ PO 04/12: sau bảo vệ |
 | GĐ7 | M4.6a | Sinh đề tự động theo blueprint | |
 | GĐ7 | M4.6c | Phần Nghe đề thi thử (player web, CMS gắn audio) | Pha A ✅ |
 | GĐ8 | M5.4 | CMS cho Level, Story, Word, Question, Test; import; hẹn giờ xuất bản | |
 | GĐ8 | M5.8 | Tuỳ chọn nhận thông báo + consent | đi cùng M2.B7, M7.3 |
 | GĐ9 | M7.7a–M7.7d | App mobile đủ vòng học, bản build cài được | 7.7b, 7.7c đang làm |
 | GĐ9 | M7.3 | Thông báo đẩy nhắc học | |
-| GĐ9 | M7.4a–M7.4d | Chat AI có trích nguồn (web, mobile) | chặn bởi quyết định #6 (PO) |
+| GĐ9 | M7.4a–M7.4d | Chat AI có trích nguồn (web, mobile) | provider Gemini (PO 04/12) |
 | GĐ9 | M7.2 | Chấm phát âm | cần dịch vụ đánh giá phát âm, consent riêng |
-| GĐ9 | M7.5a, M7.5b | Viết tay, tra từ bằng camera | |
+| GĐ9 | M7.5a | Viết tay | M7.5b (OCR camera) ⏸ PO 04/12: sau bảo vệ |
 
 Nội dung (không phải chức năng nhưng demo cần): M1.2b, M2.9, M2.9a, M2.9b, M4.6. Đã quyết
 để sau bảo vệ dù là chức năng: M2.1e OAuth, M5.5–M5.7 (mục 1.0).
@@ -346,8 +346,8 @@ Vào: GĐ5 có M2.5, M2.6. Ra: ôn đúng hạn, lịch sử review bất biến
 | M3.5 | Test scheduler correctness, retention, timezone | ✅ | C-05; thêm test: dueAt > now với card biên, card learning quá hạn, `dayStartOf` DST New York/London và UTC+14/-11, e2e `review-scheduler` (round-trip UTC, `dueAt == now`, preview = kết quả chấm, đổi timezone giữa ngày, timezone sai, ReviewEvent bất biến qua bỏ lưu/ẩn danh/trigger/FK, xuất >1000 event); không thấy bug |
 | M3.6 | Sổ lỗi sai: ôn lại bài tập làm sai từ lịch sử attempt bất biến, sau M4 thêm câu thi làm sai | ⬜ | khảo sát 10/10 (Migii HSK); đọc từ `LessonExerciseAttempt`, không sửa lịch sử; cải tiến R8 (mục 5.1) |
 | M3.7 | Dạng bài nghe chép chính tả (dictation): validator, scorer, player | ⬜ | khảo sát 10/10 (Baolingo, Trùm Chinese); thêm vào shared validator và scorer `lesson-activity`; cải tiến R9 (mục 5.1) |
-| M3.8a | Video YouTube: schema video và câu phụ đề có mốc thời gian, tách từ theo từ điển, gắn cấp HSK; admin nhập phụ đề, duyệt, publish | ⬜ | khảo sát 10/10 (Baolingo); phụ đề tự soạn, không tải phụ đề hay video từ YouTube |
-| M3.8b | Trình xem video cho người học: phụ đề chữ Hán, pinyin, tiếng Việt; lặp câu, đổi tốc độ, shadowing; tab từ vựng lọc theo cấp HSK, lưu vào ôn tập | ⬜ | nhúng `youtube-nocookie.com` qua IFrame API; mở CSP `frame-src` đúng tên miền |
+| M3.8a | Video YouTube: schema video và câu phụ đề có mốc thời gian, tách từ theo từ điển, gắn cấp HSK; admin nhập phụ đề, duyệt, publish | ⏸ sau bảo vệ (PO 04/12/2026) | khảo sát 10/10 (Baolingo); phụ đề tự soạn, không tải phụ đề hay video từ YouTube |
+| M3.8b | Trình xem video cho người học: phụ đề chữ Hán, pinyin, tiếng Việt; lặp câu, đổi tốc độ, shadowing; tab từ vựng lọc theo cấp HSK, lưu vào ôn tập | ⏸ sau bảo vệ (PO 04/12/2026) | nhúng `youtube-nocookie.com` qua IFrame API; mở CSP `frame-src` đúng tên miền |
 
 ### GĐ7 — Exam Engine, M4 (4–6 tuần)
 
@@ -412,7 +412,7 @@ Vào: web đủ vòng học (GĐ5 M2.5, M2.6; GĐ6; GĐ7); tiền đề mobile M
 | M7.2 | Luyện phát âm: ghi âm trên app và web, chấm âm tiết và thanh điệu qua dịch vụ đánh giá phát âm, consent và xoá bản ghi | ⬜ | tuần 13; mở `speaking_repeat` (đang 422); kết quả tô màu từng chữ và thanh điệu sai (khảo sát 10/10, SuperChinese); mockup `04-exam-pronunciation-profile/05`; cải tiến R15 (mục 5.1) |
 | M7.5 | Hán tự nâng cao: viết tay và OCR | ⬜ | bước cha của M7.5a–b |
 | M7.5a | Thứ tự nét, luyện viết, nhận dạng chữ viết tay trên thiết bị (chỉ app; web hiện "Dùng trên app") | ⬜ | tuần 13; dữ liệu nét phải kiểm license; mockup `05-ai-hanzi-support/03`; cải tiến R18 (mục 5.1) |
-| M7.5b | Tra từ bằng camera: OCR chữ Hán trên thiết bị, chạm để tra từ điển (chỉ app; web hiện "Dùng trên app") | ⬜ | tuần 13; mockup `05-ai-hanzi-support/04` |
+| M7.5b | Tra từ bằng camera: OCR chữ Hán trên thiết bị, chạm để tra từ điển (chỉ app; web hiện "Dùng trên app") | ⏸ sau bảo vệ (PO 04/12/2026) | tuần 13; mockup `05-ai-hanzi-support/04` |
 | M7.E | Demo trên bản build: app đủ vòng học, chat AI có trích nguồn, phát âm, viết tay, OCR | ⬜ | |
 
 ### GĐ10 — Đồ án: Deploy demo và bảo vệ, TN (tuần 14–15)
@@ -739,7 +739,7 @@ Checklist go-live và rollback chi tiết: archive master plan §27, §34, §35.
 | M7.2 | Luyện phát âm: ghi âm trên app và web, chấm âm tiết và thanh điệu qua dịch vụ đánh giá phát âm, consent và xoá bản ghi | ⬜ | tuần 13; mở `speaking_repeat` (đang 422); kết quả tô màu từng chữ và thanh điệu sai (khảo sát 10/10, SuperChinese); mockup `04-exam-pronunciation-profile/05`; cải tiến R15 (mục 5.1) |
 | M7.5 | Hán tự nâng cao: viết tay và OCR | ⬜ | bước cha của M7.5a–b |
 | M7.5a | Thứ tự nét, luyện viết, nhận dạng chữ viết tay trên thiết bị (chỉ app; web hiện "Dùng trên app") | ⬜ | tuần 13; dữ liệu nét phải kiểm license; mockup `05-ai-hanzi-support/03`; cải tiến R18 (mục 5.1) |
-| M7.5b | Tra từ bằng camera: OCR chữ Hán trên thiết bị, chạm để tra từ điển (chỉ app; web hiện "Dùng trên app") | ⬜ | tuần 13; mockup `05-ai-hanzi-support/04` |
+| M7.5b | Tra từ bằng camera: OCR chữ Hán trên thiết bị, chạm để tra từ điển (chỉ app; web hiện "Dùng trên app") | ⏸ sau bảo vệ (PO 04/12/2026) | tuần 13; mockup `05-ai-hanzi-support/04` |
 | M7.E | Demo trên bản build: app đủ vòng học, chat AI có trích nguồn, phát âm, viết tay, OCR | ⬜ | |
 
 ### TN — Đồ án: Deploy demo và bảo vệ (GĐ10)
@@ -840,7 +840,7 @@ Chỉ đưa vào mục 1 khi có lý do sản phẩm hoặc evidence; không tí
 | 3 | Web-first hay song song mobile; phạm vi offline | Product Owner | ✅ web-first; mobile RN + Expo là P2 (ADR-008 §1) |
 | 4 | OAuth, session management, role ngoài user/admin | Tech Lead | 🟡 session ở M1.4; OAuth và role mở rộng ⬜ |
 | 5 | Free/premium boundary, pricing, payment provider | Product Owner | ⬜ deferred P2 |
-| 6 | Use case AI đầu tiên, quota, retention, citation/eval, provider | Product + Tech | 🟡 runtime và DB đã chốt (ADR-008 §6); provider ⬜ |
+| 6 | Use case AI đầu tiên, quota, retention, citation/eval, provider | Product + Tech | 🟡 runtime và DB đã chốt (ADR-008 §6); provider chính: **Gemini** (PO 04/12/2026), adapter giữ chỗ cho provider thứ hai; còn quota, retention, eval (M7.4a) |
 | 7 | Baseline metric learning/exam để roadmap có ngưỡng thành công | Data | ⬜ |
 | 8 | Nghĩa vụ lưu trữ dữ liệu cá nhân trong nước (Luật ANM 2018 Đ.26, NĐ 53/2022, NĐ 13/2023) → chọn hosting | Legal | ⬜ chặn M6.3 |
 | 9 | Công thức điểm bài học: loại bài chưa làm khỏi mẫu số hay không (D-03) | Product Owner | ⬜ |
@@ -1018,3 +1018,4 @@ Chỉ đưa vào mục 1 khi có lý do sản phẩm hoặc evidence; không tí
 | 04/12/2026 | GĐ5: H-PLACE-F2 🟡 chờ review: `placementAvailable` ở `GET /onboarding/status` chỉ tính khoá giáo trình đang published (cùng luật với `apply`, ADR-009); `docs/legal/data-inventory.md` ghi ghi âm luyện nói trên thiết bị của web (Q386), phần mobile chưa xác minh trên `macdev`. Không đổi API shape, `openapi.json` không đổi, không đổi số đếm tổng. |
 | 04/12/2026 | GĐ7: M4.6c Pha A 🟡 chờ review (Q387): migration `20261204090000_test_section_audio` (`TestSection.audioId`), xuất bản/bắt đầu thi bắt buộc audio ở phần Nghe, attempt trả `sections[].audio` và phát theo `startedAt`, importer nạp Nghe cấp 1–3 kèm mp3; câu Nghe tag `hsk30` xuất bản không cần audio riêng (TL/PO 04/12). OpenAPI + typegen web/mobile đổi. Chưa làm player, chưa nạp demo. |
 | 04/12/2026 | GĐ9: M7.7c Pha A 🟡 chờ review: `mobile/` thêm xếp trình độ theo web (contract `placement-contract.ts` từ chối response có khoá đáp án; sau Kế hoạch, khi `placementAvailable`, bước chọn lối vào 4/5 và 5/5; màn làm bài tạo/resume, nộp từng câu bằng idempotency key, giữ lựa chọn khi lỗi mạng, thoát có xác nhận rồi `abandon`; làm xong sang màn giữ chỗ). Không sửa backend, không thêm dependency hay quyền; màn kết quả để Pha B |
+| 04/12/2026 | PO chốt phạm vi trước bảo vệ: M3.8a/b (video) và M7.5b (OCR camera) để sau bảo vệ; giữ chat AI, chấm phát âm (M7.2), viết tay (M7.5a). Quyết định #6: provider AI chính là Gemini. Thêm mục 1.3 danh sách chức năng còn phải làm. |
