@@ -126,6 +126,40 @@ Mốc gộp:
 7. Provenance/license 7 HSK word list: tới khi M1.1 xong, 11.086 mapping và mọi nội dung
    dựa vào nó vẫn ở trạng thái chưa xác minh.
 
+### 1.3 Chức năng sản phẩm còn phải làm trước bảo vệ (rà 04/12/2026)
+
+Danh sách gom mọi task **chưa ✅** có tạo ra hoặc hoàn thiện chức năng người dùng thấy được
+(learner web, mobile, admin), để không bị bỏ sót khi chỉ nhìn đường găng. Task hạ tầng,
+vận hành, pháp lý thuần không nằm ở đây. **GĐ3 (M0.3–M0.5, #10, #11, M0.E) không có chức
+năng sản phẩm**: chỉ là quy trình phát hành production, để sau bảo vệ như mục 1.0.
+Thứ tự ưu tiên và cắt phạm vi chờ PO duyệt; khi task xong thì đánh ✅ ở bảng GĐ và ở đây.
+
+| GĐ | Task | Chức năng | Ghi chú |
+| --- | --- | --- | --- |
+| GĐ4 | M1.7b2 | Consent: công tắc ở Hồ sơ, chặn khi chưa đồng ý | B2a–B3 xong; còn phần gắn M2.1f |
+| GĐ4 | M1.2a | Admin: nhập và duyệt nghĩa tiếng Việt theo batch, rollback | |
+| GĐ4 | M1.E | Người học xuất dữ liệu và xoá tài khoản chạy trọn | |
+| GĐ5 | M2.1f | Trang /terms, /privacy có nội dung thật | PO cung cấp nội dung |
+| GĐ5 | M2.B7 | Job gửi nhắc học theo giờ đã chọn | đầu vào của M7.3 |
+| GĐ5 | M2.12, M2.12c, M2.12d, M2.13 | Khoá học song song (chủ đề, giáo trình 2.0/3.0), lộ trình theo khoá | M2.12d là ràng buộc schema đi kèm |
+| GĐ5 | M2.1g | Hình trang chào độ phân giải cao | cần file gốc |
+| GĐ6 | M3.4a–M3.4d | Chi tiết từ đầy đủ: nghĩa, ví dụ, audio, bộ thủ, Hán Việt, sổ từ | **kiểm lại trạng thái**: mobile M7.7b đã dùng `GET /dictionary/words/:id` có ví dụ |
+| GĐ6 | M3.6 | Sổ lỗi sai | |
+| GĐ6 | M3.7 | Dạng bài nghe chép chính tả | |
+| GĐ6 | M3.8a, M3.8b | Học qua video có phụ đề | ứng viên cắt phạm vi |
+| GĐ7 | M4.6a | Sinh đề tự động theo blueprint | |
+| GĐ7 | M4.6c | Phần Nghe đề thi thử (player web, CMS gắn audio) | Pha A ✅ |
+| GĐ8 | M5.4 | CMS cho Level, Story, Word, Question, Test; import; hẹn giờ xuất bản | |
+| GĐ8 | M5.8 | Tuỳ chọn nhận thông báo + consent | đi cùng M2.B7, M7.3 |
+| GĐ9 | M7.7a–M7.7d | App mobile đủ vòng học, bản build cài được | 7.7b, 7.7c đang làm |
+| GĐ9 | M7.3 | Thông báo đẩy nhắc học | |
+| GĐ9 | M7.4a–M7.4d | Chat AI có trích nguồn (web, mobile) | chặn bởi quyết định #6 (PO) |
+| GĐ9 | M7.2 | Chấm phát âm | cần dịch vụ đánh giá phát âm, consent riêng |
+| GĐ9 | M7.5a, M7.5b | Viết tay, tra từ bằng camera | |
+
+Nội dung (không phải chức năng nhưng demo cần): M1.2b, M2.9, M2.9a, M2.9b, M4.6. Đã quyết
+để sau bảo vệ dù là chức năng: M2.1e OAuth, M5.5–M5.7 (mục 1.0).
+
 ### GĐ0 — Nền tảng đã xây ✅
 
 | # | Đã đạt được | Trạng thái | Bằng chứng |
