@@ -185,7 +185,8 @@ export class PlacementService {
   /**
    * §4.8: placement is enabled when the flag is on and the bank has a usable
    * first rung. The onboarding choice step also needs a learner who is not on
-   * a textbook course (Q374: textbook learners see it only from the profile).
+   * a published textbook course (Q374: textbook learners see it only from the
+   * profile), the same rule as `apply`.
    */
   async statusFor(userId: number): Promise<PlacementStatus> {
     const placementEnabled =
@@ -193,7 +194,11 @@ export class PlacementService {
     if (!placementEnabled) {
       return { placementEnabled, placementAvailable: false };
     }
-    const textbook = await followsTextbook(this.prisma, userId);
+    const textbook = await followsTextbook(
+      this.prisma,
+      userId,
+      PUBLIC_CONTENT_WHERE,
+    );
     return { placementEnabled, placementAvailable: !textbook };
   }
 

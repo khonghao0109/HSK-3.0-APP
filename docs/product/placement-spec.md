@@ -447,7 +447,8 @@ Endpoint này chỉ chạy khi người học bấm nút xác nhận ("Bắt đ�
 Giữ nguyên shape. `hasCompletedPlacement` vẫn là "có bài `completed`". Thêm field
 `placementAvailable: boolean` (flag bật **và** ngân hàng đủ cho rung bắt đầu **và** người học
 không đang học khoá giáo trình, Q374), để client quyết định có hiện màn chọn 3/4 hay không. Đây
-là thay đổi chỉ thêm field. Pha B luôn trả field này (không tuỳ chọn).
+là thay đổi chỉ thêm field. Pha B luôn trả field này (không tuỳ chọn). Chỉ tính khoá giáo trình
+đang published (cùng luật với `apply`, ADR-009).
 
 Thêm tiếp `placementEnabled: boolean` (M2.3b Pha B): flag bật **và** ngân hàng đủ cho rung bắt
 đầu, **không** xét loại khoá. Hồ sơ dùng nó cho lối vào "Làm bài xếp trình độ" (§1.1), nơi khoá
