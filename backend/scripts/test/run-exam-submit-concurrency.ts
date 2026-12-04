@@ -464,6 +464,7 @@ function structurePayload(input: {
   expectedUpdatedAt: string;
   questionId: number;
   listeningQuestionId: number;
+  listeningAudioId: number;
 }): ReplaceTestStructureDto {
   return {
     expectedUpdatedAt: input.expectedUpdatedAt,
@@ -476,6 +477,7 @@ function structurePayload(input: {
       {
         skill: Skill.listening,
         title: 'Nghe hiểu',
+        audioId: input.listeningAudioId,
         groups: [{ title: 'Nhóm 2', questionIds: [input.listeningQuestionId] }],
       },
     ],
@@ -738,6 +740,7 @@ async function main(): Promise<void> {
         expectedUpdatedAt: draft.data.updatedAt.toISOString(),
         questionId,
         listeningQuestionId,
+        listeningAudioId: listeningAudio.id,
       }),
       { correlationId: `exam-submit-harness-structure-${suffix}` },
     );

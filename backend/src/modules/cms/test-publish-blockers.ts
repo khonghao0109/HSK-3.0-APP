@@ -29,6 +29,8 @@ export type TestPublishBlockerTree = {
   passScore: number | null;
   sections: Array<{
     skill: Skill;
+    /** Q387: mp3 của cả phần Nghe; bắt buộc ở section `listening`. */
+    audioId?: number | null;
     groups: Array<{
       audioId: number | null;
       imageId: number | null;
@@ -80,6 +82,22 @@ export function collectTestPublishBlockers(
     const section = test.sections[i];
     if (!section) continue;
     const sectionField = `sections[${String(i)}]`;
+    const sectionAudioId = section.audioId ?? null;
+    const audioField = `${sectionField}.audioId`;
+    if (section.skill !== Skill.listening) {
+      if (sectionAudioId !== null) {
+        blockers.push({ code: 'section_audio_not_allowed', field: audioField });
+      }
+    } else if (sectionAudioId === null) {
+      blockers.push({ code: 'section_audio_required', field: audioField });
+    } else {
+      checkMedia(
+        sectionAudioId,
+        MediaType.audio,
+        'section_audio_not_ready',
+        audioField,
+      );
+    }
     if (section.groups.length === 0) {
       blockers.push({ code: 'section_empty', field: sectionField });
       continue;

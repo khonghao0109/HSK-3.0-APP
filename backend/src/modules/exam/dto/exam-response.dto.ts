@@ -75,6 +75,16 @@ export class ExamAttemptSectionDto {
   title!: string;
   instruction!: string | null;
   skill!: Skill;
+
+  @ApiPropertyOptional({
+    type: ExamSnapshotMediaDto,
+    description:
+      'Q387: mp3 của cả phần Nghe; chỉ có ở phần Nghe. Phát liền từ ' +
+      '`startedAt` của lượt: vị trí = `serverNow` − `startedAt`. URL lấy ở ' +
+      '`media-grants`.',
+  })
+  audio?: ExamSnapshotMediaDto;
+
   groups!: ExamAttemptGroupDto[];
 }
 

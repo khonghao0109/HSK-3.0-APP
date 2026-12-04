@@ -289,6 +289,8 @@ function questionPayload(
 function structurePayload(input: {
   expectedUpdatedAt: string;
   listeningQuestionIds: readonly number[];
+  /** Q387: audio của cả phần Nghe; dùng lại file của câu nghe đầu, không thêm media. */
+  listeningAudioId: number | null;
   readingQuestionIds: readonly number[];
 }): ReplaceTestStructureDto {
   const sections: ReplaceTestStructureDto['sections'] = [];
@@ -305,7 +307,12 @@ function structurePayload(input: {
         questionIds: input.listeningQuestionIds.slice(start, start + 50),
       });
     }
-    sections.push({ skill: Skill.listening, title: 'Nghe hiểu', groups });
+    sections.push({
+      skill: Skill.listening,
+      title: 'Nghe hiểu',
+      audioId: input.listeningAudioId,
+      groups,
+    });
   }
 
   if (input.readingQuestionIds.length > 0) {
@@ -455,6 +462,7 @@ export async function seedExamFixture(
     structurePayload({
       expectedUpdatedAt: draft.data.updatedAt.toISOString(),
       listeningQuestionIds,
+      listeningAudioId: mediaSeed.audioMediaIds[0] ?? null,
       readingQuestionIds,
     }),
     { correlationId: `capacity-structure-${suffix}` },

@@ -1,5 +1,6 @@
 import { ContentStatus, Skill } from '@prisma/client';
 
+import type { CmsMediaRecord } from './media-usability';
 import {
   collectTestPublishBlockers,
   type TestPublishBlockerQuestion,
@@ -37,6 +38,16 @@ function tree(
     ...overrides,
   };
 }
+
+const readyAudio = (id: number): CmsMediaRecord => ({
+  id,
+  url: `https://cdn.example.test/${String(id)}.mp3`,
+  type: 'audio',
+  mimeType: 'audio/mpeg',
+  duration: 12,
+  processingStatus: 'ready',
+  deletedAt: null,
+});
 
 describe('collectTestPublishBlockers', () => {
   it('returns no blocker for a publishable tree', () => {
@@ -331,5 +342,53 @@ describe('collectTestPublishBlockers', () => {
         levelExists: true,
       }),
     ).toEqual([]);
+  });
+
+  const listening = (audioId: number | null, skill: Skill = Skill.listening) =>
+    collectTestPublishBlockers({
+      test: tree({
+        sections: [
+          {
+            skill,
+            audioId,
+            groups: [
+              {
+                audioId: null,
+                imageId: null,
+                placements: [{ testQuestion: { questionId: 10 } }],
+              },
+            ],
+          },
+        ],
+      }),
+      questions: [{ ...PUBLISHED_QUESTION, skill }],
+      media: [
+        readyAudio(20),
+        { ...readyAudio(21), processingStatus: 'processing' },
+        { ...readyAudio(22), type: 'image' },
+      ],
+      levelExists: true,
+    });
+
+  it('requires a section audio on a listening section (Q387)', () => {
+    expect(listening(null)).toEqual([
+      { code: 'section_audio_required', field: 'sections[0].audioId' },
+    ]);
+    expect(listening(20)).toEqual([]);
+  });
+
+  it('rejects a section audio that is not a ready audio file', () => {
+    for (const audioId of [21, 22, 99]) {
+      expect(listening(audioId)).toEqual([
+        { code: 'section_audio_not_ready', field: 'sections[0].audioId' },
+      ]);
+    }
+  });
+
+  it('rejects a section audio outside a listening section', () => {
+    expect(listening(20, Skill.reading)).toEqual([
+      { code: 'section_audio_not_allowed', field: 'sections[0].audioId' },
+    ]);
+    expect(listening(null, Skill.reading)).toEqual([]);
   });
 });

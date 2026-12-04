@@ -652,6 +652,7 @@ model Media {
   pronunciationAttemptAudio  PronunciationAttempt[]  @relation("PronunciationAttemptAudio")
   questionGroupAudio         QuestionGroup[]         @relation("QuestionGroupAudio")
   questionGroupImage         QuestionGroup[]         @relation("QuestionGroupImage")
+  testSectionAudio           TestSection[]           @relation("TestSectionAudio")
   questionSetAudio           QuestionSet[]           @relation("QuestionSetAudio")
   questionSetImage           QuestionSet[]           @relation("QuestionSetImage")
   lessonExercises            LessonExercise[]        @relation("LessonExerciseMedia")
@@ -1760,18 +1761,22 @@ model TestSection {
   skill       Skill
   title       String
   instruction String?
+  /// Q387: một mp3 cho cả phần Nghe; CMS chỉ cho phép ở section `listening`.
+  audioId     Int?
   orderIndex  Int
   duration    Int?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   test       Test                    @relation(fields: [testId], references: [id], onDelete: Cascade)
+  audio      Media?                  @relation("TestSectionAudio", fields: [audioId], references: [id], onDelete: Restrict)
   groups     QuestionGroup[]
   placements TestQuestionPlacement[]
 
   @@unique([testId, orderIndex])
   @@unique([id, testId])
   @@index([skill])
+  @@index([audioId])
 }
 
 model QuestionGroup {

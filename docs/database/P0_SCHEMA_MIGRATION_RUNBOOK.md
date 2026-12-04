@@ -38,7 +38,7 @@
 | CRS-C1  | `20261123090000_course_expand`                           | ADR-009 C1 expand: bảng `Course`, `CourseUnit`, `CourseEnrollment`, cột `Lesson.courseUnitId` nullable, CHECK và partial unique `isCurrent` (mục 33). |
 
 Không đổi nội dung một migration đã được áp ở bất kỳ environment dùng chung nào. Sửa lỗi bằng migration mới theo hướng forward-fix.
-Toàn project hiện có 41 migration (đến `20261123090000_course_expand`; đếm bằng `ls backend/prisma/migrations | grep -c '^2'`); hardening luôn dùng forward migration mới. Ngoại lệ duy nhất đã được Tech Lead duyệt là H.11a (mục 19): bỏ dòng `BEGIN;`/`COMMIT;` khỏi sáu migration, không đổi câu lệnh nào khác. Các con số 15/16/17/19 và checksum ở những mục đánh ngày 11–13/08 bên dưới là bằng chứng lịch sử tại thời điểm đó.
+Toàn project hiện có 47 migration (đến `20261204090000_test_section_audio`; đếm bằng `ls backend/prisma/migrations | grep -c '^2'`); hardening luôn dùng forward migration mới. Ngoại lệ duy nhất đã được Tech Lead duyệt là H.11a (mục 19): bỏ dòng `BEGIN;`/`COMMIT;` khỏi sáu migration, không đổi câu lệnh nào khác. Các con số 15/16/17/19 và checksum ở những mục đánh ngày 11–13/08 bên dưới là bằng chứng lịch sử tại thời điểm đó.
 
 ## 2. Điều kiện trước khi chạy
 
@@ -1440,3 +1440,22 @@ Migration `20261203120000_placement_attempt_idempotency`, chỉ thêm (placement
   bài `in_progress` thứ hai của một user bị từ chối; `completed`/`abandoned` không tính; user khác
   có bài riêng và dùng cùng key; key trùng của một user bị từ chối; nhiều key `NULL`; xong bài thì
   tạo được bài mới.
+
+## 39. Audio phần Nghe của đề thi — `TestSection.audioId` (M4.6c Pha A, Q387)
+
+Migration `20261204090000_test_section_audio`, chỉ thêm:
+
+- Cột `TestSection."audioId" INTEGER NULL`, index `TestSection_audioId_idx`, FK
+  `TestSection_audioId_fkey` → `Media("id")` `ON DELETE RESTRICT ON UPDATE CASCADE`. Không thêm bảng,
+  không backfill.
+- Ảnh hưởng ứng dụng: sau khi deploy code mới, đề đã xuất bản **có phần Nghe mà chưa gắn audio** không
+  bắt đầu lượt mới được (`409 EXAM_TEST_UNAVAILABLE`, `section_audio_required`); lượt đang làm không đổi
+  (snapshot). Preflight: `SELECT DISTINCT t.id, t.title FROM "Test" t JOIN "TestSection" s ON s."testId" = t.id
+  WHERE t.status = 'published' AND s.skill = 'listening'` — mỗi dòng cần gắn audio (đề đã xuất bản chỉ
+  đọc: duplicate, gắn audio, xuất bản bản mới) hoặc archive. Cột chưa tồn tại trước migration nên mọi
+  đề trả về đều thiếu audio.
+- Khoá: `ADD COLUMN` nullable không default; `CREATE INDEX` và `ADD CONSTRAINT FOREIGN KEY` trên bảng nhỏ
+  (khoá ngắn trên `TestSection`, `Media`).
+- Rollback: forward-only. App cũ bỏ qua cột mới. Không drop cột khi đã có audio gắn.
+- Kiểm (04/12, DB disposable): dựng từ rỗng lên head; áp lên DB đã có đề có phần Nghe (cột `NULL`, dữ
+  liệu giữ nguyên); `prisma migrate diff --from-url … --to-schema-datamodel` không khác biệt.

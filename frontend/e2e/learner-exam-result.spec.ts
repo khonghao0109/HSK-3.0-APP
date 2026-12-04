@@ -320,6 +320,7 @@ async function seedResultFixture(prefix: string): Promise<ResultFixture> {
           {
             skill: 'listening',
             title: 'Nghe hiểu',
+            audioId,
             groups: [{ title: 'Phần nghe', questionIds: listening }],
           },
           {

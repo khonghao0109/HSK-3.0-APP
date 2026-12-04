@@ -93,6 +93,19 @@ export class TestStructureSectionDto {
   @Length(0, TEST_STRUCTURE_LIMITS.maxInstructionLength)
   instruction?: string | null;
 
+  /**
+   * Q387: mp3 của cả phần Nghe, chỉ nhận ở section `listening`. Bỏ khoá = giữ
+   * audio phần Nghe đang có; `null` = gỡ.
+   */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === null || value === undefined ? value : Number(value),
+  )
+  @IsInt()
+  @Min(1)
+  @Max(POSTGRESQL_INT4_MAX)
+  audioId?: number | null;
+
   // Every placement belongs to a group; a "no group" question is authored as a
   // group without a title (TL-96).
   @IsArray()

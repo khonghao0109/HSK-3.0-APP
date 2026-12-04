@@ -1582,7 +1582,8 @@ trong transaction với `FOR SHARE`. Hai mức kiểm:
 
 Publish (TL-83) chỉ áp dụng cho bản sửa mới nhất đã `approved`; vi phạm điều kiện →
 `409 QUESTION_NOT_PUBLISHABLE` với `details.reasons[]` = `{ code, field }`:
-`explanation_required` (`explanation`), `audio_required` (`audioId`, khi `skill = listening`),
+`explanation_required` (`explanation`), `audio_required` (`audioId`, khi `skill = listening`; trừ
+câu có tag `hsk30` của đề mẫu nhập, vì mp3 gắn ở section của đề, Q387),
 `level_not_found` (`levelId`), `audio_not_ready` (`audioId`), `image_not_ready` (`imageId`).
 `audio_not_ready`/`image_not_ready` áp cho mọi trạng thái media không phải `ready` (kể cả
 `pending`/`processing`/`quarantined`/đã xoá/không tồn tại).
@@ -1655,7 +1656,8 @@ gửi `null` (khác với bỏ trống field) trả `400 REQUEST_VALIDATION_FAIL
 
 `ReplaceTestStructure` (body PUT, TL-96): bắt buộc `expectedUpdatedAt` + `sections[]` 0–10
 phần (đề nháp được phép rỗng để dựng dần). Mỗi phần: `skill` ∈ `listening | reading |
-writing | speaking`, `title` trim 1–100, `instruction?` ≤1000, `groups[]` 1–20 nhóm. Mỗi
+writing | speaking`, `title` trim 1–100, `instruction?` ≤1000, `audioId?` (Q387, chỉ ở section
+`listening`), `groups[]` 1–20 nhóm. Mỗi
 nhóm: `title?` ≤100, `instruction?` ≤1000, `audioId?`/`imageId?`, `questionIds[]` 1–50 id
 câu; tổng ≤ 200 câu/đề. Câu "không nhóm" là group không có `title`.
 
@@ -1697,6 +1699,11 @@ câu; tổng ≤ 200 câu/đề. Câu "không nhóm" là group không có `title
   `sections[i].groups[j].audioId | sections[i].groups[j].imageId` và `details.reason` ∈
   `not_found | wrong_type | quarantined | archived`. Media `pending`/`processing` **được phép
   lưu**; publish mới đòi `ready`.
+- **Audio của phần Nghe (Q387):** `sections[i].audioId` là một mp3/wav cho cả phần. Khác loại
+  section → `422 TEST_STRUCTURE_INVALID`, `details.path = "sections[i].audioId"`. Media kiểm như
+  media nhóm (`409 MEDIA_NOT_USABLE`, `details.field = "sections[i].audioId"`). **Bỏ khoá** ở
+  section `listening` = giữ audio phần Nghe đang có, ghép theo thứ tự các phần Nghe (client cũ không
+  làm mất mp3); `null` = gỡ. Audio đã gắn từ trước không bị kiểm lại khi lưu; cổng xuất bản kiểm.
 - Trước khi kiểm câu dùng được, service khoá các câu bằng `FOR SHARE` theo `id` tăng dần
   (cùng thứ tự như publish), rồi mới kiểm (H3).
 - Archive được từ `draft` hoặc `published`, sau đó mọi mutation trả `TEST_ARCHIVED`. Duplicate
@@ -1709,7 +1716,7 @@ status, version, sectionCount, questionCount, skills, createdAt, updatedAt, publ
 `duration` tính bằng phút; `maxScore = 100 × sectionCount` (Q118 — mỗi câu điểm như nhau, mỗi
 phần 100 điểm); `skills` = các `skill` khác nhau của section theo thứ tự phần. `TestDetail` =
 `TestAdmin` + `sections[]`: section = `{ id, skill, title, instruction, orderIndex,
-questionCount, groups[] }`; group = `{ id, title, instruction, audioId, imageId, orderIndex,
+audioId, questionCount, groups[] }`; group = `{ id, title, instruction, audioId, imageId, orderIndex,
 questions[] }`; question = `{ questionId, orderIndex, type, skill, levelId, difficulty,
 status, content }`. `GET tests` trả `TestAdmin` (không `sections`), `GET tests/:testId` và
 mọi mutation trả `TestDetail`. **Id section/group chỉ sống trong một lần đọc**: mỗi `PUT
@@ -1729,6 +1736,9 @@ hết trong một vòng (H2); chỉ câu không còn tồn tại mới dừng �
 | `question_not_published` | `sections[i].groups[j].questionIds[k]` | Câu không tồn tại, đã soft-delete/archived hoặc chưa `published` |
 | `question_level_mismatch` | `sections[i].groups[j].questionIds[k]` | `levelId` của câu khác `levelId` của đề |
 | `question_skill_mismatch` | `sections[i].groups[j].questionIds[k]` | `skill` của câu khác `skill` của section |
+| `section_audio_required` | `sections[i].audioId` | Section `listening` chưa gắn audio (Q387) |
+| `section_audio_not_ready` | `sections[i].audioId` | Audio của phần Nghe không `ready`/không phải audio/không dùng được |
+| `section_audio_not_allowed` | `sections[i].audioId` | Section khác `listening` mang `audioId` |
 | `pass_score_required` | `passScore` | `passScore = null` |
 | `pass_score_out_of_range` | `passScore` | Ngoài khoảng `0..maxScore` |
 | `audio_not_ready` | `sections[i].groups[j].audioId` | Media audio của group không `ready`/không dùng được |
@@ -1749,7 +1759,7 @@ Lỗi `409` (mã máy trong `error.code`; message tiếng Anh giữ nguyên):
 | `TEST_CONCURRENT_UPDATE` | `The Test changed since it was read; reload and retry.` / `Concurrent Test update detected; retry the request.` | `expectedUpdatedAt` lệch `updatedAt` (đọc lại rồi retry) hoặc race transaction |
 | `TEST_NOT_PUBLISHABLE` | `Test does not meet the publish requirements.`, `details.reasons` | Publish thiếu điều kiện TL-98 |
 | `TEST_QUESTION_NOT_USABLE` | `Test questions must exist and must not be soft-deleted or archived.`, `details.field`, `details.reason` ∈ `not_found \| archived` | `PUT structure` chứa câu không tồn tại/đã xoá/archived |
-| `MEDIA_NOT_USABLE` | `Test group media must exist, be live and of the right type.`, `details.field`, `details.reason` ∈ `not_found \| wrong_type \| quarantined \| archived` | `PUT structure` với media nhóm không dùng được |
+| `MEDIA_NOT_USABLE` | `Test media must exist, be live and of the right type.`, `details.field`, `details.reason` ∈ `not_found \| wrong_type \| quarantined \| archived` | `PUT structure` với media nhóm hoặc audio phần Nghe không dùng được |
 | `TEST_UNIQUE_CONFLICT` | `Test content conflicts.` | Trùng unique của Test/TestSection/QuestionGroup |
 | `TEST_CONSTRAINT_CONFLICT` | `Test violates a database integrity constraint.` | Vi phạm FK/check |
 
@@ -2080,6 +2090,17 @@ tương thích với `FOR KEY SHARE`, nên save đang giữ khoá attempt không
 admin không bao giờ chờ `ExamAttempt`. Thứ tự hiệu dụng: start = User → Test/Question/Media
 (`FOR SHARE`) → ExamAttempt (`FOR UPDATE`, chỉ ở nhánh đóng attempt hết hạn); save/GET =
 ExamAttempt (`FOR UPDATE`) → (chỉ lần insert đầu) Question `FOR KEY SHARE`.
+
+Audio phần Nghe (Q387): mỗi section trong `ExamAttemptView.sections[]` có thêm khoá `audio`
+`{ mediaId, kind, mimeType, durationMs }` **chỉ khi** là phần Nghe có audio (đóng băng trong
+snapshot; lượt cũ và phần khác không có khoá). URL lấy ở `media-grants` như mọi media của bài thi;
+không có URL công khai, không lộ storage key. **Mốc phát là `startedAt` của lượt** (đồng hồ
+server): vị trí = `serverNow − startedAt`; quá độ dài file thì phần Nghe đã hết. Tải lại trang hay
+gọi lại `POST attempts` trả cùng lượt, cùng `startedAt`, nên không phát lại từ đầu. Client lấy độ
+dài từ metadata của file (trường `durationMs` hiện mang giá trị `Media.duration` tính bằng
+**giây**). Server không chặn được việc tải lại byte của file đã cấp quyền trong lúc đang thi; luật
+không tua, không nghe lại do player thực thi. Câu Nghe của đề mẫu không có lời thoại trong đề bài;
+lời thoại nằm trong `explanation`, chỉ thấy ở review.
 
 Media của bài thi (TL-128/Q158/Q218): `GET /exam/attempts/:attemptId/media-grants` cấp cho
 attempt của chính người gọi. Với attempt `in_progress` còn trong cửa sổ `expiresAt + 5 s`,

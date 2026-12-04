@@ -31,6 +31,7 @@ import {
   validateQuestionAuthoring,
 } from '../../common/validation/question-authoring.validator';
 import { PrismaService } from '../../prisma/prisma.service';
+import { IMPORTED_EXAM_TAG } from '../content-hsk1/exam-bank';
 
 import {
   assertAdminActor,
@@ -846,7 +847,13 @@ export class QuestionAuthoringService {
     if (!snapshot.explanation) {
       blockers.push({ code: 'explanation_required', field: 'explanation' });
     }
-    if (snapshot.skill === Skill.listening && snapshot.audioId === null) {
+    // Q387: câu Nghe của đề mẫu nhập (tag `hsk30`) nghe bằng mp3 của cả phần, gắn
+    // ở section; cổng xuất bản đề bắt buộc audio đó. Câu soạn tay vẫn cần audio riêng.
+    if (
+      snapshot.skill === Skill.listening &&
+      snapshot.audioId === null &&
+      !snapshot.tags.includes(IMPORTED_EXAM_TAG)
+    ) {
       blockers.push({ code: 'audio_required', field: 'audioId' });
     }
     if (snapshot.audioId !== null) {

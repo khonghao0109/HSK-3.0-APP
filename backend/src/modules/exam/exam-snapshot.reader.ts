@@ -64,6 +64,7 @@ function readSection(
 ): ExamSnapshotSection {
   const record = recordOf(value);
   if (!record) throw invalidSnapshot();
+  const audio = readMedia(record.audio, `${path}.audio`);
   return {
     key: requiredText(record.key, `${path}.key`),
     orderIndex: requiredNumber(record.orderIndex, `${path}.orderIndex`),
@@ -71,6 +72,7 @@ function readSection(
     title: requiredText(record.title, `${path}.title`),
     instruction: nullableText(record.instruction, `${path}.instruction`),
     maxScore: requiredNumber(record.maxScore, `${path}.maxScore`),
+    ...(audio === null ? {} : { audio }),
     groups: arrayOf(record.groups).map((rawGroup, groupIndex) =>
       readGroup(rawGroup, `${path}.groups[${String(groupIndex)}]`),
     ),

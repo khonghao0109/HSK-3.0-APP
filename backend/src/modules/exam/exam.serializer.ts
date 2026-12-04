@@ -380,6 +380,9 @@ function projectSection(section: ExamSnapshotSection) {
     title: section.title,
     instruction: section.instruction,
     skill: section.skill,
+    ...(section.audio
+      ? { audio: projectMedia(section.audio) ?? undefined }
+      : {}),
     groups: section.groups.map((group) => projectGroup(group)),
   };
 }

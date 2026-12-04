@@ -76,6 +76,7 @@ type StructureSectionInput = {
   skill: Skill;
   title: string;
   instruction?: string | null;
+  audioId?: number;
   groups: StructureGroupInput[];
 };
 
@@ -1064,6 +1065,7 @@ describe('Test Builder V1 E2E (M4.1b / TL-102)', () => {
     expect(seededPublish.body.error.code).toBe('TEST_NOT_PUBLISHABLE');
     expect(seededPublish.body.error.details.reasons).toEqual([
       { code: 'section_empty', field: 'sections[0]' },
+      { code: 'section_audio_required', field: 'sections[1].audioId' },
       { code: 'group_empty', field: 'sections[1].groups[0]' },
     ]);
 
@@ -1156,6 +1158,7 @@ describe('Test Builder V1 E2E (M4.1b / TL-102)', () => {
       {
         skill: Skill.listening,
         title: 'Nghe',
+        audioId: readyAudioId,
         groups: [
           {
             title: 'Nhóm nghe',
