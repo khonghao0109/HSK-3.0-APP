@@ -9,10 +9,11 @@ import { useResource } from '../learn/use-resource';
 import { font, fontSize, semantic } from '../theme/tokens';
 import { Button } from '../ui/button';
 import { ComingSoonTab } from '../ui/coming-soon';
+import { PlacementProfileSection } from '../ui/placement-profile-section';
 
 /**
- * shortcut: the profile screens are M7.7c; this tab keeps only the account area
- * (email from GET /auth/me + "Đăng xuất") under the "sắp có" state.
+ * shortcut: the profile screens come later in M7.7c; this tab has "Xếp trình độ" and the account
+ * area (email from GET /auth/me + "Đăng xuất") under the "sắp có" state.
  */
 export default function ProfileTab() {
   const session = useSession();
@@ -26,7 +27,7 @@ export default function ProfileTab() {
   };
 
   return (
-    <ComingSoonTab tab="profile" title="Hồ sơ" icon="user">
+    <ComingSoonTab tab="profile" title="Hồ sơ" icon="user" above={<PlacementProfileSection />}>
       {data ? <Text style={styles.email}>{data.email}</Text> : null}
       <Button
         label={signingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}

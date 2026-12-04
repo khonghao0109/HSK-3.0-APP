@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 import { AccessibilityInfo, AppState, BackHandler, StyleSheet, type AppStateStatus } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import PlacementResultScreen from '../app/onboarding/placement/result';
 import PlacementTestScreen from '../app/onboarding/placement/test';
 import { getConsentGate } from '../auth/app-session';
 import { NetworkError } from '../auth/session';
@@ -642,23 +641,5 @@ describe('quitting', () => {
     await answer.release(fail(409, 'PLACEMENT_EXPIRED'));
     expect(screen.queryByText('Thoát bài kiểm tra?')).toBeNull();
     expect(screen.getByText('Bài kiểm tra đã quá 24 giờ nên không còn hiệu lực.')).toBeTruthy();
-  });
-});
-
-describe('the placeholder after the last question (Pha B brings the result)', () => {
-  // DoneScreen pulls itself back over the safe areas: without the padding it would pull itself off the screen.
-  it('sits in a safe area, top and bottom, as the other navy results do', async () => {
-    await show(PlacementResultScreen);
-    let node = screen.getByText('Đã xong, xem kết quả').parent;
-    while (node && !node.props.edges) node = node.parent;
-    expect(node?.props.edges).toMatchObject({ top: 'additive', bottom: 'additive' });
-  });
-
-  it('says it is done and leads home', async () => {
-    await show(PlacementResultScreen);
-    expect(screen.getByText('Đã xong, xem kết quả')).toBeTruthy();
-    await press('Về trang chủ');
-    expect(replaced()).toEqual(['/home']);
-    expect(calls).toEqual([]);
   });
 });
