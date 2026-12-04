@@ -173,7 +173,8 @@ export function projectExamSnapshotMedia(
     mediaId: media.id,
     kind: media.type,
     mimeType: media.mimeType,
-    durationMs: media.duration,
+    // `Media.duration` là giây (ingestion). Snapshot cũ đã đóng băng vẫn giữ giây.
+    durationMs: media.duration === null ? null : media.duration * 1_000,
     ...(altText === null ? {} : { altText }),
   };
 }

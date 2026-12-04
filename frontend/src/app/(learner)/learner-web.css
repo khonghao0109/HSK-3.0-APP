@@ -3960,6 +3960,24 @@
     color: var(--text-body);
   }
 
+  .learner-app .ex.ext .ext-bar.has-listen {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 12px;
+    row-gap: 8px;
+  }
+
+  .learner-app .ex.ext .ext-bar.has-listen .ext-listen {
+    flex: 0 0 calc(100% + 80px);
+    margin: 0 -40px;
+    padding-inline: 40px;
+  }
+
+  /* Header cao thêm một hàng audio: panel sticky dính dưới nó. */
+  .learner-app .ex.ext .ext-bar.has-listen ~ .ext-main .ext-panel {
+    top: 160px;
+  }
+
   .learner-app .ex.ext .ext-bar .icon-btn {
     min-width: 48px;
     min-height: 48px;

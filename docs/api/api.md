@@ -2097,8 +2097,8 @@ snapshot; lượt cũ và phần khác không có khoá). URL lấy ở `media-g
 không có URL công khai, không lộ storage key. **Mốc phát là `startedAt` của lượt** (đồng hồ
 server): vị trí = `serverNow − startedAt`; quá độ dài file thì phần Nghe đã hết. Tải lại trang hay
 gọi lại `POST attempts` trả cùng lượt, cùng `startedAt`, nên không phát lại từ đầu. Client lấy độ
-dài từ metadata của file (trường `durationMs` hiện mang giá trị `Media.duration` tính bằng
-**giây**). Server không chặn được việc tải lại byte của file đã cấp quyền trong lúc đang thi; luật
+dài từ metadata của file. `durationMs` của mọi media trong snapshot là mili giây từ M4.6c Pha B;
+lượt thi tạo trước đó còn giữ giá trị **giây**. Server không chặn được việc tải lại byte của file đã cấp quyền trong lúc đang thi; luật
 không tua, không nghe lại do player thực thi. Câu Nghe của đề mẫu không có lời thoại trong đề bài;
 lời thoại nằm trong `explanation`, chỉ thấy ở review.
 

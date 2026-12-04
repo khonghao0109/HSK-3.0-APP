@@ -2905,3 +2905,175 @@ describe('ExamTake pre-submit review (M4.5 B2c / Q225)', () => {
     expect(reviewRegion()).toBeDefined();
   });
 });
+
+describe('ExamTake — phần Nghe một file cho cả phần (Q387)', () => {
+  function listeningAttempt(overrides: Record<string, unknown> = {}) {
+    const section = (
+      key: string,
+      skill: string,
+      questionKey: string,
+      extra: Record<string, unknown> = {},
+    ) => ({
+      key,
+      orderIndex: Number(key.slice(1)),
+      title: skill === 'listening' ? 'Nghe hiểu' : 'Đọc hiểu',
+      instruction: null,
+      skill,
+      groups: [
+        {
+          key: `${key}-g1`,
+          orderIndex: 1,
+          title: null,
+          instruction: null,
+          content: null,
+          audio: null,
+          image: null,
+          questions: [question({ key: questionKey, skill })],
+        },
+      ],
+      ...extra,
+    });
+    return attempt({
+      serverNow: '2026-10-27T09:03:00.000Z',
+      remainingSeconds: 5_220,
+      sections: [
+        section('s1', 'listening', 'q1', { audio: media('audio', 77) }),
+        section('s2', 'reading', 'q2'),
+      ],
+      ...overrides,
+    });
+  }
+
+  function serveGrants(): string[] {
+    const urls: string[] = [];
+    vi.mocked(globalThis.fetch).mockImplementation(async (input) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.endsWith('/media-grants')) {
+        return Response.json({
+          success: true,
+          data: {
+            grants: [
+              {
+                mediaId: 77,
+                src: '/api/learner/media/77/content?expires=1&signature=a',
+                expiresAt: new Date(Date.now() + 280_000).toISOString(),
+              },
+            ],
+            unavailable: [],
+          },
+        });
+      }
+      return Response.json({
+        success: true,
+        data: listeningAttempt({ serverNow: '2026-10-27T09:04:00.000Z' }),
+      });
+    });
+    return urls;
+  }
+
+  it('plays the section file from a media grant, anchored on the fresh server clock', async () => {
+    const urls = serveGrants();
+    const play = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(
+      () => undefined,
+    );
+    const view = renderTake(listeningAttempt());
+    const audio = view.container.querySelector(
+      '.ext-listen audio',
+    ) as HTMLAudioElement;
+    await waitFor(() =>
+      expect(audio.getAttribute('src')).toBe(
+        '/api/learner/media/77/content?expires=1&signature=a',
+      ),
+    );
+    expect(urls).toContain('/api/learner/exam/attempts/41/media-grants');
+    // Không có đường nào tới media ngoài URL do grant cấp.
+    expect(urls.filter((url) => /\/media\/77(?!\d)/u.test(url))).toHaveLength(
+      0,
+    );
+    let current = 0;
+    Object.defineProperty(audio, 'duration', {
+      configurable: true,
+      get: () => 600,
+    });
+    Object.defineProperty(audio, 'currentTime', {
+      configurable: true,
+      get: () => current,
+      set: (value: number) => {
+        current = value;
+      },
+    });
+    fireEvent.loadedMetadata(audio);
+    // GET attempt trả serverNow = +4 phút: tải lại trang không phát lại từ đầu.
+    expect(current).toBeGreaterThanOrEqual(240);
+    expect(current).toBeLessThan(245);
+    expect(play).toHaveBeenCalled();
+  });
+
+  it('keeps the same player running while the learner answers other sections', async () => {
+    serveGrants();
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(
+      () => undefined,
+    );
+    const view = renderTake(listeningAttempt());
+    const first = view.container.querySelector('.ext-listen audio');
+    await settleFetch();
+    fireEvent.click(screen.getByRole('button', { name: 'Câu sau' }));
+    expect(view.container.querySelector('.ext-listen audio')).toBe(first);
+    expect(screen.getByRole('region', { name: 'Âm thanh Nghe hiểu' })).toBe(
+      first?.closest('section'),
+    );
+  });
+
+  it('mutes the section file only while a question clip is playing', async () => {
+    serveGrants();
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(
+      () => undefined,
+    );
+    const base = listeningAttempt();
+    const [first, second] = base.sections;
+    const group = first?.groups[0];
+    const clip = group?.questions[0];
+    if (!first || !second || !group || !clip) throw new Error('fixture');
+    const view = renderTake({
+      ...base,
+      sections: [
+        {
+          ...first,
+          groups: [
+            {
+              ...group,
+              questions: [{ ...clip, audio: media('audio', 77) }],
+            },
+          ],
+        },
+        second,
+      ],
+    });
+    const section = view.container.querySelector(
+      '.ext-listen audio',
+    ) as HTMLAudioElement;
+    const own = view.container.querySelector(
+      '.ext-card audio',
+    ) as HTMLAudioElement;
+    await settleFetch();
+    expect(section.muted).toBe(false);
+    fireEvent.click(await screen.findByRole('button', { name: 'Phát' }));
+    await waitFor(() => expect(section.muted).toBe(true));
+    fireEvent.ended(own);
+    await waitFor(() => expect(section.muted).toBe(false));
+  });
+
+  it('has no player on a finished or locked attempt, or without section audio', async () => {
+    serveGrants();
+    const locked = renderTake(listeningAttempt({ remainingSeconds: 0 }));
+    expect(locked.container.querySelector('.ext-listen')).toBeNull();
+    locked.unmount();
+    const plain = renderTake(attempt());
+    expect(plain.container.querySelector('.ext-listen')).toBeNull();
+  });
+});

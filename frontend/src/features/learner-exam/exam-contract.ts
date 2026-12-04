@@ -126,12 +126,14 @@ const attemptGroupSchema = z.object({
   questions: z.array(attemptQuestionSchema),
 });
 
-const attemptSectionSchema = z.object({
+export const examAttemptSectionSchema = z.object({
   key: z.string(),
   orderIndex: z.number().int(),
   title: z.string(),
   instruction: z.string().nullable(),
   skill: z.enum(['listening', 'reading', 'writing', 'speaking']),
+  // Q387: mp3 của cả phần Nghe; chỉ phần Nghe có.
+  audio: mediaSchema.optional(),
   groups: z.array(attemptGroupSchema),
 });
 
@@ -161,7 +163,7 @@ export const examAttemptViewSchema = z.object({
     durationMinutes: z.number().int().positive(),
     passScore: z.number().int().nullable(),
   }),
-  sections: z.array(attemptSectionSchema),
+  sections: z.array(examAttemptSectionSchema),
   answers: z.array(answerViewSchema),
 });
 

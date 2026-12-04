@@ -548,8 +548,9 @@ test.describe('Learner exam review (M4.5 B2b)', () => {
 
   test('2. a review unknown to the learner is a 404 and a bad id is not-found', async ({
     page,
+    baseURL,
   }) => {
-    await registerReadyLearner(page, undefined, 3);
+    await registerReadyLearner(page, baseURL, 3);
     await page.goto('/learn/exam/attempts/99999999/review');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Không tìm thấy bài thi' }),

@@ -628,7 +628,8 @@ test.describe('Learner exam taking (M4.2b / TL-141..143)', () => {
     const consoleErrors = captureConsoleErrors(page);
     await startAttempt(page, baseURL, fixtures);
     await gotoQuestion(page, 1);
-    const audio = page.locator('audio');
+    // M4.6c: header có thêm audio cả phần; ca này kiểm player của câu.
+    const audio = page.locator('.ext-card audio');
     // R12 (TL-145): audio đã được tải trước thành blob trước khi bấm Phát.
     await expect(audio).toHaveAttribute('src', /^blob:/u, {
       timeout: 30_000,
@@ -666,7 +667,8 @@ test.describe('Learner exam taking (M4.2b / TL-141..143)', () => {
     await startAttempt(page, baseURL, fixtures);
     // Q1 có audio; Q2 có ảnh nên phải ở Q1.
     await gotoQuestion(page, 1);
-    const audio = page.locator('audio');
+    // M4.6c: header có thêm audio cả phần; ca này kiểm player của câu.
+    const audio = page.locator('.ext-card audio');
     await expect(audio).toHaveAttribute('src', /^blob:/u, {
       timeout: 30_000,
     });
@@ -744,7 +746,8 @@ test.describe('Learner exam taking (M4.2b / TL-141..143)', () => {
     await expect
       .poll(() => preloadFetches, { timeout: 30_000 })
       .toBeGreaterThan(0);
-    const audio = page.locator('audio');
+    // M4.6c: header có thêm audio cả phần; ca này kiểm player của câu.
+    const audio = page.locator('.ext-card audio');
     await expect(audio).not.toHaveAttribute('src', /^blob:/u);
     await expect(audio).toHaveAttribute(
       'src',
@@ -1002,7 +1005,7 @@ test.describe('Learner exam taking (M4.2b / TL-141..143)', () => {
       .poll(
         () =>
           page
-            .locator('audio')
+            .locator('.ext-card audio')
             .evaluate((el) => (el as HTMLAudioElement).ended),
         { timeout: 60_000, intervals: [250] },
       )

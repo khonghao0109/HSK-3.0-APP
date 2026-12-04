@@ -6607,6 +6607,59 @@ html:has(.learner-app) {
   font-variant-numeric: tabular-nums;
 }
 
+/* M4.6c (Q387): thanh trạng thái audio cả phần Nghe, nằm trong header sticky
+   nên luôn thấy. Không có điều khiển tua. */
+.learner-app .ex.ext .ext-listen {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-block: 1px solid var(--border-default);
+  background: var(--white);
+  color: var(--ink-900);
+}
+
+.learner-app .ex.ext .ext-listen__status {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+}
+
+.learner-app .ex.ext .ext-listen__time {
+  margin: 0;
+  color: var(--ink-700);
+}
+
+.learner-app .ex.ext .ext-listen__btn {
+  min-height: 44px;
+}
+
+.learner-app .ex.ext .ext-listen__progress {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--cream-100);
+}
+
+.learner-app .ex.ext .ext-listen__progress::-webkit-progress-bar {
+  background: var(--cream-100);
+}
+
+.learner-app .ex.ext .ext-listen__progress::-webkit-progress-value {
+  background: var(--jade-700);
+}
+
+.learner-app .ex.ext .ext-listen__progress::-moz-progress-bar {
+  background: var(--jade-700);
+}
+
 .learner-app .uxb-play {
   display: inline-flex;
   align-items: center;
@@ -10049,5 +10102,22 @@ html:has(.learner-app) {
 
   .learner-app .prx-radar text {
     fill: CanvasText;
+  }
+}
+
+/* M4.6c (Q387) <1024: header ở đây là lưới 2 cột/`display:contents` hoặc mode
+   xem lại, không có hàng nào dính được. Thanh audio ghim đáy màn hình nên luôn
+   thấy và không chen vào lưới; thân trang chừa chỗ bằng padding-bottom. Đặt
+   cuối file để thắng padding của 520–1023 và mode xem lại. */
+@media (max-width: 1023px) {
+  .learner-app .ex.ext .ext-listen {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 9;
+    padding-bottom: calc(var(--sp-2) + env(safe-area-inset-bottom));
+  }
+
+  .learner-app .ex.ext:has(.ext-listen) {
+    padding-bottom: 160px;
   }
 }
