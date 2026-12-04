@@ -33,6 +33,8 @@ export class AdminTestSectionDto {
   skill!: Skill;
   title!: string;
   instruction!: string | null;
+  /** Q387: mp3 của cả phần Nghe; `null` ở phần khác. */
+  audioId!: number | null;
   orderIndex!: number;
   questionCount!: number;
   groups!: AdminTestGroupDto[];

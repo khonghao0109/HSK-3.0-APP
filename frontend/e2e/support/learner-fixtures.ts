@@ -1012,6 +1012,7 @@ export async function seedExamTakeFixtures(
           {
             skill: 'listening',
             title: 'Nghe hiểu',
+            audioId,
             groups: [
               {
                 title: 'Phần nghe',
@@ -1208,6 +1209,7 @@ export async function seedExamReviewFixtures(
           {
             skill: 'listening',
             title: 'Nghe hiểu',
+            audioId,
             groups: [
               {
                 title: 'Phần nghe',

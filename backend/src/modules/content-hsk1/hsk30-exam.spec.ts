@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,6 +14,7 @@ import sharp from 'sharp';
 import {
   convertHsk30Paper,
   Hsk30SourceError,
+  renderExamAudio,
   renderExamImage,
   type Hsk30Group,
   type Hsk30Paper,
@@ -63,7 +70,6 @@ function paper(level: number): Hsk30Paper {
     paper_code: `N${level}0000`,
     listening_audio: 'https://assets.example.test/hsk-exams/0e/76e7.mp3',
     groups: [
-      group('g1', 'listening', 1, 'standalone'),
       group('g2', 'reading', 2, 'pool_match_set', {
         pool: ['A', 'B', 'C'].map((label, i) => ({
           label,
@@ -82,7 +88,6 @@ function paper(level: number): Hsk30Paper {
       group('g6', 'writing', 6, 'standalone'),
     ],
     questions: [
-      question(1, 'g1', 'listening', 1, { options: choices }),
       question(2, 'g2', 'reading', 2, {
         archetype: 'pool_match',
         hsk_type: 'PM-02',
@@ -131,19 +136,12 @@ describe('convertHsk30Paper (M4.6b, Q369/Q370)', () => {
   );
   const byKey = new Map(all.map((q) => [q.sourceKey, q]));
 
-  it('keeps reading and writing, skips listening and free writing with reasons', () => {
+  it('keeps reading and writing and skips free writing with a reason', () => {
     expect(converted.file.sections.map((s) => s.skill)).toEqual([
       'reading',
       'writing',
     ]);
     expect(converted.skipped).toEqual([
-      {
-        paperCode: 'N10000',
-        questionNumber: 1,
-        section: 'listening',
-        hskType: 'SC-08',
-        reason: 'listening_deferred',
-      },
       {
         paperCode: 'N10000',
         questionNumber: 10,
@@ -153,6 +151,7 @@ describe('convertHsk30Paper (M4.6b, Q369/Q370)', () => {
       },
     ]);
     expect(all).toHaveLength(8);
+    expect(converted.audios).toEqual([]);
   });
 
   it('derives stable sourceKeys from paper_code and question_number', () => {
@@ -259,8 +258,7 @@ describe('convertHsk30Paper (M4.6b, Q369/Q370)', () => {
       {
         sourceKey: 'hsk30:n10000-doc-viet',
         title: 'HSK 3.0 · Đề mẫu 01',
-        instruction:
-          'Đề mẫu HSK 3.0 chính thức, phần Đọc 7 câu và Viết 1 câu. Phần Nghe làm sau (Q369).',
+        instruction: 'Đề mẫu HSK 3.0 chính thức: Đọc 7 câu, Viết 1 câu.',
         durationMinutes: 8,
         passScore: 120,
         sections: ['reading', 'writing'],
@@ -292,6 +290,275 @@ describe('convertHsk30Paper (M4.6b, Q369/Q370)', () => {
     expect(
       convert(patched(9, { stem: { zh: '我车坏了。', pinyin: 'wǒ chē' } })),
     ).toThrow(new Hsk30SourceError('N10000', 9, 'đề bài thiếu chỗ trống （）'));
+  });
+});
+
+/** Q387: phần Nghe theo bảng mục 2 `hsk30-exam-structure.md` (số câu từng phần nhỏ). */
+interface ListeningRun {
+  readonly part: number;
+  readonly type: string;
+  readonly count: number;
+}
+const LISTENING: Record<number, readonly ListeningRun[]> = {
+  1: [
+    { part: 1, type: 'SC-01', count: 5 },
+    { part: 2, type: 'SC-11', count: 5 },
+    { part: 3, type: 'PM-01', count: 5 },
+    { part: 4, type: 'SC-13', count: 5 },
+  ],
+  2: [
+    { part: 1, type: 'SC-01', count: 5 },
+    { part: 2, type: 'PM-01', count: 5 },
+    { part: 2, type: 'PM-01', count: 5 },
+    { part: 3, type: 'SC-12', count: 10 },
+  ],
+  3: [
+    { part: 1, type: 'PM-01', count: 5 },
+    { part: 1, type: 'PM-01', count: 5 },
+    { part: 2, type: 'SC-12', count: 10 },
+    { part: 3, type: 'SC-13', count: 8 },
+    { part: 3, type: 'SC-14', count: 2 },
+  ],
+};
+const images = (prefix: string, count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    label: 'ABCDEF'[i] ?? 'A',
+    image_url: `https://assets.example.test/hsk-exams/${prefix}/${i}.webp`,
+  }));
+
+function listeningPaper(level: number): Hsk30Paper {
+  const base = paper(level);
+  const groups: Hsk30Group[] = [];
+  const questions: Hsk30Question[] = [];
+  let n = 100;
+  for (const [index, run] of (
+    LISTENING[level] ??
+    LISTENING[3] ??
+    []
+  ).entries()) {
+    const pool = run.type === 'PM-01';
+    const shared = pool || run.type === 'SC-14';
+    for (let i = 0; i < run.count; i += 1) {
+      n += 1;
+      const heard = text(`男：听力${n}。`, `nán ： tīnglì ${n} 。`);
+      const asked = ['SC-12', 'SC-13', 'SC-14'].includes(run.type);
+      const id = shared ? `lg${index}` : `lg${index}-${i}`;
+      if (!shared || i === 0)
+        groups.push(
+          group(
+            id,
+            'listening',
+            run.part,
+            pool ? 'pool_match_set' : shared ? 'dialogue_set' : 'standalone',
+            {
+              dialogues: pool ? [] : [heard],
+              pool: pool ? images(`pm${index}`, 6) : [],
+            },
+          ),
+        );
+      questions.push(
+        question(n, id, 'listening', run.part, {
+          archetype: pool ? 'pool_match' : 'single_choice',
+          hsk_type: run.type,
+          stem: asked ? text(`问题${n}？`, 'wèntí ？') : heard,
+          options: pool
+            ? []
+            : run.type === 'SC-01'
+              ? images(`sc${n}`, 3)
+              : choices,
+          expected_answer: 'B',
+        }),
+      );
+    }
+  }
+  return {
+    ...base,
+    groups: [...groups, ...base.groups],
+    questions: [...questions, ...base.questions],
+  };
+}
+
+describe('convertHsk30Paper — phần Nghe (M4.6c, Q387)', () => {
+  const convert = (level: number) =>
+    convertHsk30Paper(listeningPaper(level), { level, paperDir: 'De01' });
+  const listeningOf = (level: number) => {
+    const section = convert(level).file.sections[0];
+    if (section?.skill !== 'listening') throw new Error('thiếu phần Nghe');
+    return section;
+  };
+
+  it.each([
+    [1, [5, 5, 5, 5]],
+    [2, [5, 10, 10]],
+    [3, [10, 10, 10]],
+  ])(
+    'level %i keeps the listening question count of each part',
+    (level, parts) => {
+      const counts = new Map<string, number>();
+      for (const part of listeningOf(level).parts)
+        counts.set(
+          part.title,
+          (counts.get(part.title) ?? 0) + part.questions.length,
+        );
+      expect([...counts.values()]).toEqual(parts);
+      expect(convert(level).skipped.map((s) => s.reason)).toEqual([
+        'free_writing_not_auto_graded',
+      ]);
+    },
+  );
+
+  it('attaches the single paper mp3 to the listening section only', () => {
+    const converted = convert(1);
+    expect(converted.audios).toEqual([
+      {
+        key: 'hsk30-n10000-listening',
+        source: 'assets/De01/0e_76e7.mp3',
+        owner: { paperCode: 'N10000', questionNumber: 101 },
+      },
+    ]);
+    expect(converted.file.sections.map((s) => [s.skill, s.audioKey])).toEqual([
+      ['listening', 'hsk30-n10000-listening'],
+      ['reading', undefined],
+      ['writing', undefined],
+    ]);
+  });
+
+  it('never prints what is heard, and keeps the script in the explanation', () => {
+    const questions = listeningOf(1).parts.flatMap((p) => p.questions);
+    for (const q of questions) expect(q.prompt).not.toMatch(/听力|问题/u);
+    const picture = questions[0];
+    expect(picture?.prompt).toBe('Câu 101. Nghe và chọn tranh phù hợp.');
+    expect(picture?.explanation).toBe(
+      'Lời thoại:\n男：听力101。 (nán： tīnglì 101。)\n\nGiải thích 101',
+    );
+    const asked = questions.find((q) => q.tags[1] === 'sc-13');
+    expect(asked?.explanation).toBe(
+      'Lời thoại:\n男：听力116。 (nán： tīnglì 116。)\n问：问题116？ (wèntí？)\n\nGiải thích 116',
+    );
+    expect(asked?.transcript).toEqual([
+      text('男：听力116。', 'nán ： tīnglì 116 。'),
+      text('问题116？', 'wèntí ？'),
+    ]);
+  });
+
+  it('gives a picture question its own composite and a pool one shared composite', () => {
+    const converted = convert(1);
+    const parts = listeningOf(1).parts;
+    const first = parts[0];
+    expect(first?.imageKey).toBeNull();
+    expect(first?.questions.map((q) => q.imageKey)).toEqual(
+      [101, 102, 103, 104, 105].map((n) => `hsk30-n10000-q${n}`),
+    );
+    expect(first?.questions[0]?.options.map((o) => o.text)).toEqual([
+      'A',
+      'B',
+      'C',
+    ]);
+    const pool = parts[2];
+    expect(pool?.imageKey).toBe('hsk30-n10000-pool-q111');
+    expect(pool?.questions.map((q) => q.imageKey)).toEqual(
+      Array.from({ length: 5 }, () => null),
+    );
+    // Q370: giữ đủ 6 phương án cho 5 câu.
+    expect(pool?.questions[0]?.options).toHaveLength(6);
+    expect(
+      converted.images.find((i) => i.key === 'hsk30-n10000-q101'),
+    ).toMatchObject({ layout: 'pool', labels: ['A', 'B', 'C'] });
+  });
+
+  it('counts the listening part in the demo test and the pass score', () => {
+    expect(convert(2).file.demoTests).toEqual([
+      {
+        sourceKey: 'hsk30:n20000-nghe-doc-viet',
+        title: 'HSK 3.0 · Đề mẫu 01',
+        instruction:
+          'Đề mẫu HSK 3.0 chính thức: Nghe 25 câu, Đọc 7 câu, Viết 1 câu.',
+        durationMinutes: 33,
+        passScore: 180,
+        sections: ['listening', 'reading', 'writing'],
+      },
+    ]);
+  });
+
+  it('keeps skipping listening from level 4 on', () => {
+    const level4 = convert(4);
+    expect(level4.file.sections.map((s) => s.skill)).toEqual([
+      'reading',
+      'writing',
+    ]);
+    expect(level4.audios).toEqual([]);
+    expect(
+      level4.skipped.filter((s) => s.reason === 'listening_deferred'),
+    ).toHaveLength(30);
+  });
+
+  it('stops on a listening part that cannot be complete', () => {
+    const source = listeningPaper(1);
+    const run = (patch: Partial<Hsk30Paper>) => () =>
+      convertHsk30Paper(
+        { ...source, ...patch },
+        { level: 1, paperDir: 'De01' },
+      );
+    expect(run({ listening_audio: undefined })).toThrow(
+      new Hsk30SourceError('N10000', 101, 'thiếu listening_audio'),
+    );
+    expect(
+      run({
+        questions: source.questions.map((q) =>
+          q.question_number === 106 ? { ...q, archetype: 'cloze' } : q,
+        ),
+      }),
+    ).toThrow(
+      new Hsk30SourceError(
+        'N10000',
+        106,
+        'dạng câu Nghe chưa hỗ trợ: cloze SC-11',
+      ),
+    );
+  });
+});
+
+describe('renderExamAudio (Q387)', () => {
+  let root: string;
+  const bytes = Buffer.from([0xff, 0xfb, 0x90, 0x64, 1, 2, 3]);
+  const job = {
+    key: 'k-listening',
+    source: 'assets/De01/a.mp3',
+    owner: { paperCode: 'N10000', questionNumber: 101 },
+  };
+
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), 'hsk30-audio-'));
+    mkdirSync(join(root, 'assets', 'De01'), { recursive: true });
+    mkdirSync(join(root, 'out'));
+    writeFileSync(join(root, job.source), bytes);
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it('copies the mp3 byte for byte and records its digest', () => {
+    const audio = renderExamAudio(job, root, join(root, 'out'));
+    expect(audio).toEqual({
+      key: 'k-listening',
+      file: 'k-listening.mp3',
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+    });
+    expect(readFileSync(join(root, 'out', 'k-listening.mp3'))).toEqual(bytes);
+  });
+
+  it('fails with paper code and question number when the mp3 is missing', () => {
+    expect(() =>
+      renderExamAudio(
+        { ...job, source: 'assets/De01/none.mp3' },
+        root,
+        join(root, 'out'),
+      ),
+    ).toThrow(
+      new Hsk30SourceError(
+        'N10000',
+        101,
+        'thiếu file mp3 assets/De01/none.mp3',
+      ),
+    );
   });
 });
 

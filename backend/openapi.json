@@ -13122,6 +13122,11 @@
             "type": "string",
             "nullable": true
           },
+          "audioId": {
+            "type": "number",
+            "nullable": true,
+            "description": "Q387: mp3 của cả phần Nghe; `null` ở phần khác."
+          },
           "orderIndex": {
             "type": "number"
           },
@@ -13140,6 +13145,7 @@
           "skill",
           "title",
           "instruction",
+          "audioId",
           "orderIndex",
           "questionCount",
           "groups"
@@ -13477,6 +13483,13 @@
             "nullable": true,
             "minLength": 0,
             "maxLength": 1000
+          },
+          "audioId": {
+            "type": "number",
+            "nullable": true,
+            "description": "Q387: mp3 của cả phần Nghe, chỉ nhận ở section `listening`. Bỏ khoá = giữ\naudio phần Nghe đang có; `null` = gỡ.",
+            "minimum": 1,
+            "maximum": 2147483647
           },
           "groups": {
             "type": "array",
@@ -17762,6 +17775,14 @@
       "ExamAttemptSectionDto": {
         "type": "object",
         "properties": {
+          "audio": {
+            "description": "Q387: mp3 của cả phần Nghe; chỉ có ở phần Nghe. Phát liền từ `startedAt` của lượt: vị trí = `serverNow` − `startedAt`. URL lấy ở `media-grants`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExamSnapshotMediaDto"
+              }
+            ]
+          },
           "key": {
             "type": "string"
           },

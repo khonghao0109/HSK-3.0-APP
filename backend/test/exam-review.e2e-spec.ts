@@ -250,6 +250,8 @@ describe('Exam review context and finished-attempt media grants E2E (M4.5 B2a)',
           skill: section.skill,
           title: section.title,
           instruction: null,
+          // Q387: phần Nghe của đề đã xuất bản phải có mp3 cả phần.
+          audioId: section.skill === Skill.listening ? audioId : null,
           orderIndex: index + 1,
         },
         select: { id: true },

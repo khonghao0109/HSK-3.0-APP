@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import { IMPORTED_EXAM_TAG } from './exam-bank';
 import type {
   DemoTest,
+  ExamAudio,
   ExamFile,
   ExamImage,
   ExamPart,
@@ -16,8 +17,8 @@ import type {
 
 /**
  * M4.6b: chuyển một đề mẫu HSK 3.0 (`seeddata/Dethi/HSK3.0_HSK{1,2,3}_DeThi/data/De0N.json`)
- * thành `ExamFile` mà `importExam` đọc. Q369: chỉ nạp Đọc và Viết `text_exact`;
- * Nghe và `free_writing` vào `skipped[]`. Q370: bộ dùng chung đáp án giữ đúng số
+ * thành `ExamFile` mà `importExam` đọc. Nạp Đọc, Viết `text_exact` và (cấp 1–3, Q387)
+ * Nghe kèm một mp3 cho cả phần; `free_writing` và Nghe cấp 4–6 vào `skipped[]`. Q370: bộ dùng chung đáp án giữ đúng số
  * phương án của nguồn (tag `hsk30`). Ảnh webp được đổi sang png ở `renderExamImage`
  * (media chỉ nhận png/jpg). Đặt cạnh `import-exam.ts` vì dùng chung kiểu `ExamFile`.
  */
@@ -94,9 +95,16 @@ export interface ImageJob {
     readonly questionNumber: number;
   };
 }
+export interface AudioJob {
+  readonly key: string;
+  /** Đường dẫn tương đối tới thư mục cấp (`assets/De0N/<file>.mp3`). */
+  readonly source: string;
+  readonly owner: ImageJob['owner'];
+}
 export interface ConvertedPaper {
   readonly file: ExamFile;
   readonly images: readonly ImageJob[];
+  readonly audios: readonly AudioJob[];
   readonly skipped: readonly SkippedQuestion[];
 }
 
@@ -110,7 +118,24 @@ export class Hsk30SourceError extends Error {
   }
 }
 
-const SECTION_TITLE = { reading: 'Đọc', writing: 'Viết' } as const;
+const SKILL_ORDER = ['listening', 'reading', 'writing'] as const;
+type Hsk30Skill = (typeof SKILL_ORDER)[number];
+const SECTION_TITLE = {
+  listening: 'Nghe',
+  reading: 'Đọc',
+  writing: 'Viết',
+} as const;
+/** Q387: cấp 4–6 chưa nạp Nghe (còn `cloze` ở phần Đọc). */
+const LISTENING_MAX_LEVEL = 3;
+/** Đề bài in ra của câu Nghe: không bao giờ chứa lời được đọc. */
+const LISTENING_INSTRUCTION: Record<string, string> = {
+  'SC-01': 'Nghe và chọn tranh phù hợp.',
+  'SC-11': 'Nghe câu hỏi và chọn câu trả lời phù hợp.',
+  'SC-12': 'Nghe hội thoại và chọn câu trả lời đúng.',
+  'SC-13': 'Nghe đoạn ngắn và chọn câu trả lời đúng.',
+  'SC-14': 'Nghe đoạn dài và chọn câu trả lời đúng.',
+  'PM-01': 'Nghe và chọn tranh phù hợp.',
+};
 const PART_INSTRUCTION: Record<string, string> = {
   'PM-02': 'Đọc câu, chọn tranh phù hợp.',
   'PM-03': 'Chọn câu trả lời phù hợp trong các phương án.',
@@ -136,6 +161,30 @@ const show = (value: Hsk30Text, level: number) =>
 
 const optionId = (label: string) => `opt-${label.toLowerCase()}`;
 
+/**
+ * Lời thoại của một câu Nghe. Câu ghép cặp: `stem` là đoạn được nghe (nhóm chứa lời
+ * của cả bộ). Câu chọn đáp án: lời của nhóm, rồi `stem` nếu là câu hỏi được đọc thêm.
+ */
+function heardLines(q: Hsk30Question, group: Hsk30Group) {
+  const lines =
+    q.archetype === 'pool_match'
+      ? []
+      : [...group.context.paragraphs, ...group.context.dialogues];
+  const asked =
+    q.stem && !lines.some((line) => line.zh === q.stem?.zh) ? q.stem : null;
+  return { lines, asked };
+}
+
+function script(
+  { lines, asked }: ReturnType<typeof heardLines>,
+  level: number,
+): string {
+  const shown = lines.map((line) => show(line, level));
+  if (asked)
+    shown.push(`${lines.length > 0 ? '问：' : ''}${show(asked, level)}`);
+  return shown.length > 0 ? `Lời thoại:\n${shown.join('\n')}\n\n` : '';
+}
+
 /** `https://…/hsk-exams/e9/4e82….webp` → `assets/De01/e9_4e82….webp` (tên file đã tải về). */
 export function assetPath(url: string, paperDir: string): string {
   const parts = new URL(url).pathname.split('/').filter(Boolean);
@@ -153,9 +202,10 @@ export function convertHsk30Paper(
   const images: ImageJob[] = [];
   const poolImages = new Map<string, string>();
   const sections = new Map<
-    'reading' | 'writing',
+    Hsk30Skill,
     { part: ExamPart & { questions: ExamQuestion[] }; id: string }[]
   >();
+  let audio: AudioJob | null = null;
 
   for (const q of source.questions) {
     const fail = (detail: string): never => {
@@ -170,36 +220,51 @@ export function convertHsk30Paper(
         reason,
       });
     const group = groups.get(q.group_id) ?? fail(`không có nhóm ${q.group_id}`);
+    const heard = q.section === 'listening' && level <= LISTENING_MAX_LEVEL;
     if (
-      q.section === 'listening' ||
-      group.section === 'listening' ||
-      group.group_kind === 'audio_set'
+      !heard &&
+      (q.section === 'listening' ||
+        group.section === 'listening' ||
+        group.group_kind === 'audio_set')
     ) {
       skip('listening_deferred');
       continue;
     }
+    // Một mp3 phát cả phần Nghe, nên thiếu một câu là hỏng cả phần: dừng, không bỏ.
+    if (
+      heard &&
+      (!['single_choice', 'pool_match'].includes(q.archetype) ||
+        !LISTENING_INSTRUCTION[q.hsk_type])
+    )
+      fail(`dạng câu Nghe chưa hỗ trợ: ${q.archetype} ${q.hsk_type}`);
     if (q.archetype === 'free_writing') {
       skip('free_writing_not_auto_graded');
       continue;
     }
     if (
-      (q.section !== 'reading' && q.section !== 'writing') ||
+      (!heard && q.section !== 'reading' && q.section !== 'writing') ||
       !['single_choice', 'pool_match', 'text_exact'].includes(q.archetype)
     ) {
       skip('unsupported_archetype');
       continue;
     }
-    const explanation =
-      q.explanation?.vi?.trim() || fail('thiếu explanation.vi');
+    const skill = q.section;
+    const spoken = heard ? heardLines(q, group) : null;
+    const explanation = `${spoken ? script(spoken, level) : ''}${
+      q.explanation?.vi?.trim() || fail('thiếu explanation.vi')
+    }`;
+    const instruction = heard
+      ? LISTENING_INSTRUCTION[q.hsk_type]
+      : PART_INSTRUCTION[q.hsk_type];
     const answer = q.expected_answer.trim() || fail('thiếu đáp án');
     const sourceKey = `${IMPORTED_EXAM_TAG}:${code}:q${String(q.question_number).padStart(3, '0')}`;
 
     const passage = [...group.context.paragraphs, ...group.context.dialogues]
       .map((line) => show(line, level))
       .join(' ');
-    let prompt = [passage, q.stem ? show(q.stem, level) : '']
-      .filter(Boolean)
-      .join(' ');
+    let prompt = heard
+      ? `Câu ${q.question_number}. ${instruction}`
+      : [passage, q.stem ? show(q.stem, level) : ''].filter(Boolean).join(' ');
     let imageKey: string | null = null;
     let partImageKey: string | null = null;
     let options: { id: string; text: string }[] = [];
@@ -241,7 +306,21 @@ export function convertHsk30Paper(
         fail(
           `đáp án ${answer} không có trong ${labelled.map((o) => o.label).join(', ')}`,
         );
-      if (imagePool) {
+      if (imagePool && heard && q.archetype === 'single_choice') {
+        // Ba tranh riêng của một câu (Q350): ghép thành ảnh của chính câu đó.
+        imageKey = `${IMPORTED_EXAM_TAG}-${code}-q${q.question_number}`;
+        images.push({
+          key: imageKey,
+          layout: 'pool',
+          labels: labelled.map((o) => o.label),
+          sources: labelled.map((o) => assetPath(o.image ?? '', paperDir)),
+          altVi: `Tranh ${labelled.map((o) => o.label).join(', ')} của câu ${q.question_number}`,
+          owner: {
+            paperCode: source.paper_code,
+            questionNumber: q.question_number,
+          },
+        });
+      } else if (imagePool) {
         // Khoá ảnh bể = câu đầu tiên của bộ, ổn định theo paper_code.
         const known = poolImages.get(group._id);
         partImageKey =
@@ -275,8 +354,7 @@ export function convertHsk30Paper(
           },
         });
       }
-      if (!prompt)
-        prompt = PART_INSTRUCTION[q.hsk_type] ?? fail('thiếu đề bài');
+      if (!prompt) prompt = instruction ?? fail('thiếu đề bài');
     }
 
     const question: ExamQuestion = {
@@ -287,14 +365,29 @@ export function convertHsk30Paper(
       options,
       answer: { optionId: type === 'mcq' ? optionId(answer) : '' },
       ...(acceptedTexts ? { acceptedTexts } : {}),
-      transcript: null,
+      transcript: spoken
+        ? [...spoken.lines, ...(spoken.asked ? [spoken.asked] : [])]
+        : null,
       explanation,
       difficulty: level,
       tags: [IMPORTED_EXAM_TAG, q.hsk_type.toLowerCase()],
     };
 
+    if (heard) {
+      audio ??= {
+        key: `${IMPORTED_EXAM_TAG}-${code}-listening`,
+        source: assetPath(
+          source.listening_audio ?? fail('thiếu listening_audio'),
+          paperDir,
+        ),
+        owner: {
+          paperCode: source.paper_code,
+          questionNumber: q.question_number,
+        },
+      };
+    }
+
     // Một nhóm đề cho mỗi bộ dùng chung đáp án; câu lẻ gom theo phần của nguồn.
-    const skill = q.section;
     const partId =
       group.group_kind === 'pool_match_set'
         ? group._id
@@ -308,7 +401,7 @@ export function convertHsk30Paper(
         part: {
           key: `${skill}-${list.length + 1}`,
           title: `Phần ${q.part_number}`,
-          instruction: PART_INSTRUCTION[q.hsk_type] ?? '',
+          instruction: instruction ?? '',
           imageKey: partImageKey,
           questions: [],
         },
@@ -318,28 +411,26 @@ export function convertHsk30Paper(
     current.part.questions.push(question);
   }
 
-  const examSections: ExamSection[] = (['reading', 'writing'] as const)
-    .filter((skill) => sections.has(skill))
-    .map((skill) => ({
-      skill,
-      title: SECTION_TITLE[skill],
-      instruction: '',
-      parts: (sections.get(skill) ?? []).map((entry) => entry.part),
-    }));
-  const count = (skill: string) =>
-    examSections
-      .filter((s) => s.skill === skill)
-      .reduce(
-        (n, s) => n + s.parts.reduce((m, p) => m + p.questions.length, 0),
-        0,
-      );
-  const total = count('reading') + count('writing');
+  const examSections: ExamSection[] = SKILL_ORDER.filter((skill) =>
+    sections.has(skill),
+  ).map((skill) => ({
+    skill,
+    title: SECTION_TITLE[skill],
+    instruction: '',
+    ...(skill === 'listening' && audio ? { audioKey: audio.key } : {}),
+    parts: (sections.get(skill) ?? []).map((entry) => entry.part),
+  }));
+  const counts = examSections.map((section) => ({
+    title: section.title,
+    count: section.parts.reduce((n, part) => n + part.questions.length, 0),
+  }));
   const demo: DemoTest = {
-    sourceKey: `${IMPORTED_EXAM_TAG}:${code}-doc-viet`,
+    // Đề có Nghe dùng khoá mới: sổ cũ giữ đề Đọc–Viết đã xuất bản, importer không sửa nó.
+    sourceKey: `${IMPORTED_EXAM_TAG}:${code}-${audio ? 'nghe-' : ''}doc-viet`,
     title: `HSK 3.0 · Đề mẫu ${paperDir.replace(/\D/gu, '').padStart(2, '0')}`,
-    instruction: `Đề mẫu HSK 3.0 chính thức, phần Đọc ${count('reading')} câu và Viết ${count('writing')} câu. Phần Nghe làm sau (Q369).`,
-    // 1 phút/câu còn lại; điểm đạt = 60% điểm tối đa (100 điểm/phần, test-publish-blockers).
-    durationMinutes: total,
+    instruction: `Đề mẫu HSK 3.0 chính thức: ${counts.map((c) => `${c.title} ${c.count} câu`).join(', ')}.`,
+    // 1 phút/câu; điểm đạt = 60% điểm tối đa (100 điểm/phần, test-publish-blockers).
+    durationMinutes: counts.reduce((n, c) => n + c.count, 0),
     passScore: 60 * examSections.length,
     sections: examSections.map((s) => s.skill),
   };
@@ -351,6 +442,7 @@ export function convertHsk30Paper(
       sections: examSections,
     },
     images,
+    audios: audio ? [audio] : [],
     skipped,
   };
 }
@@ -359,6 +451,25 @@ const sha256 = (bytes: Buffer) =>
   createHash('sha256').update(bytes).digest('hex');
 const TILE = 360;
 const GAP = 16;
+
+/** mp3 của cả phần Nghe, chép nguyên byte (Q387: không cắt, không mã hoá lại). */
+export function renderExamAudio(
+  job: AudioJob,
+  levelDir: string,
+  outDir: string,
+): ExamAudio {
+  const path = join(levelDir, job.source);
+  if (!existsSync(path))
+    throw new Hsk30SourceError(
+      job.owner.paperCode,
+      job.owner.questionNumber,
+      `thiếu file mp3 ${job.source}`,
+    );
+  const bytes = readFileSync(path);
+  const file = `${job.key}.mp3`;
+  writeFileSync(join(outDir, file), bytes);
+  return { key: job.key, file, sha256: sha256(bytes) };
+}
 
 /** webp → png (TL phương án A); bể tranh ghép một ảnh có nhãn A/B/C… như Q350. */
 export async function renderExamImage(

@@ -3023,6 +3023,8 @@ export interface components {
             skill: "listening" | "reading" | "writing" | "speaking";
             title: string;
             instruction: string | null;
+            /** @description Q387: mp3 của cả phần Nghe; `null` ở phần khác. */
+            audioId: number | null;
             orderIndex: number;
             questionCount: number;
             groups: components["schemas"]["AdminTestGroupDto"][];
@@ -3109,6 +3111,11 @@ export interface components {
             skill: "listening" | "reading" | "writing" | "speaking";
             title: string;
             instruction?: string | null;
+            /**
+             * @description Q387: mp3 của cả phần Nghe, chỉ nhận ở section `listening`. Bỏ khoá = giữ
+             *     audio phần Nghe đang có; `null` = gỡ.
+             */
+            audioId?: number | null;
             groups: components["schemas"]["TestStructureGroupDto"][];
         };
         ReplaceTestStructureDto: {
@@ -4235,6 +4242,8 @@ export interface components {
             questions: components["schemas"]["ExamAttemptQuestionDto"][];
         };
         ExamAttemptSectionDto: {
+            /** @description Q387: mp3 của cả phần Nghe; chỉ có ở phần Nghe. Phát liền từ `startedAt` của lượt: vị trí = `serverNow` − `startedAt`. URL lấy ở `media-grants`. */
+            audio?: components["schemas"]["ExamSnapshotMediaDto"];
             key: string;
             orderIndex: number;
             title: string;

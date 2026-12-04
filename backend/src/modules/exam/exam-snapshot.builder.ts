@@ -63,6 +63,8 @@ export type ExamSnapshotSection = {
   title: string;
   instruction: string | null;
   maxScore: number;
+  /** Q387: mp3 của cả phần Nghe; vắng khoá khi section không có audio. */
+  audio?: ExamSnapshotMedia;
   groups: ExamSnapshotGroup[];
 };
 
@@ -115,6 +117,7 @@ export type ExamSnapshotSourceSection = {
   skill: Skill;
   title: string;
   instruction: string | null;
+  audio?: ExamSnapshotMedia | null;
   groups: ExamSnapshotSourceGroup[];
 };
 
@@ -363,6 +366,7 @@ export function buildExamSnapshot(
       title: section.title,
       instruction: section.instruction,
       maxScore: EXAM_SECTION_MAX_SCORE,
+      ...(section.audio ? { audio: section.audio } : {}),
       groups: section.groups.map((group) => ({
         key: `s${String(section.orderIndex)}-g${String(group.orderIndex)}`,
         orderIndex: group.orderIndex,

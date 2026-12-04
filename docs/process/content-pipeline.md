@@ -1165,12 +1165,12 @@ API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=<token> DATABASE_URL=<db
   điển duy nhất nếu hai bên chỉ khác đúng một `n`↔`ng` ở cuối một âm tiết (cùng thanh khi từ điển
   có thanh); hai ứng viên, khác chỗ khác hay khác hai chỗ thì không. Đếm ở `pinyinNgNormalized`.
 
-## 10. Đề mẫu HSK 3.0 (M4.6b, Q369/Q370)
+## 10. Đề mẫu HSK 3.0 (M4.6b, Q369/Q370; phần Nghe M4.6c, Q387)
 
 Nguồn: `seeddata/Dethi/HSK3.0_HSK{1,2,3}_DeThi/` (gitignored, PO 23/11/2026 cho dùng; chỉ đọc).
 Mỗi cấp 6 đề `data/De0N.json`, ảnh `webp` và một file mp3 cho cả phần Nghe trong `assets/De0N/`.
 Không tải gì từ mạng: URL `assets.baolingo.app/hsk-exams/<a>/<b>.webp` ứng với file
-`assets/De0N/<a>_<b>.webp`. Lần này chỉ nạp Đọc và Viết `text_exact` (Q369).
+`assets/De0N/<a>_<b>.webp` (mp3 cũng vậy). Nạp Đọc, Viết `text_exact` và Nghe cấp 1–3 (Q387).
 
 **Bước 1 — chuyển đổi** (không cần backend):
 
@@ -1178,9 +1178,9 @@ Không tải gì từ mạng: URL `assets.baolingo.app/hsk-exams/<a>/<b>.webp` �
 npm run content:convert:hsk30-exam -- --source <seeddata>/Dethi --out /tmp/hsk-m46b/out [--levels 1,2,3]
 ```
 
-Ghi `<out>/exam/hsk<L>-De0N.json` (định dạng `ExamFile` của `importExam`), `<out>/png/*.png` và
+Ghi `<out>/exam/hsk<L>-De0N.json` (định dạng `ExamFile` của `importExam`), `<out>/png/*.{png,mp3}` và
 `<out>/skipped.json`, in tổng kết theo cấp. Dữ liệu nguồn sai (thiếu đáp án, đáp án không có
-trong phương án, thiếu `explanation.vi`, thiếu file ảnh) dừng với `paper_code` và số câu; không đoán.
+trong phương án, thiếu `explanation.vi`, thiếu file ảnh hay mp3, dạng câu Nghe lạ) dừng với `paper_code` và số câu; không đoán.
 
 **Bước 2 — nạp** (mọi bản ghi `draft`, idempotent theo ledger `sourceKey → id`):
 
@@ -1190,7 +1190,7 @@ API_BASE_URL=... ADMIN_TOKEN=... npm run content:import:exam -- --file /tmp/hsk-
 ```
 
 Chạy cho từng file của 18 đề với **cùng** một ledger. Importer kiểm sha256 của png theo
-manifest (`images[].sha256`) trước khi tải lên. Importer chưa có `--publish`; duyệt và xuất bản
+manifest (`images[].sha256`, `audios[].sha256`) trước khi tải lên. Importer chưa có `--publish`; duyệt và xuất bản
 qua CMS như mọi câu khác.
 
 **Ánh xạ nguồn → hệ thống**
@@ -1203,25 +1203,31 @@ qua CMS như mọi câu khác.
 | writing `pool_match` PM-06 (HSK2, bể bộ thủ) | `mcq` + ảnh riêng của câu (`imageId`) | Ảnh của câu đổi webp → png |
 | writing `text_exact` TE-02 | `fill_blank`, `acceptedTexts = [expected_answer]` | Chỗ trống hiện pinyin đích `（ de ）`; chấm theo `lessonExerciseTextMatchKey` (NFKC, trim, gộp khoảng trắng) |
 | writing `free_writing` FW-04 (HSK3) | — | Bỏ qua `free_writing_not_auto_graded`, không chấm tự động |
-| mọi câu `listening`, nhóm `dialogue_set`/`audio_set` | — | Bỏ qua `listening_deferred` (Q369) |
+| listening `single_choice` SC-01 (3 tranh) | `mcq`, phương án A–C, ảnh ghép riêng của câu | Đề bài chỉ in `Câu N. <yêu cầu>`; lời thoại vào đầu `explanation` |
+| listening `single_choice` SC-11…SC-14 (`standalone`, `dialogue_set`) | `mcq`, 3 phương án chữ | Như trên; câu hỏi được đọc cũng không in |
+| listening `pool_match` PM-01 (`pool_match_set`, bể tranh) | `mcq`, phương án là nhãn A–F | Một ảnh ghép cho mỗi bộ, gắn `imageId` của nhóm |
+| mp3 của đề (`listening_audio`) | `TestSection.audioId` của phần Nghe | Chép nguyên byte, không cắt (Q387) |
+| listening cấp 4–6 | — | Bỏ qua `listening_deferred` |
 
 `sourceKey = hsk30:<paper_code>:q<NNN>`; tag `hsk30` + mã dạng (`pm-03`, `te-02`…); độ khó = cấp.
 Pinyin chỉ in ở cấp 1–2 (đề thật cấp 3 không có pinyin). Ảnh: alt tiếng Việt chung ("Tranh A, B…
 để ghép với câu", "Hình của câu N"), chưa có mô tả riêng từng tranh.
 
-**Cấu trúc đề sau khi bỏ Nghe:** mỗi file một đề `HSK 3.0 · Đề mẫu NN` (cấp lấy từ Level), phần
-Đọc + Viết (cấp 1 chỉ Đọc). `test-publish-blockers` không bắt buộc phần Nghe; điểm tối đa do
-server tính 100 điểm/phần. Điểm đạt = 60 × số phần (60 hoặc 120), thời gian = 1 phút/câu còn lại.
+**Cấu trúc đề:** mỗi file một đề `HSK 3.0 · Đề mẫu NN` (cấp lấy từ Level), phần Nghe + Đọc +
+Viết (cấp 1 không có Viết). Điểm tối đa 100 điểm/phần; điểm đạt = 60 × số phần; thời gian = 1
+phút/câu. Dùng lại sổ M4.6b: đề có Nghe có `sourceKey` mới `…-nghe-doc-viet`, cùng tiêu đề với đề
+Đọc–Viết cũ, nên **archive đề `…-doc-viet` cũ trước khi xuất bản đề mới**; câu Đọc/Viết giữ nguyên
+payload nên sổ cũ dùng lại được.
 
-| Cấp | Câu nguồn | Nạp (Đọc + Viết) | Bỏ qua Nghe | Bỏ qua `free_writing` | Câu/đề | Thời gian, điểm đạt | png |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| HSK1 | 240 | 120 (120 + 0) | 120 | 0 | 20 | 20 phút, 60/100 | 6 ảnh ghép (36 webp) |
-| HSK2 | 360 | 210 (150 + 60) | 150 | 0 | 35 | 35 phút, 120/200 | 6 ảnh ghép + 30 ảnh câu (66 webp) |
-| HSK3 | 420 | 210 (180 + 30) | 180 | 30 (12,5% của Đọc + Viết) | 35 | 35 phút, 120/200 | 0 |
+| Cấp | Câu nguồn | Nghe | Đọc | Viết | Bỏ qua `free_writing` | Câu/đề | Thời gian, điểm đạt | png | mp3 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HSK1 | 240 | 120 | 120 | 0 | 0 | 40 | 40 phút, 120/200 | 42 | 6 |
+| HSK2 | 360 | 150 | 150 | 60 | 0 | 60 | 60 phút, 180/300 | 78 | 6 |
+| HSK3 | 420 | 180 | 180 | 30 | 30 | 65 | 65 phút, 180/300 | 12 | 6 |
 
 **DataSource** (Q371, PO 02/12/2026): `HSK30_EXAM_SAMPLE_V1`, tạo bằng migration
 `20261203090000_hsk30_exam_sample_data_source`. Ảnh giữ nguyên watermark "Baolingo", không sửa ảnh;
 giấy phép chưa xác minh, chỉ dùng cho demo và đồ án; trước khi phát hành thật phải xin phép hoặc
 thay ảnh.
 
-**Còn mở:** phần Nghe (Q369); giấy phép ảnh trước khi phát hành (Q371).
+**Còn mở:** player phần Nghe (Q387); giấy phép đề, ảnh và audio trước khi phát hành (Q371).

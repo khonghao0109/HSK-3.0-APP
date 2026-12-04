@@ -161,6 +161,7 @@ const EXAM_TEST_TREE_SELECT = {
       skill: true,
       title: true,
       instruction: true,
+      audioId: true,
       groups: {
         orderBy: [{ orderIndex: 'asc' as const }],
         select: {
@@ -1744,6 +1745,7 @@ export class ExamService {
   private collectSnapshotMediaIds(payload: ExamSnapshotPayload): number[] {
     const ids = new Set<number>();
     for (const section of payload.sections) {
+      if (section.audio) ids.add(section.audio.mediaId);
       for (const group of section.groups) {
         if (group.audio !== null) ids.add(group.audio.mediaId);
         if (group.image !== null) ids.add(group.image.mediaId);
@@ -2250,6 +2252,7 @@ export class ExamService {
         skill: section.skill,
         title: section.title,
         instruction: section.instruction,
+        audio: mediaOf(section.audioId),
         groups: section.groups.map((group) => ({
           orderIndex: group.orderIndex,
           title: group.title,
@@ -2306,6 +2309,7 @@ export class ExamService {
   ): number[] {
     const ids = new Set<number>();
     for (const section of test.sections) {
+      if (section.audioId !== null) ids.add(section.audioId);
       for (const group of section.groups) {
         if (group.audioId !== null) ids.add(group.audioId);
         if (group.imageId !== null) ids.add(group.imageId);

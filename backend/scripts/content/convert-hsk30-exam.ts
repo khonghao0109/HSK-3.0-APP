@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 import {
   convertHsk30Paper,
   Hsk30SourceError,
+  renderExamAudio,
   renderExamImage,
   type Hsk30Paper,
   type SkippedQuestion,
@@ -17,11 +18,12 @@ import {
 
 /**
  * M4.6b: chuyển đề mẫu HSK 3.0 cấp 1–3 (seeddata, chỉ đọc) thành `ExamFile` cho
- * `npm run content:import:exam`. Không truy cập mạng; ảnh lấy từ `assets/`.
+ * `npm run content:import:exam`. Không truy cập mạng; ảnh và mp3 phần Nghe lấy từ `assets/`.
  *
  *   npm run content:convert:hsk30-exam -- --source <seeddata/Dethi> --out /tmp/hsk-m46b [--levels 1,2,3]
  *
- * Ghi `<out>/exam/hsk<L>-De0N.json`, `<out>/png/*.png`, `<out>/skipped.json`; in tổng kết.
+ * Ghi `<out>/exam/hsk<L>-De0N.json`, `<out>/png/*.{png,mp3}` (thư mục `--images` của
+ * importer), `<out>/skipped.json`; in tổng kết.
  */
 function arg(args: readonly string[], flag: string): string | undefined {
   const index = args.indexOf(flag);
@@ -47,6 +49,8 @@ async function main() {
     let images = 0;
     let pngBytes = 0;
     let sourceImages = 0;
+    let audios = 0;
+    let audioBytes = 0;
     for (const name of readdirSync(join(levelDir, 'data')).sort()) {
       if (!/^De\d+\.json$/u.test(name)) continue;
       const paperDir = name.replace(/\.json$/u, '');
@@ -61,6 +65,12 @@ async function main() {
         pngBytes += statSync(join(out, 'png', image.file ?? '')).size;
         sourceImages += job.sources.length;
       }
+      const heard = converted.audios.map((job) =>
+        renderExamAudio(job, levelDir, join(out, 'png')),
+      );
+      for (const audio of heard)
+        audioBytes += statSync(join(out, 'png', audio.file)).size;
+      audios += heard.length;
       images += rendered.length;
       papers += 1;
       for (const section of converted.file.sections)
@@ -74,17 +84,17 @@ async function main() {
       skipped.push(...converted.skipped);
       writeFileSync(
         join(out, 'exam', `hsk${level}-${paperDir}.json`),
-        `${JSON.stringify({ ...converted.file, images: rendered }, null, 2)}\n`,
+        `${JSON.stringify({ ...converted.file, images: rendered, audios: heard }, null, 2)}\n`,
       );
     }
     const kept = Object.values(byType).reduce((n, c) => n + c, 0);
-    // M4.6b: dừng khi mất > 20% câu Đọc + Viết của một cấp (Nghe bỏ theo Q369 không tính).
+    // M4.6b: dừng khi mất > 20% câu của một cấp (Nghe cấp 4–6 bỏ qua không tính).
     const lostReadWrite = Object.entries(skippedByReason)
       .filter(([reason]) => reason !== 'listening_deferred')
       .reduce((n, [, c]) => n + c, 0);
     if (lostReadWrite > 0.2 * (kept + lostReadWrite))
       throw new Error(
-        `HSK${level}: bỏ ${lostReadWrite}/${kept + lostReadWrite} câu Đọc + Viết (> 20%)`,
+        `HSK${level}: bỏ ${lostReadWrite}/${kept + lostReadWrite} câu (> 20%)`,
       );
     summary[`HSK${level}`] = {
       papers,
@@ -94,7 +104,11 @@ async function main() {
       pngImages: images,
       sourceWebp: sourceImages,
       pngBytes,
-      audioImported: 0,
+      listening: Object.entries(byType)
+        .filter(([key]) => key.startsWith('listening:'))
+        .reduce((n, [, c]) => n + c, 0),
+      audios,
+      audioBytes,
     };
   }
   writeFileSync(

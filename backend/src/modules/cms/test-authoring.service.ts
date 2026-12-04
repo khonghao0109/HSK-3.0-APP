@@ -68,6 +68,7 @@ const TEST_DETAIL_SELECT = {
       skill: true,
       title: true,
       instruction: true,
+      audioId: true,
       orderIndex: true,
       groups: {
         orderBy: [{ orderIndex: 'asc' as const }],
@@ -283,7 +284,12 @@ export class TestAuthoringService {
         this.assertDraftOnly(test);
         this.assertExpectedUpdatedAt(test, dto.expectedUpdatedAt);
 
-        await this.applyStructure(tx, testId, dto.sections);
+        await this.applyStructure(
+          tx,
+          testId,
+          keepSectionAudio(dto.sections, test.sections),
+          new Set(test.sections.map((section) => section.audioId)),
+        );
         await tx.test.update({
           where: { id: testId },
           data: { updatedById: actor.id },
@@ -327,11 +333,13 @@ export class TestAuthoringService {
         // ids being locked are the ids the gate later reads.
         const groupMediaIds = uniqueSorted(
           test.sections.flatMap((section) =>
-            section.groups.flatMap((group) =>
-              [group.audioId, group.imageId].filter(
-                (mediaId): mediaId is number => mediaId !== null,
-              ),
-            ),
+            [
+              section.audioId,
+              ...section.groups.flatMap((group) => [
+                group.audioId,
+                group.imageId,
+              ]),
+            ].filter((mediaId): mediaId is number => mediaId !== null),
           ),
         );
         await this.lockQuestions(tx, questionIds);
@@ -497,6 +505,7 @@ export class TestAuthoringService {
               skill: section.skill,
               title: section.title,
               instruction: section.instruction,
+              audioId: section.audioId,
               orderIndex: section.orderIndex,
             },
             select: { id: true },
@@ -556,6 +565,8 @@ export class TestAuthoringService {
     tx: Prisma.TransactionClient,
     testId: number,
     sections: ReplaceTestStructureDto['sections'],
+    /** Audio section đề đang gắn: không kiểm lại, cổng xuất bản lo độ sẵn sàng. */
+    attachedAudioIds: ReadonlySet<number | null> = new Set(),
   ): Promise<void> {
     const placements = flattenPlacements(sections);
     if (placements.length > TEST_STRUCTURE_LIMITS.maxQuestionsPerTest) {
@@ -578,17 +589,33 @@ export class TestAuthoringService {
     for (let i = 0; i < sections.length; i += 1) {
       const section = sections[i];
       if (!section) continue;
+      const sectionAudioId = section.audioId ?? null;
+      const audioField = `sections[${String(i)}].audioId`;
+      if (sectionAudioId !== null && section.skill !== Skill.listening) {
+        throw structureException(
+          audioField,
+          'Only a listening section can carry a section audio.',
+        );
+      }
+      if (!attachedAudioIds.has(sectionAudioId)) {
+        await this.assertTestMedia(
+          tx,
+          sectionAudioId,
+          MediaType.audio,
+          audioField,
+        );
+      }
       for (let j = 0; j < section.groups.length; j += 1) {
         const group = section.groups[j];
         if (!group) continue;
         const field = `sections[${String(i)}].groups[${String(j)}]`;
-        await this.assertGroupMedia(
+        await this.assertTestMedia(
           tx,
           group.audioId ?? null,
           MediaType.audio,
           `${field}.audioId`,
         );
-        await this.assertGroupMedia(
+        await this.assertTestMedia(
           tx,
           group.imageId ?? null,
           MediaType.image,
@@ -883,10 +910,10 @@ export class TestAuthoringService {
   }
 
   /**
-   * TL-81a save-level media rule: a pending/processing file may be referenced
+   * TL-81a save-level media rule (group media, section audio): a pending/processing file may be referenced
    * while the question or group is being prepared; publish re-checks readiness.
    */
-  private async assertGroupMedia(
+  private async assertTestMedia(
     tx: Prisma.TransactionClient,
     mediaId: number | null,
     expectedType: MediaType,
@@ -907,7 +934,7 @@ export class TestAuthoringService {
     if (reason !== null) {
       throw new ConflictException({
         code: 'MEDIA_NOT_USABLE',
-        message: 'Test group media must exist, be live and of the right type.',
+        message: 'Test media must exist, be live and of the right type.',
         field,
         reason,
       });
@@ -941,6 +968,7 @@ export class TestAuthoringService {
           skill: section.skill,
           title: section.title,
           instruction: normalizeOptionalText(section.instruction),
+          audioId: section.audioId ?? null,
           orderIndex: i + 1,
         },
         select: { id: true },
@@ -1029,6 +1057,7 @@ export class TestAuthoringService {
         skill: section.skill,
         title: section.title,
         instruction: section.instruction,
+        audioId: section.audioId,
         orderIndex: section.orderIndex,
         questionCount: groups.reduce(
           (total, group) => total + group.questions.length,
@@ -1142,6 +1171,26 @@ function isTestArchived(test: {
   deletedAt: Date | null;
 }): boolean {
   return test.status === ContentStatus.archived || test.deletedAt !== null;
+}
+
+/**
+ * Q387: PUT thay cả cây, nhưng client không biết `audioId` (trình dựng đề hiện tại)
+ * không được làm mất mp3 phần Nghe: bỏ khoá = phần Nghe thứ i giữ audio của phần
+ * Nghe thứ i đang có, `null` = gỡ.
+ */
+export function keepSectionAudio<
+  T extends { skill: Skill; audioId?: number | null },
+>(
+  sections: T[],
+  current: ReadonlyArray<{ skill: Skill; audioId: number | null }>,
+): T[] {
+  const kept = current.filter((section) => section.skill === Skill.listening);
+  let ordinal = 0;
+  return sections.map((section) => {
+    if (section.skill !== Skill.listening) return section;
+    const audioId = kept[ordinal++]?.audioId ?? null;
+    return section.audioId === undefined ? { ...section, audioId } : section;
+  });
 }
 
 function normalizeOptionalText(

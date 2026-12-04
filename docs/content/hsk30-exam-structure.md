@@ -50,14 +50,18 @@ thời gian chép đáp án phần Nghe sang phiếu trả lời; tổng thời 
 
 | `archetype` | Nghĩa | Xuất hiện | App |
 |---|---|---|---|
-| `single_choice` (3 phương án) | Chọn 1 trong 3 (chữ hoặc tranh) | Nghe, Đọc cấp 1–3 | `mcq` |
-| `single_choice` (4 phương án) | Chọn 1 trong 4; có thể dùng chung đoạn hội thoại, bài nghe hoặc bài đọc (`dialogue_set`, `audio_set`, `passage_set`) | Cấp 4–6 | `mcq` (Đọc); Nghe chưa nạp |
+| `single_choice` (3 phương án) | Chọn 1 trong 3 (chữ hoặc tranh) | Nghe, Đọc cấp 1–3 | `mcq`; ba tranh của một câu Nghe ghép thành ảnh của câu, lựa chọn là chữ cái |
+| `single_choice` (4 phương án) | Chọn 1 trong 4; có thể dùng chung đoạn hội thoại, bài nghe hoặc bài đọc (`dialogue_set`, `audio_set`, `passage_set`) | Cấp 4–6 | `mcq` (Đọc); Nghe chưa nạp (`listening_deferred`) |
 | `pool_match` | Ghép với bộ lựa chọn A–F dùng chung: tranh, câu, từ, đoạn văn, thành phần chữ (`pool_kind`) | Cấp 1–5 | `mcq`, lựa chọn là chữ cái (Q370: giữ đúng số phương án của nguồn) |
 | `text_exact` | Viết chữ Hán vào （ ）, có pinyin gợi ý | Viết cấp 2–3 | `fill_blank`, một đáp án |
 | `cloze` | Điền từ hoặc câu vào đoạn văn | Đọc cấp 4–6 | Chưa hỗ trợ (`unsupported_archetype`) |
 | `free_writing` | Viết câu, đoạn, bài; không có đáp án cố định | Viết cấp 3–6 | Chưa hỗ trợ (`free_writing_not_auto_graded`) |
 
-Tất cả câu Nghe đang bị bỏ qua (`listening_deferred`, Q369).
+**Nghe cấp 1–3 đã nạp được (Q387, M4.6c):** mỗi đề một mp3 gắn vào section Nghe (`TestSection.audioId`);
+đề bài chỉ in số câu và yêu cầu, lời thoại nằm trong lời giải. Dạng Nghe gặp trong [ĐỀ] cấp 1–3: SC-01
+(chọn tranh), SC-11…SC-13 (chọn chữ), SC-14 (`dialogue_set`, cấp 3), PM-01 (ghép tranh). Một đề có
+dạng Nghe ngoài danh sách này thì converter dừng, không bỏ câu. Nghe cấp 4–6 vẫn bỏ qua
+(`listening_deferred`).
 
 ## 3. Cấp 7–9 [CTI-7-9]
 
@@ -89,8 +93,9 @@ Số liệu từng phần đọc từ bảng trên trang; cộng lại khớp t�
 | 7–9 | IRT, xếp mức 7/8/9 | Chưa hỗ trợ |
 | Chủ quan (viết tự luận, nói, dịch) | Giám khảo chấm | Chưa chấm |
 
-Hệ quả: đề HSK 3.0 trên demo (18 đề cấp 1–3, chỉ có Đọc và Viết `text_exact`) có tổng điểm và
-điểm đỗ khác đề thật, vì thiếu phần Nghe và câu tự luận. Không được trình bày điểm thi thử như điểm
+Hệ quả: đề HSK 3.0 đang có trên demo (18 đề cấp 1–3, chỉ Đọc và Viết `text_exact`) có tổng điểm và
+điểm đỗ khác đề thật. Đề nhập lại theo M4.6c (chưa nạp demo) có đủ Nghe; cấp 3 vẫn thiếu câu tự luận.
+Thời gian đề nhập tính 1 phút/câu, khác thời gian chính thức ở bảng mục 2. Không được trình bày điểm thi thử như điểm
 thi thật.
 
 ## 5. Việc còn mở
@@ -98,7 +103,8 @@ thi thật.
 | Việc | Ở đâu |
 |---|---|
 | #15 chốt cấu trúc chính thức: bảng mục 2 là đề xuất. PO chốt thì đổi blueprint `hsk1-standard` và bỏ nhãn "tạm" ở `hsk1-exam-spec.md` | PLAN M4.6 |
-| Phần Nghe của đề nhập: chưa chọn cách làm | Q369, PLAN M4.6b |
+| Phần Nghe cấp 1–3: player web/mobile và nạp demo | Q387, PLAN M4.6c |
+| Phần Nghe cấp 4–6 (chờ `cloze`) | Chưa có task |
 | `cloze` và `free_writing` | Chưa có task |
 | Thời gian từng phần cấp 3; điểm đỗ cấp 5–6 | Đọc lại [CTI-3], [CTI-5], [CTI-6] (trang hay lỗi tải) hoặc gói mẫu `HSK3.0.zip` |
 | Bài thi nói cấp 3–6 | Chưa xác minh, chưa có task |

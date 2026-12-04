@@ -4965,6 +4965,8 @@ describe('Exam attempt E2E (M4.2a / TL-116)', () => {
           skill: section.skill,
           title: section.title,
           instruction: null,
+          // Q387: phần Nghe của đề đã xuất bản phải có mp3 cả phần.
+          audioId: section.skill === Skill.listening ? readyAudioId : null,
           orderIndex: i + 1,
         },
         select: { id: true },

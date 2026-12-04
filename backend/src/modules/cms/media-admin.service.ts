@@ -38,6 +38,7 @@ const MEDIA_USAGE_COUNT_SELECT = {
   pronunciationAttemptAudio: true,
   questionGroupAudio: true,
   questionGroupImage: true,
+  testSectionAudio: true,
   lessonExercises: true,
 } satisfies Prisma.MediaCountOutputTypeSelect;
 

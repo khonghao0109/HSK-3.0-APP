@@ -44,6 +44,8 @@ export interface ExamSection {
   readonly skill: ExamSkill;
   readonly title: string;
   readonly instruction: string;
+  /** Q387: khoá trong `audios[]`; chỉ phần Nghe có. */
+  readonly audioKey?: string;
   readonly parts: readonly ExamPart[];
 }
 export interface ExamImage {
@@ -56,10 +58,17 @@ export interface ExamImage {
   /** sha256 của ảnh nguồn (webp) đã ghép/đổi thành file này. */
   readonly sourceSha256?: readonly string[];
 }
+export interface ExamAudio {
+  readonly key: string;
+  /** File mp3 trong `imagesDir`. */
+  readonly file: string;
+  readonly sha256: string;
+}
 export interface ExamFile {
   readonly test: { readonly sourceKey: string };
   readonly demoTests: readonly DemoTest[];
   readonly images: readonly ExamImage[];
+  readonly audios?: readonly ExamAudio[];
   readonly sections: readonly ExamSection[];
 }
 export interface DemoTest {
@@ -271,6 +280,12 @@ export interface ExamImportResult {
   readonly created: { media: number; questions: number; tests: number };
 }
 
+function requireMedia(ids: Record<string, number>, key: string): number {
+  const id = ids[key];
+  if (id === undefined) throw new ExamImportError('media_missing', key);
+  return id;
+}
+
 export async function importExam(
   deps: ExamImportDeps,
   options: ExamImportOptions,
@@ -302,37 +317,59 @@ export async function importExam(
     options.dataSourceCode,
   );
 
-  // 1. Ảnh ghép → media (Idempotency-Key = sha256 nội dung + alt).
+  // 1. Ảnh ghép và mp3 phần Nghe → media (Idempotency-Key = sha256 nội dung + alt).
   const mediaIds: Record<string, number> = {};
-  for (const image of options.file.images) {
-    const fileName = image.file ?? `${image.key}.png`;
+  const uploads = [
+    ...options.file.images.map((image) => ({
+      key: image.key,
+      fileName: image.file ?? `${image.key}.png`,
+      expectedSha256: image.sha256,
+      kind: 'image',
+      mimeType: 'image/png',
+      altVi: image.altVi,
+    })),
+    ...(options.file.audios ?? []).map((audio) => ({
+      key: audio.key,
+      fileName: audio.file,
+      expectedSha256: audio.sha256,
+      kind: 'audio',
+      mimeType: 'audio/mpeg',
+      altVi: null,
+    })),
+  ];
+  for (const upload of uploads) {
+    const { fileName, altVi } = upload;
     const bytes = readFileSync(join(options.imagesDir, fileName));
     const digest = sha256(bytes);
-    if (image.sha256 !== undefined && image.sha256 !== digest) {
+    if (
+      upload.expectedSha256 !== undefined &&
+      upload.expectedSha256 !== digest
+    ) {
       throw new ExamImportError(
-        'image_sha256_mismatch',
-        `${fileName}: sha256 ${digest} khác manifest ${image.sha256}`,
+        `${upload.kind}_sha256_mismatch`,
+        `${fileName}: sha256 ${digest} khác manifest ${upload.expectedSha256}`,
       );
     }
-    const known = ledger.media[image.key];
+    const known = ledger.media[upload.key];
     if (known !== undefined && known.sha256 === digest) {
-      mediaIds[image.key] = known.id;
+      mediaIds[upload.key] = known.id;
       continue;
     }
     if (options.dryRun) {
-      log(`dry-run: sẽ nạp ảnh ${image.key}`);
+      log(`dry-run: sẽ nạp media ${upload.key}`);
       continue;
     }
     const form = new FormData();
     form.append(
       'file',
-      new Blob([new Uint8Array(bytes)], { type: 'image/png' }),
+      new Blob([new Uint8Array(bytes)], { type: upload.mimeType }),
       fileName,
     );
-    const key = `hsk1-exam-${sha256(`${digest}\n${image.altVi}`).slice(0, 48)}`;
+    const key = `hsk1-exam-${sha256(`${digest}\n${altVi ?? upload.mimeType}`).slice(0, 48)}`;
+    const alt = altVi === null ? '' : `&altText=${encodeURIComponent(altVi)}`;
     const data = await api.request(
       'POST',
-      `/admin/cms/media/ingestions?dataSourceId=${dataSourceId}&altText=${encodeURIComponent(image.altVi)}`,
+      `/admin/cms/media/ingestions?dataSourceId=${dataSourceId}${alt}`,
       form,
       { 'idempotency-key': key },
     );
@@ -343,8 +380,8 @@ export async function importExam(
         'ingestion thiếu media.id',
       );
     }
-    ledger.media[image.key] = { id: media.id, sha256: digest };
-    mediaIds[image.key] = media.id;
+    ledger.media[upload.key] = { id: media.id, sha256: digest };
+    mediaIds[upload.key] = media.id;
     created.media += 1;
     save();
   }
@@ -464,6 +501,9 @@ export async function importExam(
         skill: section.skill,
         title: section.title,
         instruction: section.instruction,
+        ...(section.audioKey === undefined
+          ? {}
+          : { audioId: requireMedia(mediaIds, section.audioKey) }),
         groups: section.parts.map((part) => ({
           title: part.title,
           instruction: part.instruction,
