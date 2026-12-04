@@ -2,17 +2,17 @@ import { StyleSheet, View } from 'react-native';
 
 import { color } from '../theme/tokens';
 
-/** `.progress` bar with progressbar semantics (0–100). */
-export function ProgressBar({ label, value }: { label: string; value: number }) {
+/** `.progress` bar with progressbar semantics (0 to `max`, 100 unless told). */
+export function ProgressBar({ label, value, max = 100 }: { label: string; value: number; max?: number }) {
   return (
     <View
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: 100, now: value }}
+      accessibilityValue={{ min: 0, max, now: value }}
       style={styles.track}
     >
-      <View style={[styles.fill, { width: `${Math.min(100, Math.max(0, value))}%` }]} />
+      <View style={[styles.fill, { width: `${Math.min(100, Math.max(0, (value / max) * 100))}%` }]} />
     </View>
   );
 }

@@ -6,6 +6,7 @@ import { requestJson } from '../../api/client';
 import { parseCurrentGoal } from '../../api/onboarding-contract';
 import { useSession } from '../../auth/session-context';
 import { NetworkError } from '../../auth/session';
+import { routeAfterPlan } from '../../learn/onboarding-api';
 import { useResource } from '../../learn/use-resource';
 import { OnboardingFrame, obStyles } from '../../onboarding/frame';
 import { isPurpose } from '../../onboarding/goal-model';
@@ -70,7 +71,7 @@ export default function OnboardingPlan() {
         today: todayInVietnam(),
       });
       if (result === 'ok') {
-        router.replace('/home');
+        router.replace(await routeAfterPlan(session));
         return;
       }
       setMessage(result);

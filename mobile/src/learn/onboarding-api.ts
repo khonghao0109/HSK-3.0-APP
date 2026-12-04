@@ -13,6 +13,19 @@ export async function onboardingRoute(session: Requester, nextStep: NextStep): P
   return routeForOnboarding(nextStep, goal);
 }
 
+/**
+ * After the plan is saved: the optional placement step when the backend offers it, else home
+ * (Q8). The step never blocks: a status that cannot be read goes home.
+ */
+export async function routeAfterPlan(session: Requester): Promise<'/onboarding/placement' | '/home'> {
+  try {
+    const status = await requestJson(session, '/onboarding/status', parseOnboardingStatus);
+    return status.placementAvailable ? '/onboarding/placement' : '/home';
+  } catch {
+    return '/home';
+  }
+}
+
 /** After sign-in/start-up: GET /onboarding/status, then onboarding or home. */
 export async function routeAfterSignIn(session: Requester): Promise<string> {
   const status = await requestJson(session, '/onboarding/status', parseOnboardingStatus);

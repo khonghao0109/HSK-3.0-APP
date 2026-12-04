@@ -14,6 +14,8 @@ const status = z.object({
   hasActiveLearningPlan: z.boolean(),
   hasUsableLearningPlan: z.boolean(),
   hasCompletedPlacement: z.boolean(),
+  // A.6b/§4.8: the placement step is offered (flag on, enough bank, not a textbook course, Q374).
+  placementAvailable: z.boolean().optional(),
   nextStep: z.enum(['set_goal', 'content_unavailable', 'generate_plan', 'ready']),
 });
 const goal = z.object({
