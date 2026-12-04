@@ -53,19 +53,40 @@ npm run export:check   # job nặng: bundle ios + android ra thư mục tạm, c
 - bản build không phải dev chỉ HTTPS: `config.ts` throw khi URL không phải `https:`; iOS ATS
   `NSAllowsArbitraryLoads: false` không ngoại lệ (template Expo mặc định bật, `app.config.ts` ghi đè);
   chỉ `APP_VARIANT=development` được `NSAllowsLocalNetworking`;
-- chặn `com.google.android.gms.permission.AD_ID`; app config không tự xin quyền Android hay Face ID nào
-  (`android.permissions: []`);
+- chặn `com.google.android.gms.permission.AD_ID`; không xin Face ID;
 - ngoài các quyền template Expo đã có sẵn trong manifest (`INTERNET`, `VIBRATE`, `SYSTEM_ALERT_WINDOW`,
-  `READ_EXTERNAL_STORAGE` và `WRITE_EXTERNAL_STORAGE` tới SDK 32), **ngoại lệ duy nhất** là
-  `android.permission.MODIFY_AUDIO_SETTINGS` do thư viện `expo-audio` khai. Lý do: mỗi lần app gọi
-  `setAudioModeAsync`, `expo-audio` đổi cài đặt âm thanh của máy (`AudioManager.setMode`,
-  `setSpeakerphoneOn`), việc quyền này cho phép. Quyền mức normal, cấp khi cài, không có hộp thoại
-  (https://developer.android.com/reference/android/Manifest.permission#MODIFY_AUDIO_SETTINGS).
-  Test đỏ khi có quyền khác trong manifest app đã introspect hoặc trong
+  `READ_EXTERNAL_STORAGE` và `WRITE_EXTERNAL_STORAGE` tới SDK 32), app chỉ thêm đúng hai quyền âm thanh
+  (mục "Quyền" bên dưới). `android.permissions` của config đã resolve chỉ gồm hai quyền đó và ba quyền
+  template mà config plugin của `expo-file-system` khai lại (`INTERNET`, hai quyền storage).
+  Test đỏ khi có quyền khác trong config, trong manifest app đã introspect hoặc trong
   `node_modules/**/android/src/main/AndroidManifest.xml`. **Không** kiểm: manifest đã merge của bản
   build Gradle, gồm các thư viện Maven kéo về lúc build; cần kiểm lại trên APK thật (M7.7d);
+- không có service chạy nền và iOS không có `UIBackgroundModes`;
 - không SDK analytics/session replay, không biến môi trường nào ngoài `EXPO_PUBLIC_API_BASE_URL`;
 - không `console.*` trong `src/` (ESLint `no-console` + test).
+
+## Quyền
+
+| Quyền | Nền tảng | Vì sao | Lúc hỏi |
+| --- | --- | --- | --- |
+| `RECORD_AUDIO` | Android | Nói: ghi giọng người học rồi nghe lại (Q385) | Chỉ khi bấm Nói lần đầu |
+| `NSMicrophoneUsageDescription` (tiếng Việt, đặt trong `app.json`) | iOS | như trên | như trên |
+| `MODIFY_AUDIO_SETTINGS` | Android | `expo-audio` đổi cài đặt âm thanh của máy mỗi lần gọi `setAudioModeAsync` ([tài liệu Android](https://developer.android.com/reference/android/Manifest.permission#MODIFY_AUDIO_SETTINGS)) | Mức normal, cấp khi cài, không có hộp thoại |
+
+Trong Expo Go, hộp xin quyền và mục trong Cài đặt mang tên "Expo Go" và câu của Expo Go; câu tiếng Việt
+chỉ hiện ở bản build riêng.
+
+## Nghe và Nói (M7.7b Pha 2d)
+
+- Mọi âm thanh đi qua `src/audio/lesson-audio.tsx`, mỗi lúc một tiếng: audio bài, giọng máy
+  (`expo-speech`) và bản ghi của người học. Rời màn hoặc app xuống nền thì dừng.
+- Nghe: từ có audio thật thì phát audio thật; câu ví dụ và từ không có audio thì đọc bằng giọng tiếng
+  Trung của máy (0,9; "Nghe chậm" 0,6). Máy không có giọng tiếng Trung: hiện thông báo, không có bài
+  "Nghe và sắp xếp".
+- Nói: ghi trên máy (từ 5 giây, câu 10 giây) rồi nghe lại; không chấm, không gửi đi, không log, không
+  hộp đồng ý riêng (Q385, Q386). Bản ghi bị xoá khi ghi lại, rời bước hoặc rời màn; bản còn sót khi app
+  bị tắt giữa chừng được xoá ở lần mở app sau (`src/audio/recordings.ts`). `expo-file-system` chỉ dùng
+  để xoá các file này.
 
 ## Icon và font (M7.7b Pha 1)
 

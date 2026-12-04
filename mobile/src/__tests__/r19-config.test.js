@@ -34,6 +34,15 @@ const TEMPLATE_PERMISSIONS = [
   'android.permission.WRITE_EXTERNAL_STORAGE',
 ];
 
+/** Nói records on the phone (Q385): the only permissions this app may add to the template. */
+const AUDIO_PERMISSIONS = ['android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.RECORD_AUDIO'];
+/** Asked for by the config plugin of expo-file-system; all three are template permissions already. */
+const FILE_SYSTEM_PERMISSIONS = [
+  'android.permission.INTERNET',
+  'android.permission.READ_EXTERNAL_STORAGE',
+  'android.permission.WRITE_EXTERNAL_STORAGE',
+];
+
 /** `uses-permission` of every installed package's Android library manifest (merged in by a native build). */
 function libraryPermissions(modules) {
   return fs.readdirSync(modules, { withFileTypes: true }).flatMap((entry) => {
@@ -71,21 +80,31 @@ describe('R19 mobile security gate', () => {
     });
   }, 120000);
 
-  // The one exception: MODIFY_AUDIO_SETTINGS, from expo-audio (README, "Gate bảo mật R19").
+  // The exceptions: the two audio permissions (README, "Gate bảo mật R19").
   // Not checked: manifests of Maven artifacts that only a Gradle build resolves (no merged manifest here).
-  it('adds no Android permission beyond the Expo template except MODIFY_AUDIO_SETTINGS', () => {
+  it('adds no Android permission beyond the Expo template except RECORD_AUDIO and MODIFY_AUDIO_SETTINGS', () => {
     const app = release._internal.modResults.android.manifest.manifest['uses-permission']
       .filter((permission) => permission.$['tools:node'] !== 'remove')
       .map((permission) => permission.$['android:name']);
-    expect(app.sort()).toEqual(TEMPLATE_PERMISSIONS);
+    expect(app.sort()).toEqual([...TEMPLATE_PERMISSIONS, ...AUDIO_PERMISSIONS].sort());
     const added = libraryPermissions(path.join(root, 'node_modules')).filter((name) => !TEMPLATE_PERMISSIONS.includes(name));
     expect([...new Set(added)]).toEqual(['android.permission.MODIFY_AUDIO_SETTINGS']);
   });
 
-  it('blocks AD_ID, and the app config itself requests no Android or Face ID permission', () => {
+  it('blocks AD_ID, and the app config requests nothing else on Android and no Face ID permission', () => {
     expect(release.android.blockedPermissions).toContain('com.google.android.gms.permission.AD_ID');
-    expect(release.android.permissions).toEqual([]);
+    expect([...release.android.permissions].sort()).toEqual([...FILE_SYSTEM_PERMISSIONS, ...AUDIO_PERMISSIONS].sort());
     expect(release.ios.infoPlist).not.toHaveProperty('NSFaceIDUsageDescription');
+  });
+
+  it('says in Vietnamese why iOS is asked for the mic, and records or plays nothing in the background', () => {
+    expect(release.ios.infoPlist.NSMicrophoneUsageDescription).toBe(
+      'Hán Lộ dùng micro để bạn ghi lại giọng đọc rồi nghe lại ngay trên máy. Bản ghi không được gửi đi.',
+    );
+    expect(Object.keys(release.ios.infoPlist).filter((key) => /UsageDescription$/.test(key))).toEqual(['NSMicrophoneUsageDescription']);
+    expect(release.ios.infoPlist).not.toHaveProperty('UIBackgroundModes');
+    const application = release._internal.modResults.android.manifest.manifest.application[0];
+    expect(application.service ?? []).toEqual([]);
   });
 
   it('ships no analytics or session-replay SDK and no secret env var', () => {

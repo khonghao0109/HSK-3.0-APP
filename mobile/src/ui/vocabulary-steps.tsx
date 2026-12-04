@@ -1,14 +1,18 @@
 /** The word steps of a Từ vựng unit: vu-card / vu-card-noimg, vu-example, vu-quiz and the practice bar. */
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { SPEECH_RATE } from '../audio/chinese-voice';
 import { AudioButton, useLessonAudio } from '../audio/lesson-audio';
+import { RECORD_LIMIT_MS, usePracticeRecorder } from '../audio/practice-recorder';
 import { useSession } from '../auth/session-context';
 import { loadWordStrokes, type StrokeCache, type WordStrokes } from '../learn/stroke-data';
 import type { UnitWord, WordStep } from '../learn/vocabulary-unit';
 import { color, font, fontSize, hanText, radius, semantic, space } from '../theme/tokens';
-import { Icon } from './icon';
+import { Icon, type IconName } from './icon';
 import { focusForScreenReader } from './screen-reader-focus';
+import { PracticeSheet } from './practice-sheet';
+import { SayRow, SpeechNote } from './speech-buttons';
 import { MediaImage } from './unit-blocks';
 import { WritingBoard } from './writing-board';
 
@@ -37,22 +41,26 @@ export function ExampleCard({ word, headingRef }: { word: UnitWord; headingRef: 
   return (
     <View style={styles.stack}>
       <Text style={styles.kicker}>Câu ví dụ</Text>
-      <View
-        ref={headingRef}
-        accessible
-        accessibilityLabel={[`Câu ví dụ với ${word.hanzi}`, example.hanzi, example.pinyin, example.vi].filter(Boolean).join('. ')}
-        style={styles.example}
-      >
-        <Text style={styles.sentence}>
-          {parts.map((part, index) => (
-            <Text key={index}>
-              {index > 0 ? <Text style={styles.target}>{word.hanzi}</Text> : null}
-              {part}
-            </Text>
-          ))}
-        </Text>
-        {example.pinyin ? <Text style={styles.examplePinyin}>{example.pinyin}</Text> : null}
-        {example.vi ? <Text style={styles.meaning}>{example.vi}</Text> : null}
+      <View style={styles.example}>
+        {/* One stop for the screen reader; the buttons stay outside it, or they could not be reached. */}
+        <View
+          ref={headingRef}
+          accessible
+          accessibilityLabel={[`Câu ví dụ với ${word.hanzi}`, example.hanzi, example.pinyin, example.vi].filter(Boolean).join('. ')}
+          style={styles.exampleText}
+        >
+          <Text style={styles.sentence}>
+            {parts.map((part, index) => (
+              <Text key={index}>
+                {index > 0 ? <Text style={styles.target}>{word.hanzi}</Text> : null}
+                {part}
+              </Text>
+            ))}
+          </Text>
+          {example.pinyin ? <Text style={styles.examplePinyin}>{example.pinyin}</Text> : null}
+          {example.vi ? <Text style={styles.meaning}>{example.vi}</Text> : null}
+        </View>
+        <SayRow sentence={example.hanzi} />
       </View>
     </View>
   );
@@ -103,13 +111,22 @@ export function MeaningQuiz({
 }
 
 /**
- * `.g-bar`: Viết on word cards whose characters all have strokes (Q-G5), then Tiếp.
- * shortcut: the web's Nghe (zh text-to-speech) and Nói (record) are left out: they need expo-speech
- * and a microphone permission the PO has not approved.
+ * `.g-bar` with its sheet: Nghe (the word's recording, else the phone's voice), Nói (record and
+ * replay), Viết on word cards whose characters all have strokes (Q-G5), Tiếp.
  */
-export function PracticeBar({ word, strokes, onNext }: { word: UnitWord; strokes: StrokeCache | null; onNext: () => void }) {
+export function PracticeBar({ word, sentence, strokes, onNext }: { word: UnitWord; sentence: boolean; strokes: StrokeCache | null; onNext: () => void }) {
   const session = useSession();
   const audio = useLessonAudio();
+  const text = (sentence ? word.example?.hanzi : null) ?? word.hanzi;
+  const pinyin = sentence ? (word.example?.pinyin ?? null) : word.pinyin;
+  const mediaId = sentence ? null : (word.audio?.mediaId ?? null);
+  const limit = RECORD_LIMIT_MS[sentence ? 'sentence' : 'word'];
+  const recorder = usePracticeRecorder(limit);
+  const recording = recorder.state === 'recording';
+  const missing = audio.voice === 'none' && mediaId === null;
+  // A real recording first, then the phone's voice; neither, no "Nghe".
+  const model =
+    mediaId !== null ? () => audio.replay(mediaId) : audio.voice === 'ready' ? () => audio.speak(text, SPEECH_RATE) : null;
   const [data, setData] = useState<WordStrokes | null>(null);
   const [writing, setWriting] = useState(false);
   // Closing the board gives the screen reader back to "Viết" (web closeWriting).
@@ -130,35 +147,74 @@ export function PracticeBar({ word, strokes, onNext }: { word: UnitWord; strokes
     };
   }, [session, strokes, word.hanzi]);
   return (
-    <View style={styles.bar} accessibilityLabel="Luyện từ này">
-      {data ? (
-        <View style={styles.tool}>
-          <Pressable
-            ref={writeButton}
-            accessibilityRole="button"
-            accessibilityLabel="Viết"
+    <View style={styles.dock}>
+      {/* The sheet and the note give way together, so large text cannot squeeze the sheet to nothing. */}
+      {recorder.state !== 'idle' || missing || audio.speechFailed ? (
+        <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetStack}>
+          {recorder.state !== 'idle' ? (
+            <PracticeSheet
+              state={recorder.state}
+              elapsedMs={recorder.elapsedMs}
+              seconds={limit / 1000}
+              hanzi={text}
+              pinyin={pinyin}
+              onStop={() => void recorder.stop()}
+              onAgain={() => void recorder.start()}
+              onModel={model}
+              onMine={recorder.play}
+              onSkip={onNext}
+            />
+          ) : null}
+          <SpeechNote missing={missing} />
+        </ScrollView>
+      ) : null}
+      <View style={styles.bar} accessibilityLabel="Luyện từ này">
+        {model ? <Tool label="Nghe" icon="volume" onPress={model} /> : null}
+        <Tool label="Nói" icon="mic" main pressed={recording} onPress={() => void (recording ? recorder.stop() : recorder.start())} />
+        {data ? (
+          <Tool
+            label="Viết"
+            icon="pencil"
+            buttonRef={writeButton}
             onPress={() => {
               audio.stop();
+              // The board covers the sheet: the mic does not stay open behind it.
+              void recorder.finish();
               setWriting(true);
             }}
-            style={({ pressed }) => [styles.circle, pressed && styles.pressed]}
-          >
-            <Icon name="pencil" size={24} color={color.navy900} />
+          />
+        ) : null}
+        <View style={[styles.tool, styles.next]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Tiếp" onPress={onNext} style={({ pressed }) => [styles.nextCircle, pressed && styles.pressed]}>
+            <Icon name="arrow-right" size={26} strokeWidth={2.2} color="#ffffff" />
           </Pressable>
           <Text style={styles.toolText} importantForAccessibility="no" accessibilityElementsHidden>
-            Viết
+            Tiếp
           </Text>
         </View>
-      ) : null}
-      <View style={[styles.tool, styles.next]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Tiếp" onPress={onNext} style={({ pressed }) => [styles.nextCircle, pressed && styles.pressed]}>
-          <Icon name="arrow-right" size={26} strokeWidth={2.2} color="#ffffff" />
-        </Pressable>
-        <Text style={styles.toolText} importantForAccessibility="no" accessibilityElementsHidden>
-          Tiếp
-        </Text>
       </View>
       {writing && data ? <WritingBoard hanzi={word.hanzi} pinyin={word.pinyin} data={data} onClose={() => setWriting(false)} /> : null}
+    </View>
+  );
+}
+
+/** `.g-tool`: a round button named by the word under it; Nói is larger and turns red while recording. */
+function Tool({ label, icon, main, pressed: on, buttonRef, onPress }: { label: string; icon: IconName; main?: boolean; pressed?: boolean; buttonRef?: Ref<ComponentRef<typeof View>>; onPress: () => void }) {
+  return (
+    <View style={styles.tool}>
+      <Pressable
+        ref={buttonRef}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={main ? { selected: !!on } : undefined}
+        onPress={onPress}
+        style={({ pressed }) => [styles.circle, main && styles.circleMain, on && styles.circleOn, pressed && styles.pressed]}
+      >
+        <Icon name={icon} size={24} color={on ? color.red600 : color.navy900} />
+      </Pressable>
+      <Text style={styles.toolText} importantForAccessibility="no" accessibilityElementsHidden>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -178,6 +234,7 @@ const styles = StyleSheet.create({
   meaning: { fontFamily: font.sans, fontSize: fontSize.lg, color: semantic.textStrong, textAlign: 'center' },
   kicker: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, lineHeight: 22, letterSpacing: 0.8, textTransform: 'uppercase', color: color.jade800 },
   example: { alignItems: 'center', gap: space[2], paddingVertical: space[6], paddingHorizontal: space[5], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.xl, backgroundColor: color.paper },
+  exampleText: { alignSelf: 'stretch', alignItems: 'center', gap: space[2] },
   sentence: { ...hanText, fontSize: fontSize.xxl, lineHeight: 39, color: semantic.textStrong, textAlign: 'center' },
   target: { color: color.cinnabar600 },
   examplePinyin: { fontFamily: font.sans, fontSize: fontSize.base, color: semantic.textMuted, textAlign: 'center' },
@@ -192,9 +249,14 @@ const styles = StyleSheet.create({
   optionText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.lg, color: semantic.textStrong },
   textRight: { color: color.jade800 },
   textWrong: { color: WRONG_INK },
+  dock: { flexShrink: 1, gap: space[3] },
+  sheetScroll: { flexGrow: 0, flexShrink: 1 },
+  sheetStack: { gap: space[3] },
   bar: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: space[5] },
   tool: { alignItems: 'center', gap: space[1], minWidth: 56 },
   circle: { width: 56, height: 56, borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: color.paper, alignItems: 'center', justifyContent: 'center' },
+  circleMain: { width: 64, height: 64 },
+  circleOn: { borderColor: color.red600, backgroundColor: color.red100 },
   next: { marginLeft: space[3] },
   nextCircle: { width: 64, height: 64, borderRadius: radius.pill, backgroundColor: color.jade800, alignItems: 'center', justifyContent: 'center' },
   toolText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textStrong },

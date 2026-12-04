@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { LessonWord } from '../api/lesson-content-contract';
+import { useLessonAudio } from '../audio/lesson-audio';
 import type { StrokeCache } from '../learn/stroke-data';
 import { useResource } from '../learn/use-resource';
 import { loadWordDetails } from '../learn/vocabulary-data';
@@ -43,7 +44,10 @@ export function VocabularyFlow(props: Props) {
   return <Steps {...props} words={data.words} steps={data.steps} />;
 }
 
-function Steps({ title, words, steps, onExit, renderEnd }: Props & { words: UnitWord[]; steps: UnitStep[] }) {
+function Steps({ title, words, steps: all, onExit, renderEnd }: Props & { words: UnitWord[]; steps: UnitStep[] }) {
+  // No zh voice, no "nghe rồi sắp xếp" (web). It is the last drill, so a late voice moves no earlier step.
+  const { voice } = useLessonAudio();
+  const steps = voice === 'ready' ? all : all.filter((item) => item.kind !== 'listen');
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   // Wrong answers per word index; only the quizzes write it.
@@ -122,7 +126,7 @@ function Steps({ title, words, steps, onExit, renderEnd }: Props & { words: Unit
               />
             ) : null}
           </ScrollView>
-          <View style={styles.foot}>
+          <View style={[styles.foot, step.kind !== 'quiz' && styles.footSheet]}>
             {step.kind === 'quiz' ? (
               <>
                 <View accessibilityLiveRegion="polite">
@@ -131,7 +135,7 @@ function Steps({ title, words, steps, onExit, renderEnd }: Props & { words: Unit
                 {feedback ? <Button ref={goOn} label="Tiếp tục" size="md" onPress={go} /> : null}
               </>
             ) : (
-              <PracticeBar word={word} strokes={step.kind === 'card' ? strokes : null} onNext={go} />
+              <PracticeBar word={word} sentence={step.kind === 'example'} strokes={step.kind === 'card' ? strokes : null} onNext={go} />
             )}
           </View>
         </View>
@@ -144,4 +148,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   main: { padding: space[4], paddingBottom: space[6], gap: space[4] },
   foot: { paddingHorizontal: space[4], paddingVertical: space[3], gap: space[2] },
+  // The recording sheet keeps its full height while it fits, the step above it scrolls; taller than
+  // this, its own scroll takes over. The quiz footer has nothing that scrolls, so it is never capped.
+  footSheet: { maxHeight: '75%' },
 });

@@ -261,8 +261,8 @@ describe('arrangedRight', () => {
 });
 
 describe('unitDrills (Pha G2c)', () => {
-  it('ends the unit with matching, fill, then arrange (no listen on mobile)', () => {
-    expect(kinds(unitDrills(drillUnit, drillPool))).toEqual(['match', 'fill', 'arrange']);
+  it('ends the unit with matching, fill, arrange, then listen', () => {
+    expect(kinds(unitDrills(drillUnit, drillPool))).toEqual(['match', 'fill', 'arrange', 'listen']);
   });
 
   it('gives the same drills for the same unit, without Math.random', () => {
@@ -338,7 +338,13 @@ describe('unitDrills (Pha G2c)', () => {
     expect(arrange?.bank).toEqual([1, 0, 3, 2]);
   });
 
-  it('drops arrange without a usable example', () => {
+  it('listens to a sentence neither the arrange nor the fill drill showed, even one without a meaning', () => {
+    const silent = { ...wo, example: { hanzi: '我是学生。', pinyin: 'Wǒ shì xuéshēng.', vi: null } };
+    const listen = find(unitDrills([silent, shi, ta, ni, women], drillPool), 'listen');
+    expect([listen?.sentence, listen?.vi]).toEqual(['我是学生。', null]);
+  });
+
+  it('drops arrange and listen without a usable example', () => {
     const bare = [ni, women, laoshi].map((item) => ({ ...item, example: null }));
     expect(kinds(unitDrills(bare, bare))).toEqual(['match']);
   });

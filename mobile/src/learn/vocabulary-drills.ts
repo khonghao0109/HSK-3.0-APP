@@ -24,7 +24,8 @@ export type DrillStep =
       options: DrillChip[];
       answer: number;
     }
-  | ({ kind: 'arrange'; vi: string } & Arrange);
+  | ({ kind: 'arrange'; vi: string } & Arrange)
+  | ({ kind: 'listen'; vi: string | null } & Arrange);
 
 const MATCH_MIN = 3;
 const MATCH_MAX = 5;
@@ -220,7 +221,7 @@ function fillDrill(
   return null;
 }
 
-/** Drills that end a unit, in order (PO G2c); each is left out when the unit lacks what it needs. */
+/** The four drills that end a unit, in order (PO G2c); each is left out when the unit lacks what it needs. The flow also drops "listen" on a phone without a Chinese voice. */
 export function unitDrills(
   words: readonly UnitWord[],
   pool: readonly UnitWord[],
@@ -258,6 +259,8 @@ export function unitDrills(
   const withVi = sentences.filter((item) => item.vi);
   const arrange = withVi.find(fresh) ?? withVi[0];
   if (arrange?.vi) drills.push({ ...arrange, kind: 'arrange', vi: arrange.vi });
-  // shortcut: no "nghe rồi sắp xếp" (the web drops it too without a zh voice), add it with expo-speech.
+  const rest = sentences.filter((item) => item !== arrange);
+  const listen = rest.find(fresh) ?? rest[0];
+  if (listen) drills.push({ ...listen, kind: 'listen' });
   return drills;
 }

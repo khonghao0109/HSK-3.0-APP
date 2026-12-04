@@ -22,6 +22,8 @@ jest.mock('expo-audio', () => ({
   useAudioPlayer: () => ({ replace: jest.fn(), play: jest.fn(), pause: jest.fn(), setPlaybackRate: jest.fn() }),
   useAudioPlayerStatus: () => ({ isLoaded: false, playing: false, didJustFinish: false, error: null, currentTime: 0, duration: 0 }),
   setAudioModeAsync: jest.fn(async () => undefined),
+  RecordingPresets: { HIGH_QUALITY: {} },
+  useAudioRecorder: () => ({}),
 }));
 jest.mock('../config', () => ({ getApiBaseUrl: () => 'https://api.test/api/v1' }));
 
