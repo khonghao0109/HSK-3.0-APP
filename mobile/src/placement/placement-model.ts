@@ -28,6 +28,12 @@ export function placementPrompt(type: PlacementQuestion['type']): string {
 /** Q372: no fixed total, the ladder may stop before `maxQuestions`. */
 export const placementProgress = (index: number, max: number) => `Câu ${index} · tối đa ${max} câu`;
 
+/** A–F by position. A picture question labels its options with those letters: shown once, not "A A" (web option-label). */
+export function optionLabel(text: string, position: number): { letter: string; text: string | null } {
+  const letter = String.fromCharCode(65 + position);
+  return { letter, text: text.trim().toUpperCase() === letter ? null : text };
+}
+
 export function placementOptions(question: PlacementQuestion): { id: string; text: string }[] {
   if (question.type === 'true_false') {
     return [

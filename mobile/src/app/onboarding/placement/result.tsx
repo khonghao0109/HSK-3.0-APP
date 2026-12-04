@@ -1,32 +1,283 @@
-/** Placeholder after the last question (M7.7c Pha A): Pha B puts the real result here. */
-import { useEffect, useRef, type ComponentRef } from 'react';
-import { StyleSheet, Text } from 'react-native';
+/**
+ * The placement result (spec §4.4, §4.5; mockup mobile/placement-result.html without the 12-week
+ * roadmap and "Xem lộ trình", Q383; behaviour and words of the web).
+ */
+import { router, useFocusEffect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { resetTo } from '../../../auth/reset-stack';
-import { font, fontSize, space } from '../../../theme/tokens';
-import { DoneButton, DoneScreen } from '../../../ui/done-screen';
+import {
+  applyLabel,
+  CONFIDENCE_LABELS,
+  CONFIDENCE_REASONS,
+  placementDuration,
+  recommendedLabel,
+  recommendedRung,
+} from '../../../placement/placement-result-model';
+import { usePlacementApply, type ShownResult } from '../../../placement/use-placement-apply';
+import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../../../theme/tokens';
+import { Button } from '../../../ui/button';
+import { Icon, type IconName } from '../../../ui/icon';
+import { PlacementHero } from '../../../ui/placement-hero';
+import { PlacementRadar } from '../../../ui/placement-radar';
+import { ScreenState, StaleBanner } from '../../../ui/screen-state';
 import { focusForScreenReader } from '../../../ui/screen-reader-focus';
+import { useAnnounce } from '../../../ui/use-announce';
 
-export default function PlacementResultPlaceholder() {
-  const heading = useRef<ComponentRef<typeof Text>>(null);
-  useEffect(() => focusForScreenReader(heading.current), []);
+const TEST_ROUTE = '/onboarding/placement/test';
+const APPLIED = 'Bạn đã áp dụng kết quả này.';
+
+/** Back to the screen underneath; the test replaces itself with the result, so there may be none. */
+function leave() {
+  if (router.canGoBack()) router.back();
+  else resetTo('/home');
+}
+
+export default function PlacementResultScreen() {
+  const view = usePlacementApply();
+  useFocusEffect(
+    useCallback(() => {
+      const back = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (router.canGoBack()) return false;
+        resetTo('/home');
+        return true;
+      });
+      return () => back.remove();
+    }, []),
+  );
+
   return (
-    // DoneScreen fills the safe areas itself and expects this padding around it.
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <DoneScreen>
-        <Text ref={heading} accessibilityRole="header" style={styles.title}>
-          Đã xong, xem kết quả
-        </Text>
-        <Text style={styles.text}>Bạn đã làm xong bài kiểm tra xếp trình độ. Màn kết quả sẽ có ở bản cập nhật tiếp theo.</Text>
-        <DoneButton label="Về trang chủ" onPress={() => resetTo('/home')} />
-      </DoneScreen>
+      <StatusBar style="dark" />
+      {view.shown ? (
+        <ResultBody {...view} shown={view.shown} />
+      ) : (
+        <View>
+          <ScreenState status={view.status} onRetry={view.reload} />
+          <TextLink label="Về trang chủ" onPress={() => resetTo('/home')} />
+        </View>
+      )}
     </SafeAreaView>
   );
 }
 
+function ResultBody({
+  shown,
+  status,
+  reload,
+  applied,
+  pending,
+  problem,
+  focusTick,
+  apply,
+  tryAgain,
+}: ReturnType<typeof usePlacementApply> & { shown: ShownResult }) {
+  const { result, textbook, goalRung } = shown;
+  const label = recommendedLabel(result);
+  const rung = recommendedRung(result);
+  const lead = result.atLeast ? 'Bạn đạt ít nhất ' : 'Bạn nên bắt đầu từ ';
+  const sure = result.confidence === 'sufficient';
+  const reasons = result.confidenceReasons.map((reason) => CONFIDENCE_REASONS[reason]);
+  const heading = useRef<ComponentRef<typeof Text>>(null);
+  // The confirming button, "Vào lộ trình" once applied, or the way home once only for reference.
+  const main = useRef<ComponentRef<typeof View>>(null);
+
+  useEffect(() => focusForScreenReader(heading.current), []);
+  useEffect(() => (focusTick > 0 ? focusForScreenReader(main.current) : undefined), [focusTick]);
+  // Said when this visit found it out; a result opened already applied just shows the note. VoiceOver
+  // has no live region, so the note is announced here.
+  useAnnounce(applied ? (focusTick > 0 ? APPLIED : null) : (problem?.message ?? null));
+
+  return (
+    <ScrollView contentContainerStyle={styles.content}>
+      <StaleBanner status={status} onRetry={reload} />
+      <View style={styles.hero}>
+        <PlacementHero rung={rung} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={leave} style={styles.back}>
+          <Icon name="arrow-left" size={24} color={color.navy900} />
+        </Pressable>
+      </View>
+
+      <View style={styles.body}>
+        <Text ref={heading} accessibilityRole="header" style={styles.title}>
+          {lead}
+          <Text style={styles.level}>{label}</Text>
+        </Text>
+        {!result.atLeast && rung !== null && rung < 9 ? <Text style={styles.sub}>{`Cùng bứt phá lên HSK ${rung + 1} nhé!`}</Text> : null}
+        <View style={styles.counts}>
+          <Text style={styles.count}>{`${result.correctCount}/${result.answeredCount} câu đúng`}</Text>
+          <Text style={styles.time}>{`Thời gian ${placementDuration(result.durationSeconds)}`}</Text>
+        </View>
+        <View style={[styles.badge, !sure && styles.badgeWarn]} accessible accessibilityLabel={CONFIDENCE_LABELS[result.confidence]}>
+          <Icon name={sure ? 'check-circle' : 'info'} size={16} color={sure ? color.jade800 : color.amberText} />
+          <Text style={[styles.badgeText, !sure && styles.badgeTextWarn]}>{CONFIDENCE_LABELS[result.confidence]}</Text>
+        </View>
+        {!sure && reasons.length > 0 ? (
+          <View style={styles.reasons} accessible accessibilityLabel={`Vì sao đây là kết quả tạm. ${reasons.join(' ')}`}>
+            {reasons.map((reason) => (
+              <Text key={reason} style={styles.reason}>
+                {reason}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+
+        <Text accessibilityRole="header" style={styles.h2}>
+          Phân tích kỹ năng
+        </Text>
+        <PlacementRadar skills={result.skills} />
+        <Text style={styles.fine}>Điểm kỹ năng dùng để gợi ý bài học, không phải điểm thi HSK.</Text>
+
+        <View style={styles.actions}>
+          {applied ? (
+            <>
+              <Note icon="check-circle" text={APPLIED} live />
+              <MainButton ref={main} label="Vào lộ trình" onPress={() => resetTo('/home')} />
+            </>
+          ) : textbook ? (
+            <Note icon="info" text="Bạn đang học khoá giáo trình nên kết quả này chỉ để tham khảo." />
+          ) : (
+            <MainButton
+              ref={main}
+              label={pending ? 'Đang áp dụng…' : applyLabel(result, goalRung)}
+              disabled={pending}
+              onPress={() => void apply()}
+            />
+          )}
+
+          {problem && !applied ? (
+            <View style={styles.alert}>
+              <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.alertText}>
+                {problem.message}
+              </Text>
+              {problem.action === 'apply' || problem.action === 'reload' ? (
+                <Button label="Thử lại" size="md" variant="outline" disabled={pending} onPress={() => void tryAgain()} />
+              ) : null}
+              {/* The goal step belongs to onboarding, which moves forward by replacing: no result may stay underneath. */}
+              {problem.action === 'goal' ? (
+                <Button label="Đặt mục tiêu" size="md" variant="outline" onPress={() => resetTo(`/onboarding/goal?band=${rung ?? 1}`)} />
+              ) : null}
+              {problem.action === 'test' ? (
+                <Button label="Mở bài kiểm tra" size="md" variant="outline" onPress={() => router.replace(TEST_ROUTE)} />
+              ) : null}
+            </View>
+          ) : null}
+
+          <Button
+            label="Xem lại từng câu"
+            size="md"
+            variant="outline"
+            style={styles.secondary}
+            // This screen stays underneath the review: a late answer to apply would pull the learner off it.
+            disabled={pending}
+            onPress={() => router.push(`/onboarding/placement/review/${result.id}`)}
+          />
+          <Button
+            label="Làm lại"
+            size="md"
+            variant="outline"
+            style={styles.secondary}
+            leading={<Icon name="rotate-cw" size={18} color={color.navy900} />}
+            // `replace`: the result of the old attempt must not wait under the new one.
+            onPress={() => router.replace(TEST_ROUTE)}
+          />
+          {applied ? null : textbook ? (
+            <TextLink ref={main} label="Về trang chủ" onPress={() => resetTo('/home')} />
+          ) : (
+            <TextLink label="Để sau" onPress={() => resetTo('/home')} />
+          )}
+        </View>
+
+        <Text style={styles.fine}>Kết quả này chỉ là gợi ý ban đầu. Bạn có thể làm lại bài xếp trình độ trong Hồ sơ.</Text>
+      </View>
+    </ScrollView>
+  );
+}
+
+function MainButton({ ref, label, disabled, onPress }: { ref: React.Ref<ComponentRef<typeof View>>; label: string; disabled?: boolean; onPress: () => void }) {
+  return (
+    <Button
+      ref={ref}
+      label={label}
+      size="md"
+      trailing="arrow-right"
+      disabled={disabled}
+      style={styles.main}
+      labelStyle={styles.mainLabel}
+      onPress={onPress}
+    />
+  );
+}
+
+function Note({ icon, text, live }: { icon: IconName; text: string; live?: boolean }): ReactNode {
+  return (
+    <View style={styles.note} accessible accessibilityLiveRegion={live ? 'polite' : undefined}>
+      <Icon name={icon} size={18} color={color.jade800} />
+      <Text style={styles.noteText}>{text}</Text>
+    </View>
+  );
+}
+
+function TextLink({ ref, label, onPress }: { ref?: React.Ref<ComponentRef<typeof View>>; label: string; onPress: () => void }) {
+  return (
+    <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.link}>
+      <Text style={styles.linkText}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  title: { marginTop: space[8], fontFamily: font.serifBold, fontSize: 26, lineHeight: 34, color: '#ffffff', textAlign: 'center' },
-  text: { marginVertical: space[5], fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 23, color: '#ffffff', textAlign: 'center' },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
+  content: { paddingBottom: space[6], width: '100%', maxWidth: 480, alignSelf: 'center' },
+  // `.pr__hero`, `.pr__back`.
+  hero: { marginTop: space[10] },
+  // Over the art, 1.5cqw in and 3.6cqw down.
+  back: { position: 'absolute', left: 6, top: 14, width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  body: { paddingHorizontal: 22 },
+  // `.pr__title`, `.pr__sub`.
+  title: { fontFamily: font.serifBold, fontSize: 24, lineHeight: 34, color: color.navy900, textAlign: 'center' },
+  level: { color: color.jade600 },
+  sub: { marginTop: 4, fontFamily: font.sans, fontSize: 14, lineHeight: 21, color: color.stone700, textAlign: 'center' },
+  counts: { marginTop: space[3], flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space[4], rowGap: 2 },
+  count: { fontFamily: font.sansBold, fontSize: fontSize.md, color: color.navy900 },
+  time: { fontFamily: font.sans, fontSize: fontSize.md, color: color.stone700 },
+  badge: {
+    marginTop: space[2],
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 4,
+    paddingHorizontal: space[3],
+    borderRadius: radius.pill,
+    backgroundColor: color.jade100,
+  },
+  badgeWarn: { backgroundColor: color.amber100 },
+  badgeText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
+  badgeTextWarn: { color: color.amberText },
+  reasons: { marginTop: space[2], gap: 4 },
+  reason: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.stone700, textAlign: 'center' },
+  h2: { marginTop: space[5], fontFamily: font.sansBold, fontSize: fontSize.lg, color: color.navy900 },
+  fine: { marginTop: space[2], fontFamily: font.sans, fontSize: fontSize.xs, lineHeight: 18, color: semantic.textMuted, textAlign: 'center' },
+  actions: { marginTop: space[5], gap: space[3] },
+  // `.pr__footer .btn`.
+  main: { minHeight: 60, borderRadius: 14, paddingVertical: space[2] },
+  mainLabel: { flexShrink: 1, fontSize: 17 },
+  secondary: { minHeight: 48 },
+  note: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    padding: space[3],
+    borderRadius: radius.md,
+    backgroundColor: color.jade50,
+  },
+  noteText: { flex: 1, fontFamily: font.sansMedium, fontSize: fontSize.sm, lineHeight: 19, color: color.navy900 },
+  alert: { gap: space[2], padding: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: color.alertErrorBorder, backgroundColor: color.red100 },
+  alertText: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.alertErrorText },
+  link: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2] },
+  linkText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.jade800 },
 });

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { color, font, fontSize, semantic } from '../theme/tokens';
@@ -13,11 +13,14 @@ export function ComingSoonTab({
   tab,
   title,
   icon,
+  above,
   children,
 }: {
   tab: TabKey;
   title: string;
   icon: IconName;
+  /** What the tab already has, over the "sắp có" state. */
+  above?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -29,11 +32,16 @@ export function ComingSoonTab({
           {title}
         </Text>
       </View>
-      <View testID="coming-soon-body" style={styles.body}>
-        <StateBlock icon={icon} title="Sắp có" text="Tính năng sắp ra mắt.">
-          {children}
-        </StateBlock>
-      </View>
+      {/* Scrolls: large text must not push the actions off the screen. */}
+      <ScrollView testID="coming-soon-body" style={styles.body} contentContainerStyle={styles.content}>
+        {above}
+        {/* Centred in the room that is left, so what the tab already has stays at the top. */}
+        <View style={styles.soon}>
+          <StateBlock icon={icon} title="Sắp có" text="Tính năng sắp ra mắt.">
+            {children}
+          </StateBlock>
+        </View>
+      </ScrollView>
       <TabBar current={tab} />
     </SafeAreaView>
   );
@@ -44,5 +52,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.navy900 },
   appbar: { minHeight: 56, alignItems: 'center', justifyContent: 'center', backgroundColor: color.navy900 },
   title: { color: '#ffffff', fontFamily: font.sansSemiBold, fontSize: fontSize.lg },
-  body: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: semantic.surfaceCanvas },
+  body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
+  content: { flexGrow: 1, padding: 20 },
+  soon: { flexGrow: 1, justifyContent: 'center' },
 });

@@ -20,6 +20,7 @@ jest.mock('expo-router', () => ({
     canGoBack: () => true,
   },
   useLocalSearchParams: () => ({}),
+  useFocusEffect: () => undefined,
 }));
 jest.mock('../config', () => ({ getApiBaseUrl: () => 'https://api.test' }));
 

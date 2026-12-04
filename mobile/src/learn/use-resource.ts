@@ -20,6 +20,7 @@ export function useResource<T>(
   const [status, setStatus] = useState<ResourceStatus>('loading');
   const [attempt, setAttempt] = useState(0);
   const loadRef = useRef(load);
+  const dropRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     loadRef.current = load;
   });
@@ -27,6 +28,9 @@ export function useResource<T>(
   useEffect(() => {
     let live = true;
     const cleanups: (() => void)[] = [];
+    dropRef.current = () => {
+      live = false;
+    };
     loadRef
       .current(session)
       .then((value) => {
@@ -53,5 +57,7 @@ export function useResource<T>(
   }, [session, attempt, consentGate]);
 
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
-  return { data, status, retry, setData };
+  /** Ignores the load still on its way: the caller is about to write something newer. */
+  const discard = useCallback(() => dropRef.current(), []);
+  return { data, status, retry, discard, setData };
 }

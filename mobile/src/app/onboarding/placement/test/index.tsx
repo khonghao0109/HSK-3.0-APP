@@ -70,7 +70,7 @@ function PlacementTest() {
         </View>
         {attempt ? (
           <View style={styles.progress}>
-            <View style={styles.flex}>
+            <View style={styles.bar}>
               <ProgressBar label="Tiến độ bài kiểm tra" value={attempt.answeredCount} max={attempt.maxQuestions} />
             </View>
             <Text style={styles.count}>{placementProgress(attempt.question.index, attempt.maxQuestions)}</Text>
@@ -171,6 +171,8 @@ const styles = StyleSheet.create({
   close: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, paddingLeft: 14, fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: color.navy900 },
   progress: { ...column, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14, marginTop: 14 },
+  // With large text the count wraps under the bar instead of squeezing it away.
+  bar: { flexGrow: 1, flexBasis: 120 },
   count: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: color.navy900 },
   main: { ...column, paddingTop: 26, paddingBottom: space[6], gap: space[4] },
   info: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.amberText, backgroundColor: color.amber100, borderRadius: 10, padding: space[3] },

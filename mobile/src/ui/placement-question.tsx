@@ -1,21 +1,15 @@
 /** The pending question of the placement test (mockup placement-test.html; behaviour of the web). */
-import { useEffect, useState, type ComponentRef, type Ref } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, type ComponentRef, type Ref } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { requestJson } from '../api/client';
-import { parseMediaGrant } from '../api/lesson-content-contract';
 import type { PlacementQuestion } from '../api/placement-contract';
 import { AudioButton, useLessonAudio } from '../audio/lesson-audio';
-import { useSession } from '../auth/session-context';
-import { getApiBaseUrl } from '../config';
-import { FILL_MAX_CODE_POINTS, placementOptions, placementPrompt, SKILL_LABELS, type PlacementDraft } from '../placement/placement-model';
-import { color, font, fontSize, hanText, radius, semantic, space } from '../theme/tokens';
-import { Button } from './button';
+import { FILL_MAX_CODE_POINTS, optionLabel, placementOptions, placementPrompt, SKILL_LABELS, type PlacementDraft } from '../placement/placement-model';
+import { color, font, fontSize, hanText, semantic, space } from '../theme/tokens';
 import { ArrangeSentence, FillBlank } from './exercise-bodies';
-import { useAnnounce } from './use-announce';
+import { QuestionImage } from './question-image';
 
 const HAN = /\p{Script=Han}/u;
-const IMAGE_FAILED = 'Không tải được hình của câu này.';
 
 export function PlacementQuestionBody({
   question,
@@ -88,15 +82,13 @@ export function PlacementQuestionBody({
       {media}
       <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={placementPrompt(question.type)}>
         {placementOptions(question).map((option, index) => {
-          const letter = String.fromCharCode(65 + index);
-          // A picture question labels its options A–F: shown once, not "A A" (web option-label).
-          const letterOnly = option.text.trim().toUpperCase() === letter;
+          const { letter, text } = optionLabel(option.text, index);
           const selected = draft.choice === option.id;
           return (
             <Pressable
               key={option.id}
               accessibilityRole="radio"
-              accessibilityLabel={letterOnly ? letter : `${letter}. ${option.text}`}
+              accessibilityLabel={text === null ? letter : `${letter}. ${text}`}
               accessibilityState={{ checked: selected, disabled: locked }}
               disabled={locked}
               onPress={() => onChange({ ...draft, choice: option.id })}
@@ -105,7 +97,7 @@ export function PlacementQuestionBody({
               <View style={styles.mark}>
                 <Text style={styles.markText}>{letter}</Text>
               </View>
-              {letterOnly ? null : <Text style={HAN.test(option.text) ? styles.optionHan : styles.optionText}>{option.text}</Text>}
+              {text === null ? null : <Text style={HAN.test(text) ? styles.optionHan : styles.optionText}>{text}</Text>}
             </Pressable>
           );
         })}
@@ -122,51 +114,6 @@ function QuestionMedia({ question }: { question: PlacementQuestion }) {
     return <AudioButton mediaId={question.image.mediaId} label="Nghe câu hỏi" text="Nghe câu hỏi" />;
   }
   return null;
-}
-
-/** A picture through a fresh media grant (A.11); a failure says so and offers another grant. */
-function QuestionImage({ mediaId, alt }: { mediaId: number; alt: string }) {
-  const session = useSession();
-  const [picture, setPicture] = useState<{ uri: string } | 'loading' | 'failed'>('loading');
-  const [tries, setTries] = useState(0);
-  useEffect(() => {
-    let live = true;
-    requestJson(session, `/media/${mediaId}/access`, parseMediaGrant).then(
-      (grant) => live && setPicture({ uri: new URL(getApiBaseUrl()).origin + grant.url }),
-      () => live && setPicture('failed'),
-    );
-    return () => {
-      live = false;
-    };
-  }, [mediaId, session, tries]);
-  useAnnounce(picture === 'failed' ? IMAGE_FAILED : null);
-
-  if (picture === 'failed') {
-    return (
-      <View style={styles.imageFailed}>
-        <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.imageFailedText}>
-          {IMAGE_FAILED}
-        </Text>
-        <Button
-          label="Tải lại hình"
-          size="md"
-          variant="outline"
-          onPress={() => {
-            setPicture('loading');
-            setTries((count) => count + 1);
-          }}
-        />
-      </View>
-    );
-  }
-  if (picture === 'loading') {
-    return (
-      <View style={styles.image} accessibilityState={{ busy: true }}>
-        <ActivityIndicator color={color.jade700} />
-      </View>
-    );
-  }
-  return <Image source={picture} accessible accessibilityLabel={alt} onError={() => setPicture('failed')} style={styles.image} resizeMode="contain" />;
 }
 
 const styles = StyleSheet.create({
@@ -191,11 +138,9 @@ const styles = StyleSheet.create({
     backgroundColor: semantic.surfaceCard,
   },
   optionOn: { borderWidth: 2, paddingVertical: space[3] - 1, paddingHorizontal: 21, borderColor: color.jade600, backgroundColor: color.jade50 },
-  mark: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.jade600, alignItems: 'center', justifyContent: 'center' },
+  // Grows with the letter when text is large.
+  mark: { minWidth: 36, minHeight: 36, paddingHorizontal: 4, borderRadius: 999, backgroundColor: color.jade600, alignItems: 'center', justifyContent: 'center' },
   markText: { fontFamily: font.sansBold, fontSize: 16, color: '#ffffff' },
   optionHan: { ...hanText, flex: 1, fontSize: 22, color: color.navy900 },
   optionText: { flex: 1, fontFamily: font.sansMedium, fontSize: fontSize.md, color: color.navy900 },
-  image: { width: '100%', height: 180, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  imageFailed: { gap: space[2], padding: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: color.alertErrorBorder, backgroundColor: color.red100 },
-  imageFailedText: { fontFamily: font.sans, fontSize: fontSize.sm, color: color.alertErrorText },
 });

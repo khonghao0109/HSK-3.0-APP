@@ -12,6 +12,7 @@ import LessonScreen from '../app/lesson/[id]';
 import QuizScreen from '../app/quiz/[lessonId]';
 import OnboardingCourseScreen from '../app/onboarding/course';
 import PlacementChoiceScreen from '../app/onboarding/placement/index';
+import PlacementResultScreen from '../app/onboarding/placement/result';
 import PlacementTestScreen from '../app/onboarding/placement/test/index';
 import type { AuthSession } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
@@ -97,6 +98,7 @@ describe('status bar icons over the cream onboarding and placement screens', () 
     ['onboarding frame', () => <OnboardingFrame step={4} title="Bạn muốn bắt đầu thế nào?" back={null} footer={null}><Text>x</Text></OnboardingFrame>],
     ['placement choice', PlacementChoiceScreen],
     ['placement test', PlacementTestScreen],
+    ['placement result', PlacementResultScreen],
   ];
   it.each(cream)('%s asks for dark icons', async (_name, Screen) => {
     await show(Screen);

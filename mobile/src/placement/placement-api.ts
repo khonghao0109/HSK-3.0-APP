@@ -10,6 +10,12 @@ import {
   parsePlacementView,
   type PlacementAnswer,
 } from '../api/placement-contract';
+import {
+  parsePlacementApplied,
+  parsePlacementLatestResult,
+  parsePlacementResult,
+  parsePlacementReview,
+} from '../api/placement-result-contract';
 import type { components } from '../api/backend-generated-types';
 import { ApiError, SessionExpiredError, type AuthSession } from '../auth/session';
 
@@ -32,6 +38,15 @@ export const answerPlacement = (
 
 export const abandonPlacement = (session: Requester, id: number) =>
   requestJson(session, `${BASE}/${id}/abandon`, parsePlacementAbandon, { method: 'POST', body: {} });
+
+export const latestPlacementResult = (session: Requester) => requestJson(session, `${BASE}/latest-result`, parsePlacementLatestResult);
+
+export const placementResult = (session: Requester, id: number) => requestJson(session, `${BASE}/${id}/result`, parsePlacementResult);
+
+export const placementReview = (session: Requester, id: number) => requestJson(session, `${BASE}/${id}/review`, parsePlacementReview);
+
+export const applyPlacement = (session: Requester, id: number, body: Schemas['ApplyPlacementDto']) =>
+  requestJson(session, `${BASE}/${id}/apply`, parsePlacementApplied, { method: 'POST', body });
 
 export type PlacementFailure = {
   /** `retry`: no network, a 5xx or an unreadable answer; safe to resend. */

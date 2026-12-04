@@ -31,21 +31,25 @@ export const PLACEMENT_FORBIDDEN_KEYS: readonly string[] = [
   'seed',
 ];
 
-function carriesForbiddenKey(value: unknown): boolean {
-  if (Array.isArray(value)) return value.some(carriesForbiddenKey);
+export function carriesForbiddenKey(value: unknown, forbidden: readonly string[] = PLACEMENT_FORBIDDEN_KEYS): boolean {
+  if (Array.isArray(value)) return value.some((nested) => carriesForbiddenKey(nested, forbidden));
   if (value === null || typeof value !== 'object') return false;
-  return Object.entries(value).some(([key, nested]) => PLACEMENT_FORBIDDEN_KEYS.includes(key) || carriesForbiddenKey(nested));
+  return Object.entries(value).some(([key, nested]) => forbidden.includes(key) || carriesForbiddenKey(nested, forbidden));
 }
 
 const option = z.object({ id: z.string(), text: z.string() });
+export const placementType = z.enum(['listening', 'reading', 'writing', 'speaking', 'mcq', 'true_false', 'fill_blank', 'arrange_sentence']);
+export const placementSkill = z.enum(['listening', 'reading', 'writing', 'speaking']);
+export const placementAnswers = z.object({ options: z.array(option).optional(), tokens: z.array(option).optional() });
+export const placementImage = z.object({ mediaId: z.number().int().positive(), kind: z.enum(['audio', 'image', 'pdf', 'video']) });
 const question = z.object({
   key: z.string().min(1).max(64),
   index: z.number().int().positive(),
-  type: z.enum(['listening', 'reading', 'writing', 'speaking', 'mcq', 'true_false', 'fill_blank', 'arrange_sentence']),
-  skill: z.enum(['listening', 'reading', 'writing', 'speaking']),
+  type: placementType,
+  skill: placementSkill,
   content: z.string(),
-  answers: z.object({ options: z.array(option).optional(), tokens: z.array(option).optional() }),
-  image: z.object({ mediaId: z.number().int().positive(), kind: z.enum(['audio', 'image', 'pdf', 'video']) }).nullable(),
+  answers: placementAnswers,
+  image: placementImage.nullable(),
 });
 const view = z.object({
   id: z.number().int().positive(),
