@@ -1,0 +1,220 @@
+/**
+ * Nói (web recording.ts, Q385/Q386): record on the phone, play it back, never send or grade it.
+ * The mic is asked for only when the learner presses Nói; one take at a time, deleted when recording
+ * again, when the step or screen is left, and swept at app start if the app was killed first.
+ * Docs: https://docs.expo.dev/versions/v58.0.0/sdk/audio/
+ */
+import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+
+import { useLessonAudio } from './lesson-audio';
+import { deleteTake, PLAYBACK_MODE, RECORDING_MODE, sweepRecordings } from './recordings';
+
+/** Q-G10: 5 s for a word, 10 s for an example sentence. */
+export const RECORD_LIMIT_MS = { word: 5000, sentence: 10_000 } as const;
+export type RecordLength = keyof typeof RECORD_LIMIT_MS;
+
+const TICK_MS = 250;
+
+/** Elapsed time as the mockup shows it: "0:03". */
+export function recordingClock(ms: number): string {
+  const seconds = Math.floor(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/** `denied`: no mic permission. `failed`: allowed, but the phone could not record. */
+export type RecorderState = 'idle' | 'recording' | 'recorded' | 'denied' | 'failed';
+type Phase = 'idle' | 'asking' | 'preparing' | 'recording' | 'stopping';
+
+const quietly = (task: () => Promise<unknown>) => task().then(() => undefined, () => undefined);
+const closeMic = () => quietly(() => setAudioModeAsync(PLAYBACK_MODE));
+/** The recorder's file ("" on Android before a prepare); null once it is released with the screen. */
+function fileOf(recorder: { uri: string | null }): string | null {
+  try {
+    return recorder.uri;
+  } catch {
+    return null;
+  }
+}
+
+/** Takes left by a run of the app that was killed (Q386). The recorder is never prepared: it only says where takes go. */
+export function useSweepLeftoverTakes(): void {
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  useEffect(() => sweepRecordings(fileOf(recorder)), [recorder]);
+}
+
+export function usePracticeRecorder(limitMs: number) {
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const { stop: silence, playFile, holdMic } = useLessonAudio();
+  const [state, setState] = useState<RecorderState>('idle');
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const phase = useRef<Phase>('idle');
+  // Bumped by whatever abandons a start or a take, so late native answers are dropped.
+  const run = useRef(0);
+  const take = useRef<string | null>(null);
+  // The last file the recorder named: it tells the sweep where takes are written.
+  const named = useRef<string | null>(null);
+  const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
+  const release = useRef<(() => void) | null>(null);
+  const ending = useRef<Promise<void> | null>(null);
+  const opening = useRef<Promise<void>>(Promise.resolve());
+
+  const endTicking = useCallback(() => {
+    if (ticker.current !== null) clearInterval(ticker.current);
+    ticker.current = null;
+  }, []);
+
+  const freeMic = useCallback(() => {
+    release.current?.();
+    release.current = null;
+  }, []);
+
+  const forget = useCallback(() => {
+    if (take.current) deleteTake(take.current);
+    take.current = null;
+    sweepRecordings(named.current);
+  }, []);
+
+  /** Ends the recording and keeps the take. */
+  const stop = useCallback((): Promise<void> => {
+    if (phase.current !== 'recording') return ending.current ?? Promise.resolve();
+    phase.current = 'stopping';
+    endTicking();
+    const mine = run.current;
+    ending.current = (async () => {
+      let written = true;
+      try {
+        // Android resolves even when it could not write the take: its answer then has no url.
+        const answer: unknown = await recorder.stop();
+        if (typeof answer === 'object' && answer !== null && !('url' in answer)) written = false;
+      } catch {
+        written = false;
+      }
+      await closeMic();
+      if (mine !== run.current) return;
+      ending.current = null;
+      phase.current = 'idle';
+      freeMic();
+      if (!written) forget();
+      setState(written ? 'recorded' : 'failed');
+    })();
+    return ending.current;
+  }, [endTicking, forget, freeMic, recorder]);
+
+  /** Throws the take away, finished or not. */
+  const discard = useCallback(() => {
+    const was = phase.current;
+    const uri = take.current;
+    run.current += 1;
+    phase.current = 'idle';
+    ending.current = null;
+    endTicking();
+    freeMic();
+    forget();
+    if (was === 'recording' || was === 'stopping') {
+      void quietly(async () => recorder.stop()).then(async () => {
+        if (uri) deleteTake(uri);
+        await closeMic();
+      });
+    }
+    setElapsedMs(0);
+    setState('idle');
+  }, [endTicking, forget, freeMic, recorder]);
+
+  /** Before any sound, or the writing board: a recording ends and is kept; a mic still opening stays shut. */
+  const finish = useCallback(async () => {
+    if (phase.current === 'asking' || phase.current === 'preparing') discard();
+    else await stop();
+  }, [discard, stop]);
+
+  const start = useCallback(async () => {
+    if (phase.current !== 'idle') return;
+    phase.current = 'asking';
+    const mine = (run.current += 1);
+    const dropped = () => mine !== run.current;
+    // The sound stops first: it may be the take that is about to be deleted.
+    silence();
+    release.current = holdMic(finish);
+    named.current = fileOf(recorder) || named.current;
+    forget();
+    setElapsedMs(0);
+    setState('idle');
+    const granted = await requestRecordingPermissionsAsync().then((answer) => answer.granted, () => false);
+    if (dropped()) return;
+    if (!granted) {
+      phase.current = 'idle';
+      freeMic();
+      setState('denied');
+      return;
+    }
+    phase.current = 'preparing';
+    /** Drops what an interrupted or failed start left behind. */
+    const clearUp = async () => {
+      const uri = fileOf(recorder);
+      // Resets a prepared recorder: Android refuses to prepare it twice.
+      await quietly(async () => recorder.stop());
+      if (uri) deleteTake(uri);
+      else sweepRecordings(named.current);
+      await closeMic();
+    };
+    const open = async () => {
+      if (dropped()) return;
+      try {
+        await setAudioModeAsync(RECORDING_MODE);
+        if (!dropped()) await recorder.prepareToRecordAsync();
+        if (dropped()) return await clearUp();
+        take.current = recorder.uri;
+        named.current = recorder.uri;
+        recorder.record();
+      } catch {
+        await clearUp();
+        if (dropped()) return;
+        phase.current = 'idle';
+        freeMic();
+        forget();
+        setState('failed');
+        return;
+      }
+      phase.current = 'recording';
+      setState('recording');
+      const began = Date.now();
+      ticker.current = setInterval(() => {
+        const ms = Date.now() - began;
+        setElapsedMs(Math.min(ms, limitMs));
+        if (ms >= limitMs) void stop();
+      }, TICK_MS);
+    };
+    // One start at a time on the shared recorder: an abandoned one may still be undoing its own.
+    opening.current = opening.current.then(open, open);
+    await opening.current;
+  }, [finish, forget, freeMic, holdMic, limitMs, recorder, silence, stop]);
+
+  const play = useCallback(() => {
+    if (take.current) playFile(take.current);
+  }, [playFile]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') return;
+      // The permission dialog itself sends Android to the background: asking is left alone.
+      if (phase.current === 'recording') void stop();
+      else if (phase.current === 'preparing') discard();
+    });
+    return () => subscription.remove();
+  }, [discard, stop]);
+
+  // Leaving the step or the screen: the take goes.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        silence();
+        discard();
+      },
+      [discard, silence],
+    ),
+  );
+
+  return { state, elapsedMs, start, stop, finish, play };
+}

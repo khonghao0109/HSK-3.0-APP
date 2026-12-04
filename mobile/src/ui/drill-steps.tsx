@@ -10,11 +10,12 @@ import { Matching } from './exercise-bodies';
 import { FeedbackCard, type FeedbackTone } from './feedback-card';
 import { Icon } from './icon';
 import { focusForScreenReader } from './screen-reader-focus';
+import { ListenPad } from './speech-buttons';
 import { useAnnounce } from './use-announce';
 
 type Verdict = { tone: FeedbackTone; title: string; text: string | null };
 
-const NAMES: Record<DrillStep['kind'], string> = { match: 'Ghép từ với nghĩa', fill: 'Điền chỗ trống', arrange: 'Sắp xếp' };
+const NAMES: Record<DrillStep['kind'], string> = { match: 'Ghép từ với nghĩa', fill: 'Điền chỗ trống', arrange: 'Sắp xếp', listen: 'Nghe và sắp xếp' };
 
 const sentenceVerdict = (right: boolean, sentence: string): Verdict =>
   right ? { tone: 'right', title: 'Chính xác', text: sentence } : { tone: 'wrong', title: 'Chưa đúng', text: `Câu đúng: ${sentence}` };
@@ -153,15 +154,16 @@ function FillDrill({ step, kicker, headingRef, frame, onDone }: FrameProps<'fill
   );
 }
 
-function ArrangeDrill({ step, kicker, headingRef, frame, verdict, onDone }: FrameProps<'arrange'> & { kicker: string; verdict: Verdict | null }) {
+/** "Xếp thành câu tiếng Trung" from its meaning, or "Nghe rồi xếp lại câu" from the phone's voice. */
+function ArrangeDrill({ step, kicker, headingRef, frame, verdict, onDone }: FrameProps<'arrange' | 'listen'> & { kicker: string; verdict: Verdict | null }) {
   // Chip indexes in the order the learner placed them.
   const [placed, setPlaced] = useState<number[]>([]);
   const left = step.chips.length - placed.length;
   const checked = verdict !== null;
   return frame(
     <>
-      <Prompt kicker={kicker} title="Xếp thành câu tiếng Trung" headingRef={headingRef} />
-      <Text style={styles.prompt}>{step.vi}</Text>
+      <Prompt kicker={kicker} title={step.kind === 'listen' ? 'Nghe rồi xếp lại câu' : 'Xếp thành câu tiếng Trung'} headingRef={headingRef} />
+      {step.kind === 'listen' ? <ListenPad sentence={step.sentence} /> : <Text style={styles.prompt}>{step.vi}</Text>}
       <View accessibilityLabel="Câu bạn ghép" style={[styles.answer, verdict && (verdict.tone === 'right' ? styles.answerRight : styles.answerWrong)]}>
         {placed.length === 0 ? <Text style={styles.empty}>Chạm vào các mảnh bên dưới</Text> : null}
         {placed.map((chipIndex, place) => {
@@ -205,6 +207,7 @@ function ArrangeDrill({ step, kicker, headingRef, frame, verdict, onDone }: Fram
           );
         })}
       </View>
+      {step.kind === 'listen' && checked ? <Text style={styles.sub}>{[step.pinyin, step.vi].filter(Boolean).join(' ')}</Text> : null}
     </>,
     <View style={styles.checkRow}>
       <Text style={styles.note}>{`Còn ${left} mảnh. Xếp đủ rồi bấm Xác nhận.`}</Text>

@@ -4,6 +4,7 @@ import { useFonts } from 'expo-font';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { useSweepLeftoverTakes } from '../audio/practice-recorder';
 import { getAppSession } from '../auth/app-session';
 import { resetTo } from '../auth/reset-stack';
 import { SessionProvider, useSessionStatus } from '../auth/session-context';
@@ -25,6 +26,7 @@ function ExpiredSessionRedirect() {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
   const [timedOut, setTimedOut] = useState(false);
+  useSweepLeftoverTakes();
   useEffect(() => {
     const timer = setTimeout(() => setTimedOut(true), FONT_WAIT_MS);
     return () => clearTimeout(timer);

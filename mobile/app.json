@@ -28,6 +28,14 @@
       "expo-status-bar",
       "expo-font",
       [
+        "expo-audio",
+        {
+          "microphonePermission": "Hán Lộ dùng micro để bạn ghi lại giọng đọc rồi nghe lại ngay trên máy. Bản ghi không được gửi đi.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
+      [
         "expo-secure-store",
         {
           "faceIDPermission": false
