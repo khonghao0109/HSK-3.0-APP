@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react-native';
 import type { ComponentType } from 'react';
+import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import ConsentScreen from '../app/consent';
@@ -10,8 +11,11 @@ import LearnPathScreen from '../app/learn';
 import LessonScreen from '../app/lesson/[id]';
 import QuizScreen from '../app/quiz/[lessonId]';
 import OnboardingCourseScreen from '../app/onboarding/course';
+import PlacementChoiceScreen from '../app/onboarding/placement/index';
+import PlacementTestScreen from '../app/onboarding/placement/test/index';
 import type { AuthSession } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
+import { OnboardingFrame } from '../onboarding/frame';
 import { ComingSoonTab } from '../ui/coming-soon';
 
 const styles: (string | undefined)[] = [];
@@ -32,6 +36,7 @@ jest.mock('expo-audio', () => ({
   useAudioPlayerStatus: () => ({ playing: false, error: null }),
   setAudioModeAsync: jest.fn(async () => undefined),
 }));
+jest.mock('expo-speech', () => ({ speak: jest.fn(), stop: jest.fn(async () => undefined), getAvailableVoicesAsync: jest.fn(async () => []) }));
 
 // Requests never settle: the bar must already be light while the screen is loading.
 const session: AuthSession = {
@@ -82,6 +87,19 @@ describe('status bar icons over the navy app bar (K4)', () => {
 describe('status bar icons over the cream Kiểm tra screen (F2)', () => {
   it('are dark while it loads', async () => {
     await show(QuizScreen);
+    expect(styles.at(-1)).toBe('dark');
+  });
+});
+
+// Home keeps its light icons mounted underneath: a cream screen opened above it must ask for dark ones.
+describe('status bar icons over the cream onboarding and placement screens', () => {
+  const cream: [string, ComponentType][] = [
+    ['onboarding frame', () => <OnboardingFrame step={4} title="Bạn muốn bắt đầu thế nào?" back={null} footer={null}><Text>x</Text></OnboardingFrame>],
+    ['placement choice', PlacementChoiceScreen],
+    ['placement test', PlacementTestScreen],
+  ];
+  it.each(cream)('%s asks for dark icons', async (_name, Screen) => {
+    await show(Screen);
     expect(styles.at(-1)).toBe('dark');
   });
 });

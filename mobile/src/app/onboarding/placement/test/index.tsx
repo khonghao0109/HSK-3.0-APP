@@ -1,0 +1,194 @@
+/**
+ * The placement test (mockup placement-test.html without listening and skipping, Q372; behaviour of
+ * web placement-test, spec §1.2). The screen never learns whether an answer was right (R1).
+ *
+ * `test/index.tsx`, not `test.tsx`: Jest would take a file of that name for a test suite.
+ */
+import { useFocusEffect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useRef, type ComponentRef } from 'react';
+import { BackHandler, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { LessonAudioProvider } from '../../../../audio/lesson-audio';
+import { placementProgress } from '../../../../placement/placement-model';
+import { NOTICES, usePlacementTest } from '../../../../placement/use-placement-test';
+import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic, space } from '../../../../theme/tokens';
+import { ErrorAlert } from '../../../../ui/alert';
+import { Button } from '../../../../ui/button';
+import { Icon } from '../../../../ui/icon';
+import { PlacementQuestionBody } from '../../../../ui/placement-question';
+import { ProgressBar } from '../../../../ui/progress';
+import { focusForScreenReader } from '../../../../ui/screen-reader-focus';
+import { useAnnounce } from '../../../../ui/use-announce';
+
+export default function PlacementTestRoute() {
+  return (
+    <LessonAudioProvider>
+      <PlacementTest />
+    </LessonAudioProvider>
+  );
+}
+
+function PlacementTest() {
+  const test = usePlacementTest();
+  const { attempt, notice, problem, info, sending, quit, focusTick } = test;
+  const heading = useRef<ComponentRef<typeof Text>>(null);
+  useEffect(() => {
+    if (focusTick > 0) return focusForScreenReader(heading.current);
+    return undefined;
+  }, [focusTick]);
+  useAnnounce(problem?.message ?? (notice ? NOTICES[notice] : info));
+  useAnnounce(quit.error);
+
+  // Android back asks like "Thoát"; while the dialog is open the dialog takes it.
+  const openQuit = useRef(test.openQuit);
+  useEffect(() => {
+    openQuit.current = test.openQuit;
+  });
+  useFocusEffect(
+    useCallback(() => {
+      const back = BackHandler.addEventListener('hardwareBackPress', () => {
+        openQuit.current();
+        return true;
+      });
+      return () => back.remove();
+    }, []),
+  );
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <StatusBar style="dark" />
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={styles.top}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Thoát bài kiểm tra" onPress={test.openQuit} style={styles.close}>
+            <Icon name="x" size={25.6} strokeWidth={2} color={color.navy900} />
+          </Pressable>
+          <Text accessibilityRole="header" style={styles.title}>
+            Bài kiểm tra xếp trình độ
+          </Text>
+        </View>
+        {attempt ? (
+          <View style={styles.progress}>
+            <View style={styles.flex}>
+              <ProgressBar label="Tiến độ bài kiểm tra" value={attempt.answeredCount} max={attempt.maxQuestions} />
+            </View>
+            <Text style={styles.count}>{placementProgress(attempt.question.index, attempt.maxQuestions)}</Text>
+          </View>
+        ) : null}
+        <ScrollView style={styles.flex} contentContainerStyle={styles.main} keyboardShouldPersistTaps="handled">
+          {info ? (
+            <Text accessibilityLiveRegion="polite" style={styles.info}>
+              {info}
+            </Text>
+          ) : null}
+          {notice ? (
+            <View style={styles.notice}>
+              <ErrorAlert message={NOTICES[notice]} />
+              {notice === 'closed' || notice === 'expired' ? (
+                <>
+                  <Button label="Làm bài mới" onPress={test.restart} />
+                  <Button label="Tiếp tục" variant="outline" onPress={test.leave} />
+                </>
+              ) : (
+                <Button label="Tiếp tục" onPress={test.leave} />
+              )}
+            </View>
+          ) : attempt ? (
+            <PlacementQuestionBody
+              key={attempt.question.key}
+              question={attempt.question}
+              draft={test.draft}
+              locked={sending}
+              headingRef={heading}
+              onChange={test.change}
+              onSubmit={() => void test.submit()}
+            />
+          ) : problem ? null : (
+            <Text accessibilityLiveRegion="polite" style={styles.loading}>
+              Đang tải câu hỏi…
+            </Text>
+          )}
+          {problem ? (
+            <View style={styles.problem}>
+              <ErrorAlert message={problem.message} />
+              {problem.retry ? (
+                // Busy, not `disabled`: it keeps the screen reader's focus.
+                <Button
+                  label="Thử lại"
+                  size="md"
+                  variant="outline"
+                  accessibilityState={{ busy: sending }}
+                  style={sending && styles.waiting}
+                  onPress={() => void test.retry()}
+                />
+              ) : null}
+            </View>
+          ) : null}
+        </ScrollView>
+        {attempt ? (
+          <View style={styles.footer}>
+            {/* Not `disabled`: it keeps the screen reader's focus while the answer is on its way. */}
+            <Button
+              label={sending ? 'Đang gửi…' : 'Tiếp tục'}
+              accessibilityState={{ busy: sending }}
+              style={styles.next}
+              labelStyle={styles.nextLabel}
+              onPress={() => void test.submit()}
+            />
+          </View>
+        ) : null}
+      </KeyboardAvoidingView>
+      <Modal visible={quit.open} transparent animationType="fade" onRequestClose={test.closeQuit}>
+        <View style={styles.scrim}>
+          <View style={styles.dialog} accessibilityViewIsModal>
+            {/* Scrolls: at large font on a small screen the two buttons must stay reachable. */}
+            <ScrollView style={styles.dialogScroll} contentContainerStyle={styles.dialogBody}>
+              <Text accessibilityRole="header" style={styles.dialogTitle}>
+                Thoát bài kiểm tra?
+              </Text>
+              <Text style={styles.dialogText}>Kết quả các câu đã làm sẽ không được lưu. Bạn có thể làm lại bất cứ lúc nào.</Text>
+              <ErrorAlert message={quit.error} />
+              <View style={styles.dialogActions}>
+                <Button label="Tiếp tục làm" size="md" variant="outline" disabled={quit.busy} onPress={test.closeQuit} />
+                <Button label="Thoát" size="md" disabled={quit.busy} style={styles.danger} onPress={() => void test.confirmQuit()} />
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const column = { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingHorizontal: 21 } as const;
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
+  flex: { flex: 1 },
+  // `.pt__top`, `.pt__progress`.
+  top: { ...column, flexDirection: 'row', alignItems: 'center', paddingTop: 12, paddingLeft: 10 },
+  close: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  title: { flex: 1, paddingLeft: 14, fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: color.navy900 },
+  progress: { ...column, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14, marginTop: 14 },
+  count: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: color.navy900 },
+  main: { ...column, paddingTop: 26, paddingBottom: space[6], gap: space[4] },
+  info: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.amberText, backgroundColor: color.amber100, borderRadius: 10, padding: space[3] },
+  notice: { gap: space[3] },
+  loading: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textMuted, textAlign: 'center', paddingTop: space[6] },
+  problem: { gap: space[2] },
+  footer: { ...column, paddingTop: 12, paddingBottom: 24 },
+  // `.pt .ob__footer .btn`.
+  next: { minHeight: 60, borderRadius: 12 },
+  nextLabel: { fontSize: 19 },
+  waiting: { opacity: 0.5 },
+  scrim: { flex: 1, justifyContent: 'center', padding: space[4], backgroundColor: color.scrim },
+  dialog: { maxHeight: '100%', borderRadius: 20, backgroundColor: semantic.surfaceCard },
+  dialogScroll: { flexGrow: 0 },
+  dialogBody: { gap: space[4], padding: space[6] },
+  dialogTitle: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
+  dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted },
+  dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3] },
+  // `.btn--danger` of the learner app (Q93).
+  danger: { backgroundColor: '#c73429' },
+});

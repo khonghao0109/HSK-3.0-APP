@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,6 +13,7 @@ const TOTAL_STEPS = 5;
 export function OnboardingFrame({
   step,
   title,
+  titleRef,
   subtitle,
   back,
   footer,
@@ -19,20 +21,25 @@ export function OnboardingFrame({
 }: {
   step: number;
   title: string;
+  /** For screen-reader focus. */
+  titleRef?: Ref<ComponentRef<typeof Text>>;
   subtitle?: string;
-  back: string | null;
+  /** A route to replace with, or what "Quay lại" does on the same screen. */
+  back: string | (() => void) | null;
   footer: ReactNode;
   children: ReactNode;
 }) {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      {/* Cream: Home may stay mounted underneath with light icons. */}
+      <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.main}>
         <View style={styles.top}>
           {back ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Quay lại"
-              onPress={() => router.replace(back)}
+              onPress={typeof back === 'string' ? () => router.replace(back) : back}
               style={styles.back}
             >
               <Icon name="arrow-left" size={24} strokeWidth={2} color={color.navy900} />
@@ -49,7 +56,7 @@ export function OnboardingFrame({
             {step}/{TOTAL_STEPS}
           </Text>
         </View>
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text ref={titleRef} accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
         {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}

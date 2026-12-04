@@ -200,6 +200,7 @@ export function FillBlank({
   prompt,
   value,
   locked,
+  maxLength = FILL_BLANK_MAX_LENGTH,
   onChange,
   onSubmit,
 }: {
@@ -207,6 +208,7 @@ export function FillBlank({
   prompt: string;
   value: string;
   locked: boolean;
+  maxLength?: number;
   onChange: (text: string) => void;
   onSubmit: () => void;
 }) {
@@ -224,7 +226,7 @@ export function FillBlank({
         onChangeText={onChange}
         onSubmitEditing={onSubmit}
         editable={!locked}
-        maxLength={FILL_BLANK_MAX_LENGTH}
+        maxLength={maxLength}
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="done"

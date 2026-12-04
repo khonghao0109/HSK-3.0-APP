@@ -20,6 +20,8 @@ export const ICONS = {
   "book-open": [{"t":"path","a":{"d":"M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2Z"}},{"t":"path","a":{"d":"M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z"}}],
   "book-open-fill": [{"t":"path","a":{"fill":"currentColor","stroke":"none","d":"M2 4.2c0-.66.54-1.2 1.2-1.2H8a4.2 4.2 0 0 1 3.2 1.48V21a3.6 3.6 0 0 0-2.7-1.2H3.2A1.2 1.2 0 0 1 2 18.6Zm20 0c0-.66-.54-1.2-1.2-1.2H16a4.2 4.2 0 0 0-3.2 1.48V21a3.6 3.6 0 0 1 2.7-1.2h5.3a1.2 1.2 0 0 0 1.2-1.2Z"}},{"t":"path","a":{"d":"M12 9.5v4","stroke":"#fff","strokeWidth":"2"}}],
   "pause": [{"t":"rect","a":{"x":"6","y":"5","width":"4","height":"14","rx":"1","fill":"currentColor","stroke":"none"}},{"t":"rect","a":{"x":"14","y":"5","width":"4","height":"14","rx":"1","fill":"currentColor","stroke":"none"}}],
+  "clipboard-check": [{"t":"rect","a":{"x":"8","y":"2","width":"8","height":"4","rx":"1"}},{"t":"path","a":{"d":"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"}},{"t":"path","a":{"d":"m9 14 2 2 4-4"}}],
+  "lightbulb": [{"t":"path","a":{"d":"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5","fill":"currentColor"}},{"t":"path","a":{"d":"M9 18h6M10 22h4"}}],
   "rotate-ccw": [{"t":"path","a":{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}},{"t":"path","a":{"d":"M3 3v5h5"}}],
   "refresh": [{"t":"path","a":{"d":"M21 12a9 9 0 0 1-15 6.7L3 16"}},{"t":"path","a":{"d":"M3 21v-5h5"}},{"t":"path","a":{"d":"M3 12a9 9 0 0 1 15-6.7L21 8"}},{"t":"path","a":{"d":"M21 3v5h-5"}}],
   "bell": [{"t":"path","a":{"d":"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"}},{"t":"path","a":{"d":"M10.3 21a1.94 1.94 0 0 0 3.4 0"}}],
