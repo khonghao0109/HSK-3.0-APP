@@ -663,7 +663,8 @@ true khi có `PlacementAttempt` status `completed`; bài placement tạo qua A.6
 `placementAvailable` (M2.3a Pha B, §4.8) true khi flag `PLACEMENT_ENABLED` bật, ngân hàng có bậc
 HSK1 dùng được (như lúc bắt đầu bài, A.6b) và người học không có enrollment hiện hành
 (`isCurrent`, `active`) vào khoá `textbook`: khoá giáo trình không gợi ý placement ở onboarding,
-chỉ ở Hồ sơ (Q374). `nextStep` không thêm giá trị mới.
+chỉ ở Hồ sơ (Q374). Chỉ tính khoá giáo trình đang published (cùng luật với `apply`, ADR-009).
+`nextStep` không thêm giá trị mới.
 
 `placementEnabled` (M2.3b Pha B) true khi flag `PLACEMENT_ENABLED` bật và ngân hàng có bậc HSK1
 dùng được, **không** xét loại khoá: client dùng cho lối vào "Làm bài xếp trình độ" ở Hồ sơ
@@ -794,7 +795,7 @@ UPDATE`, thứ tự kiểm:
 4. Người học đang theo khoá `textbook` đang xuất bản (enrollment hiện hành `isCurrent`,
    `active`) → `409 PLACEMENT_NOT_APPLICABLE`, không ghi gì: kết quả chỉ để tham khảo (§1.3,
    Q374, Q384). Khoá đã lưu trữ hay còn nháp không là khoá hiện tại của ai (ADR-009) nên không
-   chặn; `placementAvailable` (A.6) chưa xét trạng thái xuất bản. Đứng trước bước goal vì luồng
+   chặn; `placementAvailable` (A.6) theo cùng luật. Đứng trước bước goal vì luồng
    giáo trình không có màn mục tiêu.
 5. Không có goal active → `409 PLACEMENT_GOAL_REQUIRED`: client đưa người học qua màn mục tiêu
    với cấp đã điền sẵn.

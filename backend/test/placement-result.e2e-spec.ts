@@ -439,7 +439,7 @@ describe('Placement result, review, apply (M2.3a Pha B) E2E', () => {
       .expect(403);
   });
 
-  it('[R7] /onboarding/status: placementAvailable needs the flag, a bank, and no textbook course (Q374); placementEnabled ignores the course', async () => {
+  it('[R7] /onboarding/status: placementAvailable needs the flag, a bank, and no published textbook course (Q374, ADR-009); placementEnabled ignores the course', async () => {
     const a = await register('r7a');
     const hsk1Id = await usableLevel('HSK1', 1);
     for (let i = 0; i < 6; i += 1) {
@@ -465,6 +465,28 @@ describe('Placement result, review, apply (M2.3a Pha B) E2E', () => {
       placementAvailable: false,
       placementEnabled: true,
     });
+
+    // ADR-009: an unpublished course is nobody's current course, as in apply.
+    const textbook = await suiteCourse('textbook');
+    const published = { status: ContentStatus.published, deletedAt: null };
+    const setCourse = (data: Prisma.CourseUpdateInput) =>
+      prisma.course.update({ where: { id: textbook }, data });
+    try {
+      for (const gone of [
+        { status: ContentStatus.draft },
+        { status: ContentStatus.archived },
+        { deletedAt: new Date() },
+      ]) {
+        await setCourse({ ...published, ...gone });
+        expect({ gone, ...(await status(app, a)) }).toMatchObject({
+          gone,
+          placementAvailable: true,
+          placementEnabled: true,
+        });
+      }
+    } finally {
+      await setCourse(published);
+    }
 
     // No usable first rung: both are off. Suites run in band; restored below.
     await prisma.level.update({
