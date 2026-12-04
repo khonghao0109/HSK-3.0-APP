@@ -189,7 +189,7 @@ function HomeBody({ home, due, onToast }: { home: LearningHome; due: number | nu
       {course ? (
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <Text accessibilityRole="header" style={styles.section}>
+            <Text accessibilityRole="header" style={[styles.section, styles.cardTitle]}>
               Khoá đang học
             </Text>
             <Pressable accessibilityRole="link" onPress={() => openCourses()} style={styles.link}>
@@ -367,7 +367,9 @@ const styles = StyleSheet.create({
     borderColor: semantic.borderDefault,
     backgroundColor: semantic.surfaceCard,
   },
-  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // With large text "Đổi khoá" drops under the heading instead of running off the card.
+  cardHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8 },
+  cardTitle: { flexShrink: 1 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: MIN_TOUCH, paddingHorizontal: 4 },
   linkText: { fontFamily: font.sansSemiBold, fontSize: 15, color: color.jade800 },
   courseTitle: { fontFamily: font.sansBold, fontSize: 16, color: color.navy900 },

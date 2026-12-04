@@ -56,8 +56,9 @@ export function placementDuration(seconds: number): string {
 
 export const skillPercent = (skill: Skill) => (skill.answered > 0 ? Math.min(100, Math.round((skill.correct / skill.answered) * 100)) : 0);
 
-export const skillSummary = (skills: readonly Skill[]) =>
-  `${skills.map((skill) => `${SKILL_LABELS[skill.skill]} ${skill.correct}/${skill.answered} câu đúng`).join(', ')}.`;
+export const skillLine = (skill: Skill) => `${SKILL_LABELS[skill.skill]} ${skill.correct}/${skill.answered} câu đúng`;
+
+export const skillSummary = (skills: readonly Skill[]) => `${skills.map(skillLine).join(', ')}.`;
 
 export const RADAR_CENTRE = [160, 150] as const;
 

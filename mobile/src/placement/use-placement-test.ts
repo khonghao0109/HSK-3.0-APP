@@ -2,7 +2,7 @@
  * The state of the placement test (web placement-test, spec §1.2 and §4.1–4.3): the server owns the
  * ladder, one answer is in flight at a time, and a retry resends the same key.
  */
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
 import type { PlacementQuestion, PlacementView } from '../api/placement-contract';
@@ -48,6 +48,7 @@ const problemOf = (failure: PlacementFailure, fallback: string, retry: Problem['
 
 export function usePlacementTest() {
   const session = useSession();
+  const navigation = useNavigation();
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [draft, setDraft] = useState<PlacementDraft>(EMPTY_DRAFT);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -247,7 +248,13 @@ export function usePlacementTest() {
     void start(true);
   };
 
-  const leave = () => router.replace('/home');
+  // Hồ sơ right underneath means the test was entered from there (directly, or through its result's
+  // "Làm lại"): go back to it. Onboarding goes home as before.
+  const leave = () => {
+    const { routes, index } = navigation.getState() ?? { routes: [], index: 0 };
+    if (routes[index - 1]?.name === 'profile') router.back();
+    else router.replace('/home');
+  };
 
   const openQuit = () => {
     // Nothing to abandon yet.

@@ -33,13 +33,17 @@ export function StateBlock({
   children?: ReactNode;
 }) {
   const t = TONE[tone];
+  const alert = tone !== 'jade';
   return (
-    <View style={styles.state} accessibilityRole={tone === 'jade' ? undefined : 'alert'} accessible={tone !== 'jade'}>
-      <View style={[styles.icon, { backgroundColor: t.bg, borderColor: t.line }]}>
-        <Icon name={icon} size={28.8} color={t.fg} />
+    <View style={styles.state}>
+      {/* Only the message is one element: iOS VoiceOver cannot reach a button inside an `accessible` view. */}
+      <View style={styles.message} accessible={alert} accessibilityRole={alert ? 'alert' : undefined}>
+        <View style={[styles.icon, { backgroundColor: t.bg, borderColor: t.line }]}>
+          <Icon name={icon} size={28.8} color={t.fg} />
+        </View>
+        {title ? <Text style={styles.title}>{title}</Text> : null}
+        <Text style={styles.text}>{text}</Text>
       </View>
-      {title ? <Text style={styles.title}>{title}</Text> : null}
-      <Text style={styles.text}>{text}</Text>
       {children ? <View style={styles.actions}>{children}</View> : null}
     </View>
   );
@@ -83,9 +87,11 @@ export function ScreenState({ status, onRetry }: { status: ResourceStatus; onRet
 export function StaleBanner({ status, onRetry }: { status: ResourceStatus; onRetry: () => void }) {
   if (status !== 'offline' && status !== 'error') return null;
   return (
-    <View style={styles.banner} accessible accessibilityRole="alert" accessibilityLiveRegion="polite">
-      <Icon name={status === 'offline' ? 'wifi-off' : 'alert-triangle'} size={18} color={TONE.danger.fg} />
-      <Text style={styles.bannerText}>{status === 'offline' ? STATE_TEXT.offline : STATE_TEXT.error}</Text>
+    <View style={styles.banner}>
+      <View style={styles.bannerMessage} accessible accessibilityRole="alert" accessibilityLiveRegion="polite">
+        <Icon name={status === 'offline' ? 'wifi-off' : 'alert-triangle'} size={18} color={TONE.danger.fg} />
+        <Text style={styles.bannerText}>{status === 'offline' ? STATE_TEXT.offline : STATE_TEXT.error}</Text>
+      </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Thử lại" onPress={onRetry} style={styles.bannerBtn}>
         <Text style={styles.bannerBtnText}>Thử lại</Text>
       </Pressable>
@@ -95,6 +101,7 @@ export function StaleBanner({ status, onRetry }: { status: ResourceStatus; onRet
 
 const styles = StyleSheet.create({
   state: { alignItems: 'center', gap: 12, paddingVertical: 24, paddingHorizontal: 12 },
+  message: { alignSelf: 'stretch', alignItems: 'center', gap: 12 },
   icon: { width: 64, height: 64, borderRadius: 32, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: font.sansBold, fontSize: fontSize.lg, lineHeight: 24, color: semantic.textStrong, textAlign: 'center' },
   text: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 23, color: semantic.textMuted, textAlign: 'center' },
@@ -115,6 +122,7 @@ const styles = StyleSheet.create({
     borderColor: TONE.danger.line,
     backgroundColor: color.red100,
   },
+  bannerMessage: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   bannerText: { flex: 1, paddingVertical: 10, fontFamily: font.sans, fontSize: fontSize.sm, color: TONE.danger.fg },
   bannerBtn: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, paddingHorizontal: 12, justifyContent: 'center' },
   bannerBtnText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: TONE.danger.fg },

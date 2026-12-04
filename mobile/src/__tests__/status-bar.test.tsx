@@ -30,6 +30,7 @@ jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({ code: 'K4', id: '1', lessonId: '1' }),
   useFocusEffect: () => undefined,
+  useNavigation: () => ({ getState: () => ({ index: 0, routes: [] }) }),
 }));
 jest.mock('../config', () => ({ getApiBaseUrl: () => 'https://api.test' }));
 jest.mock('expo-audio', () => ({
