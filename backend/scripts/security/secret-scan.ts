@@ -26,8 +26,10 @@ export class SecretScanInputError extends Error {
   constructor(
     readonly reason: SecretScanInputErrorReason,
     readonly safePath?: string,
+    // Never file content or paths: only which git step failed and how.
+    detail?: string,
   ) {
-    super(secretScanInputErrorMessage(reason, safePath));
+    super(secretScanInputErrorMessage(reason, detail ?? safePath));
     this.name = 'SecretScanInputError';
   }
 }
@@ -99,18 +101,14 @@ const FINDING_KINDS = new Set<SecretScanFindingKind>([
 ]);
 
 export function listGitSecretScanPaths(repositoryRoot: string): string[] {
-  try {
-    const tracked = gitPaths(repositoryRoot, ['ls-files', '-z', '--cached']);
-    const intendedUntracked = gitPaths(repositoryRoot, [
-      'ls-files',
-      '-z',
-      '--others',
-      '--exclude-standard',
-    ]);
-    return [...new Set([...tracked, ...intendedUntracked])].sort();
-  } catch {
-    throw new SecretScanInputError('git_inventory_failed');
-  }
+  const tracked = gitRecords(repositoryRoot, ['ls-files', '-z', '--cached']);
+  const intendedUntracked = gitRecords(repositoryRoot, [
+    'ls-files',
+    '-z',
+    '--others',
+    '--exclude-standard',
+  ]);
+  return [...new Set([...tracked, ...intendedUntracked])].sort();
 }
 
 export function scanGitSecretFiles(
@@ -118,15 +116,8 @@ export function scanGitSecretFiles(
   allowlist: SecretScanAllowlist,
 ): SecretScanFinding[] {
   validateAllowlist(allowlist);
-  let indexEntries: GitIndexEntry[];
-  let worktreePaths: string[];
-  try {
-    indexEntries = gitIndexEntries(repositoryRoot);
-    worktreePaths = listGitSecretScanPaths(repositoryRoot);
-  } catch (error: unknown) {
-    if (error instanceof SecretScanInputError) throw error;
-    throw new SecretScanInputError('git_inventory_failed');
-  }
+  const indexEntries = gitIndexEntries(repositoryRoot);
+  const worktreePaths = listGitSecretScanPaths(repositoryRoot);
 
   const uniquePaths = new Set([
     ...indexEntries.map(({ path }) => path),
@@ -136,21 +127,21 @@ export function scanGitSecretFiles(
     throw new SecretScanInputError('file_limit_exceeded');
   }
 
-  const indexFindings: SecretScanFinding[] = [];
-  for (const entry of indexEntries) {
+  const stagedFiles = indexEntries.filter((entry) => {
     assertSafeRepositoryPath(entry.path);
-    if (!isEligibleSecretScanPath(entry.path)) continue;
+    if (!isEligibleSecretScanPath(entry.path)) return false;
     // A Git symlink stores only its repository-relative target path. Never
     // follow it while scanning; the target is inventoried independently when
     // it belongs to this repository.
-    if (entry.mode === '120000') continue;
+    if (entry.mode === '120000') return false;
     if (entry.mode !== '100644' && entry.mode !== '100755') {
       throw new SecretScanInputError('unsupported_file_type', entry.path);
     }
-    indexFindings.push(
-      ...scanSecretBytes(entry.path, readGitIndexBlob(repositoryRoot, entry)),
-    );
-  }
+    return true;
+  });
+  const indexFindings = readGitIndexBlobs(repositoryRoot, stagedFiles).flatMap(
+    ({ path, bytes }) => scanSecretBytes(path, bytes),
+  );
 
   const worktreeFindings = scanSecretFiles(
     repositoryRoot,
@@ -574,16 +565,52 @@ function validateAllowlist(allowlist: SecretScanAllowlist): void {
   }
 }
 
-function gitPaths(repositoryRoot: string, args: readonly string[]): string[] {
-  const output = execFileSync('git', [...args], {
-    cwd: repositoryRoot,
-    encoding: 'buffer',
-    maxBuffer: 8 * 1024 * 1024,
-    timeout: 10_000,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  const decoded = new TextDecoder('utf-8', { fatal: true }).decode(output);
-  return decoded.split('\0').filter((path) => path.length > 0);
+// The one place git runs: any spawn error, timeout, signal, non-zero exit or
+// overflowing output fails the whole scan.
+function runGit(
+  repositoryRoot: string,
+  args: readonly string[],
+  maxBuffer: number,
+  input = '',
+): Buffer {
+  try {
+    return execFileSync('git', [...args], {
+      cwd: repositoryRoot,
+      input,
+      // The cap also applies to stderr: leave room for git warnings.
+      maxBuffer: maxBuffer + 64 * 1024,
+      timeout: 10_000,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+  } catch (error: unknown) {
+    const { code, status, signal } = error as {
+      code?: string;
+      status?: number | null;
+      signal?: string | null;
+    };
+    throw gitFailure(args, code ?? signal ?? `exit ${String(status)}`);
+  }
+}
+
+function gitFailure(
+  args: readonly string[],
+  cause: string,
+): SecretScanInputError {
+  return new SecretScanInputError(
+    'git_inventory_failed',
+    undefined,
+    `git ${args.join(' ')} ${cause}`,
+  );
+}
+
+function gitRecords(repositoryRoot: string, args: readonly string[]): string[] {
+  const output = runGit(repositoryRoot, args, 8 * 1024 * 1024);
+  try {
+    const decoded = new TextDecoder('utf-8', { fatal: true }).decode(output);
+    return decoded.split('\0').filter((record) => record.length > 0);
+  } catch {
+    throw gitFailure(args, 'returned invalid UTF-8');
+  }
 }
 
 type GitIndexEntry = {
@@ -593,62 +620,73 @@ type GitIndexEntry = {
 };
 
 function gitIndexEntries(repositoryRoot: string): GitIndexEntry[] {
-  const output = execFileSync('git', ['ls-files', '-z', '--stage'], {
-    cwd: repositoryRoot,
-    encoding: 'buffer',
-    maxBuffer: 8 * 1024 * 1024,
-    timeout: 10_000,
-    stdio: ['ignore', 'pipe', 'pipe'],
+  const args = ['ls-files', '-z', '--stage'];
+  return gitRecords(repositoryRoot, args).map((record) => {
+    const match = /^(\d{6}) ([a-f0-9]{40,64}) ([0-3])\t([\s\S]+)$/u.exec(
+      record,
+    );
+    if (!match || match[3] !== '0') {
+      throw gitFailure(args, 'returned an unmerged or malformed entry');
+    }
+    return {
+      mode: match[1] ?? '',
+      objectId: match[2] ?? '',
+      path: match[4] ?? '',
+    };
   });
-  const decoded = new TextDecoder('utf-8', { fatal: true }).decode(output);
-  return decoded
-    .split('\0')
-    .filter((record) => record.length > 0)
-    .map((record) => {
-      const match = /^(\d{6}) ([a-f0-9]{40,64}) ([0-3])\t([\s\S]+)$/u.exec(
-        record,
-      );
-      if (!match || match[3] !== '0') {
-        throw new SecretScanInputError('git_inventory_failed');
-      }
-      return {
-        mode: match[1] ?? '',
-        objectId: match[2] ?? '',
-        path: match[4] ?? '',
-      };
-    });
 }
 
-function readGitIndexBlob(
+// Two `cat-file` processes for the whole index: one per file meant thousands of
+// spawns, each able to miss its deadline on a loaded machine.
+// shortcut: all eligible blobs are held in memory at once (18 MB today); read
+// in size-bounded chunks if that reaches hundreds of MB.
+function readGitIndexBlobs(
   repositoryRoot: string,
-  entry: GitIndexEntry,
-): Buffer {
-  try {
-    const sizeText = execFileSync('git', ['cat-file', '-s', entry.objectId], {
-      cwd: repositoryRoot,
-      encoding: 'utf8',
-      maxBuffer: 1024,
-      timeout: 10_000,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    }).trim();
-    const size = Number(sizeText);
-    if (!Number.isSafeInteger(size) || size < 0) {
-      throw new SecretScanInputError('git_inventory_failed');
+  entries: readonly GitIndexEntry[],
+): Array<{ path: string; bytes: Buffer }> {
+  if (entries.length === 0) return [];
+  const input = entries.map(({ objectId }) => `${objectId}\n`).join('');
+
+  // Sizes come first so an oversized blob is refused by path, never read.
+  const sizeArgs = ['cat-file', '--batch-check'];
+  const headers = runGit(repositoryRoot, sizeArgs, entries.length * 128, input)
+    .toString('utf8')
+    .split('\n');
+  let outputBytes = 0;
+  const expected = entries.map((entry, index) => {
+    const header = headers[index] ?? '';
+    // A missing object is reported on stdout with exit 0, so match strictly.
+    const match = /^([a-f0-9]{40,64}) blob (\d+)$/u.exec(header);
+    if (!match || match[1] !== entry.objectId) {
+      throw gitFailure(sizeArgs, 'reported a missing or unexpected object');
     }
+    const size = Number(match[2]);
     if (size > MAX_SECRET_SCAN_FILE_BYTES) {
       throw new SecretScanInputError('file_too_large', entry.path);
     }
-    return execFileSync('git', ['cat-file', 'blob', entry.objectId], {
-      cwd: repositoryRoot,
-      encoding: 'buffer',
-      maxBuffer: MAX_SECRET_SCAN_FILE_BYTES + 1024,
-      timeout: 10_000,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-  } catch (error: unknown) {
-    if (error instanceof SecretScanInputError) throw error;
-    throw new SecretScanInputError('git_inventory_failed');
+    outputBytes += header.length + size + 2;
+    return { path: entry.path, header: `${header}\n`, size };
+  });
+
+  const readArgs = ['cat-file', '--batch'];
+  const output = runGit(repositoryRoot, readArgs, outputBytes, input);
+  let offset = 0;
+  const blobs = expected.map(({ path, header, size }) => {
+    const start = offset + header.length;
+    const end = start + size;
+    if (
+      output.toString('latin1', offset, start) !== header ||
+      output[end] !== 0x0a
+    ) {
+      throw gitFailure(readArgs, 'returned truncated or unexpected output');
+    }
+    offset = end + 1;
+    return { path, bytes: output.subarray(start, end) };
+  });
+  if (offset !== output.length) {
+    throw gitFailure(readArgs, 'returned truncated or unexpected output');
   }
+  return blobs;
 }
 
 function assertSafeRepositoryPath(path: string): void {
@@ -698,23 +736,23 @@ function safePathForOutput(path: string): string {
 
 function secretScanInputErrorMessage(
   reason: SecretScanInputErrorReason,
-  safePath?: string,
+  suffix?: string,
 ): string {
-  const pathSuffix = safePath ? `: ${safePath}` : '';
+  const tail = suffix ? `: ${suffix}` : '';
   switch (reason) {
     case 'file_limit_exceeded':
       return 'file inventory exceeds the configured limit';
     case 'file_too_large':
-      return `eligible text file exceeds the configured size limit${pathSuffix}`;
+      return `eligible text file exceeds the configured size limit${tail}`;
     case 'git_inventory_failed':
-      return 'Git file inventory failed';
+      return `Git file inventory failed${tail}`;
     case 'invalid_utf8':
-      return `eligible text file is not valid UTF-8${pathSuffix}`;
+      return `eligible text file is not valid UTF-8${tail}`;
     case 'unsafe_path':
       return 'Git file inventory contains an unsafe path';
     case 'unsupported_binary_content':
-      return `eligible text file contains binary data${pathSuffix}`;
+      return `eligible text file contains binary data${tail}`;
     case 'unsupported_file_type':
-      return `eligible path is not a regular file${pathSuffix}`;
+      return `eligible path is not a regular file${tail}`;
   }
 }
