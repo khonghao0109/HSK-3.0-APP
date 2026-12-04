@@ -404,7 +404,7 @@ Vào: web đủ vòng học (GĐ5 M2.5, M2.6; GĐ6; GĐ7); tiền đề mobile M
 | M7.7c | Từ điển, ôn tập flashcard, thi thử, hồ sơ, xếp trình độ | 🟡 Pha A ✅: xếp trình độ (bước chọn lối vào sau Kế hoạch, màn làm bài); Pha B ✅: màn kết quả, áp dụng, xem lại từng câu, mục "Xếp trình độ" ở Hồ sơ; chưa làm các phần còn lại của dòng | tuần 11; cần M2.6, GĐ6, GĐ7 |
 | M7.7d | CI mobile (lint, typecheck, test) và bản build Android/iOS cài được cho demo | ⬜ | tuần 11; PO 04/12: APK Android cài được, iOS demo bằng Simulator, không mua Apple Developer |
 | M7.3 | Thông báo đẩy nhắc lịch học qua Expo Notifications, gắn job M2.B7 | ⬜ | tuần 11; dùng tuỳ chọn reminder đã lưu ở UserGoal thay điều kiện M5.8; cải tiến R20 (mục 5.1) |
-| M7.4 | AI/RAG: NestJS service riêng, pgvector, provider adapter ≥ 2 | ⬜ | bước cha của M7.4a–d |
+| M7.4 | AI/RAG: NestJS service riêng, pgvector, provider adapter ≥ 2 | ⬜ | Phạm vi chốt Q388–Q392 (PO 04/12/2026): một ô chat cho trợ lý, nhập vai, giải thích câu sai, giảng viên hướng dẫn; RAG; 10 lượt/ngày; chỉ văn bản; bước cha của M7.4a–d |
 | M7.4a | Duyệt ADR-008 §6; chốt nhà cung cấp (#6); bộ câu hỏi đánh giá tiếng Trung/Việt; ngân sách và hạn mức | ⬜ | trước tuần 12; chỉ API chính thức có điều khoản xử lý dữ liệu, không dùng proxy gom tài khoản |
 | M7.4b | `ai/services/rag-api` + PostgreSQL pgvector riêng; ingest từ điển và nội dung đã publish | ⬜ | tuần 12; thêm pgvector vào `docker-compose.yml` |
 | M7.4c | Truy xuất và trả lời có trích nguồn hoặc từ chối trung thực; hạn mức theo người dùng; kill switch | ⬜ | tuần 12; cải tiến R16 (mục 5.1) |
@@ -731,7 +731,7 @@ Checklist go-live và rollback chi tiết: archive master plan §27, §34, §35.
 | M7.7c | Từ điển, ôn tập flashcard, thi thử, hồ sơ, xếp trình độ | 🟡 Pha A ✅: xếp trình độ (bước chọn lối vào sau Kế hoạch, màn làm bài); Pha B ✅: màn kết quả, áp dụng, xem lại từng câu, mục "Xếp trình độ" ở Hồ sơ; chưa làm các phần còn lại của dòng | tuần 11; cần M2.6, GĐ6, GĐ7 |
 | M7.7d | CI mobile (lint, typecheck, test) và bản build Android/iOS cài được cho demo | ⬜ | tuần 11; PO 04/12: APK Android cài được, iOS demo bằng Simulator, không mua Apple Developer |
 | M7.3 | Thông báo đẩy nhắc lịch học qua Expo Notifications, gắn job M2.B7 | ⬜ | tuần 11; dùng tuỳ chọn reminder đã lưu ở UserGoal thay điều kiện M5.8; cải tiến R20 (mục 5.1) |
-| M7.4 | AI/RAG: NestJS service riêng, pgvector, provider adapter ≥ 2 | ⬜ | bước cha của M7.4a–d |
+| M7.4 | AI/RAG: NestJS service riêng, pgvector, provider adapter ≥ 2 | ⬜ | Phạm vi chốt Q388–Q392 (PO 04/12/2026): một ô chat cho trợ lý, nhập vai, giải thích câu sai, giảng viên hướng dẫn; RAG; 10 lượt/ngày; chỉ văn bản; bước cha của M7.4a–d |
 | M7.4a | Duyệt ADR-008 §6; chốt nhà cung cấp (#6); bộ câu hỏi đánh giá tiếng Trung/Việt; ngân sách và hạn mức | ⬜ | trước tuần 12; chỉ API chính thức có điều khoản xử lý dữ liệu, không dùng proxy gom tài khoản |
 | M7.4b | `ai/services/rag-api` + PostgreSQL pgvector riêng; ingest từ điển và nội dung đã publish | ⬜ | tuần 12; thêm pgvector vào `docker-compose.yml` |
 | M7.4c | Truy xuất và trả lời có trích nguồn hoặc từ chối trung thực; hạn mức theo người dùng; kill switch | ⬜ | tuần 12; cải tiến R16 (mục 5.1) |
