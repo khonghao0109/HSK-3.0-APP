@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
+  existsSync,
   mkdtempSync,
   mkdirSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -15,6 +17,7 @@ import {
   MAX_SECRET_SCAN_FILE_BYTES,
   SecretScanInputError,
   formatSecretFinding,
+  formatSecretScanError,
   isEligibleSecretScanPath,
   listGitSecretScanPaths,
   scanGitSecretFiles,
@@ -343,6 +346,181 @@ void test('fails closed instead of silently skipping oversized or NUL text/confi
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+void test('reads staged blobs with a number of git processes that does not grow with the file count', () => {
+  const gitCallsToScan = (fileCount: number): number => {
+    let calls = 0;
+    withStagedRepository(
+      Object.fromEntries(
+        Array.from({ length: fileCount }, (_, index) => [
+          `file-${index}.txt`,
+          `line ${index}\n`,
+        ]),
+      ),
+      (root) => {
+        calls = withGitShim('', () => {
+          assert.deepEqual(scanGitSecretFiles(root, emptyAllowlist), []);
+        }).length;
+      },
+    );
+    return calls;
+  };
+
+  assert.equal(gitCallsToScan(12), gitCallsToScan(2));
+});
+
+void test('attributes staged findings to the right file across empty, multibyte and unterminated blobs', () => {
+  const secret = Buffer.from(
+    Array.from({ length: 32 }, (_, index) => (index * 37 + 11) % 256),
+  ).toString('base64url');
+  withStagedRepository(
+    {
+      'a-empty.txt': '',
+      'b-multibyte.txt': '汉语水平考试\n\nTiếng Việt không có dòng cuối',
+      'c-secret.txt': `# 中文\nMEDIA_SIGNING_SECRET=${secret}`,
+      'd-after.txt': 'plain\n',
+    },
+    (root) => {
+      writeFileSync(join(root, 'c-secret.txt'), 'clean\n', 'utf8');
+
+      assert.deepEqual(
+        scanGitSecretFiles(root, emptyAllowlist).map(({ path, line }) => ({
+          path,
+          line,
+        })),
+        [{ path: 'c-secret.txt', line: 2 }],
+      );
+    },
+  );
+});
+
+void test('fails closed when a staged blob is missing from the object database', () => {
+  withStagedRepository({ 'a.txt': 'alpha\n', 'b.txt': 'beta\n' }, (root) => {
+    const objectId = execFileSync('git', ['rev-parse', ':b.txt'], {
+      cwd: root,
+      encoding: 'utf8',
+    }).trim();
+    const object = join(
+      root,
+      '.git',
+      'objects',
+      objectId.slice(0, 2),
+      objectId.slice(2),
+    );
+    assert.ok(existsSync(object));
+    rmSync(object, { force: true });
+
+    assert.throws(
+      () => scanGitSecretFiles(root, emptyAllowlist),
+      isGitInventoryFailure,
+    );
+  });
+});
+
+void test('fails closed and names the git command when reading staged objects exits non-zero', () => {
+  withStagedRepository({ 'a.txt': 'alpha\n' }, (root) => {
+    withGitShim('if [ "$1" = cat-file ]; then exit 3; fi', () => {
+      assert.throws(
+        () => scanGitSecretFiles(root, emptyAllowlist),
+        (error: unknown) =>
+          isGitInventoryFailure(error) &&
+          formatSecretScanError(error) ===
+            'Secret scan: ERROR (Git file inventory failed: git cat-file --batch-check exit 3).',
+      );
+    });
+  });
+});
+
+void test('fails closed when the blob reader returns truncated output with exit 0', () => {
+  withStagedRepository({ 'a.txt': 'alpha\n', 'b.txt': 'beta\n' }, (root) => {
+    withGitShim(
+      'if [ "$1 $2" = "cat-file --batch" ]; then "$REAL_GIT" "$@" | head -c 60; exit 0; fi',
+      () => {
+        assert.throws(
+          () => scanGitSecretFiles(root, emptyAllowlist),
+          isGitInventoryFailure,
+        );
+      },
+    );
+  });
+});
+
+void test('does not fail a scan because git wrote a long warning to stderr', () => {
+  withStagedRepository({ 'a.txt': 'alpha\n' }, (root) => {
+    withGitShim(
+      'if [ "$1" = cat-file ]; then printf "warning: %0300d\\n" 0 >&2; fi',
+      () => {
+        assert.deepEqual(scanGitSecretFiles(root, emptyAllowlist), []);
+      },
+    );
+  });
+});
+
+void test('rejects an oversized staged blob even when the worktree copy is small', () => {
+  withStagedRepository(
+    { 'big.txt': 'a'.repeat(MAX_SECRET_SCAN_FILE_BYTES + 1) },
+    (root) => {
+      writeFileSync(join(root, 'big.txt'), 'small\n', 'utf8');
+
+      assert.throws(
+        () => scanGitSecretFiles(root, emptyAllowlist),
+        (error: unknown) =>
+          error instanceof SecretScanInputError &&
+          error.reason === 'file_too_large' &&
+          error.safePath === 'big.txt',
+      );
+    },
+  );
+});
+
+function isGitInventoryFailure(error: unknown): boolean {
+  return (
+    error instanceof SecretScanInputError &&
+    error.reason === 'git_inventory_failed'
+  );
+}
+
+function withStagedRepository(
+  files: Record<string, string>,
+  run: (root: string) => void,
+): void {
+  const root = mkdtempSync(join(tmpdir(), 'hsk-secret-scan-staged-'));
+  try {
+    execFileSync('git', ['init', '--quiet'], { cwd: root });
+    for (const [path, content] of Object.entries(files)) {
+      writeFileSync(join(root, path), content, 'utf8');
+    }
+    execFileSync('git', ['add', '--all'], { cwd: root });
+    run(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function findRealGit(): string {
+  return execFileSync('which', ['git'], { encoding: 'utf8' }).trim();
+}
+
+// Puts a `git` wrapper first on PATH: it logs each invocation, runs `body`
+// (which may fail or fake the call) and otherwise hands over to the real git.
+function withGitShim(body: string, run: () => void): string[] {
+  const directory = mkdtempSync(join(tmpdir(), 'hsk-secret-scan-shim-'));
+  const log = join(directory, 'calls.log');
+  const originalPath = process.env.PATH;
+  try {
+    writeFileSync(
+      join(directory, 'git'),
+      `#!/bin/sh\necho "$*" >>'${log}'\nREAL_GIT='${findRealGit()}'\n${body}\nexec "$REAL_GIT" "$@"\n`,
+      { mode: 0o755 },
+    );
+    process.env.PATH = `${directory}:${originalPath ?? ''}`;
+    run();
+    return readFileSync(log, 'utf8').trim().split('\n');
+  } finally {
+    process.env.PATH = originalPath;
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
 
 void test('rejects undocumented/malformed allowlist entries', () => {
   const root = mkdtempSync(join(tmpdir(), 'hsk-secret-scan-'));

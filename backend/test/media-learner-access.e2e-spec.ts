@@ -181,6 +181,12 @@ describe('Learner media access E2E (M2.B12)', () => {
   });
 
   it('limits one forged grant, then the per-IP ceiling, without touching the access route', async () => {
+    // The per-IP content counter lives in PostgreSQL and every suite calls from
+    // 127.0.0.1. A window an earlier suite left open can expire mid-burst and
+    // restart the count below the ceiling, so this test opens its own.
+    // shortcut: ~10k requests must still fit one 60 s window (12-21 s measured
+    // at load 55-136); seed the counter near the ceiling if that stops holding.
+    await prisma.rateLimitCounter.deleteMany();
     const expires = Math.floor(Date.now() / 1000) + 300;
     const content = (signature: string) =>
       request(app.getHttpServer()).get(
@@ -198,21 +204,19 @@ describe('Learner media access E2E (M2.B12)', () => {
     await content('0'.repeat(64)).expect(403);
 
     // Distinct forged grants each get a fresh grant bucket; only the per-IP
-    // ceiling can stop them. Earlier tests in this file also hit the route, so
-    // the switch from 403 to 429 must come at or before the ceiling.
+    // ceiling can stop them.
     const ipStatuses = await burst(
       mediaContentIpLimit() - mediaContentGrantLimit(),
       (index) =>
         content(createHash('sha256').update(`forged-${index}`).digest('hex')),
     );
     // Batches run 50 at a time, so 403/429 can interleave inside the last
-    // batch; count instead of relying on order.
+    // batch; count instead of relying on order. The ceiling already holds the
+    // replayed grant's hits, its refused one and the second grant's one.
     const served = ipStatuses.filter((status) => status === 403).length;
     expect(ipStatuses.every((s) => s === 403 || s === 429)).toBe(true);
     expect(ipStatuses).toContain(429);
-    expect(mediaContentGrantLimit() + 1 + served).toBeLessThanOrEqual(
-      mediaContentIpLimit(),
-    );
+    expect(served).toBe(mediaContentIpLimit() - mediaContentGrantLimit() - 2);
     const blocked = await content('1'.repeat(64)).expect(429);
     expect(blocked.body.success).toBe(false);
 
