@@ -17,7 +17,7 @@ Cập nhật cấu trúc tài liệu: 04/09/2026.
    module, quy ước API/bảo mật, biến môi trường, lệnh chạy, quy tắc cho dev và AI agent.
 4. [api/api.md](./api/api.md) — hợp đồng HTTP: Part A là endpoint đã có code,
    Part B là endpoint dự kiến.
-5. [adr/](./adr/) — quyết định kiến trúc ADR-001…008. Đọc ADR trước khi sửa vùng liên quan.
+5. [adr/](./adr/) — quyết định kiến trúc ADR-001…010. Đọc ADR trước khi sửa vùng liên quan.
 
 ## Cấu trúc thư mục
 
@@ -33,7 +33,9 @@ docs/
     overview.md                 # kiến trúc và quy ước hiện hành
   api/
     api.md                      # hợp đồng HTTP đã có / dự kiến
-  adr/                          # ADR-001 … ADR-008
+  adr/                          # ADR-001 … ADR-010
+  ai/
+    chat-spec.md                # đặc tả chat AI (M7.4)
   database/
     P0_DATA_DICTIONARY.md       # ngữ nghĩa bảng/cột và invariant
     P0_ERD.md                   # ERD logic theo bounded context
