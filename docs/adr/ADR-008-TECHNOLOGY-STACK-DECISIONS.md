@@ -117,6 +117,9 @@ Bằng chứng dùng để quyết định:
 - Không dùng LangChain/LlamaIndex định nghĩa domain; chỉ dùng thành phần tiện
   ích nếu có giới hạn rõ.
 - Xóa bốn file 0 byte trong `ai/` cho tới khi M7 bắt đầu.
+- (M7.4a, 04/12/2026) Provider, model, ràng buộc tuổi và free tier, ranh giới backend ↔ `rag-api`:
+  xem [ADR-010](./ADR-010-AI-CHAT-GEMINI.md). Theo Q389, provider thứ hai ở bản đồ án chỉ gồm
+  interface và bản giả cho test.
 
 ### 7. Observability, error tracking và logging
 
