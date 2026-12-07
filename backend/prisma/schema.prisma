@@ -332,6 +332,11 @@ model User {
   auditLogs                AuditLog[]               @relation("AuditActor")
   importJobs               ImportJob[]              @relation("ImportJobCreator")
   courseEnrollments        CourseEnrollment[]
+  aiChatAccess             AiChatAccess?
+  grantedAiChatAccesses    AiChatAccess[]           @relation("AiChatAccessGrantedBy")
+  aiConversations          AiConversation[]
+  aiTurns                  AiTurn[]
+  aiUsageDays              AiUsageDay[]
 
   @@index([role])
   @@index([status, deletedAt])
@@ -2194,4 +2199,142 @@ model QuestionSetItem {
   question Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
   @@unique([setId, orderIndex])
+}
+
+/// M7.4c2 (ADR-010, docs/ai/chat-spec.md §1.1, §4, §8). Learner chat with the AI
+/// assistant. This is user-authored content, not an immutable learning fact:
+/// the learner deletes it at will and account anonymization hard-deletes it
+/// (Q391). `rag-api` never sees any of these tables.
+enum AiAccessKind {
+  internal_test
+  committee_demo
+}
+
+enum AiConversationKind {
+  assistant
+  roleplay
+  explain
+  coach
+}
+
+enum AiMessageRole {
+  user
+  model
+}
+
+enum AiTurnStatus {
+  reserved
+  answered
+  refunded
+}
+
+enum AiFeedbackRating {
+  helpful
+  unclear
+  report
+}
+
+/// Q393: chat runs only for accounts an admin granted, so every row names its
+/// granter (never hard-deleted, ADR-001). `revokedAt` set = no access. `tutorEnabled` is the learner's AI-tutor switch, on by default (Q391).
+model AiChatAccess {
+  id           Int          @id @default(autoincrement())
+  userId       Int          @unique
+  kind         AiAccessKind
+  grantedById  Int
+  grantedAt    DateTime     @default(now())
+  revokedAt    DateTime?
+  tutorEnabled Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grantedBy User @relation("AiChatAccessGrantedBy", fields: [grantedById], references: [id], onDelete: Restrict)
+
+  @@index([grantedById])
+}
+
+model AiConversation {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  kind      AiConversationKind
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AiMessage[]
+
+  @@index([userId, id])
+}
+
+/// One learner message or one model answer. `citations` holds the cited
+/// sources of a model answer (chat-spec §3.2); the three flags are the
+/// `flags` of chat-spec §8.
+model AiMessage {
+  id              Int           @id @default(autoincrement())
+  conversationId  Int
+  role            AiMessageRole
+  text            String
+  citations       Json?
+  incomplete      Boolean       @default(false)
+  refused         Boolean       @default(false)
+  outOfCurriculum Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  feedback     AiFeedback?
+  turns        AiTurn[]
+
+  @@index([conversationId, id])
+}
+
+/// Quota ledger entry of one learner message (chat-spec §4): idempotent by
+/// `(userId, clientEventId)`. `day` is the `AiUsageDay` row it was charged to;
+/// `messageId` is the stored answer and becomes NULL when that answer is deleted.
+model AiTurn {
+  id            Int          @id @default(autoincrement())
+  userId        Int
+  clientEventId String
+  requestHash   String
+  messageId     Int?
+  status        AiTurnStatus @default(reserved)
+  day           DateTime     @db.Date
+  reservedAt    DateTime     @default(now())
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  user    User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message AiMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, clientEventId])
+  @@index([userId, reservedAt])
+  @@index([messageId])
+}
+
+/// Turns charged per learner and day (chat-spec §4, Q390). Counter only.
+model AiUsageDay {
+  userId Int
+  day    DateTime @db.Date
+  used   Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+}
+
+/// Q392: the learner's rating of one model answer, stored with the question
+/// and the answer as they were, for the admin report page.
+model AiFeedback {
+  id           Int              @id @default(autoincrement())
+  messageId    Int              @unique
+  rating       AiFeedbackRating
+  reason       String?
+  note         String?
+  questionText String
+  answerText   String
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  message AiMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([rating, id])
 }
