@@ -227,7 +227,8 @@ export default function ExamResultScreen() {
       <StatusBar style="light" />
       <DictionaryBar
         title={EXAM_RESULT.title}
-        backLabel={EXAM_RESULT.back}
+        // From the history the back does not go to the intro: the bar's own generic label.
+        backLabel={fromHistory ? undefined : EXAM_RESULT.back}
         onBack={leave}
         end={
           // Words at every text size, as the web bar; they wrap within half the bar and the title takes the rest.

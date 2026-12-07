@@ -291,6 +291,7 @@ describe('leaving the result', () => {
 
   it('back goes to the intro of the test, not to the finished room', async () => {
     await show();
+    expect(screen.queryByRole('button', { name: 'Quay lại' })).toBeNull();
     await press('Quay lại giới thiệu đề');
     expect(router.dismissTo).toHaveBeenCalledWith('/exam/11');
     expect(router.back).not.toHaveBeenCalled();
@@ -302,7 +303,9 @@ describe('leaving the result', () => {
   it('opened from the history: back, on the bar and on the device, returns to the history', async () => {
     mockParams.from = 'history';
     await show();
-    await press('Quay lại giới thiệu đề');
+    // The label says no more than the destination: the intro is not where this back goes.
+    expect(screen.queryByRole('button', { name: 'Quay lại giới thiệu đề' })).toBeNull();
+    await press('Quay lại');
     expect(router.back).toHaveBeenCalledTimes(1);
     await hardwareBack();
     expect(router.back).toHaveBeenCalledTimes(2);
@@ -318,7 +321,8 @@ describe('leaving the result', () => {
     // The review pops to this screen by its path alone, which replaces the params.
     delete mockParams.from;
     await textSize(1.1);
-    await press('Quay lại giới thiệu đề');
+    expect(screen.queryByRole('button', { name: 'Quay lại giới thiệu đề' })).toBeNull();
+    await press('Quay lại');
     expect(router.back).toHaveBeenCalledTimes(1);
     expect(router.dismissTo).not.toHaveBeenCalled();
     await textSize(1);
@@ -328,7 +332,8 @@ describe('leaving the result', () => {
     mockParams.from = 'history';
     router.canGoBack.mockReturnValue(false);
     await show();
-    await press('Quay lại giới thiệu đề');
+    // Still the generic label: it is true of either destination.
+    await press('Quay lại');
     expect(router.dismissTo).toHaveBeenCalledWith('/exam/11');
     expect(router.back).not.toHaveBeenCalled();
     router.canGoBack.mockReturnValue(true);

@@ -14,6 +14,7 @@ import OnboardingCourseScreen from '../app/onboarding/course';
 import PlacementChoiceScreen from '../app/onboarding/placement/index';
 import PlacementResultScreen from '../app/onboarding/placement/result';
 import PlacementTestScreen from '../app/onboarding/placement/test/index';
+import ProfileTab from '../app/profile';
 import type { AuthSession } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
 import { OnboardingFrame } from '../onboarding/frame';
@@ -73,6 +74,7 @@ describe('status bar icons over the navy app bar (K4)', () => {
     ['course detail', CourseDetailScreen],
     ['lesson', LessonScreen],
     ['consent', ConsentScreen],
+    ['profile', ProfileTab],
     ['coming-soon tab', () => <ComingSoonTab tab="review" title="Ôn tập" icon="layers" />],
   ];
   it.each(navy)('%s asks for light icons', async (_name, Screen) => {

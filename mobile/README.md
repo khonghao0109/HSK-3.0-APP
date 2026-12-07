@@ -145,6 +145,35 @@ chỉ hiện ở bản build riêng.
   có một liên kết "Lịch sử thi" ở hàng tiêu đề, trước nút sắp xếp (Q243).
 - Chưa hỗ trợ: dạng câu ngoài bốn dạng chấm tự động hiện "Dạng câu này chưa hỗ trợ trong
   bài thi."
+- Pha G: màn kết quả mở từ Lịch sử thi thì nút quay lại mang nhãn chung "Quay lại" (về lịch sử); các
+  đường vào khác giữ "Quay lại giới thiệu đề". Đồng hồ clip hiện "00:00 / 00:00" trước khi phát, như
+  web (độ dài lấy từ player, không đọc `durationMs`). "Điểm yếu cần cải thiện" hiện nguyên `tag.name`
+  từ API như web. Chip lọc là `radio` + `checked` (kiểm trên thiết bị bằng thuộc tính `checked`).
+  Luật nghe một lần được kiểm trực tiếp trên hook ở `use-question-audio.test.ts`.
+
+## Hồ sơ (M7.7c Pha G)
+
+- Tab Hồ sơ (`src/app/profile.tsx`) theo trang hồ sơ web dưới 1024px, đúng thứ tự: tiêu đề "Hồ sơ",
+  thẻ tài khoản (Tên, Email), nút "Đăng xuất", mục "Xếp trình độ", thẻ "Quyền riêng tư & dữ liệu".
+  Không thêm gì web không có.
+- Tên lấy từ `greetingName` của `GET /learning/home`; Email lấy từ `GET /auth/me`. Mỗi khối tự đọc dữ
+  liệu của mình: một khối lỗi hoặc mất mạng không làm trắng màn. Tên, công tắc và danh sách tệp xuất
+  đọc lại khi quay về tab; khối Email có nút "Thử lại".
+- Hai công tắc consent tuỳ chọn (Phân tích sản phẩm, Tin tức và ưu đãi; câu chữ Q361) đọc từ
+  `GET /users/me/consents`, ghi qua `PUT /users/me/consents/optional/:type`. Công tắc đổi ngay khi
+  bấm; ghi lỗi (kể cả 429, mất mạng) thì trở về giá trị của máy chủ và hiện lỗi ngay dưới công tắc
+  đó. Công tắc chỉ ghi nhận lựa chọn, app không có mã theo dõi nào (Q200).
+- "Quyền riêng tư" và "Điều khoản sử dụng" mở hai màn tĩnh `src/app/privacy.tsx`, `terms.tsx`, nội
+  dung như web dưới 1024px ("Nội dung đang được cập nhật."; PO 07/12/2026). Màn đăng ký giữ nguyên.
+- "Xuất dữ liệu": một hộp xác nhận rồi `POST /users/me/data-exports`; bấm đúp chỉ gửi một yêu cầu.
+  Danh sách hiện trạng thái (Đang chuẩn bị, Sẵn sàng, Đã hết hạn, Không tạo được) theo giờ Việt Nam;
+  đọc lại sau khi gửi và khi quay về tab. App không có nút "Tải về" (PO 07/12/2026): tệp tải ở bản
+  web, nên các câu của web nhắc "nút Tải về" chưa đúng trên app.
+- "Xoá tài khoản": một hộp thoại bắt buộc nhập mật khẩu hiện tại; không gửi gì khi chưa nhập mật
+  khẩu và chưa bấm "Xoá tài khoản". Lỗi hiện trong hộp thoại. Khi máy chủ nhận (202), app đăng xuất
+  ngay rồi về màn chào mừng, vì máy chủ đã thu hồi mọi phiên. Huỷ xoá bằng cách đăng nhập lại trong 7
+  ngày. Mật khẩu chỉ nằm trong state của hộp thoại, bị xoá khi mở, đóng hoặc gửi xong; không ghi log,
+  không lưu.
 
 ## Icon và font (M7.7b Pha 1)
 
