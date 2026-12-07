@@ -25,6 +25,7 @@ export const EXAM_LIST = {
   back: 'Quay lại Trang chủ',
   trophy: 'Thành tích thi thử',
   heading: 'Danh sách đề thi',
+  history: 'Lịch sử thi',
   level: 'Chọn cấp độ HSK',
   skill: 'Chọn kỹ năng',
   allSkills: 'Tất cả',

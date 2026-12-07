@@ -17,6 +17,9 @@ export type AttemptStatus = AttemptView['status'];
 export type ListItem = Schemas['ExamTestListItemDto'];
 export type Intro = Schemas['ExamTestIntroDto'];
 export type Result = Schemas['ExamResultViewDto'];
+export type Review = Schemas['ExamReviewViewDto'];
+export type ReviewQuestion = Schemas['ExamReviewQuestionDto'];
+export type HistoryItem = Schemas['ExamHistoryItemDto'];
 type Skill = Section['skill'];
 
 export const meta = { requestId: 'r', timestamp: '2026-12-07T02:00:00.000Z' };
@@ -204,6 +207,86 @@ export const resultView = (over: Partial<Result> = {}): Result => ({
   ...over,
 });
 
+/** The answer key of the fixture questions: `a`, true, 茶 (or 茶水), 我喝茶. */
+const ANSWER_KEYS: Partial<Record<Question['type'], ReviewQuestion['correctAnswer']>> = {
+  mcq: { optionId: 'a' },
+  true_false: { value: true },
+  fill_blank: { acceptedTexts: ['茶', '茶水'], caseSensitive: false },
+  arrange_sentence: { tokenIds: ['t2', 't1', 't3'] },
+};
+
+function isRight(type: Question['type'], answer: ReviewQuestion['learnerAnswer']): boolean {
+  const key = ANSWER_KEYS[type];
+  if (!answer || !key) return false;
+  if ('choice' in answer) return answer.choice === key.optionId;
+  if ('value' in answer) return answer.value === key.value;
+  if ('text' in answer) return Array.isArray(key.acceptedTexts) && key.acceptedTexts.includes(answer.text);
+  return JSON.stringify(answer.order) === JSON.stringify(key.tokenIds);
+}
+
+/** `question(n, type)` as the review serves it: unanswered, in group `s1-g1`, with the key of its type. */
+export function reviewQuestion(n: number, type: Question['type'] = 'mcq', over: Partial<ReviewQuestion> = {}): ReviewQuestion {
+  const learnerAnswer = over.learnerAnswer ?? null;
+  return {
+    ...question(n, type),
+    sectionKey: 's1',
+    groupKey: 's1-g1',
+    learnerAnswer,
+    correctAnswer: ANSWER_KEYS[type] ?? {},
+    explanation: null,
+    isCorrect: isRight(type, learnerAnswer),
+    isFlagged: false,
+    groupMedia: { audio: null, image: null },
+    ...over,
+  };
+}
+
+/** The review questions of a paper, in snapshot order, graded against the saved rows. */
+export const reviewQuestions = (sections: Section[] = examSections(), rows: AnswerRow[] = []): ReviewQuestion[] =>
+  sections.flatMap((part) =>
+    part.groups.flatMap((item) =>
+      item.questions.map((entry) => {
+        const row = rows.find((saved) => saved.questionKey === entry.key);
+        return reviewQuestion(entry.orderIndex, entry.type, {
+          ...entry,
+          sectionKey: part.key,
+          groupKey: item.key,
+          learnerAnswer: row?.answer ?? null,
+          isFlagged: row?.isFlagged ?? false,
+          groupMedia: { audio: item.audio, image: item.image },
+        });
+      }),
+    ),
+  );
+
+export const reviewView = (over: Partial<Review> = {}): Review => ({
+  attemptId: 41,
+  status: 'submitted',
+  testTitle: 'Đề thi thử HSK 1 - số 1',
+  startedAt: STARTED_AT,
+  submittedAt: '2026-12-07T02:10:00.000Z',
+  questions: reviewQuestions(),
+  ...over,
+});
+
+export const historyItem = (over: Partial<HistoryItem> = {}): HistoryItem => ({
+  attemptId: 41,
+  testId: 11,
+  testTitle: 'Đề thi thử HSK 1 - số 1',
+  levelCode: 'HSK1',
+  status: 'submitted',
+  finishedAt: '2026-12-07T02:10:00.000Z',
+  score: 160,
+  maxScore: 200,
+  passScore: 120,
+  passed: true,
+  skills: [
+    { skill: 'listening', score: 100, maxScore: 100 },
+    { skill: 'reading', score: 60, maxScore: 100 },
+  ],
+  ...over,
+});
+
 export type ExamCall = {
   method: string;
   path: string;
@@ -233,6 +316,10 @@ export type ExamServerOptions = {
   /** Replaces the intro derived from the attempt state. */
   intro?: Intro;
   result?: Partial<Result>;
+  /** Over the review derived from the sections and the saved rows. */
+  review?: Partial<Review>;
+  /** Replaces the history derived from the attempt state (one row once it is over, none before). */
+  history?: HistoryItem[];
   /** Media ids `media-grants` reports as no longer usable. */
   unavailable?: number[];
   /** Answers a call itself (a Response, a pending Promise, an Error to throw) or leaves it to the server. */
@@ -265,7 +352,8 @@ function invalidField(target: Question, answer: unknown): string | null {
  * server itself can be passed where a session is expected). Routes: GET /exam/tests, GET
  * /exam/tests/:id, POST /exam/tests/:id/attempts, GET /exam/attempts/:id, PUT
  * /exam/attempts/:id/answers/:questionKey, POST /exam/attempts/:id/submit, GET
- * /exam/attempts/:id/media-grants, GET /exam/attempts/:id/result. It follows the backend rules the
+ * /exam/attempts/:id/media-grants, GET /exam/attempts/:id/result, GET /exam/attempts/:id/review, GET
+ * /exam/attempts (history). It follows the backend rules the
  * screens depend on: versions, key replay, the 5 s grace, lazy timeout, 409 codes with `details`.
  */
 export function examServer(options: ExamServerOptions = {}) {
@@ -445,6 +533,35 @@ export function examServer(options: ExamServerOptions = {}) {
     );
   }
 
+  function review(): Response {
+    if (state.status === 'invalidated') return closed();
+    if (pastGrace()) timeOut();
+    if (state.status === 'in_progress') return fail(409, 'EXAM_ATTEMPT_NOT_TERMINAL');
+    return ok(
+      reviewView({
+        attemptId: state.id,
+        status: state.status === 'submitted' ? 'submitted' : 'timed_out',
+        startedAt: iso(state.startedAt),
+        submittedAt: iso(state.submittedAt ?? state.now),
+        questions: reviewQuestions(sections, [...rows.values()]),
+        ...options.review,
+      }),
+    );
+  }
+
+  /** Never writes: an overdue attempt is listed as `timed_out` without being closed. */
+  function history(query: string): Response {
+    const params = new Map(query.split('&').map((pair) => pair.split('=').map(decodeURIComponent) as [string, string]));
+    const page = Number(params.get('page') ?? 1);
+    const limit = Number(params.get('limit') ?? 20);
+    const levelCode = params.get('levelCode');
+    if (!(limit >= 1 && limit <= 50) || (levelCode !== undefined && !/^HSK([1-6]|7_9)$/.test(levelCode))) return fail(400, 'REQUEST_VALIDATION_FAILED');
+    const over = state.exists && (state.status === 'submitted' || state.status === 'timed_out' || pastGrace());
+    const own = over ? [historyItem({ attemptId: state.id, testId, status: state.status === 'submitted' ? 'submitted' : 'timed_out', finishedAt: iso(state.submittedAt ?? expiresAt()) })] : [];
+    const found = (options.history ?? own).filter((item) => levelCode === undefined || item.levelCode === levelCode);
+    return ok(found.slice((page - 1) * limit, page * limit), 200, { pagination: { page, limit, total: found.length, totalPages: Math.ceil(found.length / limit) } });
+  }
+
   function answer({ method, path, body }: ExamCall): Response {
     const [pathname, query = ''] = path.split('?');
     if (method === 'GET' && pathname === '/exam/tests') {
@@ -472,13 +589,15 @@ export function examServer(options: ExamServerOptions = {}) {
         );
       }
     }
-    const attempt = /^\/exam\/attempts\/(\d+)(?:\/(submit|media-grants|result|answers\/([^/]+)))?$/.exec(pathname);
+    if (method === 'GET' && pathname === '/exam/attempts') return history(query);
+    const attempt = /^\/exam\/attempts\/(\d+)(?:\/(submit|media-grants|result|review|answers\/([^/]+)))?$/.exec(pathname);
     if (attempt) {
       if (!state.exists || Number(attempt[1]) !== state.id) return fail(404, 'EXAM_ATTEMPT_NOT_FOUND');
       if (method === 'PUT' && attempt[3]) return save(attempt[3], body);
       if (method === 'POST' && attempt[2] === 'submit') return submit(body);
       if (method === 'GET' && attempt[2] === 'media-grants') return grants();
       if (method === 'GET' && attempt[2] === 'result') return result();
+      if (method === 'GET' && attempt[2] === 'review') return review();
       if (method === 'GET' && !attempt[2]) {
         if (pastGrace()) timeOut();
         return ok(view());
@@ -543,5 +662,7 @@ export function examServer(options: ExamServerOptions = {}) {
     submits: () => of('POST', /\/submit$/),
     grantReads: () => of('GET', /\/media-grants$/),
     results: () => of('GET', /\/result$/),
+    reviews: () => of('GET', /\/review$/),
+    histories: () => of('GET', /^\/exam\/attempts$/),
   };
 }

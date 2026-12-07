@@ -1,11 +1,13 @@
-/** A.9d mock exam on mobile (M7.7c Pha E): shapes, R11 keys, the eight calls and how a failure is read. */
+/** A.9d mock exam on mobile (M7.7c Pha E, review and history Pha F): shapes, R11 keys, the calls and how a failure is read. */
 import { ContractError } from '../api/client';
 import {
   parseExamAnswerConflict,
   parseExamAnswerSave,
   parseExamAttempt,
+  parseExamAttempts,
   parseExamGrants,
   parseExamResult,
+  parseExamReview,
   parseExamSubmit,
   parseExamTestAt,
   parseExamTests,
@@ -14,10 +16,12 @@ import { ApiError, NetworkError } from '../auth/session';
 import {
   ExamAnswerConflict,
   examFailure,
+  listAttempts,
   listTests,
   readAttempt,
   readGrants,
   readResult,
+  readReview,
   readTest,
   saveAnswer,
   startAttempt,
@@ -30,9 +34,13 @@ import {
   examSections,
   examServer,
   grantsView,
+  historyItem,
+  media,
   meta,
   ok,
   resultView,
+  reviewQuestion,
+  reviewView,
   section,
   submitView,
   testIntro,
@@ -257,7 +265,184 @@ describe('exam contract: list, intro, submit, grants, result', () => {
   });
 });
 
+describe('exam contract: the review of a finished attempt', () => {
+  it('reads the answer key, the explanation and the verdict of every question', () => {
+    const questions = [
+      reviewQuestion(1, 'mcq', { learnerAnswer: { choice: 'b' }, explanation: '男：你吃什么？', isFlagged: true }),
+      reviewQuestion(2, 'true_false', { learnerAnswer: { value: true } }),
+      reviewQuestion(3, 'fill_blank', { sectionKey: 's2', groupKey: 's2-g1' }),
+      reviewQuestion(4, 'arrange_sentence', { sectionKey: 's2', groupKey: 's2-g1', learnerAnswer: { order: ['t2', 't1', 't3'] } }),
+    ];
+    const review = parseExamReview(body(reviewView({ status: 'timed_out', questions })));
+    expect(review).toMatchObject({ attemptId: 41, status: 'timed_out', testTitle: 'Đề thi thử HSK 1 - số 1', startedAt: '2026-12-07T02:00:00.000Z', submittedAt: '2026-12-07T02:10:00.000Z' });
+    expect(review.questions[0]).toMatchObject({ key: 'q1', orderIndex: 1, type: 'mcq', learnerAnswer: { choice: 'b' }, correctAnswer: { optionId: 'a' }, explanation: '男：你吃什么？', isCorrect: false, isFlagged: true });
+    expect(review.questions.map((item) => [item.correctAnswer, item.isCorrect, item.sectionKey, item.groupKey])).toEqual([
+      [{ optionId: 'a' }, false, 's1', 's1-g1'],
+      [{ value: true }, true, 's1', 's1-g1'],
+      [{ acceptedTexts: ['茶', '茶水'], caseSensitive: false }, false, 's2', 's2-g1'],
+      [{ tokenIds: ['t2', 't1', 't3'] }, true, 's2', 's2-g1'],
+    ]);
+    expect(review.questions[2]).toMatchObject({ learnerAnswer: null, explanation: null });
+  });
+
+  it('reads the media of a question and of its group as references', () => {
+    const audio = media(801);
+    const image = media(601, 'image', { altText: 'Một tách trà' });
+    const review = parseExamReview(body(reviewView({ questions: [reviewQuestion(1, 'mcq', { audio, groupMedia: { audio: media(701), image } })] })));
+    expect(review.questions[0].audio).toEqual({ mediaId: 801, kind: 'audio', mimeType: 'audio/mpeg', durationMs: 600000 });
+    expect(review.questions[0].image).toBeNull();
+    expect(review.questions[0].groupMedia).toEqual({ audio: media(701), image: { mediaId: 601, kind: 'image', mimeType: 'image/png', durationMs: null, altText: 'Một tách trà' } });
+  });
+
+  it.each(['in_progress', 'invalidated'])('refuses a review whose attempt is "%s"', (status) => {
+    expect(() => parseExamReview(body({ ...reviewView(), status }))).toThrow();
+  });
+
+  it('drops what a media reference carries beyond the reference: an address never reaches the screen', () => {
+    const signed = { ...media(801), url: `/api/v1/media/801/content?expires=1&signature=${'ab'.repeat(32)}`, sizeBytes: 1024 };
+    const picture = { ...media(601, 'image'), src: 'https://cdn.example.com/601.png', width: 640 };
+    const review = parseExamReview(body(reviewView({ questions: [reviewQuestion(1, 'mcq', { audio: signed, image: picture as never, groupMedia: { audio: signed, image: null } })] })));
+    expect(review.questions[0].audio).toEqual(media(801));
+    expect(review.questions[0].image).toEqual(media(601, 'image'));
+    expect(review.questions[0].groupMedia).toEqual({ audio: media(801), image: null });
+    expect(JSON.stringify(review)).not.toMatch(/signature=|cdn\.example|sizeBytes|width/);
+  });
+
+  it.each([
+    ['no verdict', { isCorrect: undefined }],
+    ['no answer key', { correctAnswer: null }],
+    ['an explanation that is neither text nor null', { explanation: undefined }],
+    ['no flag', { isFlagged: undefined }],
+    ['an answer that is not an object', { learnerAnswer: 'b' }],
+    ['a question key that is not q<n>', { key: 'first' }],
+    ['a section key that is not s<n>', { sectionKey: 'listening' }],
+    ['a group key that is not s<n>-g<n>', { groupKey: 'g1' }],
+    ['no group media', { groupMedia: undefined }],
+    ['a type the API does not have', { type: 'matching' }],
+  ])('refuses a review question with %s', (_name, over) => {
+    expect(() => parseExamReview(body(reviewView({ questions: [{ ...reviewQuestion(1), ...over } as never] })))).toThrow();
+  });
+
+  it('refuses a body that is not the success envelope', () => {
+    expect(() => parseExamReview(reviewView())).toThrow();
+    expect(() => parseExamReview(body({ ...reviewView(), questions: undefined }))).toThrow();
+  });
+});
+
+describe('exam contract: the answer key stays out of an open exam', () => {
+  // The review parser is the only one that may read these; every body of the room still fails as a whole.
+  it.each(['correctAnswer', 'explanation', 'acceptedTexts'])('the attempt view, a save, a conflict, a submit and the grants refuse "%s"', (key) => {
+    expect(() => parseExamAttempt(body({ ...attemptView(), [key]: 'x' }))).toThrow();
+    expect(() => parseExamAnswerSave(body({ ...answerSave(answerRow('q1', { choice: 'b' })), [key]: 'x' }))).toThrow();
+    expect(() => parseExamAnswerConflict(conflict({ current: { ...answerRow('q1', { choice: 'b' }), [key]: 'x' } }))).toThrow();
+    expect(() => parseExamSubmit(body({ ...submitView(), [key]: 'x' }))).toThrow();
+    expect(() => parseExamGrants(body({ ...grantsView(), [key]: 'x' }))).toThrow();
+    expect(() => parseExamGrants(body(grantsView([501], { grants: [{ ...grantsView([501]).grants[0], [key]: 'x' } as never] })))).toThrow();
+  });
+
+  it('an attempt view that carries review questions is refused', () => {
+    expect(() => parseExamAttempt(body({ ...attemptView(), questions: reviewView().questions }))).toThrow();
+    const sections = examSections();
+    sections[0].groups[0].questions[0] = reviewQuestion(1, 'mcq', { explanation: '男：你好' }) as never;
+    expect(() => parseExamAttempt(body(attemptView({ sections })))).toThrow();
+  });
+});
+
+describe('exam contract: history', () => {
+  it('reads a page of finished attempts with its paging', () => {
+    const waiting = historyItem({ attemptId: 40, status: 'timed_out', score: null, maxScore: null, passScore: null, passed: null, skills: [] });
+    const page = parseExamAttempts(body([historyItem(), waiting], { pagination: { page: 2, limit: 20, total: 22, totalPages: 2 } }));
+    expect(page.pagination).toEqual({ page: 2, limit: 20, total: 22, totalPages: 2 });
+    expect(page.items[0]).toEqual({
+      attemptId: 41,
+      testId: 11,
+      testTitle: 'Đề thi thử HSK 1 - số 1',
+      levelCode: 'HSK1',
+      status: 'submitted',
+      finishedAt: '2026-12-07T02:10:00.000Z',
+      score: 160,
+      maxScore: 200,
+      passScore: 120,
+      passed: true,
+      skills: [
+        { skill: 'listening', score: 100, maxScore: 100 },
+        { skill: 'reading', score: 60, maxScore: 100 },
+      ],
+    });
+    expect(page.items[1]).toMatchObject({ status: 'timed_out', score: null, maxScore: null, passed: null, skills: [] });
+    expect(parseExamAttempts(body([], { pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } }))).toEqual({ items: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } });
+  });
+
+  it('refuses a history page that is not the A.9d shape', () => {
+    expect(() => parseExamAttempts(body([historyItem()]))).toThrow();
+    expect(() => parseExamAttempts(body([historyItem()], { pagination: { ...pagination, total: undefined } }))).toThrow();
+    expect(() => parseExamAttempts(body([{ ...historyItem(), status: 'in_progress' }], { pagination }))).toThrow();
+    expect(() => parseExamAttempts(body([{ ...historyItem(), finishedAt: 'yesterday' }], { pagination }))).toThrow();
+    expect(() => parseExamAttempts(body([{ ...historyItem(), passed: 'yes' }], { pagination }))).toThrow();
+    expect(() => parseExamAttempts(body([{ ...historyItem(), skills: undefined }], { pagination }))).toThrow();
+    expect(() => parseExamAttempts(body({ items: [] }, { pagination }))).toThrow();
+  });
+});
+
 describe('exam api over the in-memory server', () => {
+  it('reads the review once the attempt is over, graded against the saved rows', async () => {
+    const server = examServer({ answers: [answerRow('q1', { choice: 'a' }), answerRow('q3', { text: '水' }, { isFlagged: true })] });
+    await expect(readReview(server, 41)).rejects.toMatchObject({ status: 409, code: 'EXAM_ATTEMPT_NOT_TERMINAL' });
+    await submitAttempt(server, 41, KEY);
+    const review = await readReview(server, 41);
+    expect(server.reviews().map((call) => [call.method, call.path])).toEqual([
+      ['GET', '/exam/attempts/41/review'],
+      ['GET', '/exam/attempts/41/review'],
+    ]);
+    expect(review.questions.map((item) => [item.key, item.isCorrect, item.learnerAnswer, item.isFlagged])).toEqual([
+      ['q1', true, { choice: 'a' }, false],
+      ['q2', false, null, false],
+      ['q3', false, { text: '水' }, true],
+      ['q4', false, null, false],
+      ['q5', false, null, false],
+    ]);
+    expect(review.questions[2].groupMedia.image).toMatchObject({ mediaId: 601, kind: 'image' });
+    server.close('invalidated');
+    await expect(readReview(server, 41)).rejects.toMatchObject({ status: 409, code: 'EXAM_ATTEMPT_CLOSED' });
+    await expect(readReview(server, 77)).rejects.toMatchObject({ status: 404, code: 'EXAM_ATTEMPT_NOT_FOUND' });
+  });
+
+  it('times an overdue attempt out on the review read', async () => {
+    const server = examServer();
+    server.expire();
+    expect((await readReview(server, 41)).status).toBe('timed_out');
+    expect(server.status()).toBe('timed_out');
+  });
+
+  it('lists finished attempts 20 a page, with the level only when one is chosen', async () => {
+    const history = Array.from({ length: 21 }, (_, index) => historyItem({ attemptId: 100 - index, levelCode: index === 20 ? 'HSK2' : 'HSK1' }));
+    const server = examServer({ history });
+    const first = await listAttempts(server, { page: 1 });
+    const second = await listAttempts(server, { page: 2, levelCode: null });
+    const level = await listAttempts(server, { page: 1, levelCode: 'HSK7_9' });
+    expect(server.histories().map((call) => [call.method, call.path])).toEqual([
+      ['GET', '/exam/attempts?page=1&limit=20'],
+      ['GET', '/exam/attempts?page=2&limit=20'],
+      ['GET', '/exam/attempts?page=1&limit=20&levelCode=HSK7_9'],
+    ]);
+    expect([first.items.length, first.pagination]).toEqual([20, { page: 1, limit: 20, total: 21, totalPages: 2 }]);
+    expect(second.items.map((item) => [item.attemptId, item.levelCode])).toEqual([[80, 'HSK2']]);
+    expect(level).toEqual({ items: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } });
+  });
+
+  it('lists an attempt only once it is over, and never closes it by listing', async () => {
+    const server = examServer();
+    expect((await listAttempts(server, { page: 1 })).items).toEqual([]);
+    server.expire();
+    expect((await listAttempts(server, { page: 1 })).items).toMatchObject([{ attemptId: 41, status: 'timed_out', finishedAt: '2026-12-07T02:40:00.000Z' }]);
+    expect(server.status()).toBe('in_progress');
+  });
+
+  it('turns a review that is not the A.9d shape into a contract error', async () => {
+    const server = examServer({ status: 'submitted', review: { status: 'in_progress' as never } });
+    await expect(readReview(server, 41)).rejects.toBeInstanceOf(ContractError);
+  });
+
   it('lists tests with only the filters that were chosen', async () => {
     const server = examServer({ tests: [testListItem(), testListItem({ testId: 12, levelCode: 'HSK2', skills: ['reading'] })] });
     const all = await listTests(server, {});

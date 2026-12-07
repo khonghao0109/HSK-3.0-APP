@@ -1,6 +1,8 @@
-/** Pure rules and copy of the exam result (web exam-result-model.ts and the result page), M7.7c Pha E. */
+/** Pure rules and copy of the exam result (web exam-result-model.ts and the result page), M7.7c Pha E; review parts Pha F. */
+import type { ExamReviewQuestion } from '../api/exam-contract';
 import { vietnamDate } from '../learn/format';
 import { formatSpan } from './exam-list-model';
+import { correctAnswerText, learnerAnswerText, REVIEW_STATUS_LABELS } from './exam-review-model';
 
 export const EXAM_RESULT = {
   title: 'Kết quả bài thi',
@@ -22,6 +24,11 @@ export const EXAM_RESULT = {
   missingTitle: 'Không tìm thấy bài thi',
   missingText: 'Bài thi này không tồn tại hoặc không thuộc tài khoản của bạn.',
   toHome: 'Về trang học',
+  history: 'Lịch sử thi',
+  byType: 'Kết quả theo dạng câu',
+  explanations: 'Giải thích chi tiết',
+  viewAll: 'Xem tất cả',
+  review: 'Xem lại bài',
 } as const;
 
 /** Q168: the exam date is the day it was handed in, in Vietnam time. */
@@ -45,3 +52,28 @@ export function passBadgeLabel(passed: boolean | null): 'Đạt' | 'Chưa đạt
 }
 
 export const weakAreaLevelLabel = (level: 'weak' | 'medium') => (level === 'weak' ? 'Yếu' : 'Trung bình');
+
+const QUESTION_TYPE_LABELS: Partial<Record<ExamReviewQuestion['type'], string>> = {
+  mcq: 'Trắc nghiệm',
+  true_false: 'Đúng/Sai',
+  fill_blank: 'Điền chỗ trống',
+  arrange_sentence: 'Sắp xếp câu',
+};
+
+/** Q220, Q237: right answers out of all questions per graded type, in first-appearance order; an unanswered question counts in the total. */
+export function questionTypeBreakdown(questions: readonly ExamReviewQuestion[]) {
+  const rows = new Map<string, { label: string; correct: number; total: number }>();
+  for (const question of questions) {
+    const label = QUESTION_TYPE_LABELS[question.type];
+    if (!label) continue;
+    const row = rows.get(label) ?? { label, correct: 0, total: 0 };
+    rows.set(label, { label, correct: row.correct + (question.isCorrect ? 1 : 0), total: row.total + 1 });
+  }
+  return [...rows.values()];
+}
+
+/** Q219: the one line of the preview of a wrong question. */
+export function wrongPreviewLine(question: ExamReviewQuestion): string {
+  const correct = correctAnswerText(question);
+  return `Bạn chọn: ${learnerAnswerText(question) || REVIEW_STATUS_LABELS.blank}${correct ? ` · Đáp án đúng: ${correct}` : ''}`;
+}

@@ -10,8 +10,10 @@ import {
   parseExamAnswerConflict,
   parseExamAnswerSave,
   parseExamAttempt,
+  parseExamAttempts,
   parseExamGrants,
   parseExamResult,
+  parseExamReview,
   parseExamSubmit,
   parseExamTestAt,
   parseExamTests,
@@ -88,6 +90,15 @@ export const submitAttempt = (session: Requester, attemptId: number, idempotency
 export const readGrants = (session: Requester, attemptId: number) => requestJson(session, `/exam/attempts/${attemptId}/media-grants`, parseExamGrants);
 
 export const readResult = (session: Requester, attemptId: number) => requestJson(session, `/exam/attempts/${attemptId}/result`, parseExamResult);
+
+/** Answer key and explanations; `409 EXAM_ATTEMPT_NOT_TERMINAL` while the attempt is still open. */
+export const readReview = (session: Requester, attemptId: number) => requestJson(session, `/exam/attempts/${attemptId}/review`, parseExamReview);
+
+/** Q224: the history comes 20 a page. */
+export const EXAM_HISTORY_LIMIT = 20;
+/** Finished attempts, newest first; `levelCode` only when a level is chosen. */
+export const listAttempts = (session: Requester, { page, levelCode }: { page: number; levelCode?: string | null }) =>
+  requestJson(session, `/exam/attempts?page=${page}&limit=${EXAM_HISTORY_LIMIT}${levelCode ? `&levelCode=${encodeURIComponent(levelCode)}` : ''}`, parseExamAttempts);
 
 export type ExamFailure = PlacementFailure & {
   /** null: no HTTP answer was read. */

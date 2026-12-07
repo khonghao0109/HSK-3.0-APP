@@ -23,16 +23,20 @@ import {
   flattenQuestions,
   initialQuestionIndex,
   listeningSectionKey,
+  questionAudio,
   questionImage,
   roomCopy,
   type ExamAnswerState,
   type ExamDraft,
 } from './exam-model';
 import { classifySaveError, createExamSaveQueue, type ExamSaveQueue, type ExamSaveSummary } from './exam-save-queue';
+import { isFreshGrant, useQuestionAudio, type ExamGrantSet } from './use-question-audio';
 import { useSectionAudio } from './use-section-audio';
 
 /** The server keeps taking saves for 5 s past the deadline; this read comes 1 s after that and closes the attempt. */
 const POST_LOCK_READ_MS = 6_000;
+/** Reads in a row with no answer before the room stops asking and offers "Thử lại" (as MAX_RECONNECTS of the section file). */
+const MAX_CONFIRM_FAILURES = 3;
 const FILL_DEBOUNCE_MS = 600;
 /** A save that hangs holds the submit or the way out no longer than this (web: 3 s). */
 const FLUSH_WAIT_MS = 3_000;
@@ -50,7 +54,18 @@ const NO_ANSWER: ExamAnswerState = { answer: null, isFlagged: false };
 const NO_SAVES: ExamSaveSummary = { status: 'saved', pending: 0, offline: false, halted: null, unsentKeys: [] };
 const same = (a: Answer, b: Answer) => JSON.stringify(a) === JSON.stringify(b);
 
-export function useExamAttempt(attemptId: number) {
+export function useExamAttempt(
+  attemptId: number,
+  {
+    covered = false,
+    reviewing = false,
+  }: {
+    /** Another screen lies over the room. */
+    covered?: boolean;
+    /** The review before submitting is open in place of the question. */
+    reviewing?: boolean;
+  } = {},
+) {
   const session = useSession();
   const [phase, setPhase] = useState<ExamRoomPhase>('loading');
   const [attempt, setAttempt] = useState<ExamAttemptView | null>(null);
@@ -62,12 +77,15 @@ export function useExamAttempt(attemptId: number) {
   const [lowNotice, setLowNotice] = useState(false);
   const [lock, setLock] = useState<ExamLock | null>(null);
   const [resultAvailable, setResultAvailable] = useState(false);
+  const [confirmFailed, setConfirmFailed] = useState(false);
   const [saves, setSaves] = useState<ExamSaveSummary>(NO_SAVES);
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
-  const [grants, setGrants] = useState<ReadonlyMap<number, string>>(new Map());
+  const [grants, setGrants] = useState<ExamGrantSet | null>(null);
+  const [grantsFailed, setGrantsFailed] = useState(false);
   const [notice, setNotice] = useState<{ text: string; id: number } | null>(null);
   const [submit, setSubmit] = useState<{ open: boolean; busy: boolean; error: string | null }>({ open: false, busy: false, error: null });
   const [listenKey, setListenKey] = useState<string | undefined>(undefined);
+  const [clipTurn, setClipTurn] = useState(false);
 
   const alive = useRef(true);
   const queue = useRef<ExamSaveQueue<Answer> | null>(null);
@@ -77,8 +95,10 @@ export function useExamAttempt(attemptId: number) {
   const locked = useRef<ExamLock | null>(null);
   const fill = useRef<{ key: string; timer: ReturnType<typeof setTimeout> } | null>(null);
   const postLock = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The read that closes a locked attempt: `armed` once the lock asked for it, `final` once the server said the attempt is over.
+  const confirmation = useRef({ armed: false, final: false, failures: 0, turn: 0 });
   const reading = useRef<Promise<string | null> | null>(null);
-  const granting = useRef<Promise<void> | null>(null);
+  const granting = useRef<Promise<ExamGrantSet | null> | null>(null);
   const grantedAt = useRef<number | null>(null);
   // Synchronous: two taps in one tick must send one POST.
   const submitting = useRef(false);
@@ -128,6 +148,7 @@ export function useExamAttempt(attemptId: number) {
 
   const finishSubmitted = useCallback(() => {
     locked.current = 'submitted';
+    confirmation.current.final = true;
     submitKey.current = null;
     zeroWhileSubmitting.current = false;
     timer.current?.stop();
@@ -157,6 +178,33 @@ export function useExamAttempt(attemptId: number) {
     return reading.current;
   }, [session, attemptId]);
 
+  /**
+   * The confirming read of a locked room, made again 6 s later until the server says the attempt is
+   * over. An answer that still says "in progress" (the local zero came inside the server's grace) is
+   * not a failure; three reads in a row without an answer stop the loop, and "Thử lại" restarts it.
+   */
+  const confirmNow = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    confirmNow.current = () => {
+      const state = confirmation.current;
+      const turn = (state.turn += 1);
+      void refresh().then((serverNow) => {
+        if (!alive.current || state.final || turn !== state.turn) return;
+        if (serverNow !== null) state.failures = 0;
+        else if ((state.failures += 1) >= MAX_CONFIRM_FAILURES) return setConfirmFailed(true);
+        postLock.current = setTimeout(() => confirmNow.current(), POST_LOCK_READ_MS);
+      });
+    };
+  }, [refresh]);
+  const retryConfirm = useCallback(() => {
+    const state = confirmation.current;
+    if (!state.armed || state.final) return;
+    if (postLock.current) clearTimeout(postLock.current);
+    state.failures = 0;
+    setConfirmFailed(false);
+    confirmNow.current();
+  }, []);
+
   /** The first reason stays: a later refusal never replaces what the learner already read. */
   const close = useCallback(
     (kind: 'expired' | 'closed', confirm = true) => {
@@ -169,25 +217,19 @@ export function useExamAttempt(attemptId: number) {
       // The last edits can still land inside the server's grace.
       void queue.current?.flush();
       // Q164: no submit and no navigation. This read is what makes the server close the attempt; its
-      // answer decides whether "Xem kết quả" is offered, so a read that fails (offline at zero) is
-      // made again. Never armed for a room already left: its last save may still come back refused.
-      const confirmLock = () => {
-        postLock.current = setTimeout(
-          () =>
-            void refresh().then((serverNow) => {
-              if (serverNow === null && alive.current && locked.current !== 'submitted') confirmLock();
-            }),
-          POST_LOCK_READ_MS,
-        );
-      };
-      if (confirm && alive.current) confirmLock();
+      // answer decides whether "Xem kết quả" is offered. Never armed for a room already left: its
+      // last save may still come back refused.
+      if (!confirm || !alive.current) return;
+      confirmation.current.armed = true;
+      postLock.current = setTimeout(() => confirmNow.current(), POST_LOCK_READ_MS);
     },
-    [commitFill, refresh],
+    [commitFill],
   );
 
   useEffect(() => {
     settle.current = ({ status, remainingSeconds }) => {
       if (status === 'in_progress') return void timer.current?.rebase(remainingSeconds);
+      confirmation.current.final = true;
       if (status !== 'invalidated') setResultAvailable(true);
       if (locked.current) return;
       if (status === 'submitted') finishSubmitted();
@@ -289,10 +331,13 @@ export function useExamAttempt(attemptId: number) {
     const app = AppState.addEventListener('change', (state) => {
       if (!queue.current) return;
       void flushSaves();
-      if (state === 'active' && locked.current !== 'submitted') void refresh();
+      if (state !== 'active' || locked.current === 'submitted') return;
+      // Back in front of a locked room: the confirming read starts over, its failures forgotten.
+      if (confirmation.current.armed && !confirmation.current.final) retryConfirm();
+      else void refresh();
     });
     return () => app.remove();
-  }, [flushSaves, refresh]);
+  }, [flushSaves, refresh, retryConfirm]);
 
   // An answer the server has not taken is tried again; it is never dropped.
   useEffect(() => {
@@ -400,45 +445,77 @@ export function useExamAttempt(attemptId: number) {
     }
   };
 
-  // Signed uris live in memory only. Asked for when a picture is on screen, never for a locked attempt.
-  const loadGrants = useCallback(() => {
-    if (locked.current) return;
+  // Signed uris live in memory only. Asked for when a picture or a clip is on screen, never for a
+  // locked attempt. One request at a time for pictures and clips; the section file reads a grant of
+  // its own on every connection (use-section-audio.ts). 30 reads a minute for the whole app.
+  const loadGrants = useCallback((): Promise<ExamGrantSet | null> => {
+    if (locked.current) return Promise.resolve(null);
     granting.current ??= readGrants(session, attemptId)
       .then(
         (reply) => {
-          if (!alive.current) return;
-          grantedAt.current = performance.now();
           const origin = new URL(getApiBaseUrl()).origin;
-          setGrants(new Map(reply.grants.map((grant) => [grant.mediaId, origin + grant.url])));
+          const next: ExamGrantSet = {
+            byMedia: new Map(reply.grants.map((grant) => [grant.mediaId, { uri: origin + grant.url, expiresAt: Date.parse(grant.expiresAt) }])),
+            unavailable: new Set(reply.unavailable),
+          };
+          if (alive.current) {
+            grantedAt.current = performance.now();
+            setGrants(next);
+            setGrantsFailed(false);
+          }
+          return next;
         },
         (error: unknown) => {
           const failure = examFailure(error);
-          if (alive.current && failure.status === 409) close(failure.code === 'EXAM_ATTEMPT_CLOSED' ? 'closed' : 'expired');
+          if (!alive.current) return null;
+          if (failure.status === 409) close(failure.code === 'EXAM_ATTEMPT_CLOSED' ? 'closed' : 'expired');
+          setGrantsFailed(true);
+          return null;
         },
       )
       .finally(() => {
         granting.current = null;
       });
+    return granting.current;
   }, [session, attemptId, close]);
 
   const imageId = current ? (questionImage(current)?.mediaId ?? null) : null;
   useEffect(() => {
     if (imageId === null || lock) return;
-    if (grantedAt.current === null || performance.now() - grantedAt.current > GRANT_FRESH_MS) loadGrants();
+    if (grantedAt.current === null || performance.now() - grantedAt.current > GRANT_FRESH_MS) void loadGrants();
   }, [imageId, lock, loadGrants]);
+
+  // Q123: a question with a clip comes on screen and memory has no grant for it, or one about to end.
+  const clipId = current ? (questionAudio(current)?.mediaId ?? null) : null;
+  const grantsNow = useRef(grants);
+  useEffect(() => {
+    grantsNow.current = grants;
+  });
+  useEffect(() => {
+    if (clipId === null || lock) return;
+    if (!isFreshGrant(grantsNow.current?.byMedia.get(clipId))) void loadGrants();
+  }, [clipId, lock, loadGrants]);
 
   // Q387: the section file plays whatever question is on screen; see `listeningSectionKey`.
   const playingKey = attempt ? listeningSectionKey(attempt.sections, current?.section, listenKey) : undefined;
   if (playingKey !== listenKey) setListenKey(playingKey);
+  const sectionAudio = attempt?.sections.find((section) => section.key === playingKey)?.audio;
   const audio = useSectionAudio({
     session,
     attemptId,
-    mediaId: attempt?.sections.find((section) => section.key === playingKey)?.audio?.mediaId ?? null,
+    mediaId: sectionAudio?.mediaId ?? null,
+    durationMs: sectionAudio?.durationMs,
+    muted: clipTurn,
+    covered,
     startedAt: attempt?.startedAt ?? '',
     serverNow: attempt?.serverNow ?? '',
     locked: lock !== null,
     refreshServerNow: refresh,
   });
+  // After the section file's hook: the room's first player is the section's. The section file is
+  // muted for exactly as long as a clip has its turn, in the same render.
+  const clip = useQuestionAudio({ questionKey: current?.question.key, mediaId: clipId, locked: lock !== null, hidden: covered || reviewing, grants, grantsFailed, loadGrants });
+  if ((clip?.state === 'playing') !== clipTurn) setClipTurn(clip?.state === 'playing');
 
   const state = (current && states.get(current.question.key)) ?? NO_ANSWER;
   const unsaved = saves.pending + failed.size;
@@ -460,6 +537,9 @@ export function useExamAttempt(attemptId: number) {
     lowNotice,
     lock,
     resultAvailable,
+    /** The server could not be asked whether the attempt is over: `retryResult` asks again. */
+    resultUnconfirmed: confirmFailed && !resultAvailable,
+    retryResult: retryConfirm,
     /** null once the room is locked. */
     saveStatus: lock ? null : saves.status === 'saving' ? ('saving' as const) : unsaved === 0 ? ('saved' as const) : ('unsaved' as const),
     /** Questions whose answer the server does not have. */
@@ -468,8 +548,10 @@ export function useExamAttempt(attemptId: number) {
     pending: saves.pending,
     offline: saves.offline && lock === null,
     retrySaves: () => void flushSaves(),
-    imageUri: imageId === null ? undefined : grants.get(imageId),
-    reloadGrants: loadGrants,
+    imageUri: imageId === null ? undefined : grants?.byMedia.get(imageId)?.uri,
+    reloadGrants: () => void loadGrants(),
+    /** The clip of the question on screen (Q123); null when it has none. */
+    clip,
     audio,
     /** Title of the section whose file plays, whatever question is on screen; null on a paper without section sound. */
     listeningTitle: attempt?.sections.find((section) => section.key === playingKey)?.title ?? null,

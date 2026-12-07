@@ -1,4 +1,4 @@
-/** "Thi thử": the list of mock exams (api.md A.9d; web learn/exam/page.tsx), M7.7c Pha E. */
+/** "Thi thử": the list of mock exams (api.md A.9d; web learn/exam/page.tsx), M7.7c Pha E; history link (Q243) Pha F. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -290,11 +290,34 @@ describe('around the list', () => {
     expect(screen.getByText('Chưa có điểm thi thử')).toBeTruthy();
   });
 
-  it('goes back to Home and has no history link (hidden in this phase)', async () => {
+  it('goes back to Home', async () => {
     await show(server());
     await press('button', 'Quay lại Trang chủ');
     expect(router.replace).toHaveBeenCalledWith('/home');
-    expect(screen.queryByText(/Lịch sử thi/)).toBeNull();
-    expect(screen.queryByLabelText(/Lịch sử thi/)).toBeNull();
+  });
+
+  it('has one history link, in the head of the list before the sort control, and it opens the history (Q243)', async () => {
+    await show(server());
+    expect(screen.getAllByLabelText('Lịch sử thi')).toHaveLength(1);
+    const buttons = screen.getAllByRole('button').map((button) => button.props.accessibilityLabel);
+    expect(buttons.indexOf('Lịch sử thi')).toBe(buttons.indexOf('Sắp xếp theo Mới nhất') - 1);
+    expect(screen.getByText('Lịch sử thi')).toBeTruthy();
+    await press('button', 'Lịch sử thi');
+    expect(router.navigate).toHaveBeenCalledWith('/exam/history');
+  });
+
+  it('keeps the history link on an empty level', async () => {
+    await show(server({ tests: [] }));
+    expect(screen.getByText('Chưa có đề ở cấp này')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Lịch sử thi' })).toBeTruthy();
+  });
+
+  it('has no history link while the list is loading or could not be read', async () => {
+    const api = server();
+    api.failNext({ status: 500, code: 'INTERNAL_ERROR' }, (call) => call.path.startsWith('/exam/tests'));
+    await show(api);
+    expect(screen.getByText('Chưa tải được danh sách đề')).toBeTruthy();
+    expect(screen.queryByText('Lịch sử thi')).toBeNull();
+    expect(screen.queryByLabelText('Lịch sử thi')).toBeNull();
   });
 });

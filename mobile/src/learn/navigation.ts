@@ -29,8 +29,11 @@ export const openWord = (id: number) => router.navigate({ pathname: '/dictionary
 /** Kiểm tra of a lesson; also where a lesson without questions is completed. */
 export const openQuiz = (lessonId: number) => router.navigate({ pathname: '/quiz/[lessonId]', params: { lessonId: String(lessonId) } });
 
-/** Thi thử: the list, the intro of one test, the room of one attempt. */
+/** Thi thử: the list, the intro of one test, the room, the result and the review of one attempt, the history. */
 export const openExams = () => router.navigate('/exam');
 export const openExam = (testId: number) => router.navigate(`/exam/${testId}`);
 export const openExamRoom = (attemptId: number) => router.navigate(`/exam/attempt/${attemptId}`);
-export const openExamResult = (attemptId: number) => router.navigate(`/exam/result/${attemptId}`);
+/** `from`: the history, so that back on the result returns to it instead of the intro of the test. */
+export const openExamResult = (attemptId: number, from?: 'history') => router.navigate(`/exam/result/${attemptId}${from ? `?from=${from}` : ''}`);
+export const openExamReview = (attemptId: number) => router.navigate(`/exam/review/${attemptId}`);
+export const openExamHistory = () => router.navigate('/exam/history');

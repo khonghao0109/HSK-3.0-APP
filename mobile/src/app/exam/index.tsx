@@ -1,4 +1,4 @@
-/** "Thi thử": the list of mock exams (web learn/exam/page.tsx, Q209–Q214, Q226; no "Lịch sử thi" yet), M7.7c Pha E. */
+/** "Thi thử": the list of mock exams (web learn/exam/page.tsx, Q209–Q214, Q226), M7.7c Pha E; one "Lịch sử thi" link in the list head (Q243), Pha F. */
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
@@ -22,13 +22,14 @@ import {
 } from '../../exam/exam-list-model';
 import { EXAM_SKILL_LABELS } from '../../exam/exam-model';
 import { levelLabel } from '../../learn/format';
-import { openExam, openExamResult, openExamRoom } from '../../learn/navigation';
+import { openExam, openExamHistory, openExamResult, openExamRoom } from '../../learn/navigation';
 import { useRefocus } from '../../learn/use-refocus';
 import { useResource } from '../../learn/use-resource';
 import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { BarButton, DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { ExamCard } from '../../ui/exam-card';
+import { ExamChip } from '../../ui/exam-chip';
 import { Icon } from '../../ui/icon';
 import { ScreenState, StaleBanner, StateBlock } from '../../ui/screen-state';
 import { useToast } from '../../ui/toast';
@@ -53,15 +54,6 @@ const open = (item: ExamTestListItem) => {
   else if (screen === 'result') openExamResult(id);
   else openExam(id);
 };
-
-function Chip({ label, checked, onPress }: { label: string; checked: boolean; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked }} onPress={onPress} style={[styles.chip, checked && styles.chipOn]}>
-      {checked ? <Icon name="check" size={14} strokeWidth={2.4} color="#ffffff" /> : null}
-      <Text style={[styles.chipText, checked && styles.chipTextOn]}>{label}</Text>
-    </Pressable>
-  );
-}
 
 export default function ExamListScreen() {
   const wanted = useRef(NO_FILTERS);
@@ -115,17 +107,23 @@ export default function ExamListScreen() {
                 <Text accessibilityRole="header" style={styles.heading}>
                   {EXAM_LIST.heading}
                 </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Sắp xếp theo ${EXAM_SORT_LABELS[data.sort]}`}
-                  accessibilityState={{ expanded: sorting }}
-                  onPress={() => setSorting((value) => !value)}
-                  style={styles.sort}
-                >
-                  <Text style={styles.sortLabel}>{EXAM_LIST.sort}</Text>
-                  <Text style={styles.sortValue}>{EXAM_SORT_LABELS[data.sort]}</Text>
-                  <Icon name="chevron-down" size={16} color={semantic.textStrong} />
-                </Pressable>
+                <View style={styles.actions}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={EXAM_LIST.history} onPress={openExamHistory} style={styles.history}>
+                    <Icon name="history" size={16} color={semantic.textStrong} />
+                    <Text style={styles.sortValue}>{EXAM_LIST.history}</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Sắp xếp theo ${EXAM_SORT_LABELS[data.sort]}`}
+                    accessibilityState={{ expanded: sorting }}
+                    onPress={() => setSorting((value) => !value)}
+                    style={styles.sort}
+                  >
+                    <Text style={styles.sortLabel}>{EXAM_LIST.sort}</Text>
+                    <Text style={styles.sortValue}>{EXAM_SORT_LABELS[data.sort]}</Text>
+                    <Icon name="chevron-down" size={16} color={semantic.textStrong} />
+                  </Pressable>
+                </View>
               </View>
               {sorting ? (
                 <View accessibilityRole="menu" style={styles.menu}>
@@ -148,14 +146,14 @@ export default function ExamListScreen() {
               <Text style={styles.label}>{EXAM_LIST.level}</Text>
               <View accessibilityRole="radiogroup" accessibilityLabel={EXAM_LIST.level} style={styles.chips}>
                 {data.codes.map((code) => (
-                  <Chip key={code} label={levelLabel(code)} checked={code === data.levelCode} onPress={() => change({ levelCode: code })} />
+                  <ExamChip key={code} label={levelLabel(code)} checked={code === data.levelCode} onPress={() => change({ levelCode: code })} />
                 ))}
               </View>
               <Text style={styles.label}>{EXAM_LIST.skill}</Text>
               <View accessibilityRole="radiogroup" accessibilityLabel={EXAM_LIST.skill} style={styles.chips}>
-                <Chip label={EXAM_LIST.allSkills} checked={data.skill === null} onPress={() => change({ skill: null })} />
+                <ExamChip label={EXAM_LIST.allSkills} checked={data.skill === null} onPress={() => change({ skill: null })} />
                 {availableSkills(data.level).map((skill) => (
-                  <Chip key={skill} label={EXAM_SKILL_LABELS[skill]} checked={skill === data.skill} onPress={() => change({ skill })} />
+                  <ExamChip key={skill} label={EXAM_SKILL_LABELS[skill]} checked={skill === data.skill} onPress={() => change({ skill })} />
                 ))}
               </View>
               <Text accessibilityLabel={`${data.list.pagination.total} đề phù hợp`} accessibilityLiveRegion="polite" style={styles.count}>
@@ -202,6 +200,18 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', gap: space[3] },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
   heading: { flexShrink: 1, fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[3], rowGap: space[1] },
+  history: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: MIN_TOUCH,
+    paddingHorizontal: space[3],
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: semantic.borderDefault,
+    backgroundColor: semantic.surfaceCard,
+  },
   sort: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: MIN_TOUCH },
   sortLabel: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
   sortValue: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textStrong },
@@ -210,22 +220,6 @@ const styles = StyleSheet.create({
   optionText: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong },
   label: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textMuted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    minWidth: MIN_TOUCH,
-    minHeight: MIN_TOUCH,
-    paddingHorizontal: space[4],
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: semantic.borderStrong,
-    backgroundColor: semantic.surfaceCard,
-  },
-  chipOn: { borderColor: color.jade800, backgroundColor: color.jade800 },
-  chipText: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong },
-  chipTextOn: { color: '#ffffff' },
   count: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
   countNumber: { fontFamily: font.sansBold, color: semantic.textStrong },
   cards: { gap: space[2] },

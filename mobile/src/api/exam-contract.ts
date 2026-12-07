@@ -1,7 +1,8 @@
 /**
- * A.9d mock exam, the learner routes (M7.7c Pha E; docs/api/api.md A.9d). Unknown keys are dropped,
- * missing or wrong ones fail. R11: a body read while the exam is open (attempt view, answer save,
- * version conflict, submit) fails as a whole when it carries answer-key material anywhere.
+ * A.9d mock exam, the learner routes (M7.7c Pha E, review and history Pha F; docs/api/api.md A.9d).
+ * Unknown keys are dropped, missing or wrong ones fail. R11: a body read while the exam is open
+ * (attempt view, answer save, version conflict, submit, media grants) fails as a whole when it
+ * carries answer-key material anywhere. Only the review of a finished attempt may carry it.
  */
 import { z } from 'zod';
 
@@ -186,6 +187,55 @@ const result = z.object({
   ),
 });
 
+/** `GET /exam/attempts`: finished attempts, newest first; `score` null until the first result read grades it. */
+const historyItem = z.object({
+  attemptId: id,
+  testId: id,
+  testTitle: z.string(),
+  levelCode: z.string(),
+  status: z.enum(['submitted', 'timed_out']),
+  finishedAt: instant,
+  score: count.nullable(),
+  maxScore: count.nullable(),
+  passScore: count.nullable(),
+  passed: z.boolean().nullable(),
+  skills: result.shape.skills,
+});
+const historyEnvelope = z.object({ success: z.literal(true), data: z.array(historyItem), meta: z.object({ pagination }) });
+
+const answerObject = z.record(z.string(), z.unknown());
+/**
+ * `GET /exam/attempts/:attemptId/review`, served only once the attempt is over. The one exam body
+ * with the answer key: it never passes `checked()`, and no schema of the room is built from it.
+ */
+const reviewQuestion = z.object({
+  key: answerRow.shape.questionKey,
+  orderIndex: id,
+  type: question.shape.type,
+  skill,
+  sectionKey: z.string().regex(/^s[1-9]\d{0,8}$/),
+  groupKey: z.string().regex(/^s[1-9]\d{0,8}-g[1-9]\d{0,8}$/),
+  content: z.string(),
+  answers: question.shape.answers,
+  /** null: never answered, or cleared. The shape follows `type` (api.md A.9d); read defensively. */
+  learnerAnswer: answerObject.nullable(),
+  correctAnswer: answerObject,
+  explanation: z.string().nullable(),
+  isCorrect: z.boolean(),
+  isFlagged: z.boolean(),
+  groupMedia: z.object({ audio: media.nullable(), image: media.nullable() }),
+  audio: media.nullable(),
+  image: media.nullable(),
+});
+const review = z.object({
+  attemptId: id,
+  status: z.enum(['submitted', 'timed_out']),
+  testTitle: z.string(),
+  startedAt: instant,
+  submittedAt: instant,
+  questions: z.array(reviewQuestion),
+});
+
 export type ExamSkill = z.infer<typeof skill>;
 export type ExamAttemptStatus = z.infer<typeof attemptStatus>;
 export type ExamTestListItem = z.infer<typeof listItem>;
@@ -204,6 +254,10 @@ export type ExamAnswerSave = z.infer<typeof answerSave>;
 export type ExamSubmit = z.infer<typeof submit>;
 export type ExamGrants = z.infer<typeof grants>;
 export type ExamResult = z.infer<typeof result>;
+export type ExamHistoryItem = z.infer<typeof historyItem>;
+export type ExamHistoryPage = { items: ExamHistoryItem[]; pagination: ExamPagination };
+export type ExamReviewQuestion = z.infer<typeof reviewQuestion>;
+export type ExamReview = z.infer<typeof review>;
 
 // One way where this side is narrower on purpose: no `group.content`, an answer of four known
 // shapes (`unknown` in openapi.json), a submit that is always `submitted`.
@@ -220,7 +274,11 @@ const contractMatchesOpenApi: [
   Assignable<Schemas['ExamMediaGrantsDto'], ExamGrants>,
   Assignable<ExamResult, Schemas['ExamResultViewDto']>,
   Assignable<Schemas['ExamResultViewDto'], ExamResult>,
-] = [true, true, true, true, true, true, true, true, true, true, true, true];
+  Assignable<ExamHistoryItem, Schemas['ExamHistoryItemDto']>,
+  Assignable<Schemas['ExamHistoryItemDto'], ExamHistoryItem>,
+  Assignable<ExamReview, Schemas['ExamReviewViewDto']>,
+  Assignable<Schemas['ExamReviewViewDto'], ExamReview>,
+] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
 void contractMatchesOpenApi;
 
 /** The body, unless it carries a forbidden key; `requestJson` turns the throw into a ContractError. */
@@ -243,5 +301,11 @@ export const parseExamAnswerSave = (body: unknown) => successEnvelope(answerSave
 /** The error body of `409 EXAM_ANSWER_VERSION_CONFLICT`: the row that won, null when there is none. */
 export const parseExamAnswerConflict = (body: unknown) => conflict.parse(checked(body)).error.details.current;
 export const parseExamSubmit = (body: unknown) => successEnvelope(submit).parse(checked(body)).data;
-export const parseExamGrants = (body: unknown) => successEnvelope(grants).parse(body).data;
+export const parseExamGrants = (body: unknown) => successEnvelope(grants).parse(checked(body)).data;
 export const parseExamResult = (body: unknown) => successEnvelope(result).parse(body).data;
+export function parseExamAttempts(body: unknown): ExamHistoryPage {
+  const page = historyEnvelope.parse(body);
+  return { items: page.data, pagination: page.meta.pagination };
+}
+/** Not through `checked()`: the answer key is what this body is for. */
+export const parseExamReview = (body: unknown) => successEnvelope(review).parse(body).data;
