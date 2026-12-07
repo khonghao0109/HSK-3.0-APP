@@ -1,0 +1,136 @@
+/** A tiny in-memory account server for the Hồ sơ tests (api.md A.2, A.3, A.3b shapes). */
+import { createAuthSession, type AuthSession, type TokenStorage } from '../src/auth/session';
+import { fail, meta, ok } from './review-fixtures';
+
+export { fail, meta, ok };
+
+export const EMAIL = 'hoc.vien@hanlo.vn';
+export const PASSWORD = 'mat-khau-hien-tai-9';
+
+export const ME = '/auth/me';
+export const HOME = '/learning/home';
+export const CONSENTS = '/users/me/consents';
+export const EXPORTS = '/users/me/data-exports';
+export const DELETION = '/users/me/deletion-request';
+export const consentPath = (type: string) => `${CONSENTS}/optional/${type}`;
+
+export const exportItem = (id: number, over: object = {}) => ({
+  id,
+  status: 'requested',
+  createdAt: '2026-12-07T02:00:00.000Z',
+  completedAt: null,
+  outputExpiresAt: null,
+  downloadable: false,
+  ...over,
+});
+
+export type ProfileCall = { method: string; path: string; body: unknown };
+type Reply = Response | Error | Promise<Response> | undefined;
+type Seed = { name?: string | null; analytics?: boolean; marketing?: boolean; exports?: ReturnType<typeof exportItem>[]; placement?: boolean };
+
+/**
+ * `route` answers a call or leaves it to the default: an account that keeps what is written to it.
+ * Once a deletion is accepted every later call is refused with 401, as the backend revokes the sessions.
+ */
+export function profileServer(route: (call: ProfileCall) => Reply = () => undefined, seed: Seed = {}) {
+  const calls: ProfileCall[] = [];
+  const state = { analytics: seed.analytics ?? false, marketing: seed.marketing ?? false, exports: seed.exports ?? [], revoked: false };
+  const request = jest.fn(async (path: string, init?: RequestInit): Promise<Response> => {
+    const call: ProfileCall = {
+      method: init?.method ?? 'GET',
+      path,
+      body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined,
+    };
+    calls.push(call);
+    const given = route(call);
+    if (given instanceof Error) throw given;
+    if (given) return given;
+    if (state.revoked) return fail(401, 'UNAUTHORIZED');
+    const at = `${call.method} ${path}`;
+    if (at === `GET ${ME}`) return ok({ user: { id: 1, email: EMAIL, role: 'user' } });
+    if (at === `GET ${HOME}`) {
+      return ok({ nextStep: 'ready', greetingName: seed.name === undefined ? 'Minh Anh' : seed.name, dailyGoal: { targetMinutes: 20, minutesToday: 5 }, streakDays: 3, continueLesson: null, currentCourse: null });
+    }
+    if (at === 'GET /onboarding/status') {
+      return ok({ hasActiveGoal: true, hasActiveLearningPlan: true, hasUsableLearningPlan: true, hasCompletedPlacement: false, placementEnabled: seed.placement ?? true, placementAvailable: true, nextStep: 'ready' });
+    }
+    if (at === 'GET /onboarding/placements/current' || at === 'GET /onboarding/placements/latest-result') return ok(null);
+    if (at === `GET ${CONSENTS}`) {
+      const document = { status: 'accepted', version: '1.0', sha256: 'a'.repeat(64), effectiveAt: meta.timestamp, deadline: null };
+      return ok({
+        documents: [{ type: 'terms', ...document }, { type: 'privacy', ...document }],
+        optional: [{ type: 'analytics', granted: state.analytics }, { type: 'marketing', granted: state.marketing }],
+      });
+    }
+    if (call.method === 'PUT' && (path === consentPath('analytics') || path === consentPath('marketing'))) {
+      const type = path === consentPath('analytics') ? 'analytics' : 'marketing';
+      state[type] = (call.body as { granted: boolean }).granted;
+      return ok({ type, granted: state[type] });
+    }
+    if (at === `GET ${EXPORTS}`) return ok(state.exports);
+    if (at === `POST ${EXPORTS}`) {
+      const created = exportItem(state.exports.length + 1);
+      state.exports = [created, ...state.exports];
+      return ok({ exportId: created.id, status: created.status }, 202);
+    }
+    if (at === `POST ${DELETION}`) {
+      state.revoked = true;
+      return ok({ requestId: 1, scheduledAt: '2026-12-14T02:00:00.000Z' }, 202);
+    }
+    throw new Error(`unexpected ${at}`);
+  });
+  const of = (method: string, path: string) => calls.filter((call) => call.method === method && call.path === path);
+  return { request, calls, state, of };
+}
+
+/** The session double of the screen tests: signed in, every request goes to `request`. */
+export function fakeSession(request: AuthSession['request']): AuthSession {
+  return {
+    getStatus: () => 'signed-in',
+    subscribe: () => () => undefined,
+    restore: jest.fn(),
+    login: jest.fn(async () => undefined),
+    register: jest.fn(async () => undefined),
+    request,
+    logout: jest.fn(async () => undefined),
+  };
+}
+
+class MemoryStorage implements TokenStorage {
+  items = new Map<string, string>();
+  async getItem(key: string) {
+    return this.items.get(key) ?? null;
+  }
+  async setItem(key: string, value: string) {
+    this.items.set(key, value);
+  }
+  async deleteItem(key: string) {
+    this.items.delete(key);
+  }
+}
+
+const BASE = 'https://api.test';
+const PREFIX = `${BASE}/api/v1`;
+
+/** The real session (tokens, storage, 401 handling) signed in against `server`. */
+export async function signedInSession(server: ReturnType<typeof profileServer>) {
+  const part = (value: object) => btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const accessToken = `${part({ alg: 'HS256' })}.${part({ sub: 1, exp: Math.floor(Date.now() / 1000) + 900 })}.signature-of-the-access-token`;
+  const refreshToken = 'R'.repeat(43);
+  const storage = new MemoryStorage();
+  const sent: { path: string; authorization: string | null }[] = [];
+  const session = createAuthSession({
+    baseUrl: BASE,
+    storage,
+    fetchFn: async (url, init = {}) => {
+      const path = url.slice(PREFIX.length);
+      sent.push({ path, authorization: new Headers(init.headers).get('authorization') });
+      if (path === '/auth/login') return ok({ user: { id: 1, email: EMAIL, role: 'user' }, accessToken, refreshToken, refreshTokenExpiresAt: '2027-01-01T00:00:00.000Z' }, 201);
+      if (path === '/auth/refresh') return fail(401, 'UNAUTHORIZED');
+      if (path === '/auth/logout') return server.state.revoked ? fail(401, 'UNAUTHORIZED') : new Response(null, { status: 204 });
+      return server.request(path, init);
+    },
+  });
+  await session.login({ email: EMAIL, password: PASSWORD });
+  return { session, storage, sent, accessToken, refreshToken };
+}

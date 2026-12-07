@@ -71,12 +71,13 @@ export function PlacementProfileSection() {
   );
 }
 
-function Row({ icon, title, detail, onPress, divided }: { icon: IconName; title: string; detail: string; onPress: () => void; divided?: boolean }) {
+/** A settings row of Hồ sơ; `danger` is the web's red row (Xoá tài khoản). */
+export function Row({ icon, title, detail, onPress, divided, danger }: { icon: IconName; title: string; detail: string; onPress: () => void; divided?: boolean; danger?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} onPress={onPress} style={[styles.row, divided && styles.divided]}>
-      <Icon name={icon} size={22} color={color.jade800} />
+      <Icon name={icon} size={22} color={danger ? color.red700 : color.jade800} />
       <View style={styles.text}>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={[styles.title, danger && styles.danger]}>{title}</Text>
         <Text style={styles.detail}>{detail}</Text>
       </View>
       <Icon name="chevron-right" size={20} color={color.stone500} />
@@ -92,5 +93,6 @@ const styles = StyleSheet.create({
   divided: { borderTopWidth: 1, borderTopColor: semantic.borderDefault },
   text: { flex: 1, gap: 2 },
   title: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.navy900 },
+  danger: { color: color.red700 },
   detail: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 18, color: semantic.textMuted },
 });

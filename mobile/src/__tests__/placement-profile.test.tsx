@@ -84,6 +84,10 @@ beforeEach(() => {
     [STATUS]: () => ok(status()),
     [CURRENT]: () => ok(null),
     [LATEST]: () => ok(null),
+    // The other blocks of the tab (M7.7c Pha G).
+    '/learning/home': () => ok({ nextStep: 'ready', greetingName: null, dailyGoal: { targetMinutes: 20, minutesToday: 0 }, streakDays: 0, continueLesson: null, currentCourse: null }),
+    '/users/me/consents': () => ok({ documents: [], optional: [] }),
+    '/users/me/data-exports': () => ok([]),
   };
 });
 
@@ -109,7 +113,7 @@ const section = () => screen.queryByRole('header', { name: 'Xếp trình độ' 
 describe('Xếp trình độ in Hồ sơ', () => {
   it('scrolls with the rest of the tab, so large text cannot push anything off the screen', async () => {
     await show();
-    const body = screen.getByTestId('coming-soon-body');
+    const body = screen.getByTestId('profile-body');
     expect(body.type).toBe('RCTScrollView');
     expect(StyleSheet.flatten(body.props.contentContainerStyle)).toMatchObject({ flexGrow: 1 });
     expect(within(body).getByRole('header', { name: 'Xếp trình độ' })).toBeTruthy();

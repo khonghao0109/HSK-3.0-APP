@@ -3,6 +3,8 @@ export type IconElement = { readonly t: 'path' | 'circle' | 'rect' | 'ellipse'; 
 
 export const ICONS = {
   "chevron-left": [{"t":"path","a":{"d":"m15 18-6-6 6-6"}}],
+  "download": [{"t":"path","a":{"d":"M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"}}],
+  "trash": [{"t":"path","a":{"d":"M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"}}],
   "history": [{"t":"path","a":{"d":"M3 12a9 9 0 1 0 3-6.7L3 8"}},{"t":"path","a":{"d":"M3 3v5h5"}},{"t":"path","a":{"d":"M12 7v5l3 2"}}],
   "camera": [{"t":"path","a":{"d":"M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5Z"}},{"t":"circle","a":{"cx":"12","cy":"13","r":"3.5"}}],
   "more-vertical": [{"t":"circle","a":{"cx":"12","cy":"5","r":"1"}},{"t":"circle","a":{"cx":"12","cy":"12","r":"1"}},{"t":"circle","a":{"cx":"12","cy":"19","r":"1"}}],

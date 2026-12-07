@@ -13,9 +13,10 @@ const documentState = z.object({
   effectiveAt: z.string().nullable(),
   deadline: z.string().nullable(),
 });
+export const optionalConsent = z.object({ type: z.enum(['analytics', 'marketing']), granted: z.boolean() });
 const consents = z.object({
   documents: z.array(documentState),
-  optional: z.array(z.object({ type: z.enum(['analytics', 'marketing']), granted: z.boolean() })),
+  optional: z.array(optionalConsent),
 });
 
 export type DocumentConsentState = z.infer<typeof documentState>;
