@@ -1,4 +1,5 @@
-import { ProviderError } from './chat-provider';
+import { dataBlock } from '../chat/prompt';
+import { type ChatInput, ProviderError } from './chat-provider';
 import { FakeProvider } from './fake.provider';
 
 const input = {
@@ -8,11 +9,15 @@ const input = {
 };
 const signal = new AbortController().signal;
 
-async function collect(provider: FakeProvider) {
+async function collect(provider: FakeProvider, given: ChatInput = input) {
   const chunks = [];
-  for await (const chunk of provider.chat(input, signal)) chunks.push(chunk);
+  for await (const chunk of provider.chat(given, signal)) chunks.push(chunk);
   return chunks;
 }
+const textOf = async (provider: FakeProvider, given: ChatInput = input) =>
+  (await collect(provider, given))
+    .flatMap((chunk) => (chunk.type === 'delta' ? [chunk.text] : []))
+    .join('');
 
 describe('FakeProvider', () => {
   it('streams a deterministic reply and ends with usage', async () => {
@@ -20,7 +25,11 @@ describe('FakeProvider', () => {
     const text = chunks
       .flatMap((chunk) => (chunk.type === 'delta' ? [chunk.text] : []))
       .join('');
-    expect(text).toBe('fake: 你好');
+    // M7.4c5: the default reply ends with a valid structured block, so the
+    // stack run with AI_PROVIDER=fake shows the whole answer path.
+    expect(text).toBe(
+      'fake: 你好\n<<<HSK_RESULT>>>\n{"sources":[],"refused":false,"actions":[]}',
+    );
     expect(chunks.at(-1)).toEqual({
       type: 'usage',
       inputTokens: expect.any(Number),
@@ -100,5 +109,96 @@ describe('FakeProvider', () => {
       ).rejects.toMatchObject({ name: 'ProviderError', code: 'rate_limited' });
     // Failed calls are not counted: the counter says how many were answered.
     expect(provider.embedCalls).toBe(2);
+  });
+
+  describe('chat scripting (M7.4c5)', () => {
+    const prompt = (blocks: string[]): ChatInput => ({
+      ...input,
+      turns: [{ role: 'user', text: blocks.join('\n') }],
+    });
+
+    it('cites by default the source keys of the prompt and echoes its message', async () => {
+      const given = prompt([
+        dataBlock('sources', [
+          { key: 'word:101', title: 'a', text: 'b' },
+          { key: 'grammar:HSK1-G001', title: 'c', text: 'd' },
+        ]),
+        dataBlock('message', '喜欢 nghĩa là gì?'),
+      ]);
+      expect(await textOf(new FakeProvider(), given)).toBe(
+        'fake: 喜欢 nghĩa là gì?\n<<<HSK_RESULT>>>\n{"sources":["word:101","grammar:HSK1-G001"],"refused":false,"actions":[]}',
+      );
+    });
+
+    it('chooses by default the first suggested action of a summary', async () => {
+      const given = prompt([
+        dataBlock('summary', {
+          suggestedActions: [{ id: 'a1' }, { id: 'a2' }],
+        }),
+        dataBlock('message', 'Nhận xét'),
+      ]);
+      expect(await textOf(new FakeProvider(), given)).toBe(
+        'fake: Nhận xét\n<<<HSK_RESULT>>>\n{"sources":[],"refused":false,"actions":["a1"]}',
+      );
+    });
+
+    it('replies in the given chunks', async () => {
+      const chunks = await collect(
+        new FakeProvider({ reply: 'ignored', chunks: ['a b', '', ' c<<<'] }),
+      );
+      expect(chunks.slice(0, -1)).toEqual([
+        { type: 'delta', text: 'a b' },
+        { type: 'delta', text: '' },
+        { type: 'delta', text: ' c<<<' },
+      ]);
+      expect(chunks.at(-1)).toMatchObject({ type: 'usage', attempts: 1 });
+    });
+
+    it('builds the reply from the input and keeps every input it got', async () => {
+      const provider = new FakeProvider({
+        reply: ({ system, maxOutputTokens }) => `${system}/${maxOutputTokens}`,
+      });
+      expect(await textOf(provider)).toBe('s/100');
+      const other = { ...input, system: 'other' };
+      expect(await textOf(provider, other)).toBe('other/100');
+      expect(provider.chatInputs).toEqual([input, other]);
+    });
+
+    it('ends with the scripted usage', async () => {
+      const usage = { inputTokens: 321, outputTokens: 45, attempts: 2 };
+      const chunks = await collect(new FakeProvider({ reply: 'x', usage }));
+      expect(chunks).toEqual([
+        { type: 'delta', text: 'x' },
+        { type: 'usage', inputTokens: 321, outputTokens: 45, attempts: 2 },
+      ]);
+    });
+
+    it.each([0, 2])(
+      'fails the chat after %i deltas and still embeds',
+      async (afterDeltas) => {
+        const provider = new FakeProvider({
+          reply: 'một hai ba',
+          chatError: { code: 'timeout', afterDeltas },
+        });
+        const seen: string[] = [];
+        const failed = (async () => {
+          for await (const chunk of provider.chat(input, signal))
+            if (chunk.type === 'delta') seen.push(chunk.text);
+        })();
+        await expect(failed).rejects.toMatchObject({
+          name: 'ProviderError',
+          code: 'timeout',
+          attempts: 1,
+        });
+        expect(seen).toEqual(['một ', 'hai '].slice(0, afterDeltas));
+        expect(await provider.embed(['a'], 'query', signal)).toHaveLength(1);
+      },
+    );
+
+    it('takes a new script between two calls', async () => {
+      const provider = new FakeProvider();
+      provider.script = { reply: 'hai' };
+      expect(await textOf(provider)).toBe('hai');
+    });
   });
 });

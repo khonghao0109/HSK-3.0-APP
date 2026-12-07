@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+import { RESULT_SENTINEL } from '../chat/answer-block';
+import { readDataBlock } from '../chat/prompt';
 import { EMBEDDING_DIMENSIONS } from '../config/env';
 import {
   type ChatChunk,
@@ -10,6 +12,22 @@ import {
   type ProviderErrorCode,
 } from './chat-provider';
 
+/** What a FakeProvider does; every field can be changed between two calls. */
+export type FakeScript = {
+  /** The whole reply, verbatim. Default: see `defaultReply`. */
+  reply?: string | ((input: ChatInput) => string);
+  /** The deltas of the reply, as given, instead of one per word of `reply`. */
+  chunks?: string[];
+  /** The final usage chunk. Default: character counts and one attempt. */
+  usage?: { inputTokens: number; outputTokens: number; attempts: number };
+  /** `chat` and `embed` both fail with this code. */
+  error?: ProviderErrorCode;
+  /** `chat` yields `afterDeltas` deltas, then fails with `code`. */
+  chatError?: { code: ProviderErrorCode; afterDeltas: number };
+  /** `embed` answers `afterCalls` times, then always fails with `code`. */
+  embedFailure?: { afterCalls: number; code: ProviderErrorCode };
+};
+
 /**
  * Deterministic stand-in for tests and for running the stack without a key
  * (Q389: the second adapter is a fake). It never touches the network.
@@ -17,30 +35,35 @@ import {
 export class FakeProvider implements ChatProvider {
   /** `embed` calls answered so far. */
   embedCalls = 0;
+  /** Every input `chat` was called with, oldest first. */
+  readonly chatInputs: ChatInput[] = [];
 
-  constructor(
-    private readonly script: {
-      reply?: string;
-      error?: ProviderErrorCode;
-      /** `embed` answers `afterCalls` times, then always fails with `code`. */
-      embedFailure?: { afterCalls: number; code: ProviderErrorCode };
-    } = {},
-  ) {}
+  constructor(public script: FakeScript = {}) {}
 
   async *chat(input: ChatInput, signal: AbortSignal): AsyncIterable<ChatChunk> {
     await Promise.resolve();
-    if (this.script.error) throw new ProviderError(this.script.error, 1);
+    this.chatInputs.push(input);
+    const { script } = this;
+    if (script.error) throw new ProviderError(script.error, 1);
     const last = input.turns.at(-1)?.text ?? '';
-    const reply = this.script.reply ?? `fake: ${last}`;
-    for (const text of reply.match(/\S+\s*/g) ?? []) {
+    const reply =
+      typeof script.reply === 'function'
+        ? script.reply(input)
+        : (script.reply ?? defaultReply(last));
+    const deltas = script.chunks ?? reply.match(/\S+\s*/g) ?? [];
+    for (const [index, text] of deltas.entries()) {
       signal.throwIfAborted();
+      if (script.chatError?.afterDeltas === index) break;
       yield { type: 'delta', text };
     }
+    if (script.chatError) throw new ProviderError(script.chatError.code, 1);
     yield {
       type: 'usage',
-      inputTokens: input.system.length + last.length,
-      outputTokens: reply.length,
-      attempts: 1,
+      ...(script.usage ?? {
+        inputTokens: input.system.length + last.length,
+        outputTokens: reply.length,
+        attempts: 1,
+      }),
     };
   }
 
@@ -66,6 +89,48 @@ export class FakeProvider implements ChatProvider {
       );
     });
   }
+}
+
+/**
+ * The unscripted answer, for a smoke test of the whole stack: the message
+ * back, and a valid structured block (chat-spec §6.2) that cites every source
+ * of the prompt and, on a coach turn, chooses the first suggested action.
+ */
+function defaultReply(last: string): string {
+  const read = (name: string) => {
+    try {
+      return readDataBlock(last, name);
+    } catch {
+      return undefined;
+    }
+  };
+  const message = read('message');
+  const sources = read('sources');
+  const summary = read('summary');
+  const actions =
+    typeof summary === 'object' &&
+    summary !== null &&
+    'suggestedActions' in summary
+      ? summary.suggestedActions
+      : undefined;
+  const block = {
+    sources: idsOf(sources, 'key'),
+    refused: false,
+    actions: idsOf(actions, 'id').slice(0, 1),
+  };
+  return `fake: ${typeof message === 'string' ? message : last}\n${RESULT_SENTINEL}\n${JSON.stringify(block)}`;
+}
+
+/** The string `field` of every object in a list; [] for anything else. */
+function idsOf(list: unknown, field: string): string[] {
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((item: unknown) => {
+    const id =
+      typeof item === 'object' && item !== null
+        ? (item as Record<string, unknown>)[field]
+        : undefined;
+    return typeof id === 'string' ? [id] : [];
+  });
 }
 
 /** A stable pseudo-random unit vector derived from the text. */

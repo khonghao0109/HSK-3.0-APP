@@ -416,6 +416,21 @@ describe('buildRagRequest (chat-spec §6.2 allowlist)', () => {
     expect(payload.history).toEqual([{ role: 'user', text: 'a' }]);
     expect(buildRagRequest(noisy).turnId).not.toBe(payload.turnId);
   });
+
+  it('cuts a history text to the 2,000 characters rag-api accepts, after masking', () => {
+    // 1,995 characters, then an address the mask makes two characters longer.
+    const long = `${'好'.repeat(1995)}a@b.c${'尾'.repeat(50)}`;
+    const [turn, emoji] = buildRagRequest({
+      ...input,
+      history: [
+        { role: 'model', text: long },
+        { role: 'model', text: `${'好'.repeat(1999)}😀` },
+      ],
+    }).history;
+    expect(turn.text).toBe(`${'好'.repeat(1995)}[emai`);
+    // Never half of a surrogate pair.
+    expect(emoji.text).toBe('好'.repeat(1999));
+  });
 });
 
 describe('buildRagRequest: question and summary (chat-spec §6.2, §7)', () => {

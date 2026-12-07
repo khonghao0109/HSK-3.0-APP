@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Pool } from 'pg';
 
+import { ChatController } from './chat/chat.controller';
 import { APP_CONFIG, type AppConfig } from './config/env';
 import { PG_POOL, poolOptions } from './database/pg-pool';
 import { CHAT_PROVIDER } from './provider/chat-provider';
@@ -22,7 +23,7 @@ export class AppModule implements NestModule, OnModuleDestroy {
   static register(config: AppConfig): DynamicModule {
     return {
       module: AppModule,
-      controllers: [RetrievalController],
+      controllers: [RetrievalController, ChatController],
       providers: [
         { provide: APP_CONFIG, useValue: config },
         { provide: CHAT_PROVIDER, useFactory: () => createProvider(config) },

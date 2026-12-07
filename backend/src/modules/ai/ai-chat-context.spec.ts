@@ -42,8 +42,10 @@ const payload: ExamSnapshotPayload = {
           title: 'Phần 1',
           instruction: null,
           content: {
-            mediaId: 4242,
-            blocks: [{ text: '他昨天去北京了。' }, '他很高兴。'],
+            passages: [
+              { id: 'p1', text: '他昨天去北京了。' },
+              { id: 'p2', text: '他很高兴。' },
+            ],
           },
           audio: media,
           image: null,
@@ -126,7 +128,6 @@ describe('buildExamQuestion (chat-spec §6.1: the backend reads the question)', 
       sectionTitle: 'Đọc hiểu',
       sectionInstruction: 'Chọn đáp án đúng',
       groupTitle: 'Phần 1',
-      passage: '他昨天去北京了。\n他很高兴。',
       content: '他昨天去哪儿了？',
       options: ['上海', '北京'],
       learnerAnswer: '上海',
@@ -136,7 +137,15 @@ describe('buildExamQuestion (chat-spec §6.1: the backend reads the question)', 
       hasUnseenMedia: true,
     });
     const sent = JSON.stringify(question);
-    for (const secret of ['5577', '9911', '4242', 'Đề nhận diện', 'q1', 'g1'])
+    for (const secret of [
+      '5577',
+      '9911',
+      '4242',
+      'Đề nhận diện',
+      'q1',
+      'g1',
+      '他很高兴',
+    ])
       expect(sent).not.toContain(secret);
   });
 
@@ -178,6 +187,56 @@ describe('buildExamQuestion (chat-spec §6.1: the backend reads the question)', 
 
   it('knows no question under another key', () => {
     expect(buildExamQuestion(payload, 'q99', undefined, undefined)).toBeNull();
+  });
+
+  // Neither web nor mobile renders a group's content, so no key of it is text
+  // the learner has seen (chat-spec §6.2).
+  it.each<[string, ExamSnapshotPayload['sections'][0]['groups'][0]['content']]>(
+    [
+      ['a string', '短文：小王今天不上班。'],
+      [
+        'passages with a text',
+        { passages: [{ id: 'psg-9f3a', text: '小王今天不上班。' }] },
+      ],
+      ['a path', '/var/content/hsk2/reading-01.json'],
+      ['a URL', 'https://cdn.example.com/hsk2/reading-01.mp3'],
+      [
+        'nested objects',
+        {
+          blocks: [{ text: '小李明天休息。', meta: { sourceKey: 'hsk2:g1' } }],
+          image: { url: 'https://cdn.example.com/p.png', code: 'IMG_0042' },
+        },
+      ],
+    ],
+  )("nothing of a group's content reaches the question: %s", (_, content) => {
+    const question = buildExamQuestion(
+      {
+        ...payload,
+        sections: payload.sections.map((section) => ({
+          ...section,
+          groups: section.groups.map((group) =>
+            group.key === 'g1' ? { ...group, content } : group,
+          ),
+        })),
+      },
+      'q1',
+      undefined,
+      undefined,
+    );
+    expect(question).not.toBeNull();
+    expect(question).not.toHaveProperty('passage');
+    const sent = JSON.stringify(question);
+    for (const leaked of [
+      '短文：',
+      '小王今天不上班',
+      'psg-9f3a',
+      '/var/content',
+      'cdn.example.com',
+      '小李明天休息',
+      'hsk2:g1',
+      'IMG_0042',
+    ])
+      expect(sent).not.toContain(leaked);
   });
 });
 

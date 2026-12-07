@@ -133,7 +133,7 @@ describe('rag-api HTTP boundary (M7.4b1)', () => {
   });
 
   it('lets a request with the secret through to routing', async () => {
-    // No internal route exists in phase 1, so routing answers 404.
+    // Only POST is routed there (M7.4c5), so routing answers a GET with 404.
     expect((await call('/internal/v1/chat', { secret: SECRET })).status).toBe(
       404,
     );
@@ -157,9 +157,17 @@ describe('rag-api HTTP boundary (M7.4b1)', () => {
   it('accepts a body without identity keys', async () => {
     const response = await call('/internal/v1/chat', {
       secret: SECRET,
-      body: { turnId: 't1', message: 'tokenize this username', level: 'HSK1' },
+      // A valid turn since the route exists (M7.4c5); roleplay asks no database.
+      body: {
+        turnId: 't1',
+        mode: 'roleplay',
+        level: 'HSK1',
+        message: 'tokenize this username',
+        history: [],
+      },
     });
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('"type":"result"');
   });
 
   it.each([

@@ -9,15 +9,23 @@ export type RetrieveRequest = {
 };
 
 const ALLOWED_KEYS = new Set(['query', 'levels', 'types', 'topK']);
-/** The exact level codes; HSK 3.0 has one band for 7 to 9. */
-const LEVELS = ['HSK1', 'HSK2', 'HSK3', 'HSK4', 'HSK5', 'HSK6', 'HSK7_9'];
-const MAX_QUERY_CHARS = 1000;
+/** The exact level codes, lowest first; HSK 3.0 has one band for 7 to 9. */
+export const LEVELS = [
+  'HSK1',
+  'HSK2',
+  'HSK3',
+  'HSK4',
+  'HSK5',
+  'HSK6',
+  'HSK7_9',
+];
+export const MAX_QUERY_CHARS = 1000;
 const MAX_TOP_K = 20;
-const DEFAULT_TOP_K = 5;
+export const DEFAULT_TOP_K = 5;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-const isLevel = (value: unknown): value is string =>
+export const isLevel = (value: unknown): value is string =>
   LEVELS.some((level) => level === value);
 const isListOf = <T>(
   value: unknown,

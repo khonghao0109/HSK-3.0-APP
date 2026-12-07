@@ -89,7 +89,7 @@ export class RetrievalController {
  * The error's class name when it looks like one, else its type. Read from the
  * value, not with `instanceof`: an error can come from another realm.
  */
-function errorClass(error: unknown): string {
+export function errorClass(error: unknown): string {
   const name =
     typeof error === 'object' && error !== null && 'name' in error
       ? error.name

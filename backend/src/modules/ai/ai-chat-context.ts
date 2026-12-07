@@ -62,14 +62,6 @@ function answerText(value: unknown, items: readonly Item[]): string | null {
   return null;
 }
 
-/** Group content is free JSON: only its texts are a passage, never a number. */
-function passageOf(value: unknown): string[] {
-  if (typeof value === 'string') return value.trim() === '' ? [] : [value];
-  if (Array.isArray(value)) return value.flatMap(passageOf);
-  const record = recordOf(value);
-  return record === null ? [] : Object.values(record).flatMap(passageOf);
-}
-
 const optional = <K extends string>(key: K, text: string | null | undefined) =>
   typeof text === 'string' && text.trim() !== ''
     ? ({ [key]: text } as Record<K, string>)
@@ -89,7 +81,8 @@ export function buildExamQuestion(
         // The projection of the review screen: options or tokens, in words.
         const shown = projectAnswers(question.type, question.answers);
         const items = shown.options ?? shown.tokens ?? [];
-        const passage = passageOf(group.content).join('\n');
+        // No passage: no client renders `group.content`, so nothing in it is
+        // text the learner has seen (chat-spec §6.2).
         return {
           source: 'exam',
           type: question.type,
@@ -98,7 +91,6 @@ export function buildExamQuestion(
           ...optional('sectionInstruction', section.instruction),
           ...optional('groupTitle', group.title),
           ...optional('groupInstruction', group.instruction),
-          ...optional('passage', passage),
           content: question.content,
           ...(items.length === 0
             ? {}

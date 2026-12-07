@@ -1,6 +1,10 @@
 # Đặc tả chat AI (M7.4)
 
-Trạng thái: 🟡 chờ review (M7.4a, 04/12/2026). Chưa có code runtime.
+Trạng thái: 🟡 chờ review (M7.4a, 04/12/2026). Đã có code sau M7.4c5 pha 5 (07/12/2026): gateway ở
+backend (c3), ngữ cảnh câu sai và số liệu khử định danh (c4), route chat và prompt bốn chức năng ở
+`rag-api` (c5 phần A và B1–B4). **Chưa làm** (pha sau của M7.4c5): backend gửi `extraSources` (B5);
+lọc lại nguồn trích theo policy công khai và trả `label` (B6). Chưa chạy với Gemini thật (M7.4c6);
+chưa có giao diện (M7.4d).
 Quyết định nền: Q388–Q393 trong [learner-ui-decisions](../product/learner-ui-decisions.md) và
 [ADR-010](../adr/ADR-010-AI-CHAT-GEMINI.md). File này không lặp lại lý do chọn provider.
 
@@ -95,6 +99,10 @@ Prompt mang cấp HSK hiện tại. Câu chữ Hán của AI dùng từ vựng t
 nếu bắt buộc thì tối đa một từ mỗi lượt, có pinyin và nghĩa. Người học xin đổi cấp thì làm theo
 trong hội thoại đó, không đổi hồ sơ.
 
+**Điểm mở (M7.4c5, chờ PO/TL; yêu cầu trên không đổi):** lời xin đổi cấp chỉ nằm trong lịch sử gửi
+kèm (6 tin gần nhất, còn bị cắt theo ngân sách lịch sử), nên sau khoảng ba lượt hỏi đáp AI quên nó.
+Muốn giữ suốt hội thoại thì phải lưu cấp theo từng hội thoại.
+
 ## 3. Nội dung để truy xuất
 
 ### 3.1 Nguồn ingest
@@ -116,9 +124,11 @@ Chỉ nội dung người học thấy được, dùng đúng các policy đang 
 - **Backend xuất** (một lệnh CLI ghi JSONL theo đúng các policy trên), `rag-api` nạp file đó. Quy tắc
   công khai chỉ nằm ở một nơi; `rag-api` không đọc database lõi.
 - Từ ngoài tập ingest: backend tra từ điển theo chữ Hán hoặc pinyin khớp đúng và gửi kèm làm ngữ
-  cảnh. Truy xuất là lai: khớp đúng trước, vector sau.
+  cảnh. Truy xuất là lai: khớp đúng trước, vector sau. **Chưa làm, pha sau của M7.4c5 (B5):** backend
+  chưa gửi `extraSources`; `rag-api` đã nhận và xếp chúng lên đầu (mục 6.2).
 - Nội dung gỡ xuất bản: gateway **lọc lại nguồn trích** theo policy công khai lúc trả lời; nguồn
-  không còn công khai bị bỏ. Ingest lại sau mỗi đợt xuất bản.
+  không còn công khai bị bỏ. Ingest lại sau mỗi đợt xuất bản. **Chưa làm, pha sau của M7.4c5 (B6):**
+  backend chưa kiểm lại nguồn theo policy công khai lúc trả lời.
 - Nguồn dữ liệu có giấy phép hạn chế (đề mẫu, giáo trình dùng tạm) **không ingest** cho tới khi PO
   xác nhận được phép.
 
@@ -135,6 +145,9 @@ Server trả id, client tự dựng route: web `/learn/dictionary/{wordId}`, `/l
 `/learn/lessons/{lessonId}/grammar` (cho `topic` ngữ pháp); mobile dùng màn tương ứng. `GrammarPoint`
 trong schema không gắn bài hay topic nào, nên nguồn `grammar` chỉ hiện nhãn, không link. Nguồn chỉ được lấy từ danh sách đã truy xuất; model nêu nguồn
 ngoài danh sách thì bị bỏ.
+
+**Chưa làm, pha sau của M7.4c5 (B6):** backend chưa điền `label` và chưa kiểm lại nguồn theo policy
+công khai lúc trả lời. Phần "nguồn ngoài danh sách bị bỏ" thì `rag-api` đã làm (mục 6.2).
 
 ## 4. Hạn mức và giới hạn tần suất
 
@@ -168,6 +181,9 @@ ngoài danh sách thì bị bỏ.
 - Bộ đếm của project (`RateLimitCounter`) tăng ở **mỗi lần gọi provider**, kể cả thử lại và lượt được
   hoàn, và không bao giờ giảm. Backend cộng 1 khi gọi `rag-api`, rồi cộng thêm `attempts − 1` theo sự
   kiện trả về (mục 6.2).
+  **Chưa khớp (M7.4c5, chờ TL):** lần gọi embedding câu hỏi ở lượt `assistant`/`explain` thành công
+  chưa được cộng vào bộ đếm project (`attempts` của `result` chỉ đếm model chat); lần embedding lỗi
+  thì có.
 - Lỗi bất ngờ của backend sau khi giữ chỗ và trước khi gọi `rag-api` (đọc cấp, lịch sử, số liệu, ghi
   mốc `ragCalledAt`): lượt được hoàn ngay, đúng một lần, người học nhận lỗi thường; gửi lại cùng
   `clientEventId` thì giữ chỗ lại, không nhận `409 AI_TURN_IN_PROGRESS`.
@@ -245,6 +261,9 @@ type AiChatRequest = {
 - Client **chỉ gửi id**. Backend tự đọc câu hỏi, đáp án và lời giải, kiểm chủ sở hữu; bài thi phải
   đã nộp hoặc hết giờ. Nội dung câu do client gửi không bao giờ được dùng.
 - Chức năng suy ra từ `context` và loại hội thoại; không có tham số "mode" tự do.
+- Hỏi tiếp về một câu sai: client gửi lại **đúng `context` đó** ở lượt sau của cùng hội thoại
+  `assistant`. Backend đọc lại câu ở mỗi lượt có `context` (`mode = explain`, có `question`); lượt
+  không kèm `context` là lượt `assistant` thường, không có `question`, chỉ còn lịch sử hội thoại.
 - `scenario` của lượt mở nhập vai được lưu nguyên văn trên `AiConversation.scenario` (Q397); mọi lượt
   sau của hội thoại đó gửi lại bản đã lưu cho `rag-api` (vẫn che email, số điện thoại, mục 6.2).
   Không route nào trả `scenario` về client.
@@ -309,26 +328,88 @@ type RagEvent =
   | { type: 'error'; code: ProviderErrorCode; attempts: number; retryAfterMs?: number }; // ADR-010 mục 4
 ```
 
-- `level` (PO chốt 07/12/2026, "vị trí lộ trình"): cấp của bài người học **đang đứng** trong lộ trình
-  khoá hiện tại (`CourseEnrollment.isCurrent`, không có thì khoá mặc định). Tìm từ unit đầu tiên
-  (theo thứ tự lộ trình) có bài đã có tiến độ (`learning` hoặc `done`): lấy bài đầu tiên chưa `done`
-  kể từ unit đó; từ đó trở đi đã xong hết thì lấy bài cuối. Người được xếp HSK3 và chỉ học các bài
-  HSK3 vì vậy là `HSK3`, không phải `HSK1`. Cấp của bài là mã `Level` của bài, hoặc với khoá giáo
-  trình là `gradeNumber` n của unit → `HSKn` (7–9 → `HSK7_9`). Khoá **chưa có tiến độ nào** không nói
-  gì về trình độ, nên khi đó (và khi bài tìm được không có cấp) lần lượt: cấp đề xuất của bài
-  placement hoàn thành gần nhất, cấp mục tiêu của goal đang hoạt động, cấp của bài đầu tiên trong
-  khoá (chỉ khi khoá chưa có tiến độ), `HSK1`. Giá trị hợp lệ: `HSK1`…`HSK6`, `HSK7_9`.
+- `level` (Q398, PO 07/12/2026; thay luật "bài chưa xong đầu tiên" của M7.4c4): cấp của bài người học
+  **vừa học gần nhất** trong khoá hiện tại (`CourseEnrollment.isCurrent`, không có thì khoá mặc định),
+  tức bài có `Progress.lastActivityAt` mới nhất; trạng thái `learning` hay `done` và thứ tự bài trên
+  lộ trình không còn được xét. Học lại một bài HSK1 sau bài HSK3 thì là `HSK1`. Cấp của bài là mã
+  `Level` của bài, hoặc với khoá giáo trình là `gradeNumber` n của unit → `HSKn` (7–9 → `HSK7_9`).
+  Chưa có hoạt động ở bài nào của khoá (tiến độ ở khoá khác không tính), hoặc bài gần nhất không có
+  cấp, thì lần lượt: cấp đề xuất của bài placement hoàn thành gần nhất, cấp mục tiêu của goal đang
+  hoạt động, `HSK1`. Giá trị hợp lệ: `HSK1`…`HSK6`, `HSK7_9`.
 - `key` của nguồn: `word:{id}`, `grammar:{code}`, `topic:{lessonId}:{topicId}`, `lesson:{id}`.
 - Model được yêu cầu kết thúc bằng một khối có cấu trúc (nguồn đã dùng, có từ chối không, hành động
   chọn); `rag-api` tách khối đó khỏi văn bản, kiểm schema, bỏ khoá không nằm trong danh sách đã đưa.
   Khối hỏng thì coi như không có nguồn.
 - Backend: `outOfCurriculum` = `mode = assistant`, không từ chối và không còn nguồn công khai nào sau
-  khi lọc; `nextActions` = các `suggestedActions` có id nằm trong `actionIds`.
+  khi lọc; `nextActions` = các `suggestedActions` có id nằm trong `actionIds`. **Chưa làm, pha sau
+  của M7.4c5 (B6):** bước "lọc theo policy công khai" và `label` của nguồn; **(B5):** backend chưa
+  gửi `extraSources`.
 - **Che email và số điện thoại ở đúng một điểm trong backend, trên toàn bộ payload gửi đi** (tin
   nhắn, lịch sử, `scenario`, `question`).
-- `question` dài tối đa 6.000 ký tự JSON: cắt `passage` trước, rồi lời giải và các tiêu đề, hướng
-  dẫn; vẫn dài thì bỏ hẳn `options`. Nội dung câu và hai đáp án không bao giờ bị cắt: riêng chúng đã
-  vượt giới hạn thì gateway trả `422 AI_CONTEXT_NOT_ALLOWED` trước khi giữ chỗ.
+- Backend **không gửi `question.passage`** lấy từ `content` của nhóm câu (M7.4c5): web và mobile
+  chưa hiển thị `content` của nhóm, nên không khoá nào trong đó là chữ người học đã thấy. Chỉ gửi
+  lại khi `content` có schema và có màn hiển thị nó. Các chữ của chính câu hỏi (tiêu đề, hướng dẫn,
+  nội dung, lựa chọn, đáp án, lời giải) không đổi.
+- `question` dài tối đa 6.000 ký tự JSON. Nếu câu, `type`, `skill`, hai đáp án và `options` cộng lại
+  đã vượt giới hạn thì bỏ hẳn `options` trước; sau đó cắt lần lượt `passage` (nếu có), lời giải, rồi
+  các hướng dẫn và tiêu đề. Nội dung câu và hai đáp án không bao giờ bị cắt: riêng chúng đã vượt
+  giới hạn thì gateway trả `422 AI_CONTEXT_NOT_ALLOWED` trước khi giữ chỗ.
+
+#### Phía `rag-api` (M7.4c5; chi tiết ở [README](../../ai/services/rag-api/README.md))
+
+Body được kiểm theo danh sách cho phép ở mọi tầng; khoá lạ, sai kiểu hoặc quá cỡ trả `400`, không lặp
+lại nội dung. Giới hạn rộng hơn gateway 7/5 vì che email có thể làm chuỗi dài ra (`a@b.c` → `[email]`).
+
+| Khoá | Giới hạn |
+| --- | --- |
+| `turnId` | 1–64 ký tự `A-Z a-z 0-9 -` |
+| `mode`, `level` | bốn mode trên; `HSK1`…`HSK6`, `HSK7_9` |
+| `message` | 1–1.400 code point (như `@Length` của gateway: một cặp surrogate tính là một ký tự), không toàn khoảng trắng |
+| `history` | tối đa 6 phần tử `{ role, text }`, `text` 1–2.000 đơn vị UTF-16 (backend cắt mỗi lượt còn 2.000 ký tự đầu sau khi che, để body lớn nhất hợp lệ vẫn dưới giới hạn 100 kB của `rag-api`; phép tính không gồm ký tự điều khiển và surrogate lẻ, JSON viết chúng thành 6 byte nên body toàn ký tự như vậy có thể nhận `413`) |
+| `scenario` | 1–280 code point; chỉ với `roleplay` |
+| `question` | đúng các khoá của bản chụp câu, JSON tối đa 6.000 ký tự; bắt buộc và chỉ với `explain` |
+| `summary` | đúng hình dạng mục 7; bắt buộc và chỉ với `coach` |
+| `extraSources` | tối đa 5 phần tử `{ key, title, text }`, `key` dạng `word:<số>`, `title` 1–200, `text` 1–2.000 |
+
+Trường của mode khác (ví dụ `summary` ngoài `coach`) là lỗi `400`, không bị lờ đi.
+
+- **Trả lời** luôn là `200 text/event-stream`: các `delta` (không bao giờ rỗng), rồi **đúng một**
+  `result` hoặc `error`. Lỗi của provider, kể cả trước chữ đầu tiên, là sự kiện `error` mang mã của
+  provider chứ không phải mã HTTP; lỗi khác (database, lỗi lập trình) là `error` mã `unavailable`.
+- `retryAfterMs` của `error` luôn là số nguyên không âm (làm tròn lên): `parseRagEvent` của backend bỏ
+  giá trị lẻ.
+- `attempts` của `result` chỉ đếm số lần gọi model chat; lần gọi embedding câu hỏi không được đếm.
+  Lỗi provider ở bước embedding được chuyển tiếp nguyên sự kiện `error`, với `attempts` của lần gọi đó.
+- **Khối cấu trúc:** một dòng `<<<HSK_RESULT>>>` rồi một đối tượng JSON
+  `{"sources":[],"refused":false,"actions":[]}`. `rag-api` cắt khối khỏi văn bản ngay khi phát
+  luồng, kể cả khi dòng đánh dấu bị chia giữa hai mẩu. Schema chặt: đúng ba khoá, đúng kiểu. Chỉ giữ
+  khoá nguồn đã đưa cho model ở lượt này và id có trong `summary.suggestedActions`. Khối thiếu hoặc
+  hỏng: không nguồn, không hành động, `refused = false`. Phần đầu dòng đánh dấu còn dở khi luồng kết
+  thúc không tới người học; một dòng mở code fence dạng ` ``` ` hoặc ` ```<chữ> ` đứng ngay trước
+  dòng đánh dấu đầy đủ cũng bị bỏ. Giới hạn đã biết: câu trả lời thật sự kết thúc bằng `<` mất ký tự
+  đó; fence viết kiểu khác (`~~~`, bốn dấu, trong trích dẫn, hoặc nhãn có ký tự ngoài chữ, số, `_`)
+  hoặc fence đứng trước một dòng đánh dấu còn dở thì vẫn tới người học (chỉ là một dòng thừa, khối
+  và dòng đánh dấu không bao giờ lọt).
+- **Truy xuất** chỉ ở `assistant` và `explain`; `roleplay` và `coach` không truy vấn và không có
+  nguồn. Lọc cấp từ `HSK1` tới `level`; câu truy vấn là `message` (với `explain`: `message` + nội
+  dung câu), cắt còn 1.000 ký tự; lấy 5 nguồn. Danh sách đưa cho model: `extraSources` trước, rồi kết
+  quả truy xuất, mỗi khoá một lần. Ngân sách ở mục 10. Câu truy vấn được đưa về Unicode hợp lệ
+  (không surrogate lẻ) trước khi embedding.
+  **Hệ quả, điểm mở chờ TL:** với lọc cấp, người học ở `HSK1` hỏi về nội dung đã xuất bản của HSK2
+  trở lên không nhận nguồn nào và được trả lời "ngoài giáo trình", cho tới khi có B5 (khớp đúng từ
+  điển gửi qua `extraSources`). Cần quyết: lọc cấp cho cả `assistant` hay chỉ `explain`.
+- **Prompt:** phần `system` chỉ gồm hằng số và mã cấp. Mọi thứ khác (tin nhắn, lượt trước, `scenario`,
+  `question`, `summary`, nguồn) nằm trong khối dữ liệu `<data name="…">` chứa JSON một dòng đã thoát
+  ký tự `<`, nên nội dung không tự đóng khối được. Khối dữ liệu cũng thoát U+0085, U+2028 và U+2029.
+- **Log:** mỗi lượt một dòng có `turnId`, phiên bản prompt, mode, cấp, các số đếm và độ dài; không bao
+  giờ có nội dung.
+
+| HTTP | `error.code` | Khi nào |
+| --- | --- | --- |
+| 400 | `REQUEST_VALIDATION_FAILED` | body sai, JSON hỏng, trường của mode khác |
+| 400 | `IDENTITY_FIELD_NOT_ALLOWED` | body có khoá định danh hoặc request có query string |
+| 401 | `INTERNAL_SECRET_REQUIRED` | thiếu hoặc sai secret |
+| 413 | `REQUEST_VALIDATION_FAILED` | body quá lớn |
 
 ### 6.3 `POST /internal/v1/retrieve` (`rag-api`, đã có từ M7.4b3)
 
@@ -373,9 +454,19 @@ Backend dựng nội bộ (không có route công khai) và chỉ khi `tutorEnab
 
 - Không tên, email, id người dùng, id lượt thi, mốc ngày giờ tuyệt đối. Số ngày tính theo múi giờ hồ
   sơ của người học.
-- `currentLevel` là `level` của mục 6.2 (vị trí trên lộ trình khoá hiện tại; khoá chưa có tiến độ thì
-  placement, goal, bài đầu của khoá; PO 07/12/2026, "vị trí lộ trình");
+- `currentLevel` là `level` của mục 6.2 (cấp của bài vừa học gần nhất trong khoá hiện tại; chưa học
+  bài nào của khoá thì placement, goal, `HSK1`; Q398, PO 07/12/2026);
   `targetLevel` là cấp mục tiêu của goal đang hoạt động, `null` khi chưa có goal.
+- Ngưỡng (Q399, PO 07/12/2026; chỉnh sau khi chạy bộ đánh giá với Gemini thật, M7.4c6):
+  - `exams`: **3** lượt thi đã kết thúc và đã chấm gần nhất. Lượt mà đề không thuộc `HSK1`…`HSK6`,
+    `HSK7_9` bị bỏ, nên có thể ít hơn 3. Kỹ năng không có điểm tối đa bị bỏ; `score` là phần trăm,
+    làm tròn.
+  - `weakSkills`: kỹ năng có tổng điểm trên các lượt thi đó **dưới 60%** (phần trăm đã làm tròn; đúng
+    60 không tính), yếu nhất đứng trước.
+  - `frequentLapses`: tối đa **5** từ có thẻ ôn đã quên **từ 2 lần** trở lên, quên nhiều nhất đứng
+    trước.
+  - `suggestedActions`: luật duy nhất là `Ôn N thẻ đến hạn` (`id: "a1"`, `target.type: "review"`) với
+    N = `review.dueToday`, chỉ khi N > 0; N = 0 thì danh sách rỗng.
 - `suggestedActions` do **backend** chọn bằng luật; model chỉ diễn đạt và chọn trong danh sách, nên
   link không thể bịa và AI không đổi lộ trình.
 - Mỗi trường là danh sách cho phép; thêm trường phải sửa spec này.
@@ -443,6 +534,26 @@ model.
 
 Embedding: khoảng 50 token mỗi lượt hỏi đáp; ingest một lần ước tính 5.000 đoạn × 150 = 750.000
 token.
+
+**`rag-api` áp ngân sách sau (M7.4c5), tính bằng token:**
+
+| Mode | Lịch sử | Nguồn truy xuất | Ra tối đa |
+| --- | --- | --- | --- |
+| `assistant` | 1.200 | 1.200 | 560 |
+| `roleplay` | 1.200 | – | 260 |
+| `explain` | 600 | 1.200 | 460 |
+| `coach` | 600 | – | 560 |
+
+- "Ra tối đa" (`maxOutputTokens`) = cột "Ra" ở bảng trên + 60 token cho khối cấu trúc, không bao giờ
+  vượt trần 600 của mục 4.
+- Chưa có tokenizer nên đếm xấp xỉ: mỗi chữ CJK một token, bốn ký tự khác một token (M7.4c6 đo lại).
+- Lịch sử vượt ngân sách: bỏ lượt **cũ nhất** trước.
+- Nguồn: nguồn nào không vừa phần ngân sách còn lại thì **phần chữ** của nó bị cắt cho vừa (giữ `key`
+  và `title`) và các nguồn sau nó bị bỏ; một lượt vì thế luôn giữ ít nhất nguồn tốt nhất, trừ khi
+  ngân sách bằng 0.
+- Tin nhắn hiện tại, `question`, `summary` và `scenario` **không bao giờ bị `rag-api` cắt** (backend
+  đã giới hạn chúng). `question` tới 6.000 ký tự JSON nên một lượt `explain` có thể vượt ước tính
+  "Vào" ở bảng trên.
 
 | Nhu cầu ngày cao điểm | Lượt |
 | --- | --- |
