@@ -636,21 +636,33 @@ describe('GeminiProvider.embed', () => {
       embedding(vector()),
       embedding(vector()),
       embedding(vector()),
+      embedding(vector()),
     ]);
-    const documents = await provider.embed(['把 bǎ', '是'], 'document', signal);
-    await provider.embed(['把 là gì'], 'query', signal);
+    const documents = await provider.embed(
+      [{ title: '把 (bǎ)', text: '把 bǎ\ngiới từ' }, '是'],
+      'document',
+      signal,
+    );
+    await provider.embed(
+      ['把 là gì', { title: 'test-unused-title', text: '是 là gì' }],
+      'query',
+      signal,
+    );
 
     expect(documents).toEqual([vector(), vector()]);
     expect(calls.map((call) => call.url)).toEqual(
       Array.from(
-        { length: 3 },
+        { length: 4 },
         () =>
           'https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:embedContent',
       ),
     );
     expect(calls.map(body)).toEqual([
       {
-        content: { parts: [{ text: 'title: none | text: 把 bǎ' }] },
+        // ADR-010 §2: a document is embedded with its title.
+        content: {
+          parts: [{ text: 'title: 把 (bǎ) | text: 把 bǎ\ngiới từ' }],
+        },
         output_dimensionality: 768,
       },
       {
@@ -659,6 +671,11 @@ describe('GeminiProvider.embed', () => {
       },
       {
         content: { parts: [{ text: 'task: search result | query: 把 là gì' }] },
+        output_dimensionality: 768,
+      },
+      {
+        // A query has no title: only its text is sent.
+        content: { parts: [{ text: 'task: search result | query: 是 là gì' }] },
         output_dimensionality: 768,
       },
     ]);

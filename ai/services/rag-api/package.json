@@ -12,6 +12,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/src/main.js",
     "migrate": "node dist/scripts/migrate.js",
+    "ingest": "node dist/scripts/ingest.js",
     "format": "prettier --write \"{src,test,scripts}/**/*.ts\"",
     "lint:check": "eslint \"{src,test,scripts}/**/*.ts\"",
     "format:check": "prettier --check \"{src,test,scripts}/**/*.ts\"",

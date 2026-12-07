@@ -4,13 +4,14 @@ import { resolve } from 'node:path';
 import { assertDisposableDatabaseUrl, migrate } from '../src/database/migrate';
 
 /**
- * M7.4b1: the first migration on a real PostgreSQL with pgvector. Needs
+ * M7.4b1, M7.4b3: the migrations on a real PostgreSQL with pgvector. Needs
  * AI_TEST_DATABASE_URL pointing at a disposable database (name ending in
  * test/e2e/verify/disposable/hardening); the database is dropped and recreated.
  */
 describe('rag-api migrations (pgvector)', () => {
   const url = process.env.AI_TEST_DATABASE_URL ?? '';
   const directory = resolve(__dirname, '../migrations');
+  const FILES = ['0001_rag_document.sql', '0002_rag_document_chunks.sql'];
   let client: Client;
 
   beforeAll(async () => {
@@ -47,13 +48,19 @@ describe('rag-api migrations (pgvector)', () => {
       );
   });
 
-  it('applies every migration once and is a no-op the second time', async () => {
-    expect(await migrate(url, directory)).toEqual(['0001_rag_document.sql']);
-    const sha256 = (
-      await client.query<{ sha256: string }>('SELECT sha256 FROM rag_migration')
-    ).rows[0].sha256;
+  it('applies every migration once, in order, and is a no-op the second time', async () => {
+    expect(await migrate(url, directory)).toEqual(FILES);
+    const recorded = (
+      await client.query<{ name: string; sha256: string }>(
+        'SELECT name, sha256 FROM rag_migration ORDER BY name',
+      )
+    ).rows;
+    expect(recorded.map((row) => row.name)).toEqual(FILES);
     expect(await migrate(url, directory)).toEqual([]);
-    await client.query(`UPDATE rag_migration SET sha256 = 'changed'`);
+    await client.query(
+      `UPDATE rag_migration SET sha256 = 'changed' WHERE name = $1`,
+      [FILES[0]],
+    );
     await expect(migrate(url, directory)).rejects.toThrow(
       'Migration 0001_rag_document.sql changed after it was applied',
     );
@@ -62,15 +69,12 @@ describe('rag-api migrations (pgvector)', () => {
       name: 'MigrationError',
       message: 'Migration 0001_rag_document.sql failed (42P07)',
     });
-    await client.query(
-      `INSERT INTO rag_migration (name, sha256) VALUES ('0001_rag_document.sql', $1)`,
-      [sha256],
-    );
+    for (const row of recorded)
+      await client.query(
+        'INSERT INTO rag_migration (name, sha256) VALUES ($1, $2)',
+        [row.name, row.sha256],
+      );
     expect(await migrate(url, directory)).toEqual([]);
-    const { rows } = await client.query<{ name: string }>(
-      'SELECT name FROM rag_migration ORDER BY name',
-    );
-    expect(rows).toEqual([{ name: '0001_rag_document.sql' }]);
   });
 
   it('creates the embedding column as vector(768)', async () => {
@@ -107,5 +111,54 @@ describe('rag-api migrations (pgvector)', () => {
       `SELECT embedding <=> embedding AS distance FROM rag_document WHERE source_key = 'word:1'`,
     );
     expect(rows[0].distance).toBeCloseTo(0, 6);
+  });
+
+  it('holds several chunks per source (0002)', async () => {
+    const chunk = (key: string, index: number) =>
+      client.query(
+        `INSERT INTO rag_document
+           (source_key, source_type, title, content, content_sha256, citation, chunk_index)
+         VALUES ($1, 'topic', 't', 'c', $2, '{}', $3)`,
+        [key, 'a'.repeat(64), index],
+      );
+    await chunk('topic:1:2', 0);
+    await chunk('topic:1:2', 1);
+    await expect(chunk('topic:1:2', 1)).rejects.toThrow('duplicate key');
+    await expect(chunk('topic:1:2', -1)).rejects.toThrow('check constraint');
+    const { rows } = await client.query(
+      `SELECT source_key, chunk_index FROM rag_document
+       WHERE source_key IN ('topic:1:2', 'word:2') ORDER BY source_key, chunk_index`,
+    );
+    expect(rows).toEqual([
+      { source_key: 'topic:1:2', chunk_index: 0 },
+      { source_key: 'topic:1:2', chunk_index: 1 },
+      // Inserted above without the new column: the default applies.
+      { source_key: 'word:2', chunk_index: 0 },
+    ]);
+  });
+
+  it('has exactly the columns the service reads or writes', async () => {
+    const { rows } = await client.query<{ name: string }>(
+      `SELECT attname AS name FROM pg_attribute
+       WHERE attrelid = 'rag_document'::regclass AND attnum > 0 AND NOT attisdropped
+       ORDER BY attnum`,
+    );
+    // No `course`: nothing reads it. The course is part of content_sha256.
+    expect(rows.map((row) => row.name)).toEqual([
+      'id',
+      'source_key',
+      'source_type',
+      'level',
+      'title',
+      'content',
+      'content_sha256',
+      'citation',
+      'app_path',
+      'embedding_model',
+      'embedding',
+      'created_at',
+      'updated_at',
+      'chunk_index',
+    ]);
   });
 });
