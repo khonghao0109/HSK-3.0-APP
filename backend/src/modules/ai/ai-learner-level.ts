@@ -1,7 +1,8 @@
 import { PUBLIC_CONTENT_WHERE } from '../../common/policies/lesson-readiness.policy';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { resolveCurrentCourseCode } from '../learning/course/learning-course.policy';
-import { loadCoursePath } from '../learning/course/learning-course.reader';
+import { courseLessonWhere } from '../learning/course/learning-course.reader';
+import { isMoreRecent } from '../learning/path/learning-path.policy';
 
 /** The only levels the AI is ever told (chat-spec §6.2). */
 export const AI_LEVELS = [
@@ -33,49 +34,27 @@ export function levelOfLesson(lesson: {
   );
 }
 
-/** A lesson of the course path: its progress and its level. */
-export type LevelPathLesson = { status: string | null; level: AiLevel | null };
-
 /**
- * The level the learner studies (product owner, 07/12/2026, "vị trí lộ
- * trình"): where they are on the path of their current course. The search
- * starts at the first unit that holds a lesson with progress (`learning` or
- * `done`), so a learner placed at HSK3 who never opened the HSK1 lessons is
- * not HSK1: the first lesson from there on that is not done, or the last
- * lesson when all of them are. A course without any progress says nothing
- * about the learner: then the level recommended by the latest completed
- * placement, else the target of the active goal, else the level of the
- * course's first lesson, else `HSK1`.
+ * The level the learner studies (Q398, product owner 07/12/2026): the level
+ * of the lesson of their current course they were last active on, whatever
+ * its status or its place on the path. Without any activity in the course, or
+ * when that lesson has no level: the level recommended by the latest completed
+ * placement, else the target of the active goal, else `HSK1`.
  */
 export function pickLearnerLevel(input: {
-  /** The current course, units in path order; empty without a course. */
-  units: readonly { lessons: readonly LevelPathLesson[] }[];
+  /** Progress rows of lessons of the current course; empty without a course. */
+  studied: readonly { lastActivityAt: Date | null; level: AiLevel | null }[];
   placement: AiLevel | null;
   goal: AiLevel | null;
 }): AiLevel {
-  const started = input.units.findIndex((unit) =>
-    unit.lessons.some(
-      ({ status }) => status === 'learning' || status === 'done',
-    ),
-  );
-  const lessons = input.units
-    .slice(Math.max(started, 0))
-    .flatMap((unit) => unit.lessons);
-  const studied =
-    started === -1
-      ? undefined
-      : (lessons.find(({ status }) => status !== 'done') ??
-        lessons[lessons.length - 1]);
-  return (
-    studied?.level ??
-    input.placement ??
-    input.goal ??
-    (started === -1 ? lessons[0]?.level : null) ??
-    'HSK1'
-  );
+  let latest: (typeof input.studied)[number] | null = null;
+  for (const row of input.studied)
+    if (isMoreRecent(row.lastActivityAt, latest?.lastActivityAt ?? null))
+      latest = row;
+  return latest?.level ?? input.placement ?? input.goal ?? 'HSK1';
 }
 
-/** Reads what `pickLearnerLevel` decides on. Read-only, eight queries. */
+/** Reads what `pickLearnerLevel` decides on. Read-only, five queries. */
 export async function resolveLearnerLevel(
   prisma: PrismaService,
   userId: number,
@@ -83,7 +62,7 @@ export async function resolveLearnerLevel(
   const [courses, enrollments, placement, goal] = await Promise.all([
     prisma.course.findMany({
       where: PUBLIC_CONTENT_WHERE,
-      select: { id: true, code: true, kind: true },
+      select: { id: true, code: true },
     }),
     prisma.courseEnrollment.findMany({
       where: { userId },
@@ -113,35 +92,40 @@ export async function resolveLearnerLevel(
     new Set(courses.map((course) => course.code)),
   );
   const course = courses.find((row) => row.code === code);
-  const path =
-    course === undefined ? [] : await loadCoursePath(prisma, userId, course);
-  const levels = new Map(
-    (
-      await prisma.lesson.findMany({
-        where: {
-          id: { in: path.flatMap((unit) => unit.lessons.map(({ id }) => id)) },
-        },
-        select: {
-          id: true,
-          level: { select: { code: true } },
-          courseUnit: { select: { gradeNumber: true } },
-        },
-      })
-    ).map((lesson) => [
-      lesson.id,
-      levelOfLesson({
-        levelCode: lesson.level?.code ?? null,
-        gradeNumber: lesson.courseUnit?.gradeNumber ?? null,
-      }),
-    ]),
-  );
+  // Only the newest row is needed, so the path of the course is not loaded.
+  const latest =
+    course === undefined
+      ? null
+      : await prisma.progress.findFirst({
+          where: {
+            userId,
+            lastActivityAt: { not: null },
+            lesson: { is: courseLessonWhere(course.id) },
+          },
+          orderBy: [{ lastActivityAt: 'desc' }, { id: 'desc' }],
+          select: {
+            lastActivityAt: true,
+            lesson: {
+              select: {
+                level: { select: { code: true } },
+                courseUnit: { select: { gradeNumber: true } },
+              },
+            },
+          },
+        });
   return pickLearnerLevel({
-    units: path.map((unit) => ({
-      lessons: unit.lessons.map(({ id, status }) => ({
-        status,
-        level: levels.get(id) ?? null,
-      })),
-    })),
+    studied:
+      latest === null
+        ? []
+        : [
+            {
+              lastActivityAt: latest.lastActivityAt,
+              level: levelOfLesson({
+                levelCode: latest.lesson.level?.code ?? null,
+                gradeNumber: latest.lesson.courseUnit?.gradeNumber ?? null,
+              }),
+            },
+          ],
     placement: toAiLevel(placement?.recommendedLevel?.code),
     goal: toAiLevel(goal?.targetLevel.code),
   });

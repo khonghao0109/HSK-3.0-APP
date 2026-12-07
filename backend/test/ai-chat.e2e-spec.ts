@@ -326,7 +326,7 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       })
     ).id;
 
-  const EXAM_IDS = { media: 987_654, question: 876_543 };
+  const EXAM_IDS = { media: 987_654, question: 876_543, passage: 'psg-765432' };
   /**
    * A mock exam of `learner` with a frozen snapshot of two questions, handed
    * in three days ago when it is finished. The snapshot is immutable, so the
@@ -406,7 +406,15 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
                   orderIndex: 1,
                   title: null,
                   instruction: null,
-                  content: options.passage ?? '他昨天去北京了。',
+                  // No client renders it, so none of it may be sent (chat-spec §6.2).
+                  content: {
+                    passages: [
+                      {
+                        id: EXAM_IDS.passage,
+                        text: options.passage ?? '他昨天去北京了。',
+                      },
+                    ],
+                  },
                   audio: null,
                   image: {
                     mediaId: EXAM_IDS.media,
@@ -506,7 +514,6 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
     skill: 'reading',
     sectionTitle: 'Đọc hiểu',
     sectionInstruction: 'Chọn đáp án đúng',
-    passage: '他昨天去北京了。',
     content: '他昨天去哪儿了？',
     options: ['上海', '北京'],
     learnerAnswer: null,
@@ -821,40 +828,50 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       ).toBe(1);
     });
 
-    it('sends the level of the lesson the learner is at in the current course (PO 07/12)', async () => {
+    it('sends the level of the lesson studied most recently in the current course (Q398)', async () => {
       const learner = await granted('level');
-      const course = await seedCourse([3, 8]);
+      const course = await seedCourse([1, 2, 3]);
+      const other = await seedCourse([5]);
       await enroll(learner, course.courseId);
-      await setGoal(learner, 'HSK2', 2);
-      const progress = (lessonId: number, status: 'learning' | 'done') =>
-        prisma.progress.upsert({
+      await setGoal(learner, 'HSK4', 4);
+      const [hsk1, , hsk3] = course.lessonIds;
+      const study = (
+        lessonId: number,
+        status: 'learning' | 'done',
+        daysAgo: number,
+      ) => {
+        const at = new Date(Date.now() - daysAgo * 86_400_000);
+        return prisma.progress.upsert({
           where: { userId_lessonId: { userId: learner.id, lessonId } },
-          update: { status, completionPercent: 100, completedAt: new Date() },
+          update: { status, lastActivityAt: at },
           create: {
             userId: learner.id,
             lessonId,
             status,
             completionPercent: status === 'done' ? 100 : 50,
-            startedAt: new Date(),
-            completedAt: status === 'done' ? new Date() : null,
-            lastActivityAt: new Date(),
+            startedAt: at,
+            completedAt: status === 'done' ? at : null,
+            lastActivityAt: at,
           },
         });
+      };
 
-      // A course nobody touched says nothing: the goal answers.
+      // Nothing studied in the current course (another course does not
+      // count): the goal answers.
+      await study(other.lessonIds[0], 'learning', 0);
       await expectOk(chat(learner, message()));
-      // Once started, the place on the path decides, not the goal.
-      await progress(course.lessonIds[0], 'learning');
+      // An HSK1 lesson finished long ago, an HSK3 lesson studied since; the
+      // HSK2 lesson between them was never opened.
+      await study(hsk1, 'done', 9);
+      await study(hsk3, 'learning', 2);
       await expectOk(chat(learner, message()));
-      await progress(course.lessonIds[0], 'done');
-      await expectOk(chat(learner, message()));
-      // Everything done: the level of the last lesson.
-      await progress(course.lessonIds[1], 'done');
+      // Back to the HSK1 lesson after that.
+      await study(hsk1, 'done', 1);
       await expectOk(chat(learner, message()));
 
       expect(
         fake.calls.map((call) => (call.body as { level: string }).level),
-      ).toEqual(['HSK2', 'HSK3', 'HSK7_9', 'HSK7_9']);
+      ).toEqual(['HSK4', 'HSK3', 'HSK1']);
     });
 
     it('falls back to the placement, then the goal, then HSK1 when the course has no lesson', async () => {
@@ -1309,6 +1326,73 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         }),
       ).toEqual(Array(3).fill({ kind: 'assistant' }));
       expect(await used(learner)).toBe(4);
+    });
+
+    it('6: a follow-up about a wrong answer sends the same context again; without it the turn is an ordinary one', async () => {
+      const learner = await granted('explain-follow');
+      const exam = await seedExam(learner, 'submitted', {
+        graded: true,
+        answer: { choice: 'A' },
+      });
+      const context = {
+        type: 'exam_question',
+        attemptId: exam.attemptId,
+        questionKey: 'q1',
+      };
+      const question = examQuestion({
+        learnerAnswer: '上海',
+        isCorrect: false,
+      });
+
+      fake.enqueue(delta('answer 1'), ragResult());
+      const first = await expectOk(
+        chat(learner, message({ message: 'question 1', context })),
+      );
+      const follow = (text: string, extra: object = {}) =>
+        chat(
+          learner,
+          message({
+            message: text,
+            conversationId: first.conversationId,
+            ...extra,
+          }),
+        );
+      fake.enqueue(delta('answer 2'), ragResult());
+      const second = await expectOk(follow('question 2', { context }));
+      await expectOk(follow('question 3'));
+
+      const history = [
+        { role: 'user', text: 'question 1' },
+        { role: 'model', text: 'answer 1' },
+      ];
+      // (a) The same context: the backend reads the question again.
+      expect(fake.calls[1].body).toEqual({
+        turnId: expect.any(String),
+        mode: 'explain',
+        level: 'HSK1',
+        message: 'question 2',
+        history,
+        question,
+      });
+      // (b) No context: nothing of the question but what the history says.
+      expect(fake.calls[2].body).toEqual({
+        turnId: expect.any(String),
+        mode: 'assistant',
+        level: 'HSK1',
+        message: 'question 3',
+        history: [
+          ...history,
+          { role: 'user', text: 'question 2' },
+          { role: 'model', text: 'answer 2' },
+        ],
+      });
+      expect(second.conversationId).toBe(first.conversationId);
+      expect(
+        await prisma.aiConversation.findMany({
+          where: { userId: learner.id },
+          select: { kind: true },
+        }),
+      ).toEqual([{ kind: 'assistant' }]);
     });
 
     it('6: an exam question answers 422 while the attempt is not over, and the same 404 for a foreign, missing or unknown one', async () => {
@@ -3121,13 +3205,14 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       expect((await stored(learner))[0].text).toContain(learner.email);
     });
 
-    it('sends no identity with a question or a summary either, and masks the texts of the question', async () => {
+    it('sends no identity and nothing of the group content with a question or a summary, and masks the texts of the question', async () => {
       const learner = await granted('privacy-context');
       await setGoal(learner, 'HSK2', 2);
       const exam = await seedExam(learner, 'submitted', {
         graded: true,
         answer: { choice: 'A' },
         passage: `请发邮件到 ${learner.email}，电话 0912 345 678。`,
+        content: `写信给 ${learner.email}，电话 0912 345 678。`,
       });
       const explained = await expectOk(
         chat(
@@ -3147,7 +3232,7 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
 
       expect(fake.calls).toHaveLength(2);
       const question =
-        'source|type|skill|sectionTitle|sectionInstruction|groupTitle|groupInstruction|passage|content|options\\[\\d+\\]|learnerAnswer|correctAnswer|explanation|isCorrect|hasUnseenMedia';
+        'source|type|skill|sectionTitle|sectionInstruction|groupTitle|groupInstruction|content|options\\[\\d+\\]|learnerAnswer|correctAnswer|explanation|isCorrect|hasUnseenMedia';
       const summary =
         'currentLevel|targetLevel|lessons\\.(completed|inProgress|daysSinceLastActivity)|exams\\[\\d\\]\\.(level|daysAgo|skills\\[\\d\\]\\.(skill|score))|review\\.(dueToday|frequentLapses\\[\\d\\])|weakSkills\\[\\d\\]|suggestedActions\\[\\d\\]\\.(id|label|target\\.type)';
       const allowed = new RegExp(
@@ -3161,6 +3246,8 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         learner.token,
         '0912',
         exam.title,
+        '请发邮件到',
+        'passages',
       ];
       const ids = [
         learner.id,
@@ -3171,6 +3258,7 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         exam.testId,
         EXAM_IDS.media,
         EXAM_IDS.question,
+        EXAM_IDS.passage,
       ];
       for (const call of fake.calls) {
         const all = leaves(call.body);
@@ -3193,9 +3281,7 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       }
       expect(fake.calls[0].body).toMatchObject({
         mode: 'explain',
-        question: {
-          passage: '请发邮件到 [email]，电话 [phone]。',
-        },
+        question: { content: '写信给 [email]，电话 [phone]。' },
       });
       expect(fake.calls[0].body).not.toHaveProperty('summary');
       expect(fake.calls[1].body).toMatchObject({

@@ -53,6 +53,12 @@ export type RagQuestion = {
  * with the history when M7.4c6 measures real prompts.
  */
 export const RAG_QUESTION_MAX_CHARS = 6000;
+/**
+ * rag-api refuses a longer history text (its whole body must fit its 100 kB
+ * JSON limit), and one refused text would fail every later turn of the
+ * conversation. The start of a long answer is kept, cut after masking.
+ */
+export const RAG_HISTORY_TEXT_MAX_CHARS = 2000;
 
 // The text itself is never normalized (it would rewrite the learner's Chinese
 // punctuation), so the patterns know the full-width spellings instead.
@@ -312,7 +318,7 @@ export function buildRagRequest(input: {
     message: maskPersonalData(input.message),
     history: input.history.map(({ role, text }) => ({
       role,
-      text: maskPersonalData(text),
+      text: cutTo(maskPersonalData(text), RAG_HISTORY_TEXT_MAX_CHARS),
     })),
     ...(input.scenario === undefined
       ? {}

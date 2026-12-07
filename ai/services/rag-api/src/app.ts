@@ -1,15 +1,27 @@
-import type { INestApplication } from '@nestjs/common';
+import { ConsoleLogger, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
 import { AppModule } from './app.module';
+import { ChatController } from './chat/chat.controller';
 import type { AppConfig } from './config/env';
 import { BodyErrorFilter } from './security/body-error.filter';
 import { internalSecretMiddleware } from './security/internal-request.middleware';
 
+/**
+ * Errors and warnings of everything, and the one line per chat turn (ids and
+ * sizes, chat.controller.ts). Nest's own `log` lines stay off: they list
+ * modules and routes, and nothing of the request or the configuration is
+ * ever printed.
+ */
+class AppLogger extends ConsoleLogger {
+  override log(message: unknown, ...rest: unknown[]): void {
+    if (rest.at(-1) === ChatController.name) super.log(message, ...rest);
+  }
+}
+
 export async function createApp(config: AppConfig): Promise<INestApplication> {
-  // Only errors and warnings are logged; no request or configuration content.
   const app = await NestFactory.create(AppModule.register(config), {
-    logger: ['error', 'warn'],
+    logger: new AppLogger({ logLevels: ['error', 'warn', 'log'] }),
   });
   // Registered now, so it runs ahead of the body parsers Nest adds at init().
   app.use(internalSecretMiddleware(config.sharedSecret));

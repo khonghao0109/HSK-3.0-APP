@@ -1,95 +1,147 @@
-import { levelOfLesson, pickLearnerLevel, toAiLevel } from './ai-learner-level';
+import {
+  levelOfLesson,
+  pickLearnerLevel,
+  resolveLearnerLevel,
+} from './ai-learner-level';
 
-describe('learner level sent to the AI (PO 07/12/2026)', () => {
-  /** One unit per entry: "HSK2: done learning -" is three lessons of HSK2. */
-  const units = (...rows: string[]) =>
-    rows.map((row) => {
-      const [level, states] = row.split(': ');
-      return {
-        lessons: states.split(' ').map((state) => ({
-          status: state === '-' ? null : state,
-          level: toAiLevel(level),
-        })),
-      };
-    });
+describe('learner level sent to the AI (Q398, PO 07/12/2026)', () => {
+  const at = (day: string) => new Date(`2026-12-${day}T08:00:00.000Z`);
   const none = { placement: null, goal: null };
 
-  it('X6 a learner who has not touched the course gets the placement, then the goal, then the first lesson', () => {
-    const untouched = units('HSK1: - -', 'HSK2: - -', 'HSK3: - -');
-    // Fresh learner placed at HSK3: an untouched course says nothing.
-    expect(
-      pickLearnerLevel({ units: untouched, placement: 'HSK3', goal: 'HSK5' }),
-    ).toBe('HSK3');
-    expect(
-      pickLearnerLevel({ units: untouched, placement: null, goal: 'HSK5' }),
-    ).toBe('HSK5');
-    expect(pickLearnerLevel({ units: untouched, ...none })).toBe('HSK1');
-    expect(pickLearnerLevel({ units: units('HSK4: - -'), ...none })).toBe(
-      'HSK4',
-    );
-    expect(pickLearnerLevel({ units: [], ...none })).toBe('HSK1');
-    // `not_started` is no progress either.
+  it('is the level of the lesson studied most recently, whatever is done or comes next', () => {
+    // An old finished HSK1 lesson, a more recent HSK3 lesson.
     expect(
       pickLearnerLevel({
-        units: units('HSK1: not_started -', 'HSK2: - -'),
+        studied: [
+          { lastActivityAt: at('01'), level: 'HSK1' },
+          { lastActivityAt: at('05'), level: 'HSK3' },
+        ],
+        placement: 'HSK2',
+        goal: 'HSK6',
+      }),
+    ).toBe('HSK3');
+    // The mirror: back to an HSK1 lesson after the HSK3 one.
+    expect(
+      pickLearnerLevel({
+        studied: [
+          { lastActivityAt: at('06'), level: 'HSK1' },
+          { lastActivityAt: at('05'), level: 'HSK3' },
+        ],
+        placement: 'HSK2',
+        goal: 'HSK6',
+      }),
+    ).toBe('HSK1');
+  });
+
+  it('without any activity in the course: the placement, then the goal, then HSK1', () => {
+    expect(
+      pickLearnerLevel({ studied: [], placement: 'HSK3', goal: 'HSK5' }),
+    ).toBe('HSK3');
+    expect(
+      pickLearnerLevel({ studied: [], placement: null, goal: 'HSK5' }),
+    ).toBe('HSK5');
+    expect(pickLearnerLevel({ studied: [], ...none })).toBe('HSK1');
+    // A progress row nobody was active on is no activity.
+    expect(
+      pickLearnerLevel({
+        studied: [{ lastActivityAt: null, level: 'HSK6' }],
         placement: 'HSK3',
         goal: null,
       }),
     ).toBe('HSK3');
   });
 
-  it('X6 a learner who started further along is at the unit they started in', () => {
-    // Topic course, progress only on an HSK3 lesson, nothing below.
-    expect(
-      pickLearnerLevel({
-        units: units('HSK1: - -', 'HSK2: - -', 'HSK3: - learning -'),
-        placement: 'HSK1',
-        goal: 'HSK6',
-      }),
-    ).toBe('HSK3');
-    // The unit they started in is finished: on to the next lesson not done.
-    expect(
-      pickLearnerLevel({
-        units: units('HSK1: - -', 'HSK2: done done', 'HSK3: - -'),
-        ...none,
-      }),
-    ).toBe('HSK3');
+  it('falls through the same way when the most recent lesson has no level', () => {
+    const studied = [
+      { lastActivityAt: at('01'), level: 'HSK4' as const },
+      { lastActivityAt: at('05'), level: null },
+    ];
+    expect(pickLearnerLevel({ studied, placement: 'HSK2', goal: 'HSK6' })).toBe(
+      'HSK2',
+    );
+    expect(pickLearnerLevel({ studied, placement: null, goal: 'HSK6' })).toBe(
+      'HSK6',
+    );
+    expect(pickLearnerLevel({ studied, ...none })).toBe('HSK1');
   });
 
-  it('X6 a textbook learner in the middle of grade 2 is HSK2', () => {
-    expect(
-      pickLearnerLevel({
-        units: units('HSK1: done done', 'HSK2: done learning -', 'HSK3: - -'),
-        placement: 'HSK4',
-        goal: 'HSK6',
-      }),
-    ).toBe('HSK2');
-  });
+  describe('resolveLearnerLevel', () => {
+    /** Answers every Prisma call from `answers` and records it. */
+    function stub(answers: Record<string, unknown>) {
+      const calls: { name: string; args: unknown }[] = [];
+      const prisma = new Proxy(Object.create(null), {
+        get: (_target, model: string) =>
+          new Proxy(Object.create(null), {
+            get: (_delegate, method: string) => (args: unknown) => {
+              const name = `${model}.${method}`;
+              calls.push({ name, args });
+              return Promise.resolve(answers[name] ?? null);
+            },
+          }),
+      });
+      return { prisma, calls };
+    }
+    const course = { id: 7, code: 'HSK2_TEXTBOOK', kind: 'textbook' };
+    const answers = {
+      'course.findMany': [course],
+      'courseEnrollment.findMany': [
+        { status: 'active', isCurrent: true, course: { code: course.code } },
+      ],
+      'placementAttempt.findFirst': { recommendedLevel: { code: 'HSK4' } },
+      'userGoal.findFirst': { targetLevel: { code: 'HSK5' } },
+    };
 
-  it('X6 with everything done from there on, the level of the last lesson', () => {
-    expect(
-      pickLearnerLevel({
-        units: units('HSK1: done done', 'HSK2: done done'),
-        placement: 'HSK4',
-        goal: null,
-      }),
-    ).toBe('HSK2');
-    expect(
-      pickLearnerLevel({
-        units: units('HSK1: - -', 'HSK2: done', 'HSK3: done done'),
-        ...none,
-      }),
-    ).toBe('HSK3');
-  });
+    it('asks for the one latest progress row of the current course, in five queries', async () => {
+      const { prisma, calls } = stub({
+        ...answers,
+        'progress.findFirst': {
+          lastActivityAt: at('05'),
+          lesson: { level: null, courseUnit: { gradeNumber: 8 } },
+        },
+      });
 
-  it('X6 a studied lesson without a level falls back like an untouched course', () => {
-    expect(
-      pickLearnerLevel({
-        units: units('none: done learning'),
-        placement: null,
-        goal: 'HSK2',
-      }),
-    ).toBe('HSK2');
+      expect(await resolveLearnerLevel(prisma, 42)).toBe('HSK7_9');
+      expect(calls.map(({ name }) => name)).toEqual([
+        'course.findMany',
+        'courseEnrollment.findMany',
+        'placementAttempt.findFirst',
+        'userGoal.findFirst',
+        'progress.findFirst',
+      ]);
+      expect(calls[4].args).toMatchObject({
+        where: {
+          userId: 42,
+          lastActivityAt: { not: null },
+          // A ready lesson of that course: the reader's own filter.
+          lesson: {
+            is: {
+              AND: [
+                { courseUnit: { is: { course: { is: { id: 7 } } } } },
+                expect.anything(),
+                expect.anything(),
+              ],
+            },
+          },
+        },
+        orderBy: [{ lastActivityAt: 'desc' }, { id: 'desc' }],
+      });
+    });
+
+    it('falls back to the placement when no lesson of the course was studied, and reads no progress without a course', async () => {
+      const untouched = stub(answers);
+      expect(await resolveLearnerLevel(untouched.prisma, 42)).toBe('HSK4');
+      expect(untouched.calls).toHaveLength(5);
+
+      const noCourse = stub({
+        ...answers,
+        'course.findMany': [],
+        'placementAttempt.findFirst': null,
+      });
+      expect(await resolveLearnerLevel(noCourse.prisma, 42)).toBe('HSK5');
+      expect(noCourse.calls.map(({ name }) => name)).not.toContain(
+        'progress.findFirst',
+      );
+    });
   });
 
   it('reads the level code of the lesson, else the grade of its textbook unit', () => {

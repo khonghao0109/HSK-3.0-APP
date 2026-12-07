@@ -38,7 +38,7 @@ export type AiCoachSummary = {
   }[];
 };
 
-/** §7 gives examples only; these numbers wait for the product owner. */
+/** Q399 / chat-spec §7 (product owner 07/12/2026); to be tuned after M7.4c6. */
 const EXAMS = 3;
 const WEAK_BELOW_PERCENT = 60;
 const LAPSE_WORDS = 5;
