@@ -158,6 +158,16 @@ export const envValidationSchema = Joi.object({
   MEDIA_INGESTION_ENABLED: Joi.boolean().default(false),
   // M2.3a: A.6b placement routes; off unless exactly "true".
   PLACEMENT_ENABLED: Joi.boolean().default(false),
+  // M7.4c3 (ADR-010 §7): AI chat gateway; off unless exactly "true".
+  AI_CHAT_ENABLED: Joi.boolean().default(false),
+  AI_DAILY_TURNS: Joi.number().integer().min(1).default(10),
+  // Unset caps make the chat route refuse; they never mean "unlimited".
+  AI_PROJECT_DAILY_CAP: Joi.number().integer().positive().optional(),
+  AI_PROJECT_PER_MINUTE_CAP: Joi.number().integer().positive().optional(),
+  AI_RAG_URL: Joi.string()
+    .uri({ scheme: ['http', 'https'] })
+    .optional(),
+  AI_RAG_SHARED_SECRET: Joi.string().min(32).optional(),
   MEDIA_INGESTION_MAX_CONCURRENCY: Joi.number()
     .integer()
     .min(1)

@@ -38,7 +38,7 @@
 | CRS-C1  | `20261123090000_course_expand`                           | ADR-009 C1 expand: bảng `Course`, `CourseUnit`, `CourseEnrollment`, cột `Lesson.courseUnitId` nullable, CHECK và partial unique `isCurrent` (mục 33). |
 
 Không đổi nội dung một migration đã được áp ở bất kỳ environment dùng chung nào. Sửa lỗi bằng migration mới theo hướng forward-fix.
-Toàn project hiện có 48 migration (đến `20261207090000_ai_chat_schema`; đếm bằng `ls backend/prisma/migrations | grep -c '^2'`); hardening luôn dùng forward migration mới. Ngoại lệ duy nhất đã được Tech Lead duyệt là H.11a (mục 19): bỏ dòng `BEGIN;`/`COMMIT;` khỏi sáu migration, không đổi câu lệnh nào khác. Các con số 15/16/17/19 và checksum ở những mục đánh ngày 11–13/08 bên dưới là bằng chứng lịch sử tại thời điểm đó.
+Toàn project hiện có 49 migration (đến `20261207120000_ai_runtime_state`; đếm bằng `ls backend/prisma/migrations | grep -c '^2'`); hardening luôn dùng forward migration mới. Ngoại lệ duy nhất đã được Tech Lead duyệt là H.11a (mục 19): bỏ dòng `BEGIN;`/`COMMIT;` khỏi sáu migration, không đổi câu lệnh nào khác. Các con số 15/16/17/19 và checksum ở những mục đánh ngày 11–13/08 bên dưới là bằng chứng lịch sử tại thời điểm đó.
 
 ## 2. Điều kiện trước khi chạy
 
@@ -1484,3 +1484,29 @@ Migration `20261207090000_ai_chat_schema`, chỉ thêm:
   xuất hoặc xoá dữ liệu chat theo yêu cầu của người học.
 - Kiểm (07/12, DB disposable): dựng từ rỗng lên head; áp lên DB đã ở migration trước đó;
   `prisma migrate diff --from-url … --to-schema-datamodel` không khác biệt; `ai-chat-data.e2e-spec.ts`.
+
+## 41. Chat AI — kill switch `AiRuntimeState` (M7.4c3, ADR-010 §5)
+
+Migration `20261207120000_ai_runtime_state`, chỉ thêm:
+
+- Bảng `AiRuntimeState(id, enabled, reason, blockedUntil, updatedById, updatedAt)` (chat-spec §5, §8).
+  **Tối đa một dòng**: `id` mặc định `1` và CHECK viết tay `AiRuntimeState_single_row_check`
+  (`id = 1`) cùng khoá chính chặn dòng thứ hai. CHECK `reason` tối đa 500 ký tự.
+- Migration **không** chèn dòng nào. Không có dòng nghĩa là trạng thái mặc định: `enabled = true`,
+  không bị tạm dừng. Dòng được tạo ở lần đầu admin gọi `PUT /api/v1/admin/ai/runtime` (upsert `id = 1`).
+  Chat vẫn chỉ chạy khi `AI_CHAT_ENABLED=true` và tài khoản được cấp quyền (chat-spec §1).
+- FK `updatedById` → `User`, `ON DELETE RESTRICT` (dòng `User` không bị xoá cứng theo ADR-001); `NULL`
+  khi gateway tự tắt (`misconfigured`, chat-spec §5).
+- Đây là trạng thái hệ thống, không phải dữ liệu người học: `EXPORT_COVERAGE` xếp vào `excluded`, job ẩn
+  danh tài khoản không đụng tới.
+- Không đụng bảng hay dòng có sẵn: không backfill, không preflight. Khoá: `CREATE TABLE` và một FK tới
+  `User` (khoá ngắn).
+- Ảnh hưởng API: các route mới ở `docs/api/api.md` mục A.14 (`/ai/status`, lịch sử, phản hồi, công tắc
+  giảng viên, `/admin/users/:id/ai-access`, `/admin/ai/runtime`, `/admin/ai/feedback`); `openapi.json` và
+  hai file type sinh của frontend, mobile đổi theo. Biến môi trường mới của backend: `AI_CHAT_ENABLED`
+  (mặc định `false`), `AI_DAILY_TURNS` (mặc định 10), `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MINUTE_CAP`,
+  `AI_RAG_URL`, `AI_RAG_SHARED_SECRET` (ADR-010 §7); thiếu cả sáu thì app vẫn khởi động và chat tắt.
+- Rollback: forward-only. App cũ không biết bảng mới. Tắt chat không cần rollback: đặt
+  `AI_CHAT_ENABLED=false` rồi khởi động lại, hoặc `PUT /admin/ai/runtime` với `enabled: false`.
+- Kiểm (07/12, DB disposable): dựng từ rỗng lên head bằng `prisma migrate deploy`;
+  `ai-gateway.e2e-spec.ts` ghi và đọc bảng qua Prisma Client và chứng minh dòng `id = 2` bị từ chối.

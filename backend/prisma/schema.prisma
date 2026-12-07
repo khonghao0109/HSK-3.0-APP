@@ -337,6 +337,7 @@ model User {
   aiConversations          AiConversation[]
   aiTurns                  AiTurn[]
   aiUsageDays              AiUsageDay[]
+  aiRuntimeStateUpdates    AiRuntimeState[]         @relation("AiRuntimeStateUpdatedBy")
 
   @@index([role])
   @@index([status, deletedAt])
@@ -2337,4 +2338,19 @@ model AiFeedback {
   message AiMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@index([rating, id])
+}
+
+/// M7.4c3 (chat-spec §5, §8): database kill switch of the AI chat, changed by
+/// an admin without a deploy. One row at most: `id` is always 1 (CHECK in SQL);
+/// no row is the default state. `blockedUntil` is the provider quota pause;
+/// `updatedById` is NULL when the gateway switched itself off.
+model AiRuntimeState {
+  id           Int       @id @default(1)
+  enabled      Boolean   @default(true)
+  reason       String?
+  blockedUntil DateTime?
+  updatedById  Int?
+  updatedAt    DateTime  @default(now()) @updatedAt
+
+  updatedBy User? @relation("AiRuntimeStateUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
 }

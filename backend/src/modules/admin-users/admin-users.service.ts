@@ -79,7 +79,7 @@ function assertAdminActor(actor: AdminUserActor): void {
   }
 }
 
-function userNotFound(): NotFoundException {
+export function userNotFound(): NotFoundException {
   return new NotFoundException({
     code: 'USER_NOT_FOUND',
     message: 'User not found.',
@@ -470,8 +470,10 @@ export class AdminUsersService {
    * request start; a concurrent demotion or suspension between guard and this
    * transaction must not let the stale request through, so the check fails
    * closed with the same message RolesGuard uses and no write happens.
+   *
+   * Public since M7.4c3: the AI admin routes run their mutations through it.
    */
-  private async mutate<T>(
+  async mutate<T>(
     actor: AdminUserActor,
     work: (tx: Prisma.TransactionClient) => Promise<T>,
   ): Promise<T> {

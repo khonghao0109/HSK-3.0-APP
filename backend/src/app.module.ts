@@ -20,6 +20,7 @@ import { envValidationSchema } from './config/env.validation';
 import jwtConfig from './config/jwt.config';
 import mediaConfig from './config/media.config';
 import { AdminUsersModule } from './modules/admin-users/admin-users.module';
+import { AiModule } from './modules/ai/ai.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CmsModule } from './modules/cms/cms.module';
 import { DictionaryModule } from './modules/dictionary/dictionary.module';
@@ -88,6 +89,7 @@ import { PrismaModule } from './prisma/prisma.module';
     MediaModule,
     OnboardingModule,
     PlacementModule,
+    AiModule,
   ],
   controllers: [],
   providers: [

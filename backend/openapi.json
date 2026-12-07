@@ -10286,6 +10286,789 @@
           "Media"
         ]
       }
+    },
+    "/api/v1/ai/status": {
+      "get": {
+        "operationId": "AiController_status",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AiStatusDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "Ai"
+        ]
+      }
+    },
+    "/api/v1/ai/conversations": {
+      "get": {
+        "operationId": "AiController_listConversations",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AiConversationPageDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "Ai"
+        ]
+      },
+      "delete": {
+        "operationId": "AiController_deleteAllConversations",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "Ai"
+        ]
+      }
+    },
+    "/api/v1/ai/conversations/{id}/messages": {
+      "get": {
+        "operationId": "AiController_listMessages",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AiMessagePageDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "Ai"
+        ]
+      }
+    },
+    "/api/v1/ai/conversations/{id}": {
+      "delete": {
+        "operationId": "AiController_deleteConversation",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "Ai"
+        ]
+      }
+    },
+    "/api/v1/ai/chat": {
+      "post": {
+        "operationId": "AiChatController_chat",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiChatRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AiChatAnswerDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "Sends one message (chat-spec §6.1). `Accept: text/event-stream` gets the\nevents `meta`, `delta`, `citations`, `done` or `error`; anything else one\nJSON envelope with the same content.",
+        "tags": [
+          "AiChat"
+        ]
+      }
+    },
+    "/api/v1/ai/messages/{id}/feedback": {
+      "post": {
+        "operationId": "AiChatController_saveFeedback",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAiFeedbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AiFeedbackSavedDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "AiChat"
+        ]
+      }
+    },
+    "/api/v1/ai/settings": {
+      "put": {
+        "operationId": "AiChatController_updateSettings",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AiSettingsDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "AiChat"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/ai-access": {
+      "get": {
+        "operationId": "AiAdminController_getAccess",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AiAccessDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "AiAdmin"
+        ]
+      },
+      "put": {
+        "operationId": "AiAdminController_setAccess",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAiAccessDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AiAccessDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "AiAdmin"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/runtime": {
+      "put": {
+        "operationId": "AiAdminController_setRuntime",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAiRuntimeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AiRuntimeDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "AiAdmin"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/feedback": {
+      "get": {
+        "operationId": "AiAdminController_listFeedback",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "rating",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "helpful",
+                "unclear",
+                "report"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AdminAiFeedbackPageDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "AiAdmin"
+        ]
+      }
     }
   },
   "info": {
@@ -16870,8 +17653,8 @@
           },
           "status": {
             "enum": [
-              "completed",
               "in_progress",
+              "completed",
               "abandoned"
             ],
             "type": "string"
@@ -18709,6 +19492,614 @@
           }
         },
         "required": [
+          "items"
+        ]
+      },
+      "AiStatusDto": {
+        "type": "object",
+        "properties": {
+          "used": {
+            "type": "integer",
+            "description": "Turns charged on the learner's local day (profile timezone)."
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "remaining": {
+            "type": "integer"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "hasHistory": {
+            "type": "boolean",
+            "description": "Only with `available: false`, and only while conversations remain (§1.2)."
+          },
+          "tutorEnabled": {
+            "type": "boolean",
+            "description": "The learner's AI-tutor switch (Q391)."
+          },
+          "resetsAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The next local midnight."
+          },
+          "pausedUntil": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Present while the shared provider quota is paused (§5)."
+          }
+        },
+        "required": [
+          "available"
+        ]
+      },
+      "AiConversationDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "assistant",
+              "roleplay",
+              "explain",
+              "coach"
+            ]
+          },
+          "id": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "createdAt"
+        ]
+      },
+      "AiConversationPageDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "integer",
+            "nullable": true,
+            "description": "`cursor` of the next page, or `null` on the last one."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiConversationDto"
+            }
+          }
+        },
+        "required": [
+          "nextCursor",
+          "items"
+        ]
+      },
+      "AiMessageDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "model"
+            ]
+          },
+          "citations": {
+            "type": "array",
+            "description": "Sources of a model answer (chat-spec §3.2); empty for a learner message.",
+            "items": {
+              "type": "object"
+            }
+          },
+          "feedbackRating": {
+            "type": "string",
+            "nullable": true,
+            "description": "The learner's own rating of this answer, if any.",
+            "enum": [
+              "helpful",
+              "unclear",
+              "report"
+            ]
+          },
+          "id": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          },
+          "incomplete": {
+            "type": "boolean"
+          },
+          "refused": {
+            "type": "boolean"
+          },
+          "outOfCurriculum": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "citations",
+          "feedbackRating",
+          "id",
+          "text",
+          "incomplete",
+          "refused",
+          "outOfCurriculum",
+          "createdAt"
+        ]
+      },
+      "AiMessagePageDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "integer",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiMessageDto"
+            }
+          }
+        },
+        "required": [
+          "nextCursor",
+          "items"
+        ]
+      },
+      "AiChatAnswerErrorDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "AI_PROVIDER_BUSY",
+              "AI_DISABLED"
+            ]
+          },
+          "retryAfterSeconds": {
+            "type": "integer"
+          },
+          "retryAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The provider's daily quota is used up until then."
+          },
+          "refunded": {
+            "type": "boolean",
+            "description": "Always `false`: text went out, so the turn is charged."
+          }
+        },
+        "required": [
+          "code",
+          "refunded"
+        ]
+      },
+      "AiChatAnswerDto": {
+        "type": "object",
+        "properties": {
+          "remaining": {
+            "type": "integer",
+            "description": "Turns left on the learner's local day."
+          },
+          "citations": {
+            "type": "array",
+            "description": "chat-spec §3.2, ids only for now.",
+            "items": {
+              "type": "object"
+            }
+          },
+          "conversationId": {
+            "type": "number"
+          },
+          "messageId": {
+            "type": "number",
+            "description": "The stored model answer, e.g. for `POST /ai/messages/:id/feedback`."
+          },
+          "resetsAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "The next local midnight."
+          },
+          "text": {
+            "type": "string"
+          },
+          "outOfCurriculum": {
+            "type": "boolean"
+          },
+          "refused": {
+            "type": "boolean"
+          },
+          "incomplete": {
+            "type": "boolean",
+            "description": "The answer broke off after it had started; the turn is charged."
+          },
+          "error": {
+            "description": "Only with `incomplete: true`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiChatAnswerErrorDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "remaining",
+          "citations",
+          "conversationId",
+          "messageId",
+          "resetsAt",
+          "text",
+          "outOfCurriculum",
+          "refused",
+          "incomplete"
+        ]
+      },
+      "AiChatExamQuestionContextDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "exam_question"
+            ]
+          },
+          "attemptId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "questionKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "type",
+          "attemptId",
+          "questionKey"
+        ]
+      },
+      "AiChatExerciseAttemptContextDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "exercise_attempt"
+            ]
+          },
+          "attemptId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "type",
+          "attemptId"
+        ]
+      },
+      "AiChatRoleplayContextDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "roleplay"
+            ]
+          },
+          "scenario": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "type",
+          "scenario"
+        ]
+      },
+      "AiChatCoachReviewContextDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "coach_review"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "AiChatRequestDto": {
+        "type": "object",
+        "properties": {
+          "clientEventId": {
+            "type": "string",
+            "description": "Kept when the same message is sent again.",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "integer",
+            "description": "Absent: a new conversation.",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "message": {
+            "type": "string",
+            "description": "Length after trimming.",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "context": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AiChatExamQuestionContextDto"
+              },
+              {
+                "$ref": "#/components/schemas/AiChatExerciseAttemptContextDto"
+              },
+              {
+                "$ref": "#/components/schemas/AiChatRoleplayContextDto"
+              },
+              {
+                "$ref": "#/components/schemas/AiChatCoachReviewContextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "clientEventId",
+          "message"
+        ]
+      },
+      "AiFeedbackSavedDto": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "string",
+            "enum": [
+              "helpful",
+              "unclear",
+              "report"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "messageId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "rating",
+          "reason",
+          "note",
+          "messageId"
+        ]
+      },
+      "SaveAiFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "enum": [
+              "helpful",
+              "unclear",
+              "report"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "rating"
+        ]
+      },
+      "AiSettingsDto": {
+        "type": "object",
+        "properties": {
+          "tutorEnabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tutorEnabled"
+        ]
+      },
+      "AiAccessDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "internal_test",
+              "committee_demo"
+            ]
+          },
+          "grantedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "userId": {
+            "type": "number"
+          },
+          "granted": {
+            "type": "boolean",
+            "description": "A grant exists and is not revoked."
+          }
+        },
+        "required": [
+          "kind",
+          "grantedAt",
+          "revokedAt",
+          "userId",
+          "granted"
+        ]
+      },
+      "SetAiAccessDto": {
+        "type": "object",
+        "properties": {
+          "granted": {
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "internal_test",
+              "committee_demo"
+            ],
+            "type": "string",
+            "description": "Required when `granted` is true."
+          },
+          "confirmAdultTestAccount": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Must be `true` when `granted` is true."
+          }
+        },
+        "required": [
+          "granted"
+        ]
+      },
+      "AiRuntimeDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "blockedUntil": {
+            "type": "string",
+            "nullable": true,
+            "description": "Provider quota pause; enabling clears it.",
+            "format": "date-time"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "blockedUntil",
+          "enabled",
+          "updatedAt"
+        ]
+      },
+      "SetAiRuntimeDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "AdminAiFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "string",
+            "enum": [
+              "helpful",
+              "unclear",
+              "report"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "id": {
+            "type": "number"
+          },
+          "questionText": {
+            "type": "string"
+          },
+          "answerText": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rating",
+          "reason",
+          "note",
+          "id",
+          "questionText",
+          "answerText",
+          "createdAt"
+        ]
+      },
+      "AdminAiFeedbackPageDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "integer",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAiFeedbackDto"
+            }
+          }
+        },
+        "required": [
+          "nextCursor",
           "items"
         ]
       },

@@ -91,8 +91,11 @@ provider không sửa app.
 ```ts
 interface ChatProvider {
   chat(input: ChatInput, signal: AbortSignal): AsyncIterable<ChatChunk>;
-  embed(texts: readonly string[], kind: 'query' | 'document', signal: AbortSignal): Promise<number[][]>;
+  embed(texts: readonly EmbedText[], kind: 'query' | 'document', signal: AbortSignal): Promise<number[][]>;
 }
+// Tài liệu có tiêu đề gửi dạng `title: {title} | text: {text}` (mục 2); chuỗi trần là `title: none`.
+// Truy vấn không có tiêu đề: chỉ dùng `text`.
+type EmbedText = string | { title: string; text: string };
 type ChatInput = { system: string; turns: { role: 'user' | 'model'; text: string }[]; maxOutputTokens: number };
 type ChatChunk =
   | { type: 'delta'; text: string }
