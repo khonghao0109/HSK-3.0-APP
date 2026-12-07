@@ -19,6 +19,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { ApiEnvelope } from '../../common/openapi/api-envelope.decorator';
 import { OPENAPI_BEARER_AUTH } from '../../common/openapi/openapi.constants';
 import { ParsePositiveSafeIntegerPipe } from '../../common/pipes/parse-positive-safe-integer.pipe';
+import { AllowWithoutConsent } from '../legal/allow-without-consent.decorator';
 import { AiChatAccessGuard, AiChatFeatureGuard } from './ai-chat.guards';
 import { AiChatService } from './ai-chat.service';
 import { AiChatJsonSink, AiChatSseSink } from './ai-chat.sink';
@@ -72,7 +73,9 @@ export class AiController {
     return this.ai.listMessages(request.user.id, conversationId, query);
   }
 
+  // Deleting the own history never waits for consent (chat-spec §1.2).
   @Delete('conversations/:id')
+  @AllowWithoutConsent()
   deleteConversation(
     @Req() request: AuthenticatedRequest,
     @Param('id', ParsePositiveSafeIntegerPipe) conversationId: number,
@@ -81,6 +84,7 @@ export class AiController {
   }
 
   @Delete('conversations')
+  @AllowWithoutConsent()
   deleteAllConversations(@Req() request: AuthenticatedRequest): Promise<void> {
     return this.ai.deleteAllConversations(request.user.id);
   }

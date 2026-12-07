@@ -10,12 +10,13 @@ import {
   deleteAllAiConversations,
   reserveDailyTurn,
 } from '../src/modules/ai/ai-chat-data';
+import { PurgeAiQuotaLedgerJob } from '../src/modules/ai/jobs/purge-ai-quota-ledger.job';
 import { AnonymizeAccountJob } from '../src/modules/user/jobs/anonymize-account.job';
 import {
   DataExportJob,
   EXPORT_COVERAGE,
 } from '../src/modules/user/jobs/data-export.job';
-import type { PrismaService } from '../src/prisma/prisma.service';
+import { PrismaService } from '../src/prisma/prisma.service';
 import { assertDisposableTestDatabase } from './utils/assert-disposable-database';
 
 /**
@@ -47,12 +48,16 @@ describe('AI chat data (M7.4c2)', () => {
     return row.id;
   }
 
-  /** One conversation: a question, an answer with feedback, and its quota rows. */
-  async function chat(userId: number, name: string) {
+  /**
+   * One conversation: a question, an answer with feedback, and its quota rows.
+   * With a `scenario` it is a roleplay (Q397).
+   */
+  async function chat(userId: number, name: string, scenario?: string) {
     const conversation = await prisma.aiConversation.create({
       data: {
         userId,
-        kind: 'assistant',
+        kind: scenario === undefined ? 'assistant' : 'roleplay',
+        scenario,
         messages: {
           create: [
             { role: 'user', text: mark(`${name}-question`) },
@@ -177,6 +182,25 @@ describe('AI chat data (M7.4c2)', () => {
       );
     });
 
+    it('keeps a scenario of 1 to 200 characters, on roleplay conversations only (Q397)', async () => {
+      const userId = await user('scenario', 'active');
+      const roleplay = await chat(userId, 'scenario-roleplay', 'x'.repeat(200));
+      const assistant = await chat(userId, 'scenario-assistant');
+      const set = (conversationId: number, scenario: string) =>
+        prisma.$executeRaw(
+          Prisma.sql`UPDATE "AiConversation" SET "scenario" = ${scenario} WHERE id = ${conversationId}`,
+        );
+      for (const scenario of ['', 'x'.repeat(201)])
+        await expect(set(roleplay.conversationId, scenario)).rejects.toThrow(
+          /AiConversation_scenario_length_check/,
+        );
+      await expect(set(assistant.conversationId, 'gọi món')).rejects.toThrow(
+        /AiConversation_scenario_roleplay_only_check/,
+      );
+      // Counted in characters, not bytes.
+      expect(await set(roleplay.conversationId, '点菜'.repeat(100))).toBe(1);
+    });
+
     it('keeps a client event id unique per user, not across users', async () => {
       const first = await user('event-a', 'active');
       const second = await user('event-b', 'active');
@@ -251,7 +275,7 @@ describe('AI chat data (M7.4c2)', () => {
       const owner = await user('delete-owner', 'active');
       const other = await user('delete-other', 'active');
       const kept = await chat(owner, 'kept');
-      const removed = await chat(owner, 'removed');
+      const removed = await chat(owner, 'removed', mark('removed-scenario'));
 
       expect(
         await deleteAiConversation(prisma, other, removed.conversationId),
@@ -273,6 +297,11 @@ describe('AI chat data (M7.4c2)', () => {
           where: { conversationId: kept.conversationId },
         }),
       ).toBe(2);
+      expect(
+        await prisma.aiConversation.count({
+          where: { scenario: mark('removed-scenario') },
+        }),
+      ).toBe(0);
       // The stored answer is gone, so the turn no longer points at it.
       expect(
         await prisma.aiTurn.findFirstOrThrow({
@@ -306,6 +335,166 @@ describe('AI chat data (M7.4c2)', () => {
     });
   });
 
+  describe('purge of the quota ledger (chat-spec §8)', () => {
+    // The ledger compares `reservedAt` with the database clock, which is only
+    // right in the UTC session of the real PrismaService (two minutes matter
+    // here; the bare client of this suite runs in the server's time zone).
+    const utc = new PrismaService();
+    afterAll(() => utc.$disconnect());
+
+    it('deletes turns and usage days older than 30 days and keeps fresh rows', async () => {
+      const userId = await user('purge', 'active');
+      const DAY_MS = 86_400_000;
+      const ago = (days: number) => new Date(Date.now() - days * DAY_MS);
+      const day = (days: number) =>
+        new Date(`${ago(days).toISOString().slice(0, 10)}T00:00:00.000Z`);
+      const turn = (
+        name: string,
+        status: 'reserved' | 'answered' | 'refunded',
+        days: number,
+      ) =>
+        prisma.aiTurn.create({
+          data: {
+            userId,
+            clientEventId: name,
+            requestHash: HASH,
+            status,
+            day: day(days),
+            reservedAt: ago(days),
+          },
+        });
+      const old = [
+        await turn('old-answered', 'answered', 31),
+        await turn('old-refunded', 'refunded', 45),
+        // Died with its process a month ago: handed back, then purged.
+        await turn('old-reserved', 'reserved', 31),
+      ];
+      const kept = [
+        await turn('fresh-answered', 'answered', 29),
+        await turn('today', 'answered', 0),
+      ];
+      await prisma.aiUsageDay.createMany({
+        data: [32, 29, 0].map((days) => ({ userId, day: day(days), used: 1 })),
+      });
+
+      const job = new PurgeAiQuotaLedgerJob(null, utc);
+      // The job is global and counts rows of other suites too: only this
+      // test's own rows say what it did.
+      await job.purge();
+
+      expect(
+        (
+          await prisma.aiTurn.findMany({
+            where: { id: { in: [...old, ...kept].map((row) => row.id) } },
+            orderBy: { id: 'asc' },
+            select: { id: true, status: true },
+          })
+        ).map((row) => [row.id, row.status]),
+      ).toEqual(kept.map((row) => [row.id, 'answered']));
+      expect(
+        (
+          await prisma.aiUsageDay.findMany({
+            where: { userId },
+            orderBy: { day: 'asc' },
+            select: { day: true },
+          })
+        ).map((row) => row.day),
+      ).toEqual([day(29), day(0)]);
+      // Nothing of this learner is left to purge.
+      await job.purge();
+      expect(await prisma.aiTurn.count({ where: { userId } })).toBe(2);
+      expect(await prisma.aiUsageDay.count({ where: { userId } })).toBe(2);
+    });
+
+    it('hands back the stale reservations of learners who never come back, exactly once, and never one that reached rag-api', async () => {
+      const gone = await user('purge-gone', 'active');
+      const other = await user('purge-other', 'active');
+      const today = new Date(
+        `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`,
+      );
+      const started = await prisma.aiConversation.create({
+        data: {
+          userId: gone,
+          kind: 'assistant',
+          messages: { create: { role: 'model', text: 'dở', incomplete: true } },
+        },
+        select: { messages: { select: { id: true } } },
+      });
+      const reserved = async (
+        userId: number,
+        name: string,
+        ageMs: number,
+        extra: { ragCalledAt?: Date; messageId?: number } = {},
+      ) =>
+        (
+          await prisma.aiTurn.create({
+            data: {
+              userId,
+              clientEventId: mark(name),
+              requestHash: HASH,
+              status: 'reserved',
+              day: today,
+              reservedAt: new Date(Date.now() - ageMs),
+              ...extra,
+            },
+            select: { id: true },
+          })
+        ).id;
+      const uncalled = await reserved(gone, 'stale-uncalled', 180_000);
+      const called = await reserved(gone, 'stale-called', 180_000, {
+        ragCalledAt: new Date(Date.now() - 179_000),
+      });
+      const begun = await reserved(gone, 'stale-begun', 180_000, {
+        messageId: started.messages[0].id,
+      });
+      const running = await reserved(gone, 'running', 60_000);
+      const foreign = await reserved(other, 'stale-foreign', 180_000);
+      await prisma.aiUsageDay.createMany({
+        data: [
+          { userId: gone, day: today, used: 4 },
+          { userId: other, day: today, used: 1 },
+        ],
+      });
+      const state = async () => ({
+        turns: (
+          await prisma.aiTurn.findMany({
+            where: { id: { in: [uncalled, called, begun, running, foreign] } },
+            orderBy: { id: 'asc' },
+            select: { id: true, status: true },
+          })
+        ).map((row) => [row.id, row.status]),
+        used: (
+          await prisma.aiUsageDay.findMany({
+            where: { userId: { in: [gone, other] } },
+            orderBy: { userId: 'asc' },
+            select: { userId: true, used: true },
+          })
+        ).map((row) => [row.userId, row.used]),
+      });
+      const settled = {
+        turns: [
+          [uncalled, 'refunded'],
+          [called, 'answered'],
+          [begun, 'answered'],
+          [running, 'reserved'],
+          [foreign, 'refunded'],
+        ],
+        used: [
+          [gone, 3],
+          [other, 0],
+        ],
+      };
+
+      // Neither learner sends a request: only the job runs.
+      const job = new PurgeAiQuotaLedgerJob(null, utc);
+      await job.purge();
+      expect(await state()).toEqual(settled);
+      // Exactly once: a second run finds nothing to hand back.
+      await job.purge();
+      expect(await state()).toEqual(settled);
+    });
+  });
+
   describe('account anonymization (ADR-001, Q391)', () => {
     it('hard-deletes every AI row of the account and leaves other accounts alone', async () => {
       const userId = await user('anonymize', 'deletion_pending');
@@ -317,7 +506,7 @@ describe('AI chat data (M7.4c2)', () => {
       await prisma.aiChatAccess.create({
         data: { userId: other, kind: 'internal_test', grantedById: userId },
       });
-      await chat(userId, 'anon-1');
+      await chat(userId, 'anon-1', mark('anon-1-scenario'));
       await chat(userId, 'anon-2');
       await chat(other, 'anon-other');
       await reserveDailyTurn(prisma, userId, '2026-12-07');
@@ -349,6 +538,7 @@ describe('AI chat data (M7.4c2)', () => {
         SELECT (
           (SELECT count(*) FROM "AiMessage" WHERE "text" LIKE ${`%${mark('anon-1')}%`} OR "text" LIKE ${`%${mark('anon-2')}%`})
           + (SELECT count(*) FROM "AiFeedback" WHERE "questionText" LIKE ${`%${mark('anon-1')}%`} OR "note" LIKE ${`%${mark('anon-2')}%`})
+          + (SELECT count(*) FROM "AiConversation" WHERE "scenario" LIKE ${`%${mark('anon-1')}%`})
         ) AS n
       `);
       expect(Number(leftovers[0].n)).toBe(0);
@@ -377,7 +567,8 @@ describe('AI chat data (M7.4c2)', () => {
         },
       });
       await chat(userId, 'export');
-      await chat(other, 'export-foreign');
+      await chat(userId, 'export-roleplay', mark('export-scenario'));
+      await chat(other, 'export-foreign', mark('export-foreign-scenario'));
       await reserveDailyTurn(prisma, userId, '2026-12-07');
       const exportRow = await prisma.dataExportJob.create({ data: { userId } });
 
@@ -390,8 +581,24 @@ describe('AI chat data (M7.4c2)', () => {
       ).toBe(true);
       const payload = JSON.parse(
         Buffer.from(put.mock.calls[0][0].body).toString('utf8'),
-      ) as { aiChat: unknown };
+      ) as {
+        aiChat: { conversations: unknown[]; turns: unknown[] };
+      };
 
+      // Q397: the scenario of a roleplay, as typed.
+      expect(payload.aiChat.conversations[1]).toMatchObject({
+        kind: 'roleplay',
+        scenario: mark('export-scenario'),
+        messages: [
+          { text: mark('export-roleplay-question') },
+          { text: mark('export-roleplay-answer') },
+        ],
+      });
+      // The rest is compared exactly on the first conversation and its turn.
+      expect(payload.aiChat.conversations).toHaveLength(2);
+      expect(payload.aiChat.turns).toHaveLength(2);
+      payload.aiChat.conversations.splice(1);
+      payload.aiChat.turns.splice(1);
       expect(payload.aiChat).toEqual({
         access: {
           kind: 'committee_demo',
@@ -403,6 +610,7 @@ describe('AI chat data (M7.4c2)', () => {
           {
             id: expect.any(Number),
             kind: 'assistant',
+            scenario: null,
             createdAt: expect.any(String),
             messages: [
               {
@@ -446,11 +654,12 @@ describe('AI chat data (M7.4c2)', () => {
       expect(JSON.stringify(payload)).not.toContain(mark('export-foreign'));
       // Internal fields stay out, and the coverage list says so with a reason.
       expect(JSON.stringify(payload.aiChat)).not.toMatch(
-        new RegExp(`${HASH}|grantedById|questionText|answerText`),
+        new RegExp(`${HASH}|grantedById|questionText|answerText|ragCalledAt`),
       );
       expect(EXPORT_COVERAGE.excluded.map((entry) => entry.model)).toEqual(
         expect.arrayContaining([
           'AiTurn.requestHash',
+          'AiTurn.ragCalledAt',
           'AiChatAccess.grantedById',
           'AiFeedback.questionText',
           'AiFeedback.answerText',

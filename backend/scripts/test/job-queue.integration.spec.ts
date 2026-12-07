@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { assertDisposableTestDatabase } from '../../src/common/utils/assert-disposable-test-database';
 import { JobsModule } from '../../src/infrastructure/jobs/jobs.module';
+import { PurgeAiQuotaLedgerJob } from '../../src/modules/ai/jobs/purge-ai-quota-ledger.job';
 import { PurgeExpiredSessionsJob } from '../../src/modules/auth/jobs/purge-expired-sessions.job';
 import { PurgeExpiredExportsJob } from '../../src/modules/user/jobs/purge-expired-exports.job';
 import { OBJECT_STORAGE } from '../../src/infrastructure/storage/object-storage.port';
@@ -105,6 +106,7 @@ describe('Job Queue Integration (J1-J8)', () => {
         providers: [
           PurgeExpiredSessionsJob,
           PurgeExpiredExportsJob,
+          PurgeAiQuotaLedgerJob,
           {
             provide: OBJECT_STORAGE,
             useClass: InMemoryObjectStorageAdapter,
@@ -419,6 +421,16 @@ describe('Job Queue Integration (J1-J8)', () => {
       );
       assert.strictEqual(schedules.length, 1);
       assert.strictEqual(schedules[0].cron, '0 * * * *');
+
+      // chat-spec §8: the AI quota ledger is purged daily.
+      const aiSchedules = await prisma.$queryRawUnsafe<
+        { name: string; cron: string }[]
+      >(
+        `SELECT name, cron FROM pgboss.schedule WHERE name = $1`,
+        JOB_NAMES.PURGE_AI_QUOTA_LEDGER,
+      );
+      assert.strictEqual(aiSchedules.length, 1);
+      assert.strictEqual(aiSchedules[0].cron, '47 3 * * *');
     });
 
     it('J7: app.close() dừng pg-boss', async () => {

@@ -17,15 +17,18 @@ import { isUUID } from 'class-validator';
 
 import { createSafeValidationException } from '../../common/validation/safe-validation-exception.factory';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EXAM_SAVE_GRACE_SECONDS } from '../exam/exam.service';
 import {
   DEFAULT_USER_PROFILE,
   validateTimezone,
 } from '../user/validation/user-profile.validator';
 import { AiAccessService } from './ai-access.service';
 import { AI_CHAT_CONFIG, type AiChatConfig } from './ai-chat-config';
+import { loadExamQuestion, loadExerciseQuestion } from './ai-chat-context';
 import { reserveDailyTurn } from './ai-chat-data';
 import type { AiChatSink } from './ai-chat.sink';
 import { type AiCitation, toCitations } from './ai-citations';
+import { loadCoachSummary } from './ai-coach-summary';
 import {
   aiBlockedDuringExam,
   aiChatNotAvailable,
@@ -40,9 +43,16 @@ import {
   aiTutorDisabled,
   AI_ERROR_CODES,
 } from './ai-errors';
+import { resolveLearnerLevel } from './ai-learner-level';
 import { aiQuotaDay, providerQuotaDay } from './ai-quota-day';
 import { AiRagClient, type ProviderErrorCode } from './ai-rag.client';
-import { buildRagRequest, type RagHistoryItem } from './ai-rag-payload';
+import {
+  buildRagRequest,
+  fitRagQuestion,
+  type RagHistoryItem,
+  type RagMode,
+  type RagQuestion,
+} from './ai-rag-payload';
 import {
   addProviderAttempts,
   type AiCounter,
@@ -134,7 +144,11 @@ class LostTurnRace extends Error {}
 type Plan = {
   conversationId: number | null;
   kind: AiConversationKind;
+  /** What rag-api is asked to do: the kind, or `explain` for an "Hỏi AI" turn. */
+  mode: RagMode;
   scenario?: string;
+  /** Read by the backend from the row the context names (§6.1). */
+  question?: RagQuestion;
 };
 type Reservation = {
   turnId: number;
@@ -243,7 +257,7 @@ export class AiChatService {
       }
 
       // Row 8.
-      return this.run(userId, dto, plan, reservation, sink, signal);
+      return this.run(userId, dto, plan, reservation, sink, signal, now);
     }
   }
 
@@ -290,7 +304,10 @@ export class AiChatService {
     });
   }
 
-  /** Row 6 after the body itself: ownership, open exam, tutor switch, context. */
+  /**
+   * Row 6 after the body itself: ownership, open exam, context and kind, tutor
+   * switch, then the row the context names. All before any reservation.
+   */
   private async plan(
     userId: number,
     dto: AiChatRequestDto,
@@ -305,29 +322,39 @@ export class AiChatService {
         ? null
         : await this.prisma.aiConversation.findFirst({
             where: { id: dto.conversationId, userId },
-            select: { id: true, kind: true },
+            select: { id: true, kind: true, scenario: true },
           });
     if (dto.conversationId !== undefined && conversation === null)
       throw aiConversationNotFound();
 
-    // An attempt past its deadline is over even before a request marks it so.
+    // An attempt past its deadline and the save grace (answers are accepted
+    // until then) is over even before a request marks it so: the boundary of
+    // `loadExamQuestion`.
     const openExam = await this.prisma.examAttempt.findFirst({
       where: {
         userId,
         status: ExamAttemptStatus.in_progress,
-        expiresAt: { gt: now },
+        expiresAt: {
+          gt: new Date(now.getTime() - EXAM_SAVE_GRACE_SECONDS * 1000),
+        },
       },
       select: { id: true },
     });
     if (openExam !== null) throw aiBlockedDuringExam();
 
-    const type = dto.context?.type;
+    const { context } = dto;
+    const type = context?.type;
+    const explains = type === 'exam_question' || type === 'exercise_attempt';
     // §6.1: `coach_review` opens a coach conversation or continues one, and a
-    // scenario only opens a roleplay; follow-up turns carry no context.
+    // scenario only opens a roleplay; follow-up turns carry no context. A
+    // question is never explained inside a roleplay or a coach conversation:
+    // the spec gives those turns one mode each.
     if (
       conversation !== null &&
       (type === 'roleplay' ||
-        (type === 'coach_review' && conversation.kind !== 'coach'))
+        (type === 'coach_review' && conversation.kind !== 'coach') ||
+        (explains &&
+          (conversation.kind === 'roleplay' || conversation.kind === 'coach')))
     )
       throw aiContextNotAllowed();
     const opened: AiConversationKind =
@@ -337,23 +364,35 @@ export class AiChatService {
           ? 'roleplay'
           : 'assistant';
     const kind = conversation?.kind ?? opened;
+    // Switched off: no summary is built and no turn of a coach conversation,
+    // so none of its history, goes anywhere (§6.1).
     if (kind === 'coach' && !access.tutorEnabled) throw aiTutorDisabled();
-    // Stage M7.4c4 implements these: owner check, finished attempt and the
-    // question snapshot read by the backend, and the de-identified summary
-    // without which no coach turn may reach rag-api (§7).
-    if (
-      type === 'exam_question' ||
-      type === 'exercise_attempt' ||
-      kind === 'coach'
-    )
+
+    // The client sends ids only: the question is the caller's own finished
+    // attempt, read here (404 or 422 otherwise).
+    const question =
+      context?.type === 'exam_question'
+        ? await loadExamQuestion(this.prisma, userId, context, now)
+        : context?.type === 'exercise_attempt'
+          ? await loadExerciseQuestion(this.prisma, userId, context.attemptId)
+          : undefined;
+    // Too long to send whole: refused here, not sent without its content.
+    if (question !== undefined && fitRagQuestion(question) === null)
       throw aiContextNotAllowed();
 
+    // Q397: the opening turn brings the scenario, later turns use the stored one.
+    const scenario =
+      context?.type === 'roleplay' ? context.scenario : conversation?.scenario;
     return {
       conversationId: conversation?.id ?? null,
       kind,
-      ...(dto.context?.type === 'roleplay'
-        ? { scenario: dto.context.scenario }
-        : {}),
+      // shortcut: an explained question opens or continues an assistant
+      // conversation (the spec names no kind for it) and is not stored, so
+      // follow-up turns see it only through the history. Upgrade when the
+      // spec says what an `explain` conversation is.
+      mode: explains ? 'explain' : kind,
+      ...(question === undefined ? {} : { question }),
+      ...(typeof scenario === 'string' ? { scenario } : {}),
     };
   }
 
@@ -417,7 +456,12 @@ export class AiChatService {
         } else {
           const { count } = await tx.aiTurn.updateMany({
             where: { id: turnId, status: 'refunded' },
-            data: { status: 'reserved', day: dayDate, reservedAt: now },
+            data: {
+              status: 'reserved',
+              day: dayDate,
+              reservedAt: now,
+              ragCalledAt: null,
+            },
           });
           if (count !== 1) throw new LostTurnRace();
         }
@@ -450,15 +494,37 @@ export class AiChatService {
     reservation: Reservation,
     sink: AiChatSink,
     signal: AbortSignal,
+    now: Date,
   ): Promise<void> {
     const started = Date.now();
     const { turnId } = reservation;
-    const payload = buildRagRequest({
-      mode: plan.kind,
-      level: await this.levelOf(userId),
-      message: dto.message,
-      history: await this.historyOf(plan.conversationId),
-      scenario: plan.scenario,
+    // Until rag-api is called nothing was sent: whatever fails hands the turn
+    // back at once (exactly once), so the learner is not charged, and a resend
+    // of the same clientEventId is not "in progress" for two minutes (§4).
+    const unsent = async <T>(work: () => Promise<T>): Promise<T> => {
+      try {
+        return await work();
+      } catch (error) {
+        await refundTurn(this.prisma, turnId);
+        throw error;
+      }
+    };
+    const payload = await unsent(async () => {
+      const level = await resolveLearnerLevel(this.prisma, userId);
+      return buildRagRequest({
+        mode: plan.mode,
+        level,
+        message: dto.message,
+        history: await this.historyOf(plan.conversationId),
+        question: plan.question,
+        // §7: built for a coach turn only; `plan` refused it with the tutor
+        // off. The instant of the whole turn, like the checks before it.
+        summary:
+          plan.mode === 'coach'
+            ? await loadCoachSummary(this.prisma, userId, now, level)
+            : undefined,
+        scenario: plan.scenario,
+      });
     });
     const log = (outcome: string, code?: ProviderErrorCode, attempts = 1) =>
       this.logger.log(
@@ -490,8 +556,18 @@ export class AiChatService {
       return;
     }
 
+    // Marked before the call, so even a process that dies right after it
+    // leaves a turn the sweep of stale reservations charges (§4). Outside the
+    // `try`: when this fails nothing was sent and the turn is refunded.
+    await unsent(() =>
+      this.prisma.aiTurn.update({
+        where: { id: turnId },
+        data: { ragCalledAt: new Date() },
+      }),
+    );
+
     // From here on rag-api has the request: no path may leave the turn
-    // `reserved`, or the sweep of stale reservations would hand it back.
+    // `reserved`.
     try {
       for await (const event of this.rag.chat(payload, signal)) {
         if (event.type === 'delta') {
@@ -519,7 +595,13 @@ export class AiChatService {
           const citations =
             event.type === 'result' ? toCitations(event.sourceKeys) : [];
           const outOfCurriculum =
-            plan.kind === 'assistant' && !refused && citations.length === 0;
+            plan.mode === 'assistant' && !refused && citations.length === 0;
+          // §6.2: only actions the backend itself suggested, never an id or a
+          // link made up by the model.
+          const chosen = event.type === 'result' ? event.actionIds : [];
+          const nextActions = (payload.summary?.suggestedActions ?? [])
+            .filter(({ id }) => chosen.includes(id))
+            .map(({ label, target }) => ({ label, target }));
           await this.settle(turnId, answer.messageId, {
             text,
             citations,
@@ -528,7 +610,11 @@ export class AiChatService {
             incomplete: false,
           });
           sink.citations(citations);
-          sink.done({ outOfCurriculum, refused });
+          sink.done({
+            outOfCurriculum,
+            refused,
+            ...(nextActions.length === 0 ? {} : { nextActions }),
+          });
           log(
             refused ? 'refused' : 'answered',
             event.type === 'error' ? event.code : undefined,
@@ -648,7 +734,8 @@ export class AiChatService {
         plan.conversationId ??
         (
           await tx.aiConversation.create({
-            data: { userId, kind: plan.kind },
+            // As typed (Q397); masking happens on the way out only.
+            data: { userId, kind: plan.kind, scenario: plan.scenario },
             select: { id: true },
           })
         ).id;
@@ -708,19 +795,6 @@ export class AiChatService {
     });
     const zone = validateTimezone(profile?.timezone);
     return zone.valid ? zone.normalized : DEFAULT_USER_PROFILE.timezone;
-  }
-
-  /**
-   * The level the learner studies: the target of the active goal (placement
-   * sets it to the recommended level), `HSK1` without a goal.
-   */
-  private async levelOf(userId: number): Promise<string> {
-    const goal = await this.prisma.userGoal.findFirst({
-      where: { userId, isActive: true },
-      orderBy: { id: 'desc' },
-      select: { targetLevel: { select: { code: true } } },
-    });
-    return goal?.targetLevel.code ?? 'HSK1';
   }
 
   private async historyOf(

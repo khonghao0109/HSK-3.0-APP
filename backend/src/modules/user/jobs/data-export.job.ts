@@ -92,6 +92,11 @@ export const EXPORT_COVERAGE: ExportCoverage = {
         'Kỹ thuật: hash của request để chống gửi trùng, không mang nội dung người học viết',
     },
     {
+      model: 'AiTurn.ragCalledAt',
+      reason:
+        'Kỹ thuật: mốc nội bộ cho biết lượt đã được gửi tới dịch vụ AI, chỉ dùng để quyết định hoàn lượt',
+    },
+    {
       model: 'AiChatAccess.grantedById',
       reason:
         'Định danh của admin đã cấp quyền, không phải dữ liệu của người học',

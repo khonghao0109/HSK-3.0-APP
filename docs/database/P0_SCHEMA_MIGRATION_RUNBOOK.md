@@ -38,7 +38,7 @@
 | CRS-C1  | `20261123090000_course_expand`                           | ADR-009 C1 expand: bảng `Course`, `CourseUnit`, `CourseEnrollment`, cột `Lesson.courseUnitId` nullable, CHECK và partial unique `isCurrent` (mục 33). |
 
 Không đổi nội dung một migration đã được áp ở bất kỳ environment dùng chung nào. Sửa lỗi bằng migration mới theo hướng forward-fix.
-Toàn project hiện có 49 migration (đến `20261207120000_ai_runtime_state`; đếm bằng `ls backend/prisma/migrations | grep -c '^2'`); hardening luôn dùng forward migration mới. Ngoại lệ duy nhất đã được Tech Lead duyệt là H.11a (mục 19): bỏ dòng `BEGIN;`/`COMMIT;` khỏi sáu migration, không đổi câu lệnh nào khác. Các con số 15/16/17/19 và checksum ở những mục đánh ngày 11–13/08 bên dưới là bằng chứng lịch sử tại thời điểm đó.
+Toàn project hiện có 50 migration (đến `20261207150000_ai_scenario_and_rag_marker`; đếm bằng `ls backend/prisma/migrations | grep -c '^2'`); hardening luôn dùng forward migration mới. Ngoại lệ duy nhất đã được Tech Lead duyệt là H.11a (mục 19): bỏ dòng `BEGIN;`/`COMMIT;` khỏi sáu migration, không đổi câu lệnh nào khác. Các con số 15/16/17/19 và checksum ở những mục đánh ngày 11–13/08 bên dưới là bằng chứng lịch sử tại thời điểm đó.
 
 ## 2. Điều kiện trước khi chạy
 
@@ -1510,3 +1510,37 @@ Migration `20261207120000_ai_runtime_state`, chỉ thêm:
   `AI_CHAT_ENABLED=false` rồi khởi động lại, hoặc `PUT /admin/ai/runtime` với `enabled: false`.
 - Kiểm (07/12, DB disposable): dựng từ rỗng lên head bằng `prisma migrate deploy`;
   `ai-gateway.e2e-spec.ts` ghi và đọc bảng qua Prisma Client và chứng minh dòng `id = 2` bị từ chối.
+
+## 42. Chat AI — `AiConversation.scenario` và `AiTurn.ragCalledAt` (M7.4c4, Q397)
+
+Migration `20261207150000_ai_scenario_and_rag_marker`, chỉ thêm hai cột nullable:
+
+- `AiConversation.scenario` (`TEXT NULL`): yêu cầu nhập vai người học gõ ở lượt mở hội thoại, lưu
+  nguyên văn (Q397). CHECK viết tay `AiConversation_scenario_length_check` (`NULL` hoặc 1–200 ký tự,
+  đếm bằng `char_length`) và `AiConversation_scenario_roleplay_only_check` (`NULL` trừ khi
+  `kind = 'roleplay'`).
+- `AiTurn.ragCalledAt` (`TIMESTAMP(3) NULL`): backend ghi ngay trước khi gọi `rag-api`; lần quét lượt
+  `reserved` quá 2 phút chỉ hoàn lượt có cột này `NULL`, lượt còn lại được chốt `answered`
+  (chat-spec §4).
+- Không backfill, không preflight: dòng cũ giữ `NULL` ở cả hai cột và thoả cả hai CHECK. Hội thoại
+  nhập vai tạo trước migration không có `scenario`, các lượt sau của chúng không gửi `scenario` như
+  trước. Khoá: hai `ALTER TABLE … ADD COLUMN` không có default và hai `ADD CONSTRAINT … CHECK` (quét
+  bảng `AiConversation` một lần; bảng chỉ có dữ liệu của tài khoản thử).
+- Dữ liệu người học: `scenario` có trong mục `aiChat` của file xuất dữ liệu; bị xoá cùng hội thoại
+  và khi ẩn danh tài khoản (các câu `DELETE` có sẵn xoá cả dòng). `ragCalledAt` là mốc kỹ thuật,
+  `EXPORT_COVERAGE` xếp vào `excluded`.
+- Ảnh hưởng API: không route nào trả `scenario`. `openapi.json` **có đổi** trong cùng task, không do
+  migration này: `AiChatAnswer.nextActions` (schema `AiChatNextActionDto`, `AiChatNextActionTargetDto`; kèm
+  `backend-generated-types.ts` của frontend và mobile). `GET /ai/status` và hai
+  route `DELETE /ai/conversations…` đổi hành vi không liên quan schema (`docs/api/api.md` A.14, A.3b).
+  Job mới `ai.purge-quota-ledger` (worker, hằng ngày 03:47) chốt lượt `reserved` quá 2 phút của mọi
+  người học, rồi xoá `AiTurn` không còn `reserved` có
+  `reservedAt` quá 30 ngày và `AiUsageDay` có `day` quá 30 ngày, mỗi lô 1.000 dòng; queue được tạo
+  idempotent lúc khởi động như các queue khác, không cần migration.
+- Rollback: forward-only. App cũ không đọc hai cột mới; khi chạy app cũ trên schema mới, lượt nhập
+  vai không lưu `scenario` và lần quét hoàn lượt theo luật cũ.
+- Kiểm (07/12, DB disposable `hsk_m74c4_e2e_test`): dựng từ rỗng lên head bằng
+  `prisma migrate deploy` (`prepare-e2e-database.ts`); `ai-chat-data.e2e-spec.ts` (ba trường hợp
+  CHECK, export, xoá, ẩn danh, job dọn), `ai-chat.e2e-spec.ts` (lưu và gửi lại `scenario`, mốc
+  `ragCalledAt`); `prisma migrate diff --from-url … --to-schema-datamodel` không khác biệt. Chưa thử
+  áp lên DB đã có dữ liệu ở migration trước đó.

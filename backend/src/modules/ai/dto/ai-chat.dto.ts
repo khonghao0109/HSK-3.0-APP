@@ -4,7 +4,7 @@ import {
   ApiPropertyOptional,
   getSchemaPath,
 } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
+import { Transform, type TransformFnParams, Type } from 'class-transformer';
 import {
   IsIn,
   IsInt,
@@ -23,6 +23,14 @@ import type { AiCitation } from '../ai-citations';
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
+/**
+ * The value as the client sent it. The pipe converts implicitly, which would
+ * read `attemptId: true` as attempt 1 and `questionKey: 12` as "12": a context
+ * names a row, so its fields are taken as typed or refused.
+ */
+const asSent = ({ obj, key }: TransformFnParams): unknown =>
+  (obj as Record<string, unknown>)[key];
+
 export const AI_CHAT_CONTEXT_TYPES = [
   'exam_question',
   'exercise_attempt',
@@ -40,12 +48,14 @@ export class AiChatExamQuestionContextDto {
   type!: 'exam_question';
 
   @ApiProperty({ type: 'integer', minimum: 1 })
+  @Transform(asSent)
   @IsInt()
   @Min(1)
   @Max(POSTGRESQL_INT4_MAX)
   attemptId!: number;
 
   @ApiProperty({ minLength: 1, maxLength: 200 })
+  @Transform(asSent)
   @IsString()
   @Length(1, 200)
   questionKey!: string;
@@ -57,6 +67,7 @@ export class AiChatExerciseAttemptContextDto {
   type!: 'exercise_attempt';
 
   @ApiProperty({ type: 'integer', minimum: 1 })
+  @Transform(asSent)
   @IsInt()
   @Min(1)
   @Max(POSTGRESQL_INT4_MAX)
@@ -70,7 +81,7 @@ export class AiChatRoleplayContextDto {
   type!: 'roleplay';
 
   @ApiProperty({ minLength: 1, maxLength: 200 })
-  @Transform(trim)
+  @Transform((params) => trim({ value: asSent(params) }))
   @IsString()
   @Length(1, 200)
   scenario!: string;
@@ -158,6 +169,18 @@ export class AiChatAnswerErrorDto {
   refunded!: boolean;
 }
 
+export class AiChatNextActionTargetDto {
+  /** Where the client links to; the list grows with chat-spec §7. */
+  @ApiProperty({ enum: ['review'] })
+  type!: 'review';
+}
+
+/** A next step the backend suggested and the model chose (chat-spec §6.2). */
+export class AiChatNextActionDto {
+  label!: string;
+  target!: AiChatNextActionTargetDto;
+}
+
 /** `data` of the JSON answer of `POST /ai/chat`; SSE sends the same in events. */
 export class AiChatAnswerDto {
   conversationId!: number;
@@ -180,6 +203,9 @@ export class AiChatAnswerDto {
 
   outOfCurriculum!: boolean;
   refused!: boolean;
+
+  /** Coach turns only; absent when the model chose none. */
+  nextActions?: AiChatNextActionDto[];
 
   /** The answer broke off after it had started; the turn is charged. */
   incomplete!: boolean;

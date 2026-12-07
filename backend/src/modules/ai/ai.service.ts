@@ -47,12 +47,20 @@ export class AiService {
   ) {}
 
   /**
-   * chat-spec §1.2, §6. Without access the answer is `{ available: false }`
-   * and nothing else, plus `hasHistory` while there is history left to delete.
+   * chat-spec §1.2, §6. Without access, or with the kill switch off in the
+   * database, the answer is `{ available: false }` and nothing else, plus
+   * `hasHistory` while there is history left to delete.
    */
   async status(userId: number, now = new Date()): Promise<AiStatusDto> {
     const access = await this.access.findAccess(userId);
-    if (access === null) {
+    const runtime =
+      access === null
+        ? null
+        : await this.prisma.aiRuntimeState.findUnique({
+            where: { id: 1 },
+            select: { enabled: true, blockedUntil: true },
+          });
+    if (access === null || runtime?.enabled === false) {
       const history = await this.prisma.aiConversation.findFirst({
         where: { userId },
         select: { id: true },
@@ -64,16 +72,10 @@ export class AiService {
 
     // chat-spec §4: a reservation left behind is handed back at the next read.
     await refundStaleTurns(this.prisma, userId);
-    const [profile, runtime] = await Promise.all([
-      this.prisma.userProfile.findUnique({
-        where: { userId },
-        select: { timezone: true },
-      }),
-      this.prisma.aiRuntimeState.findUnique({
-        where: { id: 1 },
-        select: { blockedUntil: true },
-      }),
-    ]);
+    const profile = await this.prisma.userProfile.findUnique({
+      where: { userId },
+      select: { timezone: true },
+    });
     const zone = validateTimezone(profile?.timezone);
     const { day, resetsAt } = aiQuotaDay(
       now,

@@ -25,6 +25,9 @@ const REVIEWED_ALLOWLIST = [
   'POST /users/me/data-exports',
   'GET /users/me/data-exports',
   'GET /users/me/data-exports/:id/download',
+  // M7.4c4: a learner always deletes their own chat history (chat-spec §1.2).
+  'DELETE /ai/conversations',
+  'DELETE /ai/conversations/:id',
 ].sort();
 
 type ControllerClass = abstract new (...args: never[]) => object;

@@ -4743,6 +4743,17 @@ export interface components {
             nextCursor: number | null;
             items: components["schemas"]["AiMessageDto"][];
         };
+        AiChatNextActionTargetDto: {
+            /**
+             * @description Where the client links to; the list grows with chat-spec §7.
+             * @enum {string}
+             */
+            type: "review";
+        };
+        AiChatNextActionDto: {
+            label: string;
+            target: components["schemas"]["AiChatNextActionTargetDto"];
+        };
         AiChatAnswerErrorDto: {
             /** @enum {string} */
             code: "AI_PROVIDER_BUSY" | "AI_DISABLED";
@@ -4771,6 +4782,8 @@ export interface components {
             text: string;
             outOfCurriculum: boolean;
             refused: boolean;
+            /** @description Coach turns only; absent when the model chose none. */
+            nextActions?: components["schemas"]["AiChatNextActionDto"][];
             /** @description The answer broke off after it had started; the turn is charged. */
             incomplete: boolean;
             /** @description Only with `incomplete: true`. */

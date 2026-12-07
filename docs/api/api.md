@@ -2,7 +2,7 @@
 
 ## 0. Trạng thái tài liệu
 
-Cập nhật 07/12/2026 (M7.4c3 pha b): thêm `POST /ai/chat` vào A.14 (gửi một tin, trả SSE hoặc JSON; thứ tự kiểm chat-spec §1.2; hạn mức, hoàn lượt, trần project; gọi `rag-api` nội bộ); `GET /ai/status` hoàn lượt giữ chỗ quá 2 phút trước khi đọc; không migration; `openapi.json` và type sinh của frontend, mobile đổi theo (thêm một path và sáu schema; enum `PlacementViewDto.status` chỉ đổi thứ tự, nay ghim theo schema). Trước đó, cùng ngày (M7.4c3 pha a): thêm A.14, cổng chat AI trừ `POST /ai/chat` (pha b): `GET /ai/status`, xem và xoá lịch sử, phản hồi, công tắc giảng viên AI, và ba nhóm route admin (cấp quyền, kill switch, danh sách phản hồi); feature flag `AI_CHAT_ENABLED` (mặc định tắt); migration `20261207120000_ai_runtime_state`; `openapi.json` và type sinh của frontend, mobile đổi theo. Trước đó, 03/12/2026 (M2.3b-F1): `POST /onboarding/placements/:id/apply` (A.6b) trả `409 PLACEMENT_NOT_APPLICABLE` khi người học đang theo khoá `textbook` đang xuất bản (§1.3, Q374, Q384); replay của lần áp dụng đã thành công vẫn trả kết quả cũ. Không migration, `openapi.json` không đổi. Trước đó, cùng ngày (M2.3b Pha B): `GET /onboarding/status` thêm `placementEnabled` (A.6): flag bật và ngân hàng placement dùng được, không xét loại khoá, cho lối vào ở Hồ sơ (§1.1, Q374). Chỉ thêm field; `openapi.json` không đổi vì route này chưa khai schema response. Trước đó, cùng ngày (M2.3a Pha B): A.6b thêm `latest-result`, `:id/result`, `:id/review` (xem lại từng câu kèm đáp án, chỉ bài `completed`, Q378) và `:id/apply` (tạo goal và lộ trình mới từ kết quả, Q379, Q381); mã lỗi `PLACEMENT_NOT_COMPLETED`, `PLACEMENT_ALREADY_APPLIED`, `PLACEMENT_GOAL_CHANGED`, `PLACEMENT_GOAL_REQUIRED`; `GET /onboarding/status` thêm `placementAvailable` (A.6); `GET /media/:mediaId/access` cấp grant cho ảnh câu placement của chính người học (A.11). Không migration. Trước đó, cùng ngày (M2.3a Pha A): thêm A.6b, 4 route placement sau feature flag `PLACEMENT_ENABLED` (mặc định tắt): bắt đầu, bài đang làm, trả lời, bỏ bài; không trả đáp án hay đúng/sai khi bài chưa xong (R1); route `…/complete` dự kiến bị bỏ vì server tự kết thúc bài; `result`, `latest-result`, xem lại và `apply` để Pha B. Trước đó: cập nhật 01/12/2026 (M2.13g, Q366): block `text` của topic `key_text` nhận `audioMediaId` tuỳ chọn trong CMS (block đầu của một đoạn văn bài khoá; topic loại khác từ chối key này); 4 route learner trả `audio` thay cho id thô ở block `text` đó (A.7, A.8), block `text` không có audio giữ nguyên dạng; `GET /media/:mediaId/access` cấp grant cho audio đó (A.11). Trước đó, cùng ngày (Q364): `word` của hàng đợi và phiên ôn (A.7b) thêm `audio` (audio ready của Word hoặc `null`, cùng shape với A.5), phát qua `GET /media/:mediaId/access`. Trước đó, cùng ngày (M2.12c, Q363): khi `Course.keyTextVisible = false`, topic `key_text` của bài thuộc khoá đó bị ẩn ở mọi route learner (A.4, A.7, A.7c), kể cả readiness, bài tập gắn topic đó và grant audio bài khoá (A.11); shape response không đổi. Trước đó, 25/11/2026 (M2.13d): block `dialogue` của `Topic.content` nhận `audioMediaId` tuỳ chọn trong CMS; 4 route learner trả `audio` thay cho id thô (A.7, A.8) và `GET /media/:mediaId/access` cấp grant cho audio đó. Trước đó, 16/11/2026 (M3.4b, Q303–Q311): `GET /dictionary/words/:id` thêm `audio` (khi đó luôn `null`; M2.13c2, 24/11/2026, bật audio ready của Word cho trường này và thêm `words[].audio` ở lesson detail), `examples[]`, `related[]` (A.5); `word` của A.7b là tập con. Trước đó (M3.4a, Q293): `GET /dictionary` nhận pinyin có dấu thanh, số thanh, viết liền hoặc cách, `v` = `ü`; xếp khớp trọn > tiền tố > trigram (A.5, R6); 18/11/2026: thêm tiêu chí đúng thanh điệu đã gõ ngay sau khớp trọn. Response không đổi. Trước đó, 12/11/2026 (M3.3 Pha C): thêm `GET`/`PUT /review/preferences` (Q279–Q280), lọc cấp và trần thẻ mỗi ngày cho hàng đợi và phiên ôn (Q281/Q282, `dailyLimitReached`, `409 REVIEW_DAILY_LIMIT_REACHED`), `retrySessionId` cho `POST /review/sessions` (Q278), `timezone` trong `GET /review/overview` (Q276); tất cả ở A.7b. M3.3 Pha B: thêm `GET /review/overview` (A.7b, Q268). Trước đó (M3.2 Pha B): thêm 4 route phiên ôn `/review/sessions…` (A.7b, Q253/Q254), hàng đợi lọc bằng `PUBLIC_WORD_WHERE` (Q255). Pha A: thêm `GET /review/queue` (A.7b, Q252, R4); lưu từ lần đầu tạo `ReviewCard` (A.5, Q251). Trước đó, 02/11/2026 (M4.3 Pha A3, trên baseline A2 `0fc94a6`): thêm `GET /exam/attempts/:attemptId/result` và `GET /exam/attempts/:attemptId/review` (Q147/Q148/Q151), mã lỗi `EXAM_ATTEMPT_NOT_TERMINAL` và `EXAM_RESULT_UNAVAILABLE` (Q156/Q157), chấm lười ở lần đọc đầu. Tài liệu chia hai phần:
+Cập nhật 07/12/2026 (M7.4c4 phần B): `POST /ai/chat` (A.14) nhận `exam_question`, `exercise_attempt` (backend tự đọc câu từ bản chụp của bài đã kết thúc; `404 AI_CONTEXT_NOT_FOUND`, `422 AI_CONTEXT_NOT_ALLOWED`) và `coach_review` cùng mọi lượt trong hội thoại `coach` (kèm số liệu khử định danh, chat-spec §7); `done` và câu trả lời JSON thêm `nextActions?`; `level` gửi AI là cấp của bài đang học trong khoá hiện tại (PO 07/12); không migration; `openapi.json` và type sinh của frontend, mobile đổi theo (`AiChatAnswerDto.nextActions` và hai schema mới). Trước đó, cùng ngày (M7.4c4 phần A): `GET /ai/status` trả `{ available: false }` (kèm `hasHistory` nếu còn lịch sử) cả khi kill switch trong database tắt; hai route `DELETE /ai/conversations…` vào allowlist consent (A.3b, 15 route); `scenario` của lượt mở nhập vai được lưu và gửi lại ở mọi lượt sau (Q397), không route nào trả nó; lượt đã gọi `rag-api` không bao giờ được hoàn bởi lần quét 2 phút (`AiTurn.ragCalledAt`); job `ai.purge-quota-ledger` dọn sổ hạn mức sau 30 ngày; migration `20261207150000_ai_scenario_and_rag_marker`; `openapi.json` không đổi. Trước đó, cùng ngày (M7.4c3 pha b): thêm `POST /ai/chat` vào A.14 (gửi một tin, trả SSE hoặc JSON; thứ tự kiểm chat-spec §1.2; hạn mức, hoàn lượt, trần project; gọi `rag-api` nội bộ); `GET /ai/status` hoàn lượt giữ chỗ quá 2 phút trước khi đọc; không migration; `openapi.json` và type sinh của frontend, mobile đổi theo (thêm một path và sáu schema; enum `PlacementViewDto.status` chỉ đổi thứ tự, nay ghim theo schema). Trước đó, cùng ngày (M7.4c3 pha a): thêm A.14, cổng chat AI trừ `POST /ai/chat` (pha b): `GET /ai/status`, xem và xoá lịch sử, phản hồi, công tắc giảng viên AI, và ba nhóm route admin (cấp quyền, kill switch, danh sách phản hồi); feature flag `AI_CHAT_ENABLED` (mặc định tắt); migration `20261207120000_ai_runtime_state`; `openapi.json` và type sinh của frontend, mobile đổi theo. Trước đó, 03/12/2026 (M2.3b-F1): `POST /onboarding/placements/:id/apply` (A.6b) trả `409 PLACEMENT_NOT_APPLICABLE` khi người học đang theo khoá `textbook` đang xuất bản (§1.3, Q374, Q384); replay của lần áp dụng đã thành công vẫn trả kết quả cũ. Không migration, `openapi.json` không đổi. Trước đó, cùng ngày (M2.3b Pha B): `GET /onboarding/status` thêm `placementEnabled` (A.6): flag bật và ngân hàng placement dùng được, không xét loại khoá, cho lối vào ở Hồ sơ (§1.1, Q374). Chỉ thêm field; `openapi.json` không đổi vì route này chưa khai schema response. Trước đó, cùng ngày (M2.3a Pha B): A.6b thêm `latest-result`, `:id/result`, `:id/review` (xem lại từng câu kèm đáp án, chỉ bài `completed`, Q378) và `:id/apply` (tạo goal và lộ trình mới từ kết quả, Q379, Q381); mã lỗi `PLACEMENT_NOT_COMPLETED`, `PLACEMENT_ALREADY_APPLIED`, `PLACEMENT_GOAL_CHANGED`, `PLACEMENT_GOAL_REQUIRED`; `GET /onboarding/status` thêm `placementAvailable` (A.6); `GET /media/:mediaId/access` cấp grant cho ảnh câu placement của chính người học (A.11). Không migration. Trước đó, cùng ngày (M2.3a Pha A): thêm A.6b, 4 route placement sau feature flag `PLACEMENT_ENABLED` (mặc định tắt): bắt đầu, bài đang làm, trả lời, bỏ bài; không trả đáp án hay đúng/sai khi bài chưa xong (R1); route `…/complete` dự kiến bị bỏ vì server tự kết thúc bài; `result`, `latest-result`, xem lại và `apply` để Pha B. Trước đó: cập nhật 01/12/2026 (M2.13g, Q366): block `text` của topic `key_text` nhận `audioMediaId` tuỳ chọn trong CMS (block đầu của một đoạn văn bài khoá; topic loại khác từ chối key này); 4 route learner trả `audio` thay cho id thô ở block `text` đó (A.7, A.8), block `text` không có audio giữ nguyên dạng; `GET /media/:mediaId/access` cấp grant cho audio đó (A.11). Trước đó, cùng ngày (Q364): `word` của hàng đợi và phiên ôn (A.7b) thêm `audio` (audio ready của Word hoặc `null`, cùng shape với A.5), phát qua `GET /media/:mediaId/access`. Trước đó, cùng ngày (M2.12c, Q363): khi `Course.keyTextVisible = false`, topic `key_text` của bài thuộc khoá đó bị ẩn ở mọi route learner (A.4, A.7, A.7c), kể cả readiness, bài tập gắn topic đó và grant audio bài khoá (A.11); shape response không đổi. Trước đó, 25/11/2026 (M2.13d): block `dialogue` của `Topic.content` nhận `audioMediaId` tuỳ chọn trong CMS; 4 route learner trả `audio` thay cho id thô (A.7, A.8) và `GET /media/:mediaId/access` cấp grant cho audio đó. Trước đó, 16/11/2026 (M3.4b, Q303–Q311): `GET /dictionary/words/:id` thêm `audio` (khi đó luôn `null`; M2.13c2, 24/11/2026, bật audio ready của Word cho trường này và thêm `words[].audio` ở lesson detail), `examples[]`, `related[]` (A.5); `word` của A.7b là tập con. Trước đó (M3.4a, Q293): `GET /dictionary` nhận pinyin có dấu thanh, số thanh, viết liền hoặc cách, `v` = `ü`; xếp khớp trọn > tiền tố > trigram (A.5, R6); 18/11/2026: thêm tiêu chí đúng thanh điệu đã gõ ngay sau khớp trọn. Response không đổi. Trước đó, 12/11/2026 (M3.3 Pha C): thêm `GET`/`PUT /review/preferences` (Q279–Q280), lọc cấp và trần thẻ mỗi ngày cho hàng đợi và phiên ôn (Q281/Q282, `dailyLimitReached`, `409 REVIEW_DAILY_LIMIT_REACHED`), `retrySessionId` cho `POST /review/sessions` (Q278), `timezone` trong `GET /review/overview` (Q276); tất cả ở A.7b. M3.3 Pha B: thêm `GET /review/overview` (A.7b, Q268). Trước đó (M3.2 Pha B): thêm 4 route phiên ôn `/review/sessions…` (A.7b, Q253/Q254), hàng đợi lọc bằng `PUBLIC_WORD_WHERE` (Q255). Pha A: thêm `GET /review/queue` (A.7b, Q252, R4); lưu từ lần đầu tạo `ReviewCard` (A.5, Q251). Trước đó, 02/11/2026 (M4.3 Pha A3, trên baseline A2 `0fc94a6`): thêm `GET /exam/attempts/:attemptId/result` và `GET /exam/attempts/:attemptId/review` (Q147/Q148/Q151), mã lỗi `EXAM_ATTEMPT_NOT_TERMINAL` và `EXAM_RESULT_UNAVAILABLE` (Q156/Q157), chấm lười ở lần đọc đầu. Tài liệu chia hai phần:
 
 - **Part A — Đã triển khai**: chỉ gồm endpoint có controller trong `backend/src/modules`,
   mô tả đúng request/response như code hiện tại (kể cả chỗ chưa đẹp).
@@ -429,13 +429,14 @@ Cơ chế xoay vòng (rotation), khoảng ân hạn (grace period) và phát hi�
   `@AllowWithoutConsent()` và qua TL review; test
   `backend/src/modules/legal/allow-without-consent.inventory.spec.ts` liệt kê cố định
   danh sách dưới đây nên sẽ đỏ khi danh sách đổi.
-- Allowlist (13 route): `GET /legal/documents/current`; `GET /users/me/consents`,
+- Allowlist (15 route): `GET /legal/documents/current`; `GET /users/me/consents`,
   `POST /users/me/consents/accept`, `PUT /users/me/consents/optional/:type`;
   `POST /auth/logout`, `GET /auth/me`, `POST /auth/email-verification/request`;
   `GET /users/me`, `GET /users/me/profile`, `POST /users/me/deletion-request`,
   `POST /users/me/data-exports`, `GET /users/me/data-exports`,
-  `GET /users/me/data-exports/:id/download`. `POST /auth/refresh`, `login`, `register`
-  không có JWT nên không bị chặn.
+  `GET /users/me/data-exports/:id/download`; `DELETE /ai/conversations/:id`,
+  `DELETE /ai/conversations` (M7.4c4: người học luôn xoá được lịch sử chat AI của mình).
+  `POST /auth/refresh`, `login`, `register` không có JWT nên không bị chặn.
 - Chi phí: thêm 1 query mỗi request learner khi chưa có phiên bản nào, 2 query khi đã có;
   không cache giữa các request.
 - Đổi hành vi endpoint cũ (200 → 403) chỉ xảy ra khi đã có phiên bản pháp lý và user
@@ -2418,8 +2419,10 @@ chưa soft-delete. Quy tắc nằm ở một chỗ (`AiAccessService.findAccess`
 | `/admin/users/:id/ai-access`, `/admin/ai/*` | JWT → role `admin` | `401` → `403 FORBIDDEN`; **không** phụ thuộc flag |
 
 Tài khoản không có quyền nhận cùng `404` dù body hợp lệ hay không. Route xem và xoá lịch sử
-**không** phụ thuộc flag, quyền hay kill switch (người học luôn xoá được dữ liệu của mình); chúng
-vẫn đi qua interceptor consent toàn cục như mọi route JWT khác (A.3b).
+**không** phụ thuộc flag, quyền hay kill switch (người học luôn xoá được dữ liệu của mình). Hai
+route `DELETE` có `@AllowWithoutConsent()` nên chạy được cả khi người học chưa đồng ý phiên bản điều
+khoản hiện hành; `GET /ai/status`, xem lịch sử và mọi route AI khác vẫn đi qua interceptor consent
+toàn cục (`403 CONSENT_REQUIRED`, A.3b).
 
 #### Học viên
 
@@ -2435,7 +2438,8 @@ vẫn đi qua interceptor consent toàn cục như mọi route JWT khác (A.3b).
 
 `AiStatus`:
 
-- Không khả dụng (flag tắt, chưa được cấp, đã thu hồi): đúng `{ "available": false }`. Nếu người
+- Không khả dụng (flag tắt, chưa được cấp, đã thu hồi, hoặc kill switch trong database tắt:
+  `AiRuntimeState.enabled = false`): đúng `{ "available": false }`. Nếu người
   gọi vẫn còn hội thoại thì thêm `"hasHistory": true` để Hồ sơ hiện mục xoá lịch sử. Không field
   nào khác.
 - Khả dụng: `{ available: true, tutorEnabled, used, limit, remaining, resetsAt, pausedUntil? }`.
@@ -2443,7 +2447,7 @@ vẫn đi qua interceptor consent toàn cục như mọi route JWT khác (A.3b).
   `Asia/Ho_Chi_Minh`); `limit` = `AI_DAILY_TURNS` (mặc định 10, Q390); `remaining = max(0, limit −
   used)`; `resetsAt` là nửa đêm địa phương kế tiếp (ISO, UTC); `pausedUntil` chỉ có khi
   `AiRuntimeState.blockedUntil` còn ở tương lai (hết hạn mức chung của provider, chat-spec §5).
-  `available` **không** phản ánh kill switch trong database (`AiRuntimeState.enabled`): khi tắt,
+  Khi kill switch trong database tắt, route này trả dạng "không khả dụng" ở trên và
   `POST /ai/chat` trả `503 AI_DISABLED`. Trước khi đọc `used`, route này hoàn mọi lượt của người
   gọi còn `reserved` quá 2 phút (chat-spec §4), mỗi lượt đúng một lần.
 
@@ -2451,7 +2455,10 @@ Phân trang cursor (khác `page`/`limit` của §1, không có `meta.pagination`
 20; `cursor` là `nextCursor` của trang trước (số nguyên 1..2147483647); `nextCursor = null` ở trang
 cuối. Giá trị sai hoặc query lạ → `400 REQUEST_VALIDATION_FAILED`.
 
-`AiConversation`: `{ id, kind: 'assistant' | 'roleplay' | 'explain' | 'coach', createdAt }`.
+`AiConversation`: `{ id, kind: 'assistant' | 'roleplay' | 'coach', createdAt }`
+(`scenario` đã lưu của hội thoại nhập vai không nằm trong response nào). Enum trong database và
+OpenAPI còn giá trị `explain`, nhưng code không bao giờ tạo hội thoại loại đó: lượt "Hỏi AI" mở hội
+thoại `assistant` (xem `context` bên dưới).
 
 `AiMessage`: `{ id, role: 'user' | 'model', text, citations, incomplete, refused, outOfCurriculum,
 createdAt, feedbackRating }`. `citations` là mảng nguồn của câu trả lời (chat-spec §3.2), `[]` với
@@ -2486,10 +2493,26 @@ Body (`AiChatRequest`, chat-spec §6.1); field lạ ở bất kỳ cấp nào �
 
 `context`: `{ type: 'roleplay', scenario }` (`scenario` 1..200 ký tự sau trim), `{ type:
 'coach_review' }`, `{ type: 'exam_question', attemptId, questionKey }`, `{ type: 'exercise_attempt',
-attemptId }`. Hai dạng cuối đúng shape thì nhận `422 AI_CONTEXT_NOT_ALLOWED` cho tới M7.4c4.
-`coach_review` (và mọi lượt gửi vào hội thoại `coach`) cũng nhận `422 AI_CONTEXT_NOT_ALLOWED` cho
-tới M7.4c4, vì số liệu khử định danh (chat-spec §7) chưa có: không gọi `rag-api`, không trừ lượt.
-Khi công tắc giảng viên đang tắt thì các lượt đó nhận `422 AI_TUTOR_DISABLED`.
+attemptId }`. Các field của `context` được nhận **đúng kiểu JSON đã gửi**, không ép kiểu:
+`attemptId` phải là số nguyên JSON (`true`, `"1"`, `1.5` → `400`), `questionKey` và `scenario` phải
+là chuỗi (`12` → `400`). Phần còn lại của body vẫn qua ép kiểu ngầm của pipe chung
+(`conversationId: "5"` được đọc là 5).
+
+| `context` | Backend đọc gì | Kiểm | Lỗi |
+| --- | --- | --- | --- |
+| `exam_question` | `ExamAttemptSnapshot.payload` (câu theo `questionKey`), `ExamAnswer` của câu đó, `Result.detailJson` nếu đã chấm | bài thi của chính người gọi; đã kết thúc: `submitted`, `timed_out`, hoặc `in_progress` đã quá `expiresAt` + 5 giây (cùng mốc với timeout lười) | của người khác, không tồn tại, hoặc `questionKey` không có trong bản chụp → `404 AI_CONTEXT_NOT_FOUND` (cùng một body); chưa kết thúc hoặc `invalidated` → `422 AI_CONTEXT_NOT_ALLOWED`; câu quá dài, không gửi trọn được (xem `question` bên dưới) → `422 AI_CONTEXT_NOT_ALLOWED` |
+| `exercise_attempt` | `LessonExerciseAttempt.contentSnapshot`, `answer`, `isCorrect` | lần làm của chính người gọi; đã chấm (`submittedAt` khác null) | của người khác hoặc không tồn tại → `404 AI_CONTEXT_NOT_FOUND`; chưa chấm hoặc câu quá dài → `422 AI_CONTEXT_NOT_ALLOWED` |
+| `coach_review` | số liệu khử định danh (chat-spec §7) | `tutorEnabled` | `422 AI_TUTOR_DISABLED`; sai loại hội thoại → `422 AI_CONTEXT_NOT_ALLOWED` |
+
+Hai dạng đầu chỉ **đọc**: không đánh dấu hết giờ, không chấm bài. Mọi từ chối ở đây xảy ra trước khi
+giữ chỗ nên không trừ lượt và không gọi `rag-api`. Câu được gửi với `mode = explain`; hội thoại mở
+ra là `assistant` (chat-spec chưa định loại hội thoại riêng cho giải thích câu), câu không được lưu,
+lượt tiếp theo không kèm `context` là lượt `assistant` bình thường. Gửi hai dạng này vào hội thoại
+`roleplay` hoặc `coach` → `422 AI_CONTEXT_NOT_ALLOWED`.
+
+`coach_review` và **mọi** lượt trong hội thoại `coach` dùng `mode = coach` và kèm số liệu. Khi công
+tắc giảng viên đang tắt, các lượt đó nhận `422 AI_TUTOR_DISABLED` trước khi giữ chỗ: không số liệu
+nào được dựng và không dòng lịch sử nào của hội thoại `coach` rời backend.
 
 Loại hội thoại và chức năng (`mode` gửi `rag-api`) suy ra từ `context` và hội thoại, không có tham
 số tự do: không `conversationId` thì `roleplay` mở hội thoại `roleplay`, `coach_review` mở `coach`,
@@ -2497,8 +2520,10 @@ không `context` mở `assistant`; có `conversationId` thì theo `kind` của h
 `context` ở bước 6: (1) `coach_review` kèm `conversationId` của hội thoại không phải `coach` →
 `422 AI_CONTEXT_NOT_ALLOWED` (chat-spec §6.1), kể cả khi công tắc giảng viên tắt; `roleplay` chỉ hợp
 lệ ở lượt **mở** hội thoại, kèm `conversationId` bất kỳ → `422 AI_CONTEXT_NOT_ALLOWED` (các lượt
-tiếp theo của hội thoại nhập vai không mang `context`); (2) công tắc giảng viên; (3) các `context`
-của M7.4c4.
+tiếp theo của hội thoại nhập vai không mang `context`); `exam_question`, `exercise_attempt` kèm
+`conversationId` của hội thoại `roleplay` hoặc `coach` → `422 AI_CONTEXT_NOT_ALLOWED`; (2) công tắc
+giảng viên; (3) bài làm mà `exam_question`, `exercise_attempt` trỏ tới (`404 AI_CONTEXT_NOT_FOUND`,
+`422 AI_CONTEXT_NOT_ALLOWED`).
 
 **Thứ tự kiểm sau guard** (chat-spec §1.2, bước nào không đạt thì dừng ở đó):
 
@@ -2506,7 +2531,7 @@ của M7.4c4.
 | --- | --- | --- |
 | 4 | Lượt cùng `clientEventId` của người gọi: đã trả lời → **phát lại bản lưu, dừng**, kể cả khi kill switch đang tắt hoặc hết lượt; đang chạy; khác nội dung; câu trả lời đã bị xoá; đã hoàn và cùng nội dung → giữ chỗ lại rồi đi tiếp | `409 AI_TURN_IN_PROGRESS`; `409 AI_EVENT_REUSED` |
 | 5 | `AiRuntimeState.enabled = false`; `blockedUntil` còn ở tương lai | `503 AI_DISABLED`; `503 AI_PROVIDER_BUSY` kèm `details.retryAt` |
-| 6 | Body; hội thoại của chính người gọi; không có `ExamAttempt` `in_progress` chưa quá `expiresAt`; công tắc giảng viên; `context` hợp loại hội thoại | `400 REQUEST_VALIDATION_FAILED`; `404 AI_CONVERSATION_NOT_FOUND`; `409 AI_CHAT_BLOCKED_DURING_EXAM`; `422 AI_TUTOR_DISABLED`; `422 AI_CONTEXT_NOT_ALLOWED` |
+| 6 | Body; hội thoại của chính người gọi; không có `ExamAttempt` `in_progress` chưa quá `expiresAt` + 5 giây (hết giờ nhưng còn trong khoảng lưu bài thì vẫn chặn; cùng mốc với `exam_question`); `context` hợp loại hội thoại; công tắc giảng viên; bài làm trong `context` của chính người gọi và đã kết thúc | `400 REQUEST_VALIDATION_FAILED`; `404 AI_CONVERSATION_NOT_FOUND`; `409 AI_CHAT_BLOCKED_DURING_EXAM`; `422 AI_CONTEXT_NOT_ALLOWED`; `422 AI_TUTOR_DISABLED`; `404 AI_CONTEXT_NOT_FOUND` |
 | 7 | 3 tin/phút/người (đếm cả tin bị từ chối ở các bước con sau); `AI_RAG_URL`, `AI_RAG_SHARED_SECRET` đã cấu hình; trần project theo phút rồi theo ngày; hạn mức ngày; tối đa 20 lượt không bị hoàn trong 24 giờ bất kỳ | `429 AI_RATE_LIMITED`; `503 AI_PROVIDER_BUSY` kèm `details.retryAt` (trần chưa cấu hình thì từ chối, không có `retryAt`); `429 AI_DAILY_QUOTA_EXCEEDED` kèm `details.resetsAt` |
 | 8 | Gọi `rag-api` | xem "Lượt và hoàn lượt" |
 
@@ -2531,7 +2556,10 @@ của M7.4c4.
   `AI_PROJECT_PER_MINUTE_CAP`, `AI_PROJECT_DAILY_CAP`; hạn mức ngày từ `AI_DAILY_TURNS`.
 
 **Trả lời.** JSON: `data` là `AiChatAnswer` = `{ conversationId, messageId, remaining, resetsAt,
-text, citations, outOfCurriculum, refused, incomplete, error? }`. `error` chỉ có khi `incomplete:
+text, citations, outOfCurriculum, refused, nextActions?, incomplete, error? }`. `nextActions` =
+`{ label, target: { type: 'review' } }[]`: chỉ ở lượt `coach`, chỉ gồm việc backend đã đề xuất trong
+số liệu mà model chọn (`actionIds` của `rag-api`; id lạ bị bỏ), vắng khi không có việc nào; bản
+phát lại theo `clientEventId` không mang `nextActions` (không lưu). `error` chỉ có khi `incomplete:
 true` và mang đúng nội dung sự kiện SSE `error`: `{ code, retryAfterSeconds?, retryAt?, refunded:
 false }`. `messageId` là id câu trả lời đã lưu (dùng
 cho phản hồi); `remaining`, `resetsAt` như `AiStatus`. SSE (`Content-Type: text/event-stream`,
@@ -2542,14 +2570,14 @@ cho phản hồi); `remaining`, `resetsAt` như `AiStatus`. SSE (`Content-Type: 
 | `meta` | `{ conversationId, messageId, remaining, resetsAt }` | đầu tiên, khi có chữ đầu của câu trả lời |
 | `delta` | `{ text }` | nhiều lần; phát lại thì một lần với cả câu |
 | `citations` | `{ items }` | trước `done` |
-| `done` | `{ outOfCurriculum, refused }` | câu trả lời trọn vẹn |
+| `done` | `{ outOfCurriculum, refused, nextActions? }` | câu trả lời trọn vẹn |
 | `error` | `{ code, retryAfterSeconds?, retryAt?, refunded: false }` | luồng đứt **sau** `meta`; `code` là `AI_PROVIDER_BUSY` hoặc `AI_DISABLED`; `retryAfterSeconds` khi provider báo `rate_limited`, `retryAt` khi `quota_exhausted`; ở JSON tương ứng là `incomplete: true` kèm `error` cùng nội dung |
 
 Lỗi xảy ra **trước** `meta` (mọi bước 4–7 và lỗi provider trước chữ đầu) luôn là envelope lỗi JSON
 với HTTP status thường, kể cả khi client xin SSE. `citations` hiện chỉ mang id suy từ khoá nguồn
 `rag-api` trả (`{ type: 'word', wordId }`, `{ type: 'grammar', code }`, `{ type: 'topic', lessonId,
 topicId }`, `{ type: 'lesson', lessonId }`; khoá sai dạng bị bỏ); `label` và lọc lại theo policy
-công khai làm ở M7.4c5. `outOfCurriculum` = hội thoại `assistant`, không bị từ chối, không có nguồn.
+công khai làm ở M7.4c5. `outOfCurriculum` = `mode = assistant`, không bị từ chối, không có nguồn.
 
 **Lượt và hoàn lượt** (chat-spec §4, §5). Giữ chỗ = dòng `AiTurn` `reserved` + `AiUsageDay.used +
 1`. Câu hỏi và câu trả lời (kèm hội thoại nếu mới) chỉ được lưu khi câu trả lời có chữ đầu tiên;
@@ -2569,6 +2597,7 @@ lượt được hoàn không để lại hội thoại hay tin nhắn nào.
 | người học ngắt kết nối **sau khi đã gọi `rag-api`** | không ai nhận; backend huỷ lời gọi `rag-api`; câu dở (nếu có) được lưu `incomplete` | **tính**; gửi lại cùng `clientEventId` nhận bản dở, hoặc `409 AI_EVENT_REUSED` nếu chưa có chữ nào |
 | người học đã ngắt kết nối **trước khi giữ chỗ** (kể cả trong lúc guard chạy) | không gọi `rag-api` | không giữ chỗ, không tạo lượt, không cộng bộ đếm toàn dự án (lần gửi vẫn tính vào giới hạn 3 tin/phút) |
 | người học ngắt kết nối sau khi giữ chỗ nhưng **trước** khi backend gọi `rag-api` | không gọi `rag-api` | hoàn đúng một lần; gửi lại cùng `clientEventId` và cùng nội dung thì giữ chỗ lại bình thường |
+| lỗi bất ngờ của backend sau khi giữ chỗ và **trước** khi gọi `rag-api` (đọc cấp, lịch sử, số liệu giảng viên, ghi mốc `ragCalledAt`) | `500` như mọi lỗi khác; không gọi `rag-api` | hoàn **ngay**, đúng một lần; gửi lại cùng `clientEventId` thì giữ chỗ lại bình thường, không phải chờ 2 phút với `409 AI_TURN_IN_PROGRESS` |
 | người học xoá hội thoại trong lúc lượt đang chạy (sau khi đã gọi `rag-api`) | luồng đang phát kết thúc bình thường (không còn gì được lưu); nếu câu trả lời chưa bắt đầu thì `404 AI_CONVERSATION_NOT_FOUND` | **tính** |
 
 Sau khi đã gọi `rag-api`, không đường nào để lượt ở lại `reserved`: lỗi bất ngờ trong lúc xử lý
@@ -2577,25 +2606,87 @@ luồng cũng chốt lượt là `answered` trước khi đóng response (đã c
 
 Hoàn lượt là một câu `UPDATE` có điều kiện `status = 'reserved'`, giảm đúng dòng `AiUsageDay` của
 `AiTurn.day`, nên không thể hoàn hai lần. Lượt `reserved` quá 2 phút (tiến trình chết) được hoàn ở
-lần gọi `POST /ai/chat` hoặc `GET /ai/status` kế tiếp của chính người đó; riêng lượt đã có
-`messageId` (câu trả lời đã bắt đầu) thì **không** hoàn mà được chốt là `answered`.
+lần gọi `POST /ai/chat` hoặc `GET /ai/status` kế tiếp của chính người đó, và mỗi ngày một lần cho
+mọi người học bởi job `ai.purge-quota-ledger` (người không quay lại cũng được hoàn); riêng lượt đã có
+`ragCalledAt` (backend ghi mốc này vào database ngay trước khi gọi `rag-api`) hoặc `messageId` (câu
+trả lời đã bắt đầu) thì **không** hoàn mà được chốt là `answered`, kể cả khi hội thoại bị xoá giữa
+chừng và tiến trình chết trước khi chốt lượt. Giữ chỗ lại một lượt đã hoàn thì xoá mốc cũ.
 
 **Gửi sang `rag-api`** (`POST {AI_RAG_URL}/internal/v1/chat`, header `x-internal-secret`, chat-spec
 §6.2): đúng các khoá `turnId` (UUID ngẫu nhiên mỗi lần gọi, không liên quan id nào trong database),
-`mode`, `level` (mã cấp của goal đang hoạt động, mặc định `HSK1`), `message`, `history` (6 tin gần
-nhất của hội thoại, cũ trước), `scenario?` (chỉ ở lượt mở nhập vai). Không id, email, tên, token.
-Email và số điện thoại trong `message`, `history`, `scenario` được thay bằng `[email]`, `[phone]`
-tại một hàm duy nhất (`buildRagRequest`); bản lưu trong lịch sử của người học giữ nguyên. Văn bản
+`mode`, `level`, `message`, `history` (6 tin gần
+nhất của hội thoại, cũ trước), `scenario?` (mọi lượt của hội thoại nhập vai: lượt mở lưu nguyên văn
+vào `AiConversation.scenario`, các lượt sau gửi bản đã lưu, Q397), `question?` (`mode = explain`),
+`summary?` (chỉ `mode = coach`). Không id, email, tên, token.
+
+- `level` (PO 07/12/2026, "vị trí lộ trình"): cấp của bài người học **đang đứng** trong lộ trình
+  khoá hiện tại (`CourseEnrollment.isCurrent`, không có thì khoá mặc định). Tìm từ unit đầu tiên
+  (theo thứ tự lộ trình) có bài đã có tiến độ (`learning` hoặc `done`): lấy bài đầu tiên chưa `done`
+  kể từ unit đó; từ đó trở đi đã xong hết thì lấy bài cuối. Người được xếp HSK3 và chỉ học các bài
+  HSK3 vì vậy là `HSK3`, không phải `HSK1`. Cấp của bài là mã `Level` của bài, hoặc với khoá giáo
+  trình là `gradeNumber` n của unit → `HSKn` (7–9 → `HSK7_9`). Khoá **chưa có tiến độ nào** không nói
+  gì về trình độ, nên khi đó (và khi bài tìm được không có cấp) lần lượt: cấp đề xuất của bài
+  placement hoàn thành gần nhất, cấp mục tiêu của goal đang hoạt động, cấp của bài đầu tiên trong
+  khoá (chỉ khi khoá chưa có tiến độ), `HSK1`. Giá trị hợp lệ: `HSK1`…`HSK6`, `HSK7_9`.
+- `question`: `{ source: 'exam' | 'exercise', type, skill?, sectionTitle?, sectionInstruction?,
+  groupTitle?, groupInstruction?, passage?, content, options?: string[], learnerAnswer,
+  correctAnswer, explanation?, isCorrect?, hasUnseenMedia }`. Lựa chọn và đáp án viết bằng **chữ**
+  (câu sắp xếp là các từ theo thứ tự, không phải id token của lượt thi); `isCorrect` vắng khi bài
+  chưa chấm; `hasUnseenMedia` báo câu có audio hoặc ảnh mà AI không nhận. Không id câu hỏi, lượt
+  làm, đề, media, không tên đề. Bản gửi đi dài tối đa 6.000 ký tự JSON: nếu phần không cắt
+  được (câu, hai đáp án, `options`) đã vượt giới hạn thì **bỏ hẳn** `options` trước (đáp án vẫn có
+  bằng chữ ở `learnerAnswer`, `correctAnswer`); sau đó cắt lần lượt `passage`, `explanation`,
+  `groupInstruction`, `sectionInstruction`, `groupTitle`, `sectionTitle`, đo theo độ dài JSON
+  (ký tự bị escape như `"`, `\`, xuống dòng tính hai), không bao giờ cắt giữa một cặp surrogate;
+  trường bị cắt đến rỗng thì bỏ hẳn khoá, không gửi `""`. `content`, `learnerAnswer`, `correctAnswer` không bao giờ bị cắt: nếu riêng ba
+  trường này đã vượt giới hạn thì lượt bị từ chối `422 AI_CONTEXT_NOT_ALLOWED` trước khi giữ chỗ.
+- `summary`: đúng các trường của chat-spec §7 (`currentLevel` = `level` ở trên), qua một hàm chọn
+  theo danh sách cho phép.
+
+Email và số điện thoại trong `message`, `history`, `scenario` và mọi chuỗi của `question` được thay
+bằng `[email]`, `[phone]` tại một hàm duy nhất (`buildRagRequest`); bản lưu trong lịch sử của người học giữ nguyên. Văn bản
 gửi đi không bị chuẩn hoá Unicode. Ứng viên `[phone]` là dãy từ 9 chữ số trở lên (ASCII hoặc
-full-width), các nhóm cách nhau tối đa ba ký tự trong dấu cách `. - ( ) / _ –`. Ngày
-(`2026-12-07`, `07/12/2026`) được giữ nguyên, phần còn lại quanh ngày xét riêng. Ứng viên bị thay
-khi: có một nhóm liền từ 9 chữ số; hoặc từ một nhóm bắt đầu bằng `0`, mã nước `84`/`86` (hay `+`,
-`(` ở đầu) còn ít nhất 9 chữ số, khi đó che từ nhóm ấy trở đi (`lớp 3 0912 345 678` thành
-`lớp 3 [phone]`); hoặc (tổng tối đa 19 chữ số) mọi nhóm có ít nhất 3 chữ số và giữa các nhóm là một ký tự hay ` - ` (ví dụ số thẻ `4111 1111 1111
-1111`). Giữ nguyên: số tiền có dấu chấm hàng nghìn (`1.500.000 - 2.000.000`), dãy đếm
-(`1 2 3 … 10`), số thập phân (`3.14159265`). Hệ quả đã biết: số điện thoại viết bằng dấu chấm, bỏ
-số 0 đầu (`912.345.678`) trông như số tiền và không bị che; ngược lại dãy năm hay dãy số ba chữ số (`2024 2025 2026`) bị che nhầm. `[email]` nhận cả `＠` và chữ có dấu, tên miền không phải ASCII. Là biện pháp giảm thiểu,
-không phải bảo đảm (ADR-010 §6): địa chỉ có phần tên viết bằng chữ Hán không được che. Nguồn trích
+full-width), các nhóm cách nhau tối đa ba ký tự trong: dấu cách, `. - ( ) / _ – — ‐ ‑` và bản
+full-width `－ ． （ ） ／`. Ngày trong ứng viên là `năm-tháng-ngày` (dấu gạch nào trong các dấu trên cũng
+được), `ngày/tháng/năm`, `ngày-tháng-năm` hoặc `ngày.tháng.năm`, năm bắt đầu bằng 1 hoặc 2, tháng
+1–12, ngày 1–31; `ngày/tháng` đứng ngay trước ` - ngày/tháng/năm` cũng là ngày (`01/12 - 07/12/2026`).
+Ứng viên có ngày được giữ nguyên **cả khối** khi trước ngày đầu tiên có không quá 2 chữ số, sau ngày
+cuối cùng có không quá 2 chữ số và giữa hai ngày không có chữ số nào (`2026-12-07 10:30`,
+`2026-12-07-08`, `07/12/2026 - 08/12/2026`, `07-12-2026 10:30`, `HSK 3 07/12/2026 13:30`); nếu không
+thì **cả ứng viên** bị thay (`024 2242-12-30`, `024 07-12-2026`, `138-1990-03-07`,
+`110101 1990-03-07 1234` thành `[phone]`). Ứng viên không có ngày: dãy đếm `n, n+1, …` bắt đầu từ 0
+hoặc 1 được giữ nguyên (`0 1 2 … 9`, `1 2 3 … 10`); bị thay khi có một nhóm liền từ 9 chữ số, hoặc
+khi là số đọc từng chữ số: từ 11 chữ số, trong đó ít nhất 7 nhóm một chữ số
+(`1 3 8 0 0 1 3 8 0 0 0`, `1-3-8-0-0-1-3-8-0-0-0`, `138 0 0 1 3 8 0 0 0`,
+`13 80 0 1 3 8 0 0 0`). Nếu không, số bắt đầu ở nhóm
+đầu tiên thoả một trong ba điều kiện và bị che từ đó trở đi, phần đứng trước giữ nguyên
+(`lớp 3 0912 345 678` thành `lớp 3 [phone]`, `1. 138 0013 8000` thành `1. [phone]`): (a) nhóm
+bắt đầu bằng `0`, là mã nước `84`/`86`, hoặc ứng viên mở đầu bằng `+` hay `(` kèm hai chữ số, và
+từ đó còn ít nhất 9 chữ số; (b) nhóm đầu tiên có từ 3 chữ số, từ đó còn 9 đến 19 chữ số, mọi nhóm
+(trừ nhóm cuối) có ít nhất 3 chữ số và giữa các nhóm là một ký tự hay ` - ` (số thẻ
+`4111 1111 1111 1111`, số tài khoản `1903 5678 9012 3`); (c) từ nhóm đó là số di động Trung Quốc
+viết 3-4-4 (`1[3-9]x xxxx xxxx`) hoặc số thẻ bốn nhóm bốn chữ số bắt đầu bằng 3–6, bất kể phía sau
+còn gì (`4111 1111 1111 1111 12/27 123`, `139 1234 5678 138 1234 5678` thành `[phone]`). Giữ nguyên: số tiền có dấu chấm hàng
+nghìn, một hay nhiều số cách nhau bằng dấu cách, `-` hoặc `–` (`1.500.000 - 2.000.000`,
+`99.000-120.000`), dãy đếm (`1 2 3 … 10`), đáp án đánh số (`(1) 2024 (2) 2025`), số thập phân
+(`3.14159265`, `1234567.89`). Giới hạn đã biết, không che: số viết bằng dấu chấm bỏ số 0 đầu
+(`912.345.678`, trông như số tiền); số nối bằng `, * · :`; số dưới 9 chữ số; số đọc từng chữ số
+ngắn hơn 11 chữ số; chữ `X` cuối số căn cước 18 ký tự. Che nhầm: ngày đứng cạnh một số từ 3 chữ số
+(`trang 100 2026-12-07` thành `trang [phone]`, `2026-12-07 0912345678` thành `[phone]`), chữ số
+đứng giữa hai ngày (`2026-12-07 12 2026-12-08`), dãy chữ số
+rời từ 11 chữ số không phải dãy đếm từ 0 hoặc 1 (đếm ngược, các chữ số của số pi), dãy năm hay
+dãy số từ ba chữ số (`2024 2025 2026`, `100 200 300`), dãy số bốn chữ số trông như số thẻ
+(`3000 3500 4000 4500 5000`), số có dấu cách hàng nghìn
+(`1 500 000 000` thành `1 [phone]`), số liền từ 9 chữ số (`1000000000`), số lẻ đứng trước một số
+liền dài (`số 1 2 0912345678` thành `số [phone]`). `[email]` nhận cả `＠`, dấu chấm `．` (và `。`
+khi tên miền không có chữ Hán), chữ có dấu, tên miền không phải ASCII. Không che: địa chỉ có phần
+tên viết bằng chữ Hán, địa chỉ viết tách (`a @ b.com`, `a(at)b.com`); chữ dính liền sau địa chỉ
+bị che theo (`lan@example.com.Cảm ơn` thành `[email] ơn`). Giới hạn còn lại đã biết (rà 07/12/2026,
+chưa sửa): số thẻ không bắt đầu bằng 3–6 đứng trước hạn thẻ (`9704 1234 5678 9012 12/27`, thẻ
+Amex 4-6-5) và số tài khoản đứng trước số tiền (`stk 1903 5678 9012 34 500.000`) không bị che
+hoặc chỉ che một phần; ngày viết năm trước bằng `/` hay `.` (`2026/12/07 - 2026/12/31`) bị che
+nhầm một phần. Là biện pháp giảm thiểu, không phải bảo
+đảm (ADR-010 §6). Nguồn trích
 từ `rag-api` bị giới hạn 20 mục; id vượt int4 và mã ngữ pháp dài quá 64 ký tự bị bỏ. Log chỉ
 ghi `turnId`, kết cục, mã lỗi, số lần thử và thời gian.
 
@@ -2648,7 +2739,8 @@ Lỗi:
 | `AI_TURN_IN_PROGRESS` | 409 | `chat`: lượt cùng `clientEventId` đang chạy |
 | `AI_EVENT_REUSED` | 409 | `chat`: cùng `clientEventId` nhưng khác nội dung, hoặc câu trả lời của lượt đó không còn |
 | `AI_CHAT_BLOCKED_DURING_EXAM` | 409 | `chat`: người gọi có bài thi thử đang làm |
-| `AI_CONTEXT_NOT_ALLOWED` | 422 | `chat`: `context` không hợp loại hội thoại; `exam_question`, `exercise_attempt` (tới M7.4c4) |
+| `AI_CONTEXT_NOT_FOUND` | 404 | `chat`: bài thi, lần làm bài tập hoặc câu hỏi trong `context` không tồn tại hoặc của người khác |
+| `AI_CONTEXT_NOT_ALLOWED` | 422 | `chat`: `context` không hợp loại hội thoại; bài thi chưa kết thúc hoặc bị huỷ; bài tập chưa chấm |
 | `AI_TUTOR_DISABLED` | 422 | `chat`: `coach_review` hoặc hội thoại `coach` khi `tutorEnabled = false`; không gọi `rag-api` |
 | `AI_RATE_LIMITED` | 429 | `chat`: quá 3 tin/phút |
 | `AI_DAILY_QUOTA_EXCEEDED` | 429 | `chat`: hết hạn mức ngày hoặc đã 20 lượt trong 24 giờ; `details.resetsAt` |

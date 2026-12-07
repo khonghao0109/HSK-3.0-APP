@@ -33,6 +33,10 @@ import {
   refundTurn,
 } from '../src/modules/ai/ai-turn-ledger';
 import { PrismaService } from '../src/prisma/prisma.service';
+import {
+  keepAiRuntimeState,
+  type KeptAiRuntimeState,
+} from './utils/ai-runtime-state';
 import { assertDisposableTestDatabase } from './utils/assert-disposable-database';
 import {
   FakeRagServer,
@@ -90,17 +94,25 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
   let config: AiChatConfig;
   let baseConfig: AiChatConfig;
   const fake = new FakeRagServer();
-  const run = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+  // Base 36 with a letter in the middle: never nine digits in a row, so the
+  // mask does not take a marker for a phone number and payloads can be
+  // compared literally.
+  const run = `${Date.now().toString(36)}x${Math.floor(Math.random() * 1296).toString(36)}`;
   const mark = (name: string) => `AIC${run}-${name}`;
   const learners: Learner[] = [];
   const testIds: number[] = [];
+  /** Rows of other modules a test made, removed after the run. */
+  const cleanups: Array<() => Promise<unknown>> = [];
+  /**
+   * Learners with rows no one can delete: an exam attempt with its frozen
+   * snapshot and a graded exercise attempt are immutable by trigger. Like the
+   * exam e2e specs, their content is archived and they stay in the disposable
+   * database.
+   */
+  const keptUserIds = new Set<number>();
+  let serial = 0;
   let adminId = 0;
-  let runtimeBefore: {
-    enabled: boolean;
-    reason: string | null;
-    blockedUntil: Date | null;
-    updatedById: number | null;
-  } | null = null;
+  let runtime: KeptAiRuntimeState | undefined;
 
   async function register(label: string): Promise<Learner> {
     const email = `aic${run}-${label}-${learners.length}@example.com`;
@@ -296,6 +308,294 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
     throw new Error('Condition was not met within 5 seconds.');
   }
 
+  const levelId = async (code: string, orderIndex: number) =>
+    (
+      await prisma.level.upsert({
+        where: { code },
+        update: {},
+        create: {
+          code,
+          name: code,
+          orderIndex,
+          minBand: orderIndex,
+          maxBand: orderIndex,
+          status: 'published',
+          publishedAt: new Date(),
+        },
+        select: { id: true },
+      })
+    ).id;
+
+  const EXAM_IDS = { media: 987_654, question: 876_543 };
+  /**
+   * A mock exam of `learner` with a frozen snapshot of two questions, handed
+   * in three days ago when it is finished. The snapshot is immutable, so the
+   * attempt stays in the disposable database.
+   */
+  async function seedExam(
+    learner: Learner,
+    status: 'submitted' | 'timed_out' | 'in_progress' | 'invalidated',
+    options: {
+      expiresInMs?: number;
+      graded?: boolean;
+      answer?: object;
+      passage?: string;
+      content?: string;
+    } = {},
+  ) {
+    const title = mark('exam-title');
+    const test = await prisma.test.create({
+      // Draft: the e2e database is shared and the exam list counts published tests.
+      data: { levelId: await levelId('HSK2', 2), title, duration: 60 },
+      select: { id: true },
+    });
+    testIds.push(test.id);
+    keptUserIds.add(learner.id);
+    const finished = status === 'submitted' || status === 'timed_out';
+    const attempt = await prisma.examAttempt.create({
+      data: {
+        userId: learner.id,
+        testId: test.id,
+        status,
+        startedAt: new Date(Date.now() - 10 * 86_400_000),
+        expiresAt: new Date(Date.now() + (options.expiresInMs ?? -3_600_000)),
+        submittedAt: finished ? new Date(Date.now() - 3 * 86_400_000) : null,
+        remainingSeconds: 0,
+        scoringVersion: 'hsk-p0-v1',
+        idempotencyKey: mark(`attempt-${String(test.id)}`),
+      },
+      select: { id: true },
+    });
+    const question = {
+      orderIndex: 1,
+      questionId: EXAM_IDS.question,
+      questionVersion: 1,
+      skill: 'reading',
+      audio: null,
+      image: null,
+    };
+    await prisma.examAttemptSnapshot.create({
+      data: {
+        attemptId: attempt.id,
+        testVersion: 1,
+        snapshotVersion: 1,
+        contentHash: `hash-${String(attempt.id)}`,
+        payload: {
+          schemaVersion: 1,
+          test: {
+            id: test.id,
+            title,
+            instruction: null,
+            levelCode: 'HSK2',
+            durationMinutes: 60,
+            passScore: null,
+            maxScore: 200,
+            scoringVersion: 'hsk-p0-v1',
+          },
+          sections: [
+            {
+              key: 's1',
+              orderIndex: 1,
+              skill: 'reading',
+              title: 'Đọc hiểu',
+              instruction: 'Chọn đáp án đúng',
+              maxScore: 100,
+              groups: [
+                {
+                  key: 'g1',
+                  orderIndex: 1,
+                  title: null,
+                  instruction: null,
+                  content: options.passage ?? '他昨天去北京了。',
+                  audio: null,
+                  image: {
+                    mediaId: EXAM_IDS.media,
+                    kind: 'image',
+                    mimeType: 'image/png',
+                    durationMs: null,
+                  },
+                  questions: [
+                    {
+                      ...question,
+                      key: 'q1',
+                      type: 'mcq',
+                      content: options.content ?? '他昨天去哪儿了？',
+                      answers: {
+                        options: [
+                          { id: 'A', text: '上海' },
+                          { id: 'B', text: '北京' },
+                        ],
+                      },
+                      correctAnswer: { optionId: 'B' },
+                      explanation: '短文说“去北京了”。',
+                    },
+                    {
+                      ...question,
+                      key: 'q2',
+                      type: 'arrange_sentence',
+                      content: 'Sắp xếp thành câu',
+                      answers: {
+                        tokens: [
+                          { id: 't1', text: '学生' },
+                          { id: 't2', text: '我' },
+                          { id: 't3', text: '是' },
+                        ],
+                      },
+                      correctAnswer: { tokenIds: ['t2', 't3', 't1'] },
+                      explanation: null,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    });
+    if (options.answer !== undefined)
+      await prisma.examAnswer.create({
+        data: {
+          attemptId: attempt.id,
+          snapshotQuestionKey: 'q1',
+          answer: options.answer,
+        },
+      });
+    if (options.graded)
+      await prisma.result.create({
+        data: {
+          userId: learner.id,
+          testId: test.id,
+          attemptId: attempt.id,
+          score: 60,
+          maxScore: 200,
+          passed: false,
+          scoringVersion: 'hsk-p0-v1',
+          detailJson: {
+            schemaVersion: 1,
+            attemptScoringVersion: 'hsk-p0-v1',
+            snapshotContentHash: `hash-${String(attempt.id)}`,
+            counts: {
+              answeredCount: 1,
+              correctCount: 0,
+              incorrectCount: 1,
+              unansweredCount: 1,
+            },
+            sections: [],
+            weakAreas: [],
+            questions: [
+              { key: 'q1', isCorrect: false },
+              { key: 'q2', isCorrect: false },
+            ],
+          },
+          publishedAt: new Date(),
+          skillScores: {
+            create: [
+              { skill: 'listening', score: 20, total: 50 },
+              { skill: 'reading', score: 40, total: 50 },
+            ],
+          },
+        },
+      });
+    return { attemptId: attempt.id, testId: test.id, title };
+  }
+
+  /** What `seedExam` freezes for `q1`, as the backend must describe it. */
+  const examQuestion = (extra: object = {}) => ({
+    source: 'exam',
+    type: 'mcq',
+    skill: 'reading',
+    sectionTitle: 'Đọc hiểu',
+    sectionInstruction: 'Chọn đáp án đúng',
+    passage: '他昨天去北京了。',
+    content: '他昨天去哪儿了？',
+    options: ['上海', '北京'],
+    learnerAnswer: null,
+    correctAnswer: '北京',
+    explanation: '短文说“去北京了”。',
+    hasUnseenMedia: true,
+    ...extra,
+  });
+
+  /**
+   * A published textbook course with one unit per grade and one ready lesson
+   * in each; archived after the run.
+   */
+  async function seedCourse(grades: number[]) {
+    serial += 1;
+    const course = await prisma.course.create({
+      data: {
+        // Course_code_format_check: capitals, digits and underscores.
+        code: `AIC${run.toUpperCase()}_${String(serial)}`,
+        kind: 'textbook',
+        curriculumVersion: 'HSK_2_0',
+        title: mark('course'),
+        orderIndex: 800_000_000 + Math.floor(Math.random() * 90_000_000),
+        status: 'published',
+        publishedAt: new Date(),
+      },
+      select: { id: true },
+    });
+    const lessonIds: number[] = [];
+    for (const [index, gradeNumber] of grades.entries()) {
+      const unit = await prisma.courseUnit.create({
+        data: {
+          courseId: course.id,
+          orderIndex: index + 1,
+          gradeNumber,
+          title: `Cấp ${String(gradeNumber)}`,
+          status: 'published',
+        },
+        select: { id: true },
+      });
+      const lesson = await prisma.lesson.create({
+        data: {
+          courseUnitId: unit.id,
+          title: mark('lesson'),
+          orderIndex: 1,
+          slug: mark(`lesson-${String(unit.id)}`).toLowerCase(),
+          status: 'published',
+          publishedAt: new Date(),
+          topics: {
+            create: {
+              title: 'Topic',
+              content: [{ type: 'text', value: 'M7.4c4' }],
+              orderIndex: 1,
+              status: 'published',
+              publishedAt: new Date(),
+            },
+          },
+        },
+        select: { id: true },
+      });
+      lessonIds.push(lesson.id);
+    }
+    const archived = { status: 'archived' as const, deletedAt: new Date() };
+    cleanups.push(
+      () =>
+        prisma.lesson.updateMany({
+          where: { id: { in: lessonIds } },
+          data: archived,
+        }),
+      () => prisma.course.update({ where: { id: course.id }, data: archived }),
+    );
+    return { courseId: course.id, lessonIds };
+  }
+
+  const enroll = (learner: Learner, courseId: number) =>
+    prisma.courseEnrollment.create({
+      data: { userId: learner.id, courseId, isCurrent: true },
+    });
+
+  const setGoal = async (learner: Learner, code: string, orderIndex: number) =>
+    prisma.userGoal.create({
+      data: {
+        userId: learner.id,
+        targetLevelId: await levelId(code, orderIndex),
+        dailyMinutes: 15,
+        startDate: today(),
+      },
+    });
+
   beforeAll(async () => {
     assertDisposableTestDatabase();
     await fake.start();
@@ -326,38 +626,40 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
     baseConfig = { ...config, userPerMinute: 1000 };
     Object.assign(config, baseConfig);
 
-    runtimeBefore = await prisma.aiRuntimeState.findUnique({
-      where: { id: 1 },
-      select: {
-        enabled: true,
-        reason: true,
-        blockedUntil: true,
-        updatedById: true,
-      },
-    });
-    await prisma.aiRuntimeState.deleteMany();
+    runtime = await keepAiRuntimeState(prisma);
     adminId = (await register('admin')).id;
   });
 
-  beforeEach(() => fake.reset());
+  // Every test starts without the row and leaves the database as it found it.
+  beforeEach(async () => {
+    fake.reset();
+    await runtime?.clear();
+  });
 
   afterEach(async () => {
-    await prisma.aiRuntimeState.deleteMany();
+    await runtime?.restore();
   });
 
   afterAll(async () => {
     try {
       if (prisma) {
         const userIds = learners.map((learner) => learner.id);
-        await prisma.aiRuntimeState.deleteMany();
-        if (runtimeBefore !== null)
-          await prisma.aiRuntimeState.create({ data: runtimeBefore });
+        await runtime?.restore();
+        // No catch anywhere below: a cleanup that fails must fail the run.
+        for (const cleanup of cleanups) await cleanup();
         await prisma.examAttempt.deleteMany({
-          where: { userId: { in: userIds } },
+          where: { userId: { in: userIds }, snapshot: { is: null } },
         });
-        await prisma.test.deleteMany({ where: { id: { in: testIds } } });
+        // Attempts keep a Restrict FK on their Test: archived, as the exam
+        // specs do.
+        await prisma.test.updateMany({
+          where: { id: { in: testIds } },
+          data: { status: 'archived', deletedAt: new Date() },
+        });
         await prisma.aiChatAccess.deleteMany({
-          where: { userId: { in: userIds } },
+          where: {
+            OR: [{ userId: { in: userIds } }, { grantedById: { in: userIds } }],
+          },
         });
         await prisma.aiConversation.deleteMany({
           where: { userId: { in: userIds } },
@@ -366,12 +668,13 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         await prisma.aiUsageDay.deleteMany({
           where: { userId: { in: userIds } },
         });
-        for (const id of userIds) {
+        for (const id of userIds)
           await prisma.rateLimitCounter.deleteMany({
             where: { key: { startsWith: `ai:user:${String(id)}:` } },
           });
-          await prisma.user.delete({ where: { id } }).catch(() => undefined);
-        }
+        await prisma.user.deleteMany({
+          where: { id: { in: userIds.filter((id) => !keptUserIds.has(id)) } },
+        });
       }
     } finally {
       await app?.close();
@@ -518,34 +821,64 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       ).toBe(1);
     });
 
-    it('sends the level of the active goal', async () => {
+    it('sends the level of the lesson the learner is at in the current course (PO 07/12)', async () => {
       const learner = await granted('level');
-      const level = await prisma.level.upsert({
-        where: { code: 'HSK2' },
-        update: {},
-        create: {
-          code: 'HSK2',
-          name: 'HSK2',
-          orderIndex: 2,
-          minBand: 2,
-          maxBand: 2,
-          status: 'published',
-          publishedAt: new Date(),
-        },
-        select: { id: true },
-      });
-      await prisma.userGoal.create({
-        data: {
-          userId: learner.id,
-          targetLevelId: level.id,
-          dailyMinutes: 15,
-          startDate: today(),
-        },
-      });
+      const course = await seedCourse([3, 8]);
+      await enroll(learner, course.courseId);
+      await setGoal(learner, 'HSK2', 2);
+      const progress = (lessonId: number, status: 'learning' | 'done') =>
+        prisma.progress.upsert({
+          where: { userId_lessonId: { userId: learner.id, lessonId } },
+          update: { status, completionPercent: 100, completedAt: new Date() },
+          create: {
+            userId: learner.id,
+            lessonId,
+            status,
+            completionPercent: status === 'done' ? 100 : 50,
+            startedAt: new Date(),
+            completedAt: status === 'done' ? new Date() : null,
+            lastActivityAt: new Date(),
+          },
+        });
 
+      // A course nobody touched says nothing: the goal answers.
+      await expectOk(chat(learner, message()));
+      // Once started, the place on the path decides, not the goal.
+      await progress(course.lessonIds[0], 'learning');
+      await expectOk(chat(learner, message()));
+      await progress(course.lessonIds[0], 'done');
+      await expectOk(chat(learner, message()));
+      // Everything done: the level of the last lesson.
+      await progress(course.lessonIds[1], 'done');
       await expectOk(chat(learner, message()));
 
-      expect(fake.calls[0].body).toMatchObject({ level: 'HSK2' });
+      expect(
+        fake.calls.map((call) => (call.body as { level: string }).level),
+      ).toEqual(['HSK2', 'HSK3', 'HSK7_9', 'HSK7_9']);
+    });
+
+    it('falls back to the placement, then the goal, then HSK1 when the course has no lesson', async () => {
+      const empty = await seedCourse([]);
+      const nothing = await granted('level-none');
+      const learner = await granted('level-fallback');
+      for (const each of [nothing, learner]) await enroll(each, empty.courseId);
+
+      await expectOk(chat(nothing, message()));
+      await setGoal(learner, 'HSK2', 2);
+      await expectOk(chat(learner, message()));
+      await prisma.placementAttempt.create({
+        data: {
+          userId: learner.id,
+          status: 'completed',
+          completedAt: new Date(),
+          recommendedLevelId: await levelId('HSK4', 4),
+        },
+      });
+      await expectOk(chat(learner, message()));
+
+      expect(
+        fake.calls.map((call) => (call.body as { level: string }).level),
+      ).toEqual(['HSK1', 'HSK2', 'HSK4']);
     });
   });
 
@@ -839,6 +1172,27 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
           ...valid,
           context: { type: 'exercise_attempt', attemptId: 1, answer: 'B' },
         },
+        ...['content', 'question', 'correctAnswer', 'explanation'].flatMap(
+          (key) => [
+            {
+              ...valid,
+              context: {
+                type: 'exam_question',
+                attemptId: 1,
+                questionKey: 'q1',
+                [key]: '去北京',
+              },
+            },
+            {
+              ...valid,
+              context: {
+                type: 'exercise_attempt',
+                attemptId: 1,
+                [key]: '去北京',
+              },
+            },
+          ],
+        ),
       ];
 
       for (const body of invalid) {
@@ -857,31 +1211,435 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       expect((await stored(learner))[0].text).toBe(longest);
     });
 
-    it('6: refuses the contexts of stage c4 with 422 and calls nobody', async () => {
-      const learner = await granted('c4');
-      // The de-identified summary of a coach turn is built in stage c4 too.
-      const coach = await prisma.aiConversation.create({
-        data: { userId: learner.id, kind: 'coach' },
+    it('6: takes the ids of a context as typed: no boolean, numeric string or fraction for a number, no number for a key', async () => {
+      const learner = await granted('body-ids');
+      const cases: Array<[string, object]> = [
+        ['exercise true', { type: 'exercise_attempt', attemptId: true }],
+        ['exercise "1"', { type: 'exercise_attempt', attemptId: '1' }],
+        ['exercise 1.5', { type: 'exercise_attempt', attemptId: 1.5 }],
+        ['exercise null', { type: 'exercise_attempt', attemptId: null }],
+        ...([true, '1', 1.5, [1]] as const).map(
+          (attemptId): [string, object] => [
+            `exam ${JSON.stringify(attemptId)}`,
+            { type: 'exam_question', attemptId, questionKey: 'q1' },
+          ],
+        ),
+        ...([12, true, ['q1']] as const).map(
+          (questionKey): [string, object] => [
+            `exam key ${JSON.stringify(questionKey)}`,
+            { type: 'exam_question', attemptId: 1, questionKey },
+          ],
+        ),
+        ['roleplay 12', { type: 'roleplay', scenario: 12 }],
+      ];
+
+      const replies = [];
+      for (const [name, context] of cases) {
+        const reply = await chat(learner, message({ context }));
+        replies.push([name, reply.status, reply.error?.code]);
+      }
+
+      expect(replies).toEqual(
+        cases.map(([name]) => [name, 400, 'REQUEST_VALIDATION_FAILED']),
+      );
+      await expectUntouched(learner);
+    });
+
+    it('6: explains a question of a finished exam from the snapshot the backend reads', async () => {
+      const learner = await granted('explain');
+      const graded = await seedExam(learner, 'submitted', {
+        graded: true,
+        answer: { choice: 'A' },
+      });
+      // Out of time and past the save grace, though nobody marked or graded it.
+      const lapsed = await seedExam(learner, 'in_progress', {
+        expiresInMs: -60_000,
+      });
+      const timedOut = await seedExam(learner, 'timed_out');
+      const ask = (attemptId: number, questionKey: string) =>
+        message({ context: { type: 'exam_question', attemptId, questionKey } });
+
+      const first = await expectOk(chat(learner, ask(graded.attemptId, 'q1')));
+      await expectOk(chat(learner, ask(lapsed.attemptId, 'q1')));
+      await expectOk(chat(learner, ask(timedOut.attemptId, 'q2')));
+      // A follow-up without context is an ordinary turn of that conversation.
+      await expectOk(
+        chat(learner, message({ conversationId: first.conversationId })),
+      );
+
+      expect(fake.calls[0].body).toEqual({
+        turnId: expect.any(String),
+        mode: 'explain',
+        level: 'HSK1',
+        message: mark('question'),
+        history: [],
+        question: examQuestion({ learnerAnswer: '上海', isCorrect: false }),
+      });
+      expect(fake.calls[1].body).toMatchObject({
+        mode: 'explain',
+        question: examQuestion(),
+      });
+      expect(
+        (fake.calls[1].body as { question: object }).question,
+      ).not.toHaveProperty('isCorrect');
+      // Words, not the token ids of the attempt.
+      expect(fake.calls[2].body).toMatchObject({
+        mode: 'explain',
+        question: {
+          options: ['学生', '我', '是'],
+          learnerAnswer: null,
+          correctAnswer: '我 是 学生',
+        },
+      });
+      expect(fake.calls[3].body).toMatchObject({ mode: 'assistant' });
+      expect(fake.calls[3].body).not.toHaveProperty('question');
+      expect(first).toMatchObject({ outOfCurriculum: false });
+      // Reading never times an attempt out or grades it.
+      expect(
+        await prisma.examAttempt.findUniqueOrThrow({
+          where: { id: lapsed.attemptId },
+          select: { status: true, result: { select: { id: true } } },
+        }),
+      ).toEqual({ status: 'in_progress', result: null });
+      // The spec names no conversation kind for an explained question.
+      expect(
+        await prisma.aiConversation.findMany({
+          where: { userId: learner.id },
+          select: { kind: true },
+        }),
+      ).toEqual(Array(3).fill({ kind: 'assistant' }));
+      expect(await used(learner)).toBe(4);
+    });
+
+    it('6: an exam question answers 422 while the attempt is not over, and the same 404 for a foreign, missing or unknown one', async () => {
+      const learner = await granted('explain-refused');
+      const owner = await granted('explain-owner');
+      const foreign = await seedExam(owner, 'submitted', { graded: true });
+      const mine = await seedExam(learner, 'submitted', { graded: true });
+      const invalidated = await seedExam(learner, 'invalidated');
+      const lastId = (
+        await prisma.examAttempt.findFirstOrThrow({ orderBy: { id: 'desc' } })
+      ).id;
+      const ask = (attemptId: number, questionKey = 'q1') =>
+        chat(
+          learner,
+          message({
+            context: { type: 'exam_question', attemptId, questionKey },
+          }),
+        );
+
+      const notFound = [];
+      for (const pending of [
+        ask(foreign.attemptId),
+        ask(lastId + 1000),
+        ask(mine.attemptId, 'q99'),
+      ])
+        notFound.push(await expectError(pending, 404, 'AI_CONTEXT_NOT_FOUND'));
+      // Nothing tells a foreign attempt from one that does not exist.
+      expect(new Set(notFound.map((error) => JSON.stringify(error))).size).toBe(
+        1,
+      );
+      await expectError(
+        ask(invalidated.attemptId),
+        422,
+        'AI_CONTEXT_NOT_ALLOWED',
+      );
+      // Still running, or out of time but inside the save grace (answers are
+      // still accepted): the open exam is refused first (§1.2 row 6).
+      const closing = await seedExam(learner, 'in_progress', {
+        expiresInMs: 1000,
+      });
+      const sinceExpiry = (attemptId: number, ms: number) =>
+        prisma.examAttempt.update({
+          where: { id: attemptId },
+          data: { expiresAt: new Date(Date.now() - ms) },
+        });
+      const blocked = () =>
+        expectError(ask(closing.attemptId), 409, 'AI_CHAT_BLOCKED_DURING_EXAM');
+      await blocked();
+      await sinceExpiry(closing.attemptId, 2000);
+      await blocked();
+      const running = await seedExam(learner, 'in_progress', {
+        expiresInMs: 600_000,
+      });
+      await sinceExpiry(closing.attemptId, 6000);
+      await expectError(
+        ask(running.attemptId),
+        409,
+        'AI_CHAT_BLOCKED_DURING_EXAM',
+      );
+
+      // Refused before any reservation: no turn, no charge, no call.
+      await expectUntouched(learner);
+
+      // Six seconds after its time the grace is over: the attempt is finished
+      // for the chat and its question can be explained.
+      await sinceExpiry(running.attemptId, 6000);
+      await expectOk(ask(closing.attemptId));
+      expect(fake.calls[0].body).toMatchObject({
+        mode: 'explain',
+        question: examQuestion(),
+      });
+    });
+
+    it('6: refuses a question that is too long to be sent whole, before any reservation', async () => {
+      const learner = await granted('explain-long');
+      const exam = await seedExam(learner, 'submitted', {
+        graded: true,
+        content: '文'.repeat(7000),
+      });
+      const ask = (questionKey: string) =>
+        chat(
+          learner,
+          message({
+            context: {
+              type: 'exam_question',
+              attemptId: exam.attemptId,
+              questionKey,
+            },
+          }),
+        );
+
+      await expectError(ask('q1'), 422, 'AI_CONTEXT_NOT_ALLOWED');
+      await expectUntouched(learner);
+      // The other question of the same attempt is short and goes out.
+      await expectOk(ask('q2'));
+    });
+
+    it('6: explains a graded exercise attempt; 422 before it is graded, the same 404 for a foreign or missing one', async () => {
+      const learner = await granted('exercise');
+      const owner = await granted('exercise-owner');
+      const lesson = await prisma.lesson.create({
+        data: {
+          levelId: await levelId('HSK2', 2),
+          title: mark('exercise-lesson'),
+          slug: mark('exercise-lesson').toLowerCase(),
+          orderIndex: 800_000_000 + Math.floor(Math.random() * 90_000_000),
+        },
         select: { id: true },
       });
-      for (const body of [
-        { context: { type: 'exam_question', attemptId: 1, questionKey: 'q1' } },
-        { context: { type: 'exercise_attempt', attemptId: 1 } },
-        { context: { type: 'coach_review' } },
-        { conversationId: coach.id, context: { type: 'coach_review' } },
-        { conversationId: coach.id },
-      ])
-        await expectError(
-          chat(learner, message(body)),
-          422,
-          'AI_CONTEXT_NOT_ALLOWED',
+      const content = {
+        options: [
+          { id: 'o1', text: '茶' },
+          { id: 'o2', text: '水' },
+        ],
+      };
+      const exercise = await prisma.lessonExercise.create({
+        data: {
+          lessonId: lesson.id,
+          type: 'mcq',
+          prompt: '他喝什么？',
+          content,
+          answer: { optionId: 'o2' },
+          explanation: '他说“喝水”。',
+          orderIndex: 1,
+        },
+        select: { id: true },
+      });
+      const attempt = async (user: Learner, submitted: boolean, number = 1) =>
+        (
+          await prisma.lessonExerciseAttempt.create({
+            data: {
+              userId: user.id,
+              exerciseId: exercise.id,
+              attemptNumber: number,
+              answer: { optionId: 'o1' },
+              contentSnapshot: {
+                exerciseId: exercise.id,
+                lessonId: lesson.id,
+                topicId: null,
+                exerciseVersion: 1,
+                type: 'mcq',
+                prompt: '他喝什么？',
+                content,
+                authoritativeAnswer: { optionId: 'o2' },
+                explanation: '他说“喝水”。',
+                media: null,
+                scoringVersion: 'lesson-activity-v1',
+              },
+              isCorrect: submitted ? false : null,
+              submittedAt: submitted ? new Date() : null,
+            },
+            select: { id: true },
+          })
+        ).id;
+      // The graded attempts are immutable: their learners and lesson stay.
+      for (const kept of [learner, owner]) keptUserIds.add(kept.id);
+      const graded = await attempt(learner, true);
+      const open = await attempt(learner, false, 2);
+      const foreign = await attempt(owner, true);
+      cleanups.push(
+        () => prisma.lessonExerciseAttempt.delete({ where: { id: open } }),
+        () =>
+          prisma.lesson.update({
+            where: { id: lesson.id },
+            data: { status: 'archived', deletedAt: new Date() },
+          }),
+      );
+      const ask = (attemptId: number) =>
+        chat(
+          learner,
+          message({ context: { type: 'exercise_attempt', attemptId } }),
         );
-      expect(fake.calls).toHaveLength(0);
-      expect(await turns(learner)).toEqual([]);
-      expect(await used(learner)).toBe(0);
+
+      const notFound = [
+        await expectError(ask(foreign), 404, 'AI_CONTEXT_NOT_FOUND'),
+        await expectError(ask(foreign + 100_000), 404, 'AI_CONTEXT_NOT_FOUND'),
+      ];
+      expect(notFound[0]).toEqual(notFound[1]);
+      await expectError(ask(open), 422, 'AI_CONTEXT_NOT_ALLOWED');
+      await expectUntouched(learner);
+
+      await expectOk(ask(graded));
+      expect(fake.calls[0].body).toEqual({
+        turnId: expect.any(String),
+        mode: 'explain',
+        level: 'HSK1',
+        message: mark('question'),
+        history: [],
+        question: {
+          source: 'exercise',
+          type: 'mcq',
+          content: '他喝什么？',
+          options: ['茶', '水'],
+          learnerAnswer: '茶',
+          correctAnswer: '水',
+          explanation: '他说“喝水”。',
+          isCorrect: false,
+          hasUnseenMedia: false,
+        },
+      });
+    });
+
+    it('6: coach_review opens a coach conversation: mode coach, the de-identified summary, next actions from the backend list only', async () => {
+      const learner = await granted('coach');
+      const course = await seedCourse([1]);
+      await enroll(learner, course.courseId);
+      await setGoal(learner, 'HSK2', 2);
+      await prisma.progress.create({
+        data: {
+          userId: learner.id,
+          lessonId: course.lessonIds[0],
+          status: 'done',
+          completionPercent: 100,
+          startedAt: new Date(Date.now() - 2 * 86_400_000),
+          completedAt: new Date(Date.now() - 2 * 86_400_000),
+          lastActivityAt: new Date(Date.now() - 2 * 86_400_000),
+        },
+      });
+      await seedExam(learner, 'submitted', { graded: true });
+      const words = [];
+      for (const [index, lapses] of [3, 1].entries()) {
+        const word = await prisma.word.create({
+          data: {
+            hanzi: `几${run}${String(index)}`,
+            pinyin: 'ji',
+            pinyinNormalized: 'ji',
+            status: 'published',
+            publishedAt: new Date(),
+            meanings: { create: { meaningOrder: 1, meaningVi: 'mấy' } },
+            userWords: { create: { userId: learner.id } },
+          },
+          select: { id: true, hanzi: true },
+        });
+        const card = await prisma.reviewCard.create({
+          data: {
+            userId: learner.id,
+            wordId: word.id,
+            state: 'review',
+            dueAt: new Date(Date.now() - 3_600_000),
+            lapses,
+          },
+          select: { id: true },
+        });
+        cleanups.push(
+          () => prisma.reviewCard.delete({ where: { id: card.id } }),
+          () => prisma.word.delete({ where: { id: word.id } }),
+        );
+        words.push(word.hanzi);
+      }
+      const summary = {
+        currentLevel: 'HSK1',
+        targetLevel: 'HSK2',
+        lessons: { completed: 1, inProgress: 0, daysSinceLastActivity: 2 },
+        exams: [
+          {
+            level: 'HSK2',
+            daysAgo: 3,
+            skills: [
+              { skill: 'listening', score: 40 },
+              { skill: 'reading', score: 80 },
+            ],
+          },
+        ],
+        review: { dueToday: 2, frequentLapses: [words[0]] },
+        weakSkills: ['listening'],
+        suggestedActions: [
+          { id: 'a1', label: 'Ôn 2 thẻ đến hạn', target: { type: 'review' } },
+        ],
+      };
+      const nextActions = [
+        { label: 'Ôn 2 thẻ đến hạn', target: { type: 'review' } },
+      ];
+
+      // The model may only choose from the list: unknown ids are dropped.
+      fake.enqueue(
+        delta('Nhận xét'),
+        ragResult({ actionIds: ['zz', 'a1', '/admin'] }),
+      );
+      const opened = await expectOk(
+        chat(learner, message({ context: { type: 'coach_review' } })),
+      );
+      expect(opened).toMatchObject({ nextActions });
+      expect(fake.calls[0].body).toEqual({
+        turnId: expect.any(String),
+        mode: 'coach',
+        level: 'HSK1',
+        message: mark('question'),
+        history: [],
+        summary,
+      });
+
+      // Every later turn of that conversation is a coach turn too (§2).
+      fake.enqueue(delta('Tiếp'), ragResult({ actionIds: ['a1'] }));
+      const next = await stream(
+        learner,
+        message({ conversationId: opened.conversationId }),
+      );
+      expect(next.events[next.events.length - 1]).toEqual({
+        event: 'done',
+        data: { outOfCurriculum: false, refused: false, nextActions },
+      });
+      expect(fake.calls[1].body).toMatchObject({
+        mode: 'coach',
+        summary,
+        history: [
+          { role: 'user', text: mark('question') },
+          { role: 'model', text: 'Nhận xét' },
+        ],
+      });
+      // The model chose nothing: no key at all.
+      const third = await expectOk(
+        chat(
+          learner,
+          message({
+            conversationId: opened.conversationId,
+            context: { type: 'coach_review' },
+          }),
+        ),
+      );
+      expect(third).not.toHaveProperty('nextActions');
+
       expect(
-        await prisma.aiConversation.count({ where: { userId: learner.id } }),
-      ).toBe(1);
+        await prisma.aiConversation.findMany({
+          where: { userId: learner.id },
+          select: { kind: true },
+        }),
+      ).toEqual([{ kind: 'coach' }]);
+      // No other kind of turn carries the figures.
+      await expectOk(chat(learner, message()));
+      expect(fake.calls[3].body).toMatchObject({ mode: 'assistant' });
+      expect(fake.calls[3].body).not.toHaveProperty('summary');
     });
 
     it('6: answers the same 404 for a conversation of another account and a missing one', async () => {
@@ -957,12 +1715,23 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       // Somebody else's exam is not the caller's business.
       await expectOk(chat(other, message()));
 
-      // Past its deadline the attempt is over, even before anyone marked it so.
+      // Open until its time and the save grace are over (answers are still
+      // accepted until then), even before anyone marked it timed out.
       await prisma.aiUsageDay.deleteMany({ where: { userId: learner.id } });
-      await prisma.examAttempt.update({
-        where: { id: attempt.id },
-        data: { expiresAt: new Date(Date.now() - 1000) },
-      });
+      const sinceExpiry = (ms: number) =>
+        prisma.examAttempt.update({
+          where: { id: attempt.id },
+          data: { expiresAt: new Date(Date.now() - ms) },
+        });
+      for (const ms of [-1000, 2000]) {
+        await sinceExpiry(ms);
+        await expectError(
+          chat(learner, message()),
+          409,
+          'AI_CHAT_BLOCKED_DURING_EXAM',
+        );
+      }
+      await sinceExpiry(6000);
       await expectOk(chat(learner, message()));
       await prisma.examAttempt.update({
         where: { id: attempt.id },
@@ -977,8 +1746,18 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
 
     it('6: with the AI tutor switched off, coach requests answer 422 AI_TUTOR_DISABLED and send nothing', async () => {
       const learner = await granted('tutor-off');
+      // A coach conversation from before the switch, with its history.
       const coach = await prisma.aiConversation.create({
-        data: { userId: learner.id, kind: 'coach' },
+        data: {
+          userId: learner.id,
+          kind: 'coach',
+          messages: {
+            create: [
+              { role: 'user', text: mark('coach-history') },
+              { role: 'model', text: mark('coach-answer') },
+            ],
+          },
+        },
         select: { id: true },
       });
       await request(app.getHttpServer())
@@ -996,12 +1775,57 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         }),
       ])
         await expectError(chat(learner, body), 422, 'AI_TUTOR_DISABLED');
+      // Nor by another door: a question asked into the coach conversation.
+      await expectError(
+        chat(
+          learner,
+          message({
+            conversationId: coach.id,
+            context: { type: 'exercise_attempt', attemptId: 1 },
+          }),
+        ),
+        422,
+        'AI_CONTEXT_NOT_ALLOWED',
+      );
 
+      // No summary and no line of the coach history left the backend.
       expect(fake.calls).toHaveLength(0);
       expect(await used(learner)).toBe(0);
       expect(await turns(learner)).toEqual([]);
       // The other features keep working.
       await expectOk(chat(learner, message()));
+    });
+
+    it('4: replays an answered coach turn after the tutor was switched off, without building a summary or calling rag-api', async () => {
+      const learner = await granted('tutor-replay');
+      fake.enqueue(delta('Nhận xét cũ'), ragResult());
+      const body = message({ context: { type: 'coach_review' } });
+      const first = await expectOk(chat(learner, body));
+      await request(app.getHttpServer())
+        .put('/api/v1/ai/settings')
+        .set('Authorization', `Bearer ${learner.token}`)
+        .send({ tutorEnabled: false })
+        .expect(200);
+      fake.reset();
+      const summaryRead = jest.spyOn(prisma.reviewCard, 'count');
+
+      try {
+        // Row 4 comes before row 6: the stored answer, nothing new.
+        expect(await expectOk(chat(learner, body))).toEqual(first);
+        expect(first.text).toBe('Nhận xét cũ');
+        expect(summaryRead).not.toHaveBeenCalled();
+        expect(fake.calls).toHaveLength(0);
+        expect(await used(learner)).toBe(1);
+        // A new coach turn is refused as before.
+        await expectError(
+          chat(learner, message({ conversationId: first.conversationId })),
+          422,
+          'AI_TUTOR_DISABLED',
+        );
+        expect(fake.calls).toHaveLength(0);
+      } finally {
+        summaryRead.mockRestore();
+      }
     });
 
     it('6: takes coach_review only into a coach conversation and roleplay only as the opening turn', async () => {
@@ -1023,6 +1847,18 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         { mode: 'roleplay', scenario: 'gọi món' },
       ]);
       expect(fake.calls[0].body).not.toHaveProperty('scenario');
+      // Q397: the scenario is kept on the roleplay conversation, nowhere else.
+      expect(
+        await prisma.aiConversation.findMany({
+          where: { userId: learner.id },
+          orderBy: { id: 'asc' },
+          select: { kind: true, scenario: true },
+        }),
+      ).toEqual([
+        { kind: 'assistant', scenario: null },
+        { kind: 'roleplay', scenario: 'gọi món' },
+        { kind: 'coach', scenario: null },
+      ]);
       fake.reset();
 
       for (const [conversationId, type] of [
@@ -1032,14 +1868,21 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         [coach.id, 'roleplay'],
         // Not even into a roleplay conversation: the scenario opens it.
         [roleplay.conversationId, 'roleplay'],
+        // A question is explained in an assistant conversation only.
+        [roleplay.conversationId, 'exam_question'],
+        [coach.id, 'exercise_attempt'],
       ] as const)
         await expectError(
           chat(
             learner,
             message({
               conversationId,
-              context:
-                type === 'roleplay' ? { type, scenario: 'mua vé' } : { type },
+              context: {
+                roleplay: { type, scenario: 'mua vé' },
+                coach_review: { type },
+                exam_question: { type, attemptId: 1, questionKey: 'q1' },
+                exercise_attempt: { type, attemptId: 1 },
+              }[type],
             }),
           ),
           422,
@@ -1048,14 +1891,19 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       expect(fake.calls).toHaveLength(0);
       expect(await used(learner)).toBe(2);
 
-      // A follow-up carries no context: its mode is the kind of the conversation.
+      // A follow-up carries no context: its mode is the kind of the
+      // conversation, and a roleplay keeps the scenario it was opened with.
       await expectOk(
         chat(learner, message({ conversationId: roleplay.conversationId })),
       );
+      await expectOk(
+        chat(learner, message({ conversationId: assistant.conversationId })),
+      );
       expect(fake.calls.map((call) => call.body)).toMatchObject([
-        { mode: 'roleplay' },
+        { mode: 'roleplay', scenario: 'gọi món' },
+        { mode: 'assistant' },
       ]);
-      expect(fake.calls[0].body).not.toHaveProperty('scenario');
+      expect(fake.calls[1].body).not.toHaveProperty('scenario');
     });
 
     it('7: allows three messages a minute per learner, checked before the caps and the quota', async () => {
@@ -1438,7 +2286,9 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
           // Nothing was called, so nothing is reserved or counted.
           await expectUntouched(learner);
           expect(await counter(dayKey)).toBe(before);
-          expect(await prisma.aiRuntimeState.count()).toBe(0);
+          expect(
+            await prisma.aiRuntimeState.findUnique({ where: { id: 1 } }),
+          ).toBeNull();
           // Once the environment is fixed the chat works without an admin.
           await expectOk(chat(learner, message()));
           fake.reset();
@@ -1458,7 +2308,9 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         fake.enqueue({ status });
         await expectError(chat(learner, message()), 503, 'AI_PROVIDER_BUSY');
       }
-      expect(await prisma.aiRuntimeState.count()).toBe(0);
+      expect(
+        await prisma.aiRuntimeState.findUnique({ where: { id: 1 } }),
+      ).toBeNull();
       expect((await turns(learner)).map((turn) => turn.status)).toEqual([
         'refunded',
         'refunded',
@@ -1579,7 +2431,7 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
           await prisma.aiRuntimeState.findUniqueOrThrow({ where: { id: 1 } })
         ).blockedUntil?.toISOString(),
       ).toBe(retryAt);
-      await prisma.aiRuntimeState.deleteMany();
+      await runtime?.clear();
 
       fake.enqueue(delta('dở'), ragError('quota_exhausted'));
       const exhausted = await expectOk(chat(learner, message()));
@@ -1588,7 +2440,7 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         retryAt,
         refunded: false,
       });
-      await prisma.aiRuntimeState.deleteMany();
+      await runtime?.clear();
 
       fake.enqueue(delta('dở'), ragError('misconfigured'));
       const off = await expectOk(chat(learner, message()));
@@ -1694,7 +2546,8 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       for (let round = 1; round <= 3; round += 1) {
         fake.reset();
         fake.enqueue(...(round === 2 ? [delta('đã nói')] : []), 'hang');
-        const payload = JSON.stringify(message());
+        const body = message();
+        const payload = JSON.stringify(body);
         await new Promise<void>((resolve) => {
           const outgoing = httpRequest({
             host: '127.0.0.1',
@@ -1722,6 +2575,23 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
           (await turns(learner)).every((turn) => turn.status === 'answered'),
         );
         expect(await used(learner)).toBe(round);
+
+        // The same message again: charged already and, without any text,
+        // nothing to replay; with text, the part that was stored.
+        const again = await chat(learner, body);
+        expect([round, again.status, again.error?.code]).toEqual(
+          round === 2
+            ? [round, 200, undefined]
+            : [round, 409, 'AI_EVENT_REUSED'],
+        );
+        if (round === 2)
+          expect(again.data).toMatchObject({
+            text: 'đã nói',
+            incomplete: true,
+          });
+        expect(fake.calls).toHaveLength(1);
+        expect(await used(learner)).toBe(round);
+        expect(await turns(learner)).toHaveLength(round);
       }
 
       // Only the answer that had started was kept, as incomplete.
@@ -1787,9 +2657,9 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         .chat(learner.id, body, new AiChatJsonSink(), signal);
 
       expect(fake.calls).toHaveLength(0);
-      expect((await turns(learner)).map((turn) => turn.status)).toEqual([
-        'refunded',
-      ]);
+      expect(
+        (await turns(learner)).map((turn) => [turn.status, turn.ragCalledAt]),
+      ).toEqual([['refunded', null]]);
       expect(await used(learner)).toBe(0);
       expect(await stored(learner)).toEqual([]);
 
@@ -1798,6 +2668,70 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       expect([answer.text, answer.remaining]).toEqual(['你好', DAILY - 1]);
       expect(fake.calls).toHaveLength(1);
       expect(await used(learner)).toBe(1);
+    });
+
+    it('hands the turn back at once when the work between the reservation and the call fails, and a resend runs it again', async () => {
+      const learner = await granted('fails-unsent');
+      const first = await expectOk(chat(learner, message()));
+      const follow = () => message({ conversationId: first.conversationId });
+      const failures: Array<[string, object, () => jest.SpyInstance]> = [
+        ['level', follow(), () => jest.spyOn(prisma.course, 'findMany')],
+        ['history', follow(), () => jest.spyOn(prisma.aiMessage, 'findMany')],
+        [
+          'coach summary',
+          message({ context: { type: 'coach_review' } }),
+          () => jest.spyOn(prisma.reviewCard, 'count'),
+        ],
+        ['call mark', follow(), () => jest.spyOn(prisma.aiTurn, 'update')],
+      ];
+
+      const seen = [];
+      for (const [name, body, spyOn] of failures) {
+        fake.reset();
+        const charged = await used(learner);
+        const spy = spyOn().mockRejectedValueOnce(new Error('test-db-down'));
+        let failed: Reply;
+        try {
+          failed = await chat(learner, body);
+        } finally {
+          spy.mockRestore();
+        }
+        const [turn] = (await turns(learner)).slice(-1);
+        seen.push([
+          name,
+          failed.status,
+          failed.error?.code,
+          turn.status,
+          turn.ragCalledAt,
+          (await used(learner)) - charged,
+          fake.calls.length,
+        ]);
+        // Not "in progress" for two minutes: the same message runs again.
+        const answer = await expectOk(chat(learner, body));
+        expect([name, answer.text, fake.calls.length]).toEqual([
+          name,
+          '你好',
+          1,
+        ]);
+        expect([name, (await used(learner)) - charged]).toEqual([name, 1]);
+        expect((await turns(learner)).slice(-1)[0]).toMatchObject({
+          id: turn.id,
+          status: 'answered',
+        });
+      }
+
+      // The learner gets the ordinary error, the unit is back, nothing was sent.
+      expect(seen).toEqual(
+        failures.map(([name]) => [
+          name,
+          500,
+          'INTERNAL_SERVER_ERROR',
+          'refunded',
+          null,
+          0,
+          0,
+        ]),
+      );
     });
 
     it('charges a turn whose conversation is deleted while the answer streams, and the sweep leaves it charged', async () => {
@@ -1859,6 +2793,83 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       });
       expect((await statusOf(learner)).used).toBe(2);
       expect(await charged()).toEqual([['answered', 'answered'], 2]);
+    });
+
+    it('marks the turn in the database before rag-api is called, and not when nothing is sent', async () => {
+      const learner = await granted('marker');
+      fake.enqueue({ wait: 400 }, delta('muộn'), ragResult());
+      const pending = chat(learner, message());
+      await until(() => fake.calls.length === 1);
+      // rag-api has the request and has not answered anything yet.
+      const [running] = await turns(learner);
+      expect([running.status, running.ragCalledAt]).toEqual([
+        'reserved',
+        expect.any(Date),
+      ]);
+      await expectOk(pending);
+
+      // Handed back by rag-api: the same turn, reserved again, starts clean.
+      const body = message();
+      fake.enqueue(ragError('unavailable'));
+      await expectError(chat(learner, body), 503, 'AI_PROVIDER_BUSY');
+      const failed = (await turns(learner))[1];
+      expect([failed.status, failed.ragCalledAt]).toEqual([
+        'refunded',
+        expect.any(Date),
+      ]);
+      // Present at the check before the reservation, gone at every later one.
+      const { signal } = new AbortController();
+      let asked = 0;
+      Object.defineProperty(signal, 'aborted', { get: () => asked++ > 0 });
+      await app
+        .get(AiChatService)
+        .chat(learner.id, body, new AiChatJsonSink(), signal);
+      const again = (await turns(learner))[1];
+      expect([again.id, again.status, again.ragCalledAt]).toEqual([
+        failed.id,
+        'refunded',
+        null,
+      ]);
+      expect(fake.calls).toHaveLength(2);
+    });
+
+    it('never refunds a stale reservation for which rag-api was called; one that never got there is refunded once', async () => {
+      const learner = await granted('stale-called');
+      // Two turns whose process died: one after calling rag-api (its
+      // conversation was deleted mid-stream, so no answer is attached), one
+      // before the call.
+      const [called, uncalled] = await Promise.all(
+        [new Date(Date.now() - 179_000), null].map((ragCalledAt) =>
+          prisma.aiTurn.create({
+            data: {
+              userId: learner.id,
+              clientEventId: randomUUID(),
+              requestHash: HASH,
+              status: 'reserved',
+              day: today(),
+              reservedAt: new Date(Date.now() - 180_000),
+              ragCalledAt,
+            },
+          }),
+        ),
+      );
+      await prisma.aiUsageDay.create({
+        data: { userId: learner.id, day: today(), used: 2 },
+      });
+
+      expect((await statusOf(learner)).used).toBe(1);
+      expect((await statusOf(learner)).used).toBe(1);
+
+      const byId = new Map(
+        (await turns(learner)).map((turn) => [turn.id, turn.status]),
+      );
+      expect([byId.get(called.id), byId.get(uncalled.id)]).toEqual([
+        'answered',
+        'refunded',
+      ]);
+      for (const turn of [called, uncalled])
+        expect(await refundTurn(prisma, turn.id)).toBe(false);
+      expect(await used(learner)).toBe(1);
     });
 
     it('charges, instead of refunding, a stale reservation whose answer had started', async () => {
@@ -2026,7 +3037,7 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
             message: `Email ${learner.email}, gọi ${phone}`,
             context: {
               type: 'roleplay',
-              scenario: `Viết thư cho ${learner.email}`,
+              scenario: `Viết thư cho ${learner.email}, gọi ${phone}`,
             },
           }),
         ),
@@ -2087,14 +3098,111 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       });
       expect(fake.calls[0].body).toMatchObject({
         message: 'Email [email], gọi [phone]',
-        scenario: 'Viết thư cho [email]',
+        scenario: 'Viết thư cho [email], gọi [phone]',
       });
+      // Q397: stored as typed, masked again on every later turn.
+      expect(
+        await prisma.aiConversation.findUniqueOrThrow({
+          where: { id: first.conversationId },
+          select: { kind: true, scenario: true },
+        }),
+      ).toEqual({
+        kind: 'roleplay',
+        scenario: `Viết thư cho ${learner.email}, gọi ${phone}`,
+      });
+      expect(
+        fake.calls.map((call) => (call.body as { scenario?: string }).scenario),
+      ).toEqual(Array<string>(3).fill('Viết thư cho [email], gọi [phone]'));
       expect(
         new Set(fake.calls.map((call) => (call.body as typeof third).turnId))
           .size,
       ).toBe(3);
       // The learner's own history keeps what they typed.
       expect((await stored(learner))[0].text).toContain(learner.email);
+    });
+
+    it('sends no identity with a question or a summary either, and masks the texts of the question', async () => {
+      const learner = await granted('privacy-context');
+      await setGoal(learner, 'HSK2', 2);
+      const exam = await seedExam(learner, 'submitted', {
+        graded: true,
+        answer: { choice: 'A' },
+        passage: `请发邮件到 ${learner.email}，电话 0912 345 678。`,
+      });
+      const explained = await expectOk(
+        chat(
+          learner,
+          message({
+            context: {
+              type: 'exam_question',
+              attemptId: exam.attemptId,
+              questionKey: 'q1',
+            },
+          }),
+        ),
+      );
+      const coached = await expectOk(
+        chat(learner, message({ context: { type: 'coach_review' } })),
+      );
+
+      expect(fake.calls).toHaveLength(2);
+      const question =
+        'source|type|skill|sectionTitle|sectionInstruction|groupTitle|groupInstruction|passage|content|options\\[\\d+\\]|learnerAnswer|correctAnswer|explanation|isCorrect|hasUnseenMedia';
+      const summary =
+        'currentLevel|targetLevel|lessons\\.(completed|inProgress|daysSinceLastActivity)|exams\\[\\d\\]\\.(level|daysAgo|skills\\[\\d\\]\\.(skill|score))|review\\.(dueToday|frequentLapses\\[\\d\\])|weakSkills\\[\\d\\]|suggestedActions\\[\\d\\]\\.(id|label|target\\.type)';
+      const allowed = new RegExp(
+        `^\\$\\.(turnId|mode|level|message|history\\[\\d\\]\\.(role|text)|question\\.(${question})|summary\\.(${summary}))$`,
+        'u',
+      );
+      const texts = [
+        learner.email,
+        learner.email.split('@')[0],
+        learner.name,
+        learner.token,
+        '0912',
+        exam.title,
+      ];
+      const ids = [
+        learner.id,
+        explained.conversationId,
+        explained.messageId,
+        coached.conversationId,
+        exam.attemptId,
+        exam.testId,
+        EXAM_IDS.media,
+        EXAM_IDS.question,
+      ];
+      for (const call of fake.calls) {
+        const all = leaves(call.body);
+        for (const [path] of all) expect(path).toMatch(allowed);
+        const serialized = JSON.stringify(call.body);
+        for (const text of texts) expect(serialized).not.toContain(text);
+        // The counts of the summary are numbers by its allowlist (unit test);
+        // everything else that looks like an id of the learner is a leak.
+        const values = all
+          .filter(
+            ([path, value]) =>
+              typeof value === 'string' || !path.startsWith('$.summary.'),
+          )
+          .map(([, value]) => String(value));
+        for (const id of ids)
+          expect(values.filter((value) => value === String(id))).toEqual([]);
+        expect(serialized).not.toMatch(
+          /attemptId|questionKey|userId|testId|mediaId/u,
+        );
+      }
+      expect(fake.calls[0].body).toMatchObject({
+        mode: 'explain',
+        question: {
+          passage: '请发邮件到 [email]，电话 [phone]。',
+        },
+      });
+      expect(fake.calls[0].body).not.toHaveProperty('summary');
+      expect(fake.calls[1].body).toMatchObject({
+        mode: 'coach',
+        summary: { targetLevel: 'HSK2' },
+      });
+      expect(fake.calls[1].body).not.toHaveProperty('question');
     });
 
     it('logs the turn id, codes and durations, never a message or an answer', async () => {
