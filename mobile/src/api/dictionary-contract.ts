@@ -13,18 +13,53 @@ const wordDetail = z.object({
 });
 export type WordDetail = z.infer<typeof wordDetail>;
 
+/** A row of `GET /dictionary` and of the word page's "Từ liên quan" (A.5, the same shape). */
+const searchItem = z.object({
+  id: z.number().int().positive(),
+  hanzi: z.string().min(1),
+  pinyin: z.string(),
+  pinyinTone: z.string().nullable(),
+  meanings: z.array(z.object({ en: z.string().nullable(), vi: z.string().nullable() })),
+  level: z.string().nullable(),
+});
+export type SearchItem = z.infer<typeof searchItem>;
+
+const source = z.object({ name: z.string(), version: z.string(), license: z.string().nullable(), attribution: z.string().nullable() });
+export type WordSource = z.infer<typeof source>;
+
+/** The whole `GET /dictionary/words/:id`, for the word page: `wordDetail` and the rest of the route. */
+const wordPage = wordDetail.extend({
+  id: z.number().int().positive(),
+  hanzi: z.string().min(1),
+  traditional: z.string().nullable(),
+  pinyin: z.string(),
+  pinyinTone: z.string().nullable(),
+  levels: z.array(z.object({ code: z.string(), name: z.string() })),
+  sources: z.array(source),
+  // M2.13c2: never a URL; the bytes come through a media grant.
+  audio: z.object({ mediaId: z.number().int().positive(), mimeType: z.string().nullable(), duration: z.number().nullable() }).nullable(),
+  examples: z.array(wordDetail.shape.examples.element.extend({ source })),
+  related: z.array(searchItem),
+});
+export type WordPage = z.infer<typeof wordPage>;
+
 /** `GET /dictionary/words/:id/save` (A.5). */
 const wordSaved = z.object({ saved: z.boolean() });
 /** `POST /dictionary/words/:id/save`: a replay and an already saved word answer `saved: true` too. */
 const saveResult = z.object({ saved: z.literal(true) });
 
 const contractMatchesOpenApi: [
+  // openapi.json leaves `GET /dictionary` untyped; its rows are the related-word shape (A.5).
+  Assignable<Schemas['DictionaryRelatedWordDto'], SearchItem>,
+  Assignable<Schemas['DictionaryWordFullDetailDto'], WordPage>,
   Assignable<Schemas['DictionaryWordFullDetailDto'], WordDetail>,
   Assignable<Schemas['DictionaryWordSavedDto'], z.infer<typeof wordSaved>>,
   Assignable<z.infer<typeof saveResult>, Pick<Schemas['DictionaryWordSaveResultDto'], 'saved'>>,
-] = [true, true, true];
+] = [true, true, true, true, true];
 void contractMatchesOpenApi;
 
 export const parseWordDetail = (body: unknown) => successEnvelope(wordDetail).parse(body).data;
+export const parseSearchResults = (body: unknown) => successEnvelope(z.array(searchItem)).parse(body).data;
+export const parseWordPage = (body: unknown) => successEnvelope(wordPage).parse(body).data;
 export const parseWordSaved = (body: unknown) => successEnvelope(wordSaved).parse(body).data;
 export const parseSaveResult = (body: unknown) => successEnvelope(saveResult).parse(body).data;

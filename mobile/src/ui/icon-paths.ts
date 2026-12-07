@@ -1,7 +1,19 @@
-// Generated from docs/ui_reference/shared/js/icons.js + icons-m02.js (Lucide-style, ISC; brand logos). Do not edit by hand.
+// Generated from docs/ui_reference/shared/js/icons.js + icons-m02.js + icons-m03.js (Lucide-style, ISC; brand logos). Do not edit by hand.
 export type IconElement = { readonly t: 'path' | 'circle' | 'rect' | 'ellipse'; readonly a: Readonly<Record<string, string>> };
 
 export const ICONS = {
+  "chevron-left": [{"t":"path","a":{"d":"m15 18-6-6 6-6"}}],
+  "history": [{"t":"path","a":{"d":"M3 12a9 9 0 1 0 3-6.7L3 8"}},{"t":"path","a":{"d":"M3 3v5h5"}},{"t":"path","a":{"d":"M12 7v5l3 2"}}],
+  "camera": [{"t":"path","a":{"d":"M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5Z"}},{"t":"circle","a":{"cx":"12","cy":"13","r":"3.5"}}],
+  "more-vertical": [{"t":"circle","a":{"cx":"12","cy":"5","r":"1"}},{"t":"circle","a":{"cx":"12","cy":"12","r":"1"}},{"t":"circle","a":{"cx":"12","cy":"19","r":"1"}}],
+  "copy": [{"t":"rect","a":{"x":"8","y":"8","width":"14","height":"14","rx":"2"}},{"t":"path","a":{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}}],
+  "flag": [{"t":"path","a":{"d":"M4 22V4s1.5-1 4.5-1 5 2 8 2 3.5-1 3.5-1v11s-1 1-3.5 1-5-2-8-2S4 15 4 15"}}],
+  "file-question": [{"t":"path","a":{"d":"M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5Z"}},{"t":"path","a":{"d":"M14 2v6h6"}},{"t":"path","a":{"d":"M10 11a2 2 0 1 1 3 1.7c-.6.4-1 .8-1 1.5"}},{"t":"path","a":{"d":"M12 17.5h.01"}}],
+  "pen-line": [{"t":"path","a":{"d":"M12 20h9"}},{"t":"path","a":{"d":"M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"}}],
+  "m03-clear": [{"t":"circle","a":{"cx":"12","cy":"12","r":"11","fill":"currentColor","stroke":"none"}},{"t":"path","a":{"d":"m8.2 8.2 7.6 7.6M15.8 8.2l-7.6 7.6","stroke":"#fff","strokeWidth":"2.6"}}],
+  "m03-pen": [{"t":"path","a":{"d":"M3.5 21.5h17"}},{"t":"path","a":{"d":"M15.2 3.6a2.3 2.3 0 0 1 3.2 3.2L8.6 16.6 4.5 18l1.4-4.1Z"}}],
+  "m03-mic": [{"t":"rect","a":{"x":"8.5","y":"2","width":"7","height":"12.5","rx":"3.5","fill":"currentColor","stroke":"none"}},{"t":"path","a":{"d":"M19 10.5a7 7 0 0 1-14 0"}},{"t":"path","a":{"d":"M12 17.5V22"}}],
+  "m03-read": [{"t":"path","a":{"d":"M2.5 4.5H9a3 3 0 0 1 3 3V20a2.4 2.4 0 0 0-2.4-2H2.5Z"}},{"t":"path","a":{"d":"M21.5 4.5H15a3 3 0 0 0-3 3V20a2.4 2.4 0 0 1 2.4-2h7.1Z"}},{"t":"path","a":{"d":"M8.5 10v1.5M15.5 10v1.5"}}],
   "arrow-left": [{"t":"path","a":{"d":"M19 12H5"}},{"t":"path","a":{"d":"m12 19-7-7 7-7"}}],
   "arrow-right": [{"t":"path","a":{"d":"M5 12h14"}},{"t":"path","a":{"d":"m12 5 7 7-7 7"}}],
   "chevron-right": [{"t":"path","a":{"d":"m9 18 6-6-6-6"}}],

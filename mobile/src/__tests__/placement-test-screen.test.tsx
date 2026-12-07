@@ -719,3 +719,18 @@ describe('small screens and large text', () => {
     expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
   });
 });
+
+describe('Return before the typing has rendered (iOS delivers both events in one batch)', () => {
+  it('sends what the field holds', async () => {
+    on(START, () => ok(view(mcq(1, { type: 'fill_blank', skill: 'writing', content: '我___茶。', answers: {} })), 201));
+    on(ANSWER, () => ok(accepted(null)));
+    await show();
+    const field = screen.getByLabelText('Câu trả lời của bạn');
+    await act(async () => field.props.onChangeText('ab'));
+    await act(async () => {
+      field.props.onChangeText('abc');
+      field.props.onSubmitEditing({ nativeEvent: { text: 'abc' } });
+    });
+    expect(bodies(ANSWER).map((body) => body.answer)).toEqual([{ text: 'abc' }]);
+  });
+});

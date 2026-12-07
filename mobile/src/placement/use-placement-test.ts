@@ -181,10 +181,11 @@ export function usePlacementTest() {
     setSending(false);
   };
 
-  const submit = async () => {
+  /** `typed`: the field's own text when Return sends it, newer than `draft` if it has not rendered. */
+  const submit = async (typed?: string) => {
     if (!attempt || busy.current || quitting.current) return;
     const { question } = attempt;
-    const built = buildPlacementAnswer(question, draft);
+    const built = buildPlacementAnswer(question, typed === undefined ? draft : { ...draft, text: typed });
     if ('error' in built) return setProblem({ message: built.error, retry: null });
     const signature = JSON.stringify([question.key, built.answer]);
     if (answerKey.current?.signature !== signature) answerKey.current = { signature, key: newIdempotencyKey() };

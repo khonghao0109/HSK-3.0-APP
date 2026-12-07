@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ResourceStatus } from '../learn/use-resource';
-import { color, font, fontSize, MIN_TOUCH, semantic } from '../theme/tokens';
+import { color, font, fontSize, MIN_TOUCH, semantic, space } from '../theme/tokens';
 import { Button } from './button';
 import { Icon, type IconName } from './icon';
 
@@ -78,7 +78,8 @@ export function ScreenState({ status, onRetry }: { status: ResourceStatus; onRet
       tone={status === 'offline' ? 'danger' : 'warn'}
       text={status === 'offline' ? STATE_TEXT.offline : STATE_TEXT.error}
     >
-      <Button label="Thử lại" leading={<Icon name="refresh" color="#ffffff" />} onPress={onRetry} />
+      {/* The mockup's `.btn`: icon beside the word. The large button pins a leading icon over the label here. */}
+      <Button label="Thử lại" size="md" style={styles.retry} leading={<Icon name="refresh" color="#ffffff" />} onPress={onRetry} />
     </StateBlock>
   );
 }
@@ -106,6 +107,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.sansBold, fontSize: fontSize.lg, lineHeight: 24, color: semantic.textStrong, textAlign: 'center' },
   text: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 23, color: semantic.textMuted, textAlign: 'center' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 4 },
+  retry: { paddingHorizontal: space[5] },
   loading: { padding: 20, gap: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.sand300 },

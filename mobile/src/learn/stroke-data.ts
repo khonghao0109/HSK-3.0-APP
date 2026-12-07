@@ -44,6 +44,16 @@ function toWordStrokes(hanzi: string, data: CharacterStrokes): WordStrokes | nul
 }
 
 const HAN = /^\p{Script=Han}{1,16}$/u;
+/** api.md A.5 answers 400 above 8 distinct characters: such a word has no board. */
+const MAX_DISTINCT = 8;
+
+/** null: the word has no (complete) stroke data. A failed read rejects. */
+export function readWordStrokes(session: Pick<AuthSession, 'request'>, hanzi: string): Promise<WordStrokes | null> {
+  if (!HAN.test(hanzi) || new Set(hanzi).size > MAX_DISTINCT) return Promise.resolve(null);
+  return requestJson(session, `/dictionary/characters/strokes?hanzi=${encodeURIComponent(hanzi)}`, parseCharacterStrokes).then((data) =>
+    toWordStrokes(hanzi, data),
+  );
+}
 
 /** One read per word for the whole unit; failures are cached too (no retry loop). */
 export function loadWordStrokes(
@@ -53,11 +63,7 @@ export function loadWordStrokes(
 ): Promise<WordStrokes | null> {
   const known = cache.get(hanzi);
   if (known) return known;
-  const pending = HAN.test(hanzi)
-    ? requestJson(session, `/dictionary/characters/strokes?hanzi=${encodeURIComponent(hanzi)}`, parseCharacterStrokes)
-        .then((data) => toWordStrokes(hanzi, data))
-        .catch(() => null)
-    : Promise.resolve(null);
+  const pending = readWordStrokes(session, hanzi).catch(() => null);
   cache.set(hanzi, pending);
   return pending;
 }

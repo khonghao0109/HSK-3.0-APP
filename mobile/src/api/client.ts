@@ -17,17 +17,19 @@ export async function requestJson<T>(
   session: Requester,
   path: string,
   parse: (body: unknown) => T,
-  init?: { method: 'POST' | 'PUT' | 'DELETE'; body?: unknown; headers?: Record<string, string> },
+  /** `signal` alone: a GET its caller may give up (it then fails as a NetworkError). */
+  init?: { method?: 'POST' | 'PUT' | 'DELETE'; body?: unknown; headers?: Record<string, string>; signal?: AbortSignal },
 ): Promise<T> {
   const response = await session.request(
     path,
-    init
+    init?.method
       ? {
           method: init.method,
           headers: { 'Content-Type': 'application/json', ...init.headers },
           body: JSON.stringify(init.body ?? {}),
+          signal: init.signal,
         }
-      : undefined,
+      : init && { signal: init.signal },
   );
   const body: unknown = await response.json().catch((error: unknown) => {
     if (isAbortError(error)) throw new NetworkError();

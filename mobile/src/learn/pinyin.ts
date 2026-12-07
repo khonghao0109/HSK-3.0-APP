@@ -2,7 +2,7 @@
 type Meaning = { vi: string | null };
 
 /** Q324: the non-empty Vietnamese meanings, in the API order. */
-function vietnameseMeanings(meanings: readonly Meaning[]): string[] {
+export function vietnameseMeanings(meanings: readonly Meaning[]): string[] {
   return meanings
     .map((meaning) => meaning.vi?.trim() ?? '')
     .filter((vi) => vi !== '');

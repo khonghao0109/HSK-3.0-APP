@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import SignInScreen from '../app/sign-in';
@@ -93,5 +93,20 @@ describe('sign-in errors', () => {
     await fireEvent.changeText(screen.getByLabelText('Mật khẩu'), 'secret1');
     await fireEvent.press(screen.getByRole('button', { name: 'Đăng nhập' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Email hoặc mật khẩu không đúng.');
+  });
+});
+
+describe('sign-in: Return before the typing has rendered', () => {
+  it('signs in with the password the field holds', async () => {
+    const session = fakeSession();
+    await wrap(session, <SignInScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'a@b.vn');
+    const password = screen.getByLabelText('Mật khẩu');
+    await act(async () => password.props.onChangeText('test-passwor'));
+    await act(async () => {
+      password.props.onChangeText('test-password');
+      password.props.onSubmitEditing({ nativeEvent: { text: 'test-password' } });
+    });
+    expect(session.login).toHaveBeenCalledWith({ email: 'a@b.vn', password: 'test-password' });
   });
 });
