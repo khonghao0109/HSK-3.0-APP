@@ -56,6 +56,7 @@ Cách đọc điều khoản "ứng dụng có khả năng được người dư
 | Embedding | `gemini-embedding-2`, `output_dimensionality = 768` | Bản stable, có free tier, tối đa 8.192 token, tự chuẩn hoá khi giảm chiều; 768 là một trong các cỡ được khuyến nghị và đủ nhỏ cho chỉ mục pgvector |
 | Cột vector | `vector(768)` | Theo dòng trên |
 | API | Interactions API với `store: false` | Là API được khuyến nghị cho dự án mới. Mặc định `store` là `true`, nên bắt buộc tắt; hệ quả là không dùng `previous_interaction_id`, backend tự gửi lịch sử |
+| Lịch sử | Adapter gộp các lượt trước thành văn bản trong **một** bước `user_input` | Tài liệu yêu cầu khi gửi lại lượt của model phải kèm nguyên các bước `thought` và chữ ký của chúng (<https://ai.google.dev/gemini-api/docs/text-generation>, <https://ai.google.dev/gemini-api/docs/thinking>, đọc 07/12/2026); backend chỉ lưu văn bản nên không gửi bước `model_output` nào. Chất lượng đo ở M7.4c6 |
 | Safety | Đặt rõ ngưỡng chặn mức trung bình trở lên cho mọi nhóm | Mặc định của dòng 2.5 trở đi là tắt; không được dựa vào mặc định |
 
 Nguồn (đọc 04/12/2026): <https://ai.google.dev/gemini-api/docs/models>,
@@ -93,7 +94,10 @@ interface ChatProvider {
   embed(texts: readonly string[], kind: 'query' | 'document', signal: AbortSignal): Promise<number[][]>;
 }
 type ChatInput = { system: string; turns: { role: 'user' | 'model'; text: string }[]; maxOutputTokens: number };
-type ChatChunk = { type: 'delta'; text: string } | { type: 'usage'; inputTokens: number; outputTokens: number };
+type ChatChunk =
+  | { type: 'delta'; text: string }
+  // `attempts`: số lần gọi provider của lượt này, để backend cộng vào bộ đếm project (chat-spec mục 4, 6.2).
+  | { type: 'usage'; inputTokens: number; outputTokens: number; attempts: number };
 type ProviderErrorCode =
   | 'rate_limited'      // 429 theo phút/giây; có thể kèm retryAfterMs
   | 'quota_exhausted'   // 429 hết hạn mức ngày
