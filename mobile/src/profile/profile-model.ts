@@ -1,7 +1,7 @@
 /**
- * Hồ sơ (M7.7c Pha G): every sentence is the web's, copied as written. PAGE = frontend
- * `learn/profile/page.tsx`, SW = `optional-consent-switches.tsx`, PRP = `privacy-rights-panel.tsx`,
- * LOB = `learner-logout-button.tsx`.
+ * Hồ sơ (M7.7c Pha G): every sentence is the web's, copied as written, except the four marked Q400
+ * (the app has no "Tải về" button and no page to reload). PAGE = frontend `learn/profile/page.tsx`,
+ * SW = `optional-consent-switches.tsx`, PRP = `privacy-rights-panel.tsx`, LOB = `learner-logout-button.tsx`.
  */
 import type { DataExportItem, OptionalConsentType } from '../api/privacy-contract';
 import { ApiError, NetworkError } from '../auth/session';
@@ -27,11 +27,11 @@ export const CONSENT_SWITCHES: readonly { type: OptionalConsentType; name: strin
   { type: 'marketing', name: 'Tin tức và ưu đãi', hint: 'Nhận tin về tính năng mới và ưu đãi qua email' },
 ];
 
-// SW:36-41.
+// SW:36-41; `unavailable` is Q400, not the web's.
 const SWITCH_COPY = {
   failed: 'Chưa lưu được lựa chọn. Thử lại sau ít phút.',
   limited: 'Bạn đổi lựa chọn quá nhanh. Thử lại sau một phút.',
-  unavailable: 'Chưa tải được lựa chọn của bạn. Tải lại trang để thử lại.',
+  unavailable: 'Chưa tải được lựa chọn của bạn. Thử lại sau ít phút.',
 } as const;
 export const SWITCHES_UNAVAILABLE = SWITCH_COPY.unavailable;
 
@@ -48,7 +48,7 @@ export const RIGHTS = {
   exportHelper: 'Tải về dữ liệu cá nhân dạng JSON', // PRP:262
   exportTitle: 'Yêu cầu xuất dữ liệu', // PRP:319
   exportBody:
-    'Chúng tôi sẽ chuẩn bị một tệp JSON gồm hồ sơ, tiến độ học, lịch sử thi thử và cài đặt của bạn. Khi tệp sẵn sàng, liên kết tải về hiện ở đây và có hiệu lực 24 giờ.', // PRP:321-323
+    'Chúng tôi sẽ chuẩn bị một tệp JSON gồm hồ sơ, tiến độ học, lịch sử thi thử và cài đặt của bạn. Khi tệp sẵn sàng, bạn tải về trên bản web trong 24 giờ.', // Q400, not the web's
   cancel: 'Huỷ', // PRP:331, 404
   exportConfirm: 'Gửi yêu cầu', // PRP:339
   deleteRow: 'Xoá tài khoản', // PRP:303; also the dialog's button, PRP:411
@@ -57,9 +57,9 @@ export const RIGHTS = {
   deleteBody:
     'Tài khoản của bạn sẽ được lên lịch xoá sau 7 ngày. Sau thời điểm đó, hồ sơ và tiến độ học sẽ bị xoá vĩnh viễn. Bạn có thể huỷ bằng cách đăng nhập lại trong 7 ngày.', // PRP:361-363
   passwordLabel: 'Nhập mật khẩu hiện tại để xác nhận', // PRP:367
-  // PRP:26-38.
-  exportRequested: 'Đã gửi yêu cầu. Khi tệp sẵn sàng, nút Tải về hiện trong danh sách; tải lại trang để kiểm tra.',
-  exportLimited: 'Bạn đã yêu cầu xuất dữ liệu trong 24 giờ qua. Hãy tải tệp đã có hoặc thử lại sau.',
+  // PRP:26-38; `exportRequested` and `exportLimited` are Q400, not the web's.
+  exportRequested: 'Đã gửi yêu cầu. Khi tệp sẵn sàng, bạn tải về trên bản web.',
+  exportLimited: 'Bạn đã yêu cầu xuất dữ liệu trong 24 giờ qua. Hãy tải tệp đã có trên bản web hoặc thử lại sau.',
   exportFailed: 'Chưa gửi được yêu cầu. Thử lại sau ít phút.',
   listFailed: 'Chưa tải được danh sách tệp xuất. Thử lại sau ít phút.',
   network: 'Không kết nối được. Kiểm tra mạng rồi thử lại.', // also SW:39

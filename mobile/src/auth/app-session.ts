@@ -1,3 +1,4 @@
+import { fetch as expoFetch } from 'expo/fetch';
 import { router } from 'expo-router';
 
 import { isConsentRequired } from '../api/client';
@@ -13,7 +14,8 @@ let appSession: AuthSession | null = null;
 export function getAppSession(): AuthSession {
   appSession ??= createAuthSession({
     baseUrl: getApiBaseUrl(),
-    fetchFn: (input, init) => fetch(input, init),
+    // expo/fetch by name (Expo's runtime also installs it as the global one): the AI chat reads its answer while it arrives.
+    fetchFn: (input, init) => expoFetch(input, init),
     storage: secureTokenStorage,
   });
   return appSession;

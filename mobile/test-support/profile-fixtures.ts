@@ -67,6 +67,8 @@ export function profileServer(route: (call: ProfileCall) => Reply = () => undefi
       state[type] = (call.body as { granted: boolean }).granted;
       return ok({ type, granted: state[type] });
     }
+    // An account without the AI chat, as almost every account is (chat-spec §1.3).
+    if (at === 'GET /ai/status') return ok({ available: false });
     if (at === `GET ${EXPORTS}`) return ok(state.exports);
     if (at === `POST ${EXPORTS}`) {
       const created = exportItem(state.exports.length + 1);

@@ -35,9 +35,16 @@ const session: AuthSession = {
   login: jest.fn(),
   register: jest.fn(),
   logout: jest.fn(),
-  request: async (path: string) =>
-    path === '/learning/home' ? new Response(JSON.stringify({ success: true, data: home, meta })) : new Response('{}', { status: 500 }),
+  request: async (path: string) => {
+    const data = path === '/learning/home' ? home : path === '/ai/status' ? aiStatus : null;
+    return data ? new Response(JSON.stringify({ success: true, data, meta })) : new Response('{}', { status: 500 });
+  },
 };
+/** `null`: the status cannot be read. */
+let aiStatus: object | null = null;
+beforeEach(() => {
+  aiStatus = null;
+});
 
 const open = () =>
   renderRouter(
@@ -54,6 +61,7 @@ const open = () =>
       'courses/[code]': () => <Text>Màn khoá</Text>,
       'courses/index': () => <Text>Các khoá</Text>,
       'exam/index': () => <Text>Danh sách đề</Text>,
+      'assistant/index': () => <Text>Danh sách hội thoại</Text>,
     },
     { initialUrl: '/home' },
   );
@@ -91,6 +99,38 @@ describe('the "Khám phá" tiles', () => {
     await act(async () => void fireEvent.press(await screen.findByRole('button', { name: 'Phát âm' })));
     expect(screen).toHavePathname('/home');
     expect(screen.getByText('Tính năng sắp ra mắt.')).toBeTruthy();
+  });
+});
+
+describe('the "Trợ lý AI" tile (chat-spec §1.3)', () => {
+  const OTHERS = ['Thi thử', 'Phát âm', 'Đọc hiểu', 'Tài liệu', 'Hội thoại', 'Nhận diện chữ', 'Hỗ trợ'];
+
+  it.each([
+    ['the status cannot be read', null],
+    ['the account does not have the chat', { available: false }],
+    ['only history is left', { available: false, hasHistory: true }],
+  ])('is not on Home when %s; the other tiles are', async (_name, status) => {
+    aiStatus = status;
+    await open();
+    for (const label of OTHERS) expect(await screen.findByRole('button', { name: label })).toBeTruthy();
+    await act(async () => undefined);
+    expect(screen.queryByRole('button', { name: 'Trợ lý AI' })).toBeNull();
+    expect(screen.queryByText(/Trợ lý|\bAI\b/)).toBeNull();
+  });
+
+  it('opens the conversation list for an account that has the chat; a double tap opens it once', async () => {
+    aiStatus = { available: true, tutorEnabled: true, used: 0, limit: 10, remaining: 10, resetsAt: meta.timestamp };
+    await open();
+    const tile = await screen.findByRole('button', { name: 'Trợ lý AI' });
+    await act(async () => {
+      void fireEvent.press(tile);
+      void fireEvent.press(tile);
+    });
+    expect(await screen.findByText('Danh sách hội thoại')).toBeTruthy();
+    expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
+    await act(async () => router.back());
+    expect(screen).toHavePathname('/home');
+    expect(router.canGoBack()).toBe(false);
   });
 });
 

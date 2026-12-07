@@ -43,7 +43,7 @@ describe('failures', () => {
   });
 
   it.each([
-    [new ApiError(429, 'EXPORT_RATE_LIMITED'), 'Bạn đã yêu cầu xuất dữ liệu trong 24 giờ qua. Hãy tải tệp đã có hoặc thử lại sau.'],
+    [new ApiError(429, 'EXPORT_RATE_LIMITED'), 'Bạn đã yêu cầu xuất dữ liệu trong 24 giờ qua. Hãy tải tệp đã có trên bản web hoặc thử lại sau.'],
     [new ApiError(429, 'TOO_MANY_REQUESTS'), 'Chưa gửi được yêu cầu. Thử lại sau ít phút.'],
     [new ApiError(404, 'NOT_FOUND'), 'Chưa gửi được yêu cầu. Thử lại sau ít phút.'],
     [new NetworkError(), 'Không kết nối được. Kiểm tra mạng rồi thử lại.'],
