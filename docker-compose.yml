@@ -12,6 +12,7 @@
 #
 #   docker compose up -d --wait                 # chỉ Postgres — đủ cho e2e
 #   docker compose --profile dev up -d --wait   # thêm MinIO, ClamAV, Mailpit
+#   docker compose --profile ai up -d --wait ai-postgres   # DB riêng của rag-api (M7.4b)
 #
 # Toàn bộ credential dưới đây là giá trị local dùng một lần, không dùng ở bất kỳ
 # môi trường nào khác.
@@ -31,6 +32,25 @@ services:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U hsk -d hsk_dev']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # ADR-008 §6, ADR-010: PostgreSQL + pgvector riêng cho `ai/services/rag-api`.
+  # Không dùng chung database lõi; cổng 5433 để không đụng `postgres` ở trên.
+  ai-postgres:
+    profiles: ['ai']
+    image: pgvector/pgvector:0.8.1-pg16
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: test-local-rag-postgres
+      POSTGRES_DB: hsk_rag_dev
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - ai-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U rag -d hsk_rag_dev']
       interval: 5s
       timeout: 5s
       retries: 20
@@ -76,5 +96,6 @@ services:
 
 volumes:
   postgres-data:
+  ai-postgres-data:
   minio-data:
   clamav-data:
