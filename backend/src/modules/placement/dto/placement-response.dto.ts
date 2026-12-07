@@ -8,6 +8,7 @@ import {
 } from '@prisma/client';
 
 import { JSON_OBJECT_SCHEMA } from '../../../common/openapi/json-schemas';
+import { PinSwaggerEnumOrder } from '../../../common/openapi/pin-swagger-enum-order';
 import { ExamQuestionAnswersDto } from '../../exam/dto/exam-response.dto';
 import type {
   LearningPlanView,
@@ -34,6 +35,9 @@ export class PlacementQuestionDto {
   image!: PlacementImageDto | null;
 }
 
+// Schema order, whatever literal types other files create first (M7.4c3b hit
+// the flip described in pin-swagger-enum-order.ts).
+@PinSwaggerEnumOrder('status', Object.values(PlacementAttemptStatus))
 export class PlacementViewDto {
   id!: number;
   status!: PlacementAttemptStatus;

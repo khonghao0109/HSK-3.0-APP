@@ -2277,6 +2277,171 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AiController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AiController_listConversations"];
+        put?: never;
+        post?: never;
+        delete: operations["AiController_deleteAllConversations"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AiController_listMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["AiController_deleteConversation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sends one message (chat-spec §6.1). `Accept: text/event-stream` gets the
+         *     events `meta`, `delta`, `citations`, `done` or `error`; anything else one
+         *     JSON envelope with the same content.
+         */
+        post: operations["AiChatController_chat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/messages/{id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AiChatController_saveFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AiChatController_updateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/ai-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AiAdminController_getAccess"];
+        put: operations["AiAdminController_setAccess"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/runtime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AiAdminController_setRuntime"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AiAdminController_listFeedback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4018,7 +4183,7 @@ export interface components {
         PlacementViewDto: {
             id: number;
             /** @enum {string} */
-            status: "completed" | "in_progress" | "abandoned";
+            status: "in_progress" | "completed" | "abandoned";
             startedAt: string;
             /** @description `startedAt` + 24 h; after it the attempt is abandoned (§1.2). */
             expiresAt: string;
@@ -4522,6 +4687,196 @@ export interface components {
         };
         SaveExamAnswersDto: {
             items: components["schemas"]["SaveExamAnswersItemDto"][];
+        };
+        AiStatusDto: {
+            /** @description Turns charged on the learner's local day (profile timezone). */
+            used?: number;
+            limit?: number;
+            remaining?: number;
+            available: boolean;
+            /** @description Only with `available: false`, and only while conversations remain (§1.2). */
+            hasHistory?: boolean;
+            /** @description The learner's AI-tutor switch (Q391). */
+            tutorEnabled?: boolean;
+            /**
+             * Format: date-time
+             * @description The next local midnight.
+             */
+            resetsAt?: string;
+            /**
+             * Format: date-time
+             * @description Present while the shared provider quota is paused (§5).
+             */
+            pausedUntil?: string;
+        };
+        AiConversationDto: {
+            /** @enum {string} */
+            kind: "assistant" | "roleplay" | "explain" | "coach";
+            id: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AiConversationPageDto: {
+            /** @description `cursor` of the next page, or `null` on the last one. */
+            nextCursor: number | null;
+            items: components["schemas"]["AiConversationDto"][];
+        };
+        AiMessageDto: {
+            /** @enum {string} */
+            role: "user" | "model";
+            /** @description Sources of a model answer (chat-spec §3.2); empty for a learner message. */
+            citations: Record<string, never>[];
+            /**
+             * @description The learner's own rating of this answer, if any.
+             * @enum {string|null}
+             */
+            feedbackRating: "helpful" | "unclear" | "report" | null;
+            id: number;
+            text: string;
+            incomplete: boolean;
+            refused: boolean;
+            outOfCurriculum: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AiMessagePageDto: {
+            nextCursor: number | null;
+            items: components["schemas"]["AiMessageDto"][];
+        };
+        AiChatAnswerErrorDto: {
+            /** @enum {string} */
+            code: "AI_PROVIDER_BUSY" | "AI_DISABLED";
+            retryAfterSeconds?: number;
+            /**
+             * Format: date-time
+             * @description The provider's daily quota is used up until then.
+             */
+            retryAt?: string;
+            /** @description Always `false`: text went out, so the turn is charged. */
+            refunded: boolean;
+        };
+        AiChatAnswerDto: {
+            /** @description Turns left on the learner's local day. */
+            remaining: number;
+            /** @description chat-spec §3.2, ids only for now. */
+            citations: Record<string, never>[];
+            conversationId: number;
+            /** @description The stored model answer, e.g. for `POST /ai/messages/:id/feedback`. */
+            messageId: number;
+            /**
+             * Format: date-time
+             * @description The next local midnight.
+             */
+            resetsAt: string;
+            text: string;
+            outOfCurriculum: boolean;
+            refused: boolean;
+            /** @description The answer broke off after it had started; the turn is charged. */
+            incomplete: boolean;
+            /** @description Only with `incomplete: true`. */
+            error?: components["schemas"]["AiChatAnswerErrorDto"];
+        };
+        AiChatExamQuestionContextDto: {
+            /** @enum {string} */
+            type: "exam_question";
+            attemptId: number;
+            questionKey: string;
+        };
+        AiChatExerciseAttemptContextDto: {
+            /** @enum {string} */
+            type: "exercise_attempt";
+            attemptId: number;
+        };
+        AiChatRoleplayContextDto: {
+            /** @enum {string} */
+            type: "roleplay";
+            scenario: string;
+        };
+        AiChatCoachReviewContextDto: {
+            /** @enum {string} */
+            type: "coach_review";
+        };
+        AiChatRequestDto: {
+            /**
+             * Format: uuid
+             * @description Kept when the same message is sent again.
+             */
+            clientEventId: string;
+            /** @description Absent: a new conversation. */
+            conversationId?: number;
+            /** @description Length after trimming. */
+            message: string;
+            context?: components["schemas"]["AiChatExamQuestionContextDto"] | components["schemas"]["AiChatExerciseAttemptContextDto"] | components["schemas"]["AiChatRoleplayContextDto"] | components["schemas"]["AiChatCoachReviewContextDto"];
+        };
+        AiFeedbackSavedDto: {
+            /** @enum {string} */
+            rating: "helpful" | "unclear" | "report";
+            reason: string | null;
+            note: string | null;
+            messageId: number;
+        };
+        SaveAiFeedbackDto: {
+            /** @enum {string} */
+            rating: "helpful" | "unclear" | "report";
+            reason?: string;
+            note?: string;
+        };
+        AiSettingsDto: {
+            tutorEnabled: boolean;
+        };
+        AiAccessDto: {
+            /** @enum {string|null} */
+            kind: "internal_test" | "committee_demo" | null;
+            /** Format: date-time */
+            grantedAt: string | null;
+            /** Format: date-time */
+            revokedAt: string | null;
+            userId: number;
+            /** @description A grant exists and is not revoked. */
+            granted: boolean;
+        };
+        SetAiAccessDto: {
+            granted: boolean;
+            /**
+             * @description Required when `granted` is true.
+             * @enum {string}
+             */
+            kind?: "internal_test" | "committee_demo";
+            /**
+             * @description Must be `true` when `granted` is true.
+             * @enum {boolean}
+             */
+            confirmAdultTestAccount?: true;
+        };
+        AiRuntimeDto: {
+            reason: string | null;
+            /**
+             * Format: date-time
+             * @description Provider quota pause; enabling clears it.
+             */
+            blockedUntil: string | null;
+            enabled: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SetAiRuntimeDto: {
+            enabled: boolean;
+            reason?: string;
+        };
+        AdminAiFeedbackDto: {
+            /** @enum {string} */
+            rating: "helpful" | "unclear" | "report";
+            reason: string | null;
+            note: string | null;
+            id: number;
+            questionText: string;
+            answerText: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminAiFeedbackPageDto: {
+            nextCursor: number | null;
+            items: components["schemas"]["AdminAiFeedbackDto"][];
         };
         ApiResponseMetaDto: {
             /** Format: date-time */
@@ -9492,6 +9847,382 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AiController_status: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AiStatusDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AiController_listConversations: {
+        parameters: {
+            query?: {
+                cursor?: number;
+                limit?: number;
+            };
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AiConversationPageDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AiController_deleteAllConversations: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AiController_listMessages: {
+        parameters: {
+            query?: {
+                cursor?: number;
+                limit?: number;
+            };
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AiMessagePageDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AiController_deleteConversation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AiChatController_chat: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiChatRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AiChatAnswerDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AiChatController_saveFeedback: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveAiFeedbackDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AiFeedbackSavedDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AiChatController_updateSettings: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AiSettingsDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AiAdminController_getAccess: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AiAccessDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AiAdminController_setAccess: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAiAccessDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AiAccessDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AiAdminController_setRuntime: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAiRuntimeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AiRuntimeDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AiAdminController_listFeedback: {
+        parameters: {
+            query?: {
+                cursor?: number;
+                limit?: number;
+                rating?: "helpful" | "unclear" | "report";
+            };
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AdminAiFeedbackPageDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
                 };
             };
             default: components["responses"]["ErrorEnvelope"];

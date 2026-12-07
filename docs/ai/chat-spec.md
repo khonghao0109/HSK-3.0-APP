@@ -286,6 +286,32 @@ type RagEvent =
 - **Che email và số điện thoại ở đúng một điểm trong backend, trên toàn bộ payload gửi đi** (tin
   nhắn, lịch sử, `scenario`, `question`).
 
+### 6.3 `POST /internal/v1/retrieve` (`rag-api`, đã có từ M7.4b3)
+
+Cùng lớp bảo vệ như mọi route nội bộ: header `x-internal-secret`, không query string, không khoá
+định danh. Body chỉ nhận đúng bốn khoá; khoá lạ hoặc sai kiểu trả `400 REQUEST_VALIDATION_FAILED`,
+không lặp lại nội dung.
+
+| Khoá | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `query` | chuỗi 1–1000 ký tự | bắt buộc |
+| `levels` | mảng 1–7 mã cấp, đúng một trong `HSK1`…`HSK6`, `HSK7_9` | có thì chỉ lấy dòng đúng cấp; dòng không có cấp bị loại |
+| `types` | mảng `word`, `grammar`, `topic`, `lesson` | không lặp |
+| `topK` | số nguyên 1–20 | mặc định 5 |
+
+Trả `200 { "results": [{ "sourceKey", "title", "content", "citation", "appPath", "score" }] }`: mỗi
+nguồn một kết quả (đoạn điểm cao nhất), xếp theo `score = 1 − khoảng cách cosine` giảm dần. Kết quả
+dưới `AI_RETRIEVAL_MIN_SCORE` (mặc định tạm `0.5`, chỉnh ở M7.4c6) bị bỏ, nên danh sách có thể rỗng.
+
+| HTTP | `error.code` | Khi nào |
+| --- | --- | --- |
+| 400 | `REQUEST_VALIDATION_FAILED` | body sai, JSON hỏng |
+| 400 | `IDENTITY_FIELD_NOT_ALLOWED` | body có khoá định danh hoặc request có query string |
+| 401 | `INTERNAL_SECRET_REQUIRED` | thiếu hoặc sai secret |
+| 413 | `REQUEST_VALIDATION_FAILED` | body quá lớn |
+| 503 | `PROVIDER_<MÃ>` | lỗi provider khi embed câu hỏi (sáu mã của ADR-010 mục 4, viết hoa) |
+| 503 | `RETRIEVAL_UNAVAILABLE` | lỗi database; log chỉ ghi mã và tên lớp lỗi |
+
 ## 7. Số liệu học khử định danh (giảng viên)
 
 Backend dựng nội bộ (không có route công khai) và chỉ khi `tutorEnabled`:

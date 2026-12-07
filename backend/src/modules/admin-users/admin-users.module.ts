@@ -15,5 +15,7 @@ import { AdminUsersService } from './admin-users.service';
   imports: [PrismaModule],
   controllers: [AdminUsersController],
   providers: [AdminUsersService, AdminAuditLogsService],
+  // The AI admin routes reuse the locked admin mutation (M7.4c3).
+  exports: [AdminUsersService],
 })
 export class AdminUsersModule {}

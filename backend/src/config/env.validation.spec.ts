@@ -544,4 +544,57 @@ describe('media environment validation', () => {
       expect(res.value.APP_PUBLIC_URL).toBe('http://127.0.0.1:3000');
     });
   });
+
+  describe('AI chat gateway (M7.4c3, ADR-010 §7)', () => {
+    const validate = (extra: Record<string, string>) =>
+      envValidationSchema.validate({ ...production, ...extra });
+
+    it('keeps chat off, ten turns a day and no project cap by default', () => {
+      const { error, value } = validate({});
+      expect(error).toBeUndefined();
+      expect(value).toMatchObject({
+        AI_CHAT_ENABLED: false,
+        AI_DAILY_TURNS: 10,
+      });
+      for (const key of [
+        'AI_PROJECT_DAILY_CAP',
+        'AI_PROJECT_PER_MINUTE_CAP',
+        'AI_RAG_URL',
+        'AI_RAG_SHARED_SECRET',
+      ]) {
+        expect(value).not.toHaveProperty(key);
+      }
+    });
+
+    it('accepts a complete gateway configuration', () => {
+      const { error, value } = validate({
+        AI_CHAT_ENABLED: 'true',
+        AI_DAILY_TURNS: '5',
+        AI_PROJECT_DAILY_CAP: '200',
+        AI_PROJECT_PER_MINUTE_CAP: '8',
+        AI_RAG_URL: 'http://rag-api:3100',
+        AI_RAG_SHARED_SECRET: `test-${'s'.repeat(32)}`,
+      });
+      expect(error).toBeUndefined();
+      expect(value).toMatchObject({
+        AI_CHAT_ENABLED: true,
+        AI_DAILY_TURNS: 5,
+        AI_PROJECT_DAILY_CAP: 200,
+        AI_PROJECT_PER_MINUTE_CAP: 8,
+      });
+    });
+
+    it.each([
+      ['AI_CHAT_ENABLED', 'yes'],
+      ['AI_DAILY_TURNS', '0'],
+      ['AI_DAILY_TURNS', '2.5'],
+      ['AI_PROJECT_DAILY_CAP', '0'],
+      ['AI_PROJECT_DAILY_CAP', '1.5'],
+      ['AI_PROJECT_PER_MINUTE_CAP', '-1'],
+      ['AI_RAG_URL', 'ftp://rag-api'],
+      ['AI_RAG_SHARED_SECRET', 'test-too-short'],
+    ])('rejects %s=%s', (key, bad) => {
+      expect(validate({ [key]: bad }).error?.message).toContain(key);
+    });
+  });
 });

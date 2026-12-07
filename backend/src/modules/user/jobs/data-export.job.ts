@@ -107,6 +107,11 @@ export const EXPORT_COVERAGE: ExportCoverage = {
         'Bản chép câu trả lời cho trang báo cáo của admin; nội dung gốc đã có trong tin nhắn được xuất',
     },
     {
+      model: 'AiRuntimeState',
+      reason:
+        'Trạng thái hệ thống (kill switch chat AI) do admin đặt, không phải dữ liệu của người học',
+    },
+    {
       model: 'DataSource',
       reason:
         'Nội dung CMS do ban biên tập quản lý, không phải dữ liệu cá nhân',

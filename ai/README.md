@@ -59,22 +59,9 @@ Service kiểm khi khởi động và **không chạy** nếu thiếu hoặc sai
 
 ### `POST /internal/v1/retrieve`
 
-Body chỉ nhận đúng các khoá sau; khoá lạ hoặc sai kiểu trả `400 REQUEST_VALIDATION_FAILED`:
-
-| Khoá | Kiểu | Ghi chú |
-| --- | --- | --- |
-| `query` | chuỗi 1–1000 ký tự | bắt buộc |
-| `levels` | mảng 1–7 mã cấp, đúng một trong `HSK1`…`HSK6`, `HSK7_9` | có thì chỉ lấy dòng đúng cấp; dòng không có cấp bị loại |
-| `types` | mảng `word`, `grammar`, `topic`, `lesson` | không lặp |
-| `topK` | số nguyên 1–20 | mặc định 5 |
-
-Trả `{ "results": [{ "sourceKey", "title", "content", "citation", "appPath", "score" }] }`, mỗi nguồn
-một kết quả (đoạn điểm cao nhất), `score = 1 − khoảng cách cosine`. Kết quả dưới ngưỡng bị bỏ, nên
-danh sách có thể rỗng. Việc gắn nhãn "ngoài giáo trình" (Q389, chat-spec §6.2) là của route chat,
-chưa làm. Lỗi provider trả `503 PROVIDER_<MÃ>`; lỗi database trả `503 RETRIEVAL_UNAVAILABLE` và log
-chỉ ghi mã lỗi. Chưa có index vector: quét tuần tự đo được trung vị 27 ms ở 5.000 dòng và 78 ms
-ở 20.000 dòng (vector ngẫu nhiên 768 chiều, Docker trên máy dev, 20 lượt sau một lượt làm nóng). Số dòng của kho thật
-**chưa đo**.
+Hợp đồng (body, kết quả, mã lỗi) nằm ở [chat-spec §6.3](../docs/ai/chat-spec.md). Chưa có index
+vector: quét tuần tự đo được trung vị 27 ms ở 5.000 dòng và 78 ms ở 20.000 dòng (vector ngẫu nhiên
+768 chiều, Docker trên máy dev, 20 lượt sau một lượt làm nóng). Số dòng của kho thật **chưa đo**.
 
 ## Nội dung để truy xuất
 
