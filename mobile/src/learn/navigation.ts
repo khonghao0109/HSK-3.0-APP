@@ -22,6 +22,8 @@ const lessonRoute = (lesson: { id: number; title: string }, meta: string, locked
 export const backToLesson = (lessonId: number) => router.dismissTo({ pathname: '/lesson/[id]', params: { id: String(lessonId) } });
 
 /** Chi tiết từ; `navigate`, so related words stack while a double tap opens one screen. */
+export const openReviewSession = () => router.navigate('/review/session');
+
 export const openWord = (id: number) => router.navigate({ pathname: '/dictionary/[id]', params: { id: String(id) } });
 
 /** Kiểm tra of a lesson; also where a lesson without questions is completed. */

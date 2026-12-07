@@ -17,7 +17,7 @@ import { askConsentIfRequired } from '../../auth/app-session';
 import { useSession } from '../../auth/session-context';
 import { ApiError } from '../../auth/session';
 import { firstPendingIndex, orderExercises } from '../../learn/exercise-model';
-import { levelLabel, TOAST_COMING_SOON } from '../../learn/format';
+import { levelLabel } from '../../learn/format';
 import { nextStepAfter } from '../../learn/lesson-complete';
 import { completeTopic, finishLesson, readActivity } from '../../learn/lesson-progress';
 import { lessonUnits, QUIZ_LOCKED_META } from '../../learn/lesson-units';
@@ -29,7 +29,6 @@ import { DoneButton, DoneScreen } from '../../ui/done-screen';
 import { ExercisePlayer } from '../../ui/exercise-player';
 import { focusForScreenReader } from '../../ui/screen-reader-focus';
 import { ScreenState, StateBlock } from '../../ui/screen-state';
-import { useToast } from '../../ui/toast';
 import { useAnnounce } from '../../ui/use-announce';
 
 export default function QuizScreen() {
@@ -171,7 +170,6 @@ function LessonComplete({ lessonId, title }: { lessonId: number; title: string }
     ]);
     return { score: activity.progress.score, next: nextStepAfter(path, lessonId) };
   });
-  const { show, toast } = useToast();
   const score = data && data.score !== null ? Math.round(data.score) : null;
   const next = data?.next;
   useAnnounce(status === 'error' || status === 'offline' ? SUMMARY_FAILED : null);
@@ -196,8 +194,7 @@ function LessonComplete({ lessonId, title }: { lessonId: number; title: string }
                 {score === null ? null : <Text style={styles.percent}>%</Text>}
               </Text>
               <View style={styles.actions}>
-                {/* Q60: the review screens are not built (web: the same toast). */}
-                <DoneButton label="Ôn từ mới" light leading="book-open-text" grow={164.8} onPress={() => show(TOAST_COMING_SOON)} />
+                <DoneButton label="Ôn từ mới" light leading="book-open-text" grow={164.8} onPress={() => router.replace('/review')} />
                 <DoneButton
                   label={next ? 'Bài tiếp theo' : 'Về lộ trình'}
                   trailing="arrow-right"
@@ -226,7 +223,6 @@ function LessonComplete({ lessonId, title }: { lessonId: number; title: string }
           <Text style={styles.quietText}>Về bài học</Text>
         </Pressable>
       </DoneScreen>
-      {toast}
     </View>
   );
 }

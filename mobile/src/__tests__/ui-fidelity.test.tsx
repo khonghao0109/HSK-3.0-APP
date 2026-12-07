@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ComponentType } from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -127,6 +127,14 @@ describe('home matches the mockup (M7.7b-UI)', () => {
     const card = await screen.findByRole('button', { name: 'Ôn tập: 3 thẻ đến hạn ôn' });
     expect(flat(card)).toMatchObject({ borderWidth: 1, borderRadius: 14, backgroundColor: '#ffffff' });
     expect(screen.getByTestId('review-badge')).toBeTruthy();
+  });
+
+  it('opens the review tab from that card (M7.7c Pha D)', async () => {
+    const { router } = jest.requireMock<{ router: { replace: jest.Mock } }>('expo-router');
+    await show(HomeScreen, homeApi(0, 3));
+    router.replace.mockClear();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ôn tập: 3 thẻ đến hạn ôn' }));
+    expect(router.replace).toHaveBeenCalledWith('/review');
   });
 
   it('says "Không có thẻ đến hạn" with no badge when nothing is due, like the web', async () => {

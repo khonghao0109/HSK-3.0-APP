@@ -42,10 +42,22 @@ export function BarButton({ icon, label, onPress, size = 20, buttonRef, expanded
 }
 
 /** Navy bar: back, a centred title if the screen has one, actions at the end. */
-export function DictionaryBar({ title, onBack, backLabel = 'Quay lại', end }: { title?: string; onBack: () => void; backLabel?: string; end?: ReactNode }) {
+export function DictionaryBar({
+  title,
+  onBack,
+  backLabel = 'Quay lại',
+  backIcon = 'chevron-left',
+  end,
+}: {
+  title?: string;
+  onBack: () => void;
+  backLabel?: string;
+  backIcon?: IconName;
+  end?: ReactNode;
+}) {
   return (
     <View style={styles.bar}>
-      <BarButton icon="chevron-left" size={22} label={backLabel} onPress={onBack} />
+      <BarButton icon={backIcon} size={22} label={backLabel} onPress={onBack} />
       {title ? (
         <Text accessibilityRole="header" style={styles.title}>
           {title}
