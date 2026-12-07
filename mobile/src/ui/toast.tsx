@@ -8,10 +8,10 @@ import { color, font, fontSize } from '../theme/tokens';
 const TAB_ROW = 56;
 
 /**
- * Short announcement (2.4 s) for buttons whose feature is not built yet. Every caller is a
- * tabbed screen, so it sits 1rem above the tab bar like the mockup's `.toast-region`.
+ * Short announcement (2.4 s), 1rem above the tab bar like the mockup's `.toast-region`;
+ * `tabbed: false` on a screen without one.
  */
-export function useToast() {
+export function useToast({ tabbed = true }: { tabbed?: boolean } = {}) {
   const insets = useSafeAreaInsets();
   const [message, setMessage] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -24,7 +24,7 @@ export function useToast() {
     timer.current = setTimeout(() => setMessage(null), 2400);
   }, []);
   const toast = message ? (
-    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.toast, { bottom: TAB_ROW + insets.bottom + 16 }]}>
+    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.toast, { bottom: (tabbed ? TAB_ROW : 0) + insets.bottom + 16 }]}>
       {message}
     </Text>
   ) : null;

@@ -210,7 +210,8 @@ export function FillBlank({
   locked: boolean;
   maxLength?: number;
   onChange: (text: string) => void;
-  onSubmit: () => void;
+  /** Return: what the field holds, which `value` may not have rendered yet (both events arrive together on iOS). */
+  onSubmit: (text: string) => void;
 }) {
   const [before, after] = splitBlank(prompt);
   return (
@@ -224,7 +225,7 @@ export function FillBlank({
         accessibilityLabel="Câu trả lời của bạn"
         value={value}
         onChangeText={onChange}
-        onSubmitEditing={onSubmit}
+        onSubmitEditing={(event) => onSubmit(event.nativeEvent.text)}
         editable={!locked}
         maxLength={maxLength}
         autoCapitalize="none"

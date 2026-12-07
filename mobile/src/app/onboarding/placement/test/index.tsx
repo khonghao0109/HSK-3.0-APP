@@ -120,7 +120,7 @@ function PlacementTest() {
               locked={sending}
               headingRef={heading}
               onChange={test.change}
-              onSubmit={() => void test.submit()}
+              onSubmit={(text) => void test.submit(text)}
             />
           ) : problem ? null : (
             <Text accessibilityLiveRegion="polite" style={styles.loading}>

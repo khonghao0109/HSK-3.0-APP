@@ -22,7 +22,7 @@ export default function SignInScreen() {
   const submitting = useRef(false);
   const passwordRef = useRef<TextInputInstance>(null);
 
-  async function submit() {
+  async function submit(secret = password) {
     if (submitting.current) return;
     setError(null);
     setInvalid(null);
@@ -31,7 +31,7 @@ export default function SignInScreen() {
       setError(AUTH_MESSAGES.invalidEmail);
       return;
     }
-    if (password.length < 6) {
+    if (secret.length < 6) {
       setInvalid('password');
       setError(AUTH_MESSAGES.shortPassword);
       return;
@@ -39,7 +39,7 @@ export default function SignInScreen() {
     submitting.current = true;
     setPending(true);
     try {
-      await session.login({ email, password });
+      await session.login({ email, password: secret });
       await goAfterSignIn(session, resetTo);
     } catch (caught) {
       setError(loginErrorMessage(caught));
@@ -78,7 +78,8 @@ export default function SignInScreen() {
             autoComplete="current-password"
             textContentType="password"
             returnKeyType="go"
-            onSubmitEditing={() => void submit()}
+            // Return can arrive before the last keystroke has rendered: send what the field holds.
+            onSubmitEditing={(event) => void submit(event.nativeEvent.text)}
             invalid={invalid === 'password'}
             editable={!pending}
           />

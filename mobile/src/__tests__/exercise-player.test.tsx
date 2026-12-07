@@ -524,3 +524,17 @@ describe('the run (Q48, Q49, Q58)', () => {
     expect(early.writes).toEqual([]);
   });
 });
+
+describe('fill_blank: Return before the typing has rendered', () => {
+  it('sends what the field holds', async () => {
+    const api = backend({ exercises: [fill], results: [{ isCorrect: true, explanation: null, correctAnswer: null }] });
+    await show(api.request);
+    const field = await screen.findByLabelText('Câu trả lời của bạn');
+    await act(async () => field.props.onChangeText('ab'));
+    await act(async () => {
+      field.props.onChangeText('abc');
+      field.props.onSubmitEditing({ nativeEvent: { text: 'abc' } });
+    });
+    expect(api.attempts().map((attempt) => attempt.body)).toEqual([expect.objectContaining({ answer: { text: 'abc' } })]);
+  });
+});

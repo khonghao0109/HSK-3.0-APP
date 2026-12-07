@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { fetchCurrentLegalDocuments } from '../api/legal';
+import { fetchWithTimeout } from '../api/timeout';
 import SignInScreen from '../app/sign-in';
 import { AUTH_MESSAGES } from '../auth/auth-messages';
 import { createAuthSession, type TokenStorage } from '../auth/session';
@@ -55,5 +56,29 @@ describe('request timeout on screen (M7.7b-UI)', () => {
     const assertion = expect(result).rejects.toThrow();
     await jest.advanceTimersByTimeAsync(15_000);
     await assertion;
+  });
+});
+
+describe('a request its caller gives up (the search box typed on, M7.7c Pha C)', () => {
+  it('aborts the fetch under it, long before the timeout', async () => {
+    const caller = new AbortController();
+    const assertion = expect(fetchWithTimeout(hang, 'https://api.test/x', { signal: caller.signal })).rejects.toMatchObject({ name: 'AbortError' });
+    caller.abort();
+    await assertion;
+  });
+
+  it('hands an already given up signal to the fetch as aborted', async () => {
+    const caller = new AbortController();
+    caller.abort();
+    const seen: (boolean | undefined)[] = [];
+    await fetchWithTimeout(
+      async (_input, init) => {
+        seen.push(init?.signal?.aborted);
+        return new Response('{}');
+      },
+      'https://api.test/x',
+      { signal: caller.signal },
+    );
+    expect(seen).toEqual([true]);
   });
 });

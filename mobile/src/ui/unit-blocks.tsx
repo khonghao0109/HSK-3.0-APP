@@ -1,12 +1,15 @@
 /** What a unit step shows: vu-card, grammar-point and key-text of the mockup (M7.7b Pha 2a). */
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View, type ImageStyle } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View, type ImageStyle } from 'react-native';
 
 import { requestJson } from '../api/client';
 import { parseMediaGrant, type LessonWord } from '../api/lesson-content-contract';
 import { AudioButton } from '../audio/lesson-audio';
 import { useSession } from '../auth/session-context';
 import { getApiBaseUrl } from '../config';
+import { NO_VIETNAMESE } from '../dictionary/dictionary-model';
+import { openWord } from '../learn/navigation';
+import { firstVietnamese } from '../learn/pinyin';
 import {
   audioParagraphs,
   speakerInitial,
@@ -41,20 +44,29 @@ export function MediaImage({ mediaId, alt, style }: { mediaId: number; alt: stri
   return uri ? <Image source={{ uri }} accessibilityLabel={alt} style={style ?? styles.media} resizeMode="cover" /> : null;
 }
 
-/** The lesson's words of an old grammar topic with a `vocabulary_list` block (web WordList, Q175, Q355). */
+/** The lesson's words of an old grammar topic with a `vocabulary_list` block; each opens its page (web WordList, Q175, Q355). */
 export function WordList({ words }: { words: LessonWord[] }) {
   return (
     <View accessibilityRole="list" accessibilityLabel={`${words.length} từ trong bài`} style={styles.wordList}>
-      {words.map((word) => (
-        <View key={word.id} accessible style={styles.listItem}>
-          {word.image ? (
-            <MediaImage mediaId={word.image.id} alt={word.image.altText ?? word.hanzi} style={styles.tile} />
-          ) : null}
-          <Text style={styles.listHz}>{word.hanzi}</Text>
-          <Text style={styles.exPy}>{word.pinyin}</Text>
-          <Text style={styles.listVi}>{word.meanings.map((m) => m.vi?.trim()).find(Boolean) ?? 'Chưa có nghĩa tiếng Việt'}</Text>
-        </View>
-      ))}
+      {words.map((word) => {
+        const meaning = firstVietnamese(word.meanings) ?? NO_VIETNAMESE;
+        return (
+          <Pressable
+            key={word.id}
+            accessibilityRole="link"
+            accessibilityLabel={`${word.hanzi} ${word.pinyin}: ${meaning}`}
+            onPress={() => openWord(word.id)}
+            style={styles.listItem}
+          >
+            {word.image ? (
+              <MediaImage mediaId={word.image.id} alt={word.image.altText ?? word.hanzi} style={styles.tile} />
+            ) : null}
+            <Text style={styles.listHz}>{word.hanzi}</Text>
+            <Text style={styles.exPy}>{word.pinyin}</Text>
+            <Text style={styles.listVi}>{meaning}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

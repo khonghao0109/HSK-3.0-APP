@@ -5,8 +5,8 @@ export const REQUEST_TIMEOUT_MS = 15_000;
 export const isAbortError = (error: unknown) => error instanceof Error && error.name === 'AbortError';
 
 /**
- * `fetchFn` aborted after `REQUEST_TIMEOUT_MS`. The timer stays armed until the body is read,
- * because fetch resolves on the headers and a body can still stall afterwards.
+ * `fetchFn` aborted after `REQUEST_TIMEOUT_MS`, or earlier when `init.signal` aborts. Both stay
+ * armed until the body is read, because fetch resolves on the headers and a body can still stall.
  */
 export async function fetchWithTimeout(
   fetchFn: (input: string, init?: RequestInit) => Promise<Response>,
@@ -14,8 +14,14 @@ export async function fetchWithTimeout(
   init: RequestInit = {},
 ): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  const clear = () => clearTimeout(timer);
+  const giveUp = () => controller.abort();
+  const timer = setTimeout(giveUp, REQUEST_TIMEOUT_MS);
+  if (init.signal?.aborted) giveUp();
+  else init.signal?.addEventListener('abort', giveUp);
+  const clear = () => {
+    clearTimeout(timer);
+    init.signal?.removeEventListener('abort', giveUp);
+  };
   try {
     const response = await fetchFn(input, { ...init, signal: controller.signal });
     const json = response.json.bind(response);

@@ -3,6 +3,7 @@
  * button inside such a wrapper cannot take the focus. The message is grouped, the button is not.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { Button } from '../ui/button';
 import { ScreenState, StaleBanner, STATE_TEXT, StateBlock } from '../ui/screen-state';
@@ -51,5 +52,15 @@ describe('a state with a way out', () => {
   it('does not announce a calm block as an alert', async () => {
     await render(<StateBlock icon="info" text="Sắp có" />);
     expect(groupOf(screen.getByText('Sắp có'))).toBeNull();
+  });
+});
+
+describe('"Thử lại" of the offline block (state-offline.html: a .btn of 44 px, icon then word)', () => {
+  it('puts the icon beside the word, not over its first letter', async () => {
+    await render(<ScreenState status="offline" onRetry={() => undefined} />);
+    const button = retry();
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject({ flexDirection: 'row', gap: 8, minHeight: 44, paddingHorizontal: 20 });
+    const [icon] = button.children as Node[];
+    expect(StyleSheet.flatten(icon!.props.style)?.position).not.toBe('absolute');
   });
 });

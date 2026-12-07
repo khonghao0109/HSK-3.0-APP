@@ -233,7 +233,7 @@ function Question({
             value={input.text}
             locked={locked}
             onChange={(text) => setInput({ ...input, text })}
-            onSubmit={() => void submit(answer)}
+            onSubmit={(text) => void submit(buildAnswer(exercise, { ...input, text }))}
           />
         ) : (
           <>

@@ -24,7 +24,8 @@ export function PlacementQuestionBody({
   locked: boolean;
   headingRef: Ref<ComponentRef<typeof Text>>;
   onChange: (draft: PlacementDraft) => void;
-  onSubmit: () => void;
+  /** Return in the blank, with what the field holds. */
+  onSubmit: (typed: string) => void;
 }) {
   const { stop } = useLessonAudio();
   // This question's sound goes with it (the screen gives each question its own body).

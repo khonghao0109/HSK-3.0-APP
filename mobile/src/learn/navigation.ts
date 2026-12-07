@@ -21,5 +21,8 @@ const lessonRoute = (lesson: { id: number; title: string }, meta: string, locked
 /** Pops back to the lesson underneath; only without one in the stack does the lesson replace this screen. */
 export const backToLesson = (lessonId: number) => router.dismissTo({ pathname: '/lesson/[id]', params: { id: String(lessonId) } });
 
+/** Chi tiết từ; `navigate`, so related words stack while a double tap opens one screen. */
+export const openWord = (id: number) => router.navigate({ pathname: '/dictionary/[id]', params: { id: String(id) } });
+
 /** Kiểm tra of a lesson; also where a lesson without questions is completed. */
 export const openQuiz = (lessonId: number) => router.navigate({ pathname: '/quiz/[lessonId]', params: { lessonId: String(lessonId) } });
