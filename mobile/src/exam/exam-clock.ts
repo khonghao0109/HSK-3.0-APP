@@ -135,3 +135,15 @@ export function listeningPoint(elapsed: number, duration: number): ListeningPoin
 /** The player is re-seeked only when it is more than 2 s away from the server position. */
 export const needsReseek = (playerSeconds: number, position: number): boolean =>
   Math.abs(playerSeconds - position) > LISTENING_DRIFT_SECONDS;
+
+/**
+ * Length in seconds of a section file as the attempt snapshot gives it, 0 when it gives none. Used
+ * only for a file the player never loaded. 10 000 and above is milliseconds, below it seconds: older
+ * snapshots stored seconds (api.md A.9d), and a section file is never shorter than 10 s nor longer
+ * than 10 000 s.
+ */
+// shortcut: unit guessed from magnitude, remove once all snapshots carry milliseconds
+export function snapshotSeconds(durationMs: number | null | undefined): number {
+  if (durationMs == null || !Number.isFinite(durationMs) || durationMs <= 0) return 0;
+  return durationMs >= 10_000 ? durationMs / 1_000 : durationMs;
+}

@@ -1,7 +1,7 @@
 /** The body of one exam question (M7.7c Pha E; web exam-take answer block, spec-gaps C10 and C11). */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, type ComponentProps, type ComponentRef } from 'react';
-import type { Text } from 'react-native';
+import { StyleSheet, type Text } from 'react-native';
 
 import { EMPTY_EXAM_DRAFT, flattenQuestions, type ExamDraft } from '../exam/exam-model';
 import { ExamQuestionBody } from '../ui/exam-question';
@@ -12,6 +12,8 @@ jest.mock('expo-audio', () => jest.requireActual<typeof import('../../test-suppo
 jest.mock('expo-speech', () => jest.requireActual<typeof import('../../test-support/fake-media')>('../../test-support/fake-media').expoSpeech);
 
 type Props = ComponentProps<typeof ExamQuestionBody>;
+/** A clip nobody has pressed yet. */
+const READY: NonNullable<Props['audio']> = { state: 'ready', loading: false, unavailable: false, failed: false, speed: '1', setSpeed: () => undefined, position: 0, duration: 0, play: () => undefined };
 
 /** The default paper: q1 mcq, q2 true_false, q3 fill_blank, q4 arrange_sentence, q5 writing. */
 const entry = (number: number) => flattenQuestions(examSections())[number - 1];
@@ -130,18 +132,50 @@ describe('ExamQuestionBody', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
-  // Open product item: a clip of one question or group (Q123) is parsed but not played yet.
-  it('a question or group that carries its own clip still shows and takes an answer, with no player', async () => {
+  it('a question that carries a clip shows its player between the content and the picture, and still takes an answer', async () => {
     const clip = { mediaId: 801, kind: 'audio' as const, mimeType: 'audio/mpeg', durationMs: 4_000 };
-    const clips = flattenQuestions([section(1, 'listening', [group('s1-g1', [question(1, 'mcq', { audio: clip }), question(2)], { audio: { ...clip, mediaId: 802 } })])]);
-    for (const withClip of clips) {
-      const { onChange } = await show(1, { entry: withClip });
-      expect(screen.getByText('Nghe và chọn đáp án đúng.')).toBeTruthy();
-      expect(screen.queryAllByRole('button')).toHaveLength(0);
-      await act(async () => void fireEvent.press(screen.getByRole('radio', { name: 'B. 香蕉' })));
-      expect(onChange).toHaveBeenCalledWith({ choice: 'b', value: null, text: '', order: [] });
-      await screen.unmount();
+    const picture = { mediaId: 701, kind: 'image' as const, mimeType: 'image/png', durationMs: null, altText: 'Một tách trà' };
+    const [withClip] = flattenQuestions([section(1, 'listening', [group('s1-g1', [question(1, 'mcq', { audio: clip, image: picture })])])]);
+    const play = jest.fn();
+    const audio = { ...READY, play };
+    const { onChange } = await show(1, { entry: withClip, audio, imageUri: 'https://api.test/api/v1/media/701/content?expires=1&signature=ab' });
+    expect(screen.getByLabelText('Tốc độ phát phần nghe')).toBeTruthy();
+    expect(screen.getByText('00:00 / 00:00')).toBeTruthy();
+    const order = JSON.stringify(screen.toJSON());
+    const at = (text: string) => order.indexOf(text);
+    expect(at('Câu hỏi 1')).toBeGreaterThan(-1);
+    expect(at('Câu hỏi 1')).toBeLessThan(at('Tốc độ phát phần nghe'));
+    expect(at('0,75×')).toBeLessThan(at('"accessibilityLabel":"Phát"'));
+    expect(at('"accessibilityLabel":"Phát"')).toBeLessThan(at('Một tách trà'));
+
+    await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'Phát' })));
+    expect(play).toHaveBeenCalledTimes(1);
+    await act(async () => void fireEvent.press(screen.getByRole('radio', { name: 'B. 香蕉' })));
+    expect(onChange).toHaveBeenCalledWith({ choice: 'b', value: null, text: '', order: [] });
+  });
+
+  it('the clip controls are at least 44 pt, and locked nothing of the clip can be pressed', async () => {
+    const play = jest.fn();
+    const setSpeed = jest.fn();
+    await show(1, { audio: { ...READY, play, setSpeed }, locked: true });
+    for (const name of ['0,75×', '1×', 'Phát']) {
+      const control = screen.getByRole('button', { name });
+      expect(control.props.accessibilityState.disabled).toBe(true);
+      const { minWidth, minHeight } = StyleSheet.flatten(control.props.style) as { minWidth: number; minHeight: number };
+      expect(minWidth).toBeGreaterThanOrEqual(44);
+      expect(minHeight).toBeGreaterThanOrEqual(44);
+      await act(async () => void fireEvent.press(control));
     }
+    expect(play).not.toHaveBeenCalled();
+    expect(setSpeed).not.toHaveBeenCalled();
+  });
+
+  it('a clip that cannot be granted says so in place of the player, with the speed choice still there', async () => {
+    await show(1, { audio: { ...READY, unavailable: true } });
+    expect(screen.getByRole('alert')).toHaveTextContent('Không tải được âm thanh.');
+    expect(screen.queryByRole('button', { name: 'Phát' })).toBeNull();
+    expect(screen.queryByText('00:00 / 00:00')).toBeNull();
+    expect(screen.getByLabelText('Tốc độ phát phần nghe')).toBeTruthy();
   });
 
   it('shows the picture from the uri it is given, named by its alt text', async () => {

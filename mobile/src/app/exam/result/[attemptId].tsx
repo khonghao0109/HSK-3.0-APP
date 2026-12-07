@@ -1,21 +1,33 @@
 /**
- * "Kết quả bài thi" (web learn/exam/attempts/[attemptId]/result, Q165–Q168). Without the parts that
- * need the per-question review, and without "Lịch sử thi" (PO 07/12/2026), M7.7c Pha E.
+ * "Kết quả bài thi" (web learn/exam/attempts/[attemptId]/result, Q165–Q168), M7.7c Pha E. Pha F: the
+ * history link, "Xem lại bài", and the two blocks fed by one optional read of the review (Q219,
+ * Q220, Q237): when that read fails they are left out and the result stays whole.
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect } from 'react';
-import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { ExamResult } from '../../../api/exam-contract';
+import type { ExamResult, ExamReview } from '../../../api/exam-contract';
 import { ApiError } from '../../../auth/session';
-import { readAttempt, readResult } from '../../../exam/exam-api';
+import { readAttempt, readResult, readReview } from '../../../exam/exam-api';
 import { EXAM_SKILL_ICONS } from '../../../exam/exam-list-model';
 import { EXAM_SKILL_LABELS } from '../../../exam/exam-model';
-import { EXAM_RESULT, formatExamDate, formatExamDuration, passBadgeLabel, passHeadline, weakAreaLevelLabel } from '../../../exam/exam-result-model';
+import {
+  EXAM_RESULT,
+  formatExamDate,
+  formatExamDuration,
+  passBadgeLabel,
+  passHeadline,
+  questionTypeBreakdown,
+  weakAreaLevelLabel,
+  wrongPreviewLine,
+} from '../../../exam/exam-result-model';
+import { firstWrongQuestion, REVIEW_STATUS_LABELS } from '../../../exam/exam-review-model';
+import { openExamHistory, openExamReview } from '../../../learn/navigation';
 import { useResource } from '../../../learn/use-resource';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../../../theme/tokens';
+import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../../theme/tokens';
 import { Button } from '../../../ui/button';
 import { DictionaryBar, useLargeText } from '../../../ui/dictionary-bar';
 import { ExamPanel } from '../../../ui/exam-card';
@@ -27,7 +39,8 @@ const HOME = '/home';
 const introOf = (testId: number) => `/exam/${testId}`;
 
 type Loaded =
-  | { kind: 'result'; result: ExamResult }
+  /** `review` null: its read failed, so the parts it feeds are left out. */
+  | { kind: 'result'; result: ExamResult; review: ExamReview | null }
   /** Still running: its room takes the place of this screen. */
   | { kind: 'running' }
   /** Cancelled (Q167); `back` is the intro of its test when the attempt could still be read. */
@@ -47,8 +60,11 @@ function Notice({ title, text, action, alert, onPress }: { title: string; text: 
   );
 }
 
-function Result({ result, large }: { result: ExamResult; large: boolean }) {
+function Result({ result, review, large }: { result: ExamResult; review: ExamReview | null; large: boolean }) {
   const badge = passBadgeLabel(result.passed);
+  const byType = review ? questionTypeBreakdown(review.questions) : [];
+  const wrong = review ? firstWrongQuestion(review.questions) : null;
+  const toReview = () => openExamReview(result.attemptId);
   const tint = result.passed === true ? color.jade800 : result.passed === false ? color.red700 : semantic.textStrong;
   return (
     <>
@@ -95,6 +111,17 @@ function Result({ result, large }: { result: ExamResult; large: boolean }) {
         <Text style={styles.fine}>{EXAM_RESULT.skillsNote}</Text>
       </ExamPanel>
 
+      {byType.length > 0 ? (
+        <ExamPanel title={EXAM_RESULT.byType}>
+          {byType.map(({ label, correct, total }) => (
+            <View key={label} accessible accessibilityLabel={`${label} ${correct}/${total}`} style={[styles.row, styles.wrap]}>
+              <Text style={[styles.name, styles.grow]}>{label}</Text>
+              <Text style={styles.value}>{`${correct}/${total}`}</Text>
+            </View>
+          ))}
+        </ExamPanel>
+      ) : null}
+
       <ExamPanel title={EXAM_RESULT.weakAreas}>
         {result.weakAreas.length === 0 ? (
           <Text style={styles.text}>{EXAM_RESULT.noWeakAreas}</Text>
@@ -114,6 +141,31 @@ function Result({ result, large }: { result: ExamResult; large: boolean }) {
         )}
       </ExamPanel>
 
+      {/* Q219: the first wrong question only, without its explanation; the rest is on the review. */}
+      {wrong ? (
+        <View style={styles.preview}>
+          <View style={[styles.row, styles.wrap]}>
+            <Text accessibilityRole="header" style={[styles.previewTitle, styles.grow]}>
+              {EXAM_RESULT.explanations}
+            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={EXAM_RESULT.viewAll} onPress={toReview} style={styles.link}>
+              <Text style={styles.linkText}>{EXAM_RESULT.viewAll}</Text>
+              <Icon name="chevron-right" size={16} color={color.jade800} />
+            </Pressable>
+          </View>
+          <View style={[styles.row, styles.wrap]}>
+            <Text style={styles.name}>{`Câu ${wrong.orderIndex}`}</Text>
+            <View style={styles.badge}>
+              <Icon name="x" size={14} color={color.red700} />
+              <Text style={[styles.badgeText, { color: color.red700 }]}>{REVIEW_STATUS_LABELS.wrong}</Text>
+            </View>
+          </View>
+          {wrong.content.trim() ? <Text style={styles.text}>{wrong.content}</Text> : null}
+          <Text style={styles.fine}>{wrongPreviewLine(wrong)}</Text>
+        </View>
+      ) : null}
+
+      <Button label={EXAM_RESULT.review} variant="outline" leading={<Icon name="list" color={color.navy900} />} onPress={toReview} />
       <Button label={EXAM_RESULT.retake} leading={<Icon name="rotate-cw" color="#ffffff" />} onPress={() => router.dismissTo(introOf(result.testId))} />
       <Text style={[styles.fine, styles.center]}>{EXAM_RESULT.noXp}</Text>
     </>
@@ -121,11 +173,18 @@ function Result({ result, large }: { result: ExamResult; large: boolean }) {
 }
 
 export default function ExamResultScreen() {
-  const attemptId = Number(useLocalSearchParams<{ attemptId: string }>().attemptId);
+  const params = useLocalSearchParams<{ attemptId: string; from?: string }>();
+  const attemptId = Number(params.attemptId);
+  // Read once: the review pops back to this screen by its path, which replaces the params.
+  const [fromHistory] = useState(params.from === 'history');
+  const { width } = useWindowDimensions();
   const { data, status, retry } = useResource<Loaded>(async (session) => {
     if (!Number.isInteger(attemptId) || attemptId <= 0) return { kind: 'missing' };
     try {
-      return { kind: 'result', result: await readResult(session, attemptId) };
+      const result = await readResult(session, attemptId);
+      // After the result, which is the read that grades. Any failure of this one only hides its two blocks.
+      const review = await readReview(session, attemptId).catch(() => null);
+      return { kind: 'result', result, review };
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       if (error.status === 400 || error.status === 404) return { kind: 'missing' };
@@ -148,9 +207,11 @@ export default function ExamResultScreen() {
     if (running) router.replace(`/exam/attempt/${attemptId}`);
   }, [running, attemptId]);
 
-  // Back is the intro of the test as on the web, popping the finished room when it is underneath.
+  // The intro of the test, popping the finished room when it is underneath.
   const back = data?.kind === 'result' ? introOf(data.result.testId) : data?.kind === 'closed' ? data.back : HOME;
-  const leave = useCallback(() => router.dismissTo(back), [back]);
+  const toBack = useCallback(() => router.dismissTo(back), [back]);
+  // Back is where the learner came from, as on the web: the history when it opened this result, else the intro.
+  const leave = useCallback(() => (fromHistory && router.canGoBack() ? router.back() : toBack()), [fromHistory, toBack]);
   useFocusEffect(
     useCallback(() => {
       const handler = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -164,7 +225,18 @@ export default function ExamResultScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <StatusBar style="light" />
-      <DictionaryBar title={EXAM_RESULT.title} backLabel={EXAM_RESULT.back} onBack={leave} />
+      <DictionaryBar
+        title={EXAM_RESULT.title}
+        backLabel={EXAM_RESULT.back}
+        onBack={leave}
+        end={
+          // Words at every text size, as the web bar; they wrap within half the bar and the title takes the rest.
+          <Pressable accessibilityRole="button" accessibilityLabel={EXAM_RESULT.history} onPress={openExamHistory} style={[styles.history, { maxWidth: width / 2 }]}>
+            <Icon name="history" size={18} strokeWidth={2} color="#ffffff" />
+            <Text style={styles.historyText}>{EXAM_RESULT.history}</Text>
+          </Pressable>
+        }
+      />
       <ScrollView style={styles.body} contentContainerStyle={[styles.main, large && styles.mainLarge, { paddingBottom: space[6] + insets.bottom }]}>
         <View style={styles.column}>
           {!data || data.kind === 'running' ? (
@@ -172,14 +244,14 @@ export default function ExamResultScreen() {
           ) : data.kind === 'result' ? (
             <>
               <StaleBanner status={status} onRetry={retry} />
-              <Result result={data.result} large={large} />
+              <Result result={data.result} review={data.review} large={large} />
             </>
           ) : data.kind === 'closed' ? (
-            <Notice title={EXAM_RESULT.closedTitle} text={EXAM_RESULT.closedText} action={EXAM_RESULT.toIntro} onPress={leave} />
+            <Notice title={EXAM_RESULT.closedTitle} text={EXAM_RESULT.closedText} action={EXAM_RESULT.toIntro} onPress={toBack} />
           ) : data.kind === 'unavailable' ? (
             <Notice alert title={EXAM_RESULT.unavailableTitle} text={EXAM_RESULT.unavailableText} action={EXAM_RESULT.retry} onPress={retry} />
           ) : (
-            <Notice title={EXAM_RESULT.missingTitle} text={EXAM_RESULT.missingText} action={EXAM_RESULT.toHome} onPress={leave} />
+            <Notice title={EXAM_RESULT.missingTitle} text={EXAM_RESULT.missingText} action={EXAM_RESULT.toHome} onPress={toBack} />
           )}
         </View>
       </ScrollView>
@@ -193,6 +265,12 @@ const styles = StyleSheet.create({
   main: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: space[4] },
   mainLarge: { paddingHorizontal: space[3] },
   column: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', gap: space[3] },
+  history: { flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, paddingHorizontal: space[2] },
+  historyText: { flexShrink: 1, fontFamily: font.sansMedium, fontSize: fontSize.xs, color: '#ffffff' },
+  preview: { gap: space[2], padding: space[4], borderRadius: radius.lg, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
+  previewTitle: { fontFamily: font.sansBold, fontSize: fontSize.base, color: semantic.textStrong },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: MIN_TOUCH, paddingLeft: space[2] },
+  linkText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   badgeText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm },
   unit: { fontFamily: font.sansMedium, fontSize: fontSize.base, color: semantic.textMuted },

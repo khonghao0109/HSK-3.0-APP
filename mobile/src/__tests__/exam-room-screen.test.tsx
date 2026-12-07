@@ -9,10 +9,20 @@ import { answerRow, examServer, group, question, section } from '../../test-supp
 import { media } from '../../test-support/fake-media';
 
 let mockAttemptId = '41';
+/** Every focus effect of the mounted screen with its pending cleanup: `cover` / `uncover` run them as a blur and a focus do. */
+const mockFocus = new Set<{ effect: () => void | (() => void); cleanup: void | (() => void) }>();
 jest.mock('expo-router', () => ({
   router: { navigate: jest.fn(), replace: jest.fn(), back: jest.fn(), push: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({ attemptId: mockAttemptId }),
-  useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual<typeof import('react')>('react').useEffect(effect, [effect]),
+  useFocusEffect: (effect: () => void | (() => void)) =>
+    jest.requireActual<typeof import('react')>('react').useEffect(() => {
+      const entry = { effect, cleanup: effect() };
+      mockFocus.add(entry);
+      return () => {
+        mockFocus.delete(entry);
+        if (entry.cleanup) entry.cleanup();
+      };
+    }, [effect]),
 }));
 jest.mock('expo-audio', () => jest.requireActual<typeof import('../../test-support/fake-media')>('../../test-support/fake-media').expoAudio);
 jest.mock('expo-file-system', () => jest.requireActual<typeof import('../../test-support/fake-media')>('../../test-support/fake-media').expoFileSystem);
@@ -30,6 +40,20 @@ let announce: jest.SpyInstance;
 /** Lets pending replies land and moves the jest clocks (timers, `Date.now`, `performance.now`) by `ms`. */
 const pass = (ms = 0) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
 const toApp = (state: AppStateStatus) => act(async () => void (appListeners.forEach((listener) => listener(state)), await jest.advanceTimersByTimeAsync(0)));
+/** Another screen is pushed over the room, which stays mounted (a native stack). */
+const cover = () =>
+  act(async () => {
+    for (const entry of mockFocus) {
+      if (entry.cleanup) entry.cleanup();
+      entry.cleanup = undefined;
+    }
+    await jest.advanceTimersByTimeAsync(0);
+  });
+const uncover = () =>
+  act(async () => {
+    for (const entry of mockFocus) entry.cleanup = entry.effect();
+    await jest.advanceTimersByTimeAsync(0);
+  });
 const hardwareBack = () => act(async () => void backHandlers.at(-1)?.({ type: 'hardwareBackPress', timeStamp: 0 }));
 
 async function open(server: Server) {
@@ -333,6 +357,18 @@ describe('large text', () => {
     expect(StyleSheet.flatten(screen.getByLabelText('Điều hướng câu hỏi').props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
     await act(async () => Dimensions.set({ window }));
   });
+
+  it('gives each navigation button room for its words at the largest text: the row wraps instead of breaking a word', async () => {
+    const window = Dimensions.get('window');
+    await open(plain());
+    const basis = () => StyleSheet.flatten(screen.getByRole('button', { name: 'Câu sau' }).props.style).flexBasis;
+    await act(async () => Dimensions.set({ window: { width: 402, height: 874, scale: 3, fontScale: 1 } }));
+    expect(basis()).toBe(96);
+    await act(async () => Dimensions.set({ window: { width: 402, height: 874, scale: 3, fontScale: 2.35 } }));
+    // 3 × 225.6 does not fit 402: one button a row.
+    expect(basis()).toBeCloseTo(225.6);
+    await act(async () => Dimensions.set({ window }));
+  });
 });
 
 describe('the clock', () => {
@@ -442,6 +478,89 @@ describe('the clock', () => {
     expect(screen.getByRole('button', { name: 'Xem kết quả' })).toBeTruthy();
     await pass(60_000);
     expect(server.reads()).toHaveLength(3);
+  });
+
+  it('stops reading after 3 failed reads in a row, says so and reads again from "Thử lại" with the count at zero', async () => {
+    const server = plain({ elapsedSeconds: 2390 });
+    await open(server);
+    await pass(10_000);
+    server.expire();
+    for (let failure = 1; failure <= 3; failure += 1) server.failNext('network', isRead);
+    await pass(12_000);
+    expect(server.reads()).toHaveLength(3);
+    expect(screen.queryByText('Chưa tải được kết quả')).toBeNull();
+    await pass(6_000);
+    expect(server.reads()).toHaveLength(4);
+    expect(screen.getByText('Chưa tải được kết quả')).toBeTruthy();
+    expect(screen.getByText('Vui lòng thử lại sau ít phút.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Xem kết quả' })).toBeNull();
+    expect(announce).toHaveBeenCalledWith('Chưa tải được kết quả');
+    await pass(120_000);
+    expect(server.reads()).toHaveLength(4);
+
+    for (let failure = 1; failure <= 3; failure += 1) server.failNext('network', isRead);
+    await press('button', 'Thử lại');
+    expect(server.reads()).toHaveLength(5);
+    expect(screen.queryByText('Chưa tải được kết quả')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+    await pass(12_000);
+    expect(server.reads()).toHaveLength(7);
+    expect(screen.getByText('Chưa tải được kết quả')).toBeTruthy();
+    await pass(120_000);
+    expect(server.reads()).toHaveLength(7);
+
+    await press('button', 'Thử lại');
+    expect(server.reads()).toHaveLength(8);
+    expect(screen.getByRole('button', { name: 'Xem kết quả' })).toBeTruthy();
+    expect(screen.queryByText('Chưa tải được kết quả')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+    await pass(120_000);
+    expect(server.reads()).toHaveLength(8);
+  });
+
+  it('counts the failed reads from zero again when the app comes back', async () => {
+    const server = plain({ elapsedSeconds: 2390 });
+    await open(server);
+    await pass(10_000);
+    server.expire();
+    for (let failure = 1; failure <= 4; failure += 1) server.failNext('network', isRead);
+    await pass(18_000);
+    expect(screen.getByText('Chưa tải được kết quả')).toBeTruthy();
+
+    await toApp('active');
+    expect(server.reads()).toHaveLength(5);
+    expect(screen.queryByText('Chưa tải được kết quả')).toBeNull();
+    await pass(5_999);
+    expect(server.reads()).toHaveLength(5);
+    await pass(1);
+    expect(server.reads()).toHaveLength(6);
+    expect(screen.getByRole('button', { name: 'Xem kết quả' })).toBeTruthy();
+    await pass(120_000);
+    expect(server.reads()).toHaveLength(6);
+  });
+
+  it('asks again every 6 s, never faster and without counting, while the server still says the attempt is open', async () => {
+    // The local clock reaches zero while the server still has 10 s (plus its 5 s grace) to go.
+    const server = plain({ elapsedSeconds: 2390 });
+    await open(server);
+    await pass(10_000);
+    expect(screen.getByRole('alert')).toHaveTextContent('Hết giờ. Bài làm đã được lưu.');
+    for (let read = 2; read <= 6; read += 1) {
+      await pass(5_999);
+      expect(server.reads()).toHaveLength(read - 1);
+      await pass(1);
+      expect(server.reads()).toHaveLength(read);
+    }
+    expect(server.status()).toBe('in_progress');
+    expect(screen.queryByText('Chưa tải được kết quả')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Xem kết quả' })).toBeNull();
+
+    server.expire();
+    await pass(6_000);
+    expect(server.reads()).toHaveLength(7);
+    expect(screen.getByRole('button', { name: 'Xem kết quả' })).toBeTruthy();
+    await pass(120_000);
+    expect(server.reads()).toHaveLength(7);
   });
 
   it('sends an answer typed inside the last typing pause when the clock reaches zero', async () => {
@@ -669,6 +788,39 @@ describe('the Listening bar', () => {
     expect(screen.getByRole('header', { name: 'Phần 2 · Đọc' })).toBeTruthy();
     expect(media.player.replace).not.toHaveBeenCalledWith(null);
     expect(within(screen.getByLabelText('Âm thanh Nghe')).getByText('Đang phát phần nghe')).toBeTruthy();
+  });
+
+  it('stops the section sound while another screen covers the room, and follows the server clock again once back on top', async () => {
+    const server = examServer({ elapsedSeconds: 90 });
+    await open(server);
+    await act(async () => void (media.setStatus({ isLoaded: true, duration: 600 }), await jest.advanceTimersByTimeAsync(0)));
+    await act(async () => void (media.setStatus({ playing: true, currentTime: 90 }), await jest.advanceTimersByTimeAsync(0)));
+    expect(media.player.play).toHaveBeenCalledTimes(1);
+    expect(media.player.pause).not.toHaveBeenCalled();
+
+    await cover();
+    expect(media.player.pause).toHaveBeenCalledTimes(1);
+    await act(async () => void (media.setStatus({ playing: false }), await jest.advanceTimersByTimeAsync(0)));
+    // The attempt goes on under the other screen: the countdown runs, the sound does not.
+    await pass(5_000);
+    expect(screen.getByRole('timer')).toHaveTextContent('38:25');
+    expect(media.player.play).toHaveBeenCalledTimes(1);
+
+    server.advance(30);
+    const reads = server.reads().length;
+    await uncover();
+    expect(server.reads()).toHaveLength(reads + 1);
+    expect(media.player.seekTo).toHaveBeenLastCalledWith(120);
+    expect(media.player.play).toHaveBeenCalledTimes(2);
+  });
+
+  it('says the section is over when its time has passed and its file cannot be loaded', async () => {
+    const server = examServer({ elapsedSeconds: 700, unavailable: [501] });
+    await open(server);
+    const bar = screen.getByLabelText('Âm thanh Nghe');
+    expect(within(bar).getByText('Phần nghe đã kết thúc')).toBeTruthy();
+    expect(within(bar).queryByRole('button', { name: 'Thử lại' })).toBeNull();
+    expect(within(bar).queryByText(/^Còn lại/)).toBeNull();
   });
 
   it('is absent from a paper without section sound', async () => {

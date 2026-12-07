@@ -120,6 +120,8 @@ export function examOptions(question: ExamQuestion): { id: string; text: string 
 }
 
 export const questionImage = (entry: FlatQuestion): ExamMedia | null => entry.question.image ?? entry.group.image;
+/** Q123: the clip of the question, else the one of its group. The section file (Q387) is not a clip. */
+export const questionAudio = (entry: FlatQuestion): ExamMedia | null => entry.question.audio ?? entry.group.audio;
 export const imageAlt = (entry: FlatQuestion) => questionImage(entry)?.altText ?? `Hình minh hoạ câu ${entry.number}`;
 
 /** One state per cell of "Danh sách câu", said in words (not by colour alone). */
@@ -193,6 +195,17 @@ export const EXAM_ROOM = {
 } as const;
 
 const QUIT_BODY = 'Đồng hồ vẫn chạy khi bạn thoát. Bài làm đã được lưu, bạn có thể quay lại làm tiếp trước khi hết giờ.';
+
+/** The clip of a question (Q123), verbatim from the web exam-take.tsx. */
+export const EXAM_CLIP = {
+  speedGroup: 'Tốc độ phát phần nghe',
+  speeds: { '0.75': '0,75×', '1': '1×' },
+  speedNote: (label: string) => `Tốc độ ${label}`,
+  play: 'Phát',
+  playing: 'Đang phát',
+  heard: 'Đã nghe',
+  error: 'Không tải được âm thanh.',
+} as const;
 
 /** The lines of the room that carry a number. */
 export const roomCopy = {

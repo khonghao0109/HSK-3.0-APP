@@ -1,12 +1,12 @@
 /**
  * Phòng thi thử (web exam-take.tsx; PO 07/12/2026: as the web wherever the mobile mockup differs),
- * M7.7c Pha E. Nothing here grades, submits at zero or leaves by itself (Q164): a locked room says
- * why and offers "Xem kết quả" once the server has a result.
+ * M7.7c Pha E and F. Nothing here grades, submits at zero or leaves by itself (Q164): a locked room
+ * says why and offers "Xem kết quả" once the server has a result, or "Thử lại" when it could not be asked.
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { BackHandler, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EXAM_CLOSED_MESSAGE, EXAM_EXPIRED_MESSAGE, EXAM_LOW_NOTICE, EXAM_SUBMITTED_MESSAGE, EXAM_UNSAVED_BEFORE_EXPIRY, EXAM_UNSAVED_BEFORE_SUBMIT, formatTimer, timerLabel } from '../../../exam/exam-clock';
@@ -31,13 +31,24 @@ const SAVE_TEXT = { saved: EXAM_ROOM.saved, saving: EXAM_ROOM.saving, unsaved: E
 
 export default function ExamRoomScreen() {
   const attemptId = Number(useLocalSearchParams<{ attemptId: string }>().attemptId);
-  const room = useExamAttempt(attemptId);
+  // A native stack keeps the room mounted under a pushed screen (the consent screen): its sound must not go on there.
+  const [covered, setCovered] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setCovered(false);
+      return () => setCovered(true);
+    }, []),
+  );
+  const [reviewing, setReviewing] = useState(false);
+  const room = useExamAttempt(attemptId, { covered, reviewing });
   const { attempt, current, lock, submit, counts } = room;
   const [panel, setPanel] = useState(false);
-  const [reviewing, setReviewing] = useState(false);
   const [quitting, setQuitting] = useState(false);
   const leaving = useRef(false);
   const insets = useSafeAreaInsets();
+  // The words of a button grow with the text size: so does the width it asks for, and the row wraps.
+  const { fontScale } = useWindowDimensions();
+  const navButton = [styles.navButton, { flexBasis: 96 * Math.max(1, fontScale) }];
   const { show, toast } = useToast({ tabbed: false });
   // A lock ends the review mode and the question about leaving: neither means anything any more.
   const review = reviewing && lock === null;
@@ -183,6 +194,7 @@ export default function ExamRoomScreen() {
                     draft={room.draft}
                     locked={locked}
                     imageUri={room.imageUri}
+                    audio={room.clip}
                     error={room.fillError}
                     headingRef={heading}
                     onChange={room.change}
@@ -198,7 +210,7 @@ export default function ExamRoomScreen() {
 
         {attempt && current && !review ? (
           <View accessibilityLabel={EXAM_ROOM.nav} style={[styles.nav, !bar && { paddingBottom: space[3] + insets.bottom }]}>
-            <Button label={EXAM_ROOM.previous} size="md" variant="outline" disabled={room.index === 0} style={styles.navButton} onPress={() => goTo(room.index - 1)} />
+            <Button label={EXAM_ROOM.previous} size="md" variant="outline" disabled={room.index === 0} style={navButton} onPress={() => goTo(room.index - 1)} />
             {/* The filled bookmark and the selected state say it; the colour does not change. */}
             <Button
               label={EXAM_ROOM.flag}
@@ -206,14 +218,15 @@ export default function ExamRoomScreen() {
               variant="outline"
               disabled={locked}
               accessibilityState={{ selected: room.flagged, disabled: locked }}
-              leading={<Icon name={room.flagged ? 'bookmark-fill' : 'bookmark'} size={18} color={color.navy900} />}
-              style={styles.navButton}
+              // Keyed: react-native-svg keeps the fill of the path it reuses, so the outline would stay filled.
+              leading={<Icon key={room.flagged ? 'on' : 'off'} name={room.flagged ? 'bookmark-fill' : 'bookmark'} size={18} color={color.navy900} />}
+              style={navButton}
               onPress={room.toggleFlag}
             />
             {room.index < counts.total - 1 ? (
-              <Button label={EXAM_ROOM.next} size="md" style={styles.navButton} onPress={() => goTo(room.index + 1)} />
+              <Button label={EXAM_ROOM.next} size="md" style={navButton} onPress={() => goTo(room.index + 1)} />
             ) : (
-              <Button label={EXAM_ROOM.submit} size="md" disabled={locked || submit.busy} style={styles.navButton} onPress={openSubmit} />
+              <Button label={EXAM_ROOM.submit} size="md" disabled={locked || submit.busy} style={navButton} onPress={openSubmit} />
             )}
           </View>
         ) : null}
@@ -277,6 +290,7 @@ function IconButton({ icon, label, onPress }: { icon: 'x' | 'arrow-left'; label:
 
 /** Why the room is locked and, once the server has a result (Q164), the way to it. */
 function Locked({ room, lock, attemptId, testId }: { room: ExamRoom; lock: ExamLock; attemptId: number; testId: number }) {
+  useAnnounce(room.resultUnconfirmed ? EXAM_RESULT.unavailableTitle : null);
   return (
     <View style={styles.locked}>
       {/* The message alone is one element: VoiceOver cannot reach a button inside an `accessible` view. */}
@@ -288,6 +302,14 @@ function Locked({ room, lock, attemptId, testId }: { room: ExamRoom; lock: ExamL
         <View style={styles.lockedActions}>
           <Button label={EXAM_ROOM.viewResult} size="md" onPress={() => router.replace(`/exam/result/${attemptId}`)} />
           <Button label={EXAM_ROOM.backToIntro} size="md" variant="outline" onPress={() => router.dismissTo(`/exam/${testId}`)} />
+        </View>
+      ) : room.resultUnconfirmed ? (
+        <View style={styles.lockedActions}>
+          <View accessible accessibilityLiveRegion="polite">
+            <Text style={styles.lockedText}>{EXAM_RESULT.unavailableTitle}</Text>
+            <Text style={styles.lockedNote}>{EXAM_RESULT.unavailableText}</Text>
+          </View>
+          <Button label={EXAM_ROOM.retry} size="md" variant="outline" onPress={room.retryResult} />
         </View>
       ) : null}
     </View>
@@ -339,6 +361,7 @@ const styles = StyleSheet.create({
   offlineText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.alertErrorText },
   locked: { gap: space[3], padding: space[4], borderRadius: radius.md, borderWidth: 1, borderColor: color.amber500, backgroundColor: color.amber100 },
   lockedText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, lineHeight: 22, color: color.amberText },
+  lockedNote: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.amberText },
   lockedActions: { gap: space[2] },
   fine: { fontFamily: font.sans, fontSize: fontSize.xs, lineHeight: 17, color: semantic.textMuted },
   // Wraps: three labels do not fit one row at the largest text sizes.

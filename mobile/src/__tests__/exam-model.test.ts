@@ -11,6 +11,7 @@ import {
   isSupportedType,
   listeningSectionKey,
   panelCellLabel,
+  questionAudio,
   questionImage,
   questionKicker,
   questionPrompt,
@@ -195,6 +196,15 @@ describe('question media', () => {
 
   it('has no image on a plain question', () => {
     expect(questionImage(flat()[0])).toBeNull();
+  });
+
+  it('plays the clip of the question, else the one of its group, never the section file (Q123)', () => {
+    const own = flattenQuestions([
+      section(1, 'listening', [group('s1-g1', [question(1, 'mcq', { audio: media(801) }), question(2)], { audio: media(802) }), group('s1-g2', [question(3)])], { audio: media(501) }),
+    ]);
+    expect(questionAudio(own[0])?.mediaId).toBe(801);
+    expect(questionAudio(own[1])?.mediaId).toBe(802);
+    expect(questionAudio(own[2])).toBeNull();
   });
 });
 

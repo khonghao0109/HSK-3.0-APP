@@ -2,10 +2,11 @@
  * The one mp3 of a Listening section (Q387, web exam-section-audio.tsx), M7.7c Pha E. It plays once,
  * straight through, at the position the server clock gives: `serverNow − startedAt`. Nothing here can
  * pause, seek, replay or change the speed. The signed URL comes from the attempt's media-grants route
- * and stays in memory; the length comes from the player, never from the snapshot's `durationMs`.
+ * and stays in memory; the length comes from the player. The snapshot's `durationMs` is read only to
+ * tell that a file which never loaded is over.
  * Docs: https://docs.expo.dev/versions/v58.0.0/sdk/audio/
  */
-import { setAudioModeAsync, useAudioPlayer, type AudioStatus } from 'expo-audio';
+import { setAudioModeAsync, useAudioPlayer, type AudioPlayer, type AudioStatus } from 'expo-audio';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -14,7 +15,7 @@ import { PLAYBACK_MODE } from '../audio/recordings';
 import type { AuthSession } from '../auth/session';
 import { getApiBaseUrl } from '../config';
 import { readGrants } from './exam-api';
-import { createListeningClock, listeningPoint, needsReseek, type ListeningClock, type ListeningPoint } from './exam-clock';
+import { createListeningClock, listeningPoint, needsReseek, snapshotSeconds, type ListeningClock, type ListeningPoint } from './exam-clock';
 
 /** Failures in a row, none of which got to play, before the learner is asked to retry (web: 3). */
 const MAX_RECONNECTS = 3;
@@ -42,25 +43,39 @@ export type SectionAudioInput = {
   attemptId: number;
   /** `sections[].audio.mediaId` of the Listening section, null when there is none. */
   mediaId: number | null;
+  /** `sections[].audio.durationMs`: the only length there is when the file never loads. */
+  durationMs?: number | null;
   startedAt: string;
   serverNow: string;
   /** Submitted, expired or closed: no grant is asked for and the player is silent. */
   locked: boolean;
+  /** The clip of a question has its turn (Q123): no sound, but the file goes on by the clock. Never a pause. */
+  muted?: boolean;
+  /** Another screen lies over the room: silent as in the background, and back on the server clock when it is gone. */
+  covered?: boolean;
   /** Reads the attempt again and answers its `serverNow`; null when it could not be read. */
   refreshServerNow: () => Promise<string | null>;
 };
 
 type Point = ListeningPoint & { duration: number };
 
-export function useSectionAudio({ session, attemptId, mediaId, startedAt, serverNow, locked, refreshServerNow }: SectionAudioInput): SectionAudio {
+/** expo-audio has a property and no method for this; the player is a native object, not React state. */
+const setMuted = (player: AudioPlayer, muted: boolean) => {
+  player.muted = muted;
+};
+
+export function useSectionAudio({ session, attemptId, mediaId, durationMs, startedAt, serverNow, locked, muted = false, covered = false, refreshServerNow }: SectionAudioInput): SectionAudio {
   const player = useAudioPlayer(null);
   const [phase, setPhase] = useState<Exclude<SectionAudioPhase, 'idle'>>('loading');
   const [point, setPoint] = useState<Point | null>(null);
   const clock = useRef<ListeningClock | null>(null);
   const refresh = useRef(refreshServerNow);
   const restart = useRef<(() => void) | null>(null);
+  const cover = useRef<((covered: boolean) => void) | null>(null);
+  const isCovered = useRef(covered);
   useEffect(() => {
     refresh.current = refreshServerNow;
+    isCovered.current = covered;
   });
 
   /** A later server time moves the position forward; it never goes back (no audio is heard twice). */
@@ -73,6 +88,10 @@ export function useSectionAudio({ session, attemptId, mediaId, startedAt, server
     [startedAt],
   );
   useEffect(() => advance(serverNow), [advance, serverNow]);
+
+  useEffect(() => {
+    setMuted(player, muted);
+  }, [player, muted]);
 
   useEffect(() => {
     // Heard with the iOS ringer switch off; never in the background (PO 07/12).
@@ -93,9 +112,12 @@ export function useSectionAudio({ session, attemptId, mediaId, startedAt, server
     let seeking = false;
     let playing = false;
     let stalled = 0;
-    let away = false;
-    /** The app went to the background, where this hook stops the sound itself. */
-    let paused = false;
+    let under = isCovered.current;
+    let inactive = false;
+    /** Not in front of the learner: nothing is started or counted as stalled. */
+    let away = under;
+    /** The app went to the background or the room under another screen, where this hook stops the sound itself. */
+    let paused = under;
     /** Where the player last said it was. */
     let heard = 0;
     let flight: Promise<ExamGrants> | null = null;
@@ -115,14 +137,21 @@ export function useSectionAudio({ session, attemptId, mediaId, startedAt, server
     };
     /** Where the server clock is in the file; past its end the section is over, playing or not. */
     const measure = (show = true): ListeningPoint | null => {
-      const at = clock.current ? listeningPoint(clock.current.elapsed(), duration) : null;
+      // A file that failed without ever telling its length is measured against the snapshot's.
+      const length = duration > 0 || now !== 'error' ? duration : snapshotSeconds(durationMs);
+      const at = clock.current ? listeningPoint(clock.current.elapsed(), length) : null;
       if (at === null) return null;
-      if (show || at.ended) setPoint({ ...at, duration });
+      if (show || at.ended) setPoint({ ...at, duration: length });
       if (at.ended && now !== 'ended') {
         to('ended');
         player.pause();
       }
       return at;
+    };
+    /** No sound and no reconnect left. The clock goes on: a section that is over says so (web: the tick measures in `error`). */
+    const lose = () => {
+      to('error');
+      measure(duration > 0);
     };
     const seekPlay = (position: number) => {
       seeking = true;
@@ -132,7 +161,7 @@ export function useSectionAudio({ session, attemptId, mediaId, startedAt, server
         .catch(() => undefined)
         .then(() => {
           seeking = false;
-          if (alive && !connecting && now !== 'ended' && now !== 'error') player.play();
+          if (alive && !connecting && !paused && now !== 'ended' && now !== 'error') player.play();
         });
     };
     const connect = async () => {
@@ -154,10 +183,7 @@ export function useSectionAudio({ session, attemptId, mediaId, startedAt, server
         () => null,
       );
       if (!alive || mine !== attempt) return;
-      if (url === null) {
-        to('error');
-        return;
-      }
+      if (url === null) return lose();
       connecting = false;
       player.replace({ uri: new URL(getApiBaseUrl()).origin + url });
     };
@@ -166,7 +192,7 @@ export function useSectionAudio({ session, attemptId, mediaId, startedAt, server
       if (failures <= MAX_RECONNECTS) void connect();
       else {
         silence();
-        to('error');
+        lose();
       }
     };
     const retry = () => {
@@ -208,7 +234,9 @@ export function useSectionAudio({ session, attemptId, mediaId, startedAt, server
     });
 
     const tick = setInterval(() => {
-      if (now === 'ended' || now === 'error') return;
+      if (now === 'ended') return;
+      // Only a length the player gave is drawn; the snapshot's is a guess.
+      if (now === 'error') return void measure(duration > 0);
       if (measure()?.ended || connecting || away) return;
       if (playing) {
         stalled = 0;
@@ -220,15 +248,15 @@ export function useSectionAudio({ session, attemptId, mediaId, startedAt, server
       else if (started && !seeking) player.play();
     }, TICK_MS);
 
-    const app = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') {
-        away = true;
-        if (state === 'background') {
-          paused = true;
-          player.pause();
-        }
-        return;
-      }
+    const hide = (stop: boolean) => {
+      away = true;
+      if (!stop) return;
+      paused = true;
+      player.pause();
+    };
+    /** In front of the learner again: the server says where the file is by now. */
+    const comeBack = () => {
+      if (inactive || under) return;
       away = false;
       const wasPaused = paused;
       paused = false;
@@ -245,13 +273,25 @@ export function useSectionAudio({ session, attemptId, mediaId, startedAt, server
           // there would be heard, so it is made only when the player is off the clock.
           if (at && !at.ended && (wasPaused || needsReseek(heard, at.position))) seekPlay(at.position);
         });
+    };
+    const app = AppState.addEventListener('change', (state) => {
+      inactive = state !== 'active';
+      if (inactive) hide(state === 'background');
+      else comeBack();
     });
+    cover.current = (next) => {
+      if (next === under) return;
+      under = next;
+      if (next) hide(true);
+      else comeBack();
+    };
 
     restart.current = retry;
     void connect();
     return () => {
       alive = false;
       restart.current = null;
+      cover.current = null;
       status.remove();
       clearInterval(tick);
       app.remove();
@@ -259,7 +299,10 @@ export function useSectionAudio({ session, attemptId, mediaId, startedAt, server
       setPhase('loading');
       setPoint(null);
     };
-  }, [advance, attemptId, locked, mediaId, player, session]);
+  }, [advance, attemptId, durationMs, locked, mediaId, player, session]);
+
+  // After the effect above, so that a new source already knows the latest value.
+  useEffect(() => cover.current?.(covered), [covered]);
 
   const retry = useCallback(() => restart.current?.(), []);
   const active = mediaId !== null && !locked;

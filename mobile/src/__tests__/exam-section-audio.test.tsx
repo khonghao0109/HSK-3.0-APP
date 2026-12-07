@@ -146,6 +146,54 @@ describe('useSectionAudio', () => {
     expect(seeks()).toEqual([90, 120]);
   });
 
+  it('under another screen: pauses and stays silent; back on top: reads the server time again, re-seeks there and plays', async () => {
+    const { server, view } = await open(90);
+    await loaded();
+    await report({ playing: true, currentTime: 90 });
+    refresh.mockClear();
+    await view.rerender(<Room {...input(server, { covered: true })} />);
+    await pass();
+    expect(media.player.pause).toHaveBeenCalledTimes(1);
+    await report({ playing: false });
+    await pass(20_000);
+    // Neither started again by the tick nor taken for a stalled source.
+    expect(media.player.play).toHaveBeenCalledTimes(1);
+    expect(server.grantReads()).toHaveLength(1);
+    expect(media.player.replace).not.toHaveBeenCalledWith(null);
+    expect(refresh).not.toHaveBeenCalled();
+
+    server.advance(30);
+    await view.rerender(<Room {...input(server)} />);
+    await pass();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(seeks()).toEqual([90, 120]);
+    expect(media.player.play).toHaveBeenCalledTimes(2);
+  });
+
+  it('a file that finishes loading under another screen is heard only once the room is back on top', async () => {
+    const { server, view } = await open(90, { covered: true });
+    await loaded();
+    await pass(5_000);
+    expect(media.player.play).not.toHaveBeenCalled();
+    await view.rerender(<Room {...input(server)} />);
+    await pass();
+    expect(seeks().at(-1)).toBe(95);
+    expect(media.player.play).toHaveBeenCalledTimes(1);
+  });
+
+  it('the app coming back while the room is still under another screen starts no sound', async () => {
+    const { server, view } = await open(90);
+    await loaded();
+    await report({ playing: true, currentTime: 90 });
+    await view.rerender(<Room {...input(server, { covered: true })} />);
+    await pass();
+    await toApp('background');
+    await toApp('active');
+    await pass(5_000);
+    expect(media.player.play).toHaveBeenCalledTimes(1);
+    expect(seeks()).toEqual([90]);
+  });
+
   it('never moves back: an older server time read on return leaves the position where it is', async () => {
     await open(90);
     await loaded();
@@ -225,6 +273,59 @@ describe('useSectionAudio', () => {
     expect(media.player.replace).toHaveBeenCalledWith({ uri: expect.stringMatching(GRANT_URL) });
   });
 
+  it('a file that loaded once and then died keeps its countdown and ends when the clock passes its length', async () => {
+    await open(590);
+    await loaded();
+    await report({ playing: true, currentTime: 590 });
+    for (let failure = 1; failure <= 4; failure += 1) await report({ playing: false, error: 'HTTP 403' });
+    expect(screen.getByText('Không tải được âm thanh.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeTruthy();
+    await pass(3_000);
+    expect(screen.getByText('Còn lại 00:07')).toBeTruthy();
+
+    await pass(8_000);
+    expect(screen.getByText('Phần nghe đã kết thúc')).toBeTruthy();
+    expect(screen.queryByText('Không tải được âm thanh.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+    expect(screen.queryByText(/^Còn lại/)).toBeNull();
+  });
+
+  it('a file that never loaded is over once the clock passes the length the snapshot gives (milliseconds)', async () => {
+    const server = examServer({ elapsedSeconds: 700, unavailable: [501] });
+    refresh.mockImplementation(async () => server.serverNow());
+    await render(<Room {...input(server, { durationMs: 600_000 })} />);
+    await pass();
+    expect(screen.getByText('Phần nghe đã kết thúc')).toBeTruthy();
+    expect(screen.queryByText('Không tải được âm thanh.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+    expect(screen.queryByText(/^Còn lại/)).toBeNull();
+    expect(media.player.play).not.toHaveBeenCalled();
+  });
+
+  it('a file that never loaded, on an older snapshot in seconds: retry until its length has passed, with no countdown from the guess', async () => {
+    await open(590, { durationMs: 600 });
+    for (let failure = 1; failure <= 4; failure += 1) await report({ error: 'HTTP 403' });
+    expect(screen.getByText('Không tải được âm thanh.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeTruthy();
+    expect(screen.queryByText(/^Còn lại/)).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+
+    await pass(11_000);
+    expect(screen.getByText('Phần nghe đã kết thúc')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+    expect(screen.queryByText(/^Còn lại/)).toBeNull();
+  });
+
+  it.each([null, 0, undefined])('a file that never loaded and has no length in the snapshot (%s) stays an error with "Thử lại"', async (durationMs) => {
+    const server = examServer({ elapsedSeconds: 7_000, unavailable: [501] });
+    refresh.mockImplementation(async () => server.serverNow());
+    await render(<Room {...input(server, { durationMs })} />);
+    await pass(30_000);
+    expect(screen.getByText('Không tải được âm thanh.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeTruthy();
+    expect(screen.queryByText('Phần nghe đã kết thúc')).toBeNull();
+  });
+
   it('a sound that stays silent for 15 s in the foreground is reconnected', async () => {
     const { server } = await open(90);
     await loaded();
@@ -234,6 +335,25 @@ describe('useSectionAudio', () => {
     expect(server.grantReads()).toHaveLength(1);
     await pass(1_000);
     expect(server.grantReads()).toHaveLength(2);
+  });
+
+  it('muted: silent without pausing or moving, also on a new source, and audible again afterwards', async () => {
+    const { server, view } = await open(90);
+    await loaded();
+    await report({ playing: true, currentTime: 90 });
+    expect(media.player.muted).toBe(false);
+    await view.rerender(<Room {...input(server, { muted: true })} />);
+    expect(media.player.muted).toBe(true);
+    await pass(10_000);
+    expect(media.player.pause).not.toHaveBeenCalled();
+    expect(seeks()).toEqual([90]);
+    expect(screen.getByText('Còn lại 08:20')).toBeTruthy();
+
+    await report({ playing: false, error: 'HTTP 403' });
+    expect(media.player.replace).toHaveBeenCalledTimes(2);
+    expect(media.player.muted).toBe(true);
+    await view.rerender(<Room {...input(server)} />);
+    expect(media.player.muted).toBe(false);
   });
 
   it('has no pause, seek, replay or speed control, and never changes the rate', async () => {

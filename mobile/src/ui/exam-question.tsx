@@ -1,9 +1,11 @@
-/** One question of the mock exam: part, prompt, picture and the answer area of its type (web exam-take). */
+/** One question of the mock exam: part, prompt, clip, picture and the answer area of its type (web exam-take). */
 import type { ComponentRef, Ref } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { EXAM_FILL_BLANK_MAX_CODE_POINTS, EXAM_UNSUPPORTED_TYPE, examOptions, imageAlt, isSupportedType, questionKicker, questionPrompt, type ExamDraft, type FlatQuestion } from '../exam/exam-model';
+import type { QuestionAudio } from '../exam/use-question-audio';
 import { color, font, fontSize, hanText, space } from '../theme/tokens';
+import { ExamClipStatus, ExamQuestionAudio } from './exam-question-audio';
 import { ArrangeSentence, Choices, FillBlank } from './exercise-bodies';
 import { ReadyQuestionImage } from './question-image';
 
@@ -14,6 +16,7 @@ export function ExamQuestionBody({
   draft,
   locked,
   imageUri,
+  audio = null,
   error = null,
   headingRef,
   onChange,
@@ -26,6 +29,8 @@ export function ExamQuestionBody({
   locked: boolean;
   /** Signed uri of `questionImage(entry)` from the grants; no picture until there is one. */
   imageUri?: string;
+  /** The clip of the question or of its group (Q123); null when it has none. */
+  audio?: QuestionAudio | null;
   /** What `answerOf` refused, shown under the answer. */
   error?: string | null;
   /** The part line, focused when the question changes. */
@@ -44,8 +49,10 @@ export function ExamQuestionBody({
         {questionKicker(entry)}
       </Text>
       <Text style={styles.prompt}>{questionPrompt(entry)}</Text>
+      {audio ? <ExamClipStatus state={audio.state} /> : null}
       {/* The blank renders its own sentence. */}
       {!fill && question.content.trim() ? <Text style={HAN.test(question.content) ? styles.contentHan : styles.content}>{question.content}</Text> : null}
+      {audio ? <ExamQuestionAudio clip={audio} locked={locked} /> : null}
       {imageUri ? <ReadyQuestionImage uri={imageUri} alt={imageAlt(entry)} onRetry={onImageRetry} /> : null}
       {!isSupportedType(question.type) ? (
         <Text style={styles.note}>{EXAM_UNSUPPORTED_TYPE}</Text>

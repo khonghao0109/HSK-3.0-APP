@@ -82,8 +82,9 @@ chỉ hiện ở bản build riêng.
   máy (`expo-speech`) và bản ghi của người học. Rời màn hoặc app xuống nền thì dừng.
 - Ngoại lệ: file Nghe của bài thi (`src/exam/use-section-audio.ts`, Q387) có player riêng, phát một
   lần theo giờ máy chủ, không dừng/tua/nghe lại/đổi tốc độ; app xuống nền thì tắt tiếng, quay lại thì
-  nhảy tới đúng vị trí. Phòng thi không bọc `LessonAudioProvider`; nếu sau này thêm audio riêng từng
-  câu thì audio cả phần phải tắt tiếng nhưng vẫn chạy.
+  nhảy tới đúng vị trí. Phòng thi không bọc `LessonAudioProvider`; clip riêng của câu
+  (`src/exam/use-question-audio.ts`, Q123) có player thứ hai, lúc nó phát thì file cả phần tắt tiếng
+  nhưng vẫn chạy.
 - Nghe: từ có audio thật thì phát audio thật; câu ví dụ và từ không có audio thì đọc bằng giọng tiếng
   Trung của máy (0,9; "Nghe chậm" 0,6). Máy không có giọng tiếng Trung: hiện thông báo, không có bài
   "Nghe và sắp xếp".
@@ -92,16 +93,19 @@ chỉ hiện ở bản build riêng.
   bị tắt giữa chừng được xoá ở lần mở app sau (`src/audio/recordings.ts`). `expo-file-system` chỉ dùng
   để xoá các file này.
 
-## Thi thử (M7.7c Pha E)
+## Thi thử (M7.7c Pha E, Pha F)
 
 - Màn: danh sách đề `src/app/exam/index.tsx` (theo cấp, kỹ năng, sắp xếp, trang 20 đề), giới thiệu đề
   `exam/[testId].tsx` (bắt đầu hoặc "Làm tiếp"), phòng thi `exam/attempt/[attemptId].tsx`, kết quả
-  `exam/result/[attemptId].tsx`. Ô "Thi thử" ở Trang chủ mở danh sách. Hành vi và câu chữ theo web
+  `exam/result/[attemptId].tsx`, xem lại bài `exam/review/[attemptId].tsx`, lịch sử thi
+  `exam/history.tsx`. Ô "Thi thử" ở Trang chủ mở danh sách. Hành vi và câu chữ theo web
   (Q394); chỗ mockup mobile lệch web thì theo web (PO 07/12/2026).
 - Đồng hồ (`src/exam/exam-clock.ts`): đếm trên đồng hồ đơn điệu của máy, chỉnh lại theo
   `remainingSeconds` của mỗi phản hồi; không so giờ máy với `expiresAt`. App quay lại thì đọc lại bài
-  thi. Hết giờ không tự nộp (Q164): khoá phòng, gửi nốt câu chưa lưu, 6 giây sau đọc lại bài thi (đọc
-  lỗi thì 6 giây sau đọc lại) rồi mới hiện "Xem kết quả".
+  thi. Hết giờ không tự nộp (Q164): khoá phòng, gửi nốt câu chưa lưu, 6 giây sau đọc lại bài thi rồi mới hiện
+  "Xem kết quả". Đọc lỗi thì 6 giây sau đọc lại; 3 lần lỗi liên tiếp thì dừng, hiện "Chưa tải được
+  kết quả" và nút "Thử lại" (bấm, hoặc app quay lại, thì đếm lại từ đầu). Server còn báo đang làm
+  thì không tính là lỗi, 6 giây sau hỏi lại.
 - Lưu câu trả lời (`src/exam/exam-save-queue.ts`): mỗi câu một hàng đợi, khoá idempotency nằm trong
   body. Mất mạng thì giữ câu trả lời trong bộ nhớ và gửi lại đúng khoá cũ (tự thử lại sau 5 giây, khi
   chuyển câu, khi nộp, khi thoát); sửa câu trả lời thì khoá mới. Ô điền từ lưu sau 0,6 giây ngừng gõ.
@@ -110,11 +114,36 @@ chỉ hiện ở bản build riêng.
   `media-grants` của bài thi và chỉ giữ trong bộ nhớ; vị trí = `serverNow − startedAt`; phát một lần,
   không dừng/tua/nghe lại/đổi tốc độ. Thanh Nghe ghim dưới màn ở mọi câu khi file đang chạy, chỉ có
   trạng thái và thời gian còn lại; lỗi thì tự xin grant mới 3 lần rồi mới hiện "Thử lại". Im lặng 15
-  giây khi app đang mở cũng tính là một lần lỗi.
-- Ẩn theo quyết định PO 07/12/2026: "Xem lại bài" sau khi nộp, "Giải thích chi tiết", "Kết quả theo
-  dạng câu", mọi liên kết "Lịch sử thi". Chế độ "Xem lại" trước khi nộp thì có.
-- Chưa hỗ trợ: audio riêng của từng câu hoặc nhóm câu (Q123). Câu có audio riêng vẫn hiện và trả lời
-  được nhưng không có tiếng; dạng câu ngoài bốn dạng chấm tự động hiện "Dạng câu này chưa hỗ trợ trong
+  giây khi app đang mở cũng tính là một lần lỗi. File lỗi mà đã hết thời lượng thì hiện "Phần nghe
+  đã kết thúc", không còn "Thử lại"; file chưa từng tải được thì lấy thời lượng từ `durationMs` của
+  snapshot (từ 10000 trở lên là mili giây, nhỏ hơn là giây: tạm thời, bỏ khi mọi snapshot dùng mili
+  giây). Màn khác đè lên phòng thi thì tiếng dừng, quay lại thì đọc lại giờ máy chủ và phát đúng vị
+  trí.
+- Clip của câu hoặc nhóm câu (`src/exam/use-question-audio.ts`, Q123): nguồn là
+  `question.audio ?? group.audio`. Mỗi câu nghe một lần, chọn 0,75×/1× trước khi phát, không tạm
+  dừng, không tua, không nghe lại; vào lại phòng thi thì nghe lại được. Rời câu, mở "Xem lại" trước
+  khi nộp, bài bị khoá, app xuống nền, màn khác che phòng thi, rời phòng thi: dừng clip và tính là đã
+  nghe. Lỗi tải hoặc 15 giây không ra tiếng thì không tính, mỗi media tự xin grant mới một lần rồi
+  mới hiện "Không tải được âm thanh."; không có nút thử lại (như web), bấm "Phát" lại được. URL có
+  chữ ký chỉ ở bộ nhớ; grant còn dưới 15 giây hoặc media đã lỗi một lần thì đọc grant mới trước khi
+  phát.
+- Kết quả: thanh trên có "Lịch sử thi"; nút "Xem lại bài" luôn có. Thẻ "Kết quả theo dạng câu" và
+  khối "Giải thích chi tiết" (câu sai đầu tiên + "Xem tất cả") lấy từ một lượt đọc review tuỳ chọn;
+  lượt đó lỗi thì chỉ ẩn hai khối này. Mở từ lịch sử thì nút quay lại về lịch sử.
+- Xem lại bài: bố cục web dưới 1024px (tổng quan, bộ lọc Tất cả/Đúng/Sai/Đánh dấu kèm số đếm, lưới
+  số câu chạm để cuộn tới thẻ, danh sách phần/nhóm/câu), không có "Câu trước"/"Câu sau". Bài còn
+  đang làm (409 `EXAM_ATTEMPT_NOT_TERMINAL`) thì chuyển về phòng thi, không hiện đáp án. Đáp án và
+  giải thích chỉ đi qua `parseExamReview`; mọi body của phòng thi, kể cả media-grants, vẫn bị từ
+  chối nếu mang khoá đáp án. Media (`src/exam/use-review-media.ts`): một lượt đọc media-grants cho
+  cả màn, khớp theo `mediaId` và `kind`; media lỗi được cấp lại một lần cho mỗi địa chỉ rồi hiện
+  "Không tải được âm thanh." / "Không tải được hình ảnh.". Audio là một nút phát/dừng, nghe lại
+  không giới hạn, không tua, không tốc độ, mỗi lúc một tiếng, dừng khi rời màn hoặc app không còn
+  active.
+- Lịch sử thi: 20 lần/trang, chip cấp HSK, mỗi thẻ mở màn kết quả, "Trang trước" / "Trang x/y" /
+  "Trang sau"; quay lại màn thì đọc lại. Đổi trang hoặc đổi cấp mà lỗi thì giữ nguyên trang tốt gần
+  nhất (chip, số đếm, phân trang, thẻ cùng một phản hồi) kèm băng báo lỗi và "Thử lại". Danh sách đề
+  có một liên kết "Lịch sử thi" ở hàng tiêu đề, trước nút sắp xếp (Q243).
+- Chưa hỗ trợ: dạng câu ngoài bốn dạng chấm tự động hiện "Dạng câu này chưa hỗ trợ trong
   bài thi."
 
 ## Icon và font (M7.7b Pha 1)

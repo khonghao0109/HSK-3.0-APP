@@ -61,6 +61,8 @@ export const ICONS = {
   "volume": [{"t":"path","a":{"d":"M11 5 6 9H2v6h4l5 4Z","fill":"currentColor"}},{"t":"path","a":{"d":"M15.5 8.5a5 5 0 0 1 0 7"}},{"t":"path","a":{"d":"M19 5a10 10 0 0 1 0 14"}}],
   "x": [{"t":"path","a":{"d":"M18 6 6 18"}},{"t":"path","a":{"d":"m6 6 12 12"}}],
   "bookmark": [{"t":"path","a":{"d":"M19 21 12 16l-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"}}],
+  "list": [{"t":"path","a":{"d":"M8 6h13"}},{"t":"path","a":{"d":"M8 12h13"}},{"t":"path","a":{"d":"M8 18h13"}},{"t":"path","a":{"d":"M3 6h.01"}},{"t":"path","a":{"d":"M3 12h.01"}},{"t":"path","a":{"d":"M3 18h.01"}}],
+  "circle": [{"t":"circle","a":{"cx":"12","cy":"12","r":"9.5"}}],
   "plus": [{"t":"path","a":{"d":"M12 5v14M5 12h14"}}],
   "award": [{"t":"circle","a":{"cx":"12","cy":"8","r":"6"}},{"t":"path","a":{"d":"M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"}}],
   "x-circle": [{"t":"circle","a":{"cx":"12","cy":"12","r":"10","fill":"currentColor","stroke":"none"}},{"t":"path","a":{"d":"m9 9 6 6M15 9l-6 6","stroke":"#fff","strokeWidth":"2.2"}}],

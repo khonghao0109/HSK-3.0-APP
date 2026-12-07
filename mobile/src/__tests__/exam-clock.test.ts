@@ -5,6 +5,7 @@ import {
   formatTimer,
   listeningPoint,
   needsReseek,
+  snapshotSeconds,
   timerLabel,
   type ExamClockState,
 } from '../exam/exam-clock';
@@ -200,5 +201,23 @@ describe('listening position', () => {
     expect(needsReseek(93, 95)).toBe(false);
     expect(needsReseek(97.5, 95)).toBe(true);
     expect(needsReseek(92, 95)).toBe(true);
+  });
+});
+
+describe('length of a section file from the snapshot', () => {
+  it('reads 10 000 and above as milliseconds', () => {
+    expect(snapshotSeconds(600_000)).toBe(600);
+    expect(snapshotSeconds(10_000)).toBe(10);
+    expect(snapshotSeconds(12_345)).toBe(12.345);
+  });
+
+  it('reads anything below 10 000 as seconds (older snapshots)', () => {
+    expect(snapshotSeconds(9_999)).toBe(9_999);
+    expect(snapshotSeconds(600)).toBe(600);
+    expect(snapshotSeconds(10)).toBe(10);
+  });
+
+  it.each([null, undefined, 0, -5, Number.NaN, Number.POSITIVE_INFINITY])('has no length for %s', (value) => {
+    expect(snapshotSeconds(value)).toBe(0);
   });
 });
