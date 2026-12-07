@@ -78,8 +78,12 @@ chỉ hiện ở bản build riêng.
 
 ## Nghe và Nói (M7.7b Pha 2d)
 
-- Mọi âm thanh đi qua `src/audio/lesson-audio.tsx`, mỗi lúc một tiếng: audio bài, giọng máy
-  (`expo-speech`) và bản ghi của người học. Rời màn hoặc app xuống nền thì dừng.
+- Mọi âm thanh của bài học đi qua `src/audio/lesson-audio.tsx`, mỗi lúc một tiếng: audio bài, giọng
+  máy (`expo-speech`) và bản ghi của người học. Rời màn hoặc app xuống nền thì dừng.
+- Ngoại lệ: file Nghe của bài thi (`src/exam/use-section-audio.ts`, Q387) có player riêng, phát một
+  lần theo giờ máy chủ, không dừng/tua/nghe lại/đổi tốc độ; app xuống nền thì tắt tiếng, quay lại thì
+  nhảy tới đúng vị trí. Phòng thi không bọc `LessonAudioProvider`; nếu sau này thêm audio riêng từng
+  câu thì audio cả phần phải tắt tiếng nhưng vẫn chạy.
 - Nghe: từ có audio thật thì phát audio thật; câu ví dụ và từ không có audio thì đọc bằng giọng tiếng
   Trung của máy (0,9; "Nghe chậm" 0,6). Máy không có giọng tiếng Trung: hiện thông báo, không có bài
   "Nghe và sắp xếp".
@@ -87,6 +91,31 @@ chỉ hiện ở bản build riêng.
   hộp đồng ý riêng (Q385, Q386). Bản ghi bị xoá khi ghi lại, rời bước hoặc rời màn; bản còn sót khi app
   bị tắt giữa chừng được xoá ở lần mở app sau (`src/audio/recordings.ts`). `expo-file-system` chỉ dùng
   để xoá các file này.
+
+## Thi thử (M7.7c Pha E)
+
+- Màn: danh sách đề `src/app/exam/index.tsx` (theo cấp, kỹ năng, sắp xếp, trang 20 đề), giới thiệu đề
+  `exam/[testId].tsx` (bắt đầu hoặc "Làm tiếp"), phòng thi `exam/attempt/[attemptId].tsx`, kết quả
+  `exam/result/[attemptId].tsx`. Ô "Thi thử" ở Trang chủ mở danh sách. Hành vi và câu chữ theo web
+  (Q394); chỗ mockup mobile lệch web thì theo web (PO 07/12/2026).
+- Đồng hồ (`src/exam/exam-clock.ts`): đếm trên đồng hồ đơn điệu của máy, chỉnh lại theo
+  `remainingSeconds` của mỗi phản hồi; không so giờ máy với `expiresAt`. App quay lại thì đọc lại bài
+  thi. Hết giờ không tự nộp (Q164): khoá phòng, gửi nốt câu chưa lưu, 6 giây sau đọc lại bài thi (đọc
+  lỗi thì 6 giây sau đọc lại) rồi mới hiện "Xem kết quả".
+- Lưu câu trả lời (`src/exam/exam-save-queue.ts`): mỗi câu một hàng đợi, khoá idempotency nằm trong
+  body. Mất mạng thì giữ câu trả lời trong bộ nhớ và gửi lại đúng khoá cũ (tự thử lại sau 5 giây, khi
+  chuyển câu, khi nộp, khi thoát); sửa câu trả lời thì khoá mới. Ô điền từ lưu sau 0,6 giây ngừng gõ.
+  Nộp bài: một khoá cho một lần nộp, bấm hai lần chỉ gửi một request.
+- File Nghe (`src/exam/use-section-audio.ts`, Q387): mỗi phần một file, URL chỉ lấy qua
+  `media-grants` của bài thi và chỉ giữ trong bộ nhớ; vị trí = `serverNow − startedAt`; phát một lần,
+  không dừng/tua/nghe lại/đổi tốc độ. Thanh Nghe ghim dưới màn ở mọi câu khi file đang chạy, chỉ có
+  trạng thái và thời gian còn lại; lỗi thì tự xin grant mới 3 lần rồi mới hiện "Thử lại". Im lặng 15
+  giây khi app đang mở cũng tính là một lần lỗi.
+- Ẩn theo quyết định PO 07/12/2026: "Xem lại bài" sau khi nộp, "Giải thích chi tiết", "Kết quả theo
+  dạng câu", mọi liên kết "Lịch sử thi". Chế độ "Xem lại" trước khi nộp thì có.
+- Chưa hỗ trợ: audio riêng của từng câu hoặc nhóm câu (Q123). Câu có audio riêng vẫn hiện và trả lời
+  được nhưng không có tiếng; dạng câu ngoài bốn dạng chấm tự động hiện "Dạng câu này chưa hỗ trợ trong
+  bài thi."
 
 ## Icon và font (M7.7b Pha 1)
 

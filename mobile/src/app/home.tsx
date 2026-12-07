@@ -12,7 +12,7 @@ import { useSession } from '../auth/session-context';
 import { homeDateLabel, levelLabel, percentOf, TOAST_COMING_SOON, TOAST_NOTIFICATIONS } from '../learn/format';
 import { onboardingRoute } from '../learn/onboarding-api';
 import { routeForOnboarding } from '../learn/onboarding-routing';
-import { openCourses, openLesson } from '../learn/navigation';
+import { openCourses, openExams, openLesson } from '../learn/navigation';
 import { useResource } from '../learn/use-resource';
 import { color, font, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
 import { Button } from '../ui/button';
@@ -28,8 +28,9 @@ const RED = { bg: '#fde4df', fg: '#c8283a' };
 const JADE = { bg: color.jade50, fg: color.jade700 };
 const BLUE = { bg: '#e5eefc', fg: '#1e64e0' };
 const VIOLET = { bg: '#efecfb', fg: '#6a55cf' };
-const EXPLORE: { label: string; icon: IconName; bg: string; fg: string }[] = [
-  { label: 'Thi thử', icon: 'trophy', ...AMBER },
+/** Without `open` the tile says the feature is coming. */
+const EXPLORE: { label: string; icon: IconName; bg: string; fg: string; open?: () => void }[] = [
+  { label: 'Thi thử', icon: 'trophy', ...AMBER, open: openExams },
   { label: 'Phát âm', icon: 'mic', ...RED },
   { label: 'Đọc hiểu', icon: 'book-open', ...JADE },
   { label: 'Tài liệu', icon: 'file-text', ...BLUE },
@@ -299,7 +300,7 @@ function HomeBody({ home, due, onToast }: { home: LearningHome; due: number | nu
             key={item.label}
             accessibilityRole="button"
             accessibilityLabel={item.label}
-            onPress={() => onToast(TOAST_COMING_SOON)}
+            onPress={item.open ?? (() => onToast(TOAST_COMING_SOON))}
             style={styles.exploreItem}
           >
             <View style={[styles.exploreIcon, { backgroundColor: item.bg }]}>

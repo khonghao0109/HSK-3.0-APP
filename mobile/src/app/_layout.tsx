@@ -42,6 +42,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: semantic.surfaceCanvas } }}>
         {/* Leaving the test asks first: no swipe back out of it. */}
         <Stack.Screen name="onboarding/placement/test/index" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="exam/attempt/[attemptId]" options={{ gestureEnabled: false }} />
       </Stack>
     </SessionProvider>
   );

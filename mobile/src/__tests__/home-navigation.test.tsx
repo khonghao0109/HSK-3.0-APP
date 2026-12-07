@@ -53,6 +53,7 @@ const open = () =>
       'lesson/[id]': () => <Text>Màn bài học</Text>,
       'courses/[code]': () => <Text>Màn khoá</Text>,
       'courses/index': () => <Text>Các khoá</Text>,
+      'exam/index': () => <Text>Danh sách đề</Text>,
     },
     { initialUrl: '/home' },
   );
@@ -62,9 +63,10 @@ describe('a quick double tap on Home', () => {
     ['Học tiếp bài Gia đình', 'Màn bài học'],
     ['Bài 2: Gia đình, xem lộ trình khoá', 'Màn khoá'],
     ['Đổi khoá', 'Các khoá'],
+    ['Thi thử', 'Danh sách đề'],
   ])('"%s" opens one screen: one step back is Home', async (label, shown) => {
     await open();
-    const button = await screen.findByRole(label === 'Học tiếp bài Gia đình' ? 'button' : 'link', { name: label });
+    const button = await screen.findByRole(label === 'Học tiếp bài Gia đình' || label === 'Thi thử' ? 'button' : 'link', { name: label });
     await act(async () => {
       void fireEvent.press(button);
       void fireEvent.press(button);
@@ -73,6 +75,22 @@ describe('a quick double tap on Home', () => {
     await act(async () => router.back());
     expect(screen).toHavePathname('/home');
     expect(router.canGoBack()).toBe(false);
+  });
+});
+
+describe('the "Khám phá" tiles', () => {
+  it('"Thi thử" opens the list of mock exams, without the coming-soon toast', async () => {
+    await open();
+    await act(async () => void fireEvent.press(await screen.findByRole('button', { name: 'Thi thử' })));
+    expect(screen).toHavePathname('/exam');
+    expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
+  });
+
+  it('the other tiles still say the feature is coming', async () => {
+    await open();
+    await act(async () => void fireEvent.press(await screen.findByRole('button', { name: 'Phát âm' })));
+    expect(screen).toHavePathname('/home');
+    expect(screen.getByText('Tính năng sắp ra mắt.')).toBeTruthy();
   });
 });
 
