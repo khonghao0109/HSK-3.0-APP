@@ -135,15 +135,15 @@ describe('lesson completion', () => {
     expect(mockRouter.replace).toHaveBeenCalledWith('/learn');
   });
 
-  it('"Ôn từ mới" only says the feature is coming (Q60)', async () => {
+  it('"Ôn từ mới" opens the review tab, now that it is built (M7.7c Pha D)', async () => {
     const api = backend();
     await show(api.request);
     await screen.findByLabelText('Chưa có điểm');
     const calls = api.request.mock.calls.length;
     await press('Ôn từ mới');
-    expect(screen.getByText('Tính năng sắp ra mắt.')).toBeTruthy();
+    expect(mockRouter.replace).toHaveBeenCalledWith('/review');
+    expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
     expect(api.request).toHaveBeenCalledTimes(calls);
-    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
   it('keeps the saved lesson and offers a retry when the score cannot be read', async () => {

@@ -26,6 +26,8 @@ export const color = {
   stone700: '#5a5252',
   cinnabar600: '#d4502b',
   red600: '#e0453a',
+  // Web --text-danger: 5.4:1 on white; red600 is 4.1:1.
+  red700: '#c0392b',
   red100: '#fdeceb',
   alertErrorText: '#9b2a22',
   alertErrorBorder: '#f6c9c4',

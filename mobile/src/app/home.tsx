@@ -270,7 +270,7 @@ function HomeBody({ home, due, onToast }: { home: LearningHome; due: number | nu
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Ôn tập: ${due > 0 ? `${due} thẻ đến hạn ôn` : 'Không có thẻ đến hạn'}`}
-          onPress={() => onToast(TOAST_COMING_SOON)}
+          onPress={() => router.replace('/review')}
           style={styles.review}
         >
           <Image source={require('../../assets/review-icon.png')} style={styles.reviewIcon} accessibilityIgnoresInvertColors />
