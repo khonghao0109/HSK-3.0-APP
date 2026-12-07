@@ -14,9 +14,10 @@ jest.mock('expo-audio', () => jest.requireActual<typeof import('../../test-suppo
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('../config', () => ({ getApiBaseUrl: () => 'https://api.test/api/v1' }));
 
-it('turns the swipe back off on the placement test', async () => {
+it('turns the swipe back off on the placement test and in the exam room', async () => {
   await render(<RootLayout />);
   expect(jest.mocked(Stack.Screen).mock.calls.map(([props]) => [props.name, props.options])).toEqual([
     ['onboarding/placement/test/index', { gestureEnabled: false }],
+    ['exam/attempt/[attemptId]', { gestureEnabled: false }],
   ]);
 });

@@ -1,0 +1,90 @@
+/** One question of the mock exam: part, prompt, picture and the answer area of its type (web exam-take). */
+import type { ComponentRef, Ref } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { EXAM_FILL_BLANK_MAX_CODE_POINTS, EXAM_UNSUPPORTED_TYPE, examOptions, imageAlt, isSupportedType, questionKicker, questionPrompt, type ExamDraft, type FlatQuestion } from '../exam/exam-model';
+import { color, font, fontSize, hanText, space } from '../theme/tokens';
+import { ArrangeSentence, Choices, FillBlank } from './exercise-bodies';
+import { ReadyQuestionImage } from './question-image';
+
+const HAN = /\p{Script=Han}/u;
+
+export function ExamQuestionBody({
+  entry,
+  draft,
+  locked,
+  imageUri,
+  error = null,
+  headingRef,
+  onChange,
+  onSubmit,
+  onImageRetry,
+}: {
+  entry: FlatQuestion;
+  draft: ExamDraft;
+  /** The attempt takes no more answers. */
+  locked: boolean;
+  /** Signed uri of `questionImage(entry)` from the grants; no picture until there is one. */
+  imageUri?: string;
+  /** What `answerOf` refused, shown under the answer. */
+  error?: string | null;
+  /** The part line, focused when the question changes. */
+  headingRef: Ref<ComponentRef<typeof Text>>;
+  onChange: (draft: ExamDraft) => void;
+  /** Return in the blank, with what the field holds. */
+  onSubmit?: (draft: ExamDraft) => void;
+  /** The picture failed: the screen reads fresh grants. */
+  onImageRetry: () => void;
+}) {
+  const { question } = entry;
+  const fill = question.type === 'fill_blank';
+  return (
+    <View style={styles.body}>
+      <Text ref={headingRef} accessibilityRole="header" style={styles.kicker}>
+        {questionKicker(entry)}
+      </Text>
+      <Text style={styles.prompt}>{questionPrompt(entry)}</Text>
+      {/* The blank renders its own sentence. */}
+      {!fill && question.content.trim() ? <Text style={HAN.test(question.content) ? styles.contentHan : styles.content}>{question.content}</Text> : null}
+      {imageUri ? <ReadyQuestionImage uri={imageUri} alt={imageAlt(entry)} onRetry={onImageRetry} /> : null}
+      {!isSupportedType(question.type) ? (
+        <Text style={styles.note}>{EXAM_UNSUPPORTED_TYPE}</Text>
+      ) : fill ? (
+        <FillBlank
+          headingRef={null}
+          prompt={question.content}
+          value={draft.text}
+          locked={locked}
+          maxLength={EXAM_FILL_BLANK_MAX_CODE_POINTS}
+          onChange={(text) => onChange({ ...draft, text })}
+          onSubmit={(text) => onSubmit?.({ ...draft, text })}
+        />
+      ) : question.type === 'arrange_sentence' ? (
+        <ArrangeSentence tokens={question.answers.tokens ?? []} placed={draft.order} locked={locked} result={null} onChange={(order) => onChange({ ...draft, order })} />
+      ) : (
+        <Choices
+          options={examOptions(question)}
+          chosen={question.type === 'mcq' ? draft.choice : draft.value === null ? null : String(draft.value)}
+          result={null}
+          locked={locked}
+          onChoose={(id) => onChange(question.type === 'mcq' ? { ...draft, choice: id } : { ...draft, value: id === 'true' })}
+        />
+      )}
+      {error ? (
+        <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { gap: space[3] },
+  kicker: { fontFamily: font.sansBold, fontSize: fontSize.xs, color: color.jade800 },
+  prompt: { fontFamily: font.sansSemiBold, fontSize: 19, lineHeight: 26, color: color.navy900 },
+  content: { fontFamily: font.sans, fontSize: 14, lineHeight: 21, color: color.stone700 },
+  contentHan: { ...hanText, fontSize: 22, lineHeight: 34, color: color.navy900 },
+  note: { fontFamily: font.sans, fontSize: fontSize.sm, color: color.stone700 },
+  error: { fontFamily: font.sans, fontSize: fontSize.sm, color: color.alertErrorText },
+});

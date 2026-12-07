@@ -30,20 +30,12 @@ export function QuestionImage({ mediaId, alt }: { mediaId: number; alt: string }
 
   if (picture === 'failed') {
     return (
-      <View style={styles.imageFailed}>
-        <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.imageFailedText}>
-          {IMAGE_FAILED}
-        </Text>
-        <Button
-          label="Tải lại hình"
-          size="md"
-          variant="outline"
-          onPress={() => {
-            setPicture('loading');
-            setTries((count) => count + 1);
-          }}
-        />
-      </View>
+      <ImageFailed
+        onRetry={() => {
+          setPicture('loading');
+          setTries((count) => count + 1);
+        }}
+      />
     );
   }
   if (picture === 'loading') {
@@ -54,6 +46,40 @@ export function QuestionImage({ mediaId, alt }: { mediaId: number; alt: string }
     );
   }
   return <Image source={picture} accessible accessibilityLabel={alt} onError={() => setPicture('failed')} style={styles.image} resizeMode="contain" />;
+}
+
+/**
+ * A picture whose signed uri the screen already holds (exam media-grants; `/media/:id/access` does
+ * not serve exam media). A failure says so; "Tải lại hình" asks the screen for fresh grants and tries again.
+ */
+export function ReadyQuestionImage({ uri, alt, onRetry }: { uri: string; alt: string; onRetry: () => void }) {
+  // The uri that failed: a fresh one from the next grant shows again by itself.
+  const [failed, setFailed] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
+  useAnnounce(failed === uri ? IMAGE_FAILED : null);
+  if (failed === uri) {
+    return (
+      <ImageFailed
+        onRetry={() => {
+          setFailed(null);
+          setTries((count) => count + 1);
+          onRetry();
+        }}
+      />
+    );
+  }
+  return <Image key={tries} source={{ uri }} accessible accessibilityLabel={alt} onError={() => setFailed(uri)} style={styles.image} resizeMode="contain" />;
+}
+
+function ImageFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View style={styles.imageFailed}>
+      <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.imageFailedText}>
+        {IMAGE_FAILED}
+      </Text>
+      <Button label="Tải lại hình" size="md" variant="outline" onPress={onRetry} />
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({

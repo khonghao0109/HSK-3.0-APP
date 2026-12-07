@@ -15,6 +15,10 @@ type Voice = { identifier: string; name: string; language: string; quality: stri
 type Permission = { granted: boolean; canAskAgain: boolean };
 type SpeakOptions = { rate?: number; voice?: string; language?: string; onError?: (error: Error) => void };
 
+type PlayerStatus = { isLoaded: boolean; playing: boolean; didJustFinish: boolean; error: string | null; currentTime: number; duration: number };
+const IDLE: PlayerStatus = { isLoaded: false, playing: false, didJustFinish: false, error: null, currentTime: 0, duration: 0 };
+const statusListeners = new Set<(status: PlayerStatus) => void>();
+
 export const MANDARIN: Voice = { identifier: 'zh-CN-ting', name: 'Ting', language: 'zh-CN', quality: 'Default' };
 
 export const media = {
@@ -28,7 +32,25 @@ export const media = {
   recordError: false,
   /** What the native stop resolves with: nothing on iOS, a status on Android. */
   stopAnswer: undefined as object | undefined,
-  player: { replace: jest.fn(), play: jest.fn(), pause: jest.fn(), seekTo: jest.fn(), setPlaybackRate: jest.fn() },
+  /** What the player last reported; a test moves it with `setStatus`. */
+  status: IDLE,
+  player: {
+    // As native: a new source starts from an unloaded status (and a cleared error), without an event.
+    replace: jest.fn((source: unknown) => void [source, (media.status = IDLE)]),
+    play: jest.fn(),
+    pause: jest.fn(),
+    seekTo: jest.fn(async (seconds: number) => void seconds),
+    setPlaybackRate: jest.fn(),
+    addListener: jest.fn((event: 'playbackStatusUpdate', listener: (status: PlayerStatus) => void) => {
+      statusListeners.add(listener);
+      return { remove: () => void statusListeners.delete(listener) };
+    }),
+  },
+  /** Changes the given fields and sends the whole status to every `playbackStatusUpdate` listener. */
+  setStatus(patch: Partial<PlayerStatus>) {
+    media.status = { ...media.status, ...patch };
+    for (const listener of [...statusListeners]) listener(media.status);
+  },
   playerOptions: jest.fn(),
   record: jest.fn(),
   recorderStop: jest.fn(),
@@ -46,6 +68,7 @@ export const media = {
     media.prepareError = false;
     media.recordError = false;
     media.stopAnswer = undefined;
+    media.status = IDLE;
     jest.clearAllMocks();
   },
 };
@@ -110,7 +133,6 @@ export const expoAudio = {
     return recorder;
   },
 };
-const IDLE = { isLoaded: false, playing: false, didJustFinish: false, error: null, currentTime: 0, duration: 0 };
 
 export const expoSpeech = {
   speak: (text: string, options: SpeakOptions) => media.speak(text, options),
