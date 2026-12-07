@@ -6,11 +6,17 @@ export interface ChatProvider {
   /** Streams one answer. Aborting `signal` stops it with the signal's reason. */
   chat(input: ChatInput, signal: AbortSignal): AsyncIterable<ChatChunk>;
   embed(
-    texts: readonly string[],
+    texts: readonly EmbedText[],
     kind: 'query' | 'document',
     signal: AbortSignal,
   ): Promise<number[][]>;
 }
+
+/**
+ * A text to embed. A document can come with its title, which is embedded with
+ * it (ADR-010 §2); a query has no title, so only its text counts.
+ */
+export type EmbedText = string | { title: string; text: string };
 
 export type ChatInput = {
   system: string;

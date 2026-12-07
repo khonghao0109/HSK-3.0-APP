@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 
 import { ConfigError, loadDatabaseUrl } from '../src/config/env';
-import { migrate, MigrationError } from '../src/database/migrate';
+import { errorCode, migrate, MigrationError } from '../src/database/migrate';
 
 /** `npm run build && npm run migrate`: applies migrations/ to AI_DATABASE_URL. */
 async function main(): Promise<void> {
@@ -20,14 +20,10 @@ async function main(): Promise<void> {
 
 main().catch((error: unknown) => {
   // Other errors (connection failures) can quote the connection string.
-  const code =
-    typeof error === 'object' && error !== null && 'code' in error
-      ? String(error.code)
-      : 'unknown';
   console.error(
     error instanceof ConfigError || error instanceof MigrationError
       ? error.message
-      : `Migration failed outside a migration file (${code})`,
+      : `Migration failed outside a migration file (${errorCode(error)})`,
   );
   process.exitCode = 1;
 });

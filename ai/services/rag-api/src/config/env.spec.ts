@@ -43,6 +43,7 @@ describe('loadConfig (ADR-010 §7)', () => {
       embeddingModel: 'gemini-embedding-2',
       embeddingDimensions: 768,
       databaseUrl: valid.AI_DATABASE_URL,
+      retrievalMinScore: 0.5,
       host: '127.0.0.1',
       port: 3300,
     });
@@ -69,8 +70,25 @@ describe('loadConfig (ADR-010 §7)', () => {
     ['AI_EMBEDDING_DIMENSIONS', '768.5'],
     ['AI_DATABASE_URL', 'mysql://x/y'],
     ['AI_RAG_PORT', '70000'],
+    ['AI_RETRIEVAL_MIN_SCORE', '1.5'],
+    ['AI_RETRIEVAL_MIN_SCORE', '-0.1'],
+    ['AI_RETRIEVAL_MIN_SCORE', '0,5'],
+    ['AI_RETRIEVAL_MIN_SCORE', '5e-1'],
+    ['AI_RETRIEVAL_MIN_SCORE', 'high'],
   ])('rejects %s=%s', (name, value) => {
     expect(failure({ ...valid, [name]: value }).invalid).toEqual([name]);
+  });
+
+  it.each([
+    ['0', 0],
+    ['1', 1],
+    ['0.35', 0.35],
+    [' 0.8 ', 0.8],
+    ['  ', 0.5],
+  ])('reads AI_RETRIEVAL_MIN_SCORE=%j as %s', (value, expected) => {
+    expect(
+      loadConfig({ ...valid, AI_RETRIEVAL_MIN_SCORE: value }).retrievalMinScore,
+    ).toBe(expected);
   });
 
   it('names every bad variable and never prints a value', () => {

@@ -17,6 +17,7 @@ import {
   type ObjectStoragePort,
 } from '../../../infrastructure/storage/object-storage.port';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { readAiChatExport } from '../../ai/ai-chat-data';
 import type { PgBoss } from 'pg-boss' with { 'resolution-mode': 'import' };
 
 export interface DataExportJobPayload {
@@ -63,6 +64,12 @@ export const EXPORT_COVERAGE: ExportCoverage = {
     'LearningPlanItem',
     'ReviewEvent',
     'ResultSkillScore',
+    'AiChatAccess',
+    'AiConversation',
+    'AiMessage',
+    'AiFeedback',
+    'AiTurn',
+    'AiUsageDay',
   ],
   excluded: [
     {
@@ -78,6 +85,26 @@ export const EXPORT_COVERAGE: ExportCoverage = {
       model: 'UserSession.tokenHash',
       reason:
         'Bảo mật: hash token của phiên đăng nhập là thông tin bảo mật bí mật (tokenHash)',
+    },
+    {
+      model: 'AiTurn.requestHash',
+      reason:
+        'Kỹ thuật: hash của request để chống gửi trùng, không mang nội dung người học viết',
+    },
+    {
+      model: 'AiChatAccess.grantedById',
+      reason:
+        'Định danh của admin đã cấp quyền, không phải dữ liệu của người học',
+    },
+    {
+      model: 'AiFeedback.questionText',
+      reason:
+        'Bản chép câu hỏi cho trang báo cáo của admin; nội dung gốc đã có trong tin nhắn được xuất',
+    },
+    {
+      model: 'AiFeedback.answerText',
+      reason:
+        'Bản chép câu trả lời cho trang báo cáo của admin; nội dung gốc đã có trong tin nhắn được xuất',
     },
     {
       model: 'DataSource',
@@ -980,6 +1007,9 @@ export class DataExportJob implements OnApplicationBootstrap {
             ORDER BY "createdAt" DESC
           `);
 
+          // M7.4c2 (Q391): AI chat history, feedback, access and quota
+          const aiChat = await readAiChatExport(tx, userId);
+
           // Base data snapshot
           const staticExportData = {
             user,
@@ -1004,6 +1034,7 @@ export class DataExportJob implements OnApplicationBootstrap {
             examAttempts: enrichedExamAttempts,
             results: enrichedResults,
             auditLogs: auditLogRows,
+            aiChat,
           };
 
           estimatedBytes = Buffer.byteLength(

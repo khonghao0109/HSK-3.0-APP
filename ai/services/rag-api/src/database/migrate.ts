@@ -11,6 +11,21 @@ export class MigrationError extends Error {
   }
 }
 
+/**
+ * The SQLSTATE or the Node code (`ECONNREFUSED`) of an error, `unknown` when
+ * it has none of that shape. Safe to print, unlike the message, which can
+ * quote the host, the user or the connection string.
+ */
+export function errorCode(error: unknown): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? error.code
+      : null;
+  return typeof code === 'string' && /^[A-Z0-9_]{1,40}$/.test(code)
+    ? code
+    : 'unknown';
+}
+
 /** Arbitrary constant: one migration run at a time per database. */
 const MIGRATION_LOCK = 7_400_001;
 
@@ -62,11 +77,9 @@ export async function migrate(
       } catch (error) {
         // Must not replace the error below when the connection is gone.
         await client.query('ROLLBACK').catch(() => undefined);
-        const code =
-          typeof error === 'object' && error !== null && 'code' in error
-            ? String(error.code)
-            : 'unknown';
-        throw new MigrationError(`Migration ${name} failed (${code})`);
+        throw new MigrationError(
+          `Migration ${name} failed (${errorCode(error)})`,
+        );
       }
       ran.push(name);
     }

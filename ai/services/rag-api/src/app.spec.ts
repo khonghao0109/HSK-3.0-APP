@@ -1,11 +1,20 @@
 import type { INestApplication } from '@nestjs/common';
 import { request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import type { Pool } from 'pg';
 
 import { createApp } from './app';
 import { loadConfig } from './config/env';
+import { PG_POOL, poolOptions } from './database/pg-pool';
 
 const SECRET = 'test-internal-secret-0123456789abcdef';
+const config = loadConfig({
+  NODE_ENV: 'test',
+  AI_RAG_SHARED_SECRET: SECRET,
+  AI_PROVIDER: 'fake',
+  AI_EMBEDDING_DIMENSIONS: '768',
+  AI_DATABASE_URL: 'postgresql://rag:test-pw@127.0.0.1:5433/hsk_rag_test',
+});
 
 describe('rag-api HTTP boundary (M7.4b1)', () => {
   let app: INestApplication;
@@ -20,15 +29,7 @@ describe('rag-api HTTP boundary (M7.4b1)', () => {
     };
     jest.spyOn(process.stdout, 'write').mockImplementation(write);
     jest.spyOn(process.stderr, 'write').mockImplementation(write);
-    app = await createApp(
-      loadConfig({
-        NODE_ENV: 'test',
-        AI_RAG_SHARED_SECRET: SECRET,
-        AI_PROVIDER: 'fake',
-        AI_EMBEDDING_DIMENSIONS: '768',
-        AI_DATABASE_URL: 'postgresql://rag:test-pw@127.0.0.1:5433/hsk_rag_test',
-      }),
-    );
+    app = await createApp(config);
     await app.listen(0, '127.0.0.1');
     const server = app.getHttpServer() as Server;
     const { port } = server.address() as AddressInfo;
@@ -159,6 +160,96 @@ describe('rag-api HTTP boundary (M7.4b1)', () => {
       body: { turnId: 't1', message: 'tokenize this username', level: 'HSK1' },
     });
     expect(response.status).toBe(404);
+  });
+
+  it.each([
+    ['broken JSON', '{"message": test-broken-json-value', 400],
+    [
+      'a body over the parser limit',
+      JSON.stringify({ x: 'a'.repeat(200_000) }),
+      413,
+    ],
+  ])(
+    'answers %s with a fixed error that quotes nothing',
+    async (_name, body, status) => {
+      const response = await fetch(`${base}/internal/v1/chat`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-internal-secret': SECRET,
+        },
+        body,
+      });
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({
+        error: { code: 'REQUEST_VALIDATION_FAILED' },
+      });
+    },
+  );
+
+  it('answers a database failure with a fixed 503 and logs only its code', async () => {
+    const DETAILS = [
+      'test-db-host.internal',
+      'test-db-user',
+      'db.internal',
+      'test-pw',
+      'postgresql://',
+    ];
+    const failure = Object.assign(
+      new Error(
+        'connect ECONNREFUSED test-db-host.internal:5432 as "test-db-user" (postgresql://rag:test-pw@db.internal:5432/x)',
+      ),
+      { code: 'ECONNREFUSED', address: 'test-db-host.internal', port: 5432 },
+    );
+    const query = jest
+      .spyOn(app.get<Pool>(PG_POOL), 'query')
+      // Thrown inside the async retrieval, so the route sees a rejection.
+      .mockImplementation(() => {
+        throw failure;
+      });
+    const before = logged.length;
+    let response: Response;
+    try {
+      response = await call('/internal/v1/retrieve', {
+        secret: SECRET,
+        body: { query: '你好' },
+      });
+      expect(query).toHaveBeenCalledTimes(1);
+    } finally {
+      query.mockRestore();
+    }
+    const text = await response.text();
+    const output = logged.slice(before);
+    for (const detail of DETAILS) {
+      expect(text).not.toContain(detail);
+      expect(output).not.toContain(detail);
+    }
+    // One line: a fixed label and the code, no message and no stack.
+    expect(output.trimEnd().split('\n')).toEqual([
+      expect.stringContaining('Retrieval failed (ECONNREFUSED, Error)'),
+    ]);
+    expect(response.status).toBe(503);
+    expect(JSON.parse(text)).toEqual({
+      error: { code: 'RETRIEVAL_UNAVAILABLE' },
+    });
+  });
+
+  it('gives the pool a connection timeout and a statement timeout', () => {
+    expect(poolOptions(config)).toEqual({
+      connectionString: config.databaseUrl,
+      connectionTimeoutMillis: 5_000,
+      statement_timeout: 10_000,
+      query_timeout: 12_000,
+    });
+    expect(app.get<Pool>(PG_POOL).options).toMatchObject({
+      connectionTimeoutMillis: 5_000,
+      statement_timeout: 10_000,
+      query_timeout: 12_000,
+    });
+  });
+
+  it('opens no database connection to start or to refuse a request', () => {
+    expect(app.get<Pool>(PG_POOL).totalCount).toBe(0);
   });
 
   it('never writes the secret to the process output', () => {

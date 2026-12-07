@@ -38,7 +38,7 @@
 | CRS-C1  | `20261123090000_course_expand`                           | ADR-009 C1 expand: bảng `Course`, `CourseUnit`, `CourseEnrollment`, cột `Lesson.courseUnitId` nullable, CHECK và partial unique `isCurrent` (mục 33). |
 
 Không đổi nội dung một migration đã được áp ở bất kỳ environment dùng chung nào. Sửa lỗi bằng migration mới theo hướng forward-fix.
-Toàn project hiện có 47 migration (đến `20261204090000_test_section_audio`; đếm bằng `ls backend/prisma/migrations | grep -c '^2'`); hardening luôn dùng forward migration mới. Ngoại lệ duy nhất đã được Tech Lead duyệt là H.11a (mục 19): bỏ dòng `BEGIN;`/`COMMIT;` khỏi sáu migration, không đổi câu lệnh nào khác. Các con số 15/16/17/19 và checksum ở những mục đánh ngày 11–13/08 bên dưới là bằng chứng lịch sử tại thời điểm đó.
+Toàn project hiện có 48 migration (đến `20261207090000_ai_chat_schema`; đếm bằng `ls backend/prisma/migrations | grep -c '^2'`); hardening luôn dùng forward migration mới. Ngoại lệ duy nhất đã được Tech Lead duyệt là H.11a (mục 19): bỏ dòng `BEGIN;`/`COMMIT;` khỏi sáu migration, không đổi câu lệnh nào khác. Các con số 15/16/17/19 và checksum ở những mục đánh ngày 11–13/08 bên dưới là bằng chứng lịch sử tại thời điểm đó.
 
 ## 2. Điều kiện trước khi chạy
 
@@ -1459,3 +1459,28 @@ Migration `20261204090000_test_section_audio`, chỉ thêm:
 - Rollback: forward-only. App cũ bỏ qua cột mới. Không drop cột khi đã có audio gắn.
 - Kiểm (04/12, DB disposable): dựng từ rỗng lên head; áp lên DB đã có đề có phần Nghe (cột `NULL`, dữ
   liệu giữ nguyên); `prisma migrate diff --from-url … --to-schema-datamodel` không khác biệt.
+
+## 40. Chat AI — sáu bảng `Ai*` (M7.4c2, ADR-010)
+
+Migration `20261207090000_ai_chat_schema`, chỉ thêm:
+
+- Enum `AiAccessKind`, `AiConversationKind`, `AiMessageRole`, `AiTurnStatus`, `AiFeedbackRating`.
+- Bảng `AiChatAccess` (quyền dùng chat do admin cấp, Q393; `tutorEnabled` mặc định `true`, Q391),
+  `AiConversation`, `AiMessage`, `AiFeedback` (Q392), `AiTurn` và `AiUsageDay` (hạn mức, chat-spec §4).
+  Mọi FK `userId` tới `User` là `ON DELETE CASCADE`; `AiChatAccess.grantedById` là `NOT NULL`,
+  `ON DELETE RESTRICT` (chỉ admin cấp quyền, Q393; dòng `User` không bị xoá cứng theo ADR-001);
+  `AiMessage` → `AiConversation` và `AiFeedback` → `AiMessage` cascade; `AiTurn.messageId` là
+  `ON DELETE SET NULL`.
+- `AiRuntimeState` (kill switch, chat-spec §5, §8) **chưa** có trong migration này: nó thuộc gateway
+  và đi cùng M7.4c3.
+- CHECK viết tay: `AiUsageDay.used >= 0`; `AiMessage.text` không rỗng; `AiTurn.clientEventId` không
+  rỗng, `requestHash` là 64 ký tự hex; `AiFeedback.note` tối đa 500 ký tự.
+- Không đụng bảng hay dòng có sẵn: không backfill, không preflight. Khoá: chỉ `CREATE TABLE` và FK
+  tới `User` (khoá ngắn).
+- Ảnh hưởng API: **chưa có route nào** đọc hay ghi các bảng này (M7.4c3), `openapi.json` không đổi.
+  Hai luồng có sẵn đổi hành vi: file xuất dữ liệu có thêm mục `aiChat`; job ẩn danh tài khoản xoá cứng
+  mọi dòng `Ai*` của tài khoản trong cùng transaction.
+- Rollback: forward-only. App cũ không biết các bảng mới. Bỏ bảng chỉ bằng migration mới, sau khi đã
+  xuất hoặc xoá dữ liệu chat theo yêu cầu của người học.
+- Kiểm (07/12, DB disposable): dựng từ rỗng lên head; áp lên DB đã ở migration trước đó;
+  `prisma migrate diff --from-url … --to-schema-datamodel` không khác biệt; `ai-chat-data.e2e-spec.ts`.

@@ -151,8 +151,8 @@ describe('DataExportJob', () => {
         },
       ]);
 
-      // User profile through Audit logs (including ReviewPreference and child tables: LearningPlanItem, ReviewEvent batch, ExamAttemptEvent, ExamAnswer batch, ResultSkillScore)
-      for (let i = 0; i < 26; i++) {
+      // User profile through Audit logs (including ReviewPreference and child tables: LearningPlanItem, ReviewEvent batch, ExamAttemptEvent, ExamAnswer batch, ResultSkillScore), then the 5 AI chat queries (M7.4c2)
+      for (let i = 0; i < 31; i++) {
         mockTx.$queryRaw.mockResolvedValueOnce([]);
       }
 
@@ -197,8 +197,8 @@ describe('DataExportJob', () => {
         },
       ]);
 
-      // Profile through Audit logs (26 queries, CourseEnrollment included)
-      for (let i = 0; i < 26; i++) {
+      // Profile through Audit logs (26 queries, CourseEnrollment included), then the 5 AI chat queries (M7.4c2)
+      for (let i = 0; i < 31; i++) {
         mockTx.$queryRaw.mockResolvedValueOnce([]);
       }
       // LearningEvent batch 1 empty
@@ -254,8 +254,8 @@ describe('DataExportJob', () => {
         },
       ]);
 
-      // Remaining queries before batches (23 queries: PlacementAttempt through AuditLog, ReviewPreference and CourseEnrollment included)
-      for (let i = 0; i < 23; i++) {
+      // Remaining queries before batches (23 queries: PlacementAttempt through AuditLog, ReviewPreference and CourseEnrollment included), then the 5 AI chat queries (M7.4c2)
+      for (let i = 0; i < 28; i++) {
         mockTx.$queryRaw.mockResolvedValueOnce([]);
       }
       // LearningEvent batch 1 empty

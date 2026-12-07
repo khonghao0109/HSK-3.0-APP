@@ -11,13 +11,23 @@ export type AppConfig = {
   embeddingModel: string | null;
   embeddingDimensions: number;
   databaseUrl: string;
+  /** Retrieval drops results whose score (1 - cosine distance) is below this. */
+  retrievalMinScore: number;
   host: string;
   port: number;
 };
 
+/** Injection token of the validated AppConfig. */
+export const APP_CONFIG = Symbol('APP_CONFIG');
+
 /** `rag_document.embedding` is `vector(768)` (migrations/0001). */
 export const EMBEDDING_DIMENSIONS = 768;
 const MIN_SECRET_LENGTH = 32;
+/**
+ * Provisional: not measured with the real embedding model yet. The value is
+ * to be set from the evaluation run of M7.4c6.
+ */
+const DEFAULT_RETRIEVAL_MIN_SCORE = '0.5';
 /** Model ids go into a URL path, so nothing but id characters is accepted. */
 const MODEL_ID = /^[a-z0-9][a-z0-9.-]{0,63}$/;
 
@@ -69,6 +79,12 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
   if (!/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65_535)
     invalid.push('AI_RAG_PORT');
 
+  const minScore =
+    env.AI_RETRIEVAL_MIN_SCORE?.trim() || DEFAULT_RETRIEVAL_MIN_SCORE;
+  // A plain decimal in [0, 1]; no exponent, sign or comma.
+  if (!/^(0(\.\d{1,6})?|1(\.0{1,6})?)$/.test(minScore))
+    invalid.push('AI_RETRIEVAL_MIN_SCORE');
+
   if (invalid.length > 0) throw new ConfigError(invalid);
   return {
     sharedSecret,
@@ -78,11 +94,16 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     embeddingModel,
     embeddingDimensions: EMBEDDING_DIMENSIONS,
     databaseUrl,
+    retrievalMinScore: Number(minScore),
     // Internal service: loopback unless the deployment says otherwise.
     host: env.AI_RAG_HOST?.trim() || '127.0.0.1',
     port: Number(port),
   };
 }
+
+/** `rag_document.embedding_model` of the configured provider; the fake has no model. */
+export const embeddingModelName = (config: AppConfig): string =>
+  config.embeddingModel ?? 'fake';
 
 /** For commands that only touch the database (migrations): no other secret needed. */
 export function loadDatabaseUrl(

@@ -4,6 +4,7 @@ import {
   type ChatChunk,
   type ChatInput,
   type ChatProvider,
+  type EmbedText,
   ProviderError,
   type ProviderErrorCode,
 } from './chat-provider';
@@ -179,7 +180,7 @@ export class GeminiProvider implements ChatProvider {
   }
 
   async embed(
-    texts: readonly string[],
+    texts: readonly EmbedText[],
     kind: 'query' | 'document',
     signal: AbortSignal,
   ): Promise<number[][]> {
@@ -192,10 +193,12 @@ export class GeminiProvider implements ChatProvider {
   }
 
   private async embedOne(
-    text: string,
+    input: EmbedText,
     kind: 'query' | 'document',
     signal: AbortSignal,
   ): Promise<number[]> {
+    const { title, text } =
+      typeof input === 'string' ? { title: 'none', text: input } : input;
     const deadline = AbortSignal.timeout(this.totalTimeoutMs);
     const { embeddingModel, embeddingDimensions } = this.options;
     for (let attempt = 1; ; attempt += 1) {
@@ -210,7 +213,7 @@ export class GeminiProvider implements ChatProvider {
                   text:
                     kind === 'query'
                       ? `task: search result | query: ${text}`
-                      : `title: none | text: ${text}`,
+                      : `title: ${title} | text: ${text}`,
                 },
               ],
             },
