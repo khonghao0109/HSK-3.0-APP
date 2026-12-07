@@ -1,0 +1,808 @@
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { inspect } from 'node:util';
+
+import {
+  type ChatChunk,
+  type ChatInput,
+  ProviderError,
+  type ProviderErrorCode,
+} from './chat-provider';
+import { GeminiProvider, type GeminiProviderOptions } from './gemini.provider';
+
+/**
+ * Contract tests against a fake HTTP layer; nothing here reaches Google.
+ * Shapes follow the official docs read on 2026-12-07 (see ai/README.md).
+ */
+const KEY = 'test-gemini-key-not-real-0123456789';
+const input: ChatInput = {
+  system: 'Bạn là trợ lý học tiếng Trung.',
+  turns: [
+    { role: 'user', text: '你好' },
+    { role: 'model', text: 'Xin chào' },
+    { role: 'user', text: '喜欢 nghĩa là gì?' },
+  ],
+  maxOutputTokens: 600,
+};
+
+type Call = { url: string; init: RequestInit };
+type Reply = (call: Call) => Response | Promise<Response>;
+
+const event = (data: object) => `data: ${JSON.stringify(data)}\n\n`;
+const created = event({
+  event_type: 'interaction.created',
+  interaction: { id: 'v1_x', status: 'in_progress' },
+});
+const delta = (text: string, index = 1) =>
+  event({ event_type: 'step.delta', index, delta: { type: 'text', text } });
+const completed = (usage: object = {}) =>
+  event({
+    event_type: 'interaction.completed',
+    interaction: {
+      status: 'completed',
+      usage: {
+        total_input_tokens: 11,
+        total_output_tokens: 90,
+        total_thought_tokens: 5,
+        ...usage,
+      },
+    },
+  }) + 'event: done\ndata: [DONE]\n\n';
+const answer = [
+  created,
+  event({ event_type: 'step.start', index: 1, step: { type: 'model_output' } }),
+  delta('Thích'),
+  delta(' (xǐhuan)'),
+  event({ event_type: 'step.stop', index: 1 }),
+  completed(),
+].join('');
+
+const stream = (text: string, status = 200) =>
+  new Response(text, {
+    status,
+    headers: { 'content-type': 'text/event-stream' },
+  });
+const apiError = (
+  status: number,
+  code: string | number,
+  extra: object = {},
+  headers: Record<string, string> = {},
+) =>
+  new Response(JSON.stringify({ error: { code, message: 'm', ...extra } }), {
+    status,
+    headers,
+  });
+
+function setup(replies: Reply[], options: Partial<GeminiProviderOptions> = {}) {
+  const calls: Call[] = [];
+  const sleeps: number[] = [];
+  const provider = new GeminiProvider({
+    apiKey: KEY,
+    chatModel: 'gemini-3.5-flash-lite',
+    embeddingModel: 'gemini-embedding-2',
+    embeddingDimensions: 768,
+    fetch: (url, init = {}) => {
+      const call = { url: String(url), init };
+      calls.push(call);
+      const reply = replies[calls.length - 1];
+      if (!reply) throw new Error('unexpected provider call');
+      return Promise.resolve(reply(call));
+    },
+    sleep: (ms) => {
+      sleeps.push(ms);
+      return Promise.resolve();
+    },
+    ...options,
+  });
+  return { provider, calls, sleeps };
+}
+
+async function run(
+  provider: GeminiProvider,
+  signal = new AbortController().signal,
+) {
+  const chunks: ChatChunk[] = [];
+  let error: unknown;
+  try {
+    for await (const chunk of provider.chat(input, signal)) chunks.push(chunk);
+  } catch (caught) {
+    error = caught;
+  }
+  const text = chunks
+    .flatMap((chunk) => (chunk.type === 'delta' ? [chunk.text] : []))
+    .join('');
+  return { chunks, text, error };
+}
+
+const body = (call: Call) =>
+  JSON.parse(call.init.body as string) as Record<string, unknown>;
+const header = (call: Call, name: string) =>
+  new Headers(call.init.headers).get(name);
+
+/** A fetch that never answers until its signal aborts, like a hung server. */
+const hang: Reply = ({ init }) =>
+  new Promise<Response>((_resolve, reject) => {
+    init.signal?.addEventListener('abort', () =>
+      reject(init.signal?.reason as Error),
+    );
+  });
+
+describe('GeminiProvider.chat', () => {
+  it('posts a stateless, non-stored, streamed interaction with explicit safety settings', async () => {
+    const { provider, calls } = setup([() => stream(answer)]);
+    const { text, chunks, error } = await run(provider);
+
+    expect(error).toBeUndefined();
+    expect(text).toBe('Thích (xǐhuan)');
+    expect(chunks.at(-1)).toEqual({
+      type: 'usage',
+      inputTokens: 11,
+      // Thought tokens are billed as output.
+      outputTokens: 95,
+      attempts: 1,
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/interactions',
+    );
+    expect(calls[0].init.method).toBe('POST');
+    expect(header(calls[0], 'x-goog-api-key')).toBe(KEY);
+    const sent = body(calls[0]);
+    expect(sent).toMatchObject({
+      model: 'gemini-3.5-flash-lite',
+      system_instruction: input.system,
+      store: false,
+      stream: true,
+      generation_config: { max_output_tokens: 600 },
+    });
+    expect(sent).not.toHaveProperty('previous_interaction_id');
+    expect(sent.safety_settings).toEqual(
+      [
+        'harassment',
+        'hate_speech',
+        'sexually_explicit',
+        'dangerous_content',
+        'jailbreak',
+      ].map((type) => ({ type, threshold: 'block_medium_and_above' })),
+    );
+  });
+
+  it('sends earlier turns as text inside one user_input, never as model steps', async () => {
+    const { provider, calls } = setup([() => stream(answer)]);
+    await run(provider);
+    const steps = body(calls[0]).input as Array<{
+      type: string;
+      content: string;
+    }>;
+    expect(steps.map((step) => step.type)).toEqual(['user_input']);
+    for (const turn of input.turns)
+      expect(steps[0].content).toContain(turn.text);
+    expect(steps[0].content.endsWith('喜欢 nghĩa là gì?')).toBe(true);
+  });
+
+  it('emits text carried by step.start and ignores thought steps', async () => {
+    const { provider } = setup([
+      () =>
+        stream(
+          [
+            created,
+            event({
+              event_type: 'step.start',
+              index: 0,
+              step: {
+                type: 'thought',
+                signature: '',
+                summary: [{ type: 'text', text: 'HIDDEN-REASONING' }],
+              },
+            }),
+            event({
+              event_type: 'step.delta',
+              index: 0,
+              delta: {
+                type: 'thought_summary',
+                content: { type: 'text', text: 'HIDDEN-REASONING' },
+              },
+            }),
+            event({
+              event_type: 'step.delta',
+              index: 0,
+              delta: { type: 'thought_signature', signature: 'sig' },
+            }),
+            // Not a documented shape; the step index alone must keep it out.
+            event({
+              event_type: 'step.delta',
+              index: 0,
+              delta: { type: 'text', text: 'HIDDEN-REASONING' },
+            }),
+            event({
+              event_type: 'step.start',
+              index: 1,
+              step: {
+                type: 'model_output',
+                content: [{ type: 'text', text: 'Dựa trên' }],
+              },
+            }),
+            delta(' bài 4'),
+            completed(),
+          ].join(''),
+        ),
+    ]);
+    expect((await run(provider)).text).toBe('Dựa trên bài 4');
+  });
+
+  it.each<[string, () => Response, ProviderErrorCode]>([
+    [
+      '429 rate_limit_exceeded',
+      () => apiError(429, 'rate_limit_exceeded'),
+      'rate_limited',
+    ],
+    [
+      '429 too_many_requests',
+      () => apiError(429, 'too_many_requests'),
+      'rate_limited',
+    ],
+    [
+      '429 quota_exceeded (daily)',
+      () => apiError(429, 'quota_exceeded'),
+      'quota_exhausted',
+    ],
+    ['429 without a known code', () => apiError(429, 'weird'), 'rate_limited'],
+    ['400 safety', () => apiError(400, 'safety'), 'blocked'],
+    ['400 jailbreak', () => apiError(400, 'jailbreak'), 'blocked'],
+    [
+      '400 prohibited_content',
+      () => apiError(400, 'prohibited_content'),
+      'blocked',
+    ],
+    ['400 spii', () => apiError(400, 'spii'), 'blocked'],
+    [
+      '504 deadline_exceeded',
+      () => apiError(504, 'deadline_exceeded'),
+      'timeout',
+    ],
+    ['500 api_error', () => apiError(500, 'api_error'), 'unavailable'],
+    [
+      '503 service_unavailable',
+      () => apiError(503, 'service_unavailable'),
+      'unavailable',
+    ],
+    [
+      '502 with an HTML body',
+      () => new Response('<html>', { status: 502 }),
+      'unavailable',
+    ],
+    [
+      '401 authentication',
+      () => apiError(401, 'authentication'),
+      'misconfigured',
+    ],
+    [
+      '403 free tier verification',
+      () =>
+        apiError(403, 'permission_denied', {
+          message: 'FREE_TIER_VERIFICATION_REQUIRED',
+        }),
+      'misconfigured',
+    ],
+    [
+      '404 model_not_found',
+      () => apiError(404, 'model_not_found'),
+      'misconfigured',
+    ],
+    [
+      '400 invalid_request',
+      () => apiError(400, 'invalid_request'),
+      'misconfigured',
+    ],
+    [
+      '400 missing_thought_signature',
+      () => apiError(400, 'missing_thought_signature'),
+      'misconfigured',
+    ],
+  ])('maps %s to %s', async (_name, reply, code) => {
+    // The same answer twice: a retried code must not turn into a success.
+    const { provider } = setup([reply, reply]);
+    const { error, chunks } = await run(provider);
+    expect(error).toBeInstanceOf(ProviderError);
+    expect(error).toMatchObject({ code });
+    expect(chunks).toEqual([]);
+  });
+
+  it('maps an error event inside the stream', async () => {
+    const blocked = stream(
+      created + event({ event_type: 'error', error: { code: 'safety' } }),
+    );
+    const { provider, calls } = setup([() => blocked]);
+    expect((await run(provider)).error).toMatchObject({ code: 'blocked' });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('maps a jailbreak error event to blocked without retrying', async () => {
+    const reply = () =>
+      stream(
+        created + event({ event_type: 'error', error: { code: 'jailbreak' } }),
+      );
+    const { provider, calls } = setup([reply, reply]);
+    expect((await run(provider)).error).toMatchObject({ code: 'blocked' });
+    expect(calls).toHaveLength(1);
+  });
+
+  it.each(['failed', 'cancelled'])(
+    'does not report an interaction that ended %s as an answer',
+    async (status) => {
+      const ended = () =>
+        stream(
+          created +
+            delta('Thích') +
+            event({
+              event_type: 'interaction.completed',
+              interaction: { status, usage: { total_output_tokens: 1 } },
+            }),
+        );
+      const { provider } = setup([ended]);
+      const { chunks, error } = await run(provider);
+      expect(error).toMatchObject({ code: 'unavailable' });
+      expect(chunks.some((chunk) => chunk.type === 'usage')).toBe(false);
+    },
+  );
+
+  it('retries an interaction that completed with no text, and accepts a truncated answer', async () => {
+    const done = (status: string) =>
+      event({
+        event_type: 'interaction.completed',
+        interaction: { status, usage: { total_output_tokens: 3 } },
+      });
+    const empty = setup([
+      () => stream(created + done('incomplete')),
+      () => stream(created + done('completed')),
+    ]);
+    expect((await run(empty.provider)).error).toMatchObject({
+      code: 'unavailable',
+      attempts: 2,
+    });
+    const truncated = setup([
+      () => stream(created + delta('Thích') + done('incomplete')),
+    ]);
+    const { text, error, chunks } = await run(truncated.provider);
+    expect(error).toBeUndefined();
+    expect(text).toBe('Thích');
+    expect(chunks.at(-1)).toMatchObject({ type: 'usage', outputTokens: 3 });
+  });
+
+  it('keeps streaming past the first-token timeout once a token has arrived', async () => {
+    const slow = () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start: (controller) => {
+            const send = (text: string) =>
+              controller.enqueue(new TextEncoder().encode(text));
+            send(created + delta('Thích'));
+            setTimeout(() => {
+              send(delta(' lắm') + completed());
+              controller.close();
+            }, 80);
+          },
+        }),
+      );
+    const { provider } = setup([slow], { firstTokenTimeoutMs: 20 });
+    const { text, error } = await run(provider);
+    expect(error).toBeUndefined();
+    expect(text).toBe('Thích lắm');
+  });
+
+  it('reads Retry-After as an HTTP-date and does not sleep through a long one', async () => {
+    const at = new Date(Date.now() + 30_000).toUTCString();
+    for (const [status, code, expected] of [
+      [429, 'rate_limit_exceeded', 'rate_limited'],
+      [503, 'service_unavailable', 'unavailable'],
+    ] as const) {
+      const { provider, calls, sleeps } = setup([
+        () => apiError(status, code, {}, { 'retry-after': at }),
+        () => stream(answer),
+      ]);
+      const { error } = await run(provider);
+      expect(error).toMatchObject({ code: expected, attempts: 1 });
+      expect((error as ProviderError).retryAfterMs).toBeGreaterThan(25_000);
+      expect(calls).toHaveLength(1);
+      expect(sleeps).toEqual([]);
+    }
+  });
+
+  it('treats a stream that ends without completion as unavailable', async () => {
+    const { provider } = setup([() => stream(created), () => stream(created)]);
+    expect((await run(provider)).error).toMatchObject({
+      code: 'unavailable',
+      attempts: 2,
+    });
+  });
+
+  it('retries once after unavailable, then succeeds', async () => {
+    const { provider, calls, sleeps } = setup([
+      () => apiError(503, 'service_unavailable'),
+      () => stream(answer),
+    ]);
+    const { text, chunks, error } = await run(provider);
+    expect(error).toBeUndefined();
+    expect(text).toBe('Thích (xǐhuan)');
+    expect(calls).toHaveLength(2);
+    expect(sleeps).toHaveLength(1);
+    expect(chunks.at(-1)).toMatchObject({ type: 'usage', attempts: 2 });
+  });
+
+  it('retries a network failure once and reports two attempts when it fails again', async () => {
+    const down: Reply = () => {
+      throw new TypeError('fetch failed');
+    };
+    const { provider, calls } = setup([down, down, down]);
+    expect((await run(provider)).error).toMatchObject({
+      code: 'unavailable',
+      attempts: 2,
+    });
+    expect(calls).toHaveLength(2);
+  });
+
+  it('retries a short rate limit once and waits at least Retry-After', async () => {
+    const { provider, calls, sleeps } = setup([
+      () => apiError(429, 'rate_limit_exceeded', {}, { 'retry-after': '1' }),
+      () => stream(answer),
+    ]);
+    expect((await run(provider)).text).toBe('Thích (xǐhuan)');
+    expect(calls).toHaveLength(2);
+    expect(sleeps[0]).toBeGreaterThanOrEqual(1000);
+  });
+
+  it('does not retry a long rate limit and reports the wait', async () => {
+    const { provider, calls } = setup([
+      () => apiError(429, 'rate_limit_exceeded', {}, { 'retry-after': '30' }),
+      () => stream(answer),
+    ]);
+    expect((await run(provider)).error).toMatchObject({
+      code: 'rate_limited',
+      retryAfterMs: 30_000,
+      attempts: 1,
+    });
+    expect(calls).toHaveLength(1);
+  });
+
+  it.each(['quota_exhausted', 'blocked', 'misconfigured', 'timeout'] as const)(
+    'never retries %s',
+    async (code) => {
+      const first = {
+        quota_exhausted: () => apiError(429, 'quota_exceeded'),
+        blocked: () => apiError(400, 'safety'),
+        misconfigured: () => apiError(401, 'authentication'),
+        timeout: () => apiError(504, 'deadline_exceeded'),
+      }[code];
+      const { provider, calls } = setup([first, () => stream(answer)]);
+      expect((await run(provider)).error).toMatchObject({ code, attempts: 1 });
+      expect(calls).toHaveLength(1);
+    },
+  );
+
+  it('does not retry once a token has been emitted', async () => {
+    const broken = () =>
+      stream(
+        created +
+          delta('Thích') +
+          event({
+            event_type: 'error',
+            error: { code: 'service_unavailable' },
+          }),
+      );
+    const { provider, calls } = setup([broken, () => stream(answer)]);
+    const { text, error } = await run(provider);
+    expect(text).toBe('Thích');
+    expect(error).toMatchObject({ code: 'unavailable', attempts: 1 });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('times out when no token arrives in time, without retrying', async () => {
+    const { provider, calls } = setup([hang, () => stream(answer)], {
+      firstTokenTimeoutMs: 20,
+    });
+    expect((await run(provider)).error).toMatchObject({
+      code: 'timeout',
+      attempts: 1,
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].init.signal?.aborted).toBe(true);
+  });
+
+  it('times out when headers arrive but no token follows', async () => {
+    const silent = () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start: (controller) =>
+            controller.enqueue(new TextEncoder().encode(created)),
+        }),
+      );
+    const { provider } = setup([silent], { firstTokenTimeoutMs: 20 });
+    expect((await run(provider)).error).toMatchObject({ code: 'timeout' });
+  });
+
+  it('times out the whole turn even while tokens keep arriving', async () => {
+    let timer: NodeJS.Timeout | undefined;
+    const endless = () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start: (controller) => {
+            controller.enqueue(new TextEncoder().encode(created));
+            timer = setInterval(
+              () => controller.enqueue(new TextEncoder().encode(delta('a'))),
+              5,
+            );
+          },
+          cancel: () => clearInterval(timer),
+        }),
+      );
+    const { provider, calls } = setup([endless, () => stream(answer)], {
+      totalTimeoutMs: 60,
+    });
+    const { text, error } = await run(provider);
+    clearInterval(timer);
+    expect(text.length).toBeGreaterThan(0);
+    expect(error).toMatchObject({ code: 'timeout' });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('stops without a provider error or retry when the caller aborts before a token', async () => {
+    const caller = new AbortController();
+    const { provider, calls } = setup([hang, () => stream(answer)]);
+    const pending = run(provider, caller.signal);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    caller.abort();
+    const { error, chunks } = await pending;
+    expect(chunks).toEqual([]);
+    expect(error).not.toBeInstanceOf(ProviderError);
+    expect(error).toMatchObject({ name: 'AbortError' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].init.signal?.aborted).toBe(true);
+  });
+});
+
+describe('GeminiProvider over a real local HTTP connection', () => {
+  let server: Server;
+  let baseUrl: string;
+  let closed: Promise<void>;
+  let requestHeaders: Record<string, unknown> = {};
+
+  beforeAll(async () => {
+    server = createServer((request, response) => {
+      requestHeaders = request.headers;
+      closed = new Promise((resolve) => response.on('close', resolve));
+      response.writeHead(200, { 'content-type': 'text/event-stream' });
+      // Split inside an event and inside a multi-byte character.
+      const bytes = Buffer.from(created + delta('喜欢'));
+      response.write(bytes.subarray(0, bytes.length - 12));
+      setTimeout(() => {
+        response.write(bytes.subarray(bytes.length - 12));
+        if (request.url?.includes('hold')) return;
+        response.end(delta(' là thích') + completed());
+      }, 15);
+    });
+    await new Promise<void>((resolve) =>
+      server.listen(0, '127.0.0.1', resolve),
+    );
+    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+
+  afterAll(async () => {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  const real = (path = '') =>
+    new GeminiProvider({
+      apiKey: KEY,
+      chatModel: 'gemini-3.5-flash-lite',
+      embeddingModel: 'gemini-embedding-2',
+      embeddingDimensions: 768,
+      baseUrl: `${baseUrl}${path}`,
+    });
+
+  it('reassembles events split across network chunks', async () => {
+    const { text, error } = await run(real());
+    expect(error).toBeUndefined();
+    expect(text).toBe('喜欢 là thích');
+    expect(requestHeaders['x-goog-api-key']).toBe(KEY);
+  });
+
+  it('closes the connection when the caller aborts mid-stream', async () => {
+    const caller = new AbortController();
+    const chunks: ChatChunk[] = [];
+    let error: unknown;
+    try {
+      for await (const chunk of real('/hold').chat(input, caller.signal)) {
+        chunks.push(chunk);
+        caller.abort();
+      }
+    } catch (caught) {
+      error = caught;
+    }
+    expect(chunks).toEqual([{ type: 'delta', text: '喜欢' }]);
+    expect(error).toMatchObject({ name: 'AbortError' });
+    await closed;
+  });
+});
+
+describe('GeminiProvider.embed', () => {
+  const vector = (size = 768) => Array.from({ length: size }, () => 0.5);
+  const embedding = (values: unknown) => () =>
+    new Response(JSON.stringify({ embedding: { values } }));
+  const signal = new AbortController().signal;
+
+  it('embeds each text at 768 dimensions with the documented task prefixes', async () => {
+    const { provider, calls } = setup([
+      embedding(vector()),
+      embedding(vector()),
+      embedding(vector()),
+    ]);
+    const documents = await provider.embed(['把 bǎ', '是'], 'document', signal);
+    await provider.embed(['把 là gì'], 'query', signal);
+
+    expect(documents).toEqual([vector(), vector()]);
+    expect(calls.map((call) => call.url)).toEqual(
+      Array.from(
+        { length: 3 },
+        () =>
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:embedContent',
+      ),
+    );
+    expect(calls.map(body)).toEqual([
+      {
+        content: { parts: [{ text: 'title: none | text: 把 bǎ' }] },
+        output_dimensionality: 768,
+      },
+      {
+        content: { parts: [{ text: 'title: none | text: 是' }] },
+        output_dimensionality: 768,
+      },
+      {
+        content: { parts: [{ text: 'task: search result | query: 把 là gì' }] },
+        output_dimensionality: 768,
+      },
+    ]);
+    for (const call of calls) expect(header(call, 'x-goog-api-key')).toBe(KEY);
+  });
+
+  it.each([
+    ['3072 values', vector(3072)],
+    ['no values', undefined],
+    ['a non-number', [...vector(767), 'x']],
+    ['a non-finite number', [...vector(767), null]],
+  ])('rejects a response with %s as misconfigured', async (_name, values) => {
+    const { provider } = setup([embedding(values)]);
+    await expect(provider.embed(['a'], 'query', signal)).rejects.toMatchObject({
+      code: 'misconfigured',
+    });
+  });
+
+  it.each<[string, () => Response, ProviderErrorCode]>([
+    [
+      '429 RESOURCE_EXHAUSTED',
+      () => apiError(429, 429, { status: 'RESOURCE_EXHAUSTED' }),
+      'rate_limited',
+    ],
+    [
+      '429 RESOURCE_EXHAUSTED with a per-day quota id',
+      () =>
+        apiError(429, 429, {
+          status: 'RESOURCE_EXHAUSTED',
+          details: [
+            {
+              violations: [
+                {
+                  quotaId:
+                    'EmbedContentRequestsPerDayPerProjectPerModel-FreeTier',
+                },
+              ],
+            },
+          ],
+        }),
+      'quota_exhausted',
+    ],
+    [
+      '403 PERMISSION_DENIED',
+      () => apiError(403, 403, { status: 'PERMISSION_DENIED' }),
+      'misconfigured',
+    ],
+    [
+      '400 INVALID_ARGUMENT',
+      () => apiError(400, 400, { status: 'INVALID_ARGUMENT' }),
+      'misconfigured',
+    ],
+    [
+      '503 UNAVAILABLE',
+      () => apiError(503, 503, { status: 'UNAVAILABLE' }),
+      'unavailable',
+    ],
+    [
+      '504 DEADLINE_EXCEEDED',
+      () => apiError(504, 504, { status: 'DEADLINE_EXCEEDED' }),
+      'timeout',
+    ],
+  ])('maps %s to %s', async (_name, reply, code) => {
+    const { provider } = setup([reply, reply]);
+    await expect(provider.embed(['a'], 'query', signal)).rejects.toMatchObject({
+      code,
+    });
+  });
+
+  it('retries a body that breaks off, instead of calling it misconfigured', async () => {
+    const broken = () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start: (controller) => controller.error(new TypeError('terminated')),
+        }),
+      );
+    const { provider, calls } = setup([broken, broken]);
+    await expect(provider.embed(['a'], 'query', signal)).rejects.toMatchObject({
+      code: 'unavailable',
+      attempts: 2,
+    });
+    expect(calls).toHaveLength(2);
+  });
+
+  it('retries unavailable once and times out a hung request', async () => {
+    const retried = setup([
+      () => apiError(503, 503, { status: 'UNAVAILABLE' }),
+      embedding(vector()),
+    ]);
+    expect(await retried.provider.embed(['a'], 'query', signal)).toEqual([
+      vector(),
+    ]);
+    const hung = setup([hang], { totalTimeoutMs: 20 });
+    await expect(
+      hung.provider.embed(['a'], 'query', signal),
+    ).rejects.toMatchObject({ code: 'timeout' });
+  });
+});
+
+describe('GeminiProvider never exposes the API key', () => {
+  it('keeps the key out of URLs, bodies, errors and process output', async () => {
+    let output = '';
+    for (const level of ['log', 'info', 'warn', 'error', 'debug'] as const)
+      jest.spyOn(console, level).mockImplementation((...args: unknown[]) => {
+        output += inspect(args, { depth: 8 });
+      });
+    const write = (chunk: unknown) => {
+      output += String(chunk);
+      return true;
+    };
+    jest.spyOn(process.stdout, 'write').mockImplementation(write);
+    jest.spyOn(process.stderr, 'write').mockImplementation(write);
+
+    // The upstream echoes the key back, as a misbehaving proxy could.
+    const leaky: Reply = () =>
+      apiError(403, 'permission_denied', { message: `bad key ${KEY}` });
+    const down: Reply = () => {
+      throw new TypeError(`fetch failed for key ${KEY}`);
+    };
+    const { provider, calls } = setup([
+      () => stream(answer),
+      leaky,
+      down,
+      down,
+      leaky,
+    ]);
+    const signal = new AbortController().signal;
+    const errors = [
+      (await run(provider)).error,
+      (await run(provider)).error,
+      (await run(provider)).error,
+      await provider.embed(['a'], 'query', signal).catch((e: unknown) => e),
+    ];
+    jest.restoreAllMocks();
+
+    expect(errors.slice(1).every((e) => e instanceof ProviderError)).toBe(true);
+    for (const error of errors.slice(1)) {
+      const shown = `${inspect(error, { depth: 8, showHidden: true })}\n${JSON.stringify(error)}\n${String((error as Error).stack)}`;
+      expect(shown).not.toContain(KEY);
+    }
+    for (const call of calls) {
+      expect(call.url).not.toContain(KEY);
+      expect(call.init.body as string).not.toContain(KEY);
+    }
+    expect(output).not.toContain(KEY);
+  });
+});

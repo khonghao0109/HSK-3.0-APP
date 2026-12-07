@@ -1,0 +1,55 @@
+{
+  "name": "rag-api",
+  "version": "0.0.1",
+  "description": "HSK 3.0 APP RAG service (ADR-008 §6, ADR-010)",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22 <27",
+    "npm": ">=10"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/src/main.js",
+    "migrate": "node dist/scripts/migrate.js",
+    "format": "prettier --write \"{src,test,scripts}/**/*.ts\"",
+    "lint:check": "eslint \"{src,test,scripts}/**/*.ts\"",
+    "format:check": "prettier --check \"{src,test,scripts}/**/*.ts\"",
+    "typecheck": "tsc --noEmit -p tsconfig.spec.json",
+    "test": "jest",
+    "test:db": "jest --config ./test/jest-db.json --runInBand"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.1.19",
+    "@nestjs/core": "11.1.19",
+    "@nestjs/platform-express": "11.2.8",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.4",
+    "@types/express": "5.0.6",
+    "@types/jest": "30.0.0",
+    "@types/node": "24.12.2",
+    "@types/pg": "8.23.1",
+    "eslint": "9.39.4",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-prettier": "5.5.5",
+    "globals": "17.6.0",
+    "jest": "30.3.0",
+    "prettier": "3.8.3",
+    "ts-jest": "29.4.9",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.59.1"
+  },
+  "jest": {
+    "moduleFileExtensions": ["js", "json", "ts"],
+    "rootDir": "src",
+    "testRegex": ".*\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.ts$": ["ts-jest", { "tsconfig": "tsconfig.spec.json" }]
+    },
+    "testEnvironment": "node"
+  }
+}

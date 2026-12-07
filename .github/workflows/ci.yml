@@ -201,6 +201,66 @@ jobs:
           npm run typegen:backend
           git diff --exit-code src/api/backend-generated-types.ts
 
+  # M7.4b (ADR-008 §6, ADR-010): RAG service in ai/services/rag-api with its own
+  # lockfile and its own PostgreSQL + pgvector. No step calls a model provider.
+  rag-api:
+    name: rag-api
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai/services/rag-api
+    services:
+      ai-postgres:
+        image: pgvector/pgvector:0.8.1-pg16
+        env:
+          POSTGRES_USER: rag
+          POSTGRES_PASSWORD: test-local-rag-postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U rag -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ai/services/rag-api/package-lock.json
+
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Lint
+        run: npm run lint:check
+
+      - name: Format
+        run: npm run format:check
+
+      - name: Typecheck (specs included)
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Unit tests
+        run: npm test
+
+      # Drops and recreates its own database; the name ends in `test` to pass
+      # assertDisposableDatabaseUrl (src/database/migrate.ts).
+      - name: Migration tests on pgvector
+        env:
+          AI_TEST_DATABASE_URL: postgresql://rag:test-local-rag-postgres@127.0.0.1:5433/hsk_rag_ci_test
+        run: npm run test:db
+
   # M1.8 / ADR-008 §11: build 2 image production (linux/amd64) và ghi image ID
   # vào job summary làm immutable artifact reference. Không push registry,
   # không ký/attest (đó là M6.2).
