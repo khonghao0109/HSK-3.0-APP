@@ -119,7 +119,7 @@ describe('Hồ sơ: account', () => {
 
 const ANALYTICS = 'Phân tích sản phẩm';
 const MARKETING = 'Tin tức và ưu đãi';
-const UNAVAILABLE = 'Chưa tải được lựa chọn của bạn. Tải lại trang để thử lại.';
+const UNAVAILABLE = 'Chưa tải được lựa chọn của bạn. Thử lại sau ít phút.';
 const refocus = async () => {
   await act(async () => mockFocusEffects.forEach((effect) => effect()));
   await flush();
@@ -377,8 +377,8 @@ describe('Hồ sơ: one block that fails leaves the others on screen', () => {
   });
 });
 
-const EXPORT_BODY = 'Chúng tôi sẽ chuẩn bị một tệp JSON gồm hồ sơ, tiến độ học, lịch sử thi thử và cài đặt của bạn. Khi tệp sẵn sàng, liên kết tải về hiện ở đây và có hiệu lực 24 giờ.';
-const REQUESTED = 'Đã gửi yêu cầu. Khi tệp sẵn sàng, nút Tải về hiện trong danh sách; tải lại trang để kiểm tra.';
+const EXPORT_BODY = 'Chúng tôi sẽ chuẩn bị một tệp JSON gồm hồ sơ, tiến độ học, lịch sử thi thử và cài đặt của bạn. Khi tệp sẵn sàng, bạn tải về trên bản web trong 24 giờ.';
+const REQUESTED = 'Đã gửi yêu cầu. Khi tệp sẵn sàng, bạn tải về trên bản web.';
 const exportDialog = () => screen.queryByTestId('profile-export-dialog');
 const posts = (server: ReturnType<typeof profileServer>, path: string) => server.of('POST', path);
 
@@ -430,7 +430,7 @@ describe('Hồ sơ: asking for a data export', () => {
   });
 
   it.each([
-    ['the 24-hour limit', () => fail(429, 'EXPORT_RATE_LIMITED'), 'Bạn đã yêu cầu xuất dữ liệu trong 24 giờ qua. Hãy tải tệp đã có hoặc thử lại sau.'],
+    ['the 24-hour limit', () => fail(429, 'EXPORT_RATE_LIMITED'), 'Bạn đã yêu cầu xuất dữ liệu trong 24 giờ qua. Hãy tải tệp đã có trên bản web hoặc thử lại sau.'],
     ['too many requests', () => fail(429, 'TOO_MANY_REQUESTS'), 'Chưa gửi được yêu cầu. Thử lại sau ít phút.'],
     ['a server failure', () => fail(500, 'INTERNAL'), 'Chưa gửi được yêu cầu. Thử lại sau ít phút.'],
     ['no network', () => new NetworkError(), OFFLINE],
@@ -664,6 +664,21 @@ describe('Hồ sơ: after the account is scheduled for deletion', () => {
     expect(session.getStatus()).toBe('signed-out');
     expect(sent.slice(-1)[0].path).toBe('/auth/logout');
   });
+
+  it('still goes to welcome when the stored refresh token cannot be deleted', async () => {
+    const server = profileServer();
+    const { session, storage } = await signedInSession(server);
+    jest.spyOn(storage, 'deleteItem').mockRejectedValue(new Error('keychain unavailable'));
+    await show(session);
+    await press(DELETE_ROW);
+    await type(PASSWORD);
+    await confirmDeletion();
+
+    expect(posts(server, DELETION)).toHaveLength(1);
+    expect(session.getStatus()).toBe('signed-out');
+    expect(jest.mocked(router.dismissAll)).toHaveBeenCalled();
+    expect(jest.mocked(router.replace).mock.calls).toEqual([['/welcome']]);
+  });
 });
 
 /** Everything a value says, whether it is text, an error or an object. */
@@ -769,6 +784,11 @@ describe('Hồ sơ: accessibility', () => {
     await press(DELETE_ROW);
     expect(all().filter(([, tall]) => !tall)).toEqual([]);
     expect(all().length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('with the keyboard open, the first tap on a dialog button reaches the button', async () => {
+    await showServer();
+    expect(screen.getByTestId('profile-body').props.keyboardShouldPersistTaps).toBe('handled');
   });
 
   it('survives large text: the tab scrolls, each dialog scrolls and its buttons wrap', async () => {

@@ -176,7 +176,7 @@ export function ProfilePrivacyRights() {
 }
 
 /** The app's dialog (exam room, courses): a modal the screen reader stays inside, title as its heading, Back closes it. */
-function Dialog({ open, title, testID, onClose, icon, children }: { open: boolean; title: string; testID: string; onClose: () => void; icon?: ReactNode; children: ReactNode }) {
+export function Dialog({ open, title, testID, onClose, icon, children }: { open: boolean; title: string; testID: string; onClose: () => void; icon?: ReactNode; children: ReactNode }) {
   // A dialog grown by the keyboard or by large text stops short of the status bar. Top only: on Android the bottom
   // inset of the screen behind includes the keyboard, and adding it squeezed the dialog into a strip (emulator, 07/12).
   const insets = useSafeAreaInsets();

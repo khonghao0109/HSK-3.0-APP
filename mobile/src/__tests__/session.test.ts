@@ -237,6 +237,24 @@ describe('refresh', () => {
     expect(statuses).toEqual(['expired']);
   });
 
+  it('refresh 401 still moves to the expired state when the stored token cannot be deleted', async () => {
+    const storage = new MemoryStorage();
+    const { session } = setup(
+      (url) =>
+        url.endsWith('/auth/login')
+          ? json(201, tokenBody(jwt(900)))
+          : json(401, { success: false, error: { code: 'UNAUTHORIZED', message: 'Invalid refresh token' }, meta }),
+      storage,
+    );
+    await session.login({ email: 'a@b.vn', password: 'secret123' });
+    jest.spyOn(storage, 'deleteItem').mockRejectedValue(new Error('keychain unavailable'));
+
+    const response = await session.request('/auth/me');
+
+    expect(response.status).toBe(401);
+    expect(session.getStatus()).toBe('expired');
+  });
+
   it.each([
     ['a network error', () => {
       throw new TypeError('Network request failed');
@@ -393,6 +411,16 @@ describe('races', () => {
   });
 });
 
+describe('request headers', () => {
+  it('asks for JSON unless the caller asks for something else (the AI chat reads an event stream)', async () => {
+    const { session, calls } = setup((url) => (url.endsWith('/auth/login') ? json(201, tokenBody(jwt(900))) : json(200, {})));
+    await session.login({ email: 'a@b.vn', password: 'secret123' });
+    await session.request('/learning/home');
+    await session.request('/ai/chat', { method: 'POST', headers: { Accept: 'text/event-stream' } });
+    expect(calls.slice(1).map((call) => new Headers(call.init.headers).get('accept'))).toEqual(['application/json', 'text/event-stream']);
+  });
+});
+
 describe('logout', () => {
   it('calls POST /auth/logout with the bearer and clears everything', async () => {
     const access = jwt(900);
@@ -423,6 +451,27 @@ describe('logout', () => {
     expect(storage.items.size).toBe(0);
     expect(session.getStatus()).toBe('signed-out');
     await expect(session.request('/auth/me')).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('ends the session even when the stored refresh token cannot be deleted', async () => {
+    const access = jwt(900);
+    const storage = new MemoryStorage();
+    const { session, calls } = setup(
+      (url) => (url.endsWith('/auth/login') ? json(201, tokenBody(access)) : json(204, undefined)),
+      storage,
+    );
+    await session.login({ email: 'a@b.vn', password: 'secret123' });
+    jest.spyOn(storage, 'deleteItem').mockRejectedValue(new Error('keychain unavailable'));
+
+    await expect(session.logout()).resolves.toBeUndefined();
+
+    expect(session.getStatus()).toBe('signed-out');
+    const sentAtLogout = calls.length;
+    await expect(session.request('/auth/me')).rejects.toMatchObject({ name: 'ApiError', status: 401 });
+    // The old bearer went out once, on the sign-out itself, and never again.
+    expect(calls).toHaveLength(sentAtLogout);
+    const withBearer = calls.filter((c) => new Headers(c.init.headers).get('authorization') === `Bearer ${access}`);
+    expect(withBearer.map((c) => c.url)).toEqual([`${BASE}/api/v1/auth/logout`]);
   });
 });
 

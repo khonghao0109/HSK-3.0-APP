@@ -37,3 +37,7 @@ export const openExamRoom = (attemptId: number) => router.navigate(`/exam/attemp
 export const openExamResult = (attemptId: number, from?: 'history') => router.navigate(`/exam/result/${attemptId}${from ? `?from=${from}` : ''}`);
 export const openExamReview = (attemptId: number) => router.navigate(`/exam/review/${attemptId}`);
 export const openExamHistory = () => router.navigate('/exam/history');
+
+/** Trợ lý AI: the conversation list, then a new conversation or one of the list (chat-spec §1.3: only while the status says so). */
+export const openAssistant = () => router.navigate('/assistant');
+export const openConversation = (id: number | 'new') => router.navigate(`/assistant/${id}`);

@@ -12,8 +12,9 @@ import { useSession } from '../auth/session-context';
 import { homeDateLabel, levelLabel, percentOf, TOAST_COMING_SOON, TOAST_NOTIFICATIONS } from '../learn/format';
 import { onboardingRoute } from '../learn/onboarding-api';
 import { routeForOnboarding } from '../learn/onboarding-routing';
-import { openCourses, openExams, openLesson } from '../learn/navigation';
+import { openAssistant, openCourses, openExams, openLesson } from '../learn/navigation';
 import { useResource } from '../learn/use-resource';
+import { useAiStatus } from '../ai/use-ai-status';
 import { color, font, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
 import { Button } from '../ui/button';
 import { Icon, type IconName } from '../ui/icon';
@@ -28,13 +29,13 @@ const RED = { bg: '#fde4df', fg: '#c8283a' };
 const JADE = { bg: color.jade50, fg: color.jade700 };
 const BLUE = { bg: '#e5eefc', fg: '#1e64e0' };
 const VIOLET = { bg: '#efecfb', fg: '#6a55cf' };
-/** Without `open` the tile says the feature is coming. */
-const EXPLORE: { label: string; icon: IconName; bg: string; fg: string; open?: () => void }[] = [
+/** Without `open` the tile says the feature is coming. `ai`: only for an account that has the chat (chat-spec §1.3). */
+const EXPLORE: { label: string; icon: IconName; bg: string; fg: string; open?: () => void; ai?: true }[] = [
   { label: 'Thi thử', icon: 'trophy', ...AMBER, open: openExams },
   { label: 'Phát âm', icon: 'mic', ...RED },
   { label: 'Đọc hiểu', icon: 'book-open', ...JADE },
   { label: 'Tài liệu', icon: 'file-text', ...BLUE },
-  { label: 'Trợ lý AI', icon: 'sparkles', ...VIOLET },
+  { label: 'Trợ lý AI', icon: 'sparkles', ...VIOLET, open: openAssistant, ai: true },
   { label: 'Hội thoại', icon: 'message-circle', ...JADE },
   { label: 'Nhận diện chữ', icon: 'file-stack', ...BLUE },
   { label: 'Hỗ trợ', icon: 'help-circle', ...AMBER },
@@ -49,6 +50,8 @@ export default function HomeScreen() {
   // The review card is optional: without the overview it is left out, home still works.
   const review = useResource((s) => requestJson(s, '/review/overview', parseReviewDue));
   const reviewRetry = review.retry;
+  // The "Trợ lý AI" tile exists only while this says the account has the chat (chat-spec §1.3).
+  const { ai, reload: aiReload } = useAiStatus();
   // Coming back (e.g. after "Học khoá này") reloads; the old data stays visible meanwhile.
   const focused = useRef(false);
   useFocusEffect(
@@ -56,9 +59,10 @@ export default function HomeScreen() {
       if (focused.current) {
         retry();
         reviewRetry();
+        aiReload();
       }
       focused.current = true;
-    }, [retry, reviewRetry]),
+    }, [retry, reviewRetry, aiReload]),
   );
 
   useEffect(() => {
@@ -115,7 +119,7 @@ export default function HomeScreen() {
           </View>
         </View>
         <View style={styles.body}>
-          {data ? <HomeBody home={data} due={review.data?.dueToday ?? null} onToast={show} /> : <ScreenState status={status} onRetry={retry} />}
+          {data ? <HomeBody home={data} due={review.data?.dueToday ?? null} assistant={ai?.available === true} onToast={show} /> : <ScreenState status={status} onRetry={retry} />}
           {data ? <StaleBanner status={status} onRetry={retry} /> : null}
         </View>
       </ScrollView>
@@ -153,7 +157,7 @@ function GoalGauge({ minutes, target }: { minutes: number; target: number }) {
 const GAUGE = 72;
 const GAUGE_STROKE = 7;
 
-function HomeBody({ home, due, onToast }: { home: LearningHome; due: number | null; onToast: (text: string) => void }) {
+function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: number | null; assistant: boolean; onToast: (text: string) => void }) {
   const goal = home.dailyGoal;
   const course = home.currentCourse ?? null;
   const lesson = home.continueLesson;
@@ -295,7 +299,7 @@ function HomeBody({ home, due, onToast }: { home: LearningHome; due: number | nu
         Khám phá
       </Text>
       <View testID="home-explore" style={styles.explore}>
-        {EXPLORE.map((item) => (
+        {EXPLORE.filter((item) => !item.ai || assistant).map((item) => (
           <Pressable
             key={item.label}
             accessibilityRole="button"

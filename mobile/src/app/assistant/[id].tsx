@@ -1,0 +1,255 @@
+import { router, Unmatched, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { CHAT, limitOf, timeOf } from '../../ai/ai-model';
+import { useChat, type Bubble } from '../../ai/use-chat';
+import type { AiStatus } from '../../api/ai-contract';
+import { resetTo } from '../../auth/reset-stack';
+import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { AssistantGate } from '../../ui/assistant-gate';
+import { Button } from '../../ui/button';
+import { Icon } from '../../ui/icon';
+import { ScreenState } from '../../ui/screen-state';
+import { useToast } from '../../ui/toast';
+import { useAnnounce } from '../../ui/use-announce';
+
+/** `/assistant/new` and `/assistant/<conversation id>`: mockup assistant.html, states of assistant-states.html. */
+export default function AssistantChatScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const conversationId = id === 'new' ? null : /^[1-9]\d{0,9}$/.test(id) ? Number(id) : undefined;
+  if (conversationId === undefined) return <Unmatched />;
+  return <AssistantGate>{(status, recheck) => <Chat conversationId={conversationId} status={status} recheck={recheck} />}</AssistantGate>;
+}
+
+const toList = () => (router.canGoBack() ? router.back() : router.replace('/assistant'));
+
+function Chat({ conversationId, status, recheck }: { conversationId: number | null; status: AiStatus; recheck: () => void }) {
+  const [text, setText] = useState('');
+  const { show, toast } = useToast({ tabbed: false });
+  const chat = useChat(conversationId, status, { leave: () => resetTo('/home'), restore: setText });
+  const log = useRef<ComponentRef<typeof ScrollView>>(null);
+  // The home indicator's strip belongs to the input row and to the log's last line, not to the keyboard gap.
+  const { bottom } = useSafeAreaInsets();
+
+  const limit = limitOf(status);
+  const resetsAt = chat.quota.resetsAt ?? status.resetsAt;
+  const exhausted = chat.quota.remaining === 0;
+  // The status carries it only while the pause lasts (chat-spec §5).
+  const pausedUntil = status.pausedUntil ?? null;
+  const off = chat.notice?.kind === 'off';
+  const latest = chat.bubbles.findLast((bubble) => bubble.fresh);
+  useAnnounce(latest?.text ?? null);
+
+  const submit = () => {
+    // A second tap of a double tap finds the input emptied by the first: not an empty question.
+    if (chat.busy) return;
+    if (text.trim() === '') return show(CHAT.empty);
+    if (chat.send(text)) setText('');
+  };
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <StatusBar style="light" />
+      <View style={styles.bar}>
+        <Pressable accessibilityRole="button" accessibilityLabel={CHAT.back} onPress={toList} style={styles.barBtn}>
+          <Icon name="arrow-left" size={24} strokeWidth={2} color="#ffffff" />
+        </Pressable>
+        <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>
+          {CHAT.title}
+        </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={CHAT.about} onPress={() => show(CHAT.aboutText)} style={styles.barBtn}>
+          <Icon name="sparkles" size={26} color={VIOLET.spark} />
+        </Pressable>
+      </View>
+      <KeyboardAvoidingView style={styles.body} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={-bottom}>
+        <ScrollView
+          ref={log}
+          accessibilityLabel={CHAT.log}
+          style={styles.log}
+          contentContainerStyle={styles.logContent}
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={() => log.current?.scrollToEnd({ animated: true })}
+        >
+          {chat.history === 'ready' ? null : <ScreenState status={chat.history} onRetry={chat.reload} />}
+          {chat.bubbles.map((bubble) => (bubble.role === 'user' ? <Question key={bubble.key} bubble={bubble} /> : <Answer key={bubble.key} bubble={bubble} latest={bubble === latest} />))}
+
+          {chat.notice && !off ? (
+            <Notice text={chat.notice.text}>{chat.notice.kind === 'retry' ? <Button label={CHAT.retry} size="md" variant="outline" onPress={chat.retry} /> : null}</Notice>
+          ) : null}
+          {off ? (
+            <Halt title={CHAT.offTitle} text={CHAT.off}>
+              <Button label={CHAT.retry} size="md" variant="outline" onPress={chat.retry} />
+              <Button label={CHAT.home} size="md" onPress={() => router.replace('/home')} />
+            </Halt>
+          ) : exhausted ? (
+            <Halt title={CHAT.quotaTitle} text={resetsAt ? CHAT.quota(limit, resetsAt) : CHAT.quotaTitle}>
+              <Button label={CHAT.toList} size="md" onPress={toList} />
+            </Halt>
+          ) : pausedUntil ? (
+            <Notice text={CHAT.paused(pausedUntil)}>
+              <Button label={CHAT.retry} size="md" variant="outline" onPress={recheck} />
+            </Notice>
+          ) : null}
+        </ScrollView>
+
+        {off || exhausted || pausedUntil ? (
+          <View style={{ height: bottom }} />
+        ) : (
+          <View style={[styles.compose, { paddingBottom: bottom }]}>
+            {chat.quota.remaining !== null && resetsAt ? <Text style={styles.turns}>{CHAT.turns(chat.quota.remaining, limit, resetsAt)}</Text> : null}
+            <View style={styles.composeRow}>
+              <TextInput
+                accessibilityLabel={CHAT.input}
+                placeholder={CHAT.placeholder}
+                placeholderTextColor="#85848a"
+                style={styles.input}
+                value={text}
+                onChangeText={setText}
+                maxLength={1000}
+                multiline
+                submitBehavior="submit"
+                onSubmitEditing={submit}
+                returnKeyType="send"
+              />
+              {/* Busy, not `disabled`: it keeps the screen reader's focus; the hook lets one request through. */}
+              <Pressable accessibilityRole="button" accessibilityLabel={CHAT.send} accessibilityState={{ busy: chat.busy }} onPress={submit} style={[styles.send, chat.busy && styles.waiting]}>
+                <Icon name="send-fill" size={20} color="#ffffff" />
+              </Pressable>
+            </View>
+            <Text style={styles.note}>{CHAT.note}</Text>
+          </View>
+        )}
+      </KeyboardAvoidingView>
+      {toast}
+    </SafeAreaView>
+  );
+}
+
+function Question({ bubble }: { bubble: Bubble }) {
+  return (
+    <View style={styles.question}>
+      <Text style={styles.questionText}>{bubble.text}</Text>
+      <Text style={styles.questionTime}>{timeOf(bubble.at)}</Text>
+    </View>
+  );
+}
+
+const Avatar = () => <Image source={require('../../../assets/assistant-avatar.png')} style={styles.avatar} accessibilityIgnoresInvertColors />;
+
+function Answer({ bubble, latest }: { bubble: Bubble; latest: boolean }) {
+  return (
+    <View style={styles.answer}>
+      <Avatar />
+      <View style={styles.answerColumn}>
+        {bubble.typing ? (
+          // Keyed: Android kept the "đang trả lời" label on the reused view when the answer took its place (emulator, 07/12).
+          <View key="typing" accessible accessibilityRole="progressbar" accessibilityLabel={CHAT.typing} style={[styles.card, styles.typing]}>
+            {[0, 1, 2].map((dot) => (
+              <View key={dot} style={styles.dot} />
+            ))}
+          </View>
+        ) : (
+          // Android reads a finished answer here; iOS is told by `useAnnounce`.
+          <View key="answer" testID={latest ? 'assistant-answer-latest' : undefined} accessibilityLiveRegion={latest ? 'polite' : 'none'} style={styles.card}>
+            {bubble.outOfCurriculum ? <Text style={styles.tag}>{CHAT.outOfCurriculum}</Text> : null}
+            <Text style={styles.answerText}>{bubble.text}</Text>
+            {bubble.incomplete ? <Text style={styles.incomplete}>{CHAT.incomplete}</Text> : null}
+          </View>
+        )}
+        {bubble.sources?.length ? (
+          <View style={[styles.card, styles.sources]}>
+            <Text accessibilityRole="header" style={styles.sourcesTitle}>
+              {CHAT.sources}
+            </Text>
+            <View style={styles.chips}>
+              {bubble.sources.map((label, index) => (
+                <Text key={index} style={styles.chip}>
+                  {label}
+                </Text>
+              ))}
+            </View>
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** One sentence about a message that did not go through, with what the learner can do about it. */
+function Notice({ text, children }: { text: string; children?: ReactNode }) {
+  return (
+    <View style={styles.notice}>
+      <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.warn}>
+        <Text style={styles.warnText}>{text}</Text>
+      </View>
+      {children ? <View style={styles.actions}>{children}</View> : null}
+    </View>
+  );
+}
+
+/** `.uxa-state` of assistant-states.html: the assistant cannot be asked for now. */
+function Halt({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+  return (
+    <View style={styles.notice}>
+      <View style={styles.answer}>
+        <Avatar />
+        <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.warn, styles.answerColumn]}>
+          <Text style={styles.warnTitle}>{title}</Text>
+          <Text style={styles.warnText}>{text}</Text>
+        </View>
+      </View>
+      <View style={styles.actions}>{children}</View>
+      <Text style={styles.fine}>{CHAT.fine}</Text>
+    </View>
+  );
+}
+
+// `--m05-*` of docs/ui_reference/mobile/css/m05.css.
+const VIOLET = { bubble: '#8b78e0', strong: '#7a63d6', soft: '#efecfb', spark: '#b7a3fb', line: '#efebe6' };
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: color.navy900 },
+  bar: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 2, backgroundColor: color.navy900 },
+  barBtn: { width: 52, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  title: { flex: 1, textAlign: 'center', fontFamily: font.sansBold, fontSize: 17, color: '#ffffff' },
+  body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
+  log: { flex: 1 },
+  logContent: { flexGrow: 1, padding: space[3], gap: space[3] },
+  // `.as-user`: the learner's bubble, right, at most 82% wide.
+  question: { alignSelf: 'flex-end', maxWidth: '82%', paddingTop: 10, paddingBottom: 6, paddingHorizontal: 15, borderRadius: 13, backgroundColor: VIOLET.bubble },
+  questionText: { ...hanText, fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: '#fbfaff' },
+  questionTime: { alignSelf: 'flex-end', fontFamily: font.sans, fontSize: 11, lineHeight: 14, color: '#eceaff' },
+  // `.as-bot`: avatar, then the card and what belongs to it.
+  answer: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
+  avatar: { width: 42, height: 42, borderRadius: 21 },
+  answerColumn: { flex: 1, gap: space[2] },
+  card: { alignSelf: 'flex-start', maxWidth: '100%', paddingVertical: 9, paddingHorizontal: 15, borderRadius: radius.md, borderWidth: 1, borderColor: VIOLET.line, backgroundColor: semantic.surfaceCard, gap: 4 },
+  answerText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
+  tag: { alignSelf: 'flex-start', paddingVertical: 2, paddingHorizontal: space[2], borderRadius: radius.sm, overflow: 'hidden', backgroundColor: color.amber100, fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: color.amberText },
+  incomplete: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 18, color: semantic.textMuted },
+  typing: { flexDirection: 'row', gap: 5, paddingVertical: 15 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: color.stone500 },
+  sources: { alignSelf: 'stretch' },
+  sourcesTitle: { fontFamily: font.sansSemiBold, fontSize: fontSize.xs, lineHeight: 18, color: color.navy900 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  chip: { ...hanText, paddingVertical: 5, paddingHorizontal: 9, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: VIOLET.soft, fontFamily: font.sansMedium, fontSize: fontSize.xs, color: semantic.textStrong },
+  notice: { gap: space[3] },
+  // `.uxa-bubble--warn`.
+  warn: { paddingVertical: space[3], paddingHorizontal: space[4], borderRadius: radius.md, borderWidth: 1, borderColor: '#f0d9a4', backgroundColor: color.amber100, gap: 2 },
+  warnTitle: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textStrong },
+  warnText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: '#7a5105' },
+  // Wraps under large text: each button keeps its full label.
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  fine: { fontFamily: font.sans, fontSize: fontSize.xs, lineHeight: 18, color: semantic.textMuted },
+  compose: { paddingTop: space[2], paddingHorizontal: space[4], gap: 6, backgroundColor: semantic.surfaceCanvas },
+  turns: { fontFamily: font.sans, fontSize: fontSize.xs, lineHeight: 16, color: semantic.textMuted },
+  composeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
+  // Grows with the text up to a few lines; the mockup's 34.5px row is under the 44px touch minimum.
+  input: { flex: 1, minHeight: MIN_TOUCH, maxHeight: 120, paddingVertical: 10, paddingHorizontal: space[3], borderRadius: 9, borderWidth: 1, borderColor: '#e3e0dd', backgroundColor: semantic.surfaceCard, fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textStrong },
+  send: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET.strong },
+  waiting: { opacity: 0.5 },
+  note: { paddingBottom: space[2], textAlign: 'center', fontFamily: font.sans, fontSize: 11, color: semantic.textMuted },
+});

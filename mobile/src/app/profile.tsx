@@ -15,6 +15,7 @@ import { LEGAL, PROFILE } from '../profile/profile-model';
 import { color, font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../theme/tokens';
 import { Button } from '../ui/button';
 import { PlacementProfileSection, Row } from '../ui/placement-profile-section';
+import { ProfileAi } from '../ui/profile-ai';
 import { BlockLoading, ProfileConsentSwitches } from '../ui/profile-consent-switches';
 import { ProfilePrivacyRights } from '../ui/profile-privacy-rights';
 import { ScreenState } from '../ui/screen-state';
@@ -44,7 +45,8 @@ export default function ProfileTab() {
         </Text>
       </View>
       {/* Scrolls: large text must not push anything off the screen. */}
-      <ScrollView testID="profile-body" style={styles.body} contentContainerStyle={styles.content}>
+      {/* "handled": the dialogs are children of this view; otherwise a first tap on their buttons only closes the keyboard. */}
+      <ScrollView testID="profile-body" keyboardShouldPersistTaps="handled" style={styles.body} contentContainerStyle={styles.content}>
         <View style={styles.column}>
           <View style={styles.card}>
             <Name />
@@ -59,6 +61,7 @@ export default function ProfileTab() {
           </Text>
           <View style={styles.card}>
             <ProfileConsentSwitches />
+            <ProfileAi />
             <Row icon="lock" title={LEGAL.privacy.row} detail={LEGAL.privacy.helper} onPress={() => router.push('/privacy')} />
             <Row icon="file-text" title={LEGAL.terms.row} detail={LEGAL.terms.helper} onPress={() => router.push('/terms')} divided />
             <ProfilePrivacyRights />

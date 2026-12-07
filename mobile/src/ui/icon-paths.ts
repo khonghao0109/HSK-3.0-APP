@@ -72,6 +72,9 @@ export const ICONS = {
   "bookmark-fill": [{"t":"path","a":{"fill":"currentColor","stroke":"none","d":"M6 3h12a1 1 0 0 1 1 1v18l-7-4-7 4V4a1 1 0 0 1 1-1Z"}}],
   "pencil": [{"t":"path","a":{"d":"M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"}},{"t":"path","a":{"d":"m15 5 4 4"}}],
   "book-open-text": [{"t":"path","a":{"d":"M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2Z"}},{"t":"path","a":{"d":"M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z"}},{"t":"path","a":{"d":"M5.5 9h3M5.5 12.5h3"}},{"t":"circle","a":{"cx":"7","cy":"6.6","r":".9","fill":"currentColor","stroke":"none"}}],
+  // icons-m05.js and icons.js, for the AI chat (M7.4d3).
+  "send-fill": [{"t":"path","a":{"d":"M21.4 2.6a.9.9 0 0 1 .2 1L14.5 21a.9.9 0 0 1-1.7-.05l-2.6-7.15-7.15-2.6A.9.9 0 0 1 3 9.5l17.4-7.1a.9.9 0 0 1 1 .2Z","fill":"currentColor","stroke":"none"}},{"t":"path","a":{"d":"m10.4 13.6 4.6-4.6","stroke":"#7b61d9","strokeWidth":"1.6"}}],
+  "message-square": [{"t":"path","a":{"d":"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"}}],
 } as const satisfies Record<string, readonly IconElement[]>;
 
 export const LOGOS = {

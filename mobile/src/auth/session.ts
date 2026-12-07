@@ -161,7 +161,8 @@ export function createAuthSession({
 
   async function clearLocal(): Promise<void> {
     accessToken = null;
-    await storage.deleteItem(REFRESH_STORAGE_KEY);
+    // A keychain that refuses the delete must not keep the session alive: every caller is ending it.
+    await storage.deleteItem(REFRESH_STORAGE_KEY).catch(() => undefined);
   }
 
   async function readStoredRefreshToken(): Promise<string | null> {
@@ -232,7 +233,8 @@ export function createAuthSession({
   function withBearer(init: RequestInit, token: string): RequestInit {
     const headers = new Headers(init.headers);
     headers.set('authorization', `Bearer ${token}`);
-    headers.set('accept', 'application/json');
+    // The AI chat asks for an event stream; everything else reads JSON.
+    if (!headers.has('accept')) headers.set('accept', 'application/json');
     return { ...init, headers };
   }
 

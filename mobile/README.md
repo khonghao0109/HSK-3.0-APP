@@ -168,12 +168,58 @@ chỉ hiện ở bản build riêng.
 - "Xuất dữ liệu": một hộp xác nhận rồi `POST /users/me/data-exports`; bấm đúp chỉ gửi một yêu cầu.
   Danh sách hiện trạng thái (Đang chuẩn bị, Sẵn sàng, Đã hết hạn, Không tạo được) theo giờ Việt Nam;
   đọc lại sau khi gửi và khi quay về tab. App không có nút "Tải về" (PO 07/12/2026): tệp tải ở bản
-  web, nên các câu của web nhắc "nút Tải về" chưa đúng trên app.
+  web; bốn câu nhắc "nút Tải về" hoặc "tải lại trang" dùng bản riêng của app (Q400).
 - "Xoá tài khoản": một hộp thoại bắt buộc nhập mật khẩu hiện tại; không gửi gì khi chưa nhập mật
   khẩu và chưa bấm "Xoá tài khoản". Lỗi hiện trong hộp thoại. Khi máy chủ nhận (202), app đăng xuất
   ngay rồi về màn chào mừng, vì máy chủ đã thu hồi mọi phiên. Huỷ xoá bằng cách đăng nhập lại trong 7
   ngày. Mật khẩu chỉ nằm trong state của hộp thoại, bị xoá khi mở, đóng hoặc gửi xong; không ghi log,
   không lưu.
+
+## Trợ lý AI (M7.4d3 Pha A)
+
+Theo `docs/ai/chat-spec.md` và mockup `assistant.html`, `assistant-list.html`, `assistant-states.html`.
+Web chưa có ô chat. Câu chữ nằm ở `src/ai/ai-model.ts`, mỗi câu ghi nguồn (mockup, spec hoặc PO 07/12/2026).
+
+- **Ẩn hẳn (chat-spec §1.3).** `src/ai/use-ai-status.ts` đọc `GET /ai/status`. Khi `available = false`
+  hoặc không đọc được: Trang chủ không có ô "Trợ lý AI", route `/assistant` và `/assistant/[id]` ra
+  màn không tìm thấy (`src/ui/assistant-gate.tsx`), Hồ sơ không có công tắc. Không có nút mờ và không
+  có câu nào nhắc tới AI. Riêng `hasHistory = true` thì Hồ sơ còn mục "Xoá lịch sử chat AI". Trạng
+  thái được đọc lại khi quay về Trang chủ, Hồ sơ và hai màn chat; lần đọc lỗi (kể cả 403 chưa đồng ý
+  điều khoản) cũng ẩn như `available = false`.
+- **Lối vào (PO 07/12/2026).** Ô "Trợ lý AI" ở Trang chủ mở danh sách hội thoại; từ đó mở hội thoại
+  mới (`/assistant/new`) hoặc hội thoại cũ (`/assistant/<id>`).
+- **Gửi tin (`src/ai/use-chat.ts`, `src/ai/ai-api.ts`).** Mỗi tin một `clientEventId` (UUID) mới;
+  "Thử lại" sau lỗi gửi lại đúng body cũ, cùng id. Một ref khoá để bấm đúp chỉ gửi một request. Body
+  chỉ có `clientEventId`, `conversationId`, `message`; pha này không gửi `context`. Rời màn thì huỷ
+  request. Tin dài nhất 1.000 ký tự (ô nhập chặn).
+- **Đọc luồng SSE.** App gửi `Accept: text/event-stream` và đọc `meta`, `delta`, `citations`, `done`,
+  `error` khi chúng tới, qua `expo/fetch` (nằm sẵn trong `expo`; `fetch` của React Native không đọc
+  được luồng). Máy chủ chỉ gửi header khi có chữ đầu tiên của câu trả lời và chờ tối đa 60 giây, nên
+  request xin luồng được chờ 70 giây (`STREAM_START_TIMEOUT_MS` trong `src/api/timeout.ts`) thay vì
+  15 giây; bỏ sớm hơn thì lượt đã bị tính mà không có câu trả lời. Khi luồng đã bắt đầu thì không
+  còn đồng hồ, chỉ còn tín hiệu huỷ của màn. Máy chủ trả JSON (`application/json`) thì app đọc cùng
+  nội dung trong một envelope.
+- **Trả lời.** Luồng đứt sau `meta`, sự kiện `error`, hoặc luồng đóng không có `done`: câu trả lời
+  giữ phần chữ đã có và ghi "bị ngắt giữa chừng". `outOfCurriculum` hiện nhãn "Ngoài giáo trình".
+  Câu bị từ chối là chữ của máy chủ (Q396). Nguồn chỉ hiện khi máy chủ gửi `label`; hiện máy chủ chưa
+  gửi (M7.4c5) nên chưa có mục "Nguồn bài học". Câu trả lời xong được đọc lên (iOS: announce,
+  Android: live region).
+- **Lỗi của §6.1.** Hết lượt ngày và AI tạm tắt (`AI_DISABLED`) thay ô nhập bằng trạng thái của
+  `assistant-states.html`. Gửi quá nhanh, đang có bài thi, AI bận hoặc tạm nghỉ, `AI_TURN_IN_PROGRESS`,
+  mất mạng: một câu và nút "Thử lại". `AI_EVENT_REUSED`: câu hỏi trở lại ô nhập để gửi như tin mới.
+  `404 AI_CHAT_NOT_AVAILABLE` giữa chừng: về Trang chủ và bỏ cả danh sách khỏi ngăn xếp. Gõ câu mới
+  thay vì bấm "Thử lại" thì câu hỏng được thay bằng câu mới. Giờ ghi theo giờ Việt Nam.
+- **Danh sách hội thoại (`src/app/assistant/index.tsx`).** Phân trang cursor khi cuộn tới cuối, đọc
+  lại khi quay về màn. Máy chủ chỉ trả id, loại, ngày tạo; mỗi dòng đọc thêm hai tin đầu để hiện câu
+  hỏi đầu và câu trả lời đầu (PO 07/12/2026). Xoá một hội thoại có hộp xác nhận. Không có ô tìm kiếm
+  của mockup vì máy chủ không có route tìm.
+- **Hồ sơ (`src/ui/profile-ai.tsx`).** Công tắc "Giảng viên AI" ghi qua `PUT /ai/settings`; ghi lỗi
+  thì về giá trị của máy chủ, như công tắc consent. "Xoá lịch sử chat AI" có hộp xác nhận rồi gọi
+  `DELETE /ai/conversations`; route này chạy cả khi chưa đồng ý điều khoản mới.
+- **Không ghi log.** Không có nội dung tin nhắn, token hay email nào ra console; test của ba màn kiểm
+  console không được gọi.
+- **Chưa làm (pha sau):** nút "Hỏi AI" ở xem lại đề và bài tập, nhập vai, nút "Nhận xét" và
+  `nextActions`, phản hồi Hữu ích / Chưa rõ / Báo cáo, liên kết từ nguồn sang màn bài học.
 
 ## Icon và font (M7.7b Pha 1)
 
