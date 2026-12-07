@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -13,6 +13,10 @@ import { AiAccessService } from '../src/modules/ai/ai-access.service';
 import { aiQuotaDay } from '../src/modules/ai/ai-quota-day';
 import { AiService } from '../src/modules/ai/ai.service';
 import { PrismaService } from '../src/prisma/prisma.service';
+import {
+  keepAiRuntimeState,
+  type KeptAiRuntimeState,
+} from './utils/ai-runtime-state';
 import { assertDisposableTestDatabase } from './utils/assert-disposable-database';
 
 /**
@@ -62,12 +66,7 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
   const run = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const mark = (name: string) => `AIG${run}-${name}`;
   const users = new Map<string, { id: number; token: string }>();
-  let runtimeBefore: {
-    enabled: boolean;
-    reason: string | null;
-    blockedUntil: Date | null;
-    updatedById: number | null;
-  } | null = null;
+  let runtime: KeptAiRuntimeState | undefined;
 
   const user = (label: string) => {
     const found = users.get(label);
@@ -182,16 +181,7 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
     appOff = await createApp(false);
     app = await createApp(true);
     prisma = app.get(PrismaService);
-    runtimeBefore = await prisma.aiRuntimeState.findUnique({
-      where: { id: 1 },
-      select: {
-        enabled: true,
-        reason: true,
-        blockedUntil: true,
-        updatedById: true,
-      },
-    });
-    await prisma.aiRuntimeState.deleteMany();
+    runtime = await keepAiRuntimeState(prisma);
 
     for (const label of [
       'admin',
@@ -214,13 +204,20 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
     await grant('suspended');
   });
 
+  // Every test starts without the row and leaves the database as it found it.
+  beforeEach(async () => {
+    await runtime?.clear();
+  });
+
+  afterEach(async () => {
+    await runtime?.restore();
+  });
+
   afterAll(async () => {
     try {
       if (prisma) {
         const userIds = [...users.values()].map((entry) => entry.id);
-        await prisma.aiRuntimeState.deleteMany();
-        if (runtimeBefore !== null)
-          await prisma.aiRuntimeState.create({ data: runtimeBefore });
+        await runtime?.restore();
         await prisma.aiChatAccess.deleteMany({
           where: { userId: { in: userIds } },
         });
@@ -545,7 +542,107 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
       expect(
         (await on('get', '/ai/status', 'granted')).body.data,
       ).not.toHaveProperty('pausedUntil');
-      await prisma.aiRuntimeState.deleteMany();
+    });
+
+    it('answers like the flag being off while the kill switch is off in the database', async () => {
+      await prisma.aiRuntimeState.create({
+        data: { enabled: false, blockedUntil: new Date(Date.now() + 60_000) },
+      });
+      expect((await on('get', '/ai/status', 'granted')).body.data).toEqual({
+        available: false,
+      });
+
+      const conversation = await seedConversation('granted', 'killed');
+      expect((await on('get', '/ai/status', 'granted')).body.data).toEqual({
+        available: false,
+        hasHistory: true,
+      });
+      await prisma.aiConversation.delete({ where: { id: conversation.id } });
+
+      // Switched on again, the provider pause is reported as before.
+      await prisma.aiRuntimeState.update({
+        where: { id: 1 },
+        data: { enabled: true },
+      });
+      expect(
+        (await on('get', '/ai/status', 'granted')).body.data,
+      ).toMatchObject({
+        available: true,
+        pausedUntil: expect.any(String) as unknown,
+      });
+    });
+  });
+
+  describe('consent (api.md A.3b): deleting the own history never waits for it', () => {
+    // Versions owned by this suite only, like consent-enforcement.e2e-spec.ts.
+    const VERSION_PREFIX = 'e2e-aig-';
+    const versions = () =>
+      prisma.legalDocumentVersion.deleteMany({
+        where: { version: { startsWith: VERSION_PREFIX } },
+      });
+
+    beforeAll(async () => {
+      await versions();
+      await prisma.legalDocumentVersion.createMany({
+        data: (['terms', 'privacy'] as const).map((type) => ({
+          type,
+          version: `${VERSION_PREFIX}${run}-${type}`,
+          sha256: createHash('sha256')
+            .update(`aig-${type}-${run}`)
+            .digest('hex'),
+          effectiveAt: new Date(Date.now() - 86_400_000),
+        })),
+      });
+    });
+
+    afterAll(async () => {
+      if (prisma) await versions();
+    });
+
+    it('lets a learner who has not accepted the current documents delete, and nothing else', async () => {
+      const one = await seedConversation('granted', 'consent-one');
+      const rest = await seedConversation('granted', 'consent-rest');
+      const peer = await seedConversation('peer', 'consent-peer');
+      const count = (ids: number[]) =>
+        prisma.aiConversation.count({ where: { id: { in: ids } } });
+
+      for (const [method, path, body] of [
+        ['get', '/ai/status', undefined],
+        ['get', '/ai/conversations', undefined],
+        ['get', `/ai/conversations/${one.id}/messages`, undefined],
+        ['post', '/ai/chat', { clientEventId: randomUUID(), message: 'hi' }],
+        [
+          'post',
+          `/ai/messages/${one.messageIds[1]}/feedback`,
+          { rating: 'helpful' },
+        ],
+        ['put', '/ai/settings', { tutorEnabled: false }],
+      ] as const) {
+        const response = await request(app.getHttpServer())
+          [method](`/api/v1${path}`)
+          .set('Authorization', `Bearer ${user('granted').token}`)
+          .send(body);
+        expect([path, response.status, response.body.error?.code]).toEqual([
+          path,
+          403,
+          'CONSENT_REQUIRED',
+        ]);
+      }
+      expect(await count([one.id, rest.id])).toBe(2);
+
+      const removed = await on(
+        'delete',
+        `/ai/conversations/${one.id}`,
+        'granted',
+      );
+      expect(removed.status).toBe(200);
+      expect(await count([one.id, rest.id])).toBe(1);
+      const all = await on('delete', '/ai/conversations', 'granted');
+      expect(all.status).toBe(200);
+      expect(await count([one.id, rest.id])).toBe(0);
+      // Still only the caller's own.
+      expect(await count([peer.id])).toBe(1);
+      await prisma.aiConversation.delete({ where: { id: peer.id } });
     });
   });
 
@@ -555,6 +652,11 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
       for (const name of ['list-1', 'list-2', 'list-3'])
         mine.push((await seedConversation('granted', name)).id);
       const foreign = await seedConversation('peer', 'list-foreign');
+      // Q397: the stored scenario is not part of any response.
+      await prisma.aiConversation.update({
+        where: { id: mine[2] },
+        data: { kind: 'roleplay', scenario: mark('scenario') },
+      });
 
       const first = await on('get', '/ai/conversations?limit=2', 'granted');
       expect(first.status).toBe(200);
@@ -563,9 +665,10 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
       expect(pageOne.nextCursor).toBe(mine[1]);
       expect(pageOne.items[0]).toEqual({
         id: mine[2],
-        kind: 'assistant',
+        kind: 'roleplay',
         createdAt: expect.any(String) as unknown,
       });
+      expect(JSON.stringify(first.body)).not.toContain(mark('scenario'));
 
       const second = await on(
         'get',
@@ -897,7 +1000,9 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
       expect(
         await prisma.aiChatAccess.count({ where: { userId: target } }),
       ).toBe(0);
-      expect(await prisma.aiRuntimeState.count()).toBe(0);
+      expect(
+        await prisma.aiRuntimeState.findUnique({ where: { id: 1 } }),
+      ).toBeNull();
     });
 
     it('grants, revokes and grants again, one audit row per change', async () => {
@@ -1075,9 +1180,9 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
         blockedUntil: null,
         updatedAt: expect.any(String) as unknown,
       });
-      expect(await prisma.aiRuntimeState.findMany()).toMatchObject([
-        { id: 1, enabled: false, updatedById: user('admin').id },
-      ]);
+      expect(
+        await prisma.aiRuntimeState.findUnique({ where: { id: 1 } }),
+      ).toMatchObject({ enabled: false, updatedById: user('admin').id });
       expect(
         await prisma.auditLog.findMany({
           where: { action: 'ai.runtime_disabled', correlationId: offId },
@@ -1123,7 +1228,6 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
         (await prisma.aiRuntimeState.findUniqueOrThrow({ where: { id: 1 } }))
           .blockedUntil,
       ).toEqual(pause);
-      expect(await prisma.aiRuntimeState.count()).toBe(1);
       expect(
         await prisma.auditLog.count({
           where: { action: 'ai.runtime_enabled', correlationId: onId },
@@ -1145,7 +1249,6 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
           'REQUEST_VALIDATION_FAILED',
         );
       }
-      await prisma.aiRuntimeState.deleteMany();
     });
 
     it('lists feedback by rating with a cursor and without any identity', async () => {

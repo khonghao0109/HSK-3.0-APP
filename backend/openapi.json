@@ -19658,6 +19658,36 @@
           "items"
         ]
       },
+      "AiChatNextActionTargetDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Where the client links to; the list grows with chat-spec §7.",
+            "enum": [
+              "review"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "AiChatNextActionDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/AiChatNextActionTargetDto"
+          }
+        },
+        "required": [
+          "label",
+          "target"
+        ]
+      },
       "AiChatAnswerErrorDto": {
         "type": "object",
         "properties": {
@@ -19720,6 +19750,13 @@
           },
           "refused": {
             "type": "boolean"
+          },
+          "nextActions": {
+            "description": "Coach turns only; absent when the model chose none.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiChatNextActionDto"
+            }
           },
           "incomplete": {
             "type": "boolean",

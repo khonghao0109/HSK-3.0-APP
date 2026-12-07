@@ -106,6 +106,8 @@ export type AiChatExport = {
   conversations: Array<{
     id: number;
     kind: string;
+    /** Q397: what the learner typed to open a roleplay; `null` otherwise. */
+    scenario: string | null;
     createdAt: Date;
     messages: Array<{
       role: string;
@@ -148,9 +150,14 @@ export async function readAiChatExport(
     `,
   );
   const conversations = await db.$queryRaw<
-    Array<{ id: number; kind: string; createdAt: Date }>
+    Array<{
+      id: number;
+      kind: string;
+      scenario: string | null;
+      createdAt: Date;
+    }>
   >(Prisma.sql`
-    SELECT id, kind::text AS kind, "createdAt"
+    SELECT id, kind::text AS kind, scenario, "createdAt"
     FROM "AiConversation" WHERE "userId" = ${userId} ORDER BY id
   `);
   const messages = await db.$queryRaw<

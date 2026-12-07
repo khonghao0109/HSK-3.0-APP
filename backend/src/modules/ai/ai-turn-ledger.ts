@@ -112,22 +112,26 @@ export async function refundTurn(db: Db, turnId: number): Promise<boolean> {
 export const AI_STALE_TURN_MS = 120_000;
 
 /**
- * Settles the stale reservations of one learner. A turn whose answer had
- * started (`messageId`) is charged, like every answer that broke off (§4);
- * the others are handed back.
+ * Settles the stale reservations of one learner, or of every learner when no
+ * `userId` is given (the daily purge job: a learner who never comes back). A
+ * turn for which rag-api was called (`ragCalledAt`) or whose answer had
+ * started (`messageId`) is charged: the provider may have the request (§4).
+ * The others are handed back.
  */
 export async function refundStaleTurns(
   db: Db,
-  userId: number,
+  userId?: number,
 ): Promise<number> {
-  const stale = Prisma.sql`"userId" = ${userId}
-    AND "reservedAt" < CURRENT_TIMESTAMP
+  const owner =
+    userId === undefined ? Prisma.empty : Prisma.sql`"userId" = ${userId} AND`;
+  const stale = Prisma.sql`${owner} "reservedAt" < CURRENT_TIMESTAMP
       - ${AI_STALE_TURN_MS}::integer * INTERVAL '1 millisecond'`;
   await db.$executeRaw(Prisma.sql`
     UPDATE "AiTurn" SET "status" = 'answered', "updatedAt" = CURRENT_TIMESTAMP
-    WHERE "status" = 'reserved' AND "messageId" IS NOT NULL AND ${stale}
+    WHERE "status" = 'reserved'
+      AND ("messageId" IS NOT NULL OR "ragCalledAt" IS NOT NULL) AND ${stale}
   `);
-  return refundWhere(db, stale);
+  return refundWhere(db, Prisma.sql`${stale} AND "ragCalledAt" IS NULL`);
 }
 
 /**

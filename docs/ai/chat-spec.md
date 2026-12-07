@@ -35,9 +35,17 @@ liệu thử.
 Quyền được kiểm **trước** khi đụng hạn mức: người không được phép không bao giờ tạo dòng hạn mức,
 hội thoại hay log nội dung.
 
+Thứ tự trong dòng 6, sau khi body hợp lệ (TL chốt, M7.4c3): hội thoại thuộc người gọi (`404`) → không
+có bài thi đang làm (`409`) → `context` hợp loại hội thoại (`422 AI_CONTEXT_NOT_ALLOWED`) → công tắc
+giảng viên (`422 AI_TUTOR_DISABLED`) → bài làm mà `exam_question`, `exercise_attempt` trỏ tới: của
+chính người gọi (`404 AI_CONTEXT_NOT_FOUND`) và đã kết thúc (`422 AI_CONTEXT_NOT_ALLOWED`) (M7.4c4).
+Tất cả xảy ra trước khi giữ chỗ nên không trừ lượt.
+
 **Ngoại lệ để người học luôn xoá được dữ liệu của mình:** `GET` và `DELETE` hội thoại, tin nhắn chỉ
-đòi JWT và đúng chủ sở hữu; không phụ thuộc cờ, quyền hay kill switch. Khi `available = false`
-vì bất kỳ lý do nào (cờ tắt, thu hồi quyền) mà vẫn còn lịch sử, `GET /ai/status` trả thêm
+đòi JWT và đúng chủ sở hữu; không phụ thuộc cờ, quyền hay kill switch. Hai route `DELETE` còn chạy
+được khi người học chưa đồng ý phiên bản điều khoản hiện hành (`@AllowWithoutConsent`); `GET` lịch sử
+và mọi route AI khác thì trả `403 CONSENT_REQUIRED` như các route JWT khác. Khi `available = false`
+vì bất kỳ lý do nào (cờ tắt, thu hồi quyền, kill switch trong database tắt) mà vẫn còn lịch sử, `GET /ai/status` trả thêm
 `hasHistory: true` và Hồ sơ hiện mục "Xoá lịch sử chat AI". Người chưa từng được cấp không bao giờ có lịch sử nên không thấy gì.
 
 ### 1.3 Giao diện ẩn hẳn
@@ -142,8 +150,12 @@ ngoài danh sách thì bị bỏ.
 - Mỗi tin nhắn người học gửi (câu hỏi, lượt nhập vai, "Hỏi AI", bấm nhận xét) là một lượt. Câu bị từ
   chối, kể cả do lớp an toàn chặn, vẫn là một lượt; lỗi validate và lỗi vận hành của provider (mục 5)
   thì **không**.
+- Lượt bị tính mà provider không đưa chữ nào thì người học nhận một câu cố định (Q396): nội dung bị
+  chặn: "Mình không thể trả lời nội dung này. Mình có thể giúp bạn học tiếng Trung: từ vựng, ngữ pháp,
+  bài học và luyện hội thoại."; trả về rỗng: "Mình chưa có câu trả lời cho câu này. Bạn thử hỏi lại
+  theo cách khác nhé."
 - Hạn mức là transaction PostgreSQL (ADR-008: không Redis): ghi `AiTurn(userId, clientEventId,
-  requestHash, messageId?, status, day, reservedAt)` với `unique(userId, clientEventId)` và tăng
+  requestHash, messageId?, status, day, reservedAt, ragCalledAt?)` với `unique(userId, clientEventId)` và tăng
   `AiUsageDay(userId, day)` bằng một câu cập nhật có điều kiện `used < limit`. `day` theo múi giờ hồ
   sơ (R16).
 - Múi giờ hồ sơ người học tự sửa được, nên thêm chốt chặn: không quá 20 lượt không bị hoàn trong 24
@@ -156,11 +168,19 @@ ngoài danh sách thì bị bỏ.
 - Bộ đếm của project (`RateLimitCounter`) tăng ở **mỗi lần gọi provider**, kể cả thử lại và lượt được
   hoàn, và không bao giờ giảm. Backend cộng 1 khi gọi `rag-api`, rồi cộng thêm `attempts − 1` theo sự
   kiện trả về (mục 6.2).
-- Lượt `reserved` quá 2 phút được hoàn ở lần đọc kế tiếp.
+- Lỗi bất ngờ của backend sau khi giữ chỗ và trước khi gọi `rag-api` (đọc cấp, lịch sử, số liệu, ghi
+  mốc `ragCalledAt`): lượt được hoàn ngay, đúng một lần, người học nhận lỗi thường; gửi lại cùng
+  `clientEventId` thì giữ chỗ lại, không nhận `409 AI_TURN_IN_PROGRESS`.
+- Lượt `reserved` quá 2 phút được hoàn ở lần đọc kế tiếp của người đó (và hằng ngày bởi job dọn sổ,
+  mục 8), **trừ** lượt đã gọi `rag-api`: backend ghi
+  `AiTurn.ragCalledAt` vào database ngay trước khi gọi, và lượt có mốc này (hoặc đã có `messageId`)
+  được chốt là đã tính, kể cả khi hội thoại bị xoá giữa chừng và tiến trình chết trước khi chốt.
 - Cùng `clientEventId` (kiểm sau quyền, trước kill switch, tần suất và hạn mức): đã trả lời thì phát
   lại bản đã lưu; đang chạy thì `409 AI_TURN_IN_PROGRESS`; đã hoàn và cùng `requestHash` thì giữ chỗ
   lại nguyên tử và chạy tiếp; khác `requestHash`, hoặc câu trả lời đã bị xoá, thì
-  `409 AI_EVENT_REUSED`.
+  `409 AI_EVENT_REUSED`. Người học ngắt kết nối sau khi đã gọi `rag-api` nhưng trước khi có chữ nào
+  rồi gửi lại cùng `clientEventId` cũng nhận `409 AI_EVENT_REUSED`: lượt đã tính và không có câu trả
+  lời nào để phát lại.
 - Giới hạn tần suất dùng `RateLimitCounter` sẵn có. Hạn mức 10 lượt/người **không** bảo vệ hạn mức
   chung của project: cần trần project riêng.
 - Khác PLAN R16: hạn mức chung thay cho theo chức năng (Q390); số đã dùng nằm trong `GET /ai/status`,
@@ -171,7 +191,8 @@ ngoài danh sách thì bị bỏ.
 
 - `AI_CHAT_ENABLED=false`: tắt chat (xem, xoá lịch sử vẫn mở, mục 1.2); đổi cần khởi động lại.
 - `AiRuntimeState(enabled, reason, blockedUntil, updatedById, updatedAt)` một dòng: admin bật tắt qua
-  `PUT /api/v1/admin/ai/runtime`, ghi `AuditLog`.
+  `PUT /api/v1/admin/ai/runtime`, ghi `AuditLog`. Khi `enabled = false`, `GET /ai/status` trả đúng như
+  cờ tắt: `{ available: false }` (thêm `hasHistory: true` nếu còn lịch sử).
 - Provider trả `quota_exhausted`: đặt `blockedUntil` = nửa đêm giờ Pacific kế tiếp (15:00 giờ Việt Nam
   khi Mỹ không dùng giờ mùa hè, 14:00 khi dùng), trả `503 AI_PROVIDER_BUSY` kèm `retryAt`, hoàn lượt.
 - `rate_limited`: `503 AI_PROVIDER_BUSY` kèm `retryAfterSeconds`, hoàn lượt.
@@ -195,12 +216,12 @@ Envelope và mã lỗi theo quy ước hiện có. Mọi route `Cache-Control: n
 
 | Method | Path | Ghi chú |
 | --- | --- | --- |
-| `GET` | `/api/v1/ai/status` | `{ available, tutorEnabled?, used?, limit?, remaining?, resetsAt?, pausedUntil? }`; cờ tắt hoặc không có quyền chỉ nhận `{ available: false }` (thêm `hasHistory: true` nếu còn lịch sử) |
+| `GET` | `/api/v1/ai/status` | `{ available, tutorEnabled?, used?, limit?, remaining?, resetsAt?, pausedUntil? }`; cờ tắt, không có quyền hoặc kill switch trong database tắt chỉ nhận `{ available: false }` (thêm `hasHistory: true` nếu còn lịch sử) |
 | `POST` | `/api/v1/ai/chat` | gửi một tin; trả SSE hoặc JSON |
 | `GET` | `/api/v1/ai/conversations` | phân trang cursor |
 | `GET` | `/api/v1/ai/conversations/:id/messages` | phân trang cursor |
 | `DELETE` | `/api/v1/ai/conversations/:id`, `/api/v1/ai/conversations` | xoá thật, idempotent |
-| `POST` | `/api/v1/ai/messages/:id/feedback` | `{ rating: helpful \| unclear \| report, reason?, note? ≤ 500 }`; một phản hồi mỗi tin, gửi lại thì thay |
+| `POST` | `/api/v1/ai/messages/:id/feedback` | `{ rating: helpful \| unclear \| report, reason?, note? ≤ 500 }`; một phản hồi mỗi tin, gửi lại thì thay; tin không phải câu trả lời của model thuộc người gọi thì `404 NOT_FOUND` |
 | `PUT` | `/api/v1/ai/settings` | `{ tutorEnabled }` |
 | `GET`, `PUT` | `/api/v1/admin/users/:id/ai-access` | cấp, thu hồi |
 | `GET` | `/api/v1/admin/ai/feedback` | lọc theo `rating`, cursor; hiện hỏi–đáp, không hiện email (Q392) |
@@ -216,7 +237,7 @@ type AiChatRequest = {
   context?:
     | { type: 'exam_question'; attemptId: number; questionKey: string }
     | { type: 'exercise_attempt'; attemptId: number }
-    | { type: 'roleplay'; scenario: string }          // 1..200, mở hội thoại nhập vai
+    | { type: 'roleplay'; scenario: string }          // 1..200, mở hội thoại nhập vai; được lưu (Q397)
     | { type: 'coach_review' };                       // nút "Nhận xét"
 };
 ```
@@ -224,10 +245,21 @@ type AiChatRequest = {
 - Client **chỉ gửi id**. Backend tự đọc câu hỏi, đáp án và lời giải, kiểm chủ sở hữu; bài thi phải
   đã nộp hoặc hết giờ. Nội dung câu do client gửi không bao giờ được dùng.
 - Chức năng suy ra từ `context` và loại hội thoại; không có tham số "mode" tự do.
+- `scenario` của lượt mở nhập vai được lưu nguyên văn trên `AiConversation.scenario` (Q397); mọi lượt
+  sau của hội thoại đó gửi lại bản đã lưu cho `rag-api` (vẫn che email, số điện thoại, mục 6.2).
+  Không route nào trả `scenario` về client.
 - `coach_review` chỉ được gửi không kèm `conversationId` hoặc vào hội thoại `coach`, nếu không
   `422 AI_CONTEXT_NOT_ALLOWED`.
 - Mở hoặc gửi tiếp vào hội thoại `coach` khi `tutorEnabled = false`: `422 AI_TUTOR_DISABLED`, không
   số liệu nào và không lịch sử hội thoại `coach` nào được gửi đi.
+- Các field của `context` nhận đúng kiểu JSON đã gửi, không ép kiểu (`attemptId: true`, `"1"`,
+  `questionKey: 12` → `400`).
+- Đã biết, chấp nhận cho đến khi có quyết định khác: (1) `nextActions` **không được lưu**, nên bản
+  phát lại theo `clientEventId` trả câu trả lời không kèm `nextActions`; (2) công tắc giảng viên
+  được đọc **một lần mỗi lượt**, ở bước 6: tắt công tắc trong lúc một lượt `coach` đang chạy thì
+  lượt đó vẫn chạy xong, công tắc có hiệu lực từ lượt kế tiếp. Lượt `coach` đã trả lời vẫn phát lại
+  được bằng `clientEventId` sau khi tắt công tắc (bước 4 đứng trước bước 6, không dựng số liệu,
+  không gọi `rag-api`).
 
 Trả lời `Accept: text/event-stream` (web qua BFF) hoặc `application/json` (dự phòng cho mobile nếu
 đọc luồng không ổn; cùng nội dung, gộp một lần):
@@ -238,7 +270,7 @@ Trả lời `Accept: text/event-stream` (web qua BFF) hoặc `application/json` 
 | `delta` | `{ text }` |
 | `citations` | `{ items: Citation[] }` |
 | `done` | `{ outOfCurriculum, refused, nextActions?: { label, target }[] }` |
-| `error` | `{ code, retryAfterSeconds?, refunded }` |
+| `error` | `{ code, retryAfterSeconds?, retryAt?, refunded }` |
 
 | HTTP | `error.code` | Khi nào | Trừ lượt |
 | --- | --- | --- | --- |
@@ -246,11 +278,11 @@ Trả lời `Accept: text/event-stream` (web qua BFF) hoặc `application/json` 
 | 401 | — | chưa đăng nhập | không |
 | 404 | `AI_CHAT_NOT_AVAILABLE` | cờ tắt hoặc không có quyền | không |
 | 404 | `AI_CONVERSATION_NOT_FOUND`, `AI_CONTEXT_NOT_FOUND` | không tồn tại hoặc của người khác | không |
-| 409 | `AI_CHAT_BLOCKED_DURING_EXAM` | có bài thi đang làm | không |
+| 409 | `AI_CHAT_BLOCKED_DURING_EXAM` | có bài thi đang làm (`in_progress`, chưa quá `expiresAt` + 5 giây lưu bài) | không |
 | 409 | `AI_TURN_IN_PROGRESS`, `AI_EVENT_REUSED` | mục 4 | không |
-| 422 | `AI_CONTEXT_NOT_ALLOWED`, `AI_TUTOR_DISABLED` | bài chưa kết thúc; công tắc tắt | không |
+| 422 | `AI_CONTEXT_NOT_ALLOWED`, `AI_TUTOR_DISABLED` | bài chưa kết thúc, hoặc câu quá dài không gửi trọn được; công tắc tắt | không |
 | 429 | `AI_DAILY_QUOTA_EXCEEDED` (kèm `resetsAt`), `AI_RATE_LIMITED` | mục 4 | không |
-| 503 | `AI_DISABLED`, `AI_PROVIDER_BUSY` | mục 5 | không (đã giữ chỗ thì hoàn) |
+| 503 | `AI_DISABLED`, `AI_PROVIDER_BUSY` (kèm `retryAfterSeconds` hoặc `retryAt` khi biết) | mục 5 | không (đã giữ chỗ thì hoàn) |
 
 Đứt luồng sau khi đã có token: câu trả lời dở được lưu kèm cờ `incomplete`, lượt vẫn tính.
 
@@ -277,6 +309,15 @@ type RagEvent =
   | { type: 'error'; code: ProviderErrorCode; attempts: number; retryAfterMs?: number }; // ADR-010 mục 4
 ```
 
+- `level` (PO chốt 07/12/2026, "vị trí lộ trình"): cấp của bài người học **đang đứng** trong lộ trình
+  khoá hiện tại (`CourseEnrollment.isCurrent`, không có thì khoá mặc định). Tìm từ unit đầu tiên
+  (theo thứ tự lộ trình) có bài đã có tiến độ (`learning` hoặc `done`): lấy bài đầu tiên chưa `done`
+  kể từ unit đó; từ đó trở đi đã xong hết thì lấy bài cuối. Người được xếp HSK3 và chỉ học các bài
+  HSK3 vì vậy là `HSK3`, không phải `HSK1`. Cấp của bài là mã `Level` của bài, hoặc với khoá giáo
+  trình là `gradeNumber` n của unit → `HSKn` (7–9 → `HSK7_9`). Khoá **chưa có tiến độ nào** không nói
+  gì về trình độ, nên khi đó (và khi bài tìm được không có cấp) lần lượt: cấp đề xuất của bài
+  placement hoàn thành gần nhất, cấp mục tiêu của goal đang hoạt động, cấp của bài đầu tiên trong
+  khoá (chỉ khi khoá chưa có tiến độ), `HSK1`. Giá trị hợp lệ: `HSK1`…`HSK6`, `HSK7_9`.
 - `key` của nguồn: `word:{id}`, `grammar:{code}`, `topic:{lessonId}:{topicId}`, `lesson:{id}`.
 - Model được yêu cầu kết thúc bằng một khối có cấu trúc (nguồn đã dùng, có từ chối không, hành động
   chọn); `rag-api` tách khối đó khỏi văn bản, kiểm schema, bỏ khoá không nằm trong danh sách đã đưa.
@@ -285,6 +326,9 @@ type RagEvent =
   khi lọc; `nextActions` = các `suggestedActions` có id nằm trong `actionIds`.
 - **Che email và số điện thoại ở đúng một điểm trong backend, trên toàn bộ payload gửi đi** (tin
   nhắn, lịch sử, `scenario`, `question`).
+- `question` dài tối đa 6.000 ký tự JSON: cắt `passage` trước, rồi lời giải và các tiêu đề, hướng
+  dẫn; vẫn dài thì bỏ hẳn `options`. Nội dung câu và hai đáp án không bao giờ bị cắt: riêng chúng đã
+  vượt giới hạn thì gateway trả `422 AI_CONTEXT_NOT_ALLOWED` trước khi giữ chỗ.
 
 ### 6.3 `POST /internal/v1/retrieve` (`rag-api`, đã có từ M7.4b3)
 
@@ -327,7 +371,11 @@ Backend dựng nội bộ (không có route công khai) và chỉ khi `tutorEnab
 }
 ```
 
-- Không tên, email, id người dùng, id lượt thi, mốc ngày giờ tuyệt đối.
+- Không tên, email, id người dùng, id lượt thi, mốc ngày giờ tuyệt đối. Số ngày tính theo múi giờ hồ
+  sơ của người học.
+- `currentLevel` là `level` của mục 6.2 (vị trí trên lộ trình khoá hiện tại; khoá chưa có tiến độ thì
+  placement, goal, bài đầu của khoá; PO 07/12/2026, "vị trí lộ trình");
+  `targetLevel` là cấp mục tiêu của goal đang hoạt động, `null` khi chưa có goal.
 - `suggestedActions` do **backend** chọn bằng luật; model chỉ diễn đạt và chọn trong danh sách, nên
   link không thể bịa và AI không đổi lộ trình.
 - Mỗi trường là danh sách cho phép; thêm trường phải sửa spec này.
@@ -335,12 +383,20 @@ Backend dựng nội bộ (không có route công khai) và chỉ khi `tutorEnab
 ## 8. Dữ liệu, quyền riêng tư
 
 Bảng dự kiến ở backend lõi: `AiChatAccess`, `AiRuntimeState`, `AiConversation(userId, kind,
-createdAt)`, `AiMessage(conversationId, role, text, citations, flags)`, `AiTurn`, `AiUsageDay`,
+scenario?, createdAt)`, `AiMessage(conversationId, role, text, citations, flags)`, `AiTurn`, `AiUsageDay`,
 `AiFeedback(messageId, rating, reason, note, questionText, answerText)`.
 
 - Lịch sử giữ đến khi người học xoá (Q391). Export thêm mục hội thoại và phản hồi. Xoá tài khoản xoá
   thật mọi bảng AI của người đó, kể cả `AiFeedback`.
-- Xoá hội thoại cũng xoá phản hồi gắn với nó. `AiTurn`, `AiUsageDay` chỉ có số đếm; dọn sau 30 ngày.
+- Xoá hội thoại cũng xoá phản hồi gắn với nó. `AiTurn`, `AiUsageDay` chỉ có số đếm; dọn sau 30 ngày
+  bằng job hằng ngày `ai.purge-quota-ledger` (`AiTurn` theo `reservedAt`, không xoá lượt còn
+  `reserved`; `AiUsageDay` theo `day`). Trước khi xoá, job chốt lượt `reserved` quá 2 phút của mọi
+  người học theo đúng luật mục 4, để lượt của người không quay lại cũng được hoàn.
+- Đã biết và chấp nhận: gateway nhận ra `clientEventId` gửi lại không giới hạn thời gian, nên sau khi
+  dòng `AiTurn` bị dọn (30 ngày) cùng id đó là một lượt mới và bị tính lại. 30 ngày dài hơn nhiều so
+  với mọi lần thử lại của client.
+- `AiConversation.scenario` (Q397) là chữ người học gõ: có trong file export, bị xoá cùng hội thoại
+  và khi ẩn danh tài khoản.
 - Log vận hành không chứa nội dung chat.
 
 **Cần thêm vào [privacy-v1.0](../legal/privacy-v1.0.md)** (làm ở M7.4d, PO duyệt; không đổi mục độ

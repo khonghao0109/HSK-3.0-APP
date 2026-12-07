@@ -95,6 +95,10 @@ export class JobsModule {
                 name: JOB_NAMES.PURGE_EXPIRED_EXPORTS,
                 options: { retryLimit: 3, retryBackoff: true },
               },
+              {
+                name: JOB_NAMES.PURGE_AI_QUOTA_LEDGER,
+                options: { retryLimit: 3, retryBackoff: true },
+              },
             ];
 
             for (const queue of queuesToCreate) {

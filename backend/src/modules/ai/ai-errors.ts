@@ -11,6 +11,7 @@ import {
 export const AI_ERROR_CODES = {
   notAvailable: 'AI_CHAT_NOT_AVAILABLE',
   conversationNotFound: 'AI_CONVERSATION_NOT_FOUND',
+  contextNotFound: 'AI_CONTEXT_NOT_FOUND',
   turnInProgress: 'AI_TURN_IN_PROGRESS',
   eventReused: 'AI_EVENT_REUSED',
   blockedDuringExam: 'AI_CHAT_BLOCKED_DURING_EXAM',
@@ -34,6 +35,16 @@ export const aiConversationNotFound = () =>
   new NotFoundException({
     code: AI_ERROR_CODES.conversationNotFound,
     message: 'Conversation was not found.',
+  });
+
+/**
+ * chat-spec §6.1: the attempt or question a context names. Another learner's
+ * attempt answers exactly like a missing one.
+ */
+export const aiContextNotFound = () =>
+  new NotFoundException({
+    code: AI_ERROR_CODES.contextNotFound,
+    message: 'The attempt or question was not found.',
   });
 
 /** No domain code in the spec: the envelope falls back to `NOT_FOUND`. */

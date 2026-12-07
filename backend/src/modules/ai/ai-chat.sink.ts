@@ -11,7 +11,13 @@ export type AiChatMeta = {
   remaining: number;
   resetsAt: Date;
 };
-export type AiChatDone = { outOfCurriculum: boolean; refused: boolean };
+export type AiChatNextAction = { label: string; target: { type: 'review' } };
+export type AiChatDone = {
+  outOfCurriculum: boolean;
+  refused: boolean;
+  /** Coach turns only, and only when the model chose one (chat-spec §6.2). */
+  nextActions?: AiChatNextAction[];
+};
 export type AiChatStreamError = {
   code: string;
   retryAfterSeconds?: number;

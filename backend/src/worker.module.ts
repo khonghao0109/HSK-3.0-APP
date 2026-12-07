@@ -8,6 +8,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { JobsModule } from './infrastructure/jobs/jobs.module';
 import { MailerModule } from './infrastructure/mail/mailer.module';
 import { StorageModule } from './infrastructure/storage/storage.module';
+import { PurgeAiQuotaLedgerJob } from './modules/ai/jobs/purge-ai-quota-ledger.job';
 import { PurgeExpiredSessionsJob } from './modules/auth/jobs/purge-expired-sessions.job';
 import { SendEmailVerificationJob } from './modules/auth/jobs/send-email-verification.job';
 import { SendPasswordResetJob } from './modules/auth/jobs/send-password-reset.job';
@@ -36,6 +37,7 @@ import { PurgeExpiredExportsJob } from './modules/user/jobs/purge-expired-export
     SendAccountDeletionScheduledJob,
     DataExportJob,
     PurgeExpiredExportsJob,
+    PurgeAiQuotaLedgerJob,
   ],
 })
 export class WorkerModule {}

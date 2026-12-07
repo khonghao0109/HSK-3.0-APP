@@ -2254,10 +2254,13 @@ model AiChatAccess {
   @@index([grantedById])
 }
 
+/// `scenario` (Q397): what the learner typed to open a roleplay, as typed;
+/// NULL for every other kind (CHECK in SQL, 1..200 characters).
 model AiConversation {
   id        Int                @id @default(autoincrement())
   userId    Int
   kind      AiConversationKind
+  scenario  String?
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
 
@@ -2300,6 +2303,8 @@ model AiTurn {
   status        AiTurnStatus @default(reserved)
   day           DateTime     @db.Date
   reservedAt    DateTime     @default(now())
+  /// Set right before rag-api is called: such a turn is never refunded by the stale sweep.
+  ragCalledAt   DateTime?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 

@@ -172,6 +172,18 @@ kill -SIGTERM <worker-pid>
   - Gọi `deletePrivateObject(outputStorageKey)` trên `ObjectStoragePort`. Nếu storage trả về lỗi `not_found`, coi như đối tượng đã được xoá an toàn trước đó.
   - Cập nhật `outputStorageKey = NULL` và `updatedAt = CURRENT_TIMESTAMP`.
 
+### `ai.purge-quota-ledger` (Hằng số `JOB_NAMES.PURGE_AI_QUOTA_LEDGER`)
+- **Mục đích**: Dọn sổ hạn mức chat AI (`AiTurn`, `AiUsageDay`) quá 30 ngày (chat-spec §8). Hai bảng chỉ có số đếm; hạn mức ngày và chốt 20 lượt/24 giờ nhìn lại tối đa 24 giờ. Riêng việc nhận ra một `clientEventId` gửi lại **không** có giới hạn thời gian: sau khi dòng `AiTurn` bị dọn, cùng id đó là một lượt mới và bị tính lại (chấp nhận, chat-spec §8: 30 ngày dài hơn nhiều so với mọi lần thử lại của client).
+- **Lịch chạy**: Hằng ngày lúc 03:47 (`47 3 * * *`), đăng ký khi worker boot (`PurgeAiQuotaLedgerJob`).
+- **Payload**: `null`.
+- **Chính sách**:
+  - `retryLimit: 3`, `retryBackoff: true`.
+  - Trước khi xoá, chốt lượt `reserved` quá 2 phút của **mọi** người học bằng đúng hàm quét của gateway (`refundStaleTurns`, cùng luật: lượt đã có `ragCalledAt` hoặc `messageId` thành `answered`, lượt còn lại được hoàn đúng một lần). Người học không bao giờ quay lại thì không có request nào chạy lần quét của riêng họ.
+  - Xoá `AiTurn` có `reservedAt` quá 30 ngày và `status` khác `reserved` (lượt còn `reserved` sau bước trên là lượt đang chạy).
+  - Xoá `AiUsageDay` có `day` quá 30 ngày.
+  - Mỗi bảng xoá theo lô 1.000 dòng (một hằng số `AI_LEDGER_PURGE_BATCH` cho cả `LIMIT` và điều kiện dừng), tối đa 1.000 lô mỗi lần chạy; chạy lại không có tác dụng phụ.
+  - Log chỉ ghi số dòng đã xoá.
+
 ### Xử lý sự cố: Export kẹt ở trạng thái `processing`
 - **Nguyên nhân**: Tiến trình worker bị tắt đột ngột (crash, OOM, node reboot) trong lúc đang xử lý snapshot hoặc upload storage, khiến `status` của `DataExportJob` vẫn giữ `processing` dù pg-boss job có thể đã kết thúc hoặc chuyển sang retry.
 - **Phát hiện**:
