@@ -3343,8 +3343,12 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
 
     it('sends two of three homophones, in the order of the dictionary search', async () => {
       const learner = await granted('extra-homophones');
-      const letters = Array.from({ length: 8 }, () =>
-        String.fromCharCode(97 + Math.floor(Math.random() * 26)),
+      // No `v`: normalizePinyin rewrites it to `u:`. No `u` either, only so
+      // that the key can never hold `u:`.
+      const alphabet = 'abcdefghijklmnopqrstwxyz';
+      const letters = Array.from(
+        { length: 8 },
+        () => alphabet[Math.floor(Math.random() * alphabet.length)],
       ).join('');
       const key = `q${letters}a`;
       const third = [key, `q${letters}a3`] as [string, string];

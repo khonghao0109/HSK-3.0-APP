@@ -4,7 +4,8 @@ import { FakeProvider } from './fake.provider';
 import { GeminiProvider } from './gemini.provider';
 
 export function createProvider(config: AppConfig): ChatProvider {
-  if (config.provider === 'fake') return new FakeProvider();
+  if (config.provider === 'fake')
+    return new FakeProvider({ turnsFile: config.fakeScriptFile });
   const { geminiApiKey, chatModel, embeddingModel } = config;
   // loadConfig guarantees these; never fall back to the fake silently.
   if (!geminiApiKey || !chatModel || !embeddingModel)
@@ -12,6 +13,7 @@ export function createProvider(config: AppConfig): ChatProvider {
   return new GeminiProvider({
     apiKey: geminiApiKey,
     chatModel,
+    thinkingLevel: config.chatThinkingLevel,
     embeddingModel,
     embeddingDimensions: config.embeddingDimensions,
   });

@@ -28,6 +28,7 @@ import { AiChatAnswerDto, AiChatRequestDto } from './dto/ai-chat.dto';
 import {
   AiConversationPageDto,
   AiCursorQueryDto,
+  AiMessageListQueryDto,
   AiFeedbackSavedDto,
   AiMessagePageDto,
   AiSettingsDto,
@@ -68,7 +69,7 @@ export class AiController {
   listMessages(
     @Req() request: AuthenticatedRequest,
     @Param('id', ParsePositiveSafeIntegerPipe) conversationId: number,
-    @Query() query: AiCursorQueryDto,
+    @Query() query: AiMessageListQueryDto,
   ): Promise<AiMessagePageDto> {
     return this.ai.listMessages(request.user.id, conversationId, query);
   }

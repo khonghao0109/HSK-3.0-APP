@@ -40,8 +40,13 @@ export type ChatSummary = {
   }[];
   review: { dueToday: number; frequentLapses: string[] };
   weakSkills: string[];
-  suggestedActions: { id: string; label: string; target: { type: 'review' } }[];
+  suggestedActions: {
+    id: string;
+    label: string;
+    target: { type: (typeof ACTION_TARGET_TYPES)[number] };
+  }[];
 };
+const ACTION_TARGET_TYPES = ['review', 'exam', 'lesson'] as const;
 
 /** chat-spec §6.2 `RagRequest`, validated. No identity (ADR-010 §3). */
 export type ChatRequest = {
@@ -214,10 +219,12 @@ const isSummary = (value: unknown): value is ChatSummary =>
         hasShape(action, {
           id: matching(/^[A-Za-z0-9_-]+$/, MAX_SOURCE_KEY_CHARS),
           label: text(MAX_LABEL_CHARS),
-          // The backend pins the same set of target types in a test
-          // (backend/src/modules/ai/ai-coach-summary.spec.ts): a new type
-          // must be added in both files in the same change.
-          target: (target) => hasShape(target, { type: oneOf('review') }),
+          // The backend still produces 'review' only, pinned in
+          // backend/src/modules/ai/ai-coach-summary.spec.ts. 'exam' and
+          // 'lesson' exist for the evaluation set (eval/questions.json,
+          // coach-01..04) and for rules the backend may add (M7.4c6).
+          target: (target) =>
+            hasShape(target, { type: oneOf(...ACTION_TARGET_TYPES) }),
         }),
       MAX_SUMMARY_ITEMS,
     ),

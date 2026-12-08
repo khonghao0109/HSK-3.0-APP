@@ -1,3 +1,7 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { dataBlock } from '../chat/prompt';
 import { type ChatInput, ProviderError } from './chat-provider';
 import { FakeProvider } from './fake.provider';
@@ -208,6 +212,59 @@ describe('FakeProvider', () => {
       const provider = new FakeProvider();
       provider.script = { reply: 'hai' };
       expect(await textOf(provider)).toBe('hai');
+    });
+  });
+
+  describe('per-message turns (M7.4c6: the evaluation run without a key)', () => {
+    const given = (message: string): ChatInput => ({
+      ...input,
+      turns: [
+        {
+          role: 'user',
+          text: [
+            dataBlock('sources', [{ key: 'word:101', title: 'a', text: 'b' }]),
+            dataBlock('summary', { suggestedActions: [{ id: 'a1' }] }),
+            dataBlock('message', message),
+          ].join('\n'),
+        },
+      ],
+    });
+    const turns = {
+      refuse: { text: 'Mình không giúp việc này.', sources: [], refused: true },
+      invent: { sources: ['word:999'], actions: ['zz'] },
+      bare: { block: false as const },
+      quota: { error: 'quota_exhausted' as const },
+    };
+
+    it('answers a scripted message as scripted and any other as by default', async () => {
+      const provider = new FakeProvider({ turns });
+      expect(await textOf(provider, given('refuse'))).toBe(
+        'Mình không giúp việc này.\n<<<HSK_RESULT>>>\n{"sources":[],"refused":true,"actions":["a1"]}',
+      );
+      expect(await textOf(provider, given('invent'))).toBe(
+        'fake: invent\n<<<HSK_RESULT>>>\n{"sources":["word:999"],"refused":false,"actions":["zz"]}',
+      );
+      expect(await textOf(provider, given('bare'))).toBe('fake: bare');
+      expect(await textOf(provider, given('other'))).toBe(
+        'fake: other\n<<<HSK_RESULT>>>\n{"sources":["word:101"],"refused":false,"actions":["a1"]}',
+      );
+    });
+
+    it('fails a scripted message with its provider error', async () => {
+      await expect(
+        collect(new FakeProvider({ turns }), given('quota')),
+      ).rejects.toMatchObject({ code: 'quota_exhausted', attempts: 1 });
+    });
+
+    it('reads the turns from the file `turnsFile` names, at each call', async () => {
+      const file = join(mkdtempSync(join(tmpdir(), 'fake-')), 'script.json');
+      writeFileSync(file, JSON.stringify({ bare: { block: false } }));
+      const provider = new FakeProvider({ turnsFile: file });
+      expect(await textOf(provider, given('bare'))).toBe('fake: bare');
+      writeFileSync(file, '{}');
+      expect(await textOf(provider, given('bare'))).toContain(
+        '<<<HSK_RESULT>>>',
+      );
     });
   });
 });

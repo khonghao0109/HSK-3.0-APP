@@ -255,7 +255,7 @@ ngoài danh sách thì bị bỏ.
 - Lỗi bất ngờ của backend sau khi giữ chỗ và trước khi gọi `rag-api` (đọc cấp, lịch sử, số liệu, ghi
   mốc `ragCalledAt`): lượt được hoàn ngay, đúng một lần, người học nhận lỗi thường; gửi lại cùng
   `clientEventId` thì giữ chỗ lại, không nhận `409 AI_TURN_IN_PROGRESS`.
-- **Giới hạn đã biết, chờ TL quyết:** lỗi của backend khi lọc nguồn trích lúc trả lời (mục 3.2, một
+- **Giới hạn đã biết (TL, M7.4c6: giữ nguyên):** lỗi của backend khi lọc nguồn trích lúc trả lời (mục 3.2, một
   lần đọc database), tức sau khi chữ đã phát: lượt **được
   tính**, phần chữ đã phát được giữ dưới dạng câu trả lời dở (`incomplete`), không có sự kiện
   `citations` hay `done`, người học nhận `error` `AI_PROVIDER_BUSY` với `refunded: false` (JSON:
@@ -309,14 +309,26 @@ Envelope và mã lỗi theo quy ước hiện có. Mọi route `Cache-Control: n
 | --- | --- | --- |
 | `GET` | `/api/v1/ai/status` | `{ available, tutorEnabled?, used?, limit?, remaining?, resetsAt?, pausedUntil? }`; cờ tắt, không có quyền hoặc kill switch trong database tắt chỉ nhận `{ available: false }` (thêm `hasHistory: true` nếu còn lịch sử) |
 | `POST` | `/api/v1/ai/chat` | gửi một tin; trả SSE hoặc JSON |
-| `GET` | `/api/v1/ai/conversations` | phân trang cursor |
-| `GET` | `/api/v1/ai/conversations/:id/messages` | phân trang cursor |
+| `GET` | `/api/v1/ai/conversations` | phân trang cursor; mỗi hội thoại kèm `title`, `preview` (M7.4c6) |
+| `GET` | `/api/v1/ai/conversations/:id/messages` | phân trang cursor; `order=asc\|desc` (M7.4c6) |
 | `DELETE` | `/api/v1/ai/conversations/:id`, `/api/v1/ai/conversations` | xoá thật, idempotent |
 | `POST` | `/api/v1/ai/messages/:id/feedback` | `{ rating: helpful \| unclear \| report, reason?, note? ≤ 500 }`; một phản hồi mỗi tin, gửi lại thì thay; tin không phải câu trả lời của model thuộc người gọi thì `404 NOT_FOUND` |
 | `PUT` | `/api/v1/ai/settings` | `{ tutorEnabled }` |
 | `GET`, `PUT` | `/api/v1/admin/users/:id/ai-access` | cấp, thu hồi |
 | `GET` | `/api/v1/admin/ai/feedback` | lọc theo `rating`, cursor; hiện hỏi–đáp, không hiện email (Q392) |
 | `PUT` | `/api/v1/admin/ai/runtime` | kill switch |
+
+Lịch sử cho màn danh sách và màn hội thoại (M7.4c6):
+
+- Mỗi hội thoại trong danh sách có `title` (tin đầu tiên của người học, một dòng, tối đa 80 ký tự) và
+  `preview` (phần đầu câu trả lời đầu tiên của model, kể cả câu bị từ chối hoặc dở, một dòng, tối đa
+  120 ký tự; "ký tự" ở đây là đơn vị UTF-16, một emoji ngoài BMP tính 2); cả hai là `null` khi chưa
+  có tin như vậy, luôn có trong phản hồi; trong OpenAPI là tuỳ chọn cho tới khi contract của mobile
+  khai báo. Client không cần gọi thêm route tin nhắn cho
+  từng dòng.
+- Route tin nhắn nhận `order=asc|desc`, mặc định `asc` (cũ nhất trước). `desc` trả tin mới nhất
+  trước, để mở lại hội thoại chỉ cần đọc trang đầu. `cursor` là `id` của tin cuối trang trước, đúng ở
+  cả hai chiều: tin mới đến giữa hai trang không làm lặp hay sót tin nào.
 
 ### 6.1 `POST /api/v1/ai/chat`
 
@@ -714,10 +726,63 @@ lý và giải thích câu sai → giảng viên → nhập vai → admin phản
 - Thời hạn Google giữ dữ liệu free tier cho mục đích cải thiện sản phẩm.
 - Đọc luồng SSE trên Expo/React Native.
 - Ý kiến pháp lý về việc chạy tính năng ẩn trong app 16+ và về câu "không phải tiêu dùng cá nhân".
-- Kiểm ở M7.4c6, khi chạy với Gemini thật:
-  1. Adapter Gemini không đặt cấu hình suy luận (thinking) trong khi `max_output_tokens` chỉ
-     260–560; phần suy luận có thể ăn hết số token đó.
-  2. Phần `system` dài khoảng 3.300 ký tự, so với ước tính 600 token ở mục 10.
+- Kiểm ở M7.4c6, khi chạy với Gemini thật (cập nhật 08/12/2026 theo tài liệu, **chưa gọi API**):
+  1. Cấu hình suy luận (thinking): **tài liệu đã trả lời, còn phải đo.** Adapter gửi
+     `generation_config.thinking_level` khi đặt biến `AI_CHAT_THINKING_LEVEL`; không đặt thì không
+     gửi gì, vì mặc định của `gemini-3.5-flash-lite` theo tài liệu đã là `minimal`. Lượt chạy thật
+     phải đọc `total_thought_tokens` và trạng thái `incomplete` với `max_output_tokens` 260–560.
+  2. Phần `system` dài khoảng 3.300 ký tự, so với ước tính 600 token ở mục 10: **cần chạy thật**
+     (đếm bằng cách ở mục "Đếm token" bên dưới).
   3. Các lượt trước của model được gửi trong khối `<data name="turn">`, trong khi prompt cấm model
-     tự viết khối `<data>`.
-  4. Model có thật sự kết thúc bằng khối `<<<HSK_RESULT>>>` hay không.
+     tự viết khối `<data>`: **cần chạy thật**, tài liệu không nói gì.
+  4. Model có thật sự kết thúc bằng khối `<<<HSK_RESULT>>>` hay không: **cần chạy thật**.
+
+**Suy luận trong Interactions API** (đọc 08/12/2026; `ai.google.dev/gemini-api/docs/…` nay chuyển
+hướng sang `aistudio.google.com/docs/…`; câu trích lấy qua công cụ tải trang, chưa so từng ký tự):
+
+- Trường: `generation_config.thinking_level`
+  (<https://ai.google.dev/gemini-api/docs/thinking>, mục "Controlling thinking"; ví dụ REST:
+  `"generation_config": { "thinking_level": "low" }`). Tham chiếu API
+  (<https://ai.google.dev/api/interactions-api>) ghi kiểu `ThinkingLevel` với các giá trị `minimal`,
+  `low`, `medium`, `high`, `xhigh`: "The level of thought tokens that the model should generate."
+  Trang này không nhắc `thinking_budget`.
+- `gemini-3.5-flash-lite` **có** trong bảng model của trang thinking: "Default Thinking" là
+  "On (minimal)", "Levels Supported" là "minimal, low, medium, high". Model này cũng có trong bảng
+  model của trang Interactions (<https://ai.google.dev/gemini-api/docs/interactions>).
+- `minimal`: "Near-off thinking, lowest latency"; không được hỗ trợ trên các model Gemini 4 và
+  `gemini-3.8-flash`. Trang không nêu cách tắt hẳn suy luận cho model đã chọn.
+- Token suy luận **tính vào** `max_output_tokens`: "sets the maximum number of tokens a response can
+  generate, including thought tokens." Chạm trần khi đang suy luận thì trạng thái là `incomplete`
+  ("The interaction is completed, but contains incomplete results (e.g. hitting max_tokens)."), câu
+  trả lời có thể cụt hoặc rỗng và token suy luận vẫn bị tính tiền ("response pricing is the sum of
+  output tokens and thinking tokens."). Tài liệu khuyên: "lower `thinking_level` (`low` or
+  `medium`) instead of setting a small `max_output_tokens`."
+- Tài liệu **không nói**: gửi một mức model không hỗ trợ thì provider trả gì (adapter chỉ kiểm giá
+  trị thuộc năm mức trên, không kiểm theo model); `minimal` thực tế tốn bao nhiêu token suy luận.
+
+**Đếm token cho pha 2** (đọc 08/12/2026, <https://ai.google.dev/gemini-api/docs/tokens>,
+<https://ai.google.dev/api/tokens>):
+
+- Có `models.countTokens`: "POST /v1beta/models/{model}:countTokens", "Runs a model's tokenizer on
+  input `Content` and returns the token count." Ví dụ REST của tài liệu:
+
+  ```sh
+  curl -X POST "https://generativelanguage.googleapis.com/v1beta/models/<model>:countTokens" \
+    -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -H "Content-Type: application/json" \
+    -H "Api-Revision: 2026-05-20" \
+    -d '{"contents": [{"parts": [{"text": "The quick brown fox."}]}]}'
+  ```
+
+- Thân yêu cầu dùng `contents` của `generateContent`, **không** nhận `input` hay
+  `system_instruction` của Interactions API; tham chiếu Interactions chỉ có tạo, huỷ, lấy, xoá. Với
+  system instruction, tài liệu chỉ hướng dẫn gọi `interactions.create` rồi đọc
+  `usage.total_input_tokens`, tức là tốn một lượt sinh.
+- **Không tìm thấy** câu nào nói `countTokens` miễn phí hay không tính vào RPM/TPM/RPD (trang tokens,
+  trang tham chiếu, <https://ai.google.dev/gemini-api/docs/rate-limits>); tên trường kết quả trong
+  phản hồi REST cũng không có trong phần đã đọc (SDK ghi `total_tokens` / `totalTokens`).
+- Cách dùng ở pha 2: đếm phần `system` và một transcript mẫu bằng `countTokens`, mỗi thứ là một
+  phần `text` trong `contents` (số gần đúng: không gồm phần bọc của Interactions); coi mỗi lần đếm
+  là **một request** trong hạn mức cho tới khi AI Studio cho thấy khác; số chính thức lấy từ
+  `usage.total_input_tokens`, `total_output_tokens`, `total_thought_tokens` của chính các lượt
+  trong bộ đánh giá, không chạy lượt riêng chỉ để đếm.

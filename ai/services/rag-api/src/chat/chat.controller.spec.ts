@@ -790,7 +790,7 @@ describe('POST /internal/v1/chat (M7.4c5)', () => {
       const lines = logged.trimEnd().split('\n');
       expect(lines).toHaveLength(3);
       expect(lines[0]).toContain(
-        'Chat turn turnId=turn-0001 mode=explain prompt=c5.1 level=HSK2 history=1/1 sources=3 messageChars=35 answerChars=18 outcome=result attempts=2 inputTokens=321 outputTokens=45',
+        'Chat turn turnId=turn-0001 mode=explain prompt=c5.1 level=HSK2 history=1/1 sources=3 messageChars=35 answerChars=18 outcome=result attempts=2 inputTokens=321 outputTokens=45 block=valid droppedSources=0 droppedActions=0',
       );
       expect(lines[1]).toContain('turnId=turn-0001 mode=coach prompt=c5.1');
       expect(lines[2]).toContain('turnId=turn-0001 mode=roleplay prompt=c5.1');

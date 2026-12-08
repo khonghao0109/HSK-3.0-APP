@@ -30,7 +30,7 @@ hoặc quá cỡ trả `400 { "error": { "code": "REQUEST_VALIDATION_FAILED" } }
 | `history` | tối đa 6 phần tử, đúng `{ role: 'user' \| 'model', text }`, `text` 1–2.000 đơn vị UTF-16 (xem "Cỡ body") |
 | `scenario` | 1–280 code point; chỉ với `roleplay` |
 | `question` | đúng các khoá của `RagQuestion`, JSON tối đa 6.000 ký tự; bắt buộc và chỉ với `explain` |
-| `summary` | đúng hình dạng chat-spec §7 (tối đa 10 đề, 10 kỹ năng mỗi đề, 20 từ hay quên, 10 kỹ năng yếu, 10 hành động); bắt buộc và chỉ với `coach` |
+| `summary` | đúng hình dạng chat-spec §7 (tối đa 10 đề, 10 kỹ năng mỗi đề, 20 từ hay quên, 10 kỹ năng yếu, 10 hành động; `target.type` của hành động là `review`, `exam` hoặc `lesson`: backend hiện chỉ sinh `review`, hai giá trị kia dành cho bộ đánh giá và luật backend có thể thêm); bắt buộc và chỉ với `coach` |
 | `extraSources` | tối đa 5 phần tử, đúng `{ key, title, text }`, `key` dạng `word:<số>` (≤ 32 ký tự), `title` 1–200, `text` 1–2.000 |
 
 Trường của mode khác (ví dụ `summary` ngoài `coach`) là lỗi `400`, không bị lờ đi. Chỉ `message` và
@@ -111,7 +111,10 @@ Hai quy tắc của bộ tách (`AnswerSplitter`):
 ### Log
 
 Mỗi lượt một dòng: `turnId`, mode, phiên bản prompt, cấp, số lượt lịch sử giữ lại, số nguồn, độ dài
-tin nhắn và câu trả lời, kết quả, số lần gọi provider, số token. Không bao giờ có nội dung.
+tin nhắn và câu trả lời, kết quả, số lần gọi provider, số token. Lượt có `result` ghi thêm
+`block=valid|invalid|missing` (khối cấu trúc có và hợp lệ, hỏng, hay vắng) và `droppedSources=N`,
+`droppedActions=N`: số khoá nguồn và id hành động model nêu mà lượt này không đưa (M7.4c6, trình đánh
+giá đọc ba số này). Không bao giờ có nội dung.
 
 ## Provider giả
 
@@ -119,6 +122,19 @@ tin nhắn và câu trả lời, kết quả, số lần gọi provider, số to
 `fake: <tin nhắn>` kèm khối cấu trúc hợp lệ trích mọi nguồn có trong prompt và, ở `coach`, hành động
 gợi ý đầu tiên, đủ để chạy thử cả đường đi. Trong test, gán `provider.script` để đặt câu trả lời, cách
 cắt mẩu, lỗi trước hoặc sau chữ đầu tiên, số liệu usage; `provider.chatInputs` giữ mọi prompt đã nhận.
+
+Để đặt kịch bản cho provider giả của **một tiến trình khác** (lượt chạy bộ đánh giá không cần key),
+biến `AI_FAKE_SCRIPT_FILE` trỏ tới một file JSON `{ "<nguyên văn tin nhắn>": { text?, sources?,
+refused?, actions?, block?: false, error? } }`, đọc lại ở mỗi lượt; trường vắng thì làm như mặc định.
+Biến này được kiểm ở `src/config/env.ts` như mọi biến khác: phải là đường dẫn tuyệt đối và chỉ được
+đặt khi `AI_PROVIDER=fake` (tức `NODE_ENV` là `test` hoặc `development`); đặt cùng `gemini` thì
+service từ chối khởi động.
+
+## Bộ đánh giá
+
+64 câu và trình chạy ở [`eval/`](eval/README.md): `eval/prepare.sh` dựng database đánh giá từ nội dung
+đã commit, `eval/run.sh` chạy cả bộ qua backend thật và `rag-api` thật (`npm run eval:run`),
+`npm run eval:merge` gộp phiếu người chấm vào báo cáo. Mã ở `src/eval/`.
 
 ## Chạy test
 

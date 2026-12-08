@@ -3,13 +3,19 @@
  * the service refuses to start on any problem. Errors name variables only;
  * values never reach a message, because several of them are secrets.
  */
+import { isAbsolute } from 'node:path';
+
 export type AppConfig = {
   sharedSecret: string;
   provider: 'gemini' | 'fake';
   geminiApiKey: string | null;
   chatModel: string | null;
+  /** Unset: nothing is sent and the model's documented default applies. */
+  chatThinkingLevel?: ThinkingLevel;
   embeddingModel: string | null;
   embeddingDimensions: number;
+  /** Fake provider only: a JSON file of scripted answers (fake.provider.ts). */
+  fakeScriptFile?: string;
   databaseUrl: string;
   /** Retrieval drops results whose score (1 - cosine distance) is below this. */
   retrievalMinScore: number;
@@ -28,6 +34,18 @@ const MIN_SECRET_LENGTH = 32;
  * to be set from the evaluation run of M7.4c6.
  */
 const DEFAULT_RETRIEVAL_MIN_SCORE = '0.5';
+/**
+ * `ThinkingLevel` of the Interactions API reference (read 2026-12-08). Which
+ * levels a model accepts differs per model and is left to the provider.
+ */
+export const THINKING_LEVELS = [
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+] as const;
+export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
 /** Model ids go into a URL path, so nothing but id characters is accepted. */
 const MODEL_ID = /^[a-z0-9][a-z0-9.-]{0,63}$/;
 
@@ -85,14 +103,27 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
   if (!/^(0(\.\d{1,6})?|1(\.0{1,6})?)$/.test(minScore))
     invalid.push('AI_RETRIEVAL_MIN_SCORE');
 
+  const thinkingLevel = env.AI_CHAT_THINKING_LEVEL?.trim() || undefined;
+  const chatThinkingLevel = THINKING_LEVELS.find(
+    (level) => level === thinkingLevel,
+  );
+  if (thinkingLevel && !chatThinkingLevel)
+    invalid.push('AI_CHAT_THINKING_LEVEL');
+
+  const fakeScriptFile = env.AI_FAKE_SCRIPT_FILE?.trim() || undefined;
+  if (fakeScriptFile && (gemini || !isAbsolute(fakeScriptFile)))
+    invalid.push('AI_FAKE_SCRIPT_FILE');
+
   if (invalid.length > 0) throw new ConfigError(invalid);
   return {
     sharedSecret,
     provider: gemini ? 'gemini' : 'fake',
     geminiApiKey,
     chatModel,
+    ...(chatThinkingLevel && { chatThinkingLevel }),
     embeddingModel,
     embeddingDimensions: EMBEDDING_DIMENSIONS,
+    ...(fakeScriptFile && { fakeScriptFile }),
     databaseUrl,
     retrievalMinScore: Number(minScore),
     // Internal service: loopback unless the deployment says otherwise.

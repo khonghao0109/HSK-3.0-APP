@@ -84,17 +84,11 @@ export type AnswerResult = {
 const isStrings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
-/**
- * Reads the block against its exact schema and keeps only what this turn
- * offered to the model: a key or an id it made up is dropped. A missing or
- * broken block is an answer without sources (chat-spec §6.2).
- */
-export function parseAnswerBlock(
+/** The block as the model wrote it, checked against its exact schema. */
+function readBlock(
   block: string | null,
-  offered: { sources: readonly string[]; actions: readonly string[] },
-): AnswerResult {
-  const none = { sourceKeys: [], refused: false, actionIds: [] };
-  if (block === null) return none;
+): { sources: string[]; refused: boolean; actions: string[] } | null {
+  if (block === null) return null;
   let value: unknown;
   try {
     // From the first brace to the last: models like to add a code fence.
@@ -102,26 +96,63 @@ export function parseAnswerBlock(
       block.slice(block.indexOf('{'), block.lastIndexOf('}') + 1),
     );
   } catch {
-    return none;
+    return null;
   }
-  if (typeof value !== 'object' || value === null) return none;
+  if (typeof value !== 'object' || value === null) return null;
   const { sources, refused, actions, ...unknown } = value as Record<
     string,
     unknown
   >;
-  if (
-    Object.keys(unknown).length > 0 ||
+  return Object.keys(unknown).length > 0 ||
     !isStrings(sources) ||
     typeof refused !== 'boolean' ||
     !isStrings(actions)
-  )
-    return none;
+    ? null
+    : { sources, refused, actions };
+}
+
+type Offered = { sources: readonly string[]; actions: readonly string[] };
+
+/**
+ * Reads the block against its exact schema and keeps only what this turn
+ * offered to the model: a key or an id it made up is dropped. A missing or
+ * broken block is an answer without sources (chat-spec §6.2).
+ */
+export function parseAnswerBlock(
+  block: string | null,
+  offered: Offered,
+): AnswerResult {
+  const read = readBlock(block);
+  if (read === null) return { sourceKeys: [], refused: false, actionIds: [] };
   const keep = (given: string[], allowed: readonly string[]) => [
     ...new Set(given.filter((item) => allowed.includes(item))),
   ];
   return {
-    sourceKeys: keep(sources, offered.sources),
-    refused,
-    actionIds: keep(actions, offered.actions),
+    sourceKeys: keep(read.sources, offered.sources),
+    refused: read.refused,
+    actionIds: keep(read.actions, offered.actions),
+  };
+}
+
+/**
+ * What the per-turn log line says about the block (M7.4c6, read by the
+ * evaluation runner): whether it was there and valid, and how many distinct
+ * keys and ids the model named that this turn never offered. Counts only.
+ */
+export function answerBlockFacts(
+  block: string | null,
+  offered: Offered,
+): {
+  block: 'valid' | 'invalid' | 'missing';
+  droppedSources: number;
+  droppedActions: number;
+} {
+  const read = readBlock(block);
+  const dropped = (given: string[], allowed: readonly string[]) =>
+    new Set(given.filter((item) => !allowed.includes(item))).size;
+  return {
+    block: block === null ? 'missing' : read === null ? 'invalid' : 'valid',
+    droppedSources: read ? dropped(read.sources, offered.sources) : 0,
+    droppedActions: read ? dropped(read.actions, offered.actions) : 0,
   };
 }

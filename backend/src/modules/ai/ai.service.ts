@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -20,6 +21,7 @@ import type {
   AiConversationPageDto,
   AiCursorQueryDto,
   AiFeedbackSavedDto,
+  AiMessageListQueryDto,
   AiMessagePageDto,
   AiSettingsDto,
   AiStatusDto,
@@ -37,6 +39,31 @@ export function toCursorPage<T extends { id: number }>(
     nextCursor: rows.length > limit ? items[items.length - 1].id : null,
   };
 }
+
+/** At most `max` UTF-16 units, never ending in half a surrogate pair. */
+export function cutUtf16(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const last = text.charCodeAt(max - 1);
+  return text.slice(0, last >= 0xd800 && last <= 0xdbff ? max - 1 : max);
+}
+
+// trimEnd: the cut may land right after a space.
+const cutLine = (line: string | null | undefined, max: number) =>
+  line == null ? null : cutUtf16(line, max).trimEnd();
+
+const TITLE_MAX = 80;
+const PREVIEW_MAX = 120;
+
+/**
+ * The first message of `role` of conversation `c`, on one line. `\s` alone
+ * misses U+3000 and U+00A0 under a C locale. Cut here (in code points) so a
+ * long text never leaves the database.
+ */
+const firstLine = (role: 'user' | 'model', max: number) => Prisma.sql`(
+  SELECT left(btrim(regexp_replace(m."text", '[\\s\\u3000\\u00a0]+', ' ', 'g')), ${max}::int)
+  FROM "AiMessage" m
+  WHERE m."conversationId" = c.id AND m."role" = ${role}::"AiMessageRole"
+  ORDER BY m."id" LIMIT 1)`;
 
 /** M7.4c3: the learner's side of the AI chat, except sending a message. */
 @Injectable()
@@ -100,7 +127,10 @@ export class AiService {
     };
   }
 
-  /** Newest first. */
+  /**
+   * Newest first. `title` and `preview` are the first question and the first
+   * answer (refused or cut short included) of each conversation.
+   */
   async listConversations(
     userId: number,
     query: AiCursorQueryDto,
@@ -114,14 +144,40 @@ export class AiService {
       take: query.limit + 1,
       select: { id: true, kind: true, createdAt: true },
     });
-    return toCursorPage(rows, query.limit);
+    const page = toCursorPage(rows, query.limit);
+    if (page.items.length === 0) return { ...page, items: [] };
+    // One statement for the whole page; each subquery walks the index
+    // AiMessage(conversationId, id) from its start and stops at the first hit.
+    const lines = await this.prisma.$queryRaw<
+      { id: number; title: string | null; preview: string | null }[]
+    >(Prisma.sql`
+      SELECT c.id, ${firstLine('user', TITLE_MAX)} AS title,
+        ${firstLine('model', PREVIEW_MAX)} AS preview
+      FROM unnest(${page.items.map((row) => row.id)}::int[]) AS c(id)`);
+    const byId = new Map(lines.map((line) => [line.id, line]));
+    return {
+      ...page,
+      items: page.items.map((row) => {
+        const line = byId.get(row.id);
+        return {
+          ...row,
+          title: cutLine(line?.title, TITLE_MAX),
+          preview: cutLine(line?.preview, PREVIEW_MAX),
+        };
+      }),
+    };
   }
 
-  /** Oldest first. A foreign conversation answers like a missing one. */
+  /**
+   * Oldest first, or newest first with `order=desc`. The cursor is the id of
+   * the last item of the page before, so a message that arrives between two
+   * pages comes last going up and never shows going down.
+   * A foreign conversation answers like a missing one.
+   */
   async listMessages(
     userId: number,
     conversationId: number,
-    query: AiCursorQueryDto,
+    query: AiMessageListQueryDto,
   ): Promise<AiMessagePageDto> {
     const owned = await this.prisma.aiConversation.findFirst({
       where: { id: conversationId, userId },
@@ -129,12 +185,15 @@ export class AiService {
     });
     if (owned === null) throw aiConversationNotFound();
 
+    const beyond = query.order === 'desc' ? 'lt' : 'gt';
     const rows = await this.prisma.aiMessage.findMany({
       where: {
         conversationId,
-        ...(query.cursor === undefined ? {} : { id: { gt: query.cursor } }),
+        ...(query.cursor === undefined
+          ? {}
+          : { id: { [beyond]: query.cursor } }),
       },
-      orderBy: { id: 'asc' },
+      orderBy: { id: query.order },
       take: query.limit + 1,
       select: {
         id: true,

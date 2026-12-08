@@ -2725,7 +2725,7 @@ export interface components {
             topicId: number | null;
             prompt: string;
             /** @enum {string} */
-            status: "draft" | "published" | "archived";
+            status: "published" | "draft" | "archived";
         };
         AdminMediaUsageCountsDto: {
             lessonExercises: number;
@@ -2830,7 +2830,7 @@ export interface components {
             version: number;
             orderIndex: number;
             /** @enum {string} */
-            status: "draft" | "published" | "archived";
+            status: "published" | "draft" | "archived";
             dataSourceId: number | null;
             sourceKey: string | null;
             createdById: number | null;
@@ -2869,7 +2869,7 @@ export interface components {
             version: number;
             orderIndex: number;
             /** @enum {string} */
-            status: "draft" | "published" | "archived";
+            status: "published" | "draft" | "archived";
             dataSourceId: number | null;
             sourceKey: string | null;
             createdById: number | null;
@@ -3035,7 +3035,7 @@ export interface components {
             version: number;
             contentHash: string | null;
             /** @enum {string} */
-            status: "draft" | "published" | "archived";
+            status: "published" | "draft" | "archived";
             dataSourceId: number | null;
             createdById: number | null;
             updatedById: number | null;
@@ -3098,7 +3098,7 @@ export interface components {
             version: number;
             contentHash: string | null;
             /** @enum {string} */
-            status: "draft" | "published" | "archived";
+            status: "published" | "draft" | "archived";
             dataSourceId: number | null;
             createdById: number | null;
             updatedById: number | null;
@@ -3146,7 +3146,7 @@ export interface components {
             /** @description 100 × sectionCount (Q118). */
             maxScore: number;
             /** @enum {string} */
-            status: "draft" | "published" | "archived";
+            status: "published" | "draft" | "archived";
             version: number;
             sectionCount: number;
             questionCount: number;
@@ -3170,7 +3170,7 @@ export interface components {
             levelId: number;
             difficulty: number | null;
             /** @enum {string} */
-            status: "draft" | "published" | "archived";
+            status: "published" | "draft" | "archived";
             content: string;
         };
         AdminTestGroupDto: {
@@ -3206,7 +3206,7 @@ export interface components {
             /** @description 100 × sectionCount (Q118). */
             maxScore: number;
             /** @enum {string} */
-            status: "draft" | "published" | "archived";
+            status: "published" | "draft" | "archived";
             version: number;
             sectionCount: number;
             questionCount: number;
@@ -4173,7 +4173,7 @@ export interface components {
             /** @description 1-based position in this attempt. */
             index: number;
             /** @enum {string} */
-            type: "listening" | "reading" | "writing" | "speaking" | "mcq" | "true_false" | "fill_blank" | "arrange_sentence";
+            type: "mcq" | "fill_blank" | "listening" | "reading" | "writing" | "arrange_sentence" | "speaking" | "true_false";
             /** @enum {string} */
             skill: "listening" | "reading" | "writing" | "speaking";
             content: string;
@@ -4272,7 +4272,7 @@ export interface components {
             };
             index: number;
             /** @enum {string} */
-            type: "listening" | "reading" | "writing" | "speaking" | "mcq" | "true_false" | "fill_blank" | "arrange_sentence";
+            type: "mcq" | "fill_blank" | "listening" | "reading" | "writing" | "arrange_sentence" | "speaking" | "true_false";
             /** @enum {string} */
             skill: "listening" | "reading" | "writing" | "speaking";
             /** @description Text as frozen when the question was served, not the live bank row. */
@@ -4712,6 +4712,10 @@ export interface components {
         AiConversationDto: {
             /** @enum {string} */
             kind: "assistant" | "roleplay" | "explain" | "coach";
+            /** @description The learner's first message on one line, at most 80 characters. */
+            title?: string | null;
+            /** @description The start of the first answer on one line, at most 120 characters. */
+            preview?: string | null;
             id: number;
             /** Format: date-time */
             createdAt: string;
@@ -5877,7 +5881,7 @@ export interface operations {
                 lessonId?: number;
                 topicId?: number;
                 type?: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "speaking_repeat" | "matching";
-                status?: "draft" | "published" | "archived";
+                status?: "published" | "draft" | "archived";
             };
             header?: {
                 /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
@@ -6171,7 +6175,7 @@ export interface operations {
                 /** @description ADR-009 C3b-2: lessons of one course (through their unit). */
                 courseId?: number;
                 courseUnitId?: number;
-                status?: "draft" | "published" | "archived";
+                status?: "published" | "draft" | "archived";
                 search?: string;
             };
             header?: {
@@ -6654,7 +6658,7 @@ export interface operations {
                 skill?: "listening" | "reading" | "writing" | "speaking";
                 type?: "mcq" | "true_false" | "fill_blank" | "arrange_sentence";
                 difficulty?: number;
-                status?: "draft" | "published" | "archived";
+                status?: "published" | "draft" | "archived";
                 tag?: string[];
                 q?: string;
             };
@@ -6881,7 +6885,7 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 levelId?: number;
-                status?: "draft" | "published" | "archived";
+                status?: "published" | "draft" | "archived";
                 q?: string;
             };
             header?: {
@@ -7171,7 +7175,7 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 kind?: "topic" | "textbook" | "specialty";
-                status?: "draft" | "published" | "archived";
+                status?: "published" | "draft" | "archived";
                 curriculumVersion?: "HSK_2_0" | "HSK_3_0";
             };
             header?: {
@@ -9986,6 +9990,7 @@ export interface operations {
             query?: {
                 cursor?: number;
                 limit?: number;
+                order?: "asc" | "desc";
             };
             header?: {
                 /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */

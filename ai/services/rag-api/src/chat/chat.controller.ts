@@ -21,7 +21,11 @@ import {
 import { DEFAULT_TOP_K, MAX_QUERY_CHARS } from '../retrieval/retrieve-request';
 import { type Queryable, retrieve } from '../retrieval/retrieval';
 import { errorClass } from '../retrieval/retrieval.controller';
-import { AnswerSplitter, parseAnswerBlock } from './answer-block';
+import {
+  answerBlockFacts,
+  AnswerSplitter,
+  parseAnswerBlock,
+} from './answer-block';
 import {
   type ChatRequest,
   type ChatSource,
@@ -81,6 +85,7 @@ export class ChatController {
 
     const stats = { history: 0, sources: 0, answerChars: 0 };
     let last: Exclude<ChatEvent, { type: 'delta' }> | undefined;
+    let blockFacts = '';
     const send = (event: ChatEvent) => {
       if (abort.signal.aborted) return;
       response.write(`data: ${JSON.stringify(event)}\n\n`);
@@ -107,12 +112,15 @@ export class ChatController {
       if (!usage) throw new Error('The provider sent no usage');
       const text = answer.end();
       if (text !== '') send({ type: 'delta', text });
+      const offered = {
+        sources: sourceKeys,
+        actions: request.summary?.suggestedActions.map(({ id }) => id) ?? [],
+      };
+      const facts = answerBlockFacts(answer.block, offered);
+      blockFacts = ` block=${facts.block} droppedSources=${facts.droppedSources} droppedActions=${facts.droppedActions}`;
       send({
         type: 'result',
-        ...parseAnswerBlock(answer.block, {
-          sources: sourceKeys,
-          actions: request.summary?.suggestedActions.map(({ id }) => id) ?? [],
-        }),
+        ...parseAnswerBlock(answer.block, offered),
         attempts,
         usage: {
           inputTokens: usage.inputTokens,
@@ -145,7 +153,7 @@ export class ChatController {
       last === undefined
         ? 'outcome=aborted'
         : last.type === 'result'
-          ? `outcome=result attempts=${last.attempts} inputTokens=${last.usage.inputTokens} outputTokens=${last.usage.outputTokens}`
+          ? `outcome=result attempts=${last.attempts} inputTokens=${last.usage.inputTokens} outputTokens=${last.usage.outputTokens}${blockFacts}`
           : `outcome=${last.code} attempts=${last.attempts}`;
     // Sizes and counts only (chat-spec §8: no chat content in logs).
     this.logger.log(

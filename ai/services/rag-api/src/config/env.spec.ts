@@ -91,6 +91,37 @@ describe('loadConfig (ADR-010 §7)', () => {
     ).toBe(expected);
   });
 
+  // Values of ThinkingLevel in the Interactions API reference (read 2026-12-08).
+  it.each(['minimal', 'low', 'medium', 'high', 'xhigh'])(
+    'reads AI_CHAT_THINKING_LEVEL=%s',
+    (level) => {
+      expect(
+        loadConfig({ ...valid, AI_CHAT_THINKING_LEVEL: ` ${level} ` })
+          .chatThinkingLevel,
+      ).toBe(level);
+    },
+  );
+
+  it.each([undefined, '', '  '])(
+    'has no thinking level when AI_CHAT_THINKING_LEVEL=%j',
+    (value) => {
+      expect(
+        loadConfig({ ...valid, AI_CHAT_THINKING_LEVEL: value }),
+      ).not.toHaveProperty('chatThinkingLevel');
+    },
+  );
+
+  it.each(['none', 'off', 'LOW', '0', 'toString'])(
+    'rejects AI_CHAT_THINKING_LEVEL=%s by name only',
+    (value) => {
+      const error = failure({ ...valid, AI_CHAT_THINKING_LEVEL: value });
+      expect(error.invalid).toEqual(['AI_CHAT_THINKING_LEVEL']);
+      expect(error.message).toBe(
+        'Invalid or missing environment variables: AI_CHAT_THINKING_LEVEL',
+      );
+    },
+  );
+
   it('names every bad variable and never prints a value', () => {
     const error = failure({
       ...valid,
@@ -126,5 +157,28 @@ describe('loadConfig (ADR-010 §7)', () => {
     // Fail closed: an unset or misspelled NODE_ENV is not a development host.
     for (const NODE_ENV of ['production', 'prod', 'production ', undefined])
       expect(failure({ ...fake, NODE_ENV }).invalid).toEqual(['AI_PROVIDER']);
+  });
+
+  it('takes AI_FAKE_SCRIPT_FILE as an absolute path, and only with the fake provider', () => {
+    const fake = {
+      NODE_ENV: 'test',
+      AI_RAG_SHARED_SECRET: SECRET,
+      AI_PROVIDER: 'fake',
+      AI_EMBEDDING_DIMENSIONS: '768',
+      AI_DATABASE_URL: valid.AI_DATABASE_URL,
+    };
+    const AI_FAKE_SCRIPT_FILE = '/tmp/script.json';
+    expect(loadConfig({ ...fake, AI_FAKE_SCRIPT_FILE }).fakeScriptFile).toBe(
+      AI_FAKE_SCRIPT_FILE,
+    );
+    expect(loadConfig(fake)).not.toHaveProperty('fakeScriptFile');
+    for (const env of [
+      { ...fake, AI_FAKE_SCRIPT_FILE: 'eval/script.json' },
+      { ...valid, AI_FAKE_SCRIPT_FILE },
+    ]) {
+      const error = failure(env);
+      expect(error.invalid).toEqual(['AI_FAKE_SCRIPT_FILE']);
+      expect(error.message).not.toContain('script.json');
+    }
   });
 });
