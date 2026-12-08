@@ -4,10 +4,12 @@ import {
   type AiChatAnswer,
   type AiChatBody,
   type AiChatMeta,
+  type AiFeedbackBody,
   type AiMessage,
   type AiRefusalDetails,
   parseAiChatAnswer,
   parseAiConversations,
+  parseAiFeedback,
   parseAiMessages,
   parseAiRefusal,
   parseAiSettings,
@@ -15,7 +17,7 @@ import {
 } from '../api/ai-contract';
 import { ContractError, requestJson } from '../api/client';
 import { ApiError, NetworkError, type AuthSession } from '../auth/session';
-import { isAbortError } from '../api/timeout';
+import { isAbortError, STREAM_IDLE_TIMEOUT_MS } from '../api/timeout';
 
 type Requester = Pick<AuthSession, 'request'>;
 
@@ -62,6 +64,10 @@ export async function readConversation(session: Requester, id: number, signal: A
 export const deleteConversation = (session: Requester, id: number) => requestJson(session, `${CONVERSATIONS}/${id}`, () => null, { method: 'DELETE' });
 export const deleteAllConversations = (session: Requester) => requestJson(session, CONVERSATIONS, () => null, { method: 'DELETE' });
 
+/** One rating per answer; sending again replaces it (§6). Returns what the server kept. */
+export const saveFeedback = async (session: Requester, messageId: number, body: AiFeedbackBody) =>
+  (await requestJson(session, `/ai/messages/${messageId}/feedback`, parseAiFeedback, { method: 'POST', body })).rating;
+
 export const saveTutor = async (session: Requester, tutorEnabled: boolean) =>
   (await requestJson(session, '/ai/settings', parseAiSettings, { method: 'PUT', body: { tutorEnabled } })).tutorEnabled;
 
@@ -81,11 +87,15 @@ export type ChatListener = { meta?: (meta: AiChatMeta) => void; delta?: (text: s
  * `clientEventId` be sent again.
  */
 export async function sendChat(session: Requester, body: AiChatBody, on: ChatListener, signal: AbortSignal): Promise<AiChatAnswer> {
+  // The request ends when the caller gives it up, and when its stream stands still (`readStream`).
+  const request = new AbortController();
+  if (signal.aborted) request.abort();
+  else signal.addEventListener('abort', () => request.abort(), { once: true });
   const response = await session.request(CHAT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
     body: JSON.stringify(body),
-    signal,
+    signal: request.signal,
   });
   if (!response.ok) {
     const refusal = parseAiRefusal(await bodyOf(response));
@@ -100,10 +110,10 @@ export async function sendChat(session: Requester, body: AiChatBody, on: ChatLis
       throw new ContractError(CHAT);
     }
   }
-  return readStream(response, on);
+  return readStream(response, on, () => request.abort());
 }
 
-async function readStream(response: Response, on: ChatListener): Promise<AiChatAnswer> {
+async function readStream(response: Response, on: ChatListener, giveUp: () => void): Promise<AiChatAnswer> {
   const reader = response.body?.getReader();
   if (!reader) throw new ContractError(CHAT);
   const decoder = new TextDecoder();
@@ -115,7 +125,7 @@ async function readStream(response: Response, on: ChatListener): Promise<AiChatA
     const data: unknown = JSON.parse(/^data: (.*)$/m.exec(block)?.[1] ?? 'null');
     if (name === 'meta') {
       const meta = AI_EVENT.meta(data);
-      answer = { ...meta, text: '', citations: [], outOfCurriculum: false, refused: false, incomplete: false };
+      answer = { ...meta, text: '', citations: [], outOfCurriculum: false, refused: false, incomplete: false, nextActions: [] };
       on.meta?.(meta);
     } else if (!answer) {
       throw new ContractError(CHAT);
@@ -133,7 +143,14 @@ async function readStream(response: Response, on: ChatListener): Promise<AiChatA
   };
 
   for (let buffer = ''; ; ) {
-    const chunk = await reader.read().catch(() => null);
+    // `null`: lost on the way, or nothing for too long (the request is then given up).
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    const chunk = await Promise.race([
+      reader.read().catch(() => null),
+      new Promise<null>((resolve) => (idle = setTimeout(() => resolve(null), STREAM_IDLE_TIMEOUT_MS))),
+    ]);
+    clearTimeout(idle);
+    if (chunk === null) giveUp();
     // Lost on the way: before `meta` nothing was answered, after it the answer broke off.
     if (chunk === null || chunk.done) break;
     buffer += decoder.decode(chunk.value, { stream: true });

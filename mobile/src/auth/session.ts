@@ -161,8 +161,9 @@ export function createAuthSession({
 
   async function clearLocal(): Promise<void> {
     accessToken = null;
-    // A keychain that refuses the delete must not keep the session alive: every caller is ending it.
-    await storage.deleteItem(REFRESH_STORAGE_KEY).catch(() => undefined);
+    // A keychain that refuses the delete must not keep the session alive, now or at the next start:
+    // the token is then overwritten with nothing, which `readStoredRefreshToken` reads as no token.
+    await storage.deleteItem(REFRESH_STORAGE_KEY).catch(() => storage.setItem(REFRESH_STORAGE_KEY, '').catch(() => undefined));
   }
 
   async function readStoredRefreshToken(): Promise<string | null> {

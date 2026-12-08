@@ -1,6 +1,6 @@
 /** Chat AI on mobile: times, the list groups and what each refusal means (chat-spec §6.1). */
 import { AiChatError } from '../ai/ai-api';
-import { CHAT, conversationRows, hourOf, refusalOf, sourceLabels } from '../ai/ai-model';
+import { CHAT, conversationRows, hourOf, refusalOf, namedSources } from '../ai/ai-model';
 import { ApiError, NetworkError } from '../auth/session';
 
 // 10:00 on 7/12 in Việt Nam.
@@ -56,19 +56,22 @@ describe('refusalOf', () => {
     [new AiChatError(429, 'AI_DAILY_QUOTA_EXCEEDED'), { kind: 'quota', resetsAt: null }],
     [new AiChatError(503, 'AI_DISABLED'), { kind: 'off', text: CHAT.off }],
     [new AiChatError(409, 'AI_EVENT_REUSED'), { kind: 'again', text: CHAT.reused }],
-    [new AiChatError(404, 'AI_CONVERSATION_NOT_FOUND'), { kind: 'retry', text: CHAT.failed }],
+    [new AiChatError(404, 'AI_CONVERSATION_NOT_FOUND'), { kind: 'missing' }],
     [new ApiError(403, 'CONSENT_REQUIRED'), { kind: 'retry', text: CHAT.failed }],
+    [new AiChatError(404, 'AI_CONTEXT_NOT_FOUND'), { kind: 'note', text: CHAT.contextMissing }],
+    [new AiChatError(422, 'AI_CONTEXT_NOT_ALLOWED'), { kind: 'note', text: CHAT.contextRefused }],
+    [new AiChatError(422, 'AI_TUTOR_DISABLED'), { kind: 'tutor', text: CHAT.tutorOff }],
     [new Error('contract'), { kind: 'retry', text: CHAT.failed }],
   ])('%p', (error, refusal) => {
     expect(refusalOf(error)).toEqual(refusal);
   });
 });
 
-describe('sourceLabels', () => {
+describe('namedSources', () => {
   it('keeps only the sources that have a label, in order', () => {
-    expect(sourceLabels([{ type: 'word', wordId: 1 }, { type: 'topic', lessonId: 2, topicId: 3, label: 'Ngữ pháp: 也 và 都' }, { type: 'grammar', code: 'G1', label: 'Câu chữ 是' }])).toEqual([
-      'Ngữ pháp: 也 và 都',
-      'Câu chữ 是',
+    expect(namedSources([{ type: 'word', wordId: 1 }, { type: 'topic', lessonId: 2, topicId: 3, label: 'Ngữ pháp: 也 và 都' }, { type: 'grammar', code: 'G1', label: 'Câu chữ 是' }])).toEqual([
+      { type: 'topic', lessonId: 2, topicId: 3, label: 'Ngữ pháp: 也 và 都' },
+      { type: 'grammar', code: 'G1', label: 'Câu chữ 是' },
     ]);
   });
 });

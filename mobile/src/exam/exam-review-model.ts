@@ -20,6 +20,7 @@ export const EXAM_REVIEW = {
   chosen: 'Bạn chọn',
   correct: 'Đáp án đúng',
   flagged: 'Đánh dấu',
+  askAi: 'Hỏi AI', // Q388
   why: 'Vì sao?',
   groupAudio: 'Âm thanh của nhóm câu',
   groupImage: 'Hình ảnh của nhóm câu',

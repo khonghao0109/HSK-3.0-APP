@@ -421,6 +421,38 @@ describe('request headers', () => {
   });
 });
 
+describe('logout when the keychain refuses the delete (A2)', () => {
+  const signedIn = async (storage: MemoryStorage) => {
+    const made = setup((url) => (url.endsWith('/auth/login') ? json(201, tokenBody(jwt(900))) : json(204, undefined)), storage);
+    await made.session.login({ email: 'a@b.vn', password: 'secret123' });
+    return made;
+  };
+
+  it('overwrites the stored token, so the next start of the app finds no session', async () => {
+    const storage = new MemoryStorage();
+    const { session } = await signedIn(storage);
+    jest.spyOn(storage, 'deleteItem').mockRejectedValue(new Error('keychain unavailable'));
+    await session.logout();
+    expect(storage.items.get(REFRESH_STORAGE_KEY)).toBe('');
+
+    const next = setup(() => json(500, {}), storage);
+    expect(await next.session.restore()).toBe('signed-out');
+    expect(next.calls).toHaveLength(0);
+  });
+
+  it('still ends the session in memory when the overwrite fails too', async () => {
+    const storage = new MemoryStorage();
+    const { session, calls } = await signedIn(storage);
+    jest.spyOn(storage, 'deleteItem').mockRejectedValue(new Error('keychain unavailable'));
+    jest.spyOn(storage, 'setItem').mockRejectedValue(new Error('keychain unavailable'));
+    await expect(session.logout()).resolves.toBeUndefined();
+    expect(session.getStatus()).toBe('signed-out');
+    const before = calls.length;
+    await expect(session.request('/learning/home')).rejects.toMatchObject({ status: 401 });
+    expect(calls).toHaveLength(before);
+  });
+});
+
 describe('logout', () => {
   it('calls POST /auth/logout with the bearer and clears everything', async () => {
     const access = jwt(900);

@@ -44,7 +44,9 @@ npm run export:check   # job nặng: bundle ios + android ra thư mục tạm, c
   toàn bộ session nếu refresh token cũ bị dùng lại sau 10 giây).
 - Refresh chủ động khi access token còn dưới 2 phút; gặp 401 thì refresh một lần và gửi lại một lần.
 - Refresh trả 401: xoá storage, chuyển màn "Phiên đăng nhập đã hết hạn". Lỗi mạng/5xx: giữ token.
-- Đăng xuất: gọi `POST /auth/logout`, xoá storage trong `finally` kể cả khi lỗi mạng.
+- Đăng xuất: gọi `POST /auth/logout`, xoá storage trong `finally` kể cả khi lỗi mạng. Kho khoá từ chối xoá thì
+  token được ghi đè bằng giá trị rỗng; lần mở app sau coi giá trị rỗng là không có token. Ghi đè cũng
+  lỗi thì phiên trong bộ nhớ vẫn kết thúc.
 
 ## Gate bảo mật R19 (`docs/PLAN.md` mục 5.1)
 
@@ -218,8 +220,30 @@ Web chưa có ô chat. Câu chữ nằm ở `src/ai/ai-model.ts`, mỗi câu ghi
   `DELETE /ai/conversations`; route này chạy cả khi chưa đồng ý điều khoản mới.
 - **Không ghi log.** Không có nội dung tin nhắn, token hay email nào ra console; test của ba màn kiểm
   console không được gọi.
-- **Chưa làm (pha sau):** nút "Hỏi AI" ở xem lại đề và bài tập, nhập vai, nút "Nhận xét" và
-  `nextActions`, phản hồi Hữu ích / Chưa rõ / Báo cáo, liên kết từ nguồn sang màn bài học.
+- **"Hỏi AI" (Pha B).** Màn xem lại đề thi có nút "Hỏi AI" ở mỗi câu (nút đặc ở câu sai và câu bỏ
+  trống), chỉ khi `available = true`. Nút mở hội thoại mới `/assistant/new` kèm `attemptId`,
+  `questionKey`, `n` trên route; màn chat ghi "Đang hỏi về Câu n của bài thi." và có hai câu gợi ý.
+  **Mọi lượt gửi từ màn đó mang cùng `context = { type: 'exam_question', attemptId, questionKey }`**
+  (chỉ id, chat-spec §6.1). Hội thoại mở lại từ danh sách không còn `context`: lượt mới là hỏi đáp
+  thường. Tham số route sai dạng thì ra màn không tìm thấy. App chưa có "Hỏi AI" cho bài tập của bài
+  học vì không giữ `attemptId` của bài tập.
+- **"Nhận xét" và "Nhập vai" (Pha B).** Hội thoại mới chưa có tin nào hiện hai lối vào. "Nhận xét"
+  chỉ có khi `tutorEnabled = true`; lượt mở gửi `context = { type: 'coach_review' }`, các lượt sau
+  không gửi `context`. `nextActions` của câu trả lời thành nút; app chỉ biết `target.type = 'review'`
+  (mở tab Ôn tập), loại khác bị bỏ qua. Lịch sử không lưu `nextActions` nên mở lại không còn nút.
+  "Nhập vai": người học gõ tình huống (1–200 ký tự); lượt mở gửi `context = { type: 'roleplay',
+  scenario }`, các lượt sau không gửi lại. Danh sách hội thoại gắn nhãn nhỏ theo loại.
+- **Nguồn và phản hồi (Pha B).** Khối "Nguồn bài học" chỉ gồm nguồn có `label`: từ mở màn chi tiết
+  từ, bài và topic mở màn bài học, điểm ngữ pháp chỉ là nhãn. Máy chủ chưa gửi `label` nên khối này
+  chưa xuất hiện khi chạy thật. Khối "Bạn thấy câu trả lời thế nào?" gọi
+  `POST /ai/messages/:id/feedback`; trạng thái đã chọn lấy từ `feedbackRating`; ghi lỗi thì về trạng
+  thái cũ; "Báo cáo" hỏi lý do và ghi chú tối đa 500 ký tự. Không có ở câu đang viết và câu bị ngắt.
+- **Luồng đứng im, hội thoại đã xoá (Pha B).** Sau khi luồng bắt đầu, 75 giây không có byte nào thì
+  app thôi đọc (`STREAM_IDLE_TIMEOUT_MS`): đã có `meta` thì câu trả lời thành "bị ngắt", chưa có thì
+  là lỗi mạng và "Thử lại" giữ id. `404 AI_CONVERSATION_NOT_FOUND` khi gửi: về danh sách kèm một câu
+  báo. `AI_CONTEXT_NOT_FOUND`, `AI_CONTEXT_NOT_ALLOWED`, `AI_TUTOR_DISABLED` có câu riêng, không có
+  "Thử lại".
+- **Chưa làm (pha sau):** "Hỏi AI" ở bài tập của bài học, liên kết nguồn tới đúng topic trong bài.
 
 ## Icon và font (M7.7b Pha 1)
 

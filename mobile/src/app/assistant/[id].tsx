@@ -1,14 +1,15 @@
 import { router, Unmatched, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CHAT, limitOf, timeOf } from '../../ai/ai-model';
 import { useChat, type Bubble } from '../../ai/use-chat';
-import type { AiStatus } from '../../api/ai-contract';
+import type { AiChatContext, AiStatus } from '../../api/ai-contract';
 import { resetTo } from '../../auth/reset-stack';
 import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { AnswerExtras, AskingAbout, Starts } from '../../ui/assistant-extras';
 import { AssistantGate } from '../../ui/assistant-gate';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
@@ -18,18 +19,27 @@ import { useAnnounce } from '../../ui/use-announce';
 
 /** `/assistant/new` and `/assistant/<conversation id>`: mockup assistant.html, states of assistant-states.html. */
 export default function AssistantChatScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const conversationId = id === 'new' ? null : /^[1-9]\d{0,9}$/.test(id) ? Number(id) : undefined;
-  if (conversationId === undefined) return <Unmatched />;
-  return <AssistantGate>{(status, recheck) => <Chat conversationId={conversationId} status={status} recheck={recheck} />}</AssistantGate>;
+  const { id, attemptId, questionKey, n } = useLocalSearchParams<{ id: string; attemptId?: string; questionKey?: string; n?: string }>();
+  const conversationId = id === 'new' ? null : ID.test(id) ? Number(id) : undefined;
+  // "Hỏi AI" from a mock exam (only for a new conversation): ids only, in the shapes the backend takes (chat-spec §6.1).
+  const asked = conversationId === null && (attemptId !== undefined || questionKey !== undefined || n !== undefined);
+  const about = useMemo<About | null>(
+    () => (asked && ID.test(attemptId ?? '') && /^q[1-9]\d{0,8}$/.test(questionKey ?? '') && ID.test(n ?? '') ? { n: Number(n), context: { type: 'exam_question', attemptId: Number(attemptId), questionKey: questionKey as string } } : null),
+    [asked, attemptId, questionKey, n],
+  );
+  if (conversationId === undefined || (asked && !about)) return <Unmatched />;
+  return <AssistantGate>{(status, recheck) => <Chat conversationId={conversationId} about={about} status={status} recheck={recheck} />}</AssistantGate>;
 }
+
+const ID = /^[1-9]\d{0,9}$/;
+type About = { n: number; context: AiChatContext };
 
 const toList = () => (router.canGoBack() ? router.back() : router.replace('/assistant'));
 
-function Chat({ conversationId, status, recheck }: { conversationId: number | null; status: AiStatus; recheck: () => void }) {
+function Chat({ conversationId, about, status, recheck }: { conversationId: number | null; about: About | null; status: AiStatus; recheck: () => void }) {
   const [text, setText] = useState('');
   const { show, toast } = useToast({ tabbed: false });
-  const chat = useChat(conversationId, status, { leave: () => resetTo('/home'), restore: setText });
+  const chat = useChat(conversationId, status, { leave: () => resetTo('/home'), missing: () => router.dismissTo({ pathname: '/assistant', params: { gone: '1' } }), restore: setText }, about?.context);
   const log = useRef<ComponentRef<typeof ScrollView>>(null);
   // The home indicator's strip belongs to the input row and to the log's last line, not to the keyboard gap.
   const { bottom } = useSafeAreaInsets();
@@ -40,6 +50,8 @@ function Chat({ conversationId, status, recheck }: { conversationId: number | nu
   // The status carries it only while the pause lasts (chat-spec §5).
   const pausedUntil = status.pausedUntil ?? null;
   const off = chat.notice?.kind === 'off';
+  // Nothing can be asked: no start is offered either.
+  const blocked = off || exhausted || pausedUntil !== null;
   const latest = chat.bubbles.findLast((bubble) => bubble.fresh);
   useAnnounce(latest?.text ?? null);
 
@@ -57,7 +69,7 @@ function Chat({ conversationId, status, recheck }: { conversationId: number | nu
         <Pressable accessibilityRole="button" accessibilityLabel={CHAT.back} onPress={toList} style={styles.barBtn}>
           <Icon name="arrow-left" size={24} strokeWidth={2} color="#ffffff" />
         </Pressable>
-        <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>
+        <Text accessibilityRole="header" style={styles.title} numberOfLines={1} maxFontSizeMultiplier={2}>
           {CHAT.title}
         </Text>
         <Pressable accessibilityRole="button" accessibilityLabel={CHAT.about} onPress={() => show(CHAT.aboutText)} style={styles.barBtn}>
@@ -74,10 +86,17 @@ function Chat({ conversationId, status, recheck }: { conversationId: number | nu
           onContentSizeChange={() => log.current?.scrollToEnd({ animated: true })}
         >
           {chat.history === 'ready' ? null : <ScreenState status={chat.history} onRetry={chat.reload} />}
-          {chat.bubbles.map((bubble) => (bubble.role === 'user' ? <Question key={bubble.key} bubble={bubble} /> : <Answer key={bubble.key} bubble={bubble} latest={bubble === latest} />))}
+          {about ? <AskingAbout n={about.n} fresh={chat.bubbles.length === 0 && !blocked} onAsk={(question) => void chat.send(question)} /> : null}
+          {conversationId === null && !about && chat.bubbles.length === 0 && !blocked ? (
+            <Starts tutor={status.tutorEnabled === true} onCoach={() => void chat.send(CHAT.coachMessage, { type: 'coach_review' })} onRoleplay={(scenario) => void chat.send(scenario, { type: 'roleplay', scenario })} />
+          ) : null}
+          {chat.bubbles.map((bubble) => (bubble.role === 'user' ? <Question key={bubble.key} bubble={bubble} /> : <Answer key={bubble.key} bubble={bubble} latest={bubble === latest} onRate={chat.rate} onSaid={show} />))}
 
           {chat.notice && !off ? (
-            <Notice text={chat.notice.text}>{chat.notice.kind === 'retry' ? <Button label={CHAT.retry} size="md" variant="outline" onPress={chat.retry} /> : null}</Notice>
+            <Notice text={chat.notice.text}>
+              {chat.notice.kind === 'retry' ? <Button label={CHAT.retry} size="md" variant="outline" onPress={chat.retry} /> : null}
+              {chat.notice.kind === 'tutor' ? <Button label={CHAT.openProfile} size="md" variant="outline" onPress={() => router.navigate('/profile')} /> : null}
+            </Notice>
           ) : null}
           {off ? (
             <Halt title={CHAT.offTitle} text={CHAT.off}>
@@ -110,6 +129,8 @@ function Chat({ conversationId, status, recheck }: { conversationId: number | nu
                 onChangeText={setText}
                 maxLength={1000}
                 multiline
+                // At the largest text sizes the box (three lines at most) would cut its own hint; up to 200% it scales with the rest (the rule), beyond that it stays at 2×.
+                maxFontSizeMultiplier={2}
                 submitBehavior="submit"
                 onSubmitEditing={submit}
                 returnKeyType="send"
@@ -139,7 +160,9 @@ function Question({ bubble }: { bubble: Bubble }) {
 
 const Avatar = () => <Image source={require('../../../assets/assistant-avatar.png')} style={styles.avatar} accessibilityIgnoresInvertColors />;
 
-function Answer({ bubble, latest }: { bubble: Bubble; latest: boolean }) {
+type Extras = Pick<Parameters<typeof AnswerExtras>[0], 'onRate' | 'onSaid'>;
+
+function Answer({ bubble, latest, onRate, onSaid }: { bubble: Bubble; latest: boolean } & Extras) {
   return (
     <View style={styles.answer}>
       <Avatar />
@@ -159,20 +182,7 @@ function Answer({ bubble, latest }: { bubble: Bubble; latest: boolean }) {
             {bubble.incomplete ? <Text style={styles.incomplete}>{CHAT.incomplete}</Text> : null}
           </View>
         )}
-        {bubble.sources?.length ? (
-          <View style={[styles.card, styles.sources]}>
-            <Text accessibilityRole="header" style={styles.sourcesTitle}>
-              {CHAT.sources}
-            </Text>
-            <View style={styles.chips}>
-              {bubble.sources.map((label, index) => (
-                <Text key={index} style={styles.chip}>
-                  {label}
-                </Text>
-              ))}
-            </View>
-          </View>
-        ) : null}
+        <AnswerExtras bubble={bubble} onRate={onRate} onSaid={onSaid} />
       </View>
     </View>
   );
@@ -232,10 +242,6 @@ const styles = StyleSheet.create({
   incomplete: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 18, color: semantic.textMuted },
   typing: { flexDirection: 'row', gap: 5, paddingVertical: 15 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: color.stone500 },
-  sources: { alignSelf: 'stretch' },
-  sourcesTitle: { fontFamily: font.sansSemiBold, fontSize: fontSize.xs, lineHeight: 18, color: color.navy900 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  chip: { ...hanText, paddingVertical: 5, paddingHorizontal: 9, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: VIOLET.soft, fontFamily: font.sansMedium, fontSize: fontSize.xs, color: semantic.textStrong },
   notice: { gap: space[3] },
   // `.uxa-bubble--warn`.
   warn: { paddingVertical: space[3], paddingHorizontal: space[4], borderRadius: radius.md, borderWidth: 1, borderColor: '#f0d9a4', backgroundColor: color.amber100, gap: 2 },

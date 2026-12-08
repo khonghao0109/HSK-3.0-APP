@@ -61,6 +61,34 @@ export const CHAT = {
   reused: 'Câu hỏi này đã được gửi trước đó nhưng không còn câu trả lời. Hãy gửi lại như một câu hỏi mới.', // PO
   failed: 'Chưa gửi được câu hỏi. Thử lại sau ít phút.', // PO
   network: RIGHTS.network,
+  // Pha B. PO = approved by the PO on 08/12/2026; A = assistant.html.
+  asking: (n: number) => `Đang hỏi về Câu ${n} của bài thi.`, // PO
+  suggestions: ['Vì sao câu này sai?', 'Giải thích đáp án đúng'], // PO
+  contextMissing: 'Không tìm thấy câu hỏi này. Hãy mở lại từ màn xem lại bài.', // PO
+  contextRefused: 'Chưa thể hỏi về câu này.', // PO
+  coach: 'Nhận xét', // SPEC §2
+  coachHint: 'Giảng viên AI nhận xét tiến độ học của bạn', // PO
+  coachMessage: 'Nhận xét tiến độ học của mình', // PO: the learner's message of the opening coach turn
+  tutorOff: 'Giảng viên AI đang tắt. Bật lại ở Hồ sơ để nhận nhận xét.', // PO
+  openProfile: 'Mở Hồ sơ', // PO
+  roleplay: 'Nhập vai', // SPEC §2
+  roleplayHint: 'Luyện hội thoại theo tình huống bạn chọn', // PO
+  scenario: 'Tình huống muốn luyện', // PO
+  scenarioExample: 'Ví dụ: tập gọi món', // PO (Q388's example)
+  scenarioEmpty: 'Hãy nhập tình huống trước khi bắt đầu.', // PO
+  start: 'Bắt đầu', // PO
+  cancel: 'Huỷ', // A
+  feedback: 'Bạn thấy câu trả lời thế nào?', // A
+  ratings: { helpful: 'Hữu ích', unclear: 'Chưa rõ', report: 'Báo cáo' }, // A
+  thanks: 'Cảm ơn bạn! Phản hồi đã được ghi nhận.', // A; PO 08/12: also after "Chưa rõ", in place of A's promise of a clearer explanation
+  reported: 'Đã gửi báo cáo. Cảm ơn bạn đã giúp Hán Lộ tốt hơn.', // A
+  feedbackFailed: 'Chưa gửi được phản hồi. Thử lại sau ít phút.', // PO
+  reportTitle: 'Báo cáo câu trả lời', // A
+  reportReason: 'Lý do', // A
+  reportReasons: ['Thông tin sai', 'Không liên quan câu hỏi', 'Nội dung không phù hợp'], // A
+  reportNote: 'Mô tả thêm (không bắt buộc)', // A
+  reportNoteExample: 'Ví dụ: ví dụ minh hoạ dùng sai cấu trúc…', // A
+  reportSend: 'Gửi', // A
   fine: 'Khi AI tạm tắt hoặc hết hạn mức, các phần khác của app (học bài, tra từ, ôn tập) vẫn hoạt động bình thường.', // S
 } as const;
 
@@ -82,6 +110,8 @@ export const LIST = {
   cancel: 'Huỷ', // PO
   removeConfirm: 'Xoá', // PO
   removeFailed: 'Chưa xoá được. Thử lại sau ít phút.', // PO
+  kinds: { roleplay: 'Nhập vai', coach: 'Nhận xét', explain: 'Hỏi AI' }, // PO (Pha B): the small label of a row; a plain conversation has none
+  gone: 'Cuộc trò chuyện này không còn nữa.', // PO (Pha B): the chat came back here from a conversation deleted elsewhere
 } as const;
 
 export const PROFILE_AI = {
@@ -109,10 +139,14 @@ export const limitOf = (status: { limit?: number }) => status.limit ?? DAILY_TUR
  */
 export type Refusal =
   | { kind: 'leave' }
+  | { kind: 'missing' }
   | { kind: 'silent' }
   | { kind: 'retry'; text: string }
   | { kind: 'again'; text: string }
   | { kind: 'off'; text: string }
+  /** Said once, nothing to retry: the context of the turn was refused. `tutor` adds the way to the switch in Hồ sơ. */
+  | { kind: 'note'; text: string }
+  | { kind: 'tutor'; text: string }
   | { kind: 'quota'; resetsAt: string | null };
 
 export function refusalOf(error: unknown): Refusal {
@@ -123,6 +157,14 @@ export function refusalOf(error: unknown): Refusal {
   switch (failure?.code) {
     case 'AI_CHAT_NOT_AVAILABLE':
       return { kind: 'leave' };
+    case 'AI_CONVERSATION_NOT_FOUND':
+      return { kind: 'missing' };
+    case 'AI_CONTEXT_NOT_FOUND':
+      return { kind: 'note', text: CHAT.contextMissing };
+    case 'AI_CONTEXT_NOT_ALLOWED':
+      return { kind: 'note', text: CHAT.contextRefused };
+    case 'AI_TUTOR_DISABLED':
+      return { kind: 'tutor', text: CHAT.tutorOff };
     case 'AI_DAILY_QUOTA_EXCEEDED':
       return { kind: 'quota', resetsAt: details.resetsAt ?? null };
     case 'AI_DISABLED':
@@ -143,7 +185,8 @@ export function refusalOf(error: unknown): Refusal {
 }
 
 /** Only a source the backend named is shown (the label comes with M7.4c5); the app never makes one up. */
-export const sourceLabels = (citations: AiMessage['citations']) => citations.flatMap((citation) => citation.label ?? []);
+export const namedSources = (citations: AiMessage['citations']) => citations.flatMap((citation) => (citation.label ? { ...citation, label: citation.label } : []));
+export type NamedSource = ReturnType<typeof namedSources>[number];
 
 export type ConversationRow = { type: 'label'; key: string; text: string } | { type: 'conversation'; key: string; conversation: AiConversation; when: string };
 
