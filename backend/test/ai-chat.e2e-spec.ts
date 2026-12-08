@@ -11,6 +11,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import type { ContentStatus } from '@prisma/client';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
@@ -103,6 +104,15 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
   const testIds: number[] = [];
   /** Rows of other modules a test made, removed after the run. */
   const cleanups: Array<() => Promise<unknown>> = [];
+  let grammarSerial = 0;
+  /**
+   * The HSK6 level as `seedSources` found it (`null`: not there), put back
+   * after every other cleanup: other specs create that level themselves.
+   */
+  let grammarLevelBefore:
+    | { status: ContentStatus; deletedAt: Date | null }
+    | null
+    | undefined;
   /**
    * Learners with rows no one can delete: an exam attempt with its frozen
    * snapshot and a graded exercise attempt are immutable by trigger. Like the
@@ -588,6 +598,74 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
     return { courseId: course.id, lessonIds };
   }
 
+  // CJK Extension A: Han text no seed and no other suite uses.
+  const rareHan = () =>
+    String.fromCodePoint(
+      ...Array.from(
+        { length: 4 },
+        () => 0x3400 + Math.floor(Math.random() * 6500),
+      ),
+    );
+
+  /** A dictionary word, public unless told otherwise; deleted after the run. */
+  async function seedWord(
+    data: {
+      hanzi?: string;
+      /** Compact key and tone numbers, e.g. `['xihuan', 'xi3 huan1']`. */
+      pinyin?: [string, string];
+      display?: string;
+      status?: 'published' | 'draft';
+      deletedAt?: Date;
+      isPure?: boolean;
+      meaning?: boolean;
+      level?: string;
+    } = {},
+  ) {
+    const hanzi = data.hanzi ?? rareHan();
+    const [key, tone] = data.pinyin ?? ['zi', 'zi4'];
+    const word = await prisma.word.create({
+      data: {
+        hanzi,
+        pinyin: data.display ?? key,
+        pinyinNormalized: key,
+        pinyinTone: tone,
+        status: data.status ?? 'published',
+        deletedAt: data.deletedAt,
+        isPure: data.isPure ?? true,
+        ...(data.meaning === false
+          ? {}
+          : {
+              meanings: {
+                create: {
+                  meaningOrder: 1,
+                  meaningVi: `nghĩa của ${hanzi}`,
+                  partOfSpeech: 'v',
+                },
+              },
+            }),
+        ...(data.level === undefined
+          ? {}
+          : {
+              wordLevels: {
+                create: { levelId: await levelId(data.level, 1) },
+              },
+            }),
+      },
+      select: { id: true, hanzi: true, pinyin: true },
+    });
+    cleanups.push(() => prisma.word.delete({ where: { id: word.id } }));
+    return {
+      ...word,
+      /** The entry as rag-api gets it: the word row of `content:export:ai`. */
+      source: {
+        key: `word:${String(word.id)}`,
+        title: `${word.hanzi} ${word.pinyin}`,
+        text: `${word.hanzi} ${word.pinyin}\n(v) nghĩa của ${word.hanzi}`,
+      },
+    };
+  }
+  let like: Awaited<ReturnType<typeof seedWord>>;
+
   const enroll = (learner: Learner, courseId: number) =>
     prisma.courseEnrollment.create({
       data: { userId: learner.id, courseId, isCurrent: true },
@@ -635,6 +713,17 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
 
     runtime = await keepAiRuntimeState(prisma);
     adminId = (await register('admin')).id;
+    // This suite owns the two spellings in the disposable database. CC-CEDICT
+    // has 喜欢 as "xi3 huan5"; here its last syllable is first tone, so that
+    // the numbered spelling "xi3huan1" names it too.
+    await prisma.word.deleteMany({
+      where: { hanzi: { in: ['喜欢', '我喜欢你'] } },
+    });
+    like = await seedWord({
+      hanzi: '喜欢',
+      pinyin: ['xihuan', 'xi3 huan1'],
+      display: 'xǐhuan',
+    });
   });
 
   // Every test starts without the row and leaves the database as it found it.
@@ -654,6 +743,13 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         await runtime?.restore();
         // No catch anywhere below: a cleanup that fails must fail the run.
         for (const cleanup of cleanups) await cleanup();
+        if (grammarLevelBefore === null)
+          await prisma.level.deleteMany({ where: { code: 'HSK6' } });
+        else if (grammarLevelBefore !== undefined)
+          await prisma.level.update({
+            where: { code: 'HSK6' },
+            data: grammarLevelBefore,
+          });
         await prisma.examAttempt.deleteMany({
           where: { userId: { in: userIds }, snapshot: { is: null } },
         });
@@ -704,7 +800,10 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       fake.enqueue(
         delta('把 '),
         delta('là giới từ.'),
-        ragResult({ sourceKeys: ['word:12', 'grammar:HSK1-G031', 'bogus'] }),
+        // A grammar point no row has, and a key of no known shape.
+        ragResult({
+          sourceKeys: [`word:${String(like.id)}`, 'grammar:HSK1-G031', 'bogus'],
+        }),
       );
       const body = message({ message: `  ${mark('json-question')}  ` });
 
@@ -719,10 +818,7 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
           'Asia/Ho_Chi_Minh',
         ).resetsAt.toISOString(),
         text: '把 là giới từ.',
-        citations: [
-          { type: 'word', wordId: 12 },
-          { type: 'grammar', code: 'HSK1-G031' },
-        ],
+        citations: [{ type: 'word', wordId: like.id, label: '喜欢 xǐhuan' }],
         outOfCurriculum: false,
         refused: false,
         incomplete: false,
@@ -744,7 +840,14 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         ]),
       ).toEqual([
         [false, 'user', mark('json-question'), null, false],
-        [true, 'model', '把 là giới từ.', answer.citations, false],
+        // Ids only: the label is read again whenever the answer is shown.
+        [
+          true,
+          'model',
+          '把 là giới từ.',
+          [{ type: 'word', wordId: like.id }],
+          false,
+        ],
       ]);
       const [turn] = await turns(learner);
       expect([turn.clientEventId, turn.status, turn.messageId]).toEqual([
@@ -953,7 +1056,10 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
 
     it('4: replays an answered turn, even with the kill switch on and the allowance used up', async () => {
       const learner = await granted('replay');
-      fake.enqueue(delta('bản lưu'), ragResult({ sourceKeys: ['lesson:45'] }));
+      fake.enqueue(
+        delta('bản lưu'),
+        ragResult({ sourceKeys: [`word:${String(like.id)}`] }),
+      );
       const body = message();
       const first = await expectOk(chat(learner, body));
 
@@ -978,7 +1084,9 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         { event: 'delta', data: { text: 'bản lưu' } },
         {
           event: 'citations',
-          data: { items: [{ type: 'lesson', lessonId: 45 }] },
+          data: {
+            items: [{ type: 'word', wordId: like.id, label: '喜欢 xǐhuan' }],
+          },
         },
         { event: 'done', data: { outOfCurriculum: false, refused: false } },
       ]);
@@ -2541,11 +2649,11 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       expect(AI_EMPTY_ANSWER).toBe(
         'Mình chưa có câu trả lời cho câu này. Bạn thử hỏi lại theo cách khác nhé.',
       );
-      fake.enqueue(ragResult({ sourceKeys: ['word:12'] }));
+      fake.enqueue(ragResult({ sourceKeys: [`word:${String(like.id)}`] }));
       const empty = await expectOk(chat(learner, message()));
       expect(empty).toMatchObject({
         text: AI_EMPTY_ANSWER,
-        citations: [{ type: 'word', wordId: 12 }],
+        citations: [{ type: 'word', wordId: like.id, label: '喜欢 xǐhuan' }],
         refused: false,
         incomplete: false,
         remaining: DAILY - 1,
@@ -2758,22 +2866,53 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       const learner = await granted('fails-unsent');
       const first = await expectOk(chat(learner, message()));
       const follow = () => message({ conversationId: first.conversationId });
+      const down = (spy: jest.SpyInstance) =>
+        spy.mockRejectedValueOnce(new Error('test-db-down'));
       const failures: Array<[string, object, () => jest.SpyInstance]> = [
-        ['level', follow(), () => jest.spyOn(prisma.course, 'findMany')],
-        ['history', follow(), () => jest.spyOn(prisma.aiMessage, 'findMany')],
+        ['level', follow(), () => down(jest.spyOn(prisma.course, 'findMany'))],
+        [
+          'dictionary lookup',
+          message({ message: '喜欢 là gì?' }),
+          () => {
+            // Only the lookup statement of ai-extra-sources.ts fails, with a
+            // real database error; every other raw query of the turn runs.
+            const real = prisma.$queryRaw.bind(prisma);
+            return jest
+              .spyOn(prisma, '$queryRaw')
+              .mockImplementation((query, ...values) =>
+                String((query as { sql?: string }).sql).includes('"position"')
+                  ? real`SELECT 1 / 0`
+                  : real(query, ...values),
+              );
+          },
+        ],
+        [
+          'dictionary read',
+          message({ message: '喜欢 là gì?' }),
+          () => down(jest.spyOn(prisma.word, 'findMany')),
+        ],
+        [
+          'history',
+          follow(),
+          () => down(jest.spyOn(prisma.aiMessage, 'findMany')),
+        ],
         [
           'coach summary',
           message({ context: { type: 'coach_review' } }),
-          () => jest.spyOn(prisma.reviewCard, 'count'),
+          () => down(jest.spyOn(prisma.reviewCard, 'count')),
         ],
-        ['call mark', follow(), () => jest.spyOn(prisma.aiTurn, 'update')],
+        [
+          'call mark',
+          follow(),
+          () => down(jest.spyOn(prisma.aiTurn, 'update')),
+        ],
       ];
 
       const seen = [];
       for (const [name, body, spyOn] of failures) {
         fake.reset();
         const charged = await used(learner);
-        const spy = spyOn().mockRejectedValueOnce(new Error('test-db-down'));
+        const spy = spyOn();
         let failed: Reply;
         try {
           failed = await chat(learner, body);
@@ -3094,6 +3233,547 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       expect(others).toEqual([]);
       expect([turn.id, turn.status]).toEqual([dead.id, 'answered']);
       expect(fake.calls).toHaveLength(1);
+    });
+  });
+
+  describe('dictionary entries sent along (chat-spec §3.1, extraSources)', () => {
+    const sentWith = (call: number) =>
+      (fake.calls[call].body as { extraSources?: unknown }).extraSources;
+    /** Sends one message and gives what rag-api got as `extraSources`. */
+    async function sourcesFor(learner: Learner, text: string, extra = {}) {
+      fake.reset();
+      await expectOk(chat(learner, message({ message: text, ...extra })));
+      expect(fake.calls).toHaveLength(1);
+      return sentWith(0);
+    }
+
+    it('sends the word a message names in Han characters or in sure pinyin, as the export writes it, in two queries', async () => {
+      const learner = await granted('extra');
+      expect(like.source).toEqual({
+        key: `word:${String(like.id)}`,
+        title: '喜欢 xǐhuan',
+        text: '喜欢 xǐhuan\n(v) nghĩa của 喜欢',
+      });
+      const lookups = jest.spyOn(prisma, '$queryRaw');
+      const reads = jest.spyOn(prisma.word, 'findMany');
+      // The lookup statement of ai-extra-sources.ts, and the read of the rows.
+      const queries = () => [
+        lookups.mock.calls.filter(([sql]) =>
+          String((sql as { sql?: string }).sql).includes('"position"'),
+        ).length,
+        reads.mock.calls.length,
+      ];
+      try {
+        expect(await sourcesFor(learner, '喜欢 nghĩa là gì?')).toEqual([
+          like.source,
+        ]);
+        expect(queries()).toEqual([1, 1]);
+        expect(await sourcesFor(learner, 'xǐhuan là gì')).toEqual([
+          like.source,
+        ]);
+        expect(await sourcesFor(learner, 'xi3huan1')).toEqual([like.source]);
+        // Each word once, however often and however it is named.
+        expect(
+          await sourcesFor(learner, '喜欢, 喜欢 và xǐhuan, XI3HUAN1'),
+        ).toEqual([like.source]);
+
+        // Vietnamese: no candidate, no key in the payload and no query.
+        lookups.mockClear();
+        reads.mockClear();
+        for (const text of ['bà là gì', 'mà, ba, an ninh, là']) {
+          expect(await sourcesFor(learner, text)).toBeUndefined();
+          expect(fake.calls[0].body).not.toHaveProperty('extraSources');
+        }
+        expect(queries()).toEqual([0, 0]);
+      } finally {
+        lookups.mockRestore();
+        reads.mockRestore();
+      }
+    });
+
+    it('looks a run of Han characters up as a whole, never its parts', async () => {
+      const learner = await granted('extra-run');
+      // 喜欢 exists, a word spelled 我喜欢你 does not.
+      expect(await sourcesFor(learner, '我喜欢你')).toBeUndefined();
+      const sentence = await seedWord({
+        hanzi: '我喜欢你',
+        pinyin: ['woxihuanni', 'wo3 xi3 huan1 ni3'],
+      });
+      expect(await sourcesFor(learner, '我喜欢你')).toEqual([sentence.source]);
+    });
+
+    it('sends public words only, and the first five in the order of the message', async () => {
+      const learner = await granted('extra-public');
+      const hidden = [
+        await seedWord({ status: 'draft' }),
+        await seedWord({ deletedAt: new Date() }),
+        await seedWord({ meaning: false }),
+        await seedWord({ isPure: false }),
+      ];
+      // Public in the dictionary, but the export never writes a word without
+      // a Vietnamese meaning, so the model must not get it here either.
+      const englishOnly = await seedWord();
+      await prisma.wordMeaning.updateMany({
+        where: { wordId: englishOnly.id },
+        data: { meaningVi: null, meaningEn: 'english only' },
+      });
+      hidden.push(englishOnly);
+      const shown = await seedWord();
+      expect(
+        await sourcesFor(
+          learner,
+          `${hidden.map((word) => word.hanzi).join('、')} và ${shown.hanzi}`,
+        ),
+      ).toEqual([shown.source]);
+      expect(
+        await sourcesFor(learner, hidden.map((word) => word.hanzi).join(' ')),
+      ).toBeUndefined();
+
+      const seven = [];
+      for (let count = 0; count < 7; count += 1) seven.push(await seedWord());
+      // Named newest first: the order is the message's, not the ids'.
+      seven.reverse();
+      expect(
+        await sourcesFor(
+          learner,
+          `So sánh ${seven.map((word) => word.hanzi).join(', ')} giúp mình`,
+        ),
+      ).toEqual(seven.slice(0, 5).map((word) => word.source));
+    });
+
+    it('sends two of three homophones, in the order of the dictionary search', async () => {
+      const learner = await granted('extra-homophones');
+      const letters = Array.from({ length: 8 }, () =>
+        String.fromCharCode(97 + Math.floor(Math.random() * 26)),
+      ).join('');
+      const key = `q${letters}a`;
+      const third = [key, `q${letters}a3`] as [string, string];
+      const display = `q${letters}ǎ`;
+      const first = await seedWord({ pinyin: third, display });
+      await seedWord({ pinyin: third, display });
+      // A word with a public level ranks before older words without one.
+      const levelled = await seedWord({
+        pinyin: third,
+        display,
+        level: 'HSK1',
+      });
+      // The same letters in another tone: not what the learner wrote.
+      await seedWord({
+        pinyin: [key, `q${letters}a4`],
+        display: `q${letters}à`,
+        level: 'HSK1',
+      });
+
+      expect(await sourcesFor(learner, `${display} là gì?`)).toEqual([
+        levelled.source,
+        first.source,
+      ]);
+      const search = await request(app.getHttpServer())
+        .get('/api/v1/dictionary')
+        .query({ query: display })
+        .set('Authorization', `Bearer ${learner.token}`)
+        .expect(200);
+      expect(
+        (search.body.data as Array<{ id: number }>)
+          .slice(0, 2)
+          .map((word) => word.id),
+      ).toEqual([levelled.id, first.id]);
+    });
+
+    it('sends them on assistant and explain turns only, and never for a word of the history', async () => {
+      const learner = await granted('extra-modes');
+      const exam = await seedExam(learner, 'submitted', { graded: true });
+      expect(
+        await sourcesFor(learner, '喜欢 là gì?', {
+          context: {
+            type: 'exam_question',
+            attemptId: exam.attemptId,
+            questionKey: 'q1',
+          },
+        }),
+      ).toEqual([like.source]);
+      expect(fake.calls[0].body).toMatchObject({ mode: 'explain' });
+
+      for (const context of [
+        { type: 'roleplay', scenario: 'Nói về sở thích' },
+        { type: 'coach_review' },
+      ]) {
+        expect(
+          await sourcesFor(learner, '喜欢 là gì?', { context }),
+        ).toBeUndefined();
+        expect(fake.calls[0].body).not.toHaveProperty('extraSources');
+      }
+
+      fake.reset();
+      const opened = await expectOk(
+        chat(learner, message({ message: '喜欢 là gì?' })),
+      );
+      expect(sentWith(0)).toEqual([like.source]);
+      await expectOk(
+        chat(
+          learner,
+          message({
+            message: 'cho mình thêm ví dụ',
+            conversationId: opened.conversationId,
+          }),
+        ),
+      );
+      expect(fake.calls[1].body).toMatchObject({
+        history: [{ role: 'user', text: '喜欢 là gì?' }, { role: 'model' }],
+      });
+      expect(fake.calls[1].body).not.toHaveProperty('extraSources');
+    });
+  });
+
+  describe('sources of an answer (chat-spec §3.1, §3.2)', () => {
+    const NO_ROW = 2_147_483_000;
+
+    /** One public source of each type, plus a key-text topic, in one course lesson. */
+    async function seedSources() {
+      const word = await seedWord();
+      if (grammarLevelBefore === undefined)
+        grammarLevelBefore = await prisma.level.findUnique({
+          where: { code: 'HSK6' },
+          select: { status: true, deletedAt: true },
+        });
+      const grammarLevelId = await levelId('HSK6', 6);
+      await prisma.level.update({
+        where: { id: grammarLevelId },
+        data: { status: 'published', deletedAt: null },
+      });
+      // A counter, not a random number: the code is unique and two seeded
+      // points live until the end of the run. A point an earlier, broken run
+      // left under the same test-only code goes first.
+      grammarSerial += 1;
+      const grammarCode = `HSK6-G${String(900 + grammarSerial)}`;
+      await prisma.grammarPoint.deleteMany({ where: { code: grammarCode } });
+      const point = await prisma.grammarPoint.create({
+        data: {
+          code: grammarCode,
+          levelId: grammarLevelId,
+          orderIndex: 800_000_000 + Math.floor(Math.random() * 90_000_000),
+          title: mark('grammar-title'),
+          pattern: '把 + O + V',
+          status: 'published',
+        },
+        select: { id: true, code: true },
+      });
+      cleanups.push(() =>
+        prisma.grammarPoint.delete({ where: { id: point.id } }),
+      );
+      const course = await seedCourse([1]);
+      const [lessonId] = course.lessonIds;
+      const [topic] = await prisma.topic.findMany({
+        where: { lessonId },
+        select: { id: true },
+      });
+      const keyText = await prisma.topic.create({
+        data: {
+          lessonId,
+          title: 'Bài khoá 1',
+          type: 'key_text',
+          content: [{ type: 'text', value: '你好' }],
+          orderIndex: 2,
+          status: 'published',
+          publishedAt: new Date(),
+        },
+        select: { id: true },
+      });
+      return {
+        wordId: word.id,
+        pointId: point.id,
+        grammarLevelId,
+        courseId: course.courseId,
+        lessonId,
+        topicId: topic.id,
+        keyTextId: keyText.id,
+        // As rag-api names them, with keys that name no row in between.
+        keys: [
+          `lesson:${String(lessonId)}`,
+          `word:${String(word.id)}`,
+          `word:${String(NO_ROW)}`,
+          `grammar:${point.code}`,
+          `topic:${String(lessonId)}:${String(keyText.id)}`,
+          // The topic exists, in another lesson.
+          `topic:${String(NO_ROW)}:${String(topic.id)}`,
+          `topic:${String(lessonId)}:${String(topic.id)}`,
+          'grammar:HSK9-G999',
+        ],
+        ids: [
+          { type: 'lesson', lessonId },
+          { type: 'word', wordId: word.id },
+          { type: 'grammar', code: point.code },
+          { type: 'topic', lessonId, topicId: keyText.id },
+          { type: 'topic', lessonId, topicId: topic.id },
+        ],
+        labels: [
+          mark('lesson'),
+          `${word.hanzi} zi`,
+          mark('grammar-title'),
+          'Bài khoá 1',
+          'Topic',
+        ],
+      };
+    }
+    type Sources = Awaited<ReturnType<typeof seedSources>>;
+    /** The citations a learner gets, without the source types in `hidden`. */
+    const shown = (sources: Sources, hidden: string[] = []) =>
+      sources.ids
+        .map((ids, index) => ({ ...ids, label: sources.labels[index] }))
+        .filter(
+          (citation) =>
+            !hidden.includes(citation.type) &&
+            !(
+              hidden.includes('keyText') &&
+              'topicId' in citation &&
+              citation.topicId === sources.keyTextId
+            ) &&
+            !(
+              hidden.includes('plainTopic') &&
+              'topicId' in citation &&
+              citation.topicId === sources.topicId
+            ),
+        );
+    const cited = (sources: Sources) => ragResult({ sourceKeys: sources.keys });
+    const history = async (learner: Learner, conversationId: number) =>
+      (
+        (
+          await request(app.getHttpServer())
+            .get(`/api/v1/ai/conversations/${String(conversationId)}/messages`)
+            .set('Authorization', `Bearer ${learner.token}`)
+            .expect(200)
+        ).body.data.items as Array<{ role: string; citations: unknown[] }>
+      ).map((item) => item.citations);
+    const citationsEvent = (events: SseEvent[]) =>
+      events.find((event) => event.event === 'citations')?.data.items;
+
+    it('returns each public source with its label, in the order rag-api gave, in JSON, SSE, the history and a replay', async () => {
+      const learner = await granted('sources');
+      const sources = await seedSources();
+      const all = shown(sources);
+      expect(all).toHaveLength(5);
+      expect(all[1]).toEqual({
+        type: 'word',
+        wordId: sources.wordId,
+        label: sources.labels[1],
+      });
+
+      fake.enqueue(delta('có nguồn'), cited(sources));
+      const body = message();
+      const first = await expectOk(chat(learner, body));
+      expect(first.citations).toEqual(all);
+      expect(first.outOfCurriculum).toBe(false);
+
+      fake.enqueue(delta('có nguồn'), cited(sources));
+      const streamed = await stream(
+        learner,
+        message({ conversationId: first.conversationId }),
+      );
+      expect(citationsEvent(streamed.events)).toEqual(all);
+
+      // Stored: the ids of what was shown, never a label.
+      expect((await stored(learner)).map((row) => row.citations)).toEqual([
+        null,
+        sources.ids,
+        null,
+        sources.ids,
+      ]);
+
+      // A page of history asks once per source type, however many answers.
+      const reads = [
+        jest.spyOn(prisma.word, 'findMany'),
+        jest.spyOn(prisma.grammarPoint, 'findMany'),
+        jest.spyOn(prisma.topic, 'findMany'),
+        jest.spyOn(prisma.lesson, 'findMany'),
+      ];
+      try {
+        expect(await history(learner, first.conversationId)).toEqual([
+          [],
+          all,
+          [],
+          all,
+        ]);
+        expect(reads.map((read) => read.mock.calls.length)).toEqual([
+          1, 1, 1, 1,
+        ]);
+      } finally {
+        for (const read of reads) read.mockRestore();
+      }
+
+      expect((await expectOk(chat(learner, body))).citations).toEqual(all);
+      expect(citationsEvent((await stream(learner, body)).events)).toEqual(all);
+      expect(fake.calls).toHaveLength(2);
+    });
+
+    it('drops a source that stopped being public from a new answer, from the history and from the replay of an old answer', async () => {
+      const owner = await granted('sources-old');
+      const reader = await granted('sources-new');
+      const sources = await seedSources();
+      fake.enqueue(delta('cũ'), cited(sources));
+      const oldBody = message();
+      const old = await expectOk(chat(owner, oldBody));
+      expect(old.citations).toEqual(shown(sources));
+
+      const draft = { status: 'draft' as const };
+      const published = { status: 'published' as const, deletedAt: null };
+      const word = { where: { id: sources.wordId } };
+      const lesson = { where: { id: sources.lessonId } };
+      const course = { where: { id: sources.courseId } };
+      const point = { where: { id: sources.pointId } };
+      const level = { where: { id: sources.grammarLevelId } };
+      const topic = { where: { id: sources.topicId } };
+      /** [name, what disappears, hide, put back] */
+      const states: Array<
+        [string, string[], () => Promise<unknown>, () => Promise<unknown>]
+      > = [
+        [
+          'word unpublished',
+          ['word'],
+          () => prisma.word.update({ ...word, data: draft }),
+          () => prisma.word.update({ ...word, data: published }),
+        ],
+        [
+          'word soft-deleted',
+          ['word'],
+          () =>
+            prisma.word.update({ ...word, data: { deletedAt: new Date() } }),
+          () => prisma.word.update({ ...word, data: published }),
+        ],
+        [
+          'word without a meaning',
+          ['word'],
+          () =>
+            prisma.wordMeaning.deleteMany({
+              where: { wordId: sources.wordId },
+            }),
+          () =>
+            prisma.wordMeaning.create({
+              data: {
+                wordId: sources.wordId,
+                meaningOrder: 1,
+                meaningVi: 'nghĩa',
+              },
+            }),
+        ],
+        [
+          'grammar point unpublished',
+          ['grammar'],
+          () => prisma.grammarPoint.update({ ...point, data: draft }),
+          () =>
+            prisma.grammarPoint.update({
+              ...point,
+              data: { status: 'published' },
+            }),
+        ],
+        [
+          'level of the grammar point unpublished',
+          ['grammar'],
+          () => prisma.level.update({ ...level, data: draft }),
+          () => prisma.level.update({ ...level, data: published }),
+        ],
+        [
+          'topic unpublished',
+          ['plainTopic'],
+          () => prisma.topic.update({ ...topic, data: draft }),
+          () => prisma.topic.update({ ...topic, data: published }),
+        ],
+        [
+          'key text hidden by the course',
+          ['keyText'],
+          () =>
+            prisma.course.update({
+              ...course,
+              data: { keyTextVisible: false },
+            }),
+          () =>
+            prisma.course.update({ ...course, data: { keyTextVisible: true } }),
+        ],
+        [
+          'lesson unpublished',
+          ['lesson', 'topic'],
+          () => prisma.lesson.update({ ...lesson, data: draft }),
+          () => prisma.lesson.update({ ...lesson, data: published }),
+        ],
+        [
+          'course of the lesson unpublished',
+          ['lesson', 'topic'],
+          () => prisma.course.update({ ...course, data: draft }),
+          () => prisma.course.update({ ...course, data: published }),
+        ],
+      ];
+
+      const seen = [];
+      for (const [name, hidden, hide, putBack] of states) {
+        await hide();
+        try {
+          fake.enqueue(delta('mới'), cited(sources));
+          const fresh = await expectOk(chat(reader, message()));
+          seen.push([
+            name,
+            fresh.citations,
+            (await history(owner, old.conversationId))[1],
+            (await expectOk(chat(owner, oldBody))).citations,
+          ]);
+          expect(shown(sources, hidden).length).toBeLessThan(5);
+        } finally {
+          await putBack();
+        }
+      }
+      expect(seen).toEqual(
+        states.map(([name, hidden]) => [
+          name,
+          shown(sources, hidden),
+          shown(sources, hidden),
+          shown(sources, hidden),
+        ]),
+      );
+      // What was stored did not change: public again, shown again.
+      expect((await history(owner, old.conversationId))[1]).toEqual(
+        shown(sources),
+      );
+      expect(fake.calls).toHaveLength(1 + states.length);
+    });
+
+    it('an assistant answer is outside the curriculum when none of its sources is left, and not when one is', async () => {
+      const learner = await granted('sources-none');
+      const word = await seedWord({ status: 'draft' });
+      const keys = [
+        `word:${String(word.id)}`,
+        `word:${String(NO_ROW)}`,
+        'grammar:HSK9-G999',
+        `lesson:${String(NO_ROW)}`,
+        `topic:${String(NO_ROW)}:${String(NO_ROW)}`,
+      ];
+
+      fake.enqueue(delta('chung'), ragResult({ sourceKeys: keys }));
+      const none = await expectOk(chat(learner, message()));
+      expect([none.citations, none.outOfCurriculum]).toEqual([[], true]);
+      fake.enqueue(delta('chung'), ragResult({ sourceKeys: keys }));
+      const streamed = await stream(learner, message());
+      expect(streamed.events.slice(-2)).toEqual([
+        { event: 'citations', data: { items: [] } },
+        { event: 'done', data: { outOfCurriculum: true, refused: false } },
+      ]);
+
+      await prisma.word.update({
+        where: { id: word.id },
+        data: { status: 'published' },
+      });
+      fake.enqueue(delta('có nguồn'), ragResult({ sourceKeys: keys }));
+      const one = await expectOk(chat(learner, message()));
+      expect([one.citations, one.outOfCurriculum]).toEqual([
+        [{ type: 'word', wordId: word.id, label: `${word.hanzi} zi` }],
+        false,
+      ]);
+      expect(
+        (await stored(learner))
+          .filter((row) => row.role === 'model')
+          .map((row) => [row.citations, row.outOfCurriculum]),
+      ).toEqual([
+        [[], true],
+        [[], true],
+        [[{ type: 'word', wordId: word.id }], false],
+      ]);
     });
   });
 

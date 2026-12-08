@@ -27,7 +27,11 @@ import {
   parseStrokesHanzi,
   toCharacterStrokesResponse,
 } from './character-strokes';
-import { classifyDictionaryQuery } from './dictionary-search-query';
+import {
+  classifyDictionaryQuery,
+  PINYIN_RANK_SQL,
+  pinyinToneMatchSql,
+} from './dictionary-search-query';
 import { toWordFullDetail, WORD_FULL_INCLUDE } from './dictionary-word.mapper';
 import {
   rankRelatedWords,
@@ -106,7 +110,7 @@ function meaningSearchSql(
  */
 function toneOrderSql(pattern: string | null): Prisma.Sql {
   return pattern
-    ? Prisma.sql`(lower(regexp_replace(coalesce(w."pinyinTone", ''), '[[:space:]]+', '', 'g')) ~ ${pattern}) DESC,`
+    ? Prisma.sql`${pinyinToneMatchSql(pattern)} DESC,`
     : Prisma.empty;
 }
 
@@ -164,8 +168,7 @@ export class DictionaryService {
               AND w."pinyinCompact" LIKE ${`${escapeLike(key)}%`}
             ORDER BY (w."pinyinCompact" = ${key}) DESC,
               ${toneOrderSql(query.pinyinTonePattern)}
-              ${MIN_PUBLIC_LEVEL_ORDER_SQL} ASC NULLS LAST,
-              length(w."pinyinCompact"), w."pinyinCompact", w."id"
+              ${PINYIN_RANK_SQL}
             LIMIT ${SEARCH_LIMIT}`)
         : [];
       if (query.meaning && ids.length < SEARCH_LIMIT) {
@@ -186,8 +189,7 @@ export class DictionaryService {
           SELECT w."id" FROM "Word" w
           WHERE ${PUBLIC_WORD_SQL} AND w."pinyinCompact" % ${key}
           ORDER BY similarity(w."pinyinCompact", ${key}) DESC,
-            ${MIN_PUBLIC_LEVEL_ORDER_SQL} ASC NULLS LAST,
-            length(w."pinyinCompact"), w."pinyinCompact", w."id"
+            ${PINYIN_RANK_SQL}
           LIMIT ${SEARCH_LIMIT}`);
       }
     }

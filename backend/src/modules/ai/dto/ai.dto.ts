@@ -1,4 +1,8 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiExtraModels,
+  ApiProperty,
+  ApiPropertyOptional,
+} from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsIn,
@@ -13,6 +17,8 @@ import {
 
 import { POSTGRESQL_INT4_MAX } from '../../../common/constants/database.constants';
 import { IsStrictBoolean } from '../../../common/decorators/is-strict-boolean.decorator';
+import type { AiLabelledCitation } from '../ai-citations';
+import { AI_CITATION_MODELS, AI_CITATIONS_SCHEMA } from './ai-citation.dto';
 
 export const AI_FEEDBACK_RATINGS = ['helpful', 'unclear', 'report'] as const;
 export type AiFeedbackRatingValue = (typeof AI_FEEDBACK_RATINGS)[number];
@@ -82,6 +88,7 @@ export class AiConversationPageDto {
   nextCursor!: number | null;
 }
 
+@ApiExtraModels(...AI_CITATION_MODELS)
 export class AiMessageDto {
   id!: number;
 
@@ -91,8 +98,8 @@ export class AiMessageDto {
   text!: string;
 
   /** Sources of a model answer (chat-spec §3.2); empty for a learner message. */
-  @ApiProperty({ type: 'array', items: { type: 'object' } })
-  citations!: unknown[];
+  @ApiProperty(AI_CITATIONS_SCHEMA)
+  citations!: AiLabelledCitation[];
 
   incomplete!: boolean;
   refused!: boolean;

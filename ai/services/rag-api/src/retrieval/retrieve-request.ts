@@ -10,15 +10,7 @@ export type RetrieveRequest = {
 
 const ALLOWED_KEYS = new Set(['query', 'levels', 'types', 'topK']);
 /** The exact level codes, lowest first; HSK 3.0 has one band for 7 to 9. */
-export const LEVELS = [
-  'HSK1',
-  'HSK2',
-  'HSK3',
-  'HSK4',
-  'HSK5',
-  'HSK6',
-  'HSK7_9',
-];
+const LEVELS = ['HSK1', 'HSK2', 'HSK3', 'HSK4', 'HSK5', 'HSK6', 'HSK7_9'];
 export const MAX_QUERY_CHARS = 1000;
 const MAX_TOP_K = 20;
 export const DEFAULT_TOP_K = 5;

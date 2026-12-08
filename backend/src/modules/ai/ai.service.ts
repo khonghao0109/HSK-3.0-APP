@@ -8,6 +8,7 @@ import {
 import { AiAccessService } from './ai-access.service';
 import { AI_CHAT_CONFIG, type AiChatConfig } from './ai-chat-config';
 import { deleteAiConversation, deleteAllAiConversations } from './ai-chat-data';
+import { resolveCitations, storedCitations } from './ai-citations';
 import {
   aiChatNotAvailable,
   aiConversationNotFound,
@@ -147,10 +148,15 @@ export class AiService {
         feedback: { select: { rating: true } },
       },
     });
+    // §3.1: one lookup for the whole page, not one per message.
+    const citations = await resolveCitations(
+      this.prisma,
+      rows.map((row) => storedCitations(row.citations)),
+    );
     return toCursorPage(
-      rows.map(({ feedback, citations, ...message }) => ({
+      rows.map(({ feedback, ...message }, index) => ({
         ...message,
-        citations: Array.isArray(citations) ? citations : [],
+        citations: citations[index],
         feedbackRating: feedback?.rating ?? null,
       })),
       query.limit,

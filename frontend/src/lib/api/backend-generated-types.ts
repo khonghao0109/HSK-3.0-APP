@@ -4721,11 +4721,40 @@ export interface components {
             nextCursor: number | null;
             items: components["schemas"]["AiConversationDto"][];
         };
+        AiWordCitationDto: {
+            /** @enum {string} */
+            type: "word";
+            /** @description `<hanzi> <pinyin>`. */
+            label: string;
+            wordId: number;
+        };
+        AiGrammarCitationDto: {
+            /** @enum {string} */
+            type: "grammar";
+            /** @description Title of the grammar point; the app has no page for it. */
+            label: string;
+            code: string;
+        };
+        AiTopicCitationDto: {
+            /** @enum {string} */
+            type: "topic";
+            /** @description Title of the topic. */
+            label: string;
+            lessonId: number;
+            topicId: number;
+        };
+        AiLessonCitationDto: {
+            /** @enum {string} */
+            type: "lesson";
+            /** @description Title of the lesson. */
+            label: string;
+            lessonId: number;
+        };
         AiMessageDto: {
             /** @enum {string} */
             role: "user" | "model";
             /** @description Sources of a model answer (chat-spec §3.2); empty for a learner message. */
-            citations: Record<string, never>[];
+            citations: (components["schemas"]["AiWordCitationDto"] | components["schemas"]["AiGrammarCitationDto"] | components["schemas"]["AiTopicCitationDto"] | components["schemas"]["AiLessonCitationDto"])[];
             /**
              * @description The learner's own rating of this answer, if any.
              * @enum {string|null}
@@ -4769,8 +4798,8 @@ export interface components {
         AiChatAnswerDto: {
             /** @description Turns left on the learner's local day. */
             remaining: number;
-            /** @description chat-spec §3.2, ids only for now. */
-            citations: Record<string, never>[];
+            /** @description Sources of the answer, in the order they were found (chat-spec §3.2). */
+            citations: (components["schemas"]["AiWordCitationDto"] | components["schemas"]["AiGrammarCitationDto"] | components["schemas"]["AiTopicCitationDto"] | components["schemas"]["AiLessonCitationDto"])[];
             conversationId: number;
             /** @description The stored model answer, e.g. for `POST /ai/messages/:id/feedback`. */
             messageId: number;

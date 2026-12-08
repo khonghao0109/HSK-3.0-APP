@@ -127,6 +127,24 @@ describe('coach summary (chat-spec §7)', () => {
     });
   });
 
+  it('suggests actions with the target types rag-api accepts, and no other', () => {
+    // Every action the rules can produce: none without due cards, the review
+    // action with them, whatever else the learner has.
+    const types = [0, 1, 18].flatMap((dueToday) =>
+      [rich, { ...rich, exams: [], lapses: [], targetLevel: null }].flatMap(
+        (facts) => {
+          const summary = assembleCoachSummary({ ...facts, dueToday });
+          return [summary, pickCoachSummary(summary)].flatMap((sent) =>
+            sent.suggestedActions.map(({ target }) => target.type),
+          );
+        },
+      ),
+    );
+    // `oneOf('review')` in ai/services/rag-api/src/chat/chat-request.ts.
+    expect([...new Set(types)]).toEqual(['review']);
+    expect(types).toHaveLength(8);
+  });
+
   it('pickCoachSummary drops every key outside the allowlist, at any depth', () => {
     const clean = assembleCoachSummary(rich);
     const noisy = {

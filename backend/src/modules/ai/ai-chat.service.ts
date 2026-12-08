@@ -27,7 +27,12 @@ import { AI_CHAT_CONFIG, type AiChatConfig } from './ai-chat-config';
 import { loadExamQuestion, loadExerciseQuestion } from './ai-chat-context';
 import { reserveDailyTurn } from './ai-chat-data';
 import type { AiChatSink } from './ai-chat.sink';
-import { type AiCitation, toCitations } from './ai-citations';
+import {
+  type AiCitation,
+  resolveCitations,
+  storedCitations,
+  toCitations,
+} from './ai-citations';
 import { loadCoachSummary } from './ai-coach-summary';
 import {
   aiBlockedDuringExam,
@@ -43,6 +48,7 @@ import {
   aiTutorDisabled,
   AI_ERROR_CODES,
 } from './ai-errors';
+import { loadExtraSources } from './ai-extra-sources';
 import { resolveLearnerLevel } from './ai-learner-level';
 import { aiQuotaDay, providerQuotaDay } from './ai-quota-day';
 import { AiRagClient, type ProviderErrorCode } from './ai-rag.client';
@@ -275,6 +281,10 @@ export class AiChatService {
           });
     // Deleted by the learner, or never stored (they hung up before it started).
     if (answer === null) throw aiEventReused();
+    // §3.1: what stopped being public since the answer is no source any more.
+    const [citations] = await resolveCitations(this.prisma, [
+      storedCitations(answer.citations),
+    ]);
 
     const { day, resetsAt } = aiQuotaDay(
       new Date(),
@@ -295,10 +305,11 @@ export class AiChatService {
       sink.error({ code: AI_ERROR_CODES.providerBusy, refunded: false });
       return;
     }
-    sink.citations(
-      Array.isArray(answer.citations) ? (answer.citations as AiCitation[]) : [],
-    );
+    sink.citations(citations);
     sink.done({
+      // shortcut: the flag of the day of the answer, also when a source was
+      // dropped since: the message does not store its mode. Upgrade if
+      // learners see an answer without sources and without the label.
       outOfCurriculum: answer.outOfCurriculum,
       refused: answer.refused,
     });
@@ -524,6 +535,11 @@ export class AiChatService {
             ? await loadCoachSummary(this.prisma, userId, now, level)
             : undefined,
         scenario: plan.scenario,
+        // §3.1: words the message itself names, never one from the history.
+        extraSources:
+          plan.mode === 'assistant' || plan.mode === 'explain'
+            ? await loadExtraSources(this.prisma, dto.message)
+            : undefined,
       });
     });
     const log = (outcome: string, code?: ProviderErrorCode, attempts = 1) =>
@@ -592,8 +608,11 @@ export class AiChatService {
         if (answer !== null && (event.type === 'result' || blocked)) {
           // `blocked` is a refused answer and is charged (§5).
           const refused = event.type === 'error' || event.refused;
-          const citations =
-            event.type === 'result' ? toCitations(event.sourceKeys) : [];
+          // §3.1: only sources a learner can open now, each with its label.
+          const [citations] = await resolveCitations(this.prisma, [
+            event.type === 'result' ? toCitations(event.sourceKeys) : [],
+          ]);
+          // After the filter: sources that are all gone are no source.
           const outOfCurriculum =
             plan.mode === 'assistant' && !refused && citations.length === 0;
           // §6.2: only actions the backend itself suggested, never an id or a
@@ -604,7 +623,8 @@ export class AiChatService {
             .map(({ label, target }) => ({ label, target }));
           await this.settle(turnId, answer.messageId, {
             text,
-            citations,
+            // Ids only: the label is read again whenever the answer is shown.
+            citations: storedCitations(citations),
             refused,
             outOfCurriculum,
             incomplete: false,

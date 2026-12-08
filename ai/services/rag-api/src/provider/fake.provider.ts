@@ -35,14 +35,17 @@ export type FakeScript = {
 export class FakeProvider implements ChatProvider {
   /** `embed` calls answered so far. */
   embedCalls = 0;
-  /** Every input `chat` was called with, oldest first. */
+  /**
+   * The 50 most recent inputs `chat` was called with, oldest first: the fake
+   * also runs the whole stack without a key, where nothing empties the list.
+   */
   readonly chatInputs: ChatInput[] = [];
 
   constructor(public script: FakeScript = {}) {}
 
   async *chat(input: ChatInput, signal: AbortSignal): AsyncIterable<ChatChunk> {
     await Promise.resolve();
-    this.chatInputs.push(input);
+    if (this.chatInputs.push(input) > 50) this.chatInputs.shift();
     const { script } = this;
     if (script.error) throw new ProviderError(script.error, 1);
     const last = input.turns.at(-1)?.text ?? '';
