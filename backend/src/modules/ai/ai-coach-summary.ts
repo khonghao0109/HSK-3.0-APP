@@ -121,7 +121,10 @@ export function assembleCoachSummary(facts: CoachSummaryFacts): AiCoachSummary {
     review: { dueToday: facts.dueToday, frequentLapses: facts.lapses },
     weakSkills,
     // The backend chooses by rule, the model only picks from this list (§7).
-    // The spec names no other rule yet.
+    // The spec names no other rule yet. rag-api refuses a `target.type` it
+    // does not know (ai/services/rag-api/src/chat/chat-request.ts), so a new
+    // type goes into that file in the same change, or every coach turn is a
+    // 400 there. ai-coach-summary.spec.ts pins the set.
     suggestedActions:
       facts.dueToday > 0
         ? [

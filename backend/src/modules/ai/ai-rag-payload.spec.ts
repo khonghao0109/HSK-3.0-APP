@@ -433,6 +433,85 @@ describe('buildRagRequest (chat-spec §6.2 allowlist)', () => {
   });
 });
 
+describe('buildRagRequest: extraSources (chat-spec §3.1, §6.2)', () => {
+  const base = { level: 'HSK1', message: '喜欢 là gì', history: [] };
+  const source = (id: number, extra: object = {}) => ({
+    key: `word:${String(id)}`,
+    title: `字${String(id)}`,
+    text: `字${String(id)}\nnghĩa`,
+    ...extra,
+  });
+  const question = {
+    source: 'exam' as const,
+    type: 'mcq',
+    content: '他去哪儿了？',
+    learnerAnswer: null,
+    correctAnswer: '北京',
+    hasUnseenMedia: false,
+  };
+
+  it('sends key, title and text only, unmasked, on assistant and explain turns', () => {
+    // Published dictionary text: a number in it is content, not personal data.
+    const noisy = source(7, {
+      text: '电话 0912345678',
+      wordId: 7,
+      level: 'HSK1',
+      userId: 3,
+    });
+    expect(
+      buildRagRequest({ ...base, mode: 'assistant', extraSources: [noisy] })
+        .extraSources,
+    ).toEqual([{ key: 'word:7', title: '字7', text: '电话 0912345678' }]);
+    expect(
+      buildRagRequest({
+        ...base,
+        mode: 'explain',
+        question,
+        extraSources: [source(8)],
+      }).extraSources,
+    ).toEqual([{ key: 'word:8', title: '字8', text: '字8\nnghĩa' }]);
+  });
+
+  it('has no extraSources key on roleplay and coach turns, or without a source', () => {
+    for (const mode of ['roleplay', 'coach'] as const)
+      expect(
+        Object.keys(
+          buildRagRequest({ ...base, mode, extraSources: [source(7)] }),
+        ),
+      ).not.toContain('extraSources');
+    expect(
+      Object.keys(
+        buildRagRequest({ ...base, mode: 'assistant', extraSources: [] }),
+      ),
+    ).not.toContain('extraSources');
+  });
+
+  it('keeps five sources, cuts to the sizes rag-api accepts and drops what it would refuse', () => {
+    const sent = buildRagRequest({
+      ...base,
+      mode: 'assistant',
+      extraSources: [
+        source(1, { title: `${'题'.repeat(199)}😀`, text: '文'.repeat(2001) }),
+        source(2, { title: '' }),
+        source(3, { text: '' }),
+        { ...source(4), key: 'grammar:HSK1-G001' },
+        { ...source(5), key: 'word:12345678901' },
+        ...[6, 7, 8, 9, 10].map((id) => source(id)),
+      ],
+    }).extraSources;
+    expect(sent?.map(({ key }) => key)).toEqual([
+      'word:1',
+      'word:6',
+      'word:7',
+      'word:8',
+      'word:9',
+    ]);
+    // Never half of a surrogate pair.
+    expect(sent?.[0].title).toBe('题'.repeat(199));
+    expect(sent?.[0].text).toBe('文'.repeat(2000));
+  });
+});
+
 describe('buildRagRequest: question and summary (chat-spec §6.2, §7)', () => {
   const base = {
     level: 'HSK1',

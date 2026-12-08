@@ -708,6 +708,27 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
           answerText: mark('a'),
         },
       });
+      // Stored with a label of its own and beside a word no row has: what
+      // comes back is the public word, labelled from its row (chat-spec §3.2).
+      const word = await prisma.word.create({
+        data: {
+          hanzi: mark('cited'),
+          pinyin: 'bǎ',
+          pinyinNormalized: 'ba',
+          status: 'published',
+          meanings: { create: { meaningOrder: 1, meaningVi: 'đem' } },
+        },
+        select: { id: true },
+      });
+      await prisma.aiMessage.update({
+        where: { id: answer },
+        data: {
+          citations: [
+            { type: 'word', wordId: 2_147_483_000 },
+            { type: 'word', label: 'nhãn cũ', wordId: word.id },
+          ],
+        },
+      });
       const path = `/ai/conversations/${conversation.id}/messages`;
 
       const first = await on('get', `${path}?limit=3`, 'granted');
@@ -732,7 +753,9 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
         id: answer,
         role: 'model',
         text: mark('messages-model-1'),
-        citations: [{ type: 'word', label: '把 bǎ', wordId: 1 }],
+        citations: [
+          { type: 'word', wordId: word.id, label: `${mark('cited')} bǎ` },
+        ],
         feedbackRating: 'unclear',
       });
 
@@ -746,6 +769,7 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
         nextCursor: null,
       });
       await prisma.aiConversation.delete({ where: { id: conversation.id } });
+      await prisma.word.delete({ where: { id: word.id } });
     });
 
     it('answers the same 404 for a foreign and a missing conversation', async () => {

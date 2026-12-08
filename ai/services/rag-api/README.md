@@ -60,10 +60,14 @@ lỗi. Backend ngắt kết nối thì lượt gọi provider bị huỷ và kh�
 
 - Chỉ `assistant` và `explain` truy xuất và được trích nguồn; `roleplay` và `coach` không truy vấn
   database và không có nguồn (`extraSources` gửi kèm cũng bị bỏ qua).
-- Lọc theo cấp: mọi cấp từ `HSK1` tới cấp của request. Câu truy vấn là `message` (với `explain`:
+- **Không lọc theo cấp** (Q401): truy xuất tìm trong mọi nội dung đã ingest, kể cả dòng không có
+  cấp; `level` của request chỉ đi vào prompt. Câu truy vấn là `message` (với `explain`:
   `message` + nội dung câu hỏi), cắt còn 1.000 đơn vị UTF-16 mà không cắt đôi một cặp surrogate,
   surrogate lẻ được thay bằng U+FFFD để chuỗi gửi đi embed luôn hợp lệ; lấy 5 nguồn.
 - Danh sách nguồn đưa cho model: `extraSources` trước, rồi kết quả truy xuất, mỗi khoá một lần.
+- **Giới hạn đã biết** (chat-spec §3.1): nội dung bị gỡ xuất bản sau lần ingest gần nhất vẫn được
+  truy xuất và gửi cho provider cho tới lần ingest kế tiếp; bước lọc nguồn trích của backend chỉ bỏ
+  chip nguồn, không bỏ nội dung.
 - Ngân sách token (lịch sử / nguồn / đầu ra): `assistant` 1.200 / 1.200 / 560; `roleplay` 1.200 / – /
   260; `explain` 600 / 1.200 / 460; `coach` 600 / – / 560. Đầu ra (`maxOutputTokens`) là ước lượng của
   chat-spec §10 cộng 60 token cho khối cấu trúc, không vượt trần 600 của §4. Chưa có tokenizer nên đếm

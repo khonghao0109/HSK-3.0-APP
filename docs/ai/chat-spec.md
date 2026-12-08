@@ -1,10 +1,10 @@
 # Đặc tả chat AI (M7.4)
 
-Trạng thái: 🟡 chờ review (M7.4a, 04/12/2026). Đã có code sau M7.4c5 pha 5 (07/12/2026): gateway ở
+Trạng thái: 🟡 chờ review (M7.4a, 04/12/2026). Đã có code sau M7.4c5b (07/12/2026): gateway ở
 backend (c3), ngữ cảnh câu sai và số liệu khử định danh (c4), route chat và prompt bốn chức năng ở
-`rag-api` (c5 phần A và B1–B4). **Chưa làm** (pha sau của M7.4c5): backend gửi `extraSources` (B5);
-lọc lại nguồn trích theo policy công khai và trả `label` (B6). Chưa chạy với Gemini thật (M7.4c6);
-chưa có giao diện (M7.4d).
+`rag-api` (c5a), truy xuất không lọc cấp (Q401), backend gửi `extraSources`, lọc lại nguồn trích
+theo policy công khai và trả `label` (c5b). Chưa chạy với Gemini thật (M7.4c6); chưa có giao diện
+(M7.4d).
 Quyết định nền: Q388–Q393 trong [learner-ui-decisions](../product/learner-ui-decisions.md) và
 [ADR-010](../adr/ADR-010-AI-CHAT-GEMINI.md). File này không lặp lại lý do chọn provider.
 
@@ -99,9 +99,9 @@ Prompt mang cấp HSK hiện tại. Câu chữ Hán của AI dùng từ vựng t
 nếu bắt buộc thì tối đa một từ mỗi lượt, có pinyin và nghĩa. Người học xin đổi cấp thì làm theo
 trong hội thoại đó, không đổi hồ sơ.
 
-**Điểm mở (M7.4c5, chờ PO/TL; yêu cầu trên không đổi):** lời xin đổi cấp chỉ nằm trong lịch sử gửi
-kèm (6 tin gần nhất, còn bị cắt theo ngân sách lịch sử), nên sau khoảng ba lượt hỏi đáp AI quên nó.
-Muốn giữ suốt hội thoại thì phải lưu cấp theo từng hội thoại.
+**Giới hạn đã biết (Q402, PO 07/12/2026):** lời xin đổi cấp chỉ nằm trong lịch sử gửi kèm (6 tin
+gần nhất, còn bị cắt theo ngân sách lịch sử), nên sau khoảng ba lượt hỏi đáp AI có thể quên nó;
+người học xin lại. Không lưu cấp theo từng hội thoại. Xem lại sau M7.4c6.
 
 ## 3. Nội dung để truy xuất
 
@@ -124,11 +124,56 @@ Chỉ nội dung người học thấy được, dùng đúng các policy đang 
 - **Backend xuất** (một lệnh CLI ghi JSONL theo đúng các policy trên), `rag-api` nạp file đó. Quy tắc
   công khai chỉ nằm ở một nơi; `rag-api` không đọc database lõi.
 - Từ ngoài tập ingest: backend tra từ điển theo chữ Hán hoặc pinyin khớp đúng và gửi kèm làm ngữ
-  cảnh. Truy xuất là lai: khớp đúng trước, vector sau. **Chưa làm, pha sau của M7.4c5 (B5):** backend
-  chưa gửi `extraSources`; `rag-api` đã nhận và xếp chúng lên đầu (mục 6.2).
-- Nội dung gỡ xuất bản: gateway **lọc lại nguồn trích** theo policy công khai lúc trả lời; nguồn
-  không còn công khai bị bỏ. Ingest lại sau mỗi đợt xuất bản. **Chưa làm, pha sau của M7.4c5 (B6):**
-  backend chưa kiểm lại nguồn theo policy công khai lúc trả lời.
+  cảnh (`extraSources`, mục 6.2). Truy xuất là lai: khớp đúng trước, vector sau; `rag-api` xếp
+  `extraSources` lên đầu. Chỉ ở lượt `assistant` và `explain`, và chỉ tra trong **tin nhắn hiện
+  tại** của người học, không bao giờ trong lịch sử:
+  - **Chữ Hán:** mỗi dãy chữ Hán liền nhau dài nhất được tra **nguyên dãy** với `Word.hanzi`, khớp
+    đúng. "我喜欢你" chỉ khớp một từ viết đúng là 我喜欢你, không khớp 喜欢.
+  - **Pinyin:** một từ chữ Latin chỉ được coi là pinyin khi **chắc chắn** là pinyin: có nguyên âm
+    mang dấu ngang hoặc dấu móc (ā ē ī ō ū ǖ ǎ ě ǐ ǒ ǔ ǚ; dấu đó nằm trên phụ âm như "Škoda" thì
+    không tính), hoặc viết bằng số thanh, mỗi âm tiết kết thúc bằng số 1–5, giữa các âm tiết được
+    có **một** dấu nháy (`xi3huan1`, `xi1'an1`; hai dấu nháy liền nhau thì không phải pinyin). `ü`
+    viết là `ü` hoặc `v` (`nü3`, `nv3`, `lv4`). Dấu hai chấm **luôn kết thúc một từ**: "vi du:ma3"
+    cho đúng một ứng viên là `ma3`. Từ
+    chỉ có dấu sắc, dấu huyền hoặc không dấu **không bao giờ** là pinyin vì trùng với tiếng Việt:
+    "bà", "mà", "ba", "an ninh", "là" không cho kết quả nào. Từ viết bằng số thanh chỉ gồm **một
+    chữ cái và một chữ số** ("A2", "a1", "e4", "ü4", "v4") **không** được coi là pinyin vì trùng tên cấp độ (TL
+    chốt, M7.4c5b). Giới hạn đã biết: từ viết bằng số thanh có từ hai chữ cái trở lên vẫn được coi
+    là pinyin dù không phải pinyin ("ipad3", "level5", một mẩu của mã hay email); **mỗi** mẩu chữ
+    Latin có dạng pinyin ghi số thanh là một ứng viên ("user1@mail5.com" cho hai ứng viên) và
+    thường không khớp từ nào. Từ pinyin được khớp theo đúng cách
+    chuẩn hoá của tìm kiếm từ điển (khớp trọn từ theo khoá pinyin viết liền; thanh nào người học
+    ghi thì phải khớp), tối đa 2 từ cho mỗi từ pinyin, theo thứ tự xếp hạng của tìm kiếm từ điển.
+    Muốn gọi tên một từ nhiều âm tiết thì pinyin phải **viết liền** ("nǐhǎo", "ni3hao3"); viết
+    cách ra ("ni3 hao3") thì mỗi âm tiết được tra riêng như một từ một âm tiết.
+  - Chỉ lấy từ đạt `PUBLIC_WORD_WHERE` (policy của route chi tiết từ công khai) **và** có nghĩa
+    tiếng Việt (cùng điều kiện về nghĩa với dòng từ của lệnh xuất). **Khác lệnh xuất, không có
+    điều kiện về cấp:** lệnh xuất còn đòi từ thuộc một level đã xuất bản trong HSK1–HSK3,
+    `extraSources` thì không. Tối đa **5** từ, theo thứ tự xuất hiện
+    lần đầu trong tin nhắn, mỗi từ một lần. Một dãy chữ Hán có thể đưa vào tới 5 từ đồng tự (cùng
+    chữ Hán, khác dòng `Word`); giới hạn 2 từ chỉ áp cho từ pinyin.
+  - Giới hạn đã biết: chỉ **20 ứng viên đầu tiên** của tin nhắn được tra (mỗi dãy chữ Hán và mỗi từ
+    pinyin là một ứng viên, tính cả ứng viên không khớp từ nào; ứng viên lặp lại chỉ tính một lần,
+    nên 20 là 20 ứng viên **khác nhau**). Dán một đoạn văn có từ 20 vế chữ
+    Hán trở lên rồi mới hỏi một từ thì từ đó không được tra.
+  - `key` là `word:{id}`; `title` và `text` do **cùng một hàm** với dòng từ của lệnh xuất
+    `content:export:ai` dựng, rồi cắt theo giới hạn của `rag-api` (200 / 2.000 ký tự).
+  - Tối đa **2** lệnh Prisma thêm mỗi lượt (một `$queryRaw` tìm id, một `findMany` đọc nội dung;
+    số câu SQL của `findMany` do Prisma quyết định); tin nhắn không có ứng viên nào thì 0 lệnh. Tra lỗi thì
+    xử lý như mọi lỗi trước khi gọi `rag-api`: lượt được hoàn đúng một lần (mục 4).
+- Nội dung gỡ xuất bản: gateway **lọc lại nguồn trích** theo policy công khai mỗi khi trả nguồn cho
+  người học (mục 3.2); nguồn không còn công khai bị bỏ. Ingest lại sau mỗi đợt xuất bản **và mỗi
+  đợt gỡ xuất bản**. Lệnh ingest **từ chối** file xuất có ít hơn một nửa số nguồn đang lưu trong
+  bảng của `rag-api`, trừ khi chạy kèm `--confirm-shrink`; sau một đợt gỡ xuất bản lớn phải chạy
+  ingest với cờ đó.
+  **Giới hạn đã biết (M7.4c5b):** việc lọc lại chỉ bỏ *nguồn trích*, không bỏ *nội dung*. Bảng của
+  `rag-api` giữ đúng những gì lần ingest gần nhất nạp vào (sau một lần ingest, bảng khớp đúng file
+  xuất, không có gì ngoài nội dung công khai). Dòng bị gỡ xuất bản hoặc bị xoá sau lần ingest đó vẫn
+  được truy xuất, vẫn gửi cho provider và có thể được diễn đạt lại cho người học, cho tới lần ingest
+  kế tiếp; từ khi bỏ lọc cấp (Q401) điều này đúng với mọi dòng và mọi người học. Ingest hiện là
+  **lệnh chạy tay**, chưa gắn vào thao tác xuất bản/gỡ và chưa có lịch, nên **độ trễ tối đa chưa có
+  chặn trên**: bằng khoảng thời gian tới lần người vận hành chạy ingest. Gắn ingest vào job xuất
+  bản/gỡ hoặc đặt lịch là việc còn lại trước khi có người dùng thật.
 - Nguồn dữ liệu có giấy phép hạn chế (đề mẫu, giáo trình dùng tạm) **không ingest** cho tới khi PO
   xác nhận được phép.
 
@@ -137,7 +182,7 @@ Chỉ nội dung người học thấy được, dùng đúng các policy đang 
 ```json
 { "type": "word", "label": "把 bǎ", "wordId": 123 }
 { "type": "grammar", "label": "Câu chữ 是", "code": "HSK1-G031" }
-{ "type": "topic", "label": "Ngữ pháp: 也 và 都", "lessonId": 45, "topicId": 210 }
+{ "type": "topic", "label": "也 và 都", "lessonId": 45, "topicId": 210 }
 { "type": "lesson", "label": "Chào hỏi và giới thiệu bản thân", "lessonId": 45 }
 ```
 
@@ -146,8 +191,30 @@ Server trả id, client tự dựng route: web `/learn/dictionary/{wordId}`, `/l
 trong schema không gắn bài hay topic nào, nên nguồn `grammar` chỉ hiện nhãn, không link. Nguồn chỉ được lấy từ danh sách đã truy xuất; model nêu nguồn
 ngoài danh sách thì bị bỏ.
 
-**Chưa làm, pha sau của M7.4c5 (B6):** backend chưa điền `label` và chưa kiểm lại nguồn theo policy
-công khai lúc trả lời. Phần "nguồn ngoài danh sách bị bỏ" thì `rag-api` đã làm (mục 6.2).
+`label` là trường **bắt buộc**, tối đa 120 ký tự, do backend dựng:
+
+| Loại | `label` |
+| --- | --- |
+| `word` | `<hanzi> <pinyin>` |
+| `grammar` | tiêu đề của điểm ngữ pháp |
+| `topic` | tiêu đề của topic (backend chưa có tên loại topic bằng tiếng Việt nên chưa có tiền tố `<tên loại>:`; thêm tiền tố là việc cần TL/PO quyết) |
+| `lesson` | tiêu đề bài học |
+
+- Database chỉ lưu id của nguồn (không migration); `label` được tính **lúc đọc**. **Một** hàm nhận
+  danh sách id và trả danh sách đã lọc kèm `label`, dùng ở ba chỗ: (1) lúc trả lời, trước khi lưu
+  và trước sự kiện `citations`; (2) lúc phát lại câu trả lời đã lưu theo `clientEventId`; (3) lúc
+  đọc lịch sử, gộp theo trang (không truy vấn theo từng tin nhắn).
+- Ở cả ba chỗ, nguồn không còn công khai hoặc không còn tồn tại bị **bỏ lặng lẽ**. Policy: từ theo
+  `PUBLIC_WORD_WHERE`; ngữ pháp theo trạng thái của `PUBLIC_CONTENT_WHERE` và level đã xuất bản;
+  topic theo `PUBLIC_TOPIC_WHERE` (gồm bài khoá bị ẩn theo `Course.keyTextVisible`) **và** bài cha
+  đạt `buildAnyLessonReadyWhere`; bài học theo `buildAnyLessonReadyWhere`. Tối đa một truy vấn cho
+  mỗi loại nguồn có mặt.
+- `outOfCurriculum` được tính **sau** khi lọc (mục 6.2), lúc trả lời. Giới hạn đã biết: bản phát lại
+  và lịch sử trả cờ `outOfCurriculum` đã lưu lúc trả lời, không tính lại khi nguồn bị gỡ về sau (tin
+  nhắn không lưu mode của lượt), nên một câu trả lời cũ có thể không còn nguồn mà cờ vẫn `false`.
+- File xuất dữ liệu cá nhân (`aiChat`) trả id của nguồn **như đã lưu lúc trả lời**, không có
+  `label` và không lọc lại theo policy công khai.
+- "Nguồn ngoài danh sách bị bỏ" là việc của `rag-api` (mục 6.2).
 
 ## 4. Hạn mức và giới hạn tần suất
 
@@ -181,12 +248,20 @@ công khai lúc trả lời. Phần "nguồn ngoài danh sách bị bỏ" thì `
 - Bộ đếm của project (`RateLimitCounter`) tăng ở **mỗi lần gọi provider**, kể cả thử lại và lượt được
   hoàn, và không bao giờ giảm. Backend cộng 1 khi gọi `rag-api`, rồi cộng thêm `attempts − 1` theo sự
   kiện trả về (mục 6.2).
-  **Chưa khớp (M7.4c5, chờ TL):** lần gọi embedding câu hỏi ở lượt `assistant`/`explain` thành công
-  chưa được cộng vào bộ đếm project (`attempts` của `result` chỉ đếm model chat); lần embedding lỗi
-  thì có.
+  **TL chốt (M7.4c5b):** lần gọi embedding câu hỏi **không** được cộng vào bộ đếm project của chat
+  (`attempts` của `result` chỉ đếm model chat). Ở M7.4c6, trần project mỗi ngày được đặt không cao
+  hơn số nhỏ hơn trong hai hạn mức ngày (model chat, model embedding), vì mỗi lượt
+  `assistant`/`explain` gọi embedding đúng một lần.
 - Lỗi bất ngờ của backend sau khi giữ chỗ và trước khi gọi `rag-api` (đọc cấp, lịch sử, số liệu, ghi
   mốc `ragCalledAt`): lượt được hoàn ngay, đúng một lần, người học nhận lỗi thường; gửi lại cùng
   `clientEventId` thì giữ chỗ lại, không nhận `409 AI_TURN_IN_PROGRESS`.
+- **Giới hạn đã biết, chờ TL quyết:** lỗi của backend khi lọc nguồn trích lúc trả lời (mục 3.2, một
+  lần đọc database), tức sau khi chữ đã phát: lượt **được
+  tính**, phần chữ đã phát được giữ dưới dạng câu trả lời dở (`incomplete`), không có sự kiện
+  `citations` hay `done`, người học nhận `error` `AI_PROVIDER_BUSY` với `refunded: false` (JSON:
+  `incomplete: true` kèm `error`). Gửi lại cùng `clientEventId` thì phát lại đúng bản dở đó (chữ đã
+  lưu rồi `error`), không gọi lại `rag-api`, không có nguồn trích: câu trả lời dù provider đã trả
+  trọn vẹn vẫn không bao giờ thành câu hoàn chỉnh và nguồn của nó không được lưu.
 - Lượt `reserved` quá 2 phút được hoàn ở lần đọc kế tiếp của người đó (và hằng ngày bởi job dọn sổ,
   mục 8), **trừ** lượt đã gọi `rag-api`: backend ghi
   `AiTurn.ragCalledAt` vào database ngay trước khi gọi, và lượt có mốc này (hoặc đã có `messageId`)
@@ -335,15 +410,17 @@ type RagEvent =
   `Level` của bài, hoặc với khoá giáo trình là `gradeNumber` n của unit → `HSKn` (7–9 → `HSK7_9`).
   Chưa có hoạt động ở bài nào của khoá (tiến độ ở khoá khác không tính), hoặc bài gần nhất không có
   cấp, thì lần lượt: cấp đề xuất của bài placement hoàn thành gần nhất, cấp mục tiêu của goal đang
-  hoạt động, `HSK1`. Giá trị hợp lệ: `HSK1`…`HSK6`, `HSK7_9`.
+  hoạt động, `HSK1`. Giá trị hợp lệ: `HSK1`…`HSK6`, `HSK7_9`. Hai bài có cùng `lastActivityAt` thì
+  dòng `Progress` có id lớn hơn thắng (TL).
 - `key` của nguồn: `word:{id}`, `grammar:{code}`, `topic:{lessonId}:{topicId}`, `lesson:{id}`.
 - Model được yêu cầu kết thúc bằng một khối có cấu trúc (nguồn đã dùng, có từ chối không, hành động
   chọn); `rag-api` tách khối đó khỏi văn bản, kiểm schema, bỏ khoá không nằm trong danh sách đã đưa.
   Khối hỏng thì coi như không có nguồn.
 - Backend: `outOfCurriculum` = `mode = assistant`, không từ chối và không còn nguồn công khai nào sau
-  khi lọc; `nextActions` = các `suggestedActions` có id nằm trong `actionIds`. **Chưa làm, pha sau
-  của M7.4c5 (B6):** bước "lọc theo policy công khai" và `label` của nguồn; **(B5):** backend chưa
-  gửi `extraSources`.
+  khi lọc (mục 3.2); `nextActions` = các `suggestedActions` có id nằm trong `actionIds`.
+- `extraSources` (mục 3.1) đi qua `buildRagRequest`, điểm cho phép duy nhất: chỉ `key`, `title`,
+  `text` rời backend. Chữ từ điển là nội dung đã xuất bản nên không chạy qua bước che dữ liệu cá
+  nhân.
 - **Che email và số điện thoại ở đúng một điểm trong backend, trên toàn bộ payload gửi đi** (tin
   nhắn, lịch sử, `scenario`, `question`).
 - Backend **không gửi `question.passage`** lấy từ `content` của nhóm câu (M7.4c5): web và mobile
@@ -391,13 +468,11 @@ Trường của mode khác (ví dụ `summary` ngoài `coach`) là lỗi `400`, 
   hoặc fence đứng trước một dòng đánh dấu còn dở thì vẫn tới người học (chỉ là một dòng thừa, khối
   và dòng đánh dấu không bao giờ lọt).
 - **Truy xuất** chỉ ở `assistant` và `explain`; `roleplay` và `coach` không truy vấn và không có
-  nguồn. Lọc cấp từ `HSK1` tới `level`; câu truy vấn là `message` (với `explain`: `message` + nội
-  dung câu), cắt còn 1.000 ký tự; lấy 5 nguồn. Danh sách đưa cho model: `extraSources` trước, rồi kết
-  quả truy xuất, mỗi khoá một lần. Ngân sách ở mục 10. Câu truy vấn được đưa về Unicode hợp lệ
-  (không surrogate lẻ) trước khi embedding.
-  **Hệ quả, điểm mở chờ TL:** với lọc cấp, người học ở `HSK1` hỏi về nội dung đã xuất bản của HSK2
-  trở lên không nhận nguồn nào và được trả lời "ngoài giáo trình", cho tới khi có B5 (khớp đúng từ
-  điển gửi qua `extraSources`). Cần quyết: lọc cấp cho cả `assistant` hay chỉ `explain`.
+  nguồn. **Không lọc theo cấp** (Q401, PO 07/12/2026): tìm trong toàn bộ nội dung đã ingest, kể cả
+  dòng không có cấp; `level` chỉ nằm trong prompt để AI chọn từ ngữ và ví dụ. Câu truy vấn là
+  `message` (với `explain`: `message` + nội dung câu), cắt còn 1.000 ký tự; lấy 5 nguồn. Danh sách
+  đưa cho model: `extraSources` trước, rồi kết quả truy xuất, mỗi khoá một lần. Ngân sách ở mục 10.
+  Câu truy vấn được đưa về Unicode hợp lệ (không surrogate lẻ) trước khi embedding.
 - **Prompt:** phần `system` chỉ gồm hằng số và mã cấp. Mọi thứ khác (tin nhắn, lượt trước, `scenario`,
   `question`, `summary`, nguồn) nằm trong khối dữ liệu `<data name="…">` chứa JSON một dòng đã thoát
   ký tự `<`, nên nội dung không tự đóng khối được. Khối dữ liệu cũng thoát U+0085, U+2028 và U+2029.
@@ -639,3 +714,10 @@ lý và giải thích câu sai → giảng viên → nhập vai → admin phản
 - Thời hạn Google giữ dữ liệu free tier cho mục đích cải thiện sản phẩm.
 - Đọc luồng SSE trên Expo/React Native.
 - Ý kiến pháp lý về việc chạy tính năng ẩn trong app 16+ và về câu "không phải tiêu dùng cá nhân".
+- Kiểm ở M7.4c6, khi chạy với Gemini thật:
+  1. Adapter Gemini không đặt cấu hình suy luận (thinking) trong khi `max_output_tokens` chỉ
+     260–560; phần suy luận có thể ăn hết số token đó.
+  2. Phần `system` dài khoảng 3.300 ký tự, so với ước tính 600 token ở mục 10.
+  3. Các lượt trước của model được gửi trong khối `<data name="turn">`, trong khi prompt cấm model
+     tự viết khối `<data>`.
+  4. Model có thật sự kết thúc bằng khối `<<<HSK_RESULT>>>` hay không.

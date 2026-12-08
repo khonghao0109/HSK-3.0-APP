@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 
 import { toSuccessEnvelope } from '../../common/interceptors/transform.interceptor';
 import { resolveRequestId } from '../../common/middleware/request-id.middleware';
-import type { AiCitation } from './ai-citations';
+import type { AiLabelledCitation } from './ai-citations';
 import type { AiChatAnswerDto } from './dto/ai-chat.dto';
 
 export type AiChatMeta = {
@@ -27,13 +27,14 @@ export type AiChatStreamError = {
 
 /**
  * Where an answer goes (chat-spec §6.1). `meta` comes first; an answer ends
- * with `citations` and `done`, or with `error` when it broke off. Errors
+ * with `citations` (each with its `label`, as in `AiChatAnswerDto`) and
+ * `done`, or with `error` when it broke off. Errors
  * before `meta` are thrown instead and use the normal error envelope.
  */
 export interface AiChatSink {
   meta(meta: AiChatMeta): void;
   delta(text: string): void;
-  citations(items: AiCitation[]): void;
+  citations(items: AiLabelledCitation[]): void;
   done(done: AiChatDone): void;
   error(error: AiChatStreamError): void;
   end(request: Request, response: Response): void;
@@ -61,7 +62,8 @@ export class AiChatSseSink implements AiChatSink {
 
   meta = (meta: AiChatMeta) => this.send('meta', meta);
   delta = (text: string) => this.send('delta', { text });
-  citations = (items: AiCitation[]) => this.send('citations', { items });
+  citations = (items: AiLabelledCitation[]) =>
+    this.send('citations', { items });
   done = (done: AiChatDone) => this.send('done', done);
   error = (error: AiChatStreamError) => this.send('error', error);
   end = () => void this.response.end();
@@ -86,7 +88,7 @@ export class AiChatJsonSink implements AiChatSink {
     if (this.answer) this.answer.text += text;
   }
 
-  citations(items: AiCitation[]): void {
+  citations(items: AiLabelledCitation[]): void {
     if (this.answer) this.answer.citations = items;
   }
 

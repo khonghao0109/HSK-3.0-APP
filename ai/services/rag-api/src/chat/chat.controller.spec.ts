@@ -319,7 +319,7 @@ describe('POST /internal/v1/chat (M7.4c5)', () => {
   });
 
   describe('assistant', () => {
-    it('retrieves up to the level, offers extra sources first and streams deltas then one result', async () => {
+    it('retrieves without a level filter, offers extra sources first and streams deltas then one result', async () => {
       provider.script = {
         chunks: [
           '喜欢 là ',
@@ -362,8 +362,8 @@ describe('POST /internal/v1/chat (M7.4c5)', () => {
       embed.mockRestore();
       expect(query).toHaveBeenCalledTimes(1);
       const values = query.mock.calls[0][1];
-      // embedding model, levels, types, minimum score, topK
-      expect(values.slice(1)).toEqual(['fake', ['HSK1', 'HSK2'], null, 0.5, 5]);
+      // embedding model, levels (Q401: no filter), types, minimum score, topK
+      expect(values.slice(1)).toEqual(['fake', null, null, 0.5, 5]);
 
       expect(provider.chatInputs).toHaveLength(1);
       const [{ system, turns, maxOutputTokens }] = provider.chatInputs;
@@ -379,12 +379,44 @@ describe('POST /internal/v1/chat (M7.4c5)', () => {
       expect(system).not.toContain('你好');
     });
 
-    it.each([
-      ['HSK1', ['HSK1']],
-      ['HSK7_9', ['HSK1', 'HSK2', 'HSK3', 'HSK4', 'HSK5', 'HSK6', 'HSK7_9']],
-    ])('filters retrieval by every level up to %s', async (level, levels) => {
-      await events({ ...base, level });
-      expect(query.mock.calls[0][1][2]).toEqual(levels);
+    it.each(['HSK1', 'HSK7_9'])(
+      'retrieves from every level at %s and keeps the level in the prompt (Q401)',
+      async (level) => {
+        await events({ ...base, level });
+        expect(query.mock.calls[0][1][2]).toBeNull();
+        expect(provider.chatInputs[0].system).toContain(
+          `The learner's current level is ${level}.`,
+        );
+      },
+    );
+
+    it('offers an HSK3 source to a turn at HSK1 (Q401)', async () => {
+      query.mockResolvedValue({
+        rows: [
+          {
+            sourceKey: 'grammar:HSK3-G020',
+            title: 'Câu chữ 把',
+            content: 'S 把 O V',
+            citation: {
+              type: 'grammar',
+              label: 'Câu chữ 把',
+              code: 'HSK3-G020',
+            },
+            appPath: null,
+            score: 0.9,
+          },
+        ],
+      });
+      provider.script = { reply: `ok${block(['grammar:HSK3-G020'])}` };
+      const got = await events({ ...base, level: 'HSK1' });
+      expect(query.mock.calls[0][1][2]).toBeNull();
+      expect(readDataBlock(lastTurn(), 'sources')).toEqual([
+        { key: 'grammar:HSK3-G020', title: 'Câu chữ 把', text: 'S 把 O V' },
+      ]);
+      expect(got.at(-1)).toMatchObject({
+        type: 'result',
+        sourceKeys: ['grammar:HSK3-G020'],
+      });
     });
 
     it('cuts the retrieval query to 1000 characters', async () => {
@@ -525,6 +557,8 @@ describe('POST /internal/v1/chat (M7.4c5)', () => {
       ]);
       expect(embed.mock.calls[0][0]).toEqual([`${MESSAGE}\n他喜欢喝什么？`]);
       embed.mockRestore();
+      // Q401: no level filter for explain either.
+      expect(query.mock.calls[0][1][2]).toBeNull();
       expect(readDataBlock(lastTurn(), 'question')).toEqual(question);
       expect(provider.chatInputs[0].maxOutputTokens).toBe(460);
     });

@@ -18,11 +18,7 @@ import {
   ProviderError,
   type ProviderErrorCode,
 } from '../provider/chat-provider';
-import {
-  DEFAULT_TOP_K,
-  LEVELS,
-  MAX_QUERY_CHARS,
-} from '../retrieval/retrieve-request';
+import { DEFAULT_TOP_K, MAX_QUERY_CHARS } from '../retrieval/retrieve-request';
 import { type Queryable, retrieve } from '../retrieval/retrieval';
 import { errorClass } from '../retrieval/retrieval.controller';
 import { AnswerSplitter, parseAnswerBlock } from './answer-block';
@@ -181,10 +177,9 @@ export class ChatController {
           .replace(/\p{Cs}/gu, '\ufffd')
           .slice(0, MAX_QUERY_CHARS)
           .replace(/[\ud800-\udbff]$/, ''),
-        // The learner's level and every level below it: a learner at HSK3
-        // still asks about HSK1 words, and content above the level would
-        // pull the answer out of reach. Rows without a level never match.
-        levels: LEVELS.slice(0, LEVELS.indexOf(request.level) + 1),
+        // Q401: all published content, whatever the learner's level; the
+        // level only steers the wording, through the prompt.
+        levels: null,
         types: null,
         topK: DEFAULT_TOP_K,
       },

@@ -154,7 +154,7 @@ describe('FakeProvider', () => {
       expect(chunks.at(-1)).toMatchObject({ type: 'usage', attempts: 1 });
     });
 
-    it('builds the reply from the input and keeps every input it got', async () => {
+    it('builds the reply from the input and keeps the inputs it got', async () => {
       const provider = new FakeProvider({
         reply: ({ system, maxOutputTokens }) => `${system}/${maxOutputTokens}`,
       });
@@ -162,6 +162,15 @@ describe('FakeProvider', () => {
       const other = { ...input, system: 'other' };
       expect(await textOf(provider, other)).toBe('other/100');
       expect(provider.chatInputs).toEqual([input, other]);
+    });
+
+    it('keeps only the 50 most recent inputs', async () => {
+      const provider = new FakeProvider({ reply: 'x' });
+      for (let turn = 1; turn <= 52; turn += 1)
+        await textOf(provider, { ...input, system: `turn ${turn}` });
+      expect(provider.chatInputs).toHaveLength(50);
+      expect(provider.chatInputs[0].system).toBe('turn 3');
+      expect(provider.chatInputs[49].system).toBe('turn 52');
     });
 
     it('ends with the scripted usage', async () => {

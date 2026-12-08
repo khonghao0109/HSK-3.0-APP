@@ -214,6 +214,9 @@ const isSummary = (value: unknown): value is ChatSummary =>
         hasShape(action, {
           id: matching(/^[A-Za-z0-9_-]+$/, MAX_SOURCE_KEY_CHARS),
           label: text(MAX_LABEL_CHARS),
+          // The backend pins the same set of target types in a test
+          // (backend/src/modules/ai/ai-coach-summary.spec.ts): a new type
+          // must be added in both files in the same change.
           target: (target) => hasShape(target, { type: oneOf('review') }),
         }),
       MAX_SUMMARY_ITEMS,

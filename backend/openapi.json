@@ -19580,6 +19580,106 @@
           "items"
         ]
       },
+      "AiWordCitationDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "word"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "`<hanzi> <pinyin>`.",
+            "maxLength": 120
+          },
+          "wordId": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "wordId"
+        ]
+      },
+      "AiGrammarCitationDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "grammar"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "Title of the grammar point; the app has no page for it.",
+            "maxLength": 120
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "code"
+        ]
+      },
+      "AiTopicCitationDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "topic"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "Title of the topic.",
+            "maxLength": 120
+          },
+          "lessonId": {
+            "type": "integer"
+          },
+          "topicId": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "lessonId",
+          "topicId"
+        ]
+      },
+      "AiLessonCitationDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "lesson"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "Title of the lesson.",
+            "maxLength": 120
+          },
+          "lessonId": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "lessonId"
+        ]
+      },
       "AiMessageDto": {
         "type": "object",
         "properties": {
@@ -19594,7 +19694,20 @@
             "type": "array",
             "description": "Sources of a model answer (chat-spec §3.2); empty for a learner message.",
             "items": {
-              "type": "object"
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AiWordCitationDto"
+                },
+                {
+                  "$ref": "#/components/schemas/AiGrammarCitationDto"
+                },
+                {
+                  "$ref": "#/components/schemas/AiTopicCitationDto"
+                },
+                {
+                  "$ref": "#/components/schemas/AiLessonCitationDto"
+                }
+              ]
             }
           },
           "feedbackRating": {
@@ -19725,9 +19838,22 @@
           },
           "citations": {
             "type": "array",
-            "description": "chat-spec §3.2, ids only for now.",
+            "description": "Sources of the answer, in the order they were found (chat-spec §3.2).",
             "items": {
-              "type": "object"
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AiWordCitationDto"
+                },
+                {
+                  "$ref": "#/components/schemas/AiGrammarCitationDto"
+                },
+                {
+                  "$ref": "#/components/schemas/AiTopicCitationDto"
+                },
+                {
+                  "$ref": "#/components/schemas/AiLessonCitationDto"
+                }
+              ]
             }
           },
           "conversationId": {

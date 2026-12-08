@@ -17,7 +17,17 @@ export type RagRequest = {
   question?: RagQuestion;
   /** Mode `coach` only (chat-spec §7). */
   summary?: AiCoachSummary;
+  /** Modes `assistant` and `explain`; absent when the lookup found nothing. */
+  extraSources?: RagExtraSource[];
 };
+
+/** A dictionary entry the learner's message names exactly (chat-spec §3.1). */
+export type RagExtraSource = { key: string; title: string; text: string };
+/** What rag-api accepts (`chat-request.ts`): more or longer is a 400 there. */
+const RAG_EXTRA_SOURCES = 5;
+const RAG_SOURCE_TITLE_MAX_CHARS = 200;
+const RAG_SOURCE_TEXT_MAX_CHARS = 2000;
+const WORD_KEY = /^word:\d{1,10}$/u;
 
 /**
  * The frozen question of an "Hỏi AI" turn, in words: no id of a question,
@@ -230,7 +240,7 @@ const QUESTION_CUT_ORDER = [
 ] as const;
 
 /** Never ends on half of a surrogate pair: JSON writes that as six characters. */
-function cutTo(text: string, length: number): string {
+export function cutTo(text: string, length: number): string {
   const end = Math.max(0, length);
   const last = text.charCodeAt(end - 1);
   return text.slice(0, last >= 0xd800 && last <= 0xdbff ? end - 1 : end);
@@ -306,11 +316,27 @@ export function buildRagRequest(input: {
   scenario?: string;
   question?: RagQuestion;
   summary?: AiCoachSummary;
+  extraSources?: readonly RagExtraSource[];
 }): RagRequest {
   const question =
     input.question === undefined ? undefined : fitRagQuestion(input.question);
   // The gateway refuses such a context before it reserves anything (§6.1).
   if (question === null) throw new Error('The question does not fit.');
+  // Published dictionary content, so not masked: a number in it is no phone.
+  const extraSources =
+    input.mode === 'assistant' || input.mode === 'explain'
+      ? (input.extraSources ?? [])
+          .map(({ key, title, text }) => ({
+            key,
+            title: cutTo(title, RAG_SOURCE_TITLE_MAX_CHARS),
+            text: cutTo(text, RAG_SOURCE_TEXT_MAX_CHARS),
+          }))
+          .filter(
+            ({ key, title, text }) =>
+              WORD_KEY.test(key) && title !== '' && text !== '',
+          )
+          .slice(0, RAG_EXTRA_SOURCES)
+      : [];
   return {
     turnId: randomUUID(),
     mode: input.mode,
@@ -328,5 +354,6 @@ export function buildRagRequest(input: {
     ...(input.mode !== 'coach' || input.summary === undefined
       ? {}
       : { summary: pickCoachSummary(input.summary) }),
+    ...(extraSources.length === 0 ? {} : { extraSources }),
   };
 }

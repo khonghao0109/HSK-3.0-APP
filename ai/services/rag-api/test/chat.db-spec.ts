@@ -17,6 +17,10 @@ const SECRET = 'test-internal-secret-0123456789abcdef';
 const MESSAGE = '喜欢 nghĩa là gì?';
 /** Fixture rows given the vector of MESSAGE: the only ones retrieval can find. */
 const NEAR = ['word:101', 'grammar:HSK2-G010'];
+/** Near this second question: a row moved to HSK3 and a row left without a level. */
+const OTHER_MESSAGE = '旅游 ở đâu?';
+const HSK3_ROW = 'word:204';
+const NO_LEVEL_ROW = 'lesson:60';
 
 /**
  * M7.4c5: the chat route over a real PostgreSQL with pgvector and the ingested
@@ -55,6 +59,15 @@ describe('POST /internal/v1/chat (pgvector)', () => {
         [`[${vector.join(',')}]`, NEAR],
       );
       expect(moved.rowCount).toBe(2);
+      const [other] = await seeder.embed([OTHER_MESSAGE], 'query', signal);
+      const relevelled = await pool.query(
+        `UPDATE rag_document
+         SET embedding = $1::vector,
+             level = CASE WHEN source_key = $2 THEN 'HSK3' END
+         WHERE source_key IN ($2, $3)`,
+        [`[${other.join(',')}]`, HSK3_ROW, NO_LEVEL_ROW],
+      );
+      expect(relevelled.rowCount).toBe(2);
     } finally {
       await pool.end();
     }
@@ -115,8 +128,8 @@ describe('POST /internal/v1/chat (pgvector)', () => {
 
   it('hands the retrieved passage to the model as data and lets only its key come back', async () => {
     provider.script = {
-      // In the database but above the level, in the database but far from
-      // the question, and not in the database at all.
+      // Above the level of the turn (Q401: offered all the same), in the
+      // database but far from the question, and not in the database at all.
       reply: `thích.\n<<<HSK_RESULT>>>\n${JSON.stringify({
         sources: ['grammar:HSK2-G010', 'word:102', 'word:999', 'word:101'],
         refused: false,
@@ -125,6 +138,10 @@ describe('POST /internal/v1/chat (pgvector)', () => {
     };
     const { events, offered, result } = await turn({ mode: 'assistant' });
     expect(offered).toEqual([
+      expect.objectContaining({
+        key: 'grammar:HSK2-G010',
+        title: 'So sánh với 比',
+      }),
       {
         key: 'word:101',
         title: '喜欢 xǐhuan',
@@ -133,23 +150,27 @@ describe('POST /internal/v1/chat (pgvector)', () => {
     ]);
     expect(provider.chatInputs[0].system).not.toContain('ưa thích');
     expect(events[0]).toEqual({ type: 'delta', text: 'thích.' });
-    expect(result).toMatchObject({ type: 'result', sourceKeys: ['word:101'] });
+    expect(result).toMatchObject({
+      type: 'result',
+      sourceKeys: ['grammar:HSK2-G010', 'word:101'],
+    });
     expect(query).toHaveBeenCalledTimes(1);
   });
 
-  it('retrieves every level up to the level of the request', async () => {
+  it('gives a turn at HSK1 an HSK3 source and a source without a level (Q401)', async () => {
     const { offered, result } = await turn({
       mode: 'assistant',
-      level: 'HSK2',
+      level: 'HSK1',
+      message: OTHER_MESSAGE,
     });
     expect(offered).toMatchObject([
-      { key: 'grammar:HSK2-G010', title: 'So sánh với 比' },
-      { key: 'word:101', title: '喜欢 xǐhuan' },
+      { key: 'lesson:60', title: 'Đi du lịch' },
+      { key: 'word:204', title: '旅游 lǚyóu' },
     ]);
     // The unscripted fake cites what it was given: the whole path end to end.
     expect(result).toMatchObject({
       type: 'result',
-      sourceKeys: ['grammar:HSK2-G010', 'word:101'],
+      sourceKeys: ['lesson:60', 'word:204'],
       refused: false,
       actionIds: [],
     });

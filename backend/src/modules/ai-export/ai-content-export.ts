@@ -53,6 +53,23 @@ const EXPORTED_TOPIC_TYPES = ['vocabulary', 'grammar', 'key_text'] as const;
 
 const PUBLIC_LEVEL = { is: PUBLIC_CONTENT_WHERE };
 
+/**
+ * A grammar point a learner can see. GrammarPoint has no `deletedAt`, so only
+ * the status half of the policy applies.
+ */
+export const AI_PUBLIC_GRAMMAR_WHERE = {
+  status: PUBLIC_CONTENT_WHERE.status,
+  level: PUBLIC_LEVEL,
+} satisfies Prisma.GrammarPointWhereInput;
+
+/** A topic a learner can open: public itself, in a lesson that is ready. */
+export const aiPublicTopicWhere = (
+  lessonScope: Prisma.LessonWhereInput = {},
+): Prisma.TopicWhereInput[] => [
+  PUBLIC_TOPIC_WHERE,
+  { lesson: { is: buildAnyLessonReadyWhere(lessonScope) } },
+];
+
 type Client = Pick<
   PrismaClient,
   'word' | 'grammarPoint' | 'lesson' | 'topic' | 'lessonWord'
@@ -106,7 +123,7 @@ async function* words(
           PUBLIC_WORD_WHERE,
           {
             id: { gt: after },
-            meanings: { some: { meaningVi: { not: null } } },
+            ...AI_WORD_HAS_MEANING_WHERE,
             wordLevels: { some: publicLevels },
           },
         ],
@@ -114,20 +131,7 @@ async function* words(
       orderBy: { id: 'asc' },
       take,
       select: {
-        id: true,
-        hanzi: true,
-        pinyin: true,
-        meanings: {
-          where: { meaningVi: { not: null } },
-          orderBy: { meaningOrder: 'asc' },
-          select: { meaningVi: true, partOfSpeech: true, usage: true },
-        },
-        examples: {
-          where: PUBLIC_CONTENT_WHERE,
-          orderBy: { orderIndex: 'asc' },
-          take: 3,
-          select: { hanzi: true, pinyin: true, translationVi: true },
-        },
+        ...AI_WORD_SELECT,
         wordLevels: {
           where: publicLevels,
           orderBy: { level: { orderIndex: 'asc' } },
@@ -138,30 +142,70 @@ async function* words(
     }),
   );
   for await (const word of rows) {
-    const label = `${word.hanzi} ${word.pinyin}`;
+    const { title, text } = aiWordSource(word);
     yield {
       key: `word:${word.id}`,
       type: 'word',
       level: word.wordLevels[0]?.level.code ?? null,
-      title: label,
-      text: lines([
-        label,
-        ...word.meanings.map((meaning) =>
-          [
-            meaning.partOfSpeech && `(${meaning.partOfSpeech})`,
-            meaning.meaningVi,
-            meaning.usage,
-          ]
-            .filter(Boolean)
-            .join(' '),
-        ),
-        ...word.examples.map(example),
-      ]),
-      citation: { type: 'word', label, wordId: word.id },
+      title,
+      text,
+      citation: { type: 'word', label: title, wordId: word.id },
       path: `/learn/dictionary/${word.id}`,
       course: null,
     };
   }
+}
+
+/**
+ * A word the model may read has a Vietnamese meaning: one copy for the export
+ * and the chat lookup (which has the same in SQL, ai-extra-sources.ts).
+ */
+export const AI_WORD_HAS_MEANING_WHERE = {
+  meanings: { some: { meaningVi: { not: null } } },
+} as const satisfies Prisma.WordWhereInput;
+
+/** What `aiWordSource` reads of a word. */
+export const AI_WORD_SELECT = {
+  id: true,
+  hanzi: true,
+  pinyin: true,
+  meanings: {
+    where: { meaningVi: { not: null } },
+    orderBy: { meaningOrder: 'asc' },
+    select: { meaningVi: true, partOfSpeech: true, usage: true },
+  },
+  examples: {
+    where: PUBLIC_CONTENT_WHERE,
+    orderBy: { orderIndex: 'asc' },
+    take: 3,
+    select: { hanzi: true, pinyin: true, translationVi: true },
+  },
+} satisfies Prisma.WordSelect;
+
+/**
+ * Title and text of a word as the model reads it: the row of the export and
+ * the dictionary entry the gateway sends along (chat-spec §3.1) are the same.
+ */
+export function aiWordSource(
+  word: Prisma.WordGetPayload<{ select: typeof AI_WORD_SELECT }>,
+): { title: string; text: string } {
+  const title = `${word.hanzi} ${word.pinyin}`;
+  return {
+    title,
+    text: lines([
+      title,
+      ...word.meanings.map((meaning) =>
+        [
+          meaning.partOfSpeech && `(${meaning.partOfSpeech})`,
+          meaning.meaningVi,
+          meaning.usage,
+        ]
+          .filter(Boolean)
+          .join(' '),
+      ),
+      ...word.examples.map(example),
+    ]),
+  };
 }
 
 const example = (row: {
@@ -172,9 +216,8 @@ const example = (row: {
   [row.hanzi, row.pinyin, row.translationVi].filter(Boolean).join(' — ');
 
 async function* grammarPoints(prisma: Client): AsyncGenerator<AiExportRow> {
-  // GrammarPoint has no `deletedAt`, so only the status half of the policy applies.
   const points = await prisma.grammarPoint.findMany({
-    where: { status: PUBLIC_CONTENT_WHERE.status, level: PUBLIC_LEVEL },
+    where: AI_PUBLIC_GRAMMAR_WHERE,
     orderBy: [{ levelId: 'asc' }, { orderIndex: 'asc' }],
     select: {
       code: true,
@@ -271,9 +314,8 @@ async function* topics(
     prisma.topic.findMany({
       where: {
         AND: [
-          PUBLIC_TOPIC_WHERE,
+          ...aiPublicTopicWhere(scope),
           { id: { gt: after }, type: { in: [...EXPORTED_TOPIC_TYPES] } },
-          { lesson: { is: buildAnyLessonReadyWhere(scope) } },
         ],
       },
       orderBy: { id: 'asc' },

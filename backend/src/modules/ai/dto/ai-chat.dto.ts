@@ -18,7 +18,8 @@ import {
 } from 'class-validator';
 
 import { POSTGRESQL_INT4_MAX } from '../../../common/constants/database.constants';
-import type { AiCitation } from '../ai-citations';
+import type { AiLabelledCitation } from '../ai-citations';
+import { AI_CITATION_MODELS, AI_CITATIONS_SCHEMA } from './ai-citation.dto';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -182,6 +183,7 @@ export class AiChatNextActionDto {
 }
 
 /** `data` of the JSON answer of `POST /ai/chat`; SSE sends the same in events. */
+@ApiExtraModels(...AI_CITATION_MODELS)
 export class AiChatAnswerDto {
   conversationId!: number;
 
@@ -197,9 +199,9 @@ export class AiChatAnswerDto {
 
   text!: string;
 
-  /** chat-spec §3.2, ids only for now. */
-  @ApiProperty({ type: 'array', items: { type: 'object' } })
-  citations!: AiCitation[];
+  /** Sources of the answer, in the order they were found (chat-spec §3.2). */
+  @ApiProperty(AI_CITATIONS_SCHEMA)
+  citations!: AiLabelledCitation[];
 
   outOfCurriculum!: boolean;
   refused!: boolean;

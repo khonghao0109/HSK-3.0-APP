@@ -1,5 +1,8 @@
+import { Prisma } from '@prisma/client';
+
 import { normalizeMeaning } from '../../common/utils/normalize-meaning';
 import { normalizePinyin } from '../../common/utils/normalize-pinyin';
+import { MIN_PUBLIC_LEVEL_ORDER_SQL } from './public-word.policy';
 
 export type DictionarySearchQuery =
   | { kind: 'invalid' }
@@ -115,3 +118,13 @@ export function pinyinTonePattern(query: string): string | null {
   }
   return hasTone ? pattern : null;
 }
+
+/** `"Word" w` carries the tones of `pattern` (from `pinyinTonePattern`). */
+export const pinyinToneMatchSql = (pattern: string): Prisma.Sql =>
+  Prisma.sql`(lower(regexp_replace(coalesce(w."pinyinTone", ''), '[[:space:]]+', '', 'g')) ~ ${pattern})`;
+
+/**
+ * How pinyin matches of `"Word" w` are ranked after the match itself: words
+ * with a public Level first. One copy for the search and the AI chat lookup.
+ */
+export const PINYIN_RANK_SQL = Prisma.sql`${MIN_PUBLIC_LEVEL_ORDER_SQL} ASC NULLS LAST, length(w."pinyinCompact"), w."pinyinCompact", w."id"`;
