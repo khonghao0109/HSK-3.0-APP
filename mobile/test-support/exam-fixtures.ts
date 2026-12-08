@@ -311,6 +311,8 @@ export type ExamServerOptions = {
   /** false: no attempt exists yet; the first POST start creates it (201). */
   started?: boolean;
   status?: AttemptStatus;
+  /** `GET /ai/status`; without it the account has no AI chat (chat-spec §1.3). */
+  ai?: object;
   /** Replaces the one-item list derived from the attempt state. */
   tests?: ListItem[];
   /** Replaces the intro derived from the attempt state. */
@@ -603,6 +605,7 @@ export function examServer(options: ExamServerOptions = {}) {
         return ok(view());
       }
     }
+    if (method === 'GET' && path === '/ai/status') return ok(options.ai ?? { available: false });
     throw new Error(`unexpected ${method} ${path}`);
   }
 

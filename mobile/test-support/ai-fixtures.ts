@@ -36,6 +36,7 @@ export const answer = (over: object = {}) => ({
   outOfCurriculum: false,
   refused: false,
   incomplete: false,
+  nextActions: [] as unknown[],
   ...over,
 });
 
@@ -52,7 +53,7 @@ export const answerEvents = (over: object = {}): SseEvent[] => {
     ['meta', { conversationId: full.conversationId, messageId: full.messageId, remaining: full.remaining, resetsAt: full.resetsAt }],
     ['delta', { text: full.text }],
     ['citations', { items: full.citations }],
-    ['done', { outOfCurriculum: full.outOfCurriculum, refused: full.refused }],
+    ['done', { outOfCurriculum: full.outOfCurriculum, refused: full.refused, ...(full.nextActions.length > 0 ? { nextActions: full.nextActions } : {}) }],
   ];
 };
 

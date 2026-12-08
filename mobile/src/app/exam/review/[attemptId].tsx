@@ -37,6 +37,8 @@ import { DictionaryBar, useLargeText } from '../../../ui/dictionary-bar';
 import { ExamPanel } from '../../../ui/exam-card';
 import { ExamChip } from '../../../ui/exam-chip';
 import { ExamReviewCard } from '../../../ui/exam-review-card';
+import { useAiStatus } from '../../../ai/use-ai-status';
+import { openAskAboutExam } from '../../../learn/navigation';
 import { ReviewAudio, ReviewImage } from '../../../ui/exam-review-media';
 import { Icon, type IconName } from '../../../ui/icon';
 import { ScreenState, StaleBanner } from '../../../ui/screen-state';
@@ -80,6 +82,8 @@ function Notice({ title, text, action, alert, onPress }: { title: string; text: 
 function Review({ review, attemptId, scrollTo }: { review: ExamReview; attemptId: number; scrollTo: (y: number) => void }) {
   const [filter, setFilter] = useState<ReviewFilter>('all');
   const media = useReviewMedia(attemptId, reviewHasMedia(review.questions));
+  // "Hỏi AI" exists only while the status says the account has the chat (chat-spec §1.3).
+  const { ai } = useAiStatus();
   // Where each card sits in the list, and where the list sits in the page.
   const listY = useRef(0);
   const cardY = useRef(new Map<number, number>());
@@ -167,6 +171,7 @@ function Review({ review, attemptId, scrollTo }: { review: ExamReview; attemptId
                         else headings.current.delete(question.orderIndex);
                       }}
                       onLayout={(event) => void cardY.current.set(question.orderIndex, event.nativeEvent.layout.y)}
+                      onAsk={ai?.available ? () => openAskAboutExam(attemptId, question.key, question.orderIndex) : undefined}
                     />
                   ))}
                 </Fragment>

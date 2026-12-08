@@ -1,7 +1,7 @@
 /** The AI routes on mobile (M7.4d3 Pha A): chat-spec §6, §6.1 and the events of `ai-chat.sink.ts`. */
 import { ContractError } from '../api/client';
-import { fetchWithTimeout, REQUEST_TIMEOUT_MS, STREAM_START_TIMEOUT_MS } from '../api/timeout';
-import { AiChatError, deleteAllConversations, deleteConversation, listConversations, readConversation, readStatus, saveTutor, sendChat } from '../ai/ai-api';
+import { fetchWithTimeout, REQUEST_TIMEOUT_MS, STREAM_IDLE_TIMEOUT_MS, STREAM_START_TIMEOUT_MS } from '../api/timeout';
+import { AiChatError, deleteAllConversations, deleteConversation, listConversations, readConversation, readStatus, saveFeedback, saveTutor, sendChat } from '../ai/ai-api';
 import { NetworkError } from '../auth/session';
 import { aiServer, answer, answerEvents, available, CHAT, CONVERSATIONS, fail, failWith, message, messagesPath, ok, RESETS_AT, SETTINGS, sse } from '../../test-support/ai-fixtures';
 
@@ -95,11 +95,36 @@ describe('AI chat: sending one message', () => {
     await expect(sendChat(server.session, body, {}, never)).rejects.toBeInstanceOf(NetworkError);
   });
 
-  it('hands the caller\'s signal to the request', async () => {
+  it('sends a context of ids as given, and nothing else beside it', async () => {
     const server = aiServer();
+    const context = { type: 'exam_question' as const, attemptId: 31, questionKey: 'q4' };
+    await sendChat(server.session, { ...body, context }, {}, never);
+    expect(server.of('POST', CHAT)[0].body).toEqual({ clientEventId: ID, message: body.message, context });
+  });
+
+  it('keeps the next steps it knows how to open and drops any other, without failing the answer', async () => {
+    const actions = [{ label: 'Ôn 18 thẻ đến hạn', target: { type: 'review' } }, { label: 'Xem bài', target: { type: 'lesson', lessonId: 3 } }, { label: 7 }, 'x'];
+    const stream = sse();
+    stream.push(...answerEvents().slice(0, 3), ['done', { outOfCurriculum: false, refused: false, nextActions: actions }]);
+    stream.close();
+    const streamed = aiServer((call) => (call.path === CHAT ? stream.response : undefined));
+    const wanted = answer({ nextActions: [{ label: 'Ôn 18 thẻ đến hạn', target: 'review' }] });
+    expect(await sendChat(streamed.session, body, {}, never)).toEqual(wanted);
+    const whole = aiServer((call) => (call.path === CHAT ? ok(answer({ nextActions: actions })) : undefined));
+    expect(await sendChat(whole.session, body, {}, never)).toEqual(wanted);
+  });
+
+  it('the request ends when the caller gives it up, not before', async () => {
+    const stream = sse();
+    const server = aiServer((call) => (call.path === CHAT ? stream.response : undefined));
     const gone = new AbortController();
-    await sendChat(server.session, body, {}, gone.signal);
-    expect(server.of('POST', CHAT)[0].signal).toBe(gone.signal);
+    void sendChat(server.session, body, {}, gone.signal).catch(() => undefined);
+    await new Promise<void>((resolve) => setImmediate(() => resolve()));
+    const [call] = server.of('POST', CHAT);
+    expect(call.signal?.aborted).toBe(false);
+    gone.abort();
+    expect(call.signal?.aborted).toBe(true);
+    stream.close();
   });
 });
 
@@ -126,6 +151,13 @@ describe('AI history', () => {
     await deleteConversation(server.session, 5);
     await deleteAllConversations(server.session);
     expect(server.calls.map((call) => `${call.method} ${call.path}`)).toEqual([`DELETE ${CONVERSATIONS}/5`, `DELETE ${CONVERSATIONS}`]);
+  });
+
+  it('saves a rating of an answer, with the reason and note only when given', async () => {
+    const server = aiServer((call) => (call.path === '/ai/messages/12/feedback' ? ok({ messageId: 12, rating: (call.body as { rating: string }).rating, reason: null, note: null }, 201) : undefined));
+    expect(await saveFeedback(server.session, 12, { rating: 'helpful' })).toBe('helpful');
+    expect(await saveFeedback(server.session, 12, { rating: 'report', reason: 'Thông tin sai', note: 'ví dụ sai' })).toBe('report');
+    expect(server.calls.map((call) => call.body)).toEqual([{ rating: 'helpful' }, { rating: 'report', reason: 'Thông tin sai', note: 'ví dụ sai' }]);
   });
 
   it('saves the tutor switch and returns what the server kept', async () => {
@@ -168,5 +200,41 @@ describe('request timeout and an event stream', () => {
     expect(signal?.aborted).toBe(false);
     gone.abort();
     expect(signal?.aborted).toBe(true);
+  });
+});
+
+describe('an answer whose stream stands still (A1)', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const tick = async (ms: number) => {
+    await jest.advanceTimersByTimeAsync(ms);
+  };
+
+  it('is given up after 75 s without a byte: what arrived stays, marked as broken off', async () => {
+    const stream = sse();
+    const server = aiServer((call) => (call.path === CHAT ? stream.response : undefined));
+    const sent = sendChat(server.session, body, {}, never);
+    stream.push(...answerEvents().slice(0, 2));
+    await tick(STREAM_IDLE_TIMEOUT_MS - 1000);
+    // A byte within the time starts the wait again.
+    stream.push(['delta', { text: '！' }]);
+    await tick(STREAM_IDLE_TIMEOUT_MS - 1000);
+    let settled = false;
+    void sent.then(() => (settled = true));
+    await tick(0);
+    expect(settled).toBe(false);
+    await tick(1000);
+    expect(await sent).toEqual(answer({ text: '你好！', incomplete: true }));
+    // The cancel travels from the response body to its source over a few turns of the loop.
+    // The request itself is given up, not only the reading of it.
+    expect(server.of('POST', CHAT)[0].signal?.aborted).toBe(true);
+  });
+
+  it('before `meta` it is a network failure, so the same event can be sent again', async () => {
+    const stream = sse();
+    const server = aiServer((call) => (call.path === CHAT ? stream.response : undefined));
+    const sent = sendChat(server.session, body, {}, never).catch((reason: unknown) => reason);
+    await tick(STREAM_IDLE_TIMEOUT_MS);
+    expect(await sent).toBeInstanceOf(NetworkError);
   });
 });

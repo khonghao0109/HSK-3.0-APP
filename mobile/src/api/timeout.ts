@@ -5,6 +5,8 @@ export const REQUEST_TIMEOUT_MS = 15_000;
  * 60 s for it (`ragTimeoutMs`). Giving up sooner would cost the learner a charged turn (chat-spec §4).
  */
 export const STREAM_START_TIMEOUT_MS = 70_000;
+/** A stream that has started and then sends nothing for this long is taken to be dead (the backend ends a turn within 60 s). */
+export const STREAM_IDLE_TIMEOUT_MS = 75_000;
 
 /** True for the rejection an aborted fetch or body read produces. */
 export const isAbortError = (error: unknown) => error instanceof Error && error.name === 'AbortError';
@@ -30,9 +32,9 @@ export async function fetchWithTimeout(
   };
   try {
     const response = await fetchFn(input, { ...init, signal: controller.signal });
-    // An event stream (AI chat) is read for as long as the answer is written: the clock stops at its
-    // headers; the caller's signal still ends it. shortcut: a stream that stalls is not timed out,
-    // the backend ends every answer itself; add an idle timer here if that stops being true.
+    // An event stream (AI chat) is read for as long as the answer is written: this clock stops at its
+    // headers. From there its reader gives up after `STREAM_IDLE_TIMEOUT_MS` without a byte
+    // (ai-api `readStream`), and the caller's signal still ends it.
     if (response.headers?.get('content-type')?.includes('text/event-stream')) {
       clearTimeout(timer);
       return response;

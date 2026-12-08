@@ -1,7 +1,7 @@
 /** Ô chat AI (M7.4d3 Pha A): mockup assistant.html + assistant-states.html, chat-spec §1.3, §4, §5, §6.1. */
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useChat } from '../ai/use-chat';
@@ -10,13 +10,13 @@ import { NetworkError } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
 import { aiServer, answerEvents, available, CHAT, fail, failWith, message, messagesPath, ok, sse, sseAnswer, STATUS, type AiCall } from '../../test-support/ai-fixtures';
 
-let mockParams: { id: string } = { id: 'new' };
+let mockParams: { id: string; attemptId?: string; questionKey?: string; n?: string } = { id: 'new' };
 const mockFocusEffects: (() => void)[] = [];
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
-    router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), dismissAll: jest.fn(), canDismiss: () => true, canGoBack: () => true },
+    router: { replace: jest.fn(), push: jest.fn(), navigate: jest.fn(), back: jest.fn(), dismissAll: jest.fn(), dismissTo: jest.fn(), canDismiss: () => true, canGoBack: () => true },
     useLocalSearchParams: () => mockParams,
     useFocusEffect: (effect: () => void) =>
       useEffect(() => {
@@ -44,8 +44,8 @@ afterEach(() => {
 
 const metrics = { frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 24, left: 0, right: 0, bottom: 24 } };
 const flush = () => act(async () => undefined);
-const show = async (server: ReturnType<typeof aiServer>, id = 'new') => {
-  mockParams = { id };
+const show = async (server: ReturnType<typeof aiServer>, id = 'new', about: { attemptId?: string; questionKey?: string; n?: string } = {}) => {
+  mockParams = { id, ...about };
   const view = await render(
     <SafeAreaProvider initialMetrics={metrics}>
       <SessionProvider session={server.session}>
@@ -105,6 +105,9 @@ describe('Ô chat: asking', () => {
     expect(screen.getByRole('header', { name: 'Trợ lý Hán Lộ' })).toBeTruthy();
     expect(input().props.placeholder).toBe('Hỏi thêm điều bạn thắc mắc...');
     expect(input().props.maxLength).toBe(1000);
+    // At the largest text sizes neither the hint in the input nor the title may be cut (A4, Simulator 08/12).
+    expect(input().props.maxFontSizeMultiplier).toBe(2);
+    expect(screen.getByRole('header', { name: 'Trợ lý Hán Lộ' }).props.maxFontSizeMultiplier).toBe(2);
     expect(screen.getByRole('button', { name: 'Gửi câu hỏi' })).toBeTruthy();
     expect(screen.getByText('Tài khoản thử. Đừng nhập thông tin cá nhân. Nội dung được gửi tới Google và có thể được người của Google đọc. AI có thể mắc lỗi.')).toBeTruthy();
     // 17:00Z is midnight in Việt Nam.
@@ -162,7 +165,7 @@ describe('Ô chat: asking', () => {
   it('two sends in the same frame are one request (the lock is a ref, not state)', async () => {
     const stream = sse();
     const server = aiServer(chatOnly(() => stream.response));
-    const hook = await renderHook(() => useChat(null, available(), { leave: () => undefined, restore: () => undefined }), {
+    const hook = await renderHook(() => useChat(null, available(), { leave: () => undefined, missing: () => undefined, restore: () => undefined }), {
       wrapper: ({ children }) => <SessionProvider session={server.session}>{children}</SessionProvider>,
     });
     let results: boolean[] = [];
@@ -171,6 +174,34 @@ describe('Ô chat: asking', () => {
     });
     expect(results).toEqual([true, false]);
     expect(sent(server).map((body) => body.message)).toEqual(['một']);
+  });
+
+  const hookWith = async (server: ReturnType<typeof aiServer>, sticky?: Parameters<typeof useChat>[3]) =>
+    renderHook(() => useChat(null, available(), { leave: () => undefined, missing: () => undefined, restore: () => undefined }, sticky), {
+      wrapper: ({ children }) => <SessionProvider session={server.session}>{children}</SessionProvider>,
+    });
+  const sendAndWait = async (hook: Awaited<ReturnType<typeof hookWith>>, server: ReturnType<typeof aiServer>, count: number, ...args: Parameters<ReturnType<typeof useChat>['send']>) => {
+    await act(async () => void hook.result.current.send(...args));
+    await waitFor(() => expect(hook.result.current.busy).toBe(false));
+    expect(server.of('POST', CHAT)).toHaveLength(count);
+  };
+
+  it('the context of the screen ("Hỏi AI" about one question) goes with every turn, ids only (§6.1)', async () => {
+    const server = aiServer();
+    const about = { type: 'exam_question' as const, attemptId: 31, questionKey: 'q4' };
+    const hook = await hookWith(server, about);
+    await sendAndWait(hook, server, 1, 'Vì sao câu này sai?');
+    await sendAndWait(hook, server, 2, 'Còn ví dụ khác không?');
+    expect(sent(server).map((body) => (body as { context?: unknown }).context)).toEqual([about, about]);
+    expect(Object.keys(sent(server)[1]).sort()).toEqual(['clientEventId', 'context', 'conversationId', 'message']);
+  });
+
+  it('a context given with one send (roleplay, coach) opens the conversation and is not sent again', async () => {
+    const server = aiServer();
+    const hook = await hookWith(server);
+    await sendAndWait(hook, server, 1, 'tập gọi món', { type: 'roleplay', scenario: 'tập gọi món' });
+    await sendAndWait(hook, server, 2, '你好');
+    expect(sent(server).map((body) => (body as { context?: unknown }).context)).toEqual([{ type: 'roleplay', scenario: 'tập gọi món' }, undefined]);
   });
 
   it('sends nothing for an empty message and says so', async () => {
@@ -307,6 +338,15 @@ describe('Ô chat: every refusal of §6.1 has its own state', () => {
     await waitFor(() => expect(screen.getByText('你好')).toBeTruthy());
     expect(screen.getByText('Đã hết hạn mức hôm nay')).toBeTruthy();
     expect(screen.queryByLabelText('Câu hỏi cho trợ lý')).toBeNull();
+  });
+
+  it('404 AI_CONVERSATION_NOT_FOUND (deleted elsewhere): back to the list, which says so; no "Thử lại" loop', async () => {
+    const server = aiServer(chatOnly(() => fail(404, 'AI_CONVERSATION_NOT_FOUND')));
+    await show(server, '9');
+    await ask();
+    expect(router.dismissTo).toHaveBeenCalledWith({ pathname: '/assistant', params: { gone: '1' } });
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('AI_DISABLED: the "tạm tắt" state with Thử lại and Về Trang chủ', async () => {
@@ -470,8 +510,362 @@ describe('Ô chat: reopening a conversation', () => {
     expect(screen.getAllByText('Câu trả lời bị ngắt giữa chừng. Lượt này vẫn được tính.')).toHaveLength(1);
   });
 
+  it('a turn the server stored but whose answer never arrived is shown once after the messages are read and it is retried (A5)', async () => {
+    let historyLost = true;
+    let answerLost = true;
+    const stored = [message(11, 'user', QUESTION), message(12, 'model', '你好')];
+    const server = aiServer((call) => {
+      if (call.path === CHAT) return answerLost ? new NetworkError() : sseAnswer();
+      return call.path.startsWith(messagesPath(9)) ? (historyLost ? new NetworkError() : ok({ items: [...history, ...stored], nextCursor: null })) : undefined;
+    });
+    await show(server, '9');
+    await ask();
+    historyLost = false;
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Thử lại' })[0]);
+    await waitFor(() => expect(screen.getByText('Câu cũ')).toBeTruthy());
+    answerLost = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull());
+    expect(screen.getAllByText(QUESTION)).toHaveLength(1);
+    expect(screen.getAllByText('你好')).toHaveLength(1);
+  });
+
   it('an id that is not a conversation is the not-found screen', async () => {
     await show(aiServer(), 'abc');
     expect(screen.getByText('unmatched-route')).toBeTruthy();
+  });
+});
+
+const contextOf = (server: ReturnType<typeof aiServer>) => sent(server).map((body) => (body as { context?: unknown }).context);
+const FEEDBACK = '/ai/messages/12/feedback';
+const feedbackOf = (server: ReturnType<typeof aiServer>) => server.of('POST', FEEDBACK).map((call) => call.body);
+const saved = (call: AiCall) => ok({ messageId: 12, rating: (call.body as { rating: string }).rating, reason: null, note: null }, 201);
+
+describe('Ô chat: "Hỏi AI" about one question of a mock exam (B1)', () => {
+  const ABOUT = { attemptId: '31', questionKey: 'q4', n: '4' };
+  const context = { type: 'exam_question', attemptId: 31, questionKey: 'q4' };
+
+  it('says which question it is about, offers two ready questions, and sends the ids with every turn', async () => {
+    const server = aiServer();
+    await show(server, 'new', ABOUT);
+    expect(screen.getByText('Đang hỏi về Câu 4 của bài thi.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Nhận xét/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Nhập vai/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Vì sao câu này sai?' }));
+    await waitFor(() => expect(screen.getByText('你好')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Giải thích đáp án đúng' })).toBeNull();
+    await ask('Còn ví dụ khác không?');
+    await waitFor(() => expect(sent(server)).toHaveLength(2));
+    expect(sent(server).map((body) => body.message)).toEqual(['Vì sao câu này sai?', 'Còn ví dụ khác không?']);
+    expect(contextOf(server)).toEqual([context, context]);
+  });
+
+  it.each([
+    ['AI_CONTEXT_NOT_FOUND', 404, 'Không tìm thấy câu hỏi này. Hãy mở lại từ màn xem lại bài.'],
+    ['AI_CONTEXT_NOT_ALLOWED', 422, 'Chưa thể hỏi về câu này.'],
+  ])('%s: its sentence, and nothing to retry', async (code, status, sentence) => {
+    const server = aiServer(chatOnly(() => fail(status, code)));
+    await show(server, 'new', ABOUT);
+    await ask();
+    expect(screen.getByRole('alert')).toHaveTextContent(sentence);
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+  });
+
+  it.each([
+    ['an attempt id that is not a number', { ...ABOUT, attemptId: 'abc' }],
+    ['a question key that is not one', { ...ABOUT, questionKey: 'q4 ; drop' }],
+    ['no question key', { attemptId: '31' }],
+  ])('%s is the not-found screen: nothing is sent about a question the app cannot name', async (_name, about) => {
+    const server = aiServer();
+    await show(server, 'new', about);
+    expect(screen.getByText('unmatched-route')).toBeTruthy();
+  });
+
+  it('a conversation reopened from the list has no such context', async () => {
+    const server = aiServer();
+    await show(server, '9', ABOUT);
+    await ask();
+    expect(contextOf(server)).toEqual([undefined]);
+    expect(screen.queryByText('Đang hỏi về Câu 4 của bài thi.')).toBeNull();
+  });
+});
+
+describe('Ô chat: "Nhận xét" of the AI tutor (B5)', () => {
+  const coach = () => sseAnswer({ text: 'Bạn nên ôn thẻ.', nextActions: [{ label: 'Ôn 18 thẻ đến hạn', target: { type: 'review' } }, { label: 'Lạ', target: { type: 'later' } }] });
+
+  it('opens a coach conversation; the next step of the answer opens Ôn tập; later turns carry no context', async () => {
+    const replies = [coach(), sseAnswer({ messageId: 14 })];
+    const server = aiServer(chatOnly(() => replies.shift()));
+    await show(server);
+    await fireEvent.press(screen.getByRole('button', { name: /^Nhận xét/ }));
+    await waitFor(() => expect(screen.getByText('Bạn nên ôn thẻ.')).toBeTruthy());
+    expect(sent(server)[0]).toMatchObject({ message: 'Nhận xét tiến độ học của mình', context: { type: 'coach_review' } });
+    expect(screen.getByText('Nhận xét tiến độ học của mình')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Nhập vai/ })).toBeNull();
+    expect(screen.queryByText('Lạ')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ôn 18 thẻ đến hạn' }));
+    expect(router.navigate).toHaveBeenCalledWith('/review');
+    await ask('Mình yếu kỹ năng nào?');
+    await waitFor(() => expect(sent(server)).toHaveLength(2));
+    expect(contextOf(server)[1]).toBeUndefined();
+  });
+
+  it('is not offered while the learner has the AI tutor switched off', async () => {
+    await show(aiServer((call) => (call.path === STATUS ? ok(available({ tutorEnabled: false })) : undefined)));
+    expect(screen.getByRole('button', { name: /^Nhập vai/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Nhận xét/ })).toBeNull();
+    expect(screen.queryByText(/Giảng viên/)).toBeNull();
+  });
+
+  it('AI_TUTOR_DISABLED: its sentence and the way to the switch in Hồ sơ', async () => {
+    const server = aiServer(chatOnly(() => fail(422, 'AI_TUTOR_DISABLED')));
+    await show(server);
+    await fireEvent.press(screen.getByRole('button', { name: /^Nhận xét/ }));
+    await flush();
+    expect(screen.getByRole('alert')).toHaveTextContent('Giảng viên AI đang tắt. Bật lại ở Hồ sơ để nhận nhận xét.');
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mở Hồ sơ' }));
+    expect(router.navigate).toHaveBeenCalledWith('/profile');
+  });
+});
+
+describe('Ô chat: roleplay (B6)', () => {
+  const scenario = () => screen.getByLabelText('Tình huống muốn luyện');
+
+  it('asks for the situation (1 to 200 characters), opens with it, and does not send it again', async () => {
+    const server = aiServer();
+    await show(server);
+    await fireEvent.press(screen.getByRole('button', { name: /^Nhập vai/ }));
+    expect(scenario().props.maxLength).toBe(200);
+    expect(scenario().props.placeholder).toBe('Ví dụ: tập gọi món');
+    await fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu' }));
+    expect(screen.getByText('Hãy nhập tình huống trước khi bắt đầu.')).toBeTruthy();
+    expect(server.of('POST', CHAT)).toHaveLength(0);
+    await fireEvent.changeText(scenario(), '  tập gọi món  ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await waitFor(() => expect(screen.getByText('你好')).toBeTruthy());
+    expect(sent(server)[0]).toMatchObject({ message: 'tập gọi món', context: { type: 'roleplay', scenario: 'tập gọi món' } });
+    expect(screen.queryByLabelText('Tình huống muốn luyện')).toBeNull();
+    await ask('我要一碗面');
+    await waitFor(() => expect(sent(server)).toHaveLength(2));
+    expect(contextOf(server)[1]).toBeUndefined();
+  });
+
+  it('"Huỷ" closes the form and sends nothing; a reopened conversation offers neither start', async () => {
+    const server = aiServer();
+    await show(server);
+    await fireEvent.press(screen.getByRole('button', { name: /^Nhập vai/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Huỷ' }));
+    expect(screen.queryByLabelText('Tình huống muốn luyện')).toBeNull();
+    expect(server.of('POST', CHAT)).toHaveLength(0);
+  });
+
+  it('a conversation opened from the list offers neither start', async () => {
+    await show(aiServer(), '9');
+    expect(screen.queryByRole('button', { name: /^Nhập vai/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Nhận xét/ })).toBeNull();
+  });
+});
+
+describe('Ô chat: rating an answer (B4)', () => {
+  const rate = (name: string) => screen.getByRole('button', { name });
+
+  it('"Hữu ích" is sent once, shown as chosen, and thanked', async () => {
+    const server = aiServer((call) => (call.path === FEEDBACK ? saved(call) : undefined));
+    await show(server);
+    expect(screen.queryByText('Bạn thấy câu trả lời thế nào?')).toBeNull();
+    await ask();
+    await waitFor(() => expect(screen.getByText('Bạn thấy câu trả lời thế nào?')).toBeTruthy());
+    await fireEvent.press(rate('Hữu ích'));
+    await flush();
+    expect(feedbackOf(server)).toEqual([{ rating: 'helpful' }]);
+    expect(rate('Hữu ích').props.accessibilityState).toMatchObject({ selected: true });
+    expect(rate('Chưa rõ').props.accessibilityState).toMatchObject({ selected: false });
+    expect(screen.getByText('Cảm ơn bạn! Phản hồi đã được ghi nhận.')).toBeTruthy();
+  });
+
+  it('a second tap while the first is on its way sends nothing more', async () => {
+    let answerIt: (response: Response) => void = () => undefined;
+    const server = aiServer((call) => (call.path === FEEDBACK ? new Promise<Response>((resolve) => (answerIt = resolve)) : undefined));
+    await show(server);
+    await ask();
+    await waitFor(() => expect(screen.getByText('你好')).toBeTruthy());
+    await fireEvent.press(rate('Hữu ích'));
+    await fireEvent.press(rate('Chưa rõ'));
+    expect(feedbackOf(server)).toEqual([{ rating: 'helpful' }]);
+    await act(async () => answerIt(ok({ messageId: 12, rating: 'helpful', reason: null, note: null }, 201)));
+  });
+
+  it('goes back to what it was when the write is refused, and says so', async () => {
+    const server = aiServer((call) => (call.path === FEEDBACK ? fail(500, 'INTERNAL_ERROR') : call.path.startsWith(messagesPath(9)) ? ok({ items: [message(11, 'user', 'Câu cũ'), message(12, 'model', 'Trả lời cũ', { feedbackRating: 'unclear' })], nextCursor: null }) : undefined));
+    await show(server, '9');
+    // The rating of the history is the one shown.
+    expect(rate('Chưa rõ').props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(rate('Hữu ích'));
+    await flush();
+    expect(rate('Chưa rõ').props.accessibilityState).toMatchObject({ selected: true });
+    expect(rate('Hữu ích').props.accessibilityState).toMatchObject({ selected: false });
+    expect(screen.getByText('Chưa gửi được phản hồi. Thử lại sau ít phút.')).toBeTruthy();
+  });
+
+  it('"Báo cáo" asks for a reason and an optional note of at most 500 characters, then sends them', async () => {
+    const server = aiServer((call) => (call.path === FEEDBACK ? saved(call) : undefined));
+    await show(server);
+    await ask();
+    await waitFor(() => expect(screen.getByText('你好')).toBeTruthy());
+    await fireEvent.press(rate('Báo cáo'));
+    const dialog = within(screen.getByTestId('assistant-report-dialog'));
+    expect(dialog.getByRole('header', { name: 'Báo cáo câu trả lời' })).toBeTruthy();
+    expect(dialog.getAllByRole('radio').map((radio) => radio.props.accessibilityLabel)).toEqual(['Thông tin sai', 'Không liên quan câu hỏi', 'Nội dung không phù hợp']);
+    const note = dialog.getByLabelText('Mô tả thêm (không bắt buộc)');
+    expect(note.props.maxLength).toBe(500);
+    expect(feedbackOf(server)).toHaveLength(0);
+    await fireEvent.press(dialog.getByRole('radio', { name: 'Không liên quan câu hỏi' }));
+    await fireEvent.changeText(note, '  ví dụ dùng sai cấu trúc  ');
+    await fireEvent.press(dialog.getByRole('button', { name: 'Gửi' }));
+    await flush();
+    expect(feedbackOf(server)).toEqual([{ rating: 'report', reason: 'Không liên quan câu hỏi', note: 'ví dụ dùng sai cấu trúc' }]);
+    expect(screen.queryByTestId('assistant-report-dialog')).toBeNull();
+    expect(screen.getByText('Đã gửi báo cáo. Cảm ơn bạn đã giúp Hán Lộ tốt hơn.')).toBeTruthy();
+    expect(rate('Báo cáo').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('"Huỷ" in the report dialog sends nothing; a report without a note sends none', async () => {
+    const server = aiServer((call) => (call.path === FEEDBACK ? saved(call) : undefined));
+    await show(server);
+    await ask();
+    await waitFor(() => expect(screen.getByText('你好')).toBeTruthy());
+    await fireEvent.press(rate('Báo cáo'));
+    await fireEvent.press(within(screen.getByTestId('assistant-report-dialog')).getByRole('button', { name: 'Huỷ' }));
+    expect(feedbackOf(server)).toHaveLength(0);
+    await fireEvent.press(rate('Báo cáo'));
+    await fireEvent.press(within(screen.getByTestId('assistant-report-dialog')).getByRole('button', { name: 'Gửi' }));
+    await flush();
+    expect(feedbackOf(server)).toEqual([{ rating: 'report', reason: 'Thông tin sai' }]);
+  });
+
+  it('is not offered for an answer still being written, nor for one that broke off', async () => {
+    const stream = sse();
+    const server = aiServer(chatOnly(() => stream.response));
+    await show(server);
+    await ask();
+    await act(async () => stream.push(...answerEvents().slice(0, 2)));
+    await waitFor(() => expect(screen.getByText('你好')).toBeTruthy());
+    expect(screen.queryByText('Bạn thấy câu trả lời thế nào?')).toBeNull();
+    await act(async () => stream.close());
+    await waitFor(() => expect(screen.getByText('Câu trả lời bị ngắt giữa chừng. Lượt này vẫn được tính.')).toBeTruthy());
+    expect(screen.queryByText('Bạn thấy câu trả lời thế nào?')).toBeNull();
+  });
+});
+
+describe('Ô chat: sources (B3)', () => {
+  it('a word and a lesson open their screens; a grammar point is a label only; one without a label is not there', async () => {
+    const citations = [
+      { type: 'word', wordId: 3, label: '把 bǎ' },
+      { type: 'grammar', code: 'HSK1-G031', label: 'Câu chữ 是' },
+      { type: 'lesson', lessonId: 45, label: 'Chào hỏi' },
+      { type: 'topic', lessonId: 46, topicId: 210, label: 'Ngữ pháp: 也 và 都' },
+      { type: 'word', wordId: 9 },
+    ];
+    await show(aiServer(chatOnly(() => sseAnswer({ citations }))));
+    await ask();
+    await waitFor(() => expect(screen.getByText('Nguồn bài học')).toBeTruthy());
+    expect(screen.getByText('Câu chữ 是')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Câu chữ 是' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: '把 bǎ' }));
+    expect(router.navigate).toHaveBeenLastCalledWith({ pathname: '/dictionary/[id]', params: { id: '3' } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Chào hỏi' }));
+    expect(router.navigate).toHaveBeenLastCalledWith({ pathname: '/lesson/[id]', params: { id: '45', title: 'Chào hỏi', meta: '' } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Ngữ pháp: 也 và 都' }));
+    expect(router.navigate).toHaveBeenLastCalledWith({ pathname: '/lesson/[id]', params: { id: '46', title: 'Ngữ pháp: 也 và 都', meta: '' } });
+    expect(screen.getAllByRole('button').filter((button) => /把|Chào|也/.test(String(button.props.accessibilityLabel)))).toHaveLength(3);
+  });
+});
+
+describe('Ô chat: findings of the Pha B review', () => {
+  const twoWrites = () => {
+    const answers: ((response: Response) => void)[] = [];
+    const server = aiServer((call) => (call.path === FEEDBACK ? new Promise<Response>((resolve) => answers.push(resolve)) : undefined));
+    return { server, answers };
+  };
+
+  it('a pressable source is a 44-point target of its own', async () => {
+    await show(aiServer(chatOnly(() => sseAnswer({ citations: [{ type: 'word', wordId: 3, label: '把 bǎ' }] }))));
+    await ask();
+    const chip = await screen.findByRole('button', { name: '把 bǎ' });
+    expect(StyleSheet.flatten(chip.props.style).minHeight).toBe(44);
+    expect(chip.props.hitSlop).toBeUndefined();
+  });
+
+  it('a different rating given while one is on its way is not dropped in silence', async () => {
+    const { server, answers } = twoWrites();
+    await show(server);
+    await ask();
+    await waitFor(() => expect(screen.getByText('你好')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Hữu ích' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Chưa rõ' }));
+    await flush();
+    expect(feedbackOf(server)).toEqual([{ rating: 'helpful' }]);
+    expect(screen.getByText('Chưa gửi được phản hồi. Thử lại sau ít phút.')).toBeTruthy();
+    await act(async () => answers[0](ok({ messageId: 12, rating: 'helpful', reason: null, note: null }, 201)));
+  });
+
+  it('a report that could not be sent keeps its note for the next try', async () => {
+    const server = aiServer((call) => (call.path === FEEDBACK ? fail(500, 'INTERNAL_ERROR') : undefined));
+    await show(server);
+    await ask();
+    await waitFor(() => expect(screen.getByText('你好')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Báo cáo' }));
+    await fireEvent.changeText(within(screen.getByTestId('assistant-report-dialog')).getByLabelText('Mô tả thêm (không bắt buộc)'), 'ví dụ sai');
+    await fireEvent.press(within(screen.getByTestId('assistant-report-dialog')).getByRole('button', { name: 'Gửi' }));
+    await flush();
+    await fireEvent.press(screen.getByRole('button', { name: 'Báo cáo' }));
+    expect(within(screen.getByTestId('assistant-report-dialog')).getByLabelText('Mô tả thêm (không bắt buộc)').props.value).toBe('ví dụ sai');
+  });
+
+  it('a typed question refused for its context goes back to the input; the ready coach sentence does not', async () => {
+    const server = aiServer(chatOnly(() => fail(422, 'AI_CONTEXT_NOT_ALLOWED')));
+    await show(server, 'new', { attemptId: '31', questionKey: 'q4', n: '4' });
+    await ask('Câu tự gõ rất dài');
+    expect(input().props.value).toBe('Câu tự gõ rất dài');
+
+    const coach = aiServer(chatOnly(() => fail(422, 'AI_TUTOR_DISABLED')));
+    await show(coach);
+    await fireEvent.press(screen.getAllByRole('button', { name: /^Nhận xét/ }).at(-1)!);
+    await flush();
+    expect(screen.getAllByLabelText('Câu hỏi cho trợ lý').at(-1)!.props.value).toBe('');
+  });
+
+  it('a message typed after the opening roleplay turn failed still opens the roleplay conversation', async () => {
+    let lost = true;
+    const server = aiServer(chatOnly(() => (lost ? new NetworkError() : sseAnswer())));
+    await show(server);
+    await fireEvent.press(screen.getByRole('button', { name: /^Nhập vai/ }));
+    await fireEvent.changeText(screen.getByLabelText('Tình huống muốn luyện'), 'tập gọi món');
+    await fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await flush();
+    lost = false;
+    await ask('你好');
+    await waitFor(() => expect(sent(server)).toHaveLength(2));
+    expect(contextOf(server)[1]).toEqual({ type: 'roleplay', scenario: 'tập gọi món' });
+  });
+
+  it('a message typed after a failed roleplay start and then refused for its context still goes back to the input', async () => {
+    const replies: (() => Response | Error)[] = [() => new NetworkError(), () => fail(422, 'AI_CONTEXT_NOT_ALLOWED')];
+    const server = aiServer(chatOnly(() => replies.shift()?.()));
+    await show(server);
+    await fireEvent.press(screen.getByRole('button', { name: /^Nhập vai/ }));
+    await fireEvent.changeText(screen.getByLabelText('Tình huống muốn luyện'), 'tập gọi món');
+    await fireEvent.press(screen.getByRole('button', { name: 'Bắt đầu' }));
+    await flush();
+    await ask('你好');
+    expect(input().props.value).toBe('你好');
+  });
+
+  it('a source that cannot be pressed keeps its own height beside one that can', async () => {
+    await show(aiServer(chatOnly(() => sseAnswer({ citations: [{ type: 'word', wordId: 3, label: '把 bǎ' }, { type: 'grammar', code: 'G1', label: 'Câu chữ 是' }] }))));
+    await ask();
+    const chip = await screen.findByRole('button', { name: '把 bǎ' });
+    expect(StyleSheet.flatten(chip.parent!.props.style).alignItems).toBe('center');
   });
 });

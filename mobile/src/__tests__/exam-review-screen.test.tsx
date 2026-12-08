@@ -584,3 +584,24 @@ describe('an attempt without a review', () => {
     expect(api.reviews()).toHaveLength(2);
   });
 });
+
+describe('Xem lại bài thi: "Hỏi AI" (M7.4d3 Pha B, chat-spec §1.3, §6.1)', () => {
+  const granted = { available: true, tutorEnabled: true, used: 0, limit: 10, remaining: 10, resetsAt: '2026-12-07T17:00:00.000Z' };
+
+  it.each([
+    ['the account has no chat', { available: false }],
+    ['only history is left', { available: false, hasHistory: true }],
+  ])('has no such button when %s', async (_name, ai) => {
+    await show({ ai });
+    expect(screen.getByTestId('review-question-1')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Hỏi AI/ })).toBeNull();
+    expect(screen.queryByText(/Hỏi AI/)).toBeNull();
+  });
+
+  it('has one on every graded question; it opens a new conversation about that question, by ids only', async () => {
+    await show({ ai: granted });
+    expect(screen.getAllByRole('button', { name: /^Hỏi AI về Câu \d+$/ })).toHaveLength(5);
+    await fireEvent.press(within(screen.getByTestId('review-question-4')).getByRole('button', { name: 'Hỏi AI về Câu 4' }));
+    expect(router.navigate).toHaveBeenCalledWith({ pathname: '/assistant/[id]', params: { id: 'new', attemptId: '41', questionKey: 'q4', n: '4' } });
+  });
+});

@@ -15,6 +15,7 @@ import {
 } from '../exam/exam-review-model';
 import type { ReviewMedia } from '../exam/use-review-media';
 import { color, font, fontSize, hanText, radius, semantic, space } from '../theme/tokens';
+import { Button } from './button';
 import { ReviewAudio, ReviewImage } from './exam-review-media';
 import { Icon, type IconName } from './icon';
 
@@ -47,12 +48,15 @@ export function ExamReviewCard({
   media,
   headingRef,
   onLayout,
+  onAsk,
 }: {
   question: ExamReviewQuestion;
   media: ReviewMedia;
   /** "Câu n": where the screen reader goes after a tap on the grid. */
   headingRef: Ref<ComponentRef<typeof Text>>;
   onLayout: (event: LayoutChangeEvent) => void;
+  /** "Hỏi AI" about this question; absent when the account has no AI chat (chat-spec §1.3). */
+  onAsk?: () => void;
 }) {
   const status = questionStatus(question);
   const n = question.orderIndex;
@@ -95,11 +99,16 @@ export function ExamReviewCard({
           <Text style={styles.explanation}>{question.explanation}</Text>
         </View>
       ) : null}
+      {onAsk ? (
+        // Q388: every graded question; filled where the learner needs it most (wrong or left blank).
+        <Button label={EXAM_REVIEW.askAi} accessibilityLabel={`${EXAM_REVIEW.askAi} về Câu ${n}`} size="md" variant={status === 'correct' ? 'outline' : 'primary'} leading={<Icon name="sparkles" size={18} color={status === 'correct' ? color.navy900 : '#ffffff'} />} style={styles.ask} onPress={onAsk} />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  ask: { alignSelf: 'flex-start', marginTop: space[2] },
   card: { gap: space[3], padding: space[4], borderRadius: radius.lg, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[3], rowGap: space[1] },
   number: { fontFamily: font.sansBold, fontSize: fontSize.base, color: semantic.textStrong },

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -24,11 +24,18 @@ export default function AssistantListScreen() {
   return <AssistantGate>{() => <Conversations />}</AssistantGate>;
 }
 
-const openNew = () => openConversation('new');
 type Opening = { title: string; preview: string };
 
 function Conversations() {
   const session = useSession();
+  // Set by the chat when its conversation turned out to be deleted elsewhere.
+  const { gone } = useLocalSearchParams<{ gone?: string }>();
+  // The sentence about a conversation that is gone has been read once the learner moves on.
+  const open = (id: number | 'new') => {
+    if (gone) router.setParams({ gone: undefined });
+    openConversation(id);
+  };
+  const openNew = () => open('new');
   const first = useResource((s) => listConversations(s));
   // The pages after the first; dropped when the first is read again.
   const [tail, setTail] = useState<{ items: AiConversation[]; nextCursor: number | null } | null>(null);
@@ -110,13 +117,14 @@ function Conversations() {
     const title = opening?.title ?? LIST.fresh;
     return (
       <View testID={`assistant-row-${id}`} style={styles.conv}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${item.when}`} onPress={() => openConversation(id)} style={styles.convText}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${item.when}`} onPress={() => open(id)} style={styles.convText}>
           <View style={styles.convTop}>
             <Text style={styles.convTitle} numberOfLines={1}>
               {title}
             </Text>
             <Text style={styles.convTime}>{item.when}</Text>
           </View>
+          {item.conversation.kind !== 'assistant' ? <Text style={styles.kind}>{LIST.kinds[item.conversation.kind]}</Text> : null}
           {opening?.preview ? (
             <Text style={styles.convPreview} numberOfLines={2}>
               {opening.preview}
@@ -137,7 +145,7 @@ function Conversations() {
         <Pressable accessibilityRole="button" accessibilityLabel={LIST.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.barBtn}>
           <Icon name="arrow-left" size={22} strokeWidth={2} color="#ffffff" />
         </Pressable>
-        <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>
+        <Text accessibilityRole="header" style={styles.title} numberOfLines={1} maxFontSizeMultiplier={2}>
           {LIST.title}
         </Text>
         <Pressable accessibilityRole="button" accessibilityLabel={LIST.fresh} onPress={openNew} style={styles.barBtn}>
@@ -156,7 +164,7 @@ function Conversations() {
         ListHeaderComponent={
           <View style={styles.header}>
             <Button label={LIST.fresh} size="md" leading={<Icon name="message-square" color="#ffffff" />} onPress={openNew} />
-            <ErrorAlert message={failed ? LIST.removeFailed : null} />
+            <ErrorAlert message={failed ? LIST.removeFailed : gone ? LIST.gone : null} />
           </View>
         }
         ListEmptyComponent={
@@ -199,6 +207,7 @@ const styles = StyleSheet.create({
   convTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space[2] },
   convTitle: { ...hanText, flex: 1, fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   convTime: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
+  kind: { alignSelf: 'flex-start', paddingVertical: 1, paddingHorizontal: space[2], borderRadius: radius.sm, overflow: 'hidden', backgroundColor: '#efecfb', fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: '#5b4fc2' },
   convPreview: { ...hanText, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
   trash: { width: MIN_TOUCH, minHeight: MIN_TOUCH, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   // `.uxa-empty`.

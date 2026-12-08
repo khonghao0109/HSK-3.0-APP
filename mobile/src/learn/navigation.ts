@@ -41,3 +41,6 @@ export const openExamHistory = () => router.navigate('/exam/history');
 /** Trợ lý AI: the conversation list, then a new conversation or one of the list (chat-spec §1.3: only while the status says so). */
 export const openAssistant = () => router.navigate('/assistant');
 export const openConversation = (id: number | 'new') => router.navigate(`/assistant/${id}`);
+/** "Hỏi AI" about one question of a finished mock exam: a new conversation that carries the ids only (chat-spec §6.1). */
+export const openAskAboutExam = (attemptId: number, questionKey: string, n: number) =>
+  router.navigate({ pathname: '/assistant/[id]', params: { id: 'new', attemptId: String(attemptId), questionKey, n: String(n) } });

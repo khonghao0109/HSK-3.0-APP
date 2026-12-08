@@ -9,16 +9,18 @@ import { SessionProvider } from '../auth/session-context';
 import { aiServer, CONVERSATIONS, fail, message, messagesPath, ok, STATUS, type AiCall } from '../../test-support/ai-fixtures';
 
 const mockFocusEffects: (() => void)[] = [];
+let mockParams: { gone?: string } = {};
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
-    router: { replace: jest.fn(), push: jest.fn(), navigate: jest.fn(), back: jest.fn(), dismissAll: jest.fn(), canDismiss: () => true, canGoBack: () => true },
+    router: { replace: jest.fn(), push: jest.fn(), navigate: jest.fn(), setParams: jest.fn(), back: jest.fn(), dismissAll: jest.fn(), canDismiss: () => true, canGoBack: () => true },
     useFocusEffect: (effect: () => void) =>
       useEffect(() => {
         mockFocusEffects.push(effect);
         effect();
       }, [effect]),
+    useLocalSearchParams: () => mockParams,
     Unmatched: () => <Text>unmatched-route</Text>,
   };
 });
@@ -27,9 +29,15 @@ let consoleSpies: jest.SpyInstance[];
 beforeEach(() => {
   jest.clearAllMocks();
   mockFocusEffects.length = 0;
+  mockParams = {};
   consoleSpies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) => jest.spyOn(console, method).mockImplementation(() => undefined));
 });
-afterEach(() => {
+afterEach(async () => {
+  // The list batches its own re-render on a timer (50 ms); let it land inside act before the console is checked,
+  // or it lands after the test at random (gate run of 08/12: one red in 1686).
+  await act(async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, 80));
+  });
   for (const spy of consoleSpies) {
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
@@ -136,6 +144,28 @@ describe('Danh sách hội thoại', () => {
     await act(async () => waiting.forEach((answer) => answer()));
     await waitFor(() => expect(screen.getByText('Câu hỏi 8')).toBeTruthy());
     expect(screen.getByText('Trả lời 8')).toBeTruthy();
+  });
+
+  it('says so when it is reached from a conversation that no longer exists (A3)', async () => {
+    mockParams = { gone: '1' };
+    await show(aiServer(twoPages));
+    expect(screen.getByRole('alert')).toHaveTextContent('Cuộc trò chuyện này không còn nữa.');
+  });
+
+  it('marks roleplay, coach and "Hỏi AI" conversations with a small label; a plain one has none (B6)', async () => {
+    const kinds = ['assistant', 'roleplay', 'coach', 'explain'].map((kind, index) => ({ ...made(9 - index), kind }));
+    await show(aiServer((call) => (call.path === `${CONVERSATIONS}?limit=20` ? ok({ items: kinds, nextCursor: null }) : twoPages(call))));
+    expect(within(screen.getByTestId('assistant-row-8')).getByText('Nhập vai')).toBeTruthy();
+    expect(within(screen.getByTestId('assistant-row-7')).getByText('Nhận xét')).toBeTruthy();
+    expect(within(screen.getByTestId('assistant-row-6')).getByText('Hỏi AI')).toBeTruthy();
+    expect(within(screen.getByTestId('assistant-row-9')).queryByText(/Nhập vai|Nhận xét|Hỏi AI/)).toBeNull();
+  });
+
+  it('drops the "không còn nữa" sentence once the learner opens a conversation', async () => {
+    mockParams = { gone: '1' };
+    await show(aiServer(twoPages));
+    await fireEvent.press(screen.getByRole('button', { name: /^Câu hỏi 8/ }));
+    expect(router.setParams).toHaveBeenCalledWith({ gone: undefined });
   });
 
   it('reads the list again when the screen comes back', async () => {

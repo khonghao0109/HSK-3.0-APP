@@ -1,13 +1,13 @@
 /** One conversation with the assistant (M7.4d3 Pha A; chat-spec §4, §6.1). */
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { AiChatAnswer, AiChatBody, AiMessage, AiStatus } from '../api/ai-contract';
+import type { AiChatAnswer, AiChatBody, AiChatContext, AiFeedbackBody, AiFeedbackRating, AiMessage, AiNextAction, AiStatus } from '../api/ai-contract';
 import { askConsentIfRequired } from '../auth/app-session';
 import { NetworkError } from '../auth/session';
 import { useSession } from '../auth/session-context';
 import { newIdempotencyKey } from '../placement/placement-model';
-import { readConversation, sendChat } from './ai-api';
-import { refusalOf, sourceLabels, type Refusal } from './ai-model';
+import { readConversation, saveFeedback, sendChat } from './ai-api';
+import { CHAT, namedSources, refusalOf, type NamedSource, type Refusal } from './ai-model';
 
 export type Bubble = {
   key: string;
@@ -17,11 +17,15 @@ export type Bubble = {
   typing?: boolean;
   incomplete?: boolean;
   outOfCurriculum?: boolean;
-  sources?: string[];
+  sources?: NamedSource[];
   /** Answered on this screen just now: read out, unlike what was loaded from the history. */
   fresh?: boolean;
   /** The stored answer of a turn made on this screen: the history has the turn once it has this id. */
   messageId?: number;
+  /** The learner's own rating of this answer (history, or given here). */
+  rating?: AiFeedbackRating | null;
+  /** Next steps of a coach answer; not stored, so only on the answer as it arrives (§6.1). */
+  actions?: AiNextAction[];
 };
 type Notice = Extract<Refusal, { text: string }>;
 
@@ -32,10 +36,17 @@ const fromHistory = (message: AiMessage): Bubble => ({
   at: message.createdAt,
   incomplete: message.incomplete,
   outOfCurriculum: message.outOfCurriculum,
-  sources: sourceLabels(message.citations),
+  sources: namedSources(message.citations),
+  ...(message.role === 'model' ? { messageId: message.id, rating: message.feedbackRating } : {}),
 });
 
-export function useChat(conversationId: number | null, status: AiStatus, on: { leave: () => void; restore: (text: string) => void }) {
+export function useChat(
+  conversationId: number | null,
+  status: AiStatus,
+  on: { leave: () => void; missing: () => void; restore: (text: string) => void },
+  /** "Hỏi AI" about one question: goes with every turn sent from this screen (§6.1). */
+  sticky?: AiChatContext,
+) {
   const session = useSession();
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [history, setHistory] = useState<'loading' | 'ready' | 'offline' | 'error'>(conversationId === null ? 'ready' : 'loading');
@@ -97,20 +108,27 @@ export function useChat(conversationId: number | null, status: AiStatus, on: { l
       setBubbles((now) => [...now.filter((bubble) => bubble.key !== key), { key, role: 'model', text: '', at: new Date().toISOString(), typing: true }]);
       const settle = (answer: Pick<AiChatAnswer, 'conversationId' | 'messageId' | 'remaining' | 'resetsAt'>) => {
         conversation.current = answer.conversationId;
-        put((bubble) => ({ ...bubble, messageId: answer.messageId }));
+        // The history may already show this turn (stored before its answer got through): this bubble takes its place.
+        setBubbles((now) => {
+          const copy = now.findIndex((bubble) => bubble.key === `m${answer.messageId}`);
+          const asked = copy > 0 && now[copy - 1].role === 'user' && now[copy - 1].key.startsWith('m') ? copy - 1 : copy;
+          return (copy < 0 ? now : now.filter((_, index) => index !== copy && index !== asked)).map((bubble) => (bubble.key === key ? { ...bubble, messageId: answer.messageId } : bubble));
+        });
         setQuota({ remaining: answer.remaining, resetsAt: answer.resetsAt });
       };
       try {
         const answer = await sendChat(session, body, { meta: settle, delta: (text) => put((bubble) => ({ ...bubble, text: bubble.text + text, typing: false })) }, signal);
         pending.current = null;
         settle(answer);
-        put((bubble) => ({ ...bubble, text: answer.text, typing: false, incomplete: answer.incomplete, outOfCurriculum: answer.outOfCurriculum, sources: sourceLabels(answer.citations), fresh: true }));
+        put((bubble) => ({ ...bubble, text: answer.text, typing: false, incomplete: answer.incomplete, outOfCurriculum: answer.outOfCurriculum, sources: namedSources(answer.citations), fresh: true, rating: null, actions: answer.nextActions }));
       } catch (error) {
         if (signal.aborted) return;
         setBubbles((now) => now.filter((bubble) => bubble.key !== key));
         askConsentIfRequired(error);
         const refusal = refusalOf(error);
         if (refusal.kind === 'leave') handlers.current.leave();
+        // Deleted elsewhere: nothing here can be retried.
+        else if (refusal.kind === 'missing') handlers.current.missing();
         // 401: the session screen takes over.
         else if (refusal.kind === 'silent') return;
         else if (refusal.kind === 'quota') {
@@ -124,7 +142,17 @@ export function useChat(conversationId: number | null, status: AiStatus, on: { l
           setBubbles((now) => now.filter((bubble) => bubble.key !== `q${body.clientEventId}`));
           handlers.current.restore(body.message);
           setNotice(refusal);
-        } else setNotice(refusal);
+        } else {
+          if (refusal.kind === 'note' || refusal.kind === 'tutor') {
+            // Refused for what it was about, not for when: nothing to retry, and the question was not asked.
+            pending.current = null;
+            setBubbles((now) => now.filter((bubble) => bubble.key !== `q${body.clientEventId}`));
+            // What the learner typed goes back to the input; the ready sentence of "Nhận xét" and a roleplay scenario do not.
+            const ready = body.context?.type === 'roleplay' ? body.context.scenario : body.context?.type === 'coach_review' ? CHAT.coachMessage : null;
+            if (body.message !== ready) handlers.current.restore(body.message);
+          }
+          setNotice(refusal);
+        }
       } finally {
         sending.current = false;
         setBusy(false);
@@ -134,11 +162,14 @@ export function useChat(conversationId: number | null, status: AiStatus, on: { l
   );
 
   /** `false`: nothing was sent (empty, or a send is on its way). */
-  const send = (text: string): boolean => {
+  /** `once`: the context that opens a roleplay or coach conversation; the turns after it carry none. */
+  const send = (text: string, once?: AiChatContext): boolean => {
     const message = text.trim();
     if (sending.current || message === '') return false;
     // A new message is a new event; only "Thử lại" repeats one.
-    const body: AiChatBody = { clientEventId: newIdempotencyKey(), message, ...(conversation.current === null ? {} : { conversationId: conversation.current }) };
+    // A message typed after the opening turn of a roleplay or coach conversation failed still opens that conversation.
+    const context = once ?? (conversation.current === null ? pending.current?.context : undefined) ?? sticky;
+    const body: AiChatBody = { clientEventId: newIdempotencyKey(), message, ...(conversation.current === null ? {} : { conversationId: conversation.current }), ...(context ? { context } : {}) };
     // A question that failed and was not retried gives way to this one: it was never asked.
     const stale = pending.current ? `q${pending.current.clientEventId}` : null;
     pending.current = body;
@@ -147,9 +178,29 @@ export function useChat(conversationId: number | null, status: AiStatus, on: { l
     return true;
   };
 
+  const rating = useRef(new Set<number>());
+  /** One write per answer at a time; shown at once, and back to what it was when the server refuses (as the switches of Hồ sơ). */
+  const rate = async (messageId: number, feedback: AiFeedbackBody): Promise<'saved' | 'failed' | 'busy'> => {
+    if (rating.current.has(messageId)) return 'busy';
+    rating.current.add(messageId);
+    const show = (value: AiFeedbackRating | null | undefined) => setBubbles((now) => now.map((bubble) => (bubble.messageId === messageId && bubble.role === 'model' ? { ...bubble, rating: value } : bubble)));
+    const before = bubbles.find((bubble) => bubble.messageId === messageId)?.rating;
+    show(feedback.rating);
+    try {
+      show(await saveFeedback(session, messageId, feedback));
+      return 'saved';
+    } catch (error) {
+      askConsentIfRequired(error);
+      show(before);
+      return 'failed';
+    } finally {
+      rating.current.delete(messageId);
+    }
+  };
+
   const retry = () => {
     if (pending.current) void run(pending.current);
   };
 
-  return { bubbles, history, reload: () => (setHistory('loading'), setAttempt((value) => value + 1)), quota, notice, busy, send, retry };
+  return { bubbles, history, reload: () => (setHistory('loading'), setAttempt((value) => value + 1)), quota, notice, busy, send, retry, rate };
 }

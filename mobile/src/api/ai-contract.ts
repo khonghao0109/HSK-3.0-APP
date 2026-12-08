@@ -32,6 +32,7 @@ const citation = z.object({
 /** A source of a kind this build does not know is left out; it must not cost the answer. */
 const citations = z.array(z.unknown()).transform((items) => items.flatMap((item) => citation.safeParse(item).data ?? []));
 
+const feedbackRating = z.enum(['helpful', 'unclear', 'report']);
 const conversation = z.object({ id, kind: z.enum(['assistant', 'roleplay', 'explain', 'coach']), createdAt: z.string() });
 const message = z.object({
   id,
@@ -42,14 +43,21 @@ const message = z.object({
   refused: z.boolean(),
   outOfCurriculum: z.boolean(),
   createdAt: z.string(),
-  feedbackRating: z.enum(['helpful', 'unclear', 'report']).nullable(),
+  feedbackRating: feedbackRating.nullable(),
 });
 const page = <T extends z.ZodType>(item: T) => z.object({ items: z.array(item), nextCursor: id.nullable() });
 
 const chatMeta = z.object({ conversationId: id, messageId: id, remaining: count, resetsAt: z.string() });
-const chatDone = z.object({ outOfCurriculum: z.boolean(), refused: z.boolean() });
-/** `error` and `nextActions` of the DTO are not read: an answer that broke off only needs `incomplete` here. */
+/** A next step of a coach turn (§7). Only the targets the app can open are kept (`review`: the Ôn tập tab); any other is left out. */
+const nextAction = z.object({ label: z.string().min(1), target: z.object({ type: z.literal('review') }) });
+const nextActions = z
+  .array(z.unknown())
+  .optional()
+  .transform((items) => (items ?? []).flatMap((item) => nextAction.safeParse(item).data ?? []).map(({ label, target }) => ({ label, target: target.type })));
+const chatDone = z.object({ outOfCurriculum: z.boolean(), refused: z.boolean(), nextActions });
+/** `error` of the DTO is not read: an answer that broke off only needs `incomplete` here. */
 const chatAnswer = chatMeta.extend({ text: z.string(), citations, incomplete: z.boolean() }).extend(chatDone.shape);
+const feedbackSaved = z.object({ messageId: id, rating: feedbackRating, reason: z.string().nullable(), note: z.string().nullable() });
 const settings = z.object({ tutorEnabled: z.boolean() });
 
 /** The times a refusal carries in `error.details` (§6.1): quota reset, provider pause. */
@@ -67,11 +75,15 @@ export type AiMessage = z.infer<typeof message>;
 export type AiChatMeta = z.infer<typeof chatMeta>;
 export type AiChatAnswer = z.infer<typeof chatAnswer>;
 export type AiRefusalDetails = NonNullable<z.infer<typeof refusal>['error']['details']>;
-/** §6.1: ids and the learner's message only. This phase sends no `context`. */
-export type AiChatBody = Pick<Schemas['AiChatRequestDto'], 'clientEventId' | 'conversationId' | 'message'>;
+/** §6.1: the learner's message, and a `context` of ids (or the roleplay request the learner typed); never a question's content. */
+export type AiChatBody = Schemas['AiChatRequestDto'];
+export type AiChatContext = NonNullable<AiChatBody['context']>;
+export type AiFeedbackRating = z.infer<typeof feedbackRating>;
+export type AiFeedbackBody = Schemas['SaveAiFeedbackDto'];
+export type AiNextAction = AiChatAnswer['nextActions'][number];
 
-// `citations` is `object[]` in openapi.json, so it stays out of the drift check.
-type Bare<T> = Omit<T, 'citations'>;
+// `citations` is `object[]` in openapi.json and `nextActions` is narrowed here, so both stay out of the drift check.
+type Bare<T> = Omit<T, 'citations' | 'nextActions'>;
 const contractMatchesOpenApi: [
   Assignable<AiStatus, Schemas['AiStatusDto']>,
   Assignable<Schemas['AiStatusDto'], AiStatus>,
@@ -83,13 +95,16 @@ const contractMatchesOpenApi: [
   Assignable<Bare<Schemas['AiChatAnswerDto']>, Bare<AiChatAnswer>>,
   Assignable<z.infer<typeof settings>, Schemas['AiSettingsDto']>,
   Assignable<Schemas['AiSettingsDto'], z.infer<typeof settings>>,
-] = [true, true, true, true, true, true, true, true, true, true];
+  Assignable<z.infer<typeof feedbackSaved>, Schemas['AiFeedbackSavedDto']>,
+  Assignable<Schemas['AiFeedbackSavedDto'], z.infer<typeof feedbackSaved>>,
+] = [true, true, true, true, true, true, true, true, true, true, true, true];
 void contractMatchesOpenApi;
 
 export const parseAiStatus = (body: unknown) => successEnvelope(status).parse(body).data;
 export const parseAiConversations = (body: unknown) => successEnvelope(page(conversation)).parse(body).data;
 export const parseAiMessages = (body: unknown) => successEnvelope(page(message)).parse(body).data;
 export const parseAiChatAnswer = (body: unknown) => successEnvelope(chatAnswer).parse(body).data;
+export const parseAiFeedback = (body: unknown) => successEnvelope(feedbackSaved).parse(body).data;
 export const parseAiSettings = (body: unknown) => successEnvelope(settings).parse(body).data;
 /** `null`: not an error envelope. */
 export const parseAiRefusal = (body: unknown) => refusal.safeParse(body).data?.error ?? null;
