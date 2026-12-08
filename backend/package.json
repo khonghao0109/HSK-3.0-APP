@@ -86,7 +86,8 @@
     "test:db:placement": "ts-node scripts/test/run-placement-schema-integration.ts",
     "content:course:backfill": "ts-node scripts/content/backfill-course-topic.ts",
     "legal:register-version": "ts-node scripts/legal/register-legal-version.ts",
-    "content:export:ai": "ts-node scripts/content/export-ai-content.ts"
+    "content:export:ai": "ts-node scripts/content/export-ai-content.ts",
+    "ai-eval:prepare": "ts-node scripts/ai-eval/prepare.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.883.0",

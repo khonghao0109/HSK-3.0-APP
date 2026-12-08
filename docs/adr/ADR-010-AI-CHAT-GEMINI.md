@@ -161,6 +161,8 @@ khi tạo key (tuần 10) và đặt `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MIN
 | `AI_PROVIDER` | rag-api | `gemini` hoặc `fake` |
 | `GEMINI_API_KEY` | rag-api | PO cấp ở tuần 10 |
 | `AI_CHAT_MODEL`, `AI_EMBEDDING_MODEL`, `AI_EMBEDDING_DIMENSIONS` | rag-api | `gemini-3.5-flash-lite`, `gemini-embedding-2`, `768` |
+| `AI_CHAT_THINKING_LEVEL` | rag-api | tuỳ chọn: `minimal`, `low`, `medium`, `high`, `xhigh`; không đặt thì adapter không gửi mức suy luận (mặc định của model) |
+| `AI_FAKE_SCRIPT_FILE` | rag-api | tuỳ chọn, chỉ khi `AI_PROVIDER=fake`: đường dẫn tuyệt đối tới file JSON kịch bản câu trả lời của provider giả |
 | `AI_DATABASE_URL` | rag-api | PostgreSQL + pgvector riêng |
 
 ## Phải kiểm lại trước bảo vệ

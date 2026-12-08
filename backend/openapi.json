@@ -1970,8 +1970,8 @@
             "schema": {
               "type": "string",
               "enum": [
-                "draft",
                 "published",
+                "draft",
                 "archived"
               ]
             }
@@ -2605,8 +2605,8 @@
             "schema": {
               "type": "string",
               "enum": [
-                "draft",
                 "published",
+                "draft",
                 "archived"
               ]
             }
@@ -3638,8 +3638,8 @@
             "schema": {
               "type": "string",
               "enum": [
-                "draft",
                 "published",
+                "draft",
                 "archived"
               ]
             }
@@ -4149,8 +4149,8 @@
             "schema": {
               "type": "string",
               "enum": [
-                "draft",
                 "published",
+                "draft",
                 "archived"
               ]
             }
@@ -4773,8 +4773,8 @@
             "schema": {
               "type": "string",
               "enum": [
-                "draft",
                 "published",
+                "draft",
                 "archived"
               ]
             }
@@ -10495,6 +10495,19 @@
               "default": 20,
               "type": "integer"
             }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "asc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
           }
         ],
         "responses": {
@@ -11979,8 +11992,8 @@
           "status": {
             "type": "string",
             "enum": [
-              "draft",
               "published",
+              "draft",
               "archived"
             ]
           }
@@ -12387,8 +12400,8 @@
           "status": {
             "type": "string",
             "enum": [
-              "draft",
               "published",
+              "draft",
               "archived"
             ]
           },
@@ -12549,8 +12562,8 @@
           "status": {
             "type": "string",
             "enum": [
-              "draft",
               "published",
+              "draft",
               "archived"
             ]
           },
@@ -13261,8 +13274,8 @@
           "status": {
             "type": "string",
             "enum": [
-              "draft",
               "published",
+              "draft",
               "archived"
             ]
           },
@@ -13520,8 +13533,8 @@
           "status": {
             "type": "string",
             "enum": [
-              "draft",
               "published",
+              "draft",
               "archived"
             ]
           },
@@ -13719,8 +13732,8 @@
           "status": {
             "type": "string",
             "enum": [
-              "draft",
               "published",
+              "draft",
               "archived"
             ]
           },
@@ -13821,8 +13834,8 @@
           "status": {
             "type": "string",
             "enum": [
-              "draft",
               "published",
+              "draft",
               "archived"
             ]
           },
@@ -13967,8 +13980,8 @@
           },
           "status": {
             "enum": [
-              "draft",
               "published",
+              "draft",
               "archived"
             ],
             "type": "string"
@@ -17600,14 +17613,14 @@
           "type": {
             "type": "string",
             "enum": [
+              "mcq",
+              "fill_blank",
               "listening",
               "reading",
               "writing",
+              "arrange_sentence",
               "speaking",
-              "mcq",
-              "true_false",
-              "fill_blank",
-              "arrange_sentence"
+              "true_false"
             ]
           },
           "skill": {
@@ -17996,14 +18009,14 @@
           "type": {
             "type": "string",
             "enum": [
+              "mcq",
+              "fill_blank",
               "listening",
               "reading",
               "writing",
+              "arrange_sentence",
               "speaking",
-              "mcq",
-              "true_false",
-              "fill_blank",
-              "arrange_sentence"
+              "true_false"
             ]
           },
           "skill": {
@@ -19545,6 +19558,18 @@
               "explain",
               "coach"
             ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "The learner's first message on one line, at most 80 characters.",
+            "maxLength": 80
+          },
+          "preview": {
+            "type": "string",
+            "nullable": true,
+            "description": "The start of the first answer on one line, at most 120 characters.",
+            "maxLength": 120
           },
           "id": {
             "type": "number"

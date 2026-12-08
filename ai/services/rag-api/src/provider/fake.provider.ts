@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 import { RESULT_SENTINEL } from '../chat/answer-block';
 import { readDataBlock } from '../chat/prompt';
@@ -12,6 +13,20 @@ import {
   type ProviderErrorCode,
 } from './chat-provider';
 
+/** One scripted answer; a field left out is what the default reply does. */
+export type FakeTurn = {
+  text?: string;
+  /** The keys of the block, instead of every offered key. */
+  sources?: string[];
+  refused?: boolean;
+  /** The ids of the block, instead of the first suggested action. */
+  actions?: string[];
+  /** `false`: the answer ends without the structured block. */
+  block?: false;
+  /** `chat` fails with this code before any text. */
+  error?: ProviderErrorCode;
+};
+
 /** What a FakeProvider does; every field can be changed between two calls. */
 export type FakeScript = {
   /** The whole reply, verbatim. Default: see `defaultReply`. */
@@ -20,6 +35,13 @@ export type FakeScript = {
   chunks?: string[];
   /** The final usage chunk. Default: character counts and one attempt. */
   usage?: { inputTokens: number; outputTokens: number; attempts: number };
+  /** What the default reply does for a message, by its exact text. */
+  turns?: Record<string, FakeTurn>;
+  /**
+   * `turns` as a JSON file, read at each call when `turns` is unset (M7.4c6:
+   * scripts the fake of another process; AI_FAKE_SCRIPT_FILE of env.ts).
+   */
+  turnsFile?: string;
   /** `chat` and `embed` both fail with this code. */
   error?: ProviderErrorCode;
   /** `chat` yields `afterDeltas` deltas, then fails with `code`. */
@@ -52,7 +74,8 @@ export class FakeProvider implements ChatProvider {
     const reply =
       typeof script.reply === 'function'
         ? script.reply(input)
-        : (script.reply ?? defaultReply(last));
+        : (script.reply ??
+          defaultReply(last, script.turns ?? turnsOfFile(script.turnsFile)));
     const deltas = script.chunks ?? reply.match(/\S+\s*/g) ?? [];
     for (const [index, text] of deltas.entries()) {
       signal.throwIfAborted();
@@ -99,7 +122,7 @@ export class FakeProvider implements ChatProvider {
  * back, and a valid structured block (chat-spec §6.2) that cites every source
  * of the prompt and, on a coach turn, chooses the first suggested action.
  */
-function defaultReply(last: string): string {
+function defaultReply(last: string, turns: Record<string, FakeTurn>): string {
   const read = (name: string) => {
     try {
       return readDataBlock(last, name);
@@ -116,12 +139,24 @@ function defaultReply(last: string): string {
     'suggestedActions' in summary
       ? summary.suggestedActions
       : undefined;
+  const asked = typeof message === 'string' ? message : last;
+  const turn = Object.hasOwn(turns, asked) ? turns[asked] : {};
+  if (turn.error) throw new ProviderError(turn.error, 1);
   const block = {
-    sources: idsOf(sources, 'key'),
-    refused: false,
-    actions: idsOf(actions, 'id').slice(0, 1),
+    sources: turn.sources ?? idsOf(sources, 'key'),
+    refused: turn.refused ?? false,
+    actions: turn.actions ?? idsOf(actions, 'id').slice(0, 1),
   };
-  return `fake: ${typeof message === 'string' ? message : last}\n${RESULT_SENTINEL}\n${JSON.stringify(block)}`;
+  const text = turn.text ?? `fake: ${asked}`;
+  return turn.block === false
+    ? text
+    : `${text}\n${RESULT_SENTINEL}\n${JSON.stringify(block)}`;
+}
+
+function turnsOfFile(file?: string): Record<string, FakeTurn> {
+  return file
+    ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, FakeTurn>)
+    : {};
 }
 
 /** The string `field` of every object in a list; [] for anything else. */

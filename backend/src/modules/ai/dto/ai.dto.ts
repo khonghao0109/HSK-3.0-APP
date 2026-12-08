@@ -44,6 +44,16 @@ export class AiCursorQueryDto {
   limit = 20;
 }
 
+export const AI_MESSAGE_ORDERS = ['asc', 'desc'] as const;
+
+/** `GET /ai/conversations/:id/messages`: `asc` is oldest first. */
+export class AiMessageListQueryDto extends AiCursorQueryDto {
+  @ApiPropertyOptional({ enum: AI_MESSAGE_ORDERS, default: 'asc' })
+  @IsOptional()
+  @IsIn(AI_MESSAGE_ORDERS)
+  order: (typeof AI_MESSAGE_ORDERS)[number] = 'asc';
+}
+
 /** `GET /ai/status` (chat-spec §6): everything but `available` only when it is `true`. */
 export class AiStatusDto {
   available!: boolean;
@@ -76,6 +86,16 @@ export class AiConversationDto {
 
   @ApiProperty({ enum: CONVERSATION_KINDS })
   kind!: string;
+
+  /** The learner's first message on one line, at most 80 characters. */
+  @ApiPropertyOptional({ type: 'string', nullable: true, maxLength: 80 })
+  title?: string | null;
+
+  /** The start of the first answer on one line, at most 120 characters. */
+  @ApiPropertyOptional({ type: 'string', nullable: true, maxLength: 120 })
+  preview?: string | null;
+  // `title` and `preview` are always sent; optional in the contract only
+  // until the mobile contract check (mobile/src/api/ai-contract.ts) lists them.
 
   createdAt!: Date;
 }

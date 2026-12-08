@@ -1,5 +1,6 @@
 import {
   AnswerSplitter,
+  answerBlockFacts,
   parseAnswerBlock,
   RESULT_SENTINEL,
 } from './answer-block';
@@ -192,5 +193,31 @@ describe('parseAnswerBlock', () => {
       refused: false,
       actionIds: [],
     });
+  });
+
+  // M7.4c6: content-free facts for the evaluation runner (per-turn log line).
+  it.each([
+    [
+      'a valid block that names keys nobody offered',
+      '{"sources":["word:999","word:101","lesson:5"],"refused":false,"actions":["zz","a1"]}',
+      { block: 'valid', droppedSources: 2, droppedActions: 1 },
+    ],
+    [
+      'a valid block of offered keys only',
+      '{"sources":["word:101"],"refused":false,"actions":[]}',
+      { block: 'valid', droppedSources: 0, droppedActions: 0 },
+    ],
+    [
+      'a broken block',
+      '{"sources":["word:999"],"refused":false',
+      { block: 'invalid', droppedSources: 0, droppedActions: 0 },
+    ],
+    [
+      'an answer without a block',
+      null,
+      { block: 'missing', droppedSources: 0, droppedActions: 0 },
+    ],
+  ])('reports the facts of %s', (_name, block, facts) => {
+    expect(answerBlockFacts(block, offered)).toEqual(facts);
   });
 });

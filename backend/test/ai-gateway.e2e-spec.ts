@@ -4,12 +4,13 @@ import { createHash, randomUUID } from 'node:crypto';
 
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import type { AccountStatus } from '@prisma/client';
+import { PrismaClient, type AccountStatus } from '@prisma/client';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
 import { createSafeValidationException } from '../src/common/validation/safe-validation-exception.factory';
 import { AiAccessService } from '../src/modules/ai/ai-access.service';
+import { AI_CHAT_CONFIG } from '../src/modules/ai/ai-chat-config';
 import { aiQuotaDay } from '../src/modules/ai/ai-quota-day';
 import { AiService } from '../src/modules/ai/ai.service';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -666,6 +667,8 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
       expect(pageOne.items[0]).toEqual({
         id: mine[2],
         kind: 'roleplay',
+        title: mark('list-3-user-1'),
+        preview: mark('list-3-model-1'),
         createdAt: expect.any(String) as unknown,
       });
       expect(JSON.stringify(first.body)).not.toContain(mark('scenario'));
@@ -695,6 +698,235 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
       await prisma.aiConversation.deleteMany({
         where: { id: { in: [...mine, foreign.id] } },
       });
+    });
+
+    it('gives each conversation the one-line title and preview of its first question and first answer (M7.4c6)', async () => {
+      const setFirst = (
+        seeded: { messageIds: number[] },
+        index: number,
+        data: { text: string; refused?: boolean; incomplete?: boolean },
+      ) =>
+        prisma.aiMessage.update({
+          where: { id: seeded.messageIds[index] },
+          data,
+        });
+      // Two turns each: only the FIRST question and the FIRST answer count.
+      const spaced = await seedConversation('granted', 'title-spaced', 2);
+      await setFirst(spaced, 0, {
+        text: `  ${mark('t')}\n\nXin \t chào\u3000你好\u00a0吗 \r\n `,
+      });
+      // A refused answer is still the first answer.
+      await setFirst(spaced, 1, {
+        text: `${mark('p')}\nkhông  thể`,
+        refused: true,
+      });
+      const long = await seedConversation('granted', 'title-long', 2);
+      // 79 + a surrogate pair: the pair would straddle the 80th UTF-16 unit.
+      await setFirst(long, 0, { text: `${'a'.repeat(79)}😀tail` });
+      // An answer cut short is still the first answer.
+      await setFirst(long, 1, { text: 'b'.repeat(130), incomplete: true });
+      const empty = await prisma.aiConversation.create({
+        data: { userId: user('granted').id, kind: 'assistant' },
+        select: { id: true },
+      });
+      const asked = await prisma.aiConversation.create({
+        data: {
+          userId: user('granted').id,
+          kind: 'assistant',
+          messages: { create: { role: 'user', text: mark('asked-only') } },
+        },
+        select: { id: true },
+      });
+      // The cut lands right after a space: no trailing space is left.
+      const edge = await seedConversation('granted', 'title-edge');
+      await setFirst(edge, 0, { text: `${'c'.repeat(79)} tail` });
+      await setFirst(edge, 1, { text: `${'d'.repeat(119)} tail` });
+      const foreign = await seedConversation('peer', 'title-foreign');
+
+      try {
+        const mine = await on('get', '/ai/conversations', 'granted');
+        const byId = new Map(
+          (mine.body.data as Page<Record<string, unknown>>).items.map(
+            (item) => [item.id, [item.title, item.preview]],
+          ),
+        );
+        expect(byId.get(spaced.id)).toEqual([
+          `${mark('t')} Xin chào 你好 吗`,
+          `${mark('p')} không thể`,
+        ]);
+        expect(byId.get(long.id)).toEqual(['a'.repeat(79), 'b'.repeat(120)]);
+        expect(byId.get(edge.id)).toEqual(['c'.repeat(79), 'd'.repeat(119)]);
+        expect(byId.get(empty.id)).toEqual([null, null]);
+        expect(byId.get(asked.id)).toEqual([mark('asked-only'), null]);
+        expect(byId.has(foreign.id)).toBe(false);
+        expect(JSON.stringify(mine.body)).not.toContain(mark('title-foreign'));
+
+        // The other learner sees only its own, and nothing of the first one.
+        const theirs = await on('get', '/ai/conversations', 'peer');
+        expect((theirs.body.data as Page<unknown>).items).toEqual([
+          {
+            id: foreign.id,
+            kind: 'assistant',
+            title: mark('title-foreign-user-1'),
+            preview: mark('title-foreign-model-1'),
+            createdAt: expect.any(String) as unknown,
+          },
+        ]);
+        const leaked = JSON.stringify(theirs.body);
+        for (const text of [
+          'Xin chào',
+          'không thể',
+          mark('asked-only'),
+          'aaaa',
+        ])
+          expect(leaked).not.toContain(text);
+      } finally {
+        await prisma.aiConversation.deleteMany({
+          where: {
+            id: {
+              in: [spaced.id, long.id, edge.id, empty.id, asked.id, foreign.id],
+            },
+          },
+        });
+      }
+    });
+
+    it('reads a page of conversations with two statements, however many rows it has (M7.4c6)', async () => {
+      const ids = [];
+      for (const name of ['count-1', 'count-2', 'count-3'])
+        ids.push((await seedConversation('granted', name, 2)).id);
+      const counting = new PrismaClient({
+        log: [{ emit: 'event', level: 'query' }],
+      });
+      const statements: string[] = [];
+      counting.$on('query', (event) => statements.push(event.query));
+      try {
+        await counting.$connect();
+        const service = new AiService(
+          counting as PrismaService,
+          app.get(AiAccessService),
+          app.get(AI_CHAT_CONFIG),
+        );
+        const page = await service.listConversations(user('granted').id, {
+          limit: 3,
+        });
+        expect(page.items).toMatchObject([
+          { id: ids[2], title: mark('count-3-user-1') },
+          { id: ids[1], title: mark('count-2-user-1') },
+          { id: ids[0], title: mark('count-1-user-1') },
+        ]);
+        expect(statements).toHaveLength(2);
+        // A learner without any conversation: no second statement.
+        statements.length = 0;
+        expect(
+          await service.listConversations(user('peer').id, { limit: 3 }),
+        ).toEqual({ items: [], nextCursor: null });
+        expect(statements).toHaveLength(1);
+      } finally {
+        await counting.$disconnect();
+        await prisma.aiConversation.deleteMany({ where: { id: { in: ids } } });
+      }
+    });
+
+    it('pages messages newest first with order=desc, each exactly once while messages arrive (M7.4c6)', async () => {
+      const conversation = await seedConversation('granted', 'order', 3);
+      const ids = conversation.messageIds;
+      const word = await prisma.word.create({
+        data: {
+          hanzi: mark('desc-cited'),
+          pinyin: 'bǎ',
+          pinyinNormalized: 'ba',
+          status: 'published',
+          meanings: { create: { meaningOrder: 1, meaningVi: 'đem' } },
+        },
+        select: { id: true },
+      });
+      await prisma.aiMessage.update({
+        where: { id: ids[5] },
+        data: { citations: [{ type: 'word', wordId: word.id }] },
+      });
+      try {
+        const path = `/ai/conversations/${conversation.id}/messages`;
+        const page = async (query: string) =>
+          (await on('get', `${path}?${query}`, 'granted')).body.data as Page<{
+            id: number;
+            citations: unknown[];
+          }>;
+        const arrive = async (name: string) =>
+          (
+            await prisma.aiMessage.create({
+              data: {
+                conversationId: conversation.id,
+                role: 'user',
+                text: mark(name),
+              },
+              select: { id: true },
+            })
+          ).id;
+
+        const newest = await page('order=desc&limit=4');
+        expect(newest.items.map((item) => item.id)).toEqual([
+          ids[5],
+          ids[4],
+          ids[3],
+          ids[2],
+        ]);
+        expect(newest.nextCursor).toBe(ids[2]);
+        expect(newest.items[0].citations).toEqual([
+          { type: 'word', wordId: word.id, label: `${mark('desc-cited')} bǎ` },
+        ]);
+        // A message that arrives between two pages never shows on a later
+        // page, and no older one is skipped.
+        const lateDesc = await arrive('late-desc');
+        const older = await page(
+          `order=desc&limit=4&cursor=${String(newest.nextCursor)}`,
+        );
+        expect(older.items.map((item) => item.id)).toEqual([ids[1], ids[0]]);
+        expect(older.nextCursor).toBeNull();
+
+        // Oldest first (the default): the newcomer comes last, once.
+        const oldest = await page('order=asc&limit=4');
+        expect(oldest.items.map((item) => item.id)).toEqual(ids.slice(0, 4));
+        expect(oldest.nextCursor).toBe(ids[3]);
+        const lateAsc = await arrive('late-asc');
+        const rest = await page(
+          `order=asc&limit=4&cursor=${String(oldest.nextCursor)}`,
+        );
+        expect(rest.items.map((item) => item.id)).toEqual([
+          ids[4],
+          ids[5],
+          lateDesc,
+          lateAsc,
+        ]);
+        expect(rest.nextCursor).toBeNull();
+        expect((await page('limit=2')).items.map((item) => item.id)).toEqual(
+          ids.slice(0, 2),
+        );
+
+        for (const query of ['order=newest', 'order=DESC', 'order=']) {
+          await expectError(
+            on('get', `${path}?${query}`, 'granted'),
+            400,
+            'REQUEST_VALIDATION_FAILED',
+          );
+        }
+        await expectError(
+          on('get', `${path}?order=desc`, 'peer'),
+          404,
+          'AI_CONVERSATION_NOT_FOUND',
+        );
+        // The list of conversations takes no order.
+        await expectError(
+          on('get', '/ai/conversations?order=desc', 'granted'),
+          400,
+          'REQUEST_VALIDATION_FAILED',
+        );
+      } finally {
+        await prisma.aiConversation.delete({
+          where: { id: conversation.id },
+        });
+        await prisma.word.delete({ where: { id: word.id } });
+      }
     });
 
     it('pages messages oldest first with flags, citations and the own rating', async () => {

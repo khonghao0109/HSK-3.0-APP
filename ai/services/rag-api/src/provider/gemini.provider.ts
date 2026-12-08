@@ -1,5 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 
+import type { ThinkingLevel } from '../config/env';
 import {
   type ChatChunk,
   type ChatInput,
@@ -17,12 +18,19 @@ import {
  *   https://ai.google.dev/gemini-api/docs/safety-settings
  *   https://ai.google.dev/gemini-api/docs/api-errors
  *   https://ai.google.dev/gemini-api/docs/embeddings
+ *   https://ai.google.dev/gemini-api/docs/thinking (read 2026-12-08)
  * The key travels in the `x-goog-api-key` header, never in a URL, and nothing
  * here logs. No test calls Google.
  */
 export type GeminiProviderOptions = {
   apiKey: string;
   chatModel: string;
+  /**
+   * `generation_config.thinking_level`. Unset sends nothing: the documented
+   * default of the intended model (gemini-3.5-flash-lite) is already
+   * `minimal`, and `minimal` is not supported by every model.
+   */
+  thinkingLevel?: ThinkingLevel;
   embeddingModel: string;
   embeddingDimensions: number;
   baseUrl?: string;
@@ -263,7 +271,11 @@ export class GeminiProvider implements ChatProvider {
           model: this.options.chatModel,
           system_instruction: input.system,
           input: [{ type: 'user_input', content: transcript(input.turns) }],
-          generation_config: { max_output_tokens: input.maxOutputTokens },
+          generation_config: {
+            // Documented to include thought tokens.
+            max_output_tokens: input.maxOutputTokens,
+            thinking_level: this.options.thinkingLevel,
+          },
           safety_settings: SAFETY_SETTINGS,
           // Default is true (Google keeps the exchange); ADR-010 §2 forbids it.
           store: false,

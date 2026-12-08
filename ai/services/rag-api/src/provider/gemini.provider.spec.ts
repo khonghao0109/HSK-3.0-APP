@@ -167,6 +167,27 @@ describe('GeminiProvider.chat', () => {
     );
   });
 
+  // https://ai.google.dev/gemini-api/docs/thinking (read 2026-12-08):
+  // `generation_config.thinking_level`; max_output_tokens includes thoughts.
+  it('sends the configured thinking level in generation_config', async () => {
+    const { provider, calls } = setup([() => stream(answer)], {
+      thinkingLevel: 'low',
+    });
+    await run(provider);
+    expect(body(calls[0]).generation_config).toEqual({
+      max_output_tokens: 600,
+      thinking_level: 'low',
+    });
+  });
+
+  it('leaves the thinking level to the model default when none is configured', async () => {
+    const { provider, calls } = setup([() => stream(answer)]);
+    await run(provider);
+    expect(body(calls[0]).generation_config).toEqual({
+      max_output_tokens: 600,
+    });
+  });
+
   it('sends earlier turns as text inside one user_input, never as model steps', async () => {
     const { provider, calls } = setup([() => stream(answer)]);
     await run(provider);

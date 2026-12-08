@@ -89,6 +89,19 @@ describe('parseChatBody (chat-spec §6.2)', () => {
     expect(parseChatBody({ ...coach, summary: empty })?.summary).toEqual(empty);
   });
 
+  it.each(['review', 'exam', 'lesson'])(
+    'accepts a suggested action with target type %s (evaluation set, M7.4c6)',
+    (type) => {
+      const action = { id: 'a1', label: 'x', target: { type } };
+      expect(
+        parseChatBody({
+          ...coach,
+          summary: { ...summary, suggestedActions: [action] },
+        })?.summary?.suggestedActions,
+      ).toEqual([action]);
+    },
+  );
+
   it('accepts texts at their limits', () => {
     expect(parseChatBody({ ...base, turnId: 'a'.repeat(64) })).not.toBeNull();
     expect(
@@ -351,7 +364,7 @@ describe('parseChatBody (chat-spec §6.2)', () => {
       'an action with another target',
       with_(
         ['summary', 'suggestedActions'],
-        [{ id: 'a1', label: 'x', target: { type: 'lesson' } }],
+        [{ id: 'a1', label: 'x', target: { type: 'path' } }],
         coach,
       ),
     ],
