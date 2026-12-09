@@ -167,6 +167,9 @@ export async function handleExerciseAttempt(
       data: {
         isCorrect: attempt.isCorrect === true,
         explanation: attempt.explanation,
+        ...(attempt.attemptId === undefined
+          ? {}
+          : { attemptId: attempt.attemptId }),
         // Q-G9: forwarded only when the backend sent it (a wrong attempt);
         // omitted (no key) otherwise, and dropped if it was malformed.
         ...(attempt.correctAnswer === undefined

@@ -679,6 +679,12 @@
   border-bottom: 0;
 }
 
+/* D0: the AI switch continues the consent list (same divider, no gap). */
+.learner-app .privacy-switches + .privacy-switches {
+  margin-top: calc(-1 * var(--sp-3));
+  border-top: 1px solid var(--border-default);
+}
+
 .learner-app .privacy-switches :is(b, small, .field__error) {
   display: block;
 }

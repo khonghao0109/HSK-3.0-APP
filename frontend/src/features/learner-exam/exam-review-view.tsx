@@ -29,6 +29,8 @@ import {
   type ReviewStatus,
 } from './exam-review-model';
 import { Icon } from '@/components/ui/icon';
+import { askExamHref } from '@/features/learner-ai/ai-ask';
+import { AI_CHAT } from '@/features/learner-ai/ai-values';
 import { isLetterOnlyOption } from './option-label';
 
 function Summary({ questions }: { questions: ExamReviewQuestionParsed[] }) {
@@ -288,10 +290,12 @@ function QuestionPanel({
   isCurrent,
   prev,
   next,
+  askAi,
 }: {
   attemptId: number;
   filter: ReviewFilter;
   question: ExamReviewQuestionParsed;
+  askAi: boolean;
   isCurrent: boolean;
   prev: ExamReviewQuestionParsed | null;
   next: ExamReviewQuestionParsed | null;
@@ -344,6 +348,17 @@ function QuestionPanel({
           <b>Vì sao?</b> {question.explanation}
         </div>
       ) : null}
+      {askAi ? (
+        // Q388: every graded question; filled where the learner needs it most.
+        <Link
+          className={`btn btn--${status === 'correct' ? 'outline' : 'primary'} exv-ask`}
+          href={askExamHref(attemptId, question.key, question.orderIndex)}
+          aria-label={AI_CHAT.askAiAbout(question.orderIndex)}
+        >
+          <Icon name="sparkles" />
+          {AI_CHAT.askAi}
+        </Link>
+      ) : null}
       {isCurrent ? (
         <QuestionNav
           attemptId={attemptId}
@@ -393,10 +408,13 @@ export function ExamReviewView({
   review,
   filter,
   q = null,
+  askAi = false,
 }: {
   review: ExamReviewViewParsed;
   filter: ReviewFilter;
   q?: number | null;
+  /** M7.4d2 B2: the learner may use the AI chat (`readAiAvailable`). */
+  askAi?: boolean;
 }) {
   const visible = filterQuestions(review.questions, filter);
   const selection = selectReviewQuestion(visible, q);
@@ -480,6 +498,7 @@ export function ExamReviewView({
                           isCurrent={question.orderIndex === currentOrderIndex}
                           prev={selection?.prev ?? null}
                           next={selection?.next ?? null}
+                          askAi={askAi}
                           key={question.key}
                         />
                       ))}

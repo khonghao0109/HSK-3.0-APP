@@ -222,7 +222,7 @@ export async function handleAiChat(
   if (!token) return safeResponse(401);
   const input = aiChatInputSchema.safeParse(await readJson(request));
   if (!input.success) return safeResponse(400);
-  const { clientEventId, conversationId, message } = input.data;
+  const { clientEventId, conversationId, message, context } = input.data;
 
   let upstream: Response;
   try {
@@ -232,6 +232,7 @@ export async function handleAiChat(
         clientEventId,
         ...(conversationId === undefined ? {} : { conversationId }),
         message,
+        ...(context === undefined ? {} : { context }),
       },
       signal: request.signal,
     });

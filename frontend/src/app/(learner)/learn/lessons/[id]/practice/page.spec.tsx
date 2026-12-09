@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { readAiAvailable } from '@/features/learner-ai/ai-status-server';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import { getLessonPlayerActivity } from '@/features/learner-lesson/lesson-activity-service';
 import type { LessonPlayerActivity } from '@/features/learner-lesson/lesson-player-contract';
@@ -21,6 +22,9 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/features/learner-auth/server-learner-session', () => ({
   getServerLearnerSession: vi.fn(),
+}));
+vi.mock('@/features/learner-ai/ai-status-server', () => ({
+  readAiAvailable: vi.fn(),
 }));
 vi.mock('@/features/learner-lesson/lesson-activity-service', () => ({
   getLessonActivity: vi.fn(),
@@ -89,6 +93,28 @@ describe('LessonPracticePage', () => {
       token: 'learner-token',
     });
     vi.mocked(getOnboardingStatus).mockResolvedValue(status());
+    vi.mocked(readAiAvailable).mockResolvedValue(false);
+  });
+
+  // M7.4d2 B2: the page passes AI access down to the player's "Hỏi AI".
+  it.each([true, false])('passes askAi=%s to the player', async (available) => {
+    vi.mocked(readAiAvailable).mockResolvedValue(available);
+    vi.mocked(getLessonPlayerActivity).mockResolvedValue(activity);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({
+        success: true,
+        data: { isCorrect: false, explanation: null, attemptId: 9 },
+      }),
+    );
+    render(await page('5'));
+    fireEvent.click(screen.getByRole('radio', { name: 'A' }));
+    await screen.findByRole('button', { name: 'Tiếp tục' });
+    const link = screen.queryByRole('link', { name: 'Hỏi AI về Câu 2' });
+    expect(link?.getAttribute('href') ?? null).toBe(
+      available
+        ? '/learn/assistant/new?exerciseAttemptId=9&n=2&lessonId=5'
+        : null,
+    );
   });
 
   it('sets the page title', () => {

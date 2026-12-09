@@ -23,8 +23,14 @@ vi.mock('@/features/learner-ai/ai-status-server', () => ({
   readAiAvailable: vi.fn(),
 }));
 
-const open = (id: string) =>
-  ConversationPage({ params: Promise.resolve({ id }) });
+const open = (
+  id: string,
+  query: Record<string, string | string[] | undefined> = {},
+) =>
+  ConversationPage({
+    params: Promise.resolve({ id }),
+    searchParams: Promise.resolve(query),
+  });
 
 beforeEach(() => {
   vi.mocked(getServerLearnerSession).mockResolvedValue({
@@ -77,6 +83,41 @@ describe('/learn/assistant/[id]', () => {
         .mocked(fetch)
         .mock.calls.filter(([url]) => String(url).includes('/messages')),
     ).toEqual([]);
+  });
+
+  it.each([
+    [
+      { attemptId: '8', questionKey: 'q3', n: '3' },
+      'Đang hỏi về Câu 3 của bài thi.',
+      '/learn/exam/attempts/8/review?q=3#q-3',
+    ],
+    [
+      { exerciseAttemptId: '4', n: '2', lessonId: '6' },
+      'Đang hỏi về Câu 2 của bài luyện tập.',
+      '/learn/lessons/6/practice',
+    ],
+  ])('opens a new chat about %o', async (query, line, back) => {
+    render(await open('new', query));
+    expect(screen.getByText(line)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Quay lại' })).toHaveAttribute(
+      'href',
+      back,
+    );
+  });
+
+  it.each([
+    { attemptId: '8', questionKey: 'x3', n: '3' },
+    { attemptId: '8', questionKey: 'q3' },
+    { exerciseAttemptId: '4', n: '2' },
+    { attemptId: '8', questionKey: 'q3', n: '3', exerciseAttemptId: '4' },
+    { attemptId: ['8', '9'], questionKey: 'q3', n: '3' },
+  ])('is not found for a wrong ask %o', async (query) => {
+    await expect(open('new', query)).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('ignores the query of a saved conversation', async () => {
+    render(await open('5', { attemptId: 'x' }));
+    expect(screen.queryByText(/^Đang hỏi về/u)).toBeNull();
   });
 
   it('reads the conversation history', async () => {

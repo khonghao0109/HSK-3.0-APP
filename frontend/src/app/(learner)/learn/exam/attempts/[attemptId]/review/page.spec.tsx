@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { notFound, redirect } from 'next/navigation';
 
+import { readAiAvailable } from '@/features/learner-ai/ai-status-server';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import { getExamAttempt } from '@/features/learner-exam/exam-attempt-service';
 import type {
@@ -24,6 +25,9 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/features/learner-auth/server-learner-session', () => ({
   getServerLearnerSession: vi.fn(),
+}));
+vi.mock('@/features/learner-ai/ai-status-server', () => ({
+  readAiAvailable: vi.fn(),
 }));
 vi.mock('@/features/learner-exam/exam-review-service', () => ({
   getExamReview: vi.fn(),
@@ -171,6 +175,53 @@ describe('LearnerExamReviewPage (M4.5 B2b)', () => {
     } as never);
     vi.mocked(getExamReview).mockResolvedValue(review());
     vi.mocked(getExamAttempt).mockResolvedValue({ testId: 7 } as never);
+    vi.mocked(readAiAvailable).mockResolvedValue(false);
+  });
+
+  // M7.4d2 B2 (Q388): every graded question, filled when wrong or blank.
+  describe('Hỏi AI', () => {
+    const blank = { learnerAnswer: null, isCorrect: false };
+    const ask = (panel: Element) =>
+      within(panel as HTMLElement).queryByRole('link', { name: /^Hỏi AI/u });
+
+    it.each([
+      [1, 'q1', 'btn--outline'],
+      [2, 'q2', 'btn--primary'],
+      [5, 'q5', 'btn--primary'],
+    ])('links Câu %i (%s) to the chat as %s', async (n, key, variant) => {
+      vi.mocked(readAiAvailable).mockResolvedValue(true);
+      const base = review();
+      vi.mocked(getExamReview).mockResolvedValue({
+        ...base,
+        questions: base.questions.map((item) =>
+          item.key === 'q5' ? { ...item, ...blank } : item,
+        ),
+      });
+      const { container } = await renderPage('41', undefined, String(n));
+      const panel = container.querySelector(`#q-${String(n)}.is-current`);
+      const link = panel && ask(panel);
+      expect(link).toHaveAccessibleName(`Hỏi AI về Câu ${String(n)}`);
+      expect(link?.textContent).toBe('Hỏi AI');
+      expect(link).toHaveClass('btn', variant, 'exv-ask');
+      expect(link).toHaveAttribute(
+        'href',
+        `/learn/assistant/new?attemptId=41&questionKey=${key}&n=${String(n)}`,
+      );
+    });
+
+    it('puts the link right after Vì sao?', async () => {
+      vi.mocked(readAiAvailable).mockResolvedValue(true);
+      const { container } = await renderPage();
+      expect(container.querySelectorAll('.exv-ex + .exv-ask')).toHaveLength(4);
+      expect(container.querySelectorAll('.exv-ask')).toHaveLength(5);
+    });
+
+    it('renders nothing about AI without access', async () => {
+      const { container } = await renderPage();
+      expect(readAiAvailable).toHaveBeenCalled();
+      expect(container.querySelector('.exv-ask')).toBeNull();
+      expect(container.textContent).not.toContain('Hỏi AI');
+    });
   });
 
   it('renders the four question types with icon+text status, flag, grouping and media', async () => {

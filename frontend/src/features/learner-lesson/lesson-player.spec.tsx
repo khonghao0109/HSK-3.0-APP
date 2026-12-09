@@ -104,6 +104,7 @@ function renderPlayer(
     startIndex?: number;
     needsStart?: boolean;
     lessonDone?: boolean;
+    askAi?: boolean;
   } = {},
 ) {
   return render(
@@ -114,6 +115,7 @@ function renderPlayer(
         startIndex={options.startIndex ?? 0}
         needsStart={options.needsStart ?? false}
         lessonDone={options.lessonDone ?? false}
+        askAi={options.askAi ?? false}
       />
     </div>,
   );
@@ -920,6 +922,70 @@ describe('LessonPlayer', () => {
     ])('shows no hint before answering a %s', (_kind, exercise) => {
       renderPlayer([exercise]);
       expect(screen.queryByText(HINT)).toBeNull();
+    });
+  });
+
+  // M7.4d2 B2 (Q388, Q408): "Hỏi AI" only under a wrong, non-matching answer.
+  describe('Hỏi AI', () => {
+    const withId = (isCorrect: boolean) =>
+      ok({
+        success: true,
+        data: { isCorrect, explanation: null, attemptId: 9 },
+      });
+    const ask = () => screen.queryByRole('link', { name: 'Hỏi AI về Câu 2' });
+
+    it('links a wrong answer to the chat, before Tiếp tục', async () => {
+      fetchSpy.mockResolvedValue(withId(false));
+      renderPlayer([arrange, mcq], { startIndex: 1, askAi: true });
+      fireEvent.click(screen.getByRole('radio', { name: '银行' }));
+      await screen.findByText('Chưa đúng', {
+        selector: '.m02-feedback__title',
+      });
+      const link = ask();
+      expect(link).toHaveAttribute(
+        'href',
+        '/learn/assistant/new?exerciseAttemptId=9&n=2&lessonId=5',
+      );
+      expect(link).toHaveClass('btn', 'btn--outline');
+      expect(link?.textContent).toBe('Hỏi AI');
+      expect(link?.nextElementSibling?.textContent).toBe('Tiếp tục');
+    });
+
+    it.each([
+      ['a correct answer', true, true, true],
+      ['askAi off', false, false, true],
+      ['no attemptId', false, true, false],
+    ])('shows nothing for %s', async (_case, correct, askAi, hasId) => {
+      fetchSpy.mockResolvedValue(hasId ? withId(correct) : attempt(correct));
+      renderPlayer([arrange, mcq], { startIndex: 1, askAi });
+      fireEvent.click(screen.getByRole('radio', { name: '银行' }));
+      await screen.findByRole('button', { name: 'Tiếp tục' });
+      expect(ask()).toBeNull();
+    });
+
+    it('shows nothing under a matching exercise', async () => {
+      fetchSpy.mockResolvedValue(withId(false));
+      renderPlayer([mcq, matching], { startIndex: 1, askAi: true });
+      for (const [word, meaning] of [
+        [/家/u, /^nhà$/u],
+        [/爸爸/u, /^bố$/u],
+        [/妈妈/u, /^mẹ$/u],
+      ] as const) {
+        fireEvent.click(
+          within(screen.getByRole('list', { name: 'Từ' })).getByRole('button', {
+            name: word,
+          }),
+        );
+        fireEvent.click(
+          within(screen.getByRole('list', { name: 'Nghĩa' })).getByRole(
+            'button',
+            { name: meaning },
+          ),
+        );
+      }
+      await screen.findByRole('button', { name: 'Tiếp tục' });
+      expect(attemptCalls()).toHaveLength(1);
+      expect(ask()).toBeNull();
     });
   });
 

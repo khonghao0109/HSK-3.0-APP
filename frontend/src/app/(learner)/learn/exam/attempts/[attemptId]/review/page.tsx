@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
+import { readAiAvailable } from '@/features/learner-ai/ai-status-server';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import { pageActionFor } from '@/features/learner-exam/exam-409-matrix';
 import { getExamAttempt } from '@/features/learner-exam/exam-attempt-service';
@@ -144,5 +145,12 @@ export default async function LearnerExamReviewPage({
     throw error;
   }
 
-  return <ExamReviewView review={review} filter={filter} q={q} />;
+  return (
+    <ExamReviewView
+      review={review}
+      filter={filter}
+      q={q}
+      askAi={await readAiAvailable()}
+    />
+  );
 }

@@ -31,6 +31,7 @@ import { useAiChat } from './use-ai-chat';
 import { useLiveAnnouncer } from './live-announcer';
 import { AiLoadError, type AiPages, useAiPages } from './use-ai-pages';
 import { AiFeedback } from './ai-feedback';
+import type { AiAsk } from './ai-ask';
 
 const AVATAR = '/images/learner/assistant-avatar.png';
 const NEW = '/learn/assistant/new';
@@ -47,8 +48,11 @@ const notWide = () => false;
 /** M7.4d2: the chat panel. `new`: a chat without an id yet; null: idle. */
 export function AssistantPanel({
   conversationId,
+  ask,
 }: {
   conversationId: number | 'new' | null;
+  /** "Hỏi AI" (Q388, Q408): only for the new chat the page was opened with. */
+  ask?: AiAsk;
 }) {
   const live = useLiveAnnouncer();
   const pathname = usePathname();
@@ -97,12 +101,18 @@ export function AssistantPanel({
       className={`ast-panel${chat ? '' : ' is-idle'}`}
       aria-labelledby="ast-panel-title"
     >
-      {chat && (
-        <Link className="ast-back" href="/learn/assistant">
-          <Icon name="arrow-left" />
-          {AI_TEXT.back}
-        </Link>
-      )}
+      {chat &&
+        (ask ? (
+          <Link className="ast-back ast-back--ask" href={ask.back}>
+            <Icon name="arrow-left" />
+            {AI_CHAT.backToQuestion}
+          </Link>
+        ) : (
+          <Link className="ast-back" href="/learn/assistant">
+            <Icon name="arrow-left" />
+            {AI_TEXT.back}
+          </Link>
+        ))}
       <header className="ast-head">
         <img
           className="ast-head__avatar"
@@ -124,6 +134,7 @@ export function AssistantPanel({
           id={null}
           history={null}
           created={created}
+          ask={ask}
           {...props}
         />
       ) : (
@@ -165,9 +176,11 @@ function Chat({
   announce,
   wide,
   created = () => undefined,
+  ask,
 }: ChatProps & {
   id: number | null;
   history: { state: AiPages<Message>; more: () => Promise<void> } | null;
+  ask?: AiAsk;
 }) {
   const [text, setText] = useState('');
   const [gone, setGone] = useState(false);
@@ -181,6 +194,7 @@ function Chat({
       restore: setText,
     },
     status,
+    ask?.context,
   );
   const log = useRef<HTMLDivElement>(null);
   const heightBefore = useRef<number | null>(null);
@@ -279,8 +293,35 @@ function Chat({
               {AI_TEXT.older}
             </button>
           )}
-        {!history && chat.turns.length === 0 && (
-          <p className="ast-idle">{AI_TEXT.emptyText}</p>
+        {ask ? (
+          <>
+            <p className="ast-asking">
+              {ask.kind === 'exam'
+                ? AI_CHAT.asking(ask.n)
+                : AI_CHAT.askingExercise(ask.n)}
+            </p>
+            {chat.turns.length === 0 && !block && !status.pausedUntil && (
+              <div className="ast-suggest">
+                {AI_CHAT.suggestions.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    className="btn btn--outline"
+                    type="button"
+                    onClick={() => {
+                      if (chat.send(suggestion)) announce(suggestion);
+                    }}
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          !history &&
+          chat.turns.length === 0 && (
+            <p className="ast-idle">{AI_TEXT.emptyText}</p>
+          )
         )}
         {items?.map((message) =>
           message.role === 'user' ? (
@@ -336,11 +377,17 @@ function Chat({
           <h3 className="ast-h2">{block.title}</h3>
           <p>{block.text}</p>
           {block.kind === 'quota' ? (
-            // Q416: the list is beside the chat on a wide screen.
-            !wide && (
-              <Link className="btn btn--primary" href="/learn/assistant">
-                {block.button}
+            ask ? (
+              <Link className="btn btn--primary" href={ask.back}>
+                {AI_CHAT.backToQuestion}
               </Link>
+            ) : (
+              // Q416: the list is beside the chat on a wide screen.
+              !wide && (
+                <Link className="btn btn--primary" href="/learn/assistant">
+                  {block.button}
+                </Link>
+              )
             )
           ) : (
             <div className="ast-stop__actions">

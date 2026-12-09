@@ -79,6 +79,14 @@ export const backendAttemptSchema = backendEnvelope(
     isCorrect: z.boolean().nullable(),
     explanation: z.string().nullable(),
     correctAnswer: correctAnswerSchema.optional().catch(undefined),
+    // M7.4d2 B2 "Hỏi AI": only that link needs it, so a bad id never fails the submit.
+    attemptId: z
+      .number()
+      .int()
+      .positive()
+      .max(2_147_483_647)
+      .optional()
+      .catch(undefined),
   }),
 );
 

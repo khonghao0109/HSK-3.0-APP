@@ -77,11 +77,26 @@ export const aiMessagesEnvelopeSchema = backendEnvelope(
   }),
 );
 
-/** Pha A: no `context` yet; any other key is refused. */
+const contextId = id.max(2_147_483_647);
+
+/** B2: web sends only the two "Hỏi AI" contexts (api.md); any other key is refused. */
 export const aiChatInputSchema = z.strictObject({
   clientEventId: z.uuid(),
   conversationId: id.optional(),
   message: z.string().min(1).max(1000),
+  context: z
+    .discriminatedUnion('type', [
+      z.strictObject({
+        type: z.literal('exam_question'),
+        attemptId: contextId,
+        questionKey: z.string().min(1).max(200),
+      }),
+      z.strictObject({
+        type: z.literal('exercise_attempt'),
+        attemptId: contextId,
+      }),
+    ])
+    .optional(),
 });
 
 /** The only `error.details` fields the browser gets (chat-spec §6.1). */

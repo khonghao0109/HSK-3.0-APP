@@ -20,6 +20,7 @@ import {
   type Refusal,
   type Source,
 } from './ai-values';
+import type { AiAskContext } from './ai-ask';
 
 /** chat-spec §6.1: 1..1000 characters once trimmed. */
 const MAX_MESSAGE = 1000;
@@ -41,7 +42,12 @@ export type Quota = {
   limit: number;
   resetsAt: string | null;
 };
-type Body = { clientEventId: string; conversationId?: number; message: string };
+type Body = {
+  clientEventId: string;
+  conversationId?: number;
+  message: string;
+  context?: AiAskContext;
+};
 
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null
@@ -73,6 +79,8 @@ export function useAiChat(
     restore: (text: string) => void;
   },
   status: { remaining?: number; limit?: number; resetsAt?: string } = {},
+  /** "Hỏi AI": sent with every turn of this screen, like mobile use-chat. */
+  context?: AiAskContext,
 ) {
   const router = useRouter();
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -248,7 +256,8 @@ export function useAiChat(
     if (
       outcome.kind === 'quota' ||
       outcome.kind === 'again' ||
-      outcome.kind === 'tutor'
+      outcome.kind === 'tutor' ||
+      outcome.kind === 'note'
     ) {
       // Refused, not asked: the question leaves the log; the spent event is not retried.
       pending.current = null;
@@ -272,6 +281,7 @@ export function useAiChat(
       clientEventId: crypto.randomUUID(),
       ...(current === null ? {} : { conversationId: current }),
       message,
+      ...(context ? { context } : {}),
     };
     // A failed question that was not retried gives way: it was never asked.
     const stale = pending.current ? `q${pending.current.clientEventId}` : null;

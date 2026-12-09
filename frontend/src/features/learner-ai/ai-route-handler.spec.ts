@@ -22,6 +22,11 @@ const TOKEN = 'learner-token';
 const meta = { requestId: 'r', timestamp: 't' };
 const EVENT = '0b5f7f1e-7c4f-4a2e-9b1d-2f6a3c4d5e6f';
 const chatBody = { clientEventId: EVENT, conversationId: 7, message: '你好' };
+const EXAM = {
+  type: 'exam_question',
+  attemptId: 2_147_483_647,
+  questionKey: 'q12',
+};
 
 function deps(
   overrides: Partial<
@@ -319,11 +324,31 @@ describe('learner AI BFF route handlers (M7.4d2)', () => {
       ['no Origin', { origin: null }, 403],
       ['no cookie and a bad body', { cookie: false, body: '{' }, 401],
       ['a body that is not JSON', { body: '{' }, 400],
-      [
-        'a context key',
-        { body: { ...chatBody, context: { type: 'coach_review' } } },
-        400,
-      ],
+      ...[
+        { type: 'coach_review' },
+        { type: 'roleplay', attemptId: 1 },
+        { type: 'other', attemptId: 1 },
+        { ...EXAM, extra: 1 },
+        { ...EXAM, attemptId: '1' },
+        { ...EXAM, attemptId: 0 },
+        { ...EXAM, attemptId: -1 },
+        { ...EXAM, attemptId: 1.5 },
+        { ...EXAM, attemptId: 2_147_483_648 },
+        { ...EXAM, questionKey: '' },
+        { ...EXAM, questionKey: 'q'.repeat(201) },
+        { ...EXAM, questionKey: 1 },
+        { ...EXAM, question: 'Vì sao?' },
+        { type: 'exam_question', attemptId: 1 },
+        { type: 'exercise_attempt', attemptId: 1, questionKey: 'q1' },
+        'exam_question',
+      ].map(
+        (context) =>
+          [
+            `the context ${JSON.stringify(context)}`,
+            { body: { ...chatBody, context } },
+            400,
+          ] as const,
+      ),
       ['an unknown key', { body: { ...chatBody, extra: 1 } }, 400],
       [
         'a non-uuid event id',
@@ -377,6 +402,23 @@ describe('learner AI BFF route handlers (M7.4d2)', () => {
       expect(streamBackend.mock.calls[0]?.[1].body).toStrictEqual(chatBody);
       expect(streamBackend.mock.calls[1]?.[1].body).toStrictEqual(minimal);
     });
+
+    it.each([EXAM, { type: 'exercise_attempt', attemptId: 1 }])(
+      'forwards the context %j rebuilt from the parsed fields',
+      async (context) => {
+        const streamBackend = vi
+          .fn<AiHandlerDependencies['streamBackend']>()
+          .mockResolvedValue(sse('event: meta\ndata: {}\n\n'));
+        await handleAiChat(
+          chat({ body: { ...chatBody, context } }),
+          deps({ streamBackend }),
+        );
+        expect(streamBackend.mock.calls[0]?.[1].body).toStrictEqual({
+          ...chatBody,
+          context,
+        });
+      },
+    );
 
     it('aborts the backend request when the browser leaves', async () => {
       const browser = new AbortController();
@@ -450,6 +492,9 @@ describe('learner AI BFF route handlers (M7.4d2)', () => {
       [409, 'AI_EVENT_REUSED', undefined, undefined],
       [422, 'AI_TUTOR_DISABLED', undefined, undefined],
       [404, 'AI_CHAT_NOT_AVAILABLE', undefined, undefined],
+      [404, 'AI_CONTEXT_NOT_FOUND', undefined, undefined],
+      [422, 'AI_CONTEXT_NOT_ALLOWED', { questionKey: 'q1' }, undefined],
+      [409, 'AI_CHAT_BLOCKED_DURING_EXAM', undefined, undefined],
       [
         400,
         'REQUEST_VALIDATION_FAILED',
