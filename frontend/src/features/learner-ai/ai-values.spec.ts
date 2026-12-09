@@ -150,6 +150,19 @@ describe('refusalOf (mobile refusalOf, chat-spec §6.1)', () => {
     ['AI_CHAT_NOT_AVAILABLE', {}, { kind: 'leave' }],
     ['AI_CONVERSATION_NOT_FOUND', {}, { kind: 'missing' }],
     [
+      'AI_CONTEXT_NOT_FOUND',
+      {},
+      {
+        kind: 'note',
+        text: 'Không tìm thấy câu hỏi này. Hãy quay lại và thử lại.',
+      },
+    ],
+    [
+      'AI_CONTEXT_NOT_ALLOWED',
+      {},
+      { kind: 'note', text: 'Chưa thể hỏi về câu này.' },
+    ],
+    [
       'AI_DAILY_QUOTA_EXCEEDED',
       { resetsAt: '2026-12-09T17:00:00Z' },
       {

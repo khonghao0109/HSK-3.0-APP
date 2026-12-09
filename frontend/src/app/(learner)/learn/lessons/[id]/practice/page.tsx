@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
+import { readAiAvailable } from '@/features/learner-ai/ai-status-server';
 import { getLessonPlayerActivity } from '@/features/learner-lesson/lesson-activity-service';
 import { loadLearnerLesson } from '@/features/learner-lesson/lesson-page-loader';
 import { LessonPlayer } from '@/features/learner-lesson/lesson-player';
@@ -37,6 +38,7 @@ export default async function LessonPracticePage({
       startIndex={firstPendingIndex(exercises)}
       needsStart={data.progress.status === 'not_started'}
       lessonDone={data.progress.status === 'done'}
+      askAi={await readAiAvailable()}
     />
   );
 }

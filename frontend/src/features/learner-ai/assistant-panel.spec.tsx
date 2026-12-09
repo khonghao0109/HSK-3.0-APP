@@ -654,3 +654,71 @@ describe('AssistantPanel feedback and Q416', () => {
     expect(group()).toHaveLength(0);
   });
 });
+
+describe('AssistantPanel opened from "Hỏi AI"', () => {
+  const EXAM = {
+    kind: 'exam',
+    n: 3,
+    context: { type: 'exam_question', attemptId: 8, questionKey: 'q3' },
+    back: '/learn/exam/attempts/8/review?q=3#q-3',
+  } as const;
+  const EXERCISE = {
+    kind: 'exercise',
+    n: 2,
+    context: { type: 'exercise_attempt', attemptId: 4 },
+    back: '/learn/lessons/6/practice',
+  } as const;
+
+  it.each([
+    [EXAM, 'Đang hỏi về Câu 3 của bài thi.'],
+    [EXERCISE, 'Đang hỏi về Câu 2 của bài luyện tập.'],
+  ])(
+    'says what is asked, offers the two suggestions and links back (%o)',
+    async (ask, line) => {
+      const stream = live();
+      fetchMock.mockResolvedValueOnce(stream.response);
+      render(<AssistantPanel conversationId="new" ask={ask} />);
+      await screen.findByText(/^Còn 8\/10/u);
+      const log = within(screen.getByRole('log'));
+      expect(log.getByText(line)).toBeVisible();
+      expect(
+        screen.queryByText(
+          'Hỏi trợ lý về từ vựng, ngữ pháp hoặc cách dùng từ trong bài học.',
+        ),
+      ).toBeNull();
+      const back = screen.getByRole('link', { name: 'Quay lại' });
+      expect(back).toHaveAttribute('href', ask.back);
+      expect(back).toHaveClass('ast-back', 'ast-back--ask');
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Giải thích đáp án đúng' }),
+      );
+      expect(sent()).toEqual([
+        {
+          clientEventId: expect.any(String),
+          message: 'Giải thích đáp án đúng',
+          context: ask.context,
+        },
+      ]);
+      expect(
+        screen.queryByRole('button', { name: 'Vì sao câu này sai?' }),
+      ).toBeNull();
+      expect(log.getByText(line)).toBeVisible();
+    },
+  );
+
+  it.each([false, true])(
+    'links the quota block back to the question (wide %s)',
+    async (isWide) => {
+      wide = isWide;
+      status = { ...status, remaining: 0 };
+      render(<AssistantPanel conversationId="new" ask={EXAM} />);
+      const block = await screen.findByRole('alert');
+      expect(
+        within(block).getByRole('link', { name: 'Quay lại' }),
+      ).toHaveAttribute('href', EXAM.back);
+      expect(
+        screen.queryByRole('button', { name: 'Vì sao câu này sai?' }),
+      ).toBeNull();
+    },
+  );
+});

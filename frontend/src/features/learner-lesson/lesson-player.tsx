@@ -11,6 +11,8 @@ import {
   type RefObject,
 } from 'react';
 
+import { askExerciseHref } from '@/features/learner-ai/ai-ask';
+import { AI_CHAT } from '@/features/learner-ai/ai-values';
 import { useRadioGroup } from '@/features/onboarding/use-radio-group';
 import {
   goToConsent,
@@ -62,6 +64,8 @@ type Result = {
   correct: boolean;
   explanation: string | null;
   correctAnswer: CorrectAnswer | null;
+  /** M7.4d2 B2: the stored attempt "Hỏi AI" asks about. */
+  attemptId?: number;
 };
 
 /** Key and duration of the answer in flight: a retry of it reuses both. */
@@ -97,10 +101,14 @@ function readResult(body: unknown): Result | null {
   const explanation: unknown = Reflect.get(data, 'explanation');
   if (typeof isCorrect !== 'boolean') return null;
   if (explanation !== null && typeof explanation !== 'string') return null;
+  const attemptId: unknown = Reflect.get(data, 'attemptId');
   return {
     correct: isCorrect,
     explanation: explanation?.trim() || null,
     correctAnswer: readCorrectAnswer(data),
+    ...(Number.isSafeInteger(attemptId) && Number(attemptId) > 0
+      ? { attemptId: Number(attemptId) }
+      : {}),
   };
 }
 
@@ -183,6 +191,7 @@ export function LessonPlayer({
   startIndex,
   needsStart,
   lessonDone,
+  askAi = false,
 }: {
   lessonId: number;
   /** M2.10b: web kicker "lesson · type" (mẫu practice-*.html); optional so
@@ -192,6 +201,8 @@ export function LessonPlayer({
   startIndex: number;
   needsStart: boolean;
   lessonDone: boolean;
+  /** M7.4d2 B2: the learner may use the AI chat (`readAiAvailable`). */
+  askAi?: boolean;
 }) {
   const router = useRouter();
   const lessonHref = `/learn/lessons/${lessonId}`;
@@ -919,6 +930,19 @@ export function LessonPlayer({
                     </p>
                   )}
                 </div>
+                {/* Q388, Q408: not for matching, whose moves the assistant is not told. */}
+                {askAi &&
+                  current?.kind !== 'matching' &&
+                  result.attemptId !== undefined && (
+                    <Link
+                      className="btn btn--outline"
+                      href={askExerciseHref(result.attemptId, shown, lessonId)}
+                      aria-label={AI_CHAT.askAiAbout(shown)}
+                    >
+                      <Icon name="sparkles" />
+                      {AI_CHAT.askAi}
+                    </Link>
+                  )}
                 <button
                   className="m02-feedback__btn"
                   type="button"

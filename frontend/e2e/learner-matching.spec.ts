@@ -306,6 +306,56 @@ test.describe('Ghép cặp trong Kiểm tra (Pha E)', () => {
     expect(await readCspViolations(page)).toEqual([]);
   });
 
+  test('B2 có quyền AI: ghép sai vẫn không có "Hỏi AI" (Q408)', async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    test.skip(process.env.LEARNER_AI_E2E !== 'on', 'stack không bật AI');
+    const prompt = promptFor(testInfo, 'hỏi AI');
+    const email = await learnerAt(page, baseURL, await publishMatching(prompt));
+    const { api, token } = await adminApi();
+    try {
+      const { user } = await call<{ user: { id: number } }>(
+        api,
+        'POST',
+        '/auth/login',
+        undefined,
+        { email, password: PASSWORD },
+      );
+      await call(api, 'PUT', `/admin/users/${user.id}/ai-access`, token, {
+        granted: true,
+        kind: 'internal_test',
+        confirmAdultTestAccount: true,
+      });
+    } finally {
+      await api.dispose();
+    }
+    await page.goto(`/learn/lessons/${lessonId}/practice`);
+    await expect(
+      page.getByRole('heading', { level: 2, name: prompt }),
+    ).toBeVisible();
+    // Same pace as the test above: each click waits for the one before it.
+    await cell(page, 'Từ', /爸爸/u).click();
+    await cell(page, 'Nghĩa', /^mẹ$/u).click();
+    await expect(live(page)).toHaveText(
+      'Chưa đúng: 爸爸 bàba không phải mẹ. Chọn lại.',
+    );
+    // Clicks are ignored while the wrong pair flashes (matching-exercise.tsx).
+    await expect(cell(page, 'Từ', /爸爸/u)).not.toHaveClass(/is-wrong/u);
+    for (const pair of PAIRS) {
+      const left = cell(page, 'Từ', new RegExp(pair.left, 'u'));
+      await left.click();
+      await cell(page, 'Nghĩa', new RegExp(`^${pair.right}$`, 'u')).click();
+      await expect(left).toHaveAttribute('aria-disabled', 'true');
+    }
+    await expect(page.locator('.m02-feedback__title')).toHaveText(
+      'Hoàn thành · Sai 1 lần',
+    );
+    await expect(page.getByRole('link', { name: /Hỏi AI/u })).toHaveCount(0);
+    // Đối chứng: learner này thật sự có trợ lý.
+    expect((await page.goto('/learn/assistant'))?.status()).toBe(200);
+  });
+
   test('CMS: tạo ghép cặp bằng form, duyệt, xuất bản, rồi học viên thấy bài', async ({
     page,
     browser,

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 import {
@@ -12,7 +12,11 @@ import {
   type TestInfo,
 } from '@playwright/test';
 
-import { queryDisposableDb } from './support/disposable-db';
+import {
+  disposableDbUrl,
+  queryDisposableDb,
+  sqlLiteral,
+} from './support/disposable-db';
 import {
   BACKEND,
   PASSWORD,
@@ -20,6 +24,8 @@ import {
   call,
   readyLessonId,
   registerReadyLearner,
+  seedExamReviewFixtures,
+  type ExamReviewFixture,
 } from './support/learner-fixtures';
 
 // M7.4d2 A2: trợ lý AI web. "có quyền" cần stack bật chat + fake rag-api; hội thoại tạo qua backend.
@@ -146,6 +152,58 @@ async function shows(at: Locator, texts: string[], links = new Map()) {
     await expect(at.getByRole('link', { name })).toHaveAttribute('href', href);
 }
 
+/** Đề của learner-exam-review.spec, cùng tệp cache theo DB nên chỉ seed một lần. */
+async function examFixture(): Promise<ExamReviewFixture> {
+  const file =
+    process.env.HSK_REVIEW_FIXTURE_FILE ??
+    `/tmp/hsk-m45b2b-review-${createHash('sha256').update(disposableDbUrl()).digest('hex').slice(0, 16)}.json`;
+  try {
+    const cached = JSON.parse(readFileSync(file, 'utf8')) as ExamReviewFixture;
+    const sql = `SELECT id FROM "Test" WHERE id = ${Number(cached.publishedTestId)} AND title = ${sqlLiteral(cached.title)}`;
+    if (queryDisposableDb(sql) !== '') return cached;
+  } catch {
+    // Thiếu, hỏng hoặc của DB khác: seed lại.
+  }
+  const fixture = await seedExamReviewFixtures(`ast-${Date.now()}`);
+  writeFileSync(file, JSON.stringify(fixture));
+  return fixture;
+}
+
+/** Bài thi đã nộp, q2 làm sai (như learner-exam-review.spec). */
+async function submittedExam(
+  api: APIRequestContext,
+  token: string,
+): Promise<number> {
+  const testId = (await examFixture()).publishedTestId;
+  const { id } = await call<{ id: number }>(
+    api,
+    'POST',
+    `/exam/tests/${testId}/attempts`,
+    token,
+    { idempotencyKey: randomUUID() },
+  );
+  await call(api, 'PUT', `/exam/attempts/${id}/answers/q2`, token, {
+    answer: { value: false },
+    isFlagged: false,
+    expectedVersion: null,
+    idempotencyKey: randomUUID(),
+  });
+  await call(api, 'POST', `/exam/attempts/${id}/submit`, token, {
+    idempotencyKey: randomUUID(),
+  });
+  return id;
+}
+
+/** Từ trang bài học vào luyện tập và chọn sai câu 1 (mcq 你好 của seed HSK1). */
+async function answerWrong(page: Page, lessonId: number) {
+  await page.goto(`/learn/lessons/${lessonId}`);
+  await page.getByRole('link', { name: 'Tiếp tục học' }).click();
+  await page.getByRole('radio', { name: 'Thank you' }).click();
+  await expect(page.locator('.m02-feedback--wrong')).toBeVisible();
+}
+
+const askAi = (page: Page) => page.getByRole('link', { name: /Hỏi AI/u });
+
 const narrow = (testInfo: TestInfo) =>
   ['mobile-390', 'tablet-768'].includes(testInfo.project.name);
 const log = (page: Page) =>
@@ -188,6 +246,21 @@ test.describe('Trợ lý AI web: không có quyền', () => {
     ).toBeVisible();
     await expect(page.getByText('Giảng viên AI')).toHaveCount(0);
     await expect(page.getByText('Xoá lịch sử chat AI')).toHaveCount(0);
+  });
+  test('B2: không có "Hỏi AI" ở xem lại đề và dưới câu luyện tập sai', async ({
+    page,
+    baseURL,
+    request,
+  }) => {
+    test.setTimeout(240_000);
+    const email = await registerReadyLearner(page, baseURL);
+    const token = await backendLogin(request, email, PASSWORD);
+    const id = await submittedExam(request, token);
+    await page.goto(`/learn/exam/attempts/${id}/review?q=2`);
+    await expect(page.locator('#q-2')).toHaveClass(/is-current/u);
+    await expect(askAi(page)).toHaveCount(0);
+    await answerWrong(page, (await readyLessonId('HSK1')) ?? 0);
+    await expect(askAi(page)).toHaveCount(0);
   });
 });
 
@@ -758,5 +831,138 @@ test.describe('Trợ lý AI web: có quyền', () => {
       body,
       contentType: 'application/json',
     });
+  });
+
+  // B2 "Hỏi AI": mỗi kịch bản một learner mới, tối đa 2 lượt gửi.
+  const WHY = 'Vì sao câu này sai?';
+  const EXPLAIN = 'Giải thích đáp án đúng';
+  const chatBodies = (page: Page) => {
+    const bodies: Array<Record<string, unknown>> = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && r.url().endsWith('/api/learner/ai/chat'))
+        bodies.push(r.postDataJSON() as Record<string, unknown>);
+    });
+    return bodies;
+  };
+  const asking = (page: Page) => log(page).locator('.ast-asking');
+
+  test('B2 Hỏi AI từ xem lại đề: dòng ngữ cảnh, gợi ý, hỏi tiếp giữ ngữ cảnh, Quay lại đúng câu', async ({
+    page,
+  }, testInfo) => {
+    const text = 'Câu này sai vì đoạn văn nói điều ngược lại, hãy đọc kỹ.';
+    scriptRag(WHY, { text, delayMs: 250 });
+    const learner = await enter(page, testInfo, '/learn');
+    const id = await submittedExam(api, learner.token);
+    await page.goto(`/learn/exam/attempts/${id}/review?q=2`);
+    const href = `/learn/assistant/new?attemptId=${id}&questionKey=q2&n=2`;
+    const button = page.getByRole('link', { name: 'Hỏi AI về Câu 2' });
+    await expect(button).toHaveAttribute('href', href);
+    await button.scrollIntoViewIfNeeded();
+    await shot(page, testInfo, 'ask-exam-button');
+    const bodies = chatBodies(page);
+    await button.click();
+    await expect(page).toHaveURL(href);
+    await expect(asking(page)).toHaveText('Đang hỏi về Câu 2 của bài thi.');
+    await expect(page.locator('.ast-limit')).toContainText('/50 lượt hôm nay');
+    await shows(page.locator('.ast-suggest'), [WHY, EXPLAIN]);
+    await page.getByRole('button', { name: WHY }).click();
+    const answer = log(page).locator('.ast-msg--bot .ast-msg__text').last();
+    await expect(answer).toHaveText(/\S/u);
+    const partial = (await answer.textContent())?.length ?? 0;
+    await shot(page, testInfo, 'ask-streaming');
+    await expect(answer).toHaveText(text);
+    expect(partial, 'câu trả lời hiện dần').toBeLessThan(text.length);
+    await expect(page).toHaveURL(/\/learn\/assistant\/\d+$/u);
+    await expect(asking(page)).toHaveText('Đang hỏi về Câu 2 của bài thi.');
+    await expect(page.locator('.ast-suggest')).toHaveCount(0);
+    await shot(page, testInfo, 'ask-answered');
+    const follow = `${tag} hỏi tiếp`;
+    await send(page, follow);
+    await expect(log(page).getByText(`fake: ${follow}`)).toBeVisible();
+    await shot(page, testInfo, 'ask-followup');
+    const context = { type: 'exam_question', attemptId: id, questionKey: 'q2' };
+    expect(bodies.map((b) => [b.message, b.context])).toEqual([
+      [WHY, context],
+      [follow, context],
+    ]);
+    expect(bodies[0]).not.toHaveProperty('conversationId');
+    expect(bodies[1]?.conversationId).toBe(
+      Number(new URL(page.url()).pathname.split('/').pop()),
+    );
+    await page.getByRole('link', { name: 'Quay lại', exact: true }).click();
+    await expect(page).toHaveURL(`/learn/exam/attempts/${id}/review?q=2#q-2`);
+    await expect(page.locator('#q-2')).toHaveClass(/is-current/u);
+  });
+
+  test('B2 Hỏi AI dưới câu luyện tập làm sai: ngữ cảnh exercise_attempt', async ({
+    page,
+  }, testInfo) => {
+    await enter(page, testInfo, '/learn');
+    await answerWrong(page, lessonId);
+    const button = page
+      .locator('.m02-feedback--wrong')
+      .getByRole('link', { name: 'Hỏi AI về Câu 1' });
+    const href = new RegExp(
+      `^/learn/assistant/new\\?exerciseAttemptId=(\\d+)&n=1&lessonId=${lessonId}$`,
+      'u',
+    );
+    await expect(button).toHaveAttribute('href', href);
+    await shot(page, testInfo, 'ask-exercise-button');
+    const attemptId = Number(
+      href.exec((await button.getAttribute('href')) ?? '')?.[1],
+    );
+    const bodies = chatBodies(page);
+    await button.click();
+    await expect(page).toHaveURL(
+      `/learn/assistant/new?exerciseAttemptId=${attemptId}&n=1&lessonId=${lessonId}`,
+    );
+    await expect(asking(page)).toHaveText(
+      'Đang hỏi về Câu 1 của bài luyện tập.',
+    );
+    await expect(page.locator('.ast-limit')).toContainText('/50 lượt hôm nay');
+    await page.getByRole('button', { name: EXPLAIN }).click();
+    await expect(
+      log(page).locator('.ast-msg--bot .ast-msg__text').last(),
+    ).toHaveText(`fake: ${EXPLAIN}`);
+    expect(bodies[0]).toMatchObject({ message: EXPLAIN });
+    expect(bodies[0]?.context).toEqual({
+      type: 'exercise_attempt',
+      attemptId,
+    });
+  });
+
+  test('B2 Hỏi AI hết hạn mức: khối có "Quay lại" về câu hỏi ở mọi bề rộng', async ({
+    page,
+  }, testInfo) => {
+    // Như "hết hạn mức: khối thay ô nhập": giả 429 của BFF, nên id trong URL không cần có thật.
+    await page.route('**/api/learner/ai/chat', (route) =>
+      route.fulfill({
+        status: 429,
+        json: {
+          success: false,
+          error: {
+            kind: 'rate_limited',
+            message: 'Too many requests. Try again shortly.',
+            code: 'AI_DAILY_QUOTA_EXCEEDED',
+            details: { resetsAt: '2030-01-01T17:00:00.000Z' },
+          },
+        },
+      }),
+    );
+    await enter(
+      page,
+      testInfo,
+      '/learn/assistant/new?attemptId=7&questionKey=q2&n=2',
+    );
+    await expect(page.locator('.ast-limit')).toContainText('/50 lượt hôm nay');
+    await page.getByRole('button', { name: WHY }).click();
+    const title = 'Đã hết hạn mức hôm nay';
+    await shows(
+      alert(page, title),
+      [title],
+      new Map([['Quay lại', '/learn/exam/attempts/7/review?q=2#q-2']]),
+    );
+    await expect(field(page)).toHaveCount(0);
+    await shot(page, testInfo, 'ask-quota');
   });
 });

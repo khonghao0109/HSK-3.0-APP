@@ -183,6 +183,66 @@ describe('useAiChat', () => {
     expect(next.clientEventId).not.toBe(first.clientEventId);
   });
 
+  it('sends the ask context on the first turn and every follow-up', async () => {
+    const context = { type: 'exercise_attempt', attemptId: 3 } as const;
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(answered(['meta', META], ['done', {}])),
+    );
+    const { result } = renderHook(() =>
+      useAiChat(null, on, { limit: 10 }, context),
+    );
+    for (const text of ['một', 'hai']) {
+      act(() => void result.current.send(text));
+      await waitFor(() => expect(result.current.busy).toBe(false));
+    }
+    expect(bodies()).toEqual([
+      { clientEventId: expect.any(String), message: 'một', context },
+      {
+        clientEventId: expect.any(String),
+        conversationId: 41,
+        message: 'hai',
+        context,
+      },
+    ]);
+  });
+
+  it.each([
+    [
+      404,
+      'AI_CONTEXT_NOT_FOUND',
+      'Không tìm thấy câu hỏi này. Hãy quay lại và thử lại.',
+    ],
+    [422, 'AI_CONTEXT_NOT_ALLOWED', 'Chưa thể hỏi về câu này.'],
+  ])(
+    'drops the question and gives the text back on %i %s',
+    async (status, code, text) => {
+      fetchMock.mockResolvedValue(refused(status, code));
+      const { result } = mount();
+      act(() => void result.current.send('một'));
+      await waitFor(() => expect(on.restore).toHaveBeenCalledWith('một'));
+      expect(result.current.notice).toEqual({ kind: 'note', text });
+      expect(result.current.turns).toEqual([]);
+      act(() => result.current.retry());
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('keeps the question for a retry during an exam', async () => {
+    fetchMock.mockResolvedValue(refused(409, 'AI_CHAT_BLOCKED_DURING_EXAM'));
+    const { result } = mount();
+    act(() => void result.current.send('một'));
+    await waitFor(() =>
+      expect(result.current.notice).toEqual({
+        kind: 'retry',
+        text: 'Bạn đang có bài thi chưa nộp. Nộp bài rồi quay lại hỏi trợ lý nhé.',
+      }),
+    );
+    expect(result.current.turns).toEqual([
+      expect.objectContaining({ role: 'user', text: 'một' }),
+    ]);
+    expect(on.restore).not.toHaveBeenCalled();
+  });
+
   it('sends once when send is called twice in one go', () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
     const { result } = mount();

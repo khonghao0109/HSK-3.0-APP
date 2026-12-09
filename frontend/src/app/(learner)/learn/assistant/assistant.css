@@ -282,6 +282,19 @@
   color: var(--text-body);
 }
 
+/* "Hỏi AI" (Q388, Q408): what is asked, then the two suggestions. */
+.learner-app .ast-asking {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--jade-800);
+}
+
+.learner-app .ast-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
 .learner-app .ast-note {
   font-size: var(--fs-sm);
   color: var(--stone-700);
@@ -480,6 +493,11 @@
 
   .learner-app .ast-back {
     display: none;
+  }
+
+  /* The way back to the question is not beside the chat: keep it. */
+  .learner-app .ast-back--ask {
+    display: inline-flex;
   }
 }
 

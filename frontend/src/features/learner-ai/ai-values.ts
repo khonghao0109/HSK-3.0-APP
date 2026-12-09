@@ -238,6 +238,15 @@ export const DAILY_TURNS = 10;
 
 // Chat strings: copy.md "Chuỗi dùng", mobile `ai-model.ts` CHAT.
 export const AI_CHAT = {
+  // "Hỏi AI" (Q388, Q406, Q408): mobile exam-review-model.ts:23, ai-model.ts:35, :66-69, :73.
+  askAi: 'Hỏi AI',
+  askAiAbout: (n: number) => `Hỏi AI về Câu ${n}`,
+  asking: (n: number) => `Đang hỏi về Câu ${n} của bài thi.`,
+  askingExercise: (n: number) => `Đang hỏi về Câu ${n} của bài luyện tập.`,
+  suggestions: ['Vì sao câu này sai?', 'Giải thích đáp án đúng'],
+  contextMissing: 'Không tìm thấy câu hỏi này. Hãy quay lại và thử lại.',
+  contextRefused: 'Chưa thể hỏi về câu này.',
+  backToQuestion: 'Quay lại',
   input: 'Câu hỏi cho trợ lý',
   placeholder: 'Hỏi thêm điều bạn thắc mắc…',
   send: 'Gửi',
@@ -343,6 +352,10 @@ export function refusalOf(
       return { kind: 'leave' };
     case 'AI_CONVERSATION_NOT_FOUND':
       return { kind: 'missing' };
+    case 'AI_CONTEXT_NOT_FOUND':
+      return { kind: 'note', text: AI_CHAT.contextMissing };
+    case 'AI_CONTEXT_NOT_ALLOWED':
+      return { kind: 'note', text: AI_CHAT.contextRefused };
     case 'AI_TUTOR_DISABLED':
       return {
         kind: 'tutor',

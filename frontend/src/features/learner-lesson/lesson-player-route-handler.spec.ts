@@ -286,7 +286,7 @@ describe('handleExerciseAttempt', () => {
     };
   }
 
-  it('forwards the answer and key, returning only isCorrect and explanation', async () => {
+  it('forwards the answer and key, returning isCorrect, explanation and attemptId (M7.4d2 B2)', async () => {
     const requestBackend = vi
       .fn()
       .mockResolvedValue(attemptResponse(false, 'Giải thích.'));
@@ -301,7 +301,7 @@ describe('handleExerciseAttempt', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(await response.json()).toEqual({
       success: true,
-      data: { isCorrect: false, explanation: 'Giải thích.' },
+      data: { isCorrect: false, explanation: 'Giải thích.', attemptId: 7 },
     });
     expect(requestBackend).toHaveBeenCalledWith(
       '/api/v1/learning/exercises/34/attempts',
@@ -329,6 +329,7 @@ describe('handleExerciseAttempt', () => {
       data: {
         isCorrect: false,
         explanation: null,
+        attemptId: 7,
         correctAnswer: { optionId: 'hello' },
       },
     });
@@ -345,7 +346,7 @@ describe('handleExerciseAttempt', () => {
     );
     expect(await response.json()).toEqual({
       success: true,
-      data: { isCorrect: true, explanation: null },
+      data: { isCorrect: true, explanation: null, attemptId: 7 },
     });
   });
 
@@ -361,9 +362,29 @@ describe('handleExerciseAttempt', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       success: true,
-      data: { isCorrect: false, explanation: null },
+      data: { isCorrect: false, explanation: null, attemptId: 7 },
     });
   });
+
+  // M7.4d2 B2: "Hỏi AI" needs the attempt id; a missing or bad one only drops it.
+  it.each([undefined, 0, 1.5, '7'])(
+    'omits an unusable attemptId %s without failing the attempt',
+    async (attemptId) => {
+      const body = attemptResponse(false, null);
+      const requestBackend = vi
+        .fn()
+        .mockResolvedValue({ ...body, data: { ...body.data, attemptId } });
+      const response = await handleExerciseAttempt(
+        request(attemptPath, { body: { answer: { optionId: 'bye' } } }),
+        '34',
+        deps(requestBackend),
+      );
+      expect(await response.json()).toEqual({
+        success: true,
+        data: { isCorrect: false, explanation: null },
+      });
+    },
+  );
 
   it('trims fill_blank text before forwarding', async () => {
     const requestBackend = vi
@@ -410,7 +431,7 @@ describe('handleExerciseAttempt', () => {
     );
     expect(await response.json()).toEqual({
       success: true,
-      data: { isCorrect: false, explanation: null },
+      data: { isCorrect: false, explanation: null, attemptId: 7 },
     });
   });
 
