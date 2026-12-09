@@ -59,8 +59,13 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   },
   { key: 'users', label: 'Người dùng', icon: 'users', href: '/admin/users' },
   { key: 'reports', label: 'Báo cáo', icon: 'bar-chart' },
-  { key: 'ai-ops', label: 'AI Ops', icon: 'cpu' },
-  { key: 'feedback', label: 'Phản hồi', icon: 'message-circle' },
+  { key: 'ai-ops', label: 'AI Ops', icon: 'cpu', href: '/admin/ai' },
+  {
+    key: 'feedback',
+    label: 'Phản hồi AI',
+    icon: 'message-circle',
+    href: '/admin/ai-feedback',
+  },
   { key: 'settings', label: 'Cài đặt hệ thống', icon: 'settings' },
 ];
 

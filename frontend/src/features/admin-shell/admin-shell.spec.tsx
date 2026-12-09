@@ -4,9 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { AdminShell } from './admin-shell';
 
+const location = vi.hoisted(() => ({ pathname: '/admin/exercises' }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
-  usePathname: () => '/admin/exercises',
+  usePathname: () => location.pathname,
 }));
 
 const admin = {
@@ -66,8 +67,9 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
       'Nhập dữ liệu',
       'Người dùng',
       'Báo cáo (Sắp có)',
-      'AI Ops (Sắp có)',
-      'Phản hồi (Sắp có)',
+      // M7.4d1: "AI Ops" và "Phản hồi AI" đã có trang.
+      'AI Ops',
+      'Phản hồi AI',
       'Cài đặt hệ thống (Sắp có)',
     ]);
 
@@ -97,18 +99,13 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
     );
     // M5.1a: "Nội dung" có trang; M5.1b2: "Nhập dữ liệu" có trang;
     // M5.3: "Người dùng" có trang; M4.1a: "Ngân hàng câu hỏi" có trang;
-    // M4.1b: "Đề thi" có trang → còn 5 mục "Sắp có".
-    expect(soonItems).toHaveLength(5);
+    // M4.1b: "Đề thi" có trang; M7.4d1: "AI Ops" và "Phản hồi AI" có trang
+    // → còn 3 mục "Sắp có".
+    expect(soonItems).toHaveLength(3);
     // Q94: bỏ chip "Sắp có" khỏi sidebar.
     expect(document.querySelectorAll('.adm-nav__soon')).toHaveLength(0);
 
-    const visibleLabels = [
-      'Tổng quan',
-      'Báo cáo',
-      'AI Ops',
-      'Phản hồi',
-      'Cài đặt hệ thống',
-    ];
+    const visibleLabels = ['Tổng quan', 'Báo cáo', 'Cài đặt hệ thống'];
     soonItems.forEach((item, index) => {
       expect(item.tagName).not.toBe('A');
       expect(item).toHaveAttribute('aria-disabled', 'true');
@@ -134,6 +131,30 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
     );
     expect(screen.queryByRole('link', { name: /Tổng quan/ })).toBeNull();
   });
+
+  it.each([
+    ['/admin/ai', 'AI Ops', 'Phản hồi AI'],
+    ['/admin/ai-feedback', 'Phản hồi AI', 'AI Ops'],
+  ])(
+    'M7.4d1: trên %s chỉ mục "%s" có aria-current',
+    (pathname, current, other) => {
+      location.pathname = pathname;
+      try {
+        renderShell();
+      } finally {
+        location.pathname = '/admin/exercises';
+      }
+      const link = screen.getByRole('link', { name: current });
+      expect(link).toHaveAttribute('href', pathname);
+      expect(link).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByRole('link', { name: other })).not.toHaveAttribute(
+        'aria-current',
+      );
+      expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(
+        1,
+      );
+    },
+  );
 
   it('thanh trên không có ô tìm kiếm, chuông hay badge phản hồi (TL-7)', () => {
     renderShell();

@@ -78,6 +78,10 @@ const AUDIT_ACTION_LABEL: Record<string, string> = {
   'user.unsuspended': 'Mở khoá tài khoản',
   'account.deletion_requested': 'Yêu cầu xoá tài khoản',
   'account.deletion_cancelled': 'Huỷ yêu cầu xoá',
+  'ai.access_granted': 'Cấp quyền trợ lý AI',
+  'ai.access_revoked': 'Thu hồi quyền trợ lý AI',
+  'ai.runtime_enabled': 'Bật trợ lý AI',
+  'ai.runtime_disabled': 'Tắt trợ lý AI',
 };
 
 /** TL-73: hành động đã biết hiện nhãn Việt, mã khác hiện nguyên mã. */
@@ -120,4 +124,30 @@ export function adminUserErrorMessage(
   if (status === 409)
     return 'Thao tác xung đột với dữ liệu hiện tại. Tải lại trang rồi thử lại.';
   return 'Không thực hiện được thao tác. Thử lại sau.';
+}
+
+/** M7.4d1: quyền trợ lý AI của một user (`AiAccessDto`). */
+export const AI_ACCESS_KIND_LABEL = {
+  internal_test: 'Tài khoản thử nội bộ',
+  committee_demo: 'Tài khoản demo hội đồng',
+} as const;
+
+export type AiAccessKind = keyof typeof AI_ACCESS_KIND_LABEL;
+
+export type AdminAiAccess = {
+  granted: boolean;
+  kind: AiAccessKind | null;
+  grantedAt: string | null;
+  revokedAt: string | null;
+};
+
+/** 409 USER_NOT_ACTIVE ở hộp quyền AI có câu riêng, khác câu của thao tác khoá. */
+export function aiAccessErrorMessage(
+  status: number,
+  code?: string | null,
+): string {
+  if (code === 'USER_NOT_ACTIVE') {
+    return 'Chỉ cấp được quyền cho tài khoản đang hoạt động.';
+  }
+  return adminUserErrorMessage(status, code);
 }

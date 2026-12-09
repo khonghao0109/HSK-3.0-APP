@@ -1,0 +1,94 @@
+/**
+ * Trang Phản hồi AI (M7.4d1) — phần chưa có trong admin.css. Bố cục danh sách
+ * dùng lại .adm-table / .adm-record-list; bộ lọc theo mẫu .uo-tabs của trang
+ * Người dùng nhưng là nút (aria-pressed) vì danh sách tải ở client. Chỉ biến
+ * --adm-*, không hex, không Tailwind (ADR-008).
+ */
+.admin-app .aif-filter {
+  display: flex;
+  border-bottom: 1px solid var(--adm-slate-200);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.admin-app .aif-filter__btn {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--adm-sp-4);
+  border: 0;
+  background: none;
+  color: var(--adm-slate-700);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.admin-app .aif-filter__btn:hover,
+.admin-app .aif-filter__btn[aria-pressed='true'] {
+  color: var(--adm-navy-900);
+}
+.admin-app .aif-filter__btn[aria-pressed='true'] {
+  font-weight: 600;
+}
+.admin-app .aif-filter__btn[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: var(--adm-sp-2);
+  right: var(--adm-sp-2);
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--adm-jade-700);
+}
+.admin-app .aif-filter__btn:focus-visible {
+  outline: 0;
+  box-shadow: inset var(--adm-focus-ring);
+}
+
+.admin-app .aif-table td {
+  vertical-align: top;
+}
+.admin-app .aif-text {
+  min-width: 12rem;
+  white-space: pre-wrap;
+}
+.admin-app .aif-nowrap {
+  white-space: nowrap;
+}
+.admin-app .aif-facts {
+  grid-template-columns: minmax(0, 1fr);
+}
+.admin-app .aif-more {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--adm-jade-800);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.admin-app .aif-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.admin-app .aif-more:focus-visible {
+  outline: 0;
+  border-radius: var(--adm-r-sm);
+  box-shadow: var(--adm-focus-ring);
+}
+.admin-app .aif-live {
+  margin: 0;
+  padding: var(--adm-sp-2) var(--adm-sp-4);
+  color: var(--adm-slate-700);
+  font-size: var(--adm-fs-sm);
+}
+.admin-app .aif-live:empty {
+  padding: 0;
+}
+.admin-app .aif-more-row {
+  display: flex;
+  justify-content: center;
+  padding: var(--adm-sp-3) var(--adm-sp-4) var(--adm-sp-4);
+}

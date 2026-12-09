@@ -41,6 +41,15 @@ const adminDeletionRequestSchema = z.object({
   initiatedBy: z.literal('admin'),
 });
 
+/** M7.4d1: `GET|PUT /admin/users/:id/ai-access`. */
+const adminAiAccessSchema = z.object({
+  userId: z.number().int().positive(),
+  granted: z.boolean(),
+  kind: z.enum(['internal_test', 'committee_demo']).nullable(),
+  grantedAt: z.string().datetime().nullable(),
+  revokedAt: z.string().datetime().nullable(),
+});
+
 export type AdminUsersListPage = {
   data: AdminUserRow[];
   meta: { page: number; limit: number; total: number; totalPages: number };
@@ -61,3 +70,5 @@ export const backendAdminUserMutationSchema = backendEnvelope(adminUserSchema);
 export const backendAdminDeletionRequestSchema = backendEnvelope(
   adminDeletionRequestSchema,
 );
+
+export const backendAdminAiAccessSchema = backendEnvelope(adminAiAccessSchema);

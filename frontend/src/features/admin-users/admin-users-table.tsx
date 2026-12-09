@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { AdminIcon } from '@/features/admin-shell/admin-icon';
 import { adminDateTime } from '@/features/admin-shell/admin-labels';
 
+import { AdminUserAiAccess } from './admin-user-ai-access';
 import {
   ADMIN_USER_STATUSES,
   SUSPEND_REASON_MAX_LENGTH,
@@ -20,11 +21,12 @@ type DialogState =
   | { kind: 'role'; user: AdminUserRow }
   | { kind: 'suspend'; user: AdminUserRow }
   | { kind: 'unsuspend'; user: AdminUserRow }
-  | { kind: 'deletion'; user: AdminUserRow };
+  | { kind: 'deletion'; user: AdminUserRow }
+  | { kind: 'ai-access'; user: AdminUserRow };
 
 type Announcement = { tone: 'ok' | 'error'; text: string };
 
-type MutationResult =
+export type MutationResult =
   | { ok: true; body: unknown }
   | { ok: false; status: number; code: string | null };
 
@@ -47,7 +49,7 @@ function userLabel(user: AdminUserRow): string {
 
 async function mutate(
   path: string,
-  method: 'PATCH' | 'POST',
+  method: 'GET' | 'PATCH' | 'POST' | 'PUT',
   body?: unknown,
 ): Promise<MutationResult> {
   try {
@@ -143,6 +145,7 @@ export function AdminUsersTable({
   const reasonRef = useRef<HTMLTextAreaElement>(null);
   const verifyRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
+  const aiBusyRef = useRef(false);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [roleDraft, setRoleDraft] = useState<'user' | 'admin'>('user');
   const [reasonDraft, setReasonDraft] = useState('');
@@ -193,7 +196,7 @@ export function AdminUsersTable({
   }
 
   async function confirm(): Promise<void> {
-    if (!dialog || pending) return;
+    if (!dialog || pending || dialog.kind === 'ai-access') return;
     const { kind, user } = dialog;
     if (kind === 'role' && roleDraft === user.role) return;
     if (kind === 'suspend' && reasonDraft.trim().length === 0) return;
@@ -329,6 +332,17 @@ export function AdminUsersTable({
         >
           Xoá tài khoản
         </button>
+        <button
+          className="adm-btn adm-btn--outline adm-btn--sm"
+          type="button"
+          disabled={pending}
+          aria-label={`Quyền trợ lý AI của ${userLabel(user)}`}
+          onClick={(event) =>
+            openDialog({ kind: 'ai-access', user }, event.currentTarget)
+          }
+        >
+          Quyền AI
+        </button>
         {reason !== null ? (
           <p className="uo-action-note" id={reasonId}>
             {reason}
@@ -456,7 +470,7 @@ export function AdminUsersTable({
         onCancel={(event) => {
           // Esc đóng dialog; việc trả focus nằm trong sự kiện close.
           event.preventDefault();
-          closeDialog();
+          if (!aiBusyRef.current) closeDialog();
         }}
         onClose={onDialogClosed}
       >
@@ -469,7 +483,9 @@ export function AdminUsersTable({
                   ? 'Khoá tài khoản'
                   : dialog.kind === 'deletion'
                     ? DELETION_DIALOG_TITLE
-                    : 'Mở khoá tài khoản'}
+                    : dialog.kind === 'ai-access'
+                      ? 'Quyền trợ lý AI'
+                      : 'Mở khoá tài khoản'}
             </h2>
             <p className="uo-dialog__who">
               <strong>{userLabel(dialog.user)}</strong>
@@ -561,45 +577,63 @@ export function AdminUsersTable({
               </div>
             ) : null}
 
+            {dialog.kind === 'ai-access' ? (
+              <AdminUserAiAccess
+                user={dialog.user}
+                request={mutate}
+                busyRef={aiBusyRef}
+                onClose={closeDialog}
+                onError={(text) => setAnnouncement({ tone: 'error', text })}
+                onDone={(text) => {
+                  closeDialog();
+                  setAnnouncement({ tone: 'ok', text });
+                  router.refresh();
+                }}
+              />
+            ) : null}
+
             {dialogError ? (
               <p className="uo-dialog__error" role="alert">
                 {dialogError}
               </p>
             ) : null}
 
-            <div className="uo-dialog__actions">
-              <button
-                className="adm-btn adm-btn--outline"
-                type="button"
-                onClick={closeDialog}
-                disabled={pending}
-              >
-                Huỷ
-              </button>
-              <button
-                className="adm-btn adm-btn--danger"
-                type="button"
-                ref={confirmRef}
-                disabled={
-                  pending ||
-                  (dialog.kind === 'role' && roleDraft === dialog.user.role) ||
-                  (dialog.kind === 'suspend' &&
-                    reasonDraft.trim().length === 0) ||
-                  (dialog.kind === 'deletion' && !deletionVerified)
-                }
-                onClick={() => void confirm()}
-              >
-                {pending
-                  ? 'Đang xử lý…'
-                  : dialog.kind === 'role'
-                    ? 'Xác nhận đổi vai trò'
-                    : dialog.kind === 'suspend'
-                      ? 'Khoá tài khoản'
-                      : dialog.kind === 'deletion'
-                        ? DELETION_CONFIRM_LABEL
-                        : 'Mở khoá tài khoản'}
-              </button>
-            </div>
+            {dialog.kind === 'ai-access' ? null : (
+              <div className="uo-dialog__actions">
+                <button
+                  className="adm-btn adm-btn--outline"
+                  type="button"
+                  onClick={closeDialog}
+                  disabled={pending}
+                >
+                  Huỷ
+                </button>
+                <button
+                  className="adm-btn adm-btn--danger"
+                  type="button"
+                  ref={confirmRef}
+                  disabled={
+                    pending ||
+                    (dialog.kind === 'role' &&
+                      roleDraft === dialog.user.role) ||
+                    (dialog.kind === 'suspend' &&
+                      reasonDraft.trim().length === 0) ||
+                    (dialog.kind === 'deletion' && !deletionVerified)
+                  }
+                  onClick={() => void confirm()}
+                >
+                  {pending
+                    ? 'Đang xử lý…'
+                    : dialog.kind === 'role'
+                      ? 'Xác nhận đổi vai trò'
+                      : dialog.kind === 'suspend'
+                        ? 'Khoá tài khoản'
+                        : dialog.kind === 'deletion'
+                          ? DELETION_CONFIRM_LABEL
+                          : 'Mở khoá tài khoản'}
+                </button>
+              </div>
+            )}
           </div>
         ) : null}
       </dialog>

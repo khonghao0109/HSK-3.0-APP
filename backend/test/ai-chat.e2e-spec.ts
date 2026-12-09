@@ -2212,6 +2212,45 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       expect(await turns(learner)).toHaveLength(2);
     });
 
+    it('7: logs one line per turn refused by a project cap, naming the cap and nothing of the message', async () => {
+      const learner = await granted('cap-logs');
+      await awayFromMinuteEnd();
+      const keys = aiCounterKeys(new Date(), learner.id);
+      const logged = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      const lines = () => logged.mock.calls.map(([line]) => String(line));
+      const refuse = () =>
+        expectError(
+          chat(learner, message({ message: mark('secret-question') })),
+          503,
+          'AI_PROVIDER_BUSY',
+        );
+      try {
+        // One answered turn, so both counters stand at a real cap (>= 1).
+        await expectOk(chat(learner, message()));
+        const dayCount = await counter(keys.projectDay.key);
+        await withConfig({ projectDailyCap: dayCount }, refuse);
+        expect(lines()).toEqual([
+          'AI turn refused code=project_cap window=day',
+        ]);
+
+        const minuteCount = await counter(keys.projectMinute.key);
+        await withConfig({ projectPerMinuteCap: minuteCount }, refuse);
+        // An unset cap refuses too (ADR-010 §5) and is logged the same way.
+        await withConfig({ projectDailyCap: undefined }, refuse);
+        expect(lines()).toEqual([
+          'AI turn refused code=project_cap window=day',
+          'AI turn refused code=project_cap window=minute',
+          'AI turn refused code=project_cap window=day',
+        ]);
+        expect(lines().join('\n')).not.toContain(mark('secret'));
+        expect(lines().join('\n')).not.toContain(learner.email);
+      } finally {
+        logged.mockRestore();
+      }
+    });
+
     it('7: counts every provider attempt on the project counters, refunded turns included', async () => {
       const learner = await granted('attempts');
       await awayFromMinuteEnd();

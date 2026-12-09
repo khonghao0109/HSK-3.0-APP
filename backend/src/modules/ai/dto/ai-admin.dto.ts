@@ -83,11 +83,13 @@ export class AiRuntimeDto {
   @ApiProperty({ type: 'string', nullable: true })
   reason!: string | null;
 
-  /** Provider quota pause; enabling clears it. */
+  /** Provider quota pause; it ends by itself at that time, enabling does not clear it. */
   @ApiProperty({ type: 'string', format: 'date-time', nullable: true })
   blockedUntil!: Date | null;
 
-  updatedAt!: Date;
+  /** `null` while the kill switch was never written. */
+  @ApiProperty({ type: 'string', format: 'date-time', nullable: true })
+  updatedAt!: Date | null;
 }
 
 export class AiFeedbackQueryDto extends AiCursorQueryDto {

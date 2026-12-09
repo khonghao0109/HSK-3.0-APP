@@ -404,6 +404,42 @@ describe('server-only backend client', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(9);
   });
 
+  it('allowlists only the admin AI runtime, feedback and access endpoints (M7.4d1)', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ success: true }));
+    const client = createBackendClient({
+      baseUrl: 'http://backend.example.test',
+      timeoutMs: 100,
+      fetchImpl,
+    });
+
+    await client.request('/api/v1/admin/ai/runtime');
+    await client.request('/api/v1/admin/ai/runtime', { method: 'PUT' });
+    await client.request('/api/v1/admin/ai/feedback');
+    await client.request(
+      '/api/v1/admin/ai/feedback?rating=report&cursor=41&limit=20',
+    );
+    await client.request('/api/v1/admin/users/7/ai-access');
+    await client.request('/api/v1/admin/users/7/ai-access', { method: 'PUT' });
+    expect(fetchImpl).toHaveBeenCalledTimes(6);
+
+    for (const path of [
+      '/api/v1/admin/ai/runtime?x=1',
+      '/api/v1/admin/ai/runtime/x',
+      '/api/v1/admin/ai',
+      '/api/v1/admin/ai/feedback/41',
+      '/api/v1/admin/users/abc/ai-access',
+      '/api/v1/admin/users/7/ai-access?x=1',
+      '/api/v1/admin/users/7/ai-access/x',
+    ]) {
+      await expect(client.request(path)).rejects.toMatchObject({
+        kind: 'invalid_request',
+      });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(6);
+  });
+
   it('allowlists only the explicit data-source and exercise-import endpoints (M5.1b2, F2)', async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()

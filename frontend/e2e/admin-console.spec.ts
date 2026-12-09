@@ -622,9 +622,10 @@ test('M5.0 (a)(b)(c): khung sidebar desktop đúng mẫu 06, Q88/Q92/Q94', async
   // M5.1a: "Nội dung" đã có trang (/admin/content); M5.1b2 (TL-33):
   // "Nhập dữ liệu" có trang (/admin/import); M5.3: "Người dùng" có trang
   // (/admin/users); M4.1a: "Ngân hàng câu hỏi" có trang (/admin/questions);
-  // M4.1b: "Đề thi" có trang (/admin/tests) → 12 mục, "Sắp có" vẫn 5.
+  // M4.1b: "Đề thi" có trang (/admin/tests); M7.4d1: "AI Ops" (/admin/ai) và
+  // "Phản hồi AI" (/admin/ai-feedback) có trang → 12 mục, "Sắp có" còn 3.
   const soonItems = page.locator('.adm-nav__item--soon');
-  await expect(soonItems).toHaveCount(5);
+  await expect(soonItems).toHaveCount(3);
   await expect(page.locator('.adm-nav__soon')).toHaveCount(0);
   await expect(soonItems.first()).toHaveAttribute('title', 'Sắp có');
   await expect(soonItems.first()).toHaveAccessibleName(/Sắp có/u);

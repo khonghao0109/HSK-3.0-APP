@@ -10936,6 +10936,56 @@
       }
     },
     "/api/v1/admin/ai/runtime": {
+      "get": {
+        "operationId": "AiAdminController_getRuntime",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AiRuntimeDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "AiAdmin"
+        ]
+      },
       "put": {
         "operationId": "AiAdminController_setRuntime",
         "parameters": [
@@ -20195,22 +20245,24 @@
           "blockedUntil": {
             "type": "string",
             "nullable": true,
-            "description": "Provider quota pause; enabling clears it.",
+            "description": "Provider quota pause; it ends by itself at that time, enabling does not clear it.",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "`null` while the kill switch was never written.",
             "format": "date-time"
           },
           "enabled": {
             "type": "boolean"
-          },
-          "updatedAt": {
-            "format": "date-time",
-            "type": "string"
           }
         },
         "required": [
           "reason",
           "blockedUntil",
-          "enabled",
-          "updatedAt"
+          "updatedAt",
+          "enabled"
         ]
       },
       "SetAiRuntimeDto": {

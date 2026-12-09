@@ -33,6 +33,15 @@ describe('admin user labels', () => {
     expect(auditActionLabel('media.archived')).toBe('media.archived');
   });
 
+  it('labels the AI access and kill switch audit actions (M7.4d1)', () => {
+    expect(auditActionLabel('ai.access_granted')).toBe('Cấp quyền trợ lý AI');
+    expect(auditActionLabel('ai.access_revoked')).toBe(
+      'Thu hồi quyền trợ lý AI',
+    );
+    expect(auditActionLabel('ai.runtime_enabled')).toBe('Bật trợ lý AI');
+    expect(auditActionLabel('ai.runtime_disabled')).toBe('Tắt trợ lý AI');
+  });
+
   it('renders the role transition detail from roleChange', () => {
     expect(auditRoleTransitionLabel({ from: 'user', to: 'admin' })).toBe(
       'Người học → Quản trị viên',

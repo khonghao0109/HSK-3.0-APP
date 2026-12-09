@@ -428,14 +428,19 @@ export class AiChatService {
     try {
       return await this.prisma.$transaction(async (tx) => {
         if (!(await lockAccess(tx, userId))) throw aiChatNotAvailable();
-        for (const [counter, cap] of [
-          [counters.projectMinute, projectPerMinuteCap],
-          [counters.projectDay, projectDailyCap],
+        for (const [window, counter, cap] of [
+          ['minute', counters.projectMinute, projectPerMinuteCap],
+          ['day', counters.projectDay, projectDailyCap],
         ] as const)
-          if (!(await takeCounter(tx, counter, cap)))
+          if (!(await takeCounter(tx, counter, cap))) {
+            // No turn exists yet, so there is no turn id to print.
+            this.logger.warn(
+              `AI turn refused code=project_cap window=${window}`,
+            );
             throw aiProviderBusy(
               cap === undefined ? {} : { retryAt: counter.expireAt },
             );
+          }
 
         if (!(await reserveDailyTurn(tx, userId, day, dailyTurns)))
           throw aiDailyQuotaExceeded(resetsAt);
