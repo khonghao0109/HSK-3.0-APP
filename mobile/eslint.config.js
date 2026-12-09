@@ -11,7 +11,7 @@ module.exports = defineConfig([
     rules: { 'no-console': 'error' },
   },
   {
-    // Node-side R19 config test (plain JS); Jest globals are provided by the runner.
+    // Node-side tests in plain JS (R19 config, build script); Jest globals are provided by the runner.
     files: ['src/__tests__/*.test.js'],
     languageOptions: {
       globals: {
@@ -20,6 +20,8 @@ module.exports = defineConfig([
         it: 'readonly',
         expect: 'readonly',
         beforeAll: 'readonly',
+        beforeEach: 'readonly',
+        afterEach: 'readonly',
       },
     },
   },

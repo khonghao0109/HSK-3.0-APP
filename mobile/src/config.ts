@@ -1,3 +1,5 @@
+import Constants from 'expo-constants';
+
 /**
  * API base URL from `EXPO_PUBLIC_API_BASE_URL` (the only build-time value the app
  * reads; it is public, never a secret). R19 (PLAN 5.1): release builds talk HTTPS
@@ -15,6 +17,14 @@ function isPrivateLanIpv4(host: string): boolean {
   }
   const [a, b] = parts;
   return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+
+/**
+ * May this bundle use cleartext to a local backend? The dev server (`__DEV__`), or an APK of the `development`
+ * variant (M7.7d, Q410). Any other variant value, or none, is a release build: HTTPS only.
+ */
+export function allowsLocalHttp(dev: boolean, variant: unknown): boolean {
+  return dev || variant === 'development';
 }
 
 export function resolveApiBaseUrl(raw: string | undefined, isDev: boolean): string {
@@ -51,6 +61,8 @@ let cachedBaseUrl: string | null = null;
 /** Throws on first use when the URL breaks R19, so a bad build fails at startup. */
 export function getApiBaseUrl(): string {
   // Must stay a static, dotted env read so Expo inlines the public variable at build time.
-  cachedBaseUrl ??= resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_BASE_URL, __DEV__);
+  // The variant is the one app.config.ts embedded in this build (`extra.appVariant`), the same that set the manifest.
+  // Source: https://docs.expo.dev/versions/latest/sdk/constants/ ("In a build, this is the config embedded at build time.")
+  cachedBaseUrl ??= resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_BASE_URL, allowsLocalHttp(__DEV__, Constants.expoConfig?.extra?.appVariant));
   return cachedBaseUrl;
 }

@@ -56,13 +56,13 @@ npm run export:check   # job nặng: bundle ios + android ra thư mục tạm, c
   `NSAllowsArbitraryLoads: false` không ngoại lệ (template Expo mặc định bật, `app.config.ts` ghi đè);
   chỉ `APP_VARIANT=development` được `NSAllowsLocalNetworking`;
 - chặn `com.google.android.gms.permission.AD_ID`; không xin Face ID;
-- ngoài các quyền template Expo đã có sẵn trong manifest (`INTERNET`, `VIBRATE`, `SYSTEM_ALERT_WINDOW`,
-  `READ_EXTERNAL_STORAGE` và `WRITE_EXTERNAL_STORAGE` tới SDK 32), app chỉ thêm đúng hai quyền âm thanh
-  (mục "Quyền" bên dưới). `android.permissions` của config đã resolve chỉ gồm hai quyền đó và ba quyền
-  template mà config plugin của `expo-file-system` khai lại (`INTERNET`, hai quyền storage).
+- của các quyền template Expo (`INTERNET`, `VIBRATE`, `SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE`,
+  `WRITE_EXTERNAL_STORAGE`) chỉ còn `INTERNET`, phần còn lại bị chặn (M7.7d); app chỉ thêm đúng hai quyền
+  âm thanh (mục "Quyền" bên dưới). `android.permissions` của config đã resolve là `INTERNET` và hai quyền
+  đó.
   Test đỏ khi có quyền khác trong config, trong manifest app đã introspect hoặc trong
-  `node_modules/**/android/src/main/AndroidManifest.xml`. **Không** kiểm: manifest đã merge của bản
-  build Gradle, gồm các thư viện Maven kéo về lúc build; cần kiểm lại trên APK thật (M7.7d);
+  `node_modules/**/android/src/main/AndroidManifest.xml`. Manifest đã merge của bản Gradle (gồm thư
+  viện Maven) được kiểm trên APK thật bằng `scripts/build-android.sh` (M7.7d, mục "Build APK Android");
 - không có service chạy nền và iOS không có `UIBackgroundModes`;
 - không SDK analytics/session replay, không biến môi trường nào ngoài `EXPO_PUBLIC_API_BASE_URL`;
 - không `console.*` trong `src/` (ESLint `no-console` + test).
@@ -265,6 +265,81 @@ Web chưa có ô chat. Câu chữ nằm ở `src/ai/ai-model.ts`, mỗi câu ghi
   "Thử lại". Không tìm thấy câu hỏi (đề thi và bài tập) dùng chung một câu (Q408).
 - **Chưa làm (pha sau):** liên kết nguồn tới đúng topic trong bài; "Hỏi AI" ở bài ghép cặp (máy chủ
   chưa gửi cho AI các lần ghép sai).
+
+## Build APK Android (M7.7d Pha A)
+
+Build ngay trên máy dev (Q407): không EAS, không tải mã nguồn lên dịch vụ ngoài. Hai biến thể (Q410),
+chọn bằng `APP_VARIANT`, cài song song được:
+
+| | `release` (mặc định) | `development` |
+| --- | --- | --- |
+| Application id | `vn.hanlo.app` | `vn.hanlo.app.dev` |
+| Tên hiển thị | Hán Lộ | Hán Lộ Dev (PO 09/12/2026) |
+| Máy chủ | chỉ `https` | `https`, hoặc `http` tới loopback, `10.0.2.2`, mạng LAN riêng |
+| `usesCleartextTraffic` | không có | `true` |
+
+`app.config.ts` nhúng biến thể vào `extra.appVariant`; `src/config.ts` đọc nó qua `expo-constants`, nên
+bundle và manifest luôn cùng một biến thể. Bản `release` từ chối `http` dù `EXPO_PUBLIC_API_BASE_URL` là
+gì; Expo Go (`__DEV__`) giữ luật dev như trước.
+
+**Điều kiện máy:** JDK 17 (`/usr/libexec/java_home -v 17`), Android SDK ở `~/Library/Android/sdk` có
+`build-tools/36.0.0` (dùng `aapt2`) và licence `android-sdk-license`. Không cần Android Studio hay
+`sdkmanager`.
+
+```bash
+EXPO_PUBLIC_API_BASE_URL=https://<máy chủ> scripts/build-android.sh release ~/hanlo-apk
+EXPO_PUBLIC_API_BASE_URL=http://<IP LAN của Mac>:<cổng> scripts/build-android.sh development ~/hanlo-apk
+scripts/build-android.sh --verify release ~/hanlo-apk/hanlo-release.apk   # chỉ chạy bước kiểm
+```
+
+Script dừng trước Gradle khi thiếu URL hoặc bản `release` không dùng `https`, và khi thư mục ra nằm
+trong một git working tree bất kỳ (kể cả checkout chính của repo này, kể cả qua symlink). Nó chạy `npx expo prebuild --platform android --clean --no-install` (thư mục `android/` vẫn
+gitignore; prebuild sửa `package.json` thì script trả lại), rồi `./gradlew :app:assembleRelease`, chép
+APK ra thư mục chỉ định, in đường dẫn, kích thước, sha256, và kiểm bằng `aapt2`: application id, tên
+hiển thị, đúng danh sách quyền (tính cả `uses-permission-sdk-23`), cờ cleartext theo bảng trên, không
+có `networkSecurityConfig`, không có `AD_ID`, và biến thể nhúng trong bundle (`assets/app.config`,
+`extra.appVariant`) đúng là biến thể đang build. Sai một điều là thoát khác 0.
+
+**Lần build đầu** tự tải: Gradle 9.4.1 và thư viện Maven (`~/.gradle` 0 → 3,3 GB), NDK
+27.1.12297006, CMake 3.22.1 và Build-Tools 37 (SDK 4,7 → 7,5 GB). Ba thứ của SDK nằm trong licence
+`android-sdk-license` đã có, nên không phải chấp nhận licence mới. Đo trên máy dev ngày 09/12/2026:
+lần đầu 13 phút (778 giây, gồm tải), các lần sau 5–8 phút. APK gồm cả bốn ABI, khoảng 112 MB.
+
+**Ký:** cả hai biến thể ký bằng khoá debug của mẫu dự án (Q410): cài trực tiếp được, không đưa lên
+Google Play được. Repo không có keystore. Chưa có bản iOS (iOS demo bằng Simulator, PO 04/12).
+Khoá debug của mẫu là khoá công khai, giống nhau ở mọi dự án Expo: ai có nó cũng ký được một APK cùng
+application id, và Android cài APK đó như bản cập nhật, giữ dữ liệu của app (kể cả refresh token trong
+SecureStore). Vì vậy chỉ cài APK do chính máy dev build, chỉ dùng tài khoản thử, và cần khoá phát hành
+riêng trước khi phát cho người dùng thật.
+
+### Quyền của APK
+
+Đọc trên APK thật bằng `aapt2 dump badging` và báo cáo merge manifest của Gradle. Cả hai biến thể:
+
+| Quyền | Ai kéo vào | Cần không |
+| --- | --- | --- |
+| `INTERNET` | mẫu dự án, `expo-file-system` | Có: gọi máy chủ |
+| `RECORD_AUDIO` | `expo-audio` (app.json) | Có: Nói |
+| `MODIFY_AUDIO_SETTINGS` | `expo-audio` | Có: `setAudioModeAsync` |
+| `ACCESS_NETWORK_STATE` | `androidx.media3` (qua `expo-audio`) | Giữ: quyền normal, ExoPlayer đọc loại mạng |
+| `<application id>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core` | Giữ: quyền signature của chính app, `ContextCompat.registerReceiver` cần |
+
+Chặn bằng `blockedPermissions` (app không dùng): `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` (mẫu,
+`expo-file-system`; app chỉ ghi trong cache), `SYSTEM_ALERT_WINDOW` (mẫu, lớp phủ dev menu), `VIBRATE`
+(mẫu; app không rung), `USE_BIOMETRIC`, `USE_FINGERPRINT` (`androidx.biometric` qua `expo-secure-store`;
+app không bật `requireAuthentication`), `WAKE_LOCK` (`androidx.media3`; không đặt wake mode, không phát
+nền) và `com.google.android.gms.permission.AD_ID`. Trên Android, hộp xin micro là hộp của hệ thống, mang
+tên app; câu tiếng Việt trong `app.json` chỉ hiện trên iOS.
+
+### Cài bản `development` lên điện thoại của PO
+
+1. Máy dev và điện thoại cùng Wi-Fi. Backend nghe ở mọi địa chỉ của máy dev (không chỉ `127.0.0.1`),
+   ví dụ cổng 3000; lấy IP LAN của máy dev (`ipconfig getifaddr en0`).
+2. Build với `EXPO_PUBLIC_API_BASE_URL=http://<IP LAN>:3000` (URL được nhúng lúc build; đổi IP thì
+   build lại).
+3. Cài: cắm cáp và `adb install -r ~/hanlo-apk/hanlo-development.apk`, hoặc chép file `.apk` sang điện
+   thoại rồi mở (Android hỏi cho phép cài app từ nguồn này).
+4. Mở "Hán Lộ Dev". Android có thể hỏi quyền mạng cục bộ: chọn Cho phép (mục "Mạng Android khi dev").
 
 ## Icon và font (M7.7b Pha 1)
 
