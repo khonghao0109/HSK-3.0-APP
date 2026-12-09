@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 
@@ -15,12 +16,14 @@ import { Icon } from '@/components/ui/icon';
 
 import {
   AI_CHAT,
+  AI_CREATED,
   AI_TEXT,
   type ChatStatus,
   type Message,
   pausedText,
   readMessagesPage,
   readStatus,
+  refusalOf,
   timeOf,
   turnsText,
 } from './ai-values';
@@ -30,6 +33,15 @@ import { AiLoadError, type AiPages, useAiPages } from './use-ai-pages';
 
 const AVATAR = '/images/learner/assistant-avatar.png';
 const NEW = '/learn/assistant/new';
+const WIDE = '(min-width: 1024px)';
+const watchWide = (change: () => void) => {
+  const query = window.matchMedia?.(WIDE);
+  query?.addEventListener('change', change);
+  return () => query?.removeEventListener('change', change);
+};
+// The server renders the narrow page: no chat until the client knows (Q415).
+const isWide = () => window.matchMedia?.(WIDE).matches ?? false;
+const notWide = () => false;
 
 /** M7.4d2: the chat panel. `new`: a chat without an id yet; null: idle. */
 export function AssistantPanel({
@@ -39,14 +51,28 @@ export function AssistantPanel({
 }) {
   const live = useLiveAnnouncer();
   const pathname = usePathname();
+  const wide = useSyncExternalStore(watchWide, isWide, notWide);
   // A new chat keeps its key while its URL moves to /<id> (replaceState);
   // coming back to /new starts another one.
   const [fresh, setFresh] = useState({ at: pathname, n: 0 });
   if (pathname !== fresh.at)
     setFresh({ at: pathname, n: fresh.n + (pathname === NEW ? 1 : 0) });
+  // History back/forward to a replaced URL restores the page it came from
+  // (Next keeps the tree in history.state): the URL says what to show.
+  const [made, setMade] = useState<number | null>(null);
+  const url = Number(/^\/learn\/assistant\/(\d+)$/u.exec(pathname)?.[1]);
+  const shown =
+    url && url !== made
+      ? url
+      : (conversationId ?? (wide || url ? 'new' : null));
+  const created = (id: number) => {
+    setMade(id);
+    window.history.replaceState(null, '', `/learn/assistant/${id}`);
+    window.dispatchEvent(new CustomEvent(AI_CREATED, { detail: id }));
+  };
   const [status, setStatus] = useState<ChatStatus>({});
   const asked = useRef(false);
-  const chat = conversationId !== null;
+  const chat = shown !== null;
   useEffect(() => {
     if (!chat || asked.current) return;
     asked.current = true;
@@ -89,18 +115,28 @@ export function AssistantPanel({
         </h2>
       </header>
       {live.region}
-      {conversationId === null ? (
+      {shown === null ? (
         <p className="ast-idle">{AI_TEXT.emptyText}</p>
-      ) : conversationId === 'new' ? (
-        <Chat key={`new${fresh.n}`} id={null} history={null} {...props} />
+      ) : shown === 'new' ? (
+        <Chat
+          key={`new${fresh.n}`}
+          id={null}
+          history={null}
+          created={created}
+          {...props}
+        />
       ) : (
-        <Saved key={conversationId} id={conversationId} {...props} />
+        <Saved key={shown} id={shown} {...props} />
       )}
     </section>
   );
 }
 
-type ChatProps = { status: ChatStatus; announce: (text: string) => void };
+type ChatProps = {
+  status: ChatStatus;
+  announce: (text: string) => void;
+  created?: (id: number) => void;
+};
 
 function Saved({ id, ...props }: ChatProps & { id: number }) {
   const { state, load, more } = useAiPages(
@@ -125,6 +161,7 @@ function Chat({
   history,
   status,
   announce,
+  created = () => undefined,
 }: ChatProps & {
   id: number | null;
   history: { state: AiPages<Message>; more: () => Promise<void> } | null;
@@ -136,8 +173,7 @@ function Chat({
   const chat = useAiChat(
     id,
     {
-      created: (made) =>
-        window.history.replaceState(null, '', `/learn/assistant/${made}`),
+      created,
       missing: () => setGone(true),
       restore: setText,
     },
@@ -187,8 +223,21 @@ function Chat({
       {AI_TEXT.retry}
     </button>
   );
+  // Like mobile: no turns left on open (or after the last answer) stops the composer.
+  const spent =
+    quota.remaining === 0 && !chat.busy
+      ? refusalOf(
+          'AI_DAILY_QUOTA_EXCEEDED',
+          { resetsAt: quota.resetsAt ?? undefined },
+          quota.limit,
+        )
+      : null;
   const block =
-    notice?.kind === 'quota' || notice?.kind === 'off' ? notice : null;
+    notice?.kind === 'quota' || notice?.kind === 'off'
+      ? notice
+      : spent?.kind === 'quota'
+        ? spent
+        : null;
 
   return (
     <>

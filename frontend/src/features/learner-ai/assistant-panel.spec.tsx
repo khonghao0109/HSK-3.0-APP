@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AI_CREATED } from './ai-values';
 import { AssistantPanel } from './assistant-panel';
 
 let pathname = '/learn/assistant/new';
+let wide = false;
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
   usePathname: () => pathname,
@@ -58,6 +60,12 @@ beforeEach(() => {
     ),
   );
   vi.spyOn(window.history, 'replaceState');
+  wide = false;
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(min-width: 1024px)' && wide,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
 });
 afterEach(() => {
   Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight');
@@ -102,9 +110,45 @@ describe('AssistantPanel', () => {
         'Hỏi trợ lý về từ vựng, ngữ pháp hoặc cách dùng từ trong bài học.',
       ),
     ).toBeVisible();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('opens a new chat at /learn/assistant on a wide screen and moves it to its URL', async () => {
+    wide = true;
+    pathname = '/learn/assistant';
+    const created = vi.fn();
+    window.addEventListener(AI_CREATED, created);
+    const stream = live();
+    fetchMock.mockResolvedValueOnce(stream.response);
+    const { rerender } = render(<AssistantPanel conversationId={null} />);
+    expect(
+      await screen.findByText('Còn 8/10 lượt hôm nay. Làm mới lúc 00:00.'),
+    ).toBeVisible();
+    ask('Hỏi');
+    await stream.send('meta', { conversationId: 41, messageId: 9 });
+    expect(window.history.replaceState).toHaveBeenCalledWith(
+      null,
+      '',
+      '/learn/assistant/41',
+    );
+    expect(created).toHaveBeenCalledWith(
+      expect.objectContaining({ detail: 41 }),
+    );
+    window.removeEventListener(AI_CREATED, created);
+    pathname = '/learn/assistant/41';
+    rerender(<AssistantPanel conversationId={null} />);
+    await stream.send('delta', { text: 'Đáp' });
+    expect(texts()).toEqual(['Hỏi', 'Đáp']);
+  });
+
+  it('shows the conversation of a URL it did not make (history back or forward)', async () => {
+    fetchMock.mockResolvedValueOnce(page([message(1)]));
+    pathname = '/learn/assistant/5';
+    render(<AssistantPanel conversationId="new" />);
+    await screen.findByText('Tin 1');
+    expect(urls()).toEqual([FIRST]);
   });
 
   it('reads the newest page and shows it oldest first as plain text', async () => {
@@ -338,10 +382,13 @@ describe('AssistantPanel chat', () => {
   });
 
   it('opens a fresh chat when the learner comes back to the new-chat URL', async () => {
-    fetchMock.mockResolvedValueOnce(live().response);
-    pathname = '/learn/assistant/41';
+    const stream = live();
+    fetchMock.mockResolvedValueOnce(stream.response);
     const { rerender } = render(<AssistantPanel conversationId="new" />);
     ask('Hỏi');
+    await stream.send('meta', { conversationId: 41, messageId: 9 });
+    pathname = '/learn/assistant/41';
+    rerender(<AssistantPanel conversationId="new" />);
     expect(within(screen.getByRole('log')).getByText('Hỏi')).toBeVisible();
     pathname = '/learn/assistant/new';
     rerender(<AssistantPanel conversationId="new" />);
@@ -448,6 +495,15 @@ describe('AssistantPanel chat', () => {
     ask('Hỏi');
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Cuộc trò chuyện này không còn nữa.',
+    );
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('shows the quota block at once when the status has no turns left', async () => {
+    status = { ...status, remaining: 0 };
+    render(<AssistantPanel conversationId="new" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Đã hết hạn mức hôm nayBạn đã dùng hết 10 câu hỏi hôm nay. Hạn mức làm mới lúc 00:00.Về danh sách hội thoại',
     );
     expect(screen.queryByRole('textbox')).toBeNull();
   });

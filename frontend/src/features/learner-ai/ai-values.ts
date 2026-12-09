@@ -225,6 +225,9 @@ export function readStatus(body: unknown): ChatStatus {
   };
 }
 
+/** Window event (detail: the id) when a chat gets its id: the list reads page 1 again. */
+export const AI_CREATED = 'hsk:ai-created';
+
 /** Q390: the daily turns when the status gives no `limit`. */
 export const DAILY_TURNS = 10;
 

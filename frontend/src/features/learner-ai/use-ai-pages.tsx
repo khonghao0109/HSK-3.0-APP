@@ -89,6 +89,13 @@ export function useAiPages<T extends { id: number }>(
     );
   }, [fetchPage, merge]);
 
+  /** Page 1 again on top of what is shown; rows read with `more` stay. */
+  const top = useCallback(async () => {
+    const got = await fetchPage(null);
+    if (got === null || typeof got === 'string') return;
+    setState((s) => ({ ...s, items: merge(got.items, s.items) }));
+  }, [fetchPage, merge]);
+
   const more = useCallback(async () => {
     if (busy.current || state.next === null) return;
     busy.current = true;
@@ -114,7 +121,7 @@ export function useAiPages<T extends { id: number }>(
     void load();
   }, [load]);
 
-  return { state, load, more };
+  return { state, load, more, top };
 }
 
 export function AiLoadError({ onRetry }: { onRetry: () => void }) {

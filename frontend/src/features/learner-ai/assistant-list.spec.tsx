@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AI_CREATED } from './ai-values';
 import { AssistantList } from './assistant-list';
 
 const replace = vi.fn();
@@ -130,27 +131,41 @@ describe('AssistantList', () => {
     ).toHaveAttribute('href', '/learn/assistant/new');
   });
 
-  it('reads the first page again, once, when the current conversation is not listed', async () => {
-    fetchMock
-      .mockResolvedValueOnce(page([row(2)]))
-      .mockResolvedValueOnce(page([row(41), row(2)]))
-      .mockResolvedValueOnce(page([row(41), row(2)]));
+  it('does not read the list again when a conversation beyond page 1 is opened', async () => {
+    fetchMock.mockResolvedValueOnce(page([row(2)], 2));
     pathname = '/learn/assistant/2';
     const { rerender } = render(<AssistantList />);
     await screen.findByText('Hỏi 2');
-    pathname = '/learn/assistant/41';
+    pathname = '/learn/assistant/1';
     rerender(<AssistantList />);
+    await act(async () => undefined);
+    expect(urls()).toHaveLength(1);
+  });
+
+  it('puts a conversation created here on top and keeps the rows read with Xem thêm', async () => {
+    fetchMock
+      .mockResolvedValueOnce(page([row(2)], 2))
+      .mockResolvedValueOnce(page([row(1)]))
+      .mockResolvedValueOnce(page([row(41), row(2)], 2));
+    render(<AssistantList />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Xem thêm cuộc trò chuyện' }),
+    );
+    await screen.findByText('Hỏi 1');
+    act(() => {
+      window.dispatchEvent(new CustomEvent(AI_CREATED, { detail: 41 }));
+    });
     await screen.findByText('Hỏi 41');
+    expect(urls()[2]).toBe('/api/learner/ai/conversations?limit=20');
     expect(
       within(screen.getByRole('list'))
         .getAllByRole('link')
         .map((a) => a.getAttribute('href')),
-    ).toEqual(['/learn/assistant/41', '/learn/assistant/2']);
-    pathname = '/learn/assistant/99';
-    rerender(<AssistantList />);
-    await vi.waitFor(() => expect(urls()).toHaveLength(3));
-    rerender(<AssistantList />);
-    expect(urls()).toHaveLength(3);
+    ).toEqual([
+      '/learn/assistant/41',
+      '/learn/assistant/2',
+      '/learn/assistant/1',
+    ]);
   });
 
   it('shows the load error for a failed first read and reads again on Thử lại', async () => {

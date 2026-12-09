@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 import { Icon } from '@/components/ui/icon';
 
 import {
+  AI_CREATED,
   AI_TEXT,
   conversationGroups,
   KIND_LABELS,
@@ -20,23 +21,18 @@ const NEW = '/learn/assistant/new';
 /** M7.4d2: "Hội thoại của bạn" and the way into a new chat. */
 export function AssistantList() {
   const pathname = usePathname();
-  const { state, load, more } = useAiPages(LIST_URL, readConversationsPage);
+  const { state, load, more, top } = useAiPages(
+    LIST_URL,
+    readConversationsPage,
+  );
   const groups = conversationGroups(state.items, new Date());
 
-  // A chat created here gets its URL first: read the first page again, once per id.
-  const open = /^\/learn\/assistant\/(\d+)$/u.exec(pathname)?.[1];
-  const reread = useRef<string | undefined>(undefined);
+  // Only a chat created here is missing from the list: put it on top.
   useEffect(() => {
-    if (
-      state.phase !== 'ready' ||
-      !open ||
-      reread.current === open ||
-      state.items.some((item) => String(item.id) === open)
-    )
-      return;
-    reread.current = open;
-    void load();
-  }, [state.phase, state.items, open, load]);
+    const created = () => void top();
+    window.addEventListener(AI_CREATED, created);
+    return () => window.removeEventListener(AI_CREATED, created);
+  }, [top]);
 
   return (
     <aside
