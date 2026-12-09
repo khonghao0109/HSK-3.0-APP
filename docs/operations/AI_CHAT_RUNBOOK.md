@@ -138,7 +138,8 @@ curl -X PUT -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: applicatio
 ## 6. Kill switch
 
 Tắt chat cho mọi người mà không cần khởi động lại. Màn quản trị: `/admin/ai` (xem trạng thái,
-tắt kèm lý do, bật lại). Các lệnh `curl` dưới đây là cách dự phòng:
+tắt kèm lý do, bật lại). Màn quản trị bắt buộc nhập lý do mới tắt được; gọi thẳng route như lệnh `curl`
+dưới đây thì không bắt buộc. Các lệnh `curl` dưới đây là cách dự phòng:
 
 ```bash
 curl -X PUT -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' \

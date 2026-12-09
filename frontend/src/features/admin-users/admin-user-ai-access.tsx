@@ -120,15 +120,16 @@ export function AdminUserAiAccess({
   }, [path, request, router, reads]);
 
   // Tải xong lần đầu: focus điều khiển đầu tiên của nội dung (TL-72), trừ khi
-  // admin đã tự chuyển focus sang chỗ khác trong hộp. Đọc lại thì không kéo focus.
+  // admin đã tự chuyển focus sang chỗ khác trong hộp. Đọc lại thì không kéo focus,
+  // trừ khi nút đang giữ focus vừa biến mất (focus rơi khỏi hộp).
   useEffect(() => {
-    if (typeof access !== 'object' || focusedRef.current) return;
-    focusedRef.current = true;
+    if (typeof access !== 'object') return;
     const cancel = cancelRef.current;
     const focused = document.activeElement;
-    if (focused !== cancel && cancel?.closest('dialog')?.contains(focused)) {
-      return;
-    }
+    const inDialog = cancel?.closest('dialog')?.contains(focused);
+    const reread = focusedRef.current;
+    focusedRef.current = true;
+    if (reread ? inDialog : focused !== cancel && inDialog) return;
     (access.granted ? revokeRef : kindRef).current?.focus();
   }, [access]);
 

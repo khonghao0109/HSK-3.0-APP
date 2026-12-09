@@ -9,6 +9,10 @@ const adminPassword =
 const userEmail = process.env.E2E_USER_EMAIL ?? 'user.frontend@example.test';
 const userPassword = process.env.E2E_USER_PASSWORD ?? 'FrontendTest-User-123';
 
+function appOrigin(): URL {
+  return new URL(test.info().project.use.baseURL ?? 'http://127.0.0.1:3200');
+}
+
 function deferred() {
   let resolve!: () => void;
   const promise = new Promise<void>((next) => {
@@ -194,14 +198,14 @@ test('serves a strict per-request production CSP and redirects anonymous admin a
 
   const untrustedHost = await request.get('/admin/exercises', {
     headers: {
-      host: 'localhost:3200',
-      'x-forwarded-host': 'localhost:3200',
+      host: `localhost:${appOrigin().port}`,
+      'x-forwarded-host': `localhost:${appOrigin().port}`,
     },
     maxRedirects: 0,
   });
   expect(untrustedHost.status()).toBe(307);
   expect(untrustedHost.headers().location).toBe(
-    'http://127.0.0.1:3200/login?reason=session',
+    `${appOrigin().origin}/login?reason=session`,
   );
 
   const api = await request.get('/api/session/me');
@@ -227,7 +231,7 @@ test('serves a strict per-request production CSP and redirects anonymous admin a
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
   await page.goto('/admin/exercises');
-  await expect(page).toHaveURL('http://127.0.0.1:3200/login?reason=session');
+  await expect(page).toHaveURL(`${appOrigin().origin}/login?reason=session`);
   expect(consoleErrors).toEqual([]);
 });
 
@@ -247,7 +251,7 @@ test('keeps the back-to-exercises link client navigation RSC-safe and canonical'
     {
       name: 'hsk_admin_session',
       value: 'invalid-session-token',
-      url: 'http://127.0.0.1:3200',
+      url: appOrigin().origin,
       httpOnly: true,
       secure: true,
       sameSite: 'Lax',
@@ -264,7 +268,7 @@ test('keeps the back-to-exercises link client navigation RSC-safe and canonical'
   await page.getByRole('link', { name: 'Về trang Bài tập' }).click();
   await page.waitForURL(/\/login\?reason=session$/u);
   expect(consoleIssues).toEqual([]);
-  expect(new URL(page.url()).origin).toBe('http://127.0.0.1:3200');
+  expect(new URL(page.url()).origin).toBe(appOrigin().origin);
   await expect
     .poll(async () =>
       (await context.cookies()).some(
@@ -288,7 +292,7 @@ test('serializes a pending cookie clear before login creates a new session', asy
     {
       name: 'hsk_admin_session',
       value: 'invalid-session-token',
-      url: 'http://127.0.0.1:3200',
+      url: appOrigin().origin,
       httpOnly: true,
       secure: true,
       sameSite: 'Lax',
@@ -360,7 +364,7 @@ test('a stale recovery response cannot mutate a fresh login cookie', async ({
     {
       name: 'hsk_admin_session',
       value: 'invalid-session-token',
-      url: 'http://127.0.0.1:3200',
+      url: appOrigin().origin,
       httpOnly: true,
       secure: true,
       sameSite: 'Lax',
@@ -966,7 +970,7 @@ test('P-b: transparently refreshes expired session on navigation and revokes on 
       {
         name: 'hsk_admin_session',
         value: forgedExpiredToken,
-        url: 'http://127.0.0.1:3200',
+        url: appOrigin().origin,
         httpOnly: true,
         sameSite: 'Lax',
       },

@@ -127,6 +127,11 @@ const ALLOWED_PATHS = [
   // M3.3c (Q279/Q280): GET and PUT of the review settings panel.
   /^\/api\/v1\/review\/preferences$/,
   /^\/api\/v1\/review\/sessions\/\d+\/(?:reviews|complete)$/,
+  // M7.4d2: learner AI status, history reads (with query) and the chat turn.
+  /^\/api\/v1\/ai\/status$/,
+  /^\/api\/v1\/ai\/conversations(?:\?[^#]*)?$/,
+  /^\/api\/v1\/ai\/conversations\/[1-9]\d*\/messages(?:\?[^#]*)?$/,
+  /^\/api\/v1\/ai\/chat$/,
 ];
 
 /**
@@ -137,6 +142,12 @@ export const MEDIA_UPLOAD_BFF_TIMEOUT_MS = 125_000;
 
 /** Raw requests wait at most this long for the response headers. */
 const RAW_HEADERS_TIMEOUT_MS = 10_000;
+
+/**
+ * The backend sends the chat SSE headers with the first answer text; its
+ * rag-api turn budget is 60 s.
+ */
+export const CHAT_STREAM_HEADERS_TIMEOUT_MS = 75_000;
 
 type ClientOptions = {
   baseUrl: string;
@@ -152,6 +163,12 @@ type RawRequestOptions = {
   search?: URLSearchParams;
   headers?: Record<string, string>;
   /** Aborts the upstream request (for example when the browser leaves). */
+  signal?: AbortSignal;
+};
+
+type StreamRequestOptions = {
+  token: string;
+  body: unknown;
   signal?: AbortSignal;
 };
 
@@ -196,6 +213,48 @@ export function createBackendClient(options: ClientOptions) {
   const fetchImpl = options.fetchImpl ?? fetch;
   const requestIdFactory =
     options.requestIdFactory ?? (() => crypto.randomUUID());
+
+  /** The timeout covers only the wait for headers; the body is not read. */
+  async function fetchUnread(
+    path: string,
+    init: RequestInit & { headers: Headers; signal?: AbortSignal },
+    headersTimeoutMs: number,
+    search?: URLSearchParams,
+  ): Promise<Response> {
+    if (!isAllowedPath(path)) {
+      throw new BackendRequestError(
+        normalizeApiFailure({ status: 400, requestId: requestIdFactory() }),
+      );
+    }
+    const requestId = requestIdFactory();
+    const forwardedFor = await options.forwardedFor?.();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), headersTimeoutMs);
+    const signal = init.signal
+      ? AbortSignal.any([controller.signal, init.signal])
+      : controller.signal;
+    const url = new URL(path, options.baseUrl);
+    if (search) url.search = search.toString();
+    try {
+      init.headers.set('x-request-id', requestId);
+      if (forwardedFor) init.headers.set('x-forwarded-for', forwardedFor);
+      return await fetchImpl(url, { ...init, cache: 'no-store', signal });
+    } catch {
+      throw new BackendRequestError(
+        controller.signal.aborted
+          ? {
+              status: 503,
+              kind: 'timeout',
+              message: 'The upstream request timed out.',
+              retryable: true,
+              requestId,
+            }
+          : normalizeApiFailure({ status: 503, requestId }),
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   return {
     async request<T = unknown>(
@@ -340,48 +399,37 @@ export function createBackendClient(options: ClientOptions) {
       path: string,
       request: RawRequestOptions = {},
     ): Promise<Response> {
-      if (!isAllowedPath(path)) {
-        throw new BackendRequestError(
-          normalizeApiFailure({ status: 400, requestId: requestIdFactory() }),
-        );
-      }
-      const requestId = requestIdFactory();
-      const forwardedFor = await options.forwardedFor?.();
-      const controller = new AbortController();
-      const timer = setTimeout(
-        () => controller.abort(),
-        RAW_HEADERS_TIMEOUT_MS,
-      );
-      const signal = request.signal
-        ? AbortSignal.any([controller.signal, request.signal])
-        : controller.signal;
-      const url = new URL(path, options.baseUrl);
-      if (request.search) url.search = request.search.toString();
-      try {
-        const headers = new Headers(request.headers);
-        headers.set('x-request-id', requestId);
-        if (forwardedFor) headers.set('x-forwarded-for', forwardedFor);
-        return await fetchImpl(url, {
+      return fetchUnread(
+        path,
+        {
           method: 'GET',
-          headers,
-          cache: 'no-store',
-          signal,
-        });
-      } catch {
-        throw new BackendRequestError(
-          controller.signal.aborted
-            ? {
-                status: 503,
-                kind: 'timeout',
-                message: 'The upstream request timed out.',
-                retryable: true,
-                requestId,
-              }
-            : normalizeApiFailure({ status: 503, requestId }),
-        );
-      } finally {
-        clearTimeout(timer);
-      }
+          headers: new Headers(request.headers),
+          signal: request.signal,
+        },
+        RAW_HEADERS_TIMEOUT_MS,
+        request.search,
+      );
+    },
+
+    /** POST JSON asking for `text/event-stream`; any status, body unread. */
+    async postStream(
+      path: string,
+      request: StreamRequestOptions,
+    ): Promise<Response> {
+      return fetchUnread(
+        path,
+        {
+          method: 'POST',
+          headers: new Headers({
+            accept: 'text/event-stream',
+            authorization: `Bearer ${request.token}`,
+            'content-type': 'application/json',
+          }),
+          body: JSON.stringify(request.body),
+          signal: request.signal,
+        },
+        CHAT_STREAM_HEADERS_TIMEOUT_MS,
+      );
     },
   };
 }

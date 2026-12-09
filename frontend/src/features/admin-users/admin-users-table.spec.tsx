@@ -674,9 +674,11 @@ describe('AdminUsersTable — AI chat access (M7.4d1)', () => {
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Thu hồi quyền' }),
     );
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Xác nhận thu hồi' }),
-    );
+    const confirm = within(dialog).getByRole('button', {
+      name: 'Xác nhận thu hồi',
+    });
+    confirm.focus();
+    fireEvent.click(confirm);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
     return dialog;
   }
@@ -694,6 +696,7 @@ describe('AdminUsersTable — AI chat access (M7.4d1)', () => {
     expect(
       within(dialog).queryByRole('button', { name: 'Xác nhận thu hồi' }),
     ).toBeNull();
+    expect(within(dialog).getByLabelText('Loại tài khoản')).toHaveFocus();
   });
 
   it('returns to the granted view when that re-read still says granted', async () => {
@@ -707,6 +710,9 @@ describe('AdminUsersTable — AI chat access (M7.4d1)', () => {
       within(dialog).queryByRole('button', { name: 'Xác nhận thu hồi' }),
     ).toBeNull();
     expect(within(dialog).queryByLabelText('Loại tài khoản')).toBeNull();
+    expect(
+      within(dialog).getByRole('button', { name: 'Thu hồi quyền' }),
+    ).toHaveFocus();
   });
 
   it('leaves focus where the admin is when the access is re-read', async () => {

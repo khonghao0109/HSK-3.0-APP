@@ -74,13 +74,13 @@ export function AiKillSwitch({ initial }: { initial: AiRuntime | null }) {
   }
 
   async function change(enabled: boolean): Promise<void> {
-    if (pending) return;
+    const trimmed = reason.trim();
+    if (pending || (!enabled && !trimmed)) return;
     setPending(true);
     setNotice(null);
-    const trimmed = reason.trim();
     const result = await call({
       enabled,
-      ...(!enabled && trimmed ? { reason: trimmed } : {}),
+      ...(enabled ? {} : { reason: trimmed }),
     });
     closeDialog();
     if (result.ok) {
@@ -252,7 +252,7 @@ export function AiKillSwitch({ initial }: { initial: AiRuntime | null }) {
                 <button
                   className="adm-btn adm-btn--danger"
                   type="button"
-                  disabled={pending}
+                  disabled={pending || !reason.trim()}
                   onClick={() => void change(false)}
                 >
                   {pending ? 'Đang xử lý…' : 'Tắt trợ lý AI'}

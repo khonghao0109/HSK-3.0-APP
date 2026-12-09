@@ -70,8 +70,9 @@ export async function handleAiRuntimePut(
   if (typeof body !== 'object' || body === null) return failure(400);
   const { enabled, reason } = body as { enabled?: unknown; reason?: unknown };
   if (typeof enabled !== 'boolean') return failure(400);
+  // Q409: switching off needs a reason; the runbook curl goes to the backend, not here.
   if (
-    reason !== undefined &&
+    (reason !== undefined || !enabled) &&
     (typeof reason !== 'string' ||
       reason.trim().length === 0 ||
       reason.length > AI_REASON_MAX_LENGTH)
