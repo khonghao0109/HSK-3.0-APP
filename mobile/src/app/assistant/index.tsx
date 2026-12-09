@@ -16,6 +16,7 @@ import { ErrorAlert } from '../../ui/alert';
 import { AssistantGate } from '../../ui/assistant-gate';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
+import { useLargeText } from '../../ui/dictionary-bar';
 import { Dialog } from '../../ui/profile-privacy-rights';
 import { ScreenState } from '../../ui/screen-state';
 
@@ -43,6 +44,9 @@ function Conversations() {
   const [failed, setFailed] = useState(false);
   const deleting = useRef(false);
   const { bottom } = useSafeAreaInsets();
+  // Large text (mockup note 37, the dictionary's rule): the title would keep one or two letters beside the time,
+  // so the time goes under it and the title gets a second line.
+  const stacked = useLargeText();
 
   // Coming back from a chat: a new conversation, or the first messages of one, may be there.
   useRefocus(() => {
@@ -98,8 +102,8 @@ function Conversations() {
     return (
       <View testID={`assistant-row-${id}`} style={styles.conv}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${item.when}`} onPress={() => open(id)} style={styles.convText}>
-          <View style={styles.convTop}>
-            <Text style={styles.convTitle} numberOfLines={1}>
+          <View testID={`assistant-row-top-${id}`} style={[styles.convTop, stacked && styles.convTopStacked]}>
+            <Text style={[styles.convTitle, stacked && styles.convTitleStacked]} numberOfLines={stacked ? 2 : 1}>
               {title}
             </Text>
             <Text style={styles.convTime}>{item.when}</Text>
@@ -186,6 +190,8 @@ const styles = StyleSheet.create({
   convText: { flex: 1, minHeight: 64, justifyContent: 'center', gap: 2, paddingVertical: space[3], paddingLeft: space[4] },
   convTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space[2] },
   convTitle: { ...hanText, flex: 1, fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
+  convTopStacked: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 0 },
+  convTitleStacked: { flex: 0, alignSelf: 'stretch' },
   convTime: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
   kind: { alignSelf: 'flex-start', paddingVertical: 1, paddingHorizontal: space[2], borderRadius: radius.sm, overflow: 'hidden', backgroundColor: '#efecfb', fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: '#5b4fc2' },
   convPreview: { ...hanText, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },

@@ -1,6 +1,7 @@
 /** Danh sách hội thoại (M7.4d3 Pha A): mockup assistant-list.html, chat-spec §1.3, §6. */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Dimensions, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import AssistantListScreen from '../app/assistant/index';
@@ -227,5 +228,27 @@ describe('Danh sách hội thoại: deleting one asks first', () => {
     await flush();
     expect(screen.getByRole('alert')).toHaveTextContent('Chưa xoá được. Thử lại sau ít phút.');
     expect(screen.getByText('Câu hỏi 9')).toBeTruthy();
+  });
+});
+
+describe('Danh sách hội thoại: large text (M7.7d Pha A, E1)', () => {
+  const window = Dimensions.get('window');
+  const textSize = (fontScale: number) => act(async () => Dimensions.set({ window: { width: 390, height: 844, scale: 3, fontScale } }));
+  afterEach(() => act(async () => Dimensions.set({ window })));
+  const listOf = () => aiServer((call) => (call.path === `${CONVERSATIONS}?limit=20` ? ok({ items: [made(9, undefined, { title: 'Thanh 3 đọc thế nào cho đúng?' })], nextCursor: null }) : undefined));
+  const top = () => StyleSheet.flatten(screen.getByTestId('assistant-row-top-9').props.style);
+
+  it('keeps the title and the time on one line at the normal size, as the mockup', async () => {
+    await textSize(1);
+    await show(listOf());
+    expect(top().flexDirection).toBe('row');
+    expect(screen.getByText('Thanh 3 đọc thế nào cho đúng?').props.numberOfLines).toBe(1);
+  });
+
+  it('puts the time under the title, which gets two lines, when the text is large', async () => {
+    await textSize(2.35);
+    await show(listOf());
+    expect(top().flexDirection).toBe('column');
+    expect(screen.getByText('Thanh 3 đọc thế nào cho đúng?').props.numberOfLines).toBe(2);
   });
 });
