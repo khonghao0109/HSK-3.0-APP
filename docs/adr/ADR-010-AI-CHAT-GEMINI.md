@@ -164,6 +164,8 @@ khi tạo key (tuần 10) và đặt `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MIN
 | `AI_CHAT_THINKING_LEVEL` | rag-api | tuỳ chọn: `minimal`, `low`, `medium`, `high`, `xhigh`; không đặt thì adapter không gửi mức suy luận (mặc định của model) |
 | `AI_FAKE_SCRIPT_FILE` | rag-api | tuỳ chọn, chỉ khi `AI_PROVIDER=fake`: đường dẫn tuyệt đối tới file JSON kịch bản câu trả lời của provider giả |
 | `AI_DATABASE_URL` | rag-api | PostgreSQL + pgvector riêng |
+| `AI_RAG_PORT`, `AI_RAG_HOST` | rag-api | tuỳ chọn; mặc định `3300` và `127.0.0.1` (dịch vụ nội bộ) |
+| `AI_RETRIEVAL_MIN_SCORE` | rag-api | tuỳ chọn, 0–1; mặc định `0.5`; truy xuất bỏ kết quả có điểm thấp hơn |
 
 ## Phải kiểm lại trước bảo vệ
 

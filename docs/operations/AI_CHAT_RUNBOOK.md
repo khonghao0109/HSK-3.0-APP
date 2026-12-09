@@ -1,0 +1,224 @@
+# Vận hành chat AI (M7.4)
+
+Dành cho người vận hành backend và `rag-api`. Thiết kế và lý do nằm ở
+[chat-spec](../ai/chat-spec.md) và [ADR-010](../adr/ADR-010-AI-CHAT-GEMINI.md); file này chỉ ghi
+việc phải làm, theo thứ tự.
+
+Các lệnh dưới đây đã chạy thật ngày 09/12/2026 trên database disposable với provider giả, trừ những
+chỗ ghi **chưa chạy**. Trong các lệnh:
+
+- `$API` là địa chỉ backend kèm `/api/v1`; `$RAG` là địa chỉ nội bộ của `rag-api`.
+- `$ADMIN_TOKEN` là access token của một tài khoản admin (đăng nhập qua `POST $API/auth/login`).
+  Không dán token, key hay mật khẩu vào file, log hay ticket.
+
+## 1. Biến cấu hình
+
+Chỉ có tên; ý nghĩa và giá trị mặc định ở ADR-010 mục 7. Giá trị đặt trong môi trường của tiến trình,
+không ghi vào repo.
+
+| Tiến trình | Bắt buộc | Tuỳ chọn |
+| --- | --- | --- |
+| backend | `AI_CHAT_ENABLED`, `AI_RAG_URL`, `AI_RAG_SHARED_SECRET`, `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MINUTE_CAP` | `AI_DAILY_TURNS` |
+| `rag-api` | `AI_RAG_SHARED_SECRET`, `AI_PROVIDER`, `AI_EMBEDDING_DIMENSIONS`, `AI_DATABASE_URL`; với `AI_PROVIDER=gemini` thêm `GEMINI_API_KEY`, `AI_CHAT_MODEL`, `AI_EMBEDDING_MODEL` | `AI_RAG_PORT`, `AI_RAG_HOST`, `AI_RETRIEVAL_MIN_SCORE`, `AI_CHAT_THINKING_LEVEL`, `AI_FAKE_SCRIPT_FILE` (chỉ với provider giả) |
+
+- `AI_RAG_SHARED_SECRET` phải **giống nhau** ở hai tiến trình và dài ít nhất 32 ký tự.
+- Thiếu `AI_RAG_URL` hoặc `AI_RAG_SHARED_SECRET` thì backend vẫn khởi động; mọi lượt chat nhận
+  `503 AI_PROVIDER_BUSY` và log có `code=rag_not_configured` (**chưa chạy**; theo code).
+- Mặc định của `rag-api`: `AI_RAG_PORT` 3300, `AI_RAG_HOST` 127.0.0.1, `AI_RETRIEVAL_MIN_SCORE` 0,5.
+  `AI_EMBEDDING_DIMENSIONS` phải là 768; `AI_FAKE_SCRIPT_FILE` phải là đường dẫn tuyệt đối.
+- Thiếu `AI_PROJECT_DAILY_CAP` hoặc `AI_PROJECT_PER_MINUTE_CAP` thì chat từ chối mọi lượt, không
+  có nghĩa là "không giới hạn". Đặt trần ngày không cao hơn số nhỏ hơn trong hai hạn mức ngày của
+  model chat và model embedding (chat-spec mục 4).
+- `rag-api` kiểm cấu hình lúc khởi động và không chạy nếu thiếu hay sai; thông báo lỗi chỉ nêu tên
+  biến.
+- `AI_PROVIDER=fake` chỉ được nhận khi `NODE_ENV` là `test` hoặc `development`.
+
+## 2. Thứ tự khởi động
+
+1. **Database.** Database lõi của backend (đã migrate theo quy trình sẵn có của backend) và một
+   PostgreSQL có pgvector riêng cho `rag-api`.
+2. **Migrate `rag-api`** (chỉ cần `AI_DATABASE_URL`):
+
+   ```bash
+   cd ai/services/rag-api && npm run build && node dist/scripts/migrate.js
+   ```
+
+   Xong khi in `Applied: 0001_rag_document.sql, 0002_rag_document_chunks.sql` (lần đầu) hoặc
+   `No migration to apply.` (lần sau; **chưa chạy**, theo code).
+3. **`rag-api`:** `node dist/src/main.js`. Sẵn sàng khi:
+
+   ```bash
+   curl $RAG/health          # {"status":"ok"}
+   ```
+
+4. **Backend:** `cd backend && npm run build && node dist/src/main.js`. Sẵn sàng khi
+   `curl -o /dev/null -w '%{http_code}' $API/levels` trả `200`.
+
+`/health` của `rag-api` chỉ cho biết tiến trình còn sống, không kiểm database hay provider. Kiểm cả
+đường đi bằng một lượt chat của tài khoản đã được cấp quyền (mục 5).
+
+## 3. Xuất nội dung và ingest lần đầu
+
+Kho tìm kiếm của AI chỉ chứa nội dung đã xuất bản, do backend xuất ra file rồi `rag-api` nạp vào.
+
+```bash
+# backend/, trỏ vào database lõi
+npm run content:export:ai -- --out <thư mục ngoài repo>/export.jsonl
+# ai/services/rag-api/
+node dist/scripts/ingest.js --file <thư mục ngoài repo>/export.jsonl
+```
+
+- Lệnh xuất in số dòng theo loại, ví dụ
+  `levels=HSK1,HSK2,HSK3 textbookCourses=excluded rows={"word":498,"grammar":38,"lesson":25,"topic":134}`.
+- Lệnh ingest in `inserted=695 updated=0 unchanged=0 deleted=0 embedded=695 remaining=0`.
+- `remaining` khác 0 nghĩa là provider dừng giữa chừng: mã thoát `75` là hạn mức (theo phút hoặc
+  theo ngày), `76` là lỗi khác; cả hai đều chạy lại đúng lệnh đó sau, dòng đã nạp không bị embed lại
+  (**chưa chạy**; theo code).
+- Mặc định 60 lần embed mỗi phút (695 dòng mất khoảng 12 phút). Lượt diễn tập chạy với provider giả
+  kèm `--embeds-per-minute 6000`; lệnh không kèm cờ **chưa chạy**. Với provider thật đặt cờ này theo
+  hạn mức RPM của model embedding (**chưa chạy, cần key**).
+- Kiểm: `select count(*), count(distinct source_key) from rag_document;` trên database của
+  `rag-api`.
+
+## 4. Nạp lại sau mỗi lần gỡ xuất bản hoặc xoá nội dung (Q405)
+
+**Chưa có xoá tự động.** Khi một từ, bài, topic hay điểm ngữ pháp bị gỡ xuất bản hoặc xoá:
+
+- nguồn trích của nó biến mất khỏi câu trả lời ngay (backend lọc lại lúc đọc);
+- nhưng đoạn nội dung **vẫn nằm trong kho của `rag-api`**, vẫn có thể được gửi cho provider và được
+  AI dùng trong câu trả lời, cho tới khi nạp lại.
+
+Vì vậy sau mỗi đợt gỡ xuất bản hoặc xoá, chạy lại đúng hai lệnh ở mục 3. Lượt nạp lại chỉ embed dòng
+đổi và xoá nguồn không còn trong file, ví dụ sau khi gỡ một từ:
+`inserted=0 updated=1 unchanged=693 deleted=1 embedded=1 remaining=0`.
+
+**`--confirm-shrink`.** Lệnh ingest từ chối file có ít hơn một nửa số nguồn đang lưu, để một file
+xuất hỏng không xoá sạch kho:
+
+```text
+The export has fewer than half of the 694 stored sources; pass --confirm-shrink to accept
+```
+
+(mã thoát `1`, kho giữ nguyên). Chỉ thêm `--confirm-shrink` khi **biết chắc** vừa gỡ một lượng lớn
+nội dung và đã xem số dòng lệnh xuất in ra:
+
+```bash
+node dist/scripts/ingest.js --file <thư mục ngoài repo>/export.jsonl --confirm-shrink
+```
+
+Nếu không chắc, kiểm lại database lõi và chạy lại lệnh xuất trước.
+
+## 5. Cấp và thu hồi quyền dùng chat (Q393)
+
+Chat chỉ dành cho tài khoản thử nội bộ và tài khoản demo hội đồng, **của người lớn, không chứa dữ
+liệu thật**. Admin phải tự xác nhận điều đó ở từng lần cấp; không có cấp hàng loạt.
+
+```bash
+# xem
+curl -H "authorization: Bearer $ADMIN_TOKEN" $API/admin/users/<id>/ai-access
+# cấp: kind là internal_test hoặc committee_demo
+curl -X PUT -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' \
+  --data '{"granted":true,"kind":"internal_test","confirmAdultTestAccount":true}' \
+  $API/admin/users/<id>/ai-access
+# thu hồi
+curl -X PUT -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' \
+  --data '{"granted":false}' $API/admin/users/<id>/ai-access
+```
+
+- Thiếu `confirmAdultTestAccount: true` thì trả `400 REQUEST_VALIDATION_FAILED`.
+- Sau khi cấp, `GET $API/ai/status` của người đó trả `available: true` kèm số lượt còn lại.
+- Sau khi thu hồi: `GET /ai/status` trả `{"available":false,"hasHistory":true}`, gửi chat nhận
+  `404 AI_CHAT_NOT_AVAILABLE`; người đó vẫn xem được lịch sử của mình (đã chạy) và xoá được (**chưa
+  chạy ở pha này**; có test e2e).
+- Mỗi lần cấp, thu hồi ghi `AuditLog` (`ai.access_granted`, `ai.access_revoked`).
+
+## 6. Kill switch
+
+Tắt chat cho mọi người mà không cần khởi động lại:
+
+```bash
+curl -X PUT -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' \
+  --data '{"enabled":false,"reason":"<lý do ngắn>"}' $API/admin/ai/runtime
+# bật lại
+curl -X PUT -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' \
+  --data '{"enabled":true}' $API/admin/ai/runtime
+```
+
+Khi tắt, người học thấy đúng như chưa từng có chat: `GET /ai/status` trả `{"available":false}` (thêm
+`hasHistory: true` nếu còn lịch sử) nên app ẩn mọi lối vào; lượt gửi đang dở nhận
+`503 AI_DISABLED`. Xem lịch sử vẫn chạy (đã chạy), xoá cũng vậy (**chưa chạy ở pha này**). Mỗi lần đổi ghi `AuditLog` (`ai.runtime_disabled`,
+`ai.runtime_enabled`).
+
+Công tắc thứ hai là `AI_CHAT_ENABLED` của backend, đổi cần khởi động lại backend: tắt thì
+`POST /ai/chat`, phản hồi và `PUT /ai/settings` trả `404`; `GET /ai/status` trả `{"available":false}`;
+xem và xoá lịch sử vẫn mở (**chưa chạy ở pha này**; có test e2e).
+
+## 7. Hết hạn mức
+
+**Hết hạn mức ngày của provider.**
+
+- Người học nhận `503 AI_PROVIDER_BUSY` kèm `retryAt`; lượt không bị trừ. `GET /ai/status` có thêm
+  `pausedUntil`.
+- Log backend: `AI turn <turnId> outcome=refunded code=quota_exhausted attempts=1 ms=…`. Log
+  `rag-api` cùng `turnId`: `Chat turn turnId=<id> … outcome=quota_exhausted attempts=1`.
+- Database lõi: `select enabled, "blockedUntil" from "AiRuntimeState";` cho mốc tạm nghỉ (nửa đêm
+  giờ Pacific kế tiếp).
+- **Tự hết** khi qua mốc đó; không cần làm gì (**chưa chờ tới mốc thật**: lượt diễn tập xoá mốc
+  bằng SQL trong database disposable). Trong lúc chờ, mọi lượt đều nhận cùng câu trả lời
+  trên và không gọi provider.
+- Bật lại chat bằng kill switch (`enabled: true`) **không** xoá mốc tạm nghỉ, và chưa có route nào
+  xoá nó (mục 10).
+
+**Chạm trần project** (`AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MINUTE_CAP`).
+
+- Người học cũng nhận `503 AI_PROVIDER_BUSY` kèm `retryAt`, lượt không bị trừ; nhưng
+  `GET /ai/status` **không** có `pausedUntil` và backend **không ghi dòng log nào** cho việc này.
+- Xem bộ đếm: `select key, points, "expireAt" from "RateLimitCounter" where key like 'ai:project:%';`
+  (`ai:project:day:<ngày theo giờ Pacific>`, `ai:project:minute:<số>`).
+- Lượt diễn tập chỉ chạm trần ngày; trần phút **chưa chạy**.
+- Tự hết khi sang ngày (giờ Pacific) hoặc phút mới. Muốn nâng trần thì đổi biến và khởi động lại backend.
+
+**Người học hết lượt của mình** (`429 AI_DAILY_QUOTA_EXCEEDED`, `429 AI_RATE_LIMITED`) là hành vi
+bình thường, không phải sự cố.
+
+## 8. Đổi key khi lộ
+
+**Chưa chạy, cần key.** Thứ tự:
+
+1. Tắt chat bằng kill switch (mục 6, `enabled: false`) để không lượt nào dùng key cũ nữa.
+2. Thu hồi key cũ và tạo key mới ở Google AI Studio (việc của PO).
+3. Đặt `GEMINI_API_KEY` mới trong môi trường của `rag-api` và **khởi động lại `rag-api`**. Backend
+   không giữ key nên không cần khởi động lại.
+4. Kiểm `curl $RAG/health`, bật lại chat (mục 6, `enabled: true`), gửi một lượt chat thử.
+
+Key sai hoặc bị thu hồi làm provider trả lỗi cấu hình: backend **tự tắt chat** (đặt `enabled: false`), người học
+nhận `503 AI_DISABLED`, log có `AI chat switched off: provider misconfigured (turn …)`. Sửa key xong
+phải tự bật lại (mục 6).
+
+Lộ `AI_RAG_SHARED_SECRET` thì đổi ở **cả hai** tiến trình và khởi động lại cả hai (**chưa chạy**).
+Lệch secret làm mọi lượt nhận `503 AI_PROVIDER_BUSY`, log backend có `code=rag_secret_refused`.
+
+## 9. Xem phản hồi của người học
+
+```bash
+curl -H "authorization: Bearer $ADMIN_TOKEN" "$API/admin/ai/feedback?rating=report&limit=20"
+```
+
+- `rating` là `helpful`, `unclear` hoặc `report`; bỏ đi thì lấy mọi loại. Trang kế: thêm
+  `cursor=<nextCursor>` (**chưa chạy**: lượt diễn tập chỉ có một trang).
+- Mỗi dòng có `rating`, `reason`, `note`, câu hỏi và câu trả lời tại lúc phản hồi; không có email
+  hay id người học.
+- Chưa có màn quản trị cho việc này (M7.4d1): hiện chỉ gọi route.
+
+## 10. Chưa có
+
+- **Xoá tự động khỏi kho AI khi gỡ xuất bản** (Q405): phải nạp lại bằng tay (mục 4); làm trước khi
+  có người dùng thật.
+- **Chưa lần nào chạy với Gemini thật.** Mọi lệnh ở đây chạy với provider giả; phần cần key ghi
+  "chưa chạy".
+- **Đếm token trước khi gửi:** chưa có code; cách dùng `countTokens` ghi ở chat-spec mục 12.
+- **Xoá mốc tạm nghỉ sớm:** không có route; chỉ còn cách sửa `AiRuntimeState.blockedUntil` trực tiếp
+  trong database, nên tránh.
+- **Log khi chạm trần project:** backend không ghi gì; chỉ thấy qua bộ đếm (mục 7).
+- **Màn quản trị** cho cấp quyền, kill switch và phản hồi (M7.4d1): hiện gọi route bằng tay.
+- **Ingest theo lịch hoặc gắn vào job xuất bản:** chưa có.

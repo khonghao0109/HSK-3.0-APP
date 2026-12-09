@@ -719,6 +719,10 @@ lý và giải thích câu sai → giảng viên → nhập vai → admin phản
 
 ## 12. Chưa xác minh
 
+Việc vận hành (khởi động, ingest, nạp lại sau khi gỡ xuất bản theo Q405, cấp quyền, kill switch, hết
+hạn mức, đổi key) nằm ở [AI_CHAT_RUNBOOK](../operations/AI_CHAT_RUNBOOK.md); mục "Chưa có" của file đó
+liệt kê phần vận hành còn thiếu.
+
 - Hạn mức RPM, TPM, RPD free tier của model chat và embedding.
 - Chất lượng `gemini-3.5-flash-lite` và `gemini-embedding-2` với tiếng Việt, tiếng Trung.
 - Điều khoản tuổi của Vertex AI và của provider khác.
