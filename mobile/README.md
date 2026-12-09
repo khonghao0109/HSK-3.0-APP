@@ -212,9 +212,17 @@ Web chưa có ô chat. Câu chữ nằm ở `src/ai/ai-model.ts`, mỗi câu ghi
   `404 AI_CHAT_NOT_AVAILABLE` giữa chừng: về Trang chủ và bỏ cả danh sách khỏi ngăn xếp. Gõ câu mới
   thay vì bấm "Thử lại" thì câu hỏng được thay bằng câu mới. Giờ ghi theo giờ Việt Nam.
 - **Danh sách hội thoại (`src/app/assistant/index.tsx`).** Phân trang cursor khi cuộn tới cuối, đọc
-  lại khi quay về màn. Máy chủ chỉ trả id, loại, ngày tạo; mỗi dòng đọc thêm hai tin đầu để hiện câu
-  hỏi đầu và câu trả lời đầu (PO 07/12/2026). Xoá một hội thoại có hộp xác nhận. Không có ô tìm kiếm
-  của mockup vì máy chủ không có route tìm.
+  lại khi quay về màn. Từ Pha D mỗi dòng lấy `title` (câu hỏi đầu) và `preview` (đầu câu trả lời đầu)
+  ngay trong `GET /ai/conversations`: cả màn là **một request**, không còn đọc tin nhắn của từng dòng.
+  `title` là `null` hoặc thiếu trường thì dòng ghi "Cuộc trò chuyện mới". Hai trường là chữ của người
+  học và của model: hiện như văn bản thường, cắt bằng số dòng. Xoá một hội thoại có hộp xác nhận.
+  Không có ô tìm kiếm của mockup vì máy chủ không có route tìm.
+- **Mở lại hội thoại (Pha D).** Chỉ đọc một trang mới nhất (`?limit=20&order=desc`), hiện theo thứ tự
+  cũ trước và cuộn tới cuối. Còn tin cũ hơn thì đầu khung có nút "Xem tin nhắn cũ hơn"; mỗi lần bấm
+  đọc trang kế bằng `nextCursor` của trang trước, **luôn kèm `order=desc`**. Tin cũ chèn lên trên, vị
+  trí đang đọc giữ nguyên (`maintainVisibleContentPosition`), khung chỉ tự cuộn khi có thứ thêm ở cuối.
+  Đọc trang cũ lỗi: một câu và "Thử lại" ở chỗ nút, phần đã hiện giữ nguyên. Khối phản hồi vẫn chỉ
+  dưới câu trả lời mới nhất.
 - **Hồ sơ (`src/ui/profile-ai.tsx`).** Công tắc "Giảng viên AI" ghi qua `PUT /ai/settings`; ghi lỗi
   thì về giá trị của máy chủ, như công tắc consent. "Xoá lịch sử chat AI" có hộp xác nhận rồi gọi
   `DELETE /ai/conversations`; route này chạy cả khi chưa đồng ý điều khoản mới.
@@ -254,7 +262,7 @@ Web chưa có ô chat. Câu chữ nằm ở `src/ai/ai-model.ts`, mỗi câu ghi
   app thôi đọc (`STREAM_IDLE_TIMEOUT_MS`): đã có `meta` thì câu trả lời thành "bị ngắt", chưa có thì
   là lỗi mạng và "Thử lại" giữ id. `404 AI_CONVERSATION_NOT_FOUND` khi gửi: về danh sách kèm một câu
   báo. `AI_CONTEXT_NOT_FOUND`, `AI_CONTEXT_NOT_ALLOWED`, `AI_TUTOR_DISABLED` có câu riêng, không có
-  "Thử lại".
+  "Thử lại". Không tìm thấy câu hỏi (đề thi và bài tập) dùng chung một câu (Q408).
 - **Chưa làm (pha sau):** liên kết nguồn tới đúng topic trong bài; "Hỏi AI" ở bài ghép cặp (máy chủ
   chưa gửi cho AI các lần ghép sai).
 

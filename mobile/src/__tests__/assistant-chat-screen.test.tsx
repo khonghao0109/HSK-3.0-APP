@@ -1,14 +1,14 @@
 /** Ô chat AI (M7.4d3 Pha A): mockup assistant.html + assistant-states.html, chat-spec §1.3, §4, §5, §6.1. */
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Platform, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useChat } from '../ai/use-chat';
 import AssistantChatScreen from '../app/assistant/[id]';
 import { NetworkError } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
-import { aiServer, answerEvents, available, CHAT, fail, failWith, message, messagesPath, ok, sse, sseAnswer, STATUS, type AiCall } from '../../test-support/ai-fixtures';
+import { aiServer, answerEvents, available, CHAT, fail, failWith, historyPage, message, messagesPath, ok, sse, sseAnswer, STATUS, type AiCall } from '../../test-support/ai-fixtures';
 
 let mockParams: { id: string; attemptId?: string; questionKey?: string; n?: string; exerciseAttemptId?: string } = { id: 'new' };
 const mockFocusEffects: (() => void)[] = [];
@@ -437,7 +437,7 @@ describe('Ô chat: reopening a conversation', () => {
   const history = [message(1, 'user', 'Câu cũ'), message(2, 'model', 'Trả lời cũ', { outOfCurriculum: true }), message(3, 'user', 'Câu hai'), message(4, 'model', 'Dở', { incomplete: true })];
 
   it('shows its messages in order and continues in it', async () => {
-    const server = aiServer((call) => (call.path.startsWith(messagesPath(9)) ? ok({ items: history, nextCursor: null }) : undefined));
+    const server = aiServer((call) => (call.path.startsWith(messagesPath(9)) ? historyPage(call, 9, history) : undefined));
     await show(server, '9');
     expect(screen.getByText('Câu cũ')).toBeTruthy();
     expect(screen.getByText('Trả lời cũ')).toBeTruthy();
@@ -449,7 +449,7 @@ describe('Ô chat: reopening a conversation', () => {
 
   it('says so when the messages cannot be read, and reads them again on "Thử lại"', async () => {
     let lost = true;
-    const server = aiServer((call) => (call.path.startsWith(messagesPath(9)) ? (lost ? new NetworkError() : ok({ items: history, nextCursor: null })) : undefined));
+    const server = aiServer((call) => (call.path.startsWith(messagesPath(9)) ? (lost ? new NetworkError() : historyPage(call, 9, history)) : undefined));
     await show(server, '9');
     expect(screen.getByText('Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.')).toBeTruthy();
     lost = false;
@@ -460,7 +460,7 @@ describe('Ô chat: reopening a conversation', () => {
   it('a turn answered while the messages could not be read is shown once when they are read after all', async () => {
     let lost = true;
     const turn = [message(11, 'user', QUESTION), message(12, 'model', '你好')]; // 12: the id the answer came with
-    const server = aiServer((call) => (call.path.startsWith(messagesPath(9)) ? (lost ? new NetworkError() : ok({ items: [...history, ...turn], nextCursor: null })) : undefined));
+    const server = aiServer((call) => (call.path.startsWith(messagesPath(9)) ? (lost ? new NetworkError() : historyPage(call, 9, [...history, ...turn])) : undefined));
     await show(server, '9');
     await ask();
     await waitFor(() => expect(screen.getByText('你好')).toBeTruthy());
@@ -478,7 +478,7 @@ describe('Ô chat: reopening a conversation', () => {
     await ask();
     await waitFor(() => expect(screen.getByText('你好')).toBeTruthy());
     // The read was served before the turn was stored.
-    await act(async () => answer(ok({ items: history, nextCursor: null })));
+    await act(async () => answer(ok({ items: [...history].reverse(), nextCursor: null })));
     await waitFor(() => expect(screen.getByText('Câu cũ')).toBeTruthy());
     expect(screen.getByText(QUESTION)).toBeTruthy();
     expect(screen.getByText('你好')).toBeTruthy();
@@ -491,7 +491,7 @@ describe('Ô chat: reopening a conversation', () => {
     const stream = sse();
     const server = aiServer((call) => {
       if (call.path === CHAT) return stream.response;
-      return call.path.startsWith(messagesPath(9)) ? (lost ? new NetworkError() : ok({ items: [...history, ...half], nextCursor: null })) : undefined;
+      return call.path.startsWith(messagesPath(9)) ? (lost ? new NetworkError() : historyPage(call, 9, [...history, ...half])) : undefined;
     });
     await show(server, '9');
     await ask();
@@ -516,7 +516,7 @@ describe('Ô chat: reopening a conversation', () => {
     const stored = [message(11, 'user', QUESTION), message(12, 'model', '你好')];
     const server = aiServer((call) => {
       if (call.path === CHAT) return answerLost ? new NetworkError() : sseAnswer();
-      return call.path.startsWith(messagesPath(9)) ? (historyLost ? new NetworkError() : ok({ items: [...history, ...stored], nextCursor: null })) : undefined;
+      return call.path.startsWith(messagesPath(9)) ? (historyLost ? new NetworkError() : historyPage(call, 9, [...history, ...stored])) : undefined;
     });
     await show(server, '9');
     await ask();
@@ -561,7 +561,7 @@ describe('Ô chat: "Hỏi AI" about one question of a mock exam (B1)', () => {
   });
 
   it.each([
-    ['AI_CONTEXT_NOT_FOUND', 404, 'Không tìm thấy câu hỏi này. Hãy mở lại từ màn xem lại bài.'],
+    ['AI_CONTEXT_NOT_FOUND', 404, 'Không tìm thấy câu hỏi này. Hãy quay lại và thử lại.'],
     ['AI_CONTEXT_NOT_ALLOWED', 422, 'Chưa thể hỏi về câu này.'],
   ])('%s: its sentence, and nothing to retry', async (code, status, sentence) => {
     const server = aiServer(chatOnly(() => fail(status, code)));
@@ -919,7 +919,7 @@ describe('Ô chat: the rating block is under the newest answer only (Q406)', () 
 
   it('a reopened conversation shows it once, under its last answer, with the rating that was saved', async () => {
     const items = [message(11, 'user', 'Câu một'), message(12, 'model', 'Trả lời một', { feedbackRating: 'helpful' }), message(13, 'user', 'Câu hai'), message(14, 'model', 'Trả lời hai', { feedbackRating: 'unclear' })];
-    await show(aiServer((call) => (call.path.startsWith(messagesPath(9)) ? ok({ items, nextCursor: null }) : undefined)), '9');
+    await show(aiServer((call) => (historyPage(call, 9, items))), '9');
     await waitFor(() => expect(screen.getByText('Trả lời hai')).toBeTruthy());
     expect(screen.getAllByText(BLOCK)).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Chưa rõ' }).props.accessibilityState).toMatchObject({ selected: true });
@@ -928,7 +928,7 @@ describe('Ô chat: the rating block is under the newest answer only (Q406)', () 
 
   it('a conversation whose last answer broke off has no block at all', async () => {
     const items = [message(11, 'user', 'Câu một'), message(12, 'model', 'Trả lời một'), message(13, 'user', 'Câu hai'), message(14, 'model', 'Trả lời', { incomplete: true })];
-    await show(aiServer((call) => (call.path.startsWith(messagesPath(9)) ? ok({ items, nextCursor: null }) : undefined)), '9');
+    await show(aiServer((call) => (historyPage(call, 9, items))), '9');
     await waitFor(() => expect(screen.getByText('Trả lời một')).toBeTruthy());
     expect(screen.queryByText(BLOCK)).toBeNull();
   });
@@ -1002,6 +1002,242 @@ describe('Ô chat: "Hỏi AI" about one exercise answered wrong (Pha C, A2)', ()
       expect(router.replace).toHaveBeenCalledWith('/assistant');
     } finally {
       jest.mocked(router.canGoBack).mockReturnValue(true);
+    }
+  });
+});
+
+describe('Ô chat: reopening a long conversation reads its newest page first (Pha D, D2)', () => {
+  const OLDER = 'Xem tin nhắn cũ hơn';
+  const BLOCK = 'Bạn thấy câu trả lời thế nào?';
+  // 45 messages: questions on odd ids, answers on even ones; the last message (45) is a question left without an answer,
+  // so the newest answer is 44.
+  const long = Array.from({ length: 45 }, (_, index) => message(index + 1, index % 2 === 0 ? 'user' : 'model', `Tin ${index + 1}`));
+  const reads = (server: ReturnType<typeof aiServer>) => server.calls.filter((call) => call.path.startsWith(messagesPath(9))).map((call) => call.path.slice(messagesPath(9).length));
+  const shown = () => screen.getAllByText(/^Tin \d+$/).map((node) => Number(String(node.props.children).slice(4)));
+  const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
+  const open = async (route: (call: AiCall) => Response | Error | Promise<Response> | undefined = () => undefined) => {
+    const server = aiServer((call) => route(call) ?? historyPage(call, 9, long));
+    await show(server, '9');
+    await waitFor(() => expect(screen.getByText('Tin 45')).toBeTruthy());
+    return server;
+  };
+
+  it('asks for one page, newest first, and shows it oldest first', async () => {
+    const server = await open();
+    expect(reads(server)).toEqual(['?limit=20&order=desc']);
+    expect(shown()).toEqual(range(26, 45));
+    expect(screen.getByRole('button', { name: OLDER })).toBeTruthy();
+  });
+
+  it('"Xem tin nhắn cũ hơn" reads the page before with the same order and the id of the oldest message shown, until there is none left', async () => {
+    const server = await open();
+    await fireEvent.press(screen.getByRole('button', { name: OLDER }));
+    await waitFor(() => expect(screen.getByText('Tin 6')).toBeTruthy());
+    expect(shown()).toEqual(range(6, 45));
+    await fireEvent.press(screen.getByRole('button', { name: OLDER }));
+    await waitFor(() => expect(screen.getByText('Tin 1')).toBeTruthy());
+    // Every message once, in order; nothing more to read.
+    expect(shown()).toEqual(range(1, 45));
+    expect(screen.queryByRole('button', { name: OLDER })).toBeNull();
+    expect(reads(server)).toEqual(['?limit=20&order=desc', '?limit=20&order=desc&cursor=26', '?limit=20&order=desc&cursor=6']);
+  });
+
+  it('a conversation that fits one page has no such button', async () => {
+    await show(aiServer((call) => historyPage(call, 9, long.slice(0, 4))), '9');
+    await waitFor(() => expect(screen.getByText('Tin 4')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: OLDER })).toBeNull();
+  });
+
+  it('two reads asked for in the same frame are one request (the lock is a ref, not state)', async () => {
+    const server = aiServer((call) => historyPage(call, 9, long));
+    const hook = await renderHook(() => useChat(9, available(), { leave: () => undefined, missing: () => undefined, restore: () => undefined }), {
+      wrapper: ({ children }) => <SessionProvider session={server.session}>{children}</SessionProvider>,
+    });
+    await waitFor(() => expect(hook.result.current.history).toBe('ready'));
+    await act(async () => {
+      void hook.result.current.readOlder();
+      void hook.result.current.readOlder();
+    });
+    await waitFor(() => expect(hook.result.current.older).toBe('idle'));
+    expect(reads(server)).toEqual(['?limit=20&order=desc', '?limit=20&order=desc&cursor=26']);
+    expect(hook.result.current.bubbles.map((bubble) => bubble.text)).toEqual(range(6, 45).map((n) => `Tin ${n}`));
+  });
+
+  it('the rating block stays under the newest answer when older answers are read in (Q406)', async () => {
+    const server = aiServer((call) => (call.path.endsWith('/feedback') ? ok({ messageId: 44, rating: 'helpful', reason: null, note: null }, 201) : historyPage(call, 9, long)));
+    await show(server, '9');
+    await waitFor(() => expect(screen.getByText('Tin 45')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: OLDER }));
+    await waitFor(() => expect(screen.getByText('Tin 6')).toBeTruthy());
+    expect(screen.getAllByText(BLOCK)).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Hữu ích' }));
+    await flush();
+    expect(server.calls.filter((call) => call.path.endsWith('/feedback')).map((call) => call.path)).toEqual(['/ai/messages/44/feedback']);
+  });
+
+  it('a page that cannot be read says so on the control itself, keeps what is shown, and pressing it reads the same page', async () => {
+    let lost = true;
+    const server = await open((call) => (call.path.includes('cursor=26') && lost ? new NetworkError() : undefined));
+    await fireEvent.press(screen.getByRole('button', { name: OLDER }));
+    // The sentence and the way to try again are the one control that was pressed: nothing is added above the log.
+    const retry = await screen.findByRole('button', { name: 'Chưa tải được tin nhắn cũ hơn. Thử lại' });
+    expect(shown()).toEqual(range(26, 45));
+    expect(screen.queryByRole('button', { name: OLDER })).toBeNull();
+    lost = false;
+    await fireEvent.press(retry);
+    await waitFor(() => expect(screen.getByText('Tin 6')).toBeTruthy());
+    expect(screen.queryByText(/Chưa tải được tin nhắn cũ hơn/)).toBeNull();
+    expect(shown()).toEqual(range(6, 45));
+    expect(reads(server).slice(1)).toEqual(['?limit=20&order=desc&cursor=26', '?limit=20&order=desc&cursor=26']);
+  });
+
+  it('a turn made here stays last, once, when the page before is read after it', async () => {
+    const server = await open(chatOnly(() => sseAnswer({ conversationId: 9, messageId: 47, text: 'Trả lời mới' })));
+    await ask('Câu mới');
+    await waitFor(() => expect(screen.getByText('Trả lời mới')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: OLDER }));
+    await waitFor(() => expect(screen.getByText('Tin 6')).toBeTruthy());
+    expect(shown()).toEqual(range(6, 45));
+    expect(screen.getAllByText('Câu mới')).toHaveLength(1);
+    expect(screen.getAllByText('Trả lời mới')).toHaveLength(1);
+    expect(reads(server)).toEqual(['?limit=20&order=desc', '?limit=20&order=desc&cursor=26']);
+    // The block is under the answer just given.
+    expect(screen.getAllByText(BLOCK)).toHaveLength(1);
+  });
+
+  it('says "Đang tải tin nhắn cũ hơn…" while the page is on its way', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    await open((call) => (call.path.includes('cursor=26') ? new Promise<Response>((resolve) => (answer = resolve)) : undefined));
+    const control = screen.getByTestId('assistant-older');
+    await fireEvent.press(screen.getByRole('button', { name: OLDER }));
+    // The same control, busy: a screen reader's focus stays on it (review of Pha D).
+    expect(screen.getByRole('button', { name: 'Đang tải tin nhắn cũ hơn…' })).toBe(control);
+    expect(control.props.accessibilityState).toMatchObject({ busy: true });
+    await act(async () => answer(historyPage({ path: `${messagesPath(9)}?limit=20&order=desc&cursor=26` }, 9, long) as Response));
+    await waitFor(() => expect(screen.getByText('Tin 6')).toBeTruthy());
+    expect(screen.queryByText('Đang tải tin nhắn cũ hơn…')).toBeNull();
+  });
+
+  it('does not jump to the end when older messages come in above, and still follows a new answer down', async () => {
+    const toEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd').mockImplementation(() => undefined);
+    try {
+      let page: (response: Response) => void = () => undefined;
+      await open((call) => (call.path.includes('cursor=26') ? new Promise<Response>((resolve) => (page = resolve)) : call.path === CHAT ? sseAnswer({ conversationId: 9, messageId: 47, text: 'Trả lời mới' }) : undefined));
+      // The handler of the render on screen now, as the native view calls it.
+      const resized = () => act(async () => void screen.getByLabelText('Cuộc trò chuyện với trợ lý').props.onContentSizeChange(390, 2000));
+      await resized();
+      expect(toEnd).toHaveBeenCalled();
+      toEnd.mockClear();
+      await fireEvent.press(screen.getByRole('button', { name: OLDER }));
+      // The control may change its height while it loads (large text), then the page arrives: both changes are at the top.
+      await resized();
+      await act(async () => page(historyPage({ path: `${messagesPath(9)}?limit=20&order=desc&cursor=26` }, 9, long) as Response));
+      await waitFor(() => expect(screen.getByText('Tin 6')).toBeTruthy());
+      await resized();
+      expect(toEnd).not.toHaveBeenCalled();
+      await ask('Câu mới');
+      await waitFor(() => expect(screen.getByText('Trả lời mới')).toBeTruthy());
+      await resized();
+      expect(toEnd).toHaveBeenCalled();
+    } finally {
+      toEnd.mockRestore();
+    }
+  });
+
+  it('reads the failure out on iOS, and the control that was pressed is still the one on screen', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    const platform = jest.replaceProperty(Platform, 'OS', 'ios');
+    try {
+      await open((call) => (call.path.includes('cursor=26') ? new NetworkError() : undefined));
+      const control = screen.getByTestId('assistant-older');
+      await fireEvent.press(control);
+      await waitFor(() => expect(announce).toHaveBeenCalledWith('Chưa tải được tin nhắn cũ hơn.'));
+      expect(screen.getByRole('button', { name: 'Chưa tải được tin nhắn cũ hơn. Thử lại' })).toBe(control);
+      // Android has no announcement: the control is a live region, so its new name is read wherever the focus is.
+      expect(control.props.accessibilityLiveRegion).toBe('polite');
+      // A second failure, after "Thử lại", is read out again.
+      expect(announce).toHaveBeenCalledTimes(1);
+      await fireEvent.press(control);
+      await waitFor(() => expect(announce).toHaveBeenCalledTimes(2));
+    } finally {
+      platform.restore();
+      announce.mockRestore();
+    }
+  });
+
+  it('follows the end for a question sent while an older page is still on its way', async () => {
+    const toEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd').mockImplementation(() => undefined);
+    try {
+      await open((call) => (call.path.includes('cursor=26') ? new Promise<Response>(() => undefined) : call.path === CHAT ? sseAnswer({ conversationId: 9, messageId: 47, text: 'Trả lời mới' }) : undefined));
+      const resized = () => act(async () => void screen.getByLabelText('Cuộc trò chuyện với trợ lý').props.onContentSizeChange(390, 2000));
+      await resized();
+      await fireEvent.press(screen.getByRole('button', { name: OLDER }));
+      toEnd.mockClear();
+      // The control keeps its height while it loads: the next change of size is the question at the end.
+      await ask('Câu mới');
+      await waitFor(() => expect(screen.getByText('Trả lời mới')).toBeTruthy());
+      await resized();
+      expect(toEnd).toHaveBeenCalled();
+    } finally {
+      toEnd.mockRestore();
+    }
+  });
+
+  it('a turn made here is not shown a second time when an older page holds its stored copy', async () => {
+    // Contrived by hand, as after a first read that failed and many turns: the newest page is all turns made here
+    // (dropped), and the page before it holds the stored copy of the first of them (ids 21 and 22).
+    let firstRead = true;
+    const server = aiServer((call) => {
+      if (call.path === CHAT) return sseAnswer({ conversationId: 9, messageId: 22, text: 'Trả lời tại đây' });
+      if (!call.path.startsWith(messagesPath(9))) return undefined;
+      if (call.path.includes('cursor=')) return ok({ items: [message(22, 'model', 'Trả lời tại đây'), message(21, 'user', 'Câu tại đây'), message(20, 'model', 'Tin cũ')], nextCursor: null });
+      if (firstRead) return ((firstRead = false), new NetworkError());
+      return ok({ items: [message(31, 'model', 'Tin mới'), message(30, 'user', 'Hỏi mới')], nextCursor: 30 });
+    });
+    await show(server, '9');
+    await ask('Câu tại đây');
+    await waitFor(() => expect(screen.getByText('Trả lời tại đây')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() => expect(screen.getByText('Tin mới')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: OLDER }));
+    await waitFor(() => expect(screen.getByText('Tin cũ')).toBeTruthy());
+    expect(screen.getAllByText('Câu tại đây')).toHaveLength(1);
+    expect(screen.getAllByText('Trả lời tại đây')).toHaveLength(1);
+  });
+
+  it('a change at the end that did not resize the log does not make the next older page jump to the end', async () => {
+    const toEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd').mockImplementation(() => undefined);
+    try {
+      let n = 0;
+      await open((call) => (call.path === CHAT ? (n++ === 0 ? fail(429, 'AI_RATE_LIMITED') : fail(409, 'AI_TURN_IN_PROGRESS')) : undefined));
+      const resized = () => act(async () => void screen.getByLabelText('Cuộc trò chuyện với trợ lý').props.onContentSizeChange(390, 2000));
+      await ask('Câu mới');
+      await resized();
+      // "Thử lại" is refused with another sentence of the same height: no change of size is reported.
+      await fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
+      await flush();
+      toEnd.mockClear();
+      await fireEvent.press(screen.getByRole('button', { name: OLDER }));
+      await waitFor(() => expect(screen.getByText('Tin 6')).toBeTruthy());
+      await resized();
+      expect(toEnd).not.toHaveBeenCalled();
+    } finally {
+      toEnd.mockRestore();
+    }
+  });
+
+  it('still follows what grows at the end without a new message: the roleplay form of a new conversation', async () => {
+    const toEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd').mockImplementation(() => undefined);
+    try {
+      await show(aiServer());
+      const resized = () => act(async () => void screen.getByLabelText('Cuộc trò chuyện với trợ lý').props.onContentSizeChange(390, 900));
+      await resized();
+      toEnd.mockClear();
+      await fireEvent.press(screen.getByRole('button', { name: /^Nhập vai/ }));
+      await resized();
+      expect(toEnd).toHaveBeenCalled();
+    } finally {
+      toEnd.mockRestore();
     }
   });
 });

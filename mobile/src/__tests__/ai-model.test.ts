@@ -15,7 +15,7 @@ describe('hourOf', () => {
 });
 
 describe('conversationRows', () => {
-  const made = (id: number, createdAt: string) => ({ id, kind: 'assistant' as const, createdAt });
+  const made = (id: number, createdAt: string) => ({ id, kind: 'assistant' as const, createdAt, title: null, preview: null });
 
   it('groups by day as the mockup: today with the hour, the last 7 days, then the rest with the date', () => {
     const rows = conversationRows(

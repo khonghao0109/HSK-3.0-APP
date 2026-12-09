@@ -66,7 +66,10 @@ export const CHAT = {
   asking: (n: number) => `Đang hỏi về Câu ${n} của bài thi.`, // PO
   askingExercise: (n: number) => `Đang hỏi về Câu ${n} của bài luyện tập.`, // PO (08/12/2026, Pha C); the two ready questions are those of the exam
   suggestions: ['Vì sao câu này sai?', 'Giải thích đáp án đúng'], // PO
-  contextMissing: 'Không tìm thấy câu hỏi này. Hãy mở lại từ màn xem lại bài.', // PO
+  contextMissing: 'Không tìm thấy câu hỏi này. Hãy quay lại và thử lại.', // PO (09/12/2026, Q408): one sentence for an exam question and an exercise
+  older: 'Xem tin nhắn cũ hơn', // PO (09/12/2026, Pha D)
+  olderLoading: 'Đang tải tin nhắn cũ hơn…', // PO (09/12/2026, Pha D)
+  olderFailed: 'Chưa tải được tin nhắn cũ hơn.', // PO (09/12/2026, Pha D); with "Thử lại"
   contextRefused: 'Chưa thể hỏi về câu này.', // PO
   coach: 'Nhận xét', // SPEC §2
   coachHint: 'Giảng viên AI nhận xét tiến độ học của bạn', // PO
@@ -97,7 +100,7 @@ export const CHAT = {
 export const LIST = {
   title: 'Trợ lý AI', // L
   back: 'Quay lại Trang chủ', // L
-  fresh: 'Cuộc trò chuyện mới', // L; also a row whose first message could not be read
+  fresh: 'Cuộc trò chuyện mới', // L; also a row whose conversation has no message yet (`title: null`)
   today: 'Hôm nay', // L
   week: '7 ngày qua', // L
   older: 'Trước đó', // PO
