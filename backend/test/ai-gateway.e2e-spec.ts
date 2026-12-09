@@ -1507,6 +1507,68 @@ describe('AI gateway without the chat route (M7.4c3a) E2E', () => {
       }
     });
 
+    it('GET /admin/ai/runtime reads the kill switch (admin only) and writes no audit row', async () => {
+      await expectError(
+        on('get', '/admin/ai/runtime', null),
+        401,
+        'UNAUTHORIZED',
+      );
+      await expectError(
+        on('get', '/admin/ai/runtime', 'granted'),
+        403,
+        'FORBIDDEN',
+      );
+      const read = async () => {
+        const response = await on('get', '/admin/ai/runtime', 'admin');
+        expect(response.status).toBe(200);
+        return response.body.data;
+      };
+
+      // No row means the chat is on.
+      expect(await read()).toEqual({
+        enabled: true,
+        reason: null,
+        blockedUntil: null,
+        updatedAt: null,
+      });
+      expect(
+        await prisma.aiRuntimeState.findUnique({ where: { id: 1 } }),
+      ).toBeNull();
+
+      const off = await on('put', '/admin/ai/runtime', 'admin', {
+        enabled: false,
+        reason: mark('read-off'),
+      });
+      const audited = await prisma.auditLog.count();
+      expect(await read()).toEqual({
+        enabled: false,
+        reason: mark('read-off'),
+        blockedUntil: null,
+        updatedAt: (off.body.data as { updatedAt: string }).updatedAt,
+      });
+
+      // A provider pause is the row's own; the test sets it directly.
+      const pause = new Date(Date.now() + 3_600_000);
+      await prisma.aiRuntimeState.update({
+        where: { id: 1 },
+        data: { blockedUntil: pause },
+      });
+      expect(await read()).toMatchObject({
+        enabled: false,
+        blockedUntil: pause.toISOString(),
+      });
+      expect(await prisma.auditLog.count()).toBe(audited);
+
+      await on('put', '/admin/ai/runtime', 'admin', { enabled: true });
+      expect(await read()).toEqual({
+        enabled: true,
+        reason: null,
+        blockedUntil: pause.toISOString(),
+        updatedAt: expect.any(String) as unknown,
+      });
+      expect(await prisma.auditLog.count()).toBe(audited + 1);
+    });
+
     it('lists feedback by rating with a cursor and without any identity', async () => {
       const conversation = await seedConversation('granted', 'report', 3);
       const answers = [1, 3, 5].map((index) => conversation.messageIds[index]);

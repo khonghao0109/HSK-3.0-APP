@@ -316,7 +316,7 @@ Envelope và mã lỗi theo quy ước hiện có. Mọi route `Cache-Control: n
 | `PUT` | `/api/v1/ai/settings` | `{ tutorEnabled }` |
 | `GET`, `PUT` | `/api/v1/admin/users/:id/ai-access` | cấp, thu hồi |
 | `GET` | `/api/v1/admin/ai/feedback` | lọc theo `rating`, cursor; hiện hỏi–đáp, không hiện email (Q392) |
-| `PUT` | `/api/v1/admin/ai/runtime` | kill switch |
+| `GET`, `PUT` | `/api/v1/admin/ai/runtime` | kill switch: `GET` đọc trạng thái (chưa có dòng thì `enabled: true`, ba field còn lại `null`; không ghi `AuditLog`), `PUT` bật tắt (M7.4d1) |
 
 Lịch sử cho màn danh sách và màn hội thoại (M7.4c6):
 

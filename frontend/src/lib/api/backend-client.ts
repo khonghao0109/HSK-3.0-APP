@@ -68,6 +68,10 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/admin\/users(?:\?[^#]*)?$/,
   /^\/api\/v1\/admin\/users\/\d+\/(?:role|suspend|unsuspend|deletion-request)$/,
   /^\/api\/v1\/admin\/audit-logs(?:\?[^#]*)?$/,
+  // M7.4d1: kill switch, phản hồi AI (GET có query) và quyền trợ lý AI.
+  /^\/api\/v1\/admin\/ai\/runtime$/,
+  /^\/api\/v1\/admin\/ai\/feedback(?:\?[^#]*)?$/,
+  /^\/api\/v1\/admin\/users\/\d+\/ai-access$/,
   /^\/api\/v1\/levels$/,
   /^\/api\/v1\/onboarding\/status$/,
   // M2.3b: A.6b placement routes (attempt, then result, review and apply).

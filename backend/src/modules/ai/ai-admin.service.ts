@@ -31,6 +31,13 @@ const ACCESS_SELECT = {
   revokedAt: true,
 } satisfies Prisma.AiChatAccessSelect;
 
+const RUNTIME_SELECT = {
+  enabled: true,
+  reason: true,
+  blockedUntil: true,
+  updatedAt: true,
+} satisfies Prisma.AiRuntimeStateSelect;
+
 const isGranted = (row: AccessRow): row is NonNullable<AccessRow> =>
   row !== null && row.revokedAt === null;
 
@@ -133,6 +140,22 @@ export class AiAdminService {
     });
   }
 
+  /** The kill switch as it stands; no row means the chat was never switched. */
+  async getRuntime(): Promise<AiRuntimeDto> {
+    const state = await this.prisma.aiRuntimeState.findUnique({
+      where: { id: 1 },
+      select: RUNTIME_SELECT,
+    });
+    return (
+      state ?? {
+        enabled: true,
+        reason: null,
+        blockedUntil: null,
+        updatedAt: null,
+      }
+    );
+  }
+
   /**
    * The database kill switch: one row (`id = 1`), no row meaning "enabled".
    * A provider quota pause (`blockedUntil`) is not the admin's to end: it
@@ -157,12 +180,7 @@ export class AiAdminService {
         where: { id: 1 },
         create: { id: 1, ...data },
         update: data,
-        select: {
-          enabled: true,
-          reason: true,
-          blockedUntil: true,
-          updatedAt: true,
-        },
+        select: RUNTIME_SELECT,
       });
       await tx.auditLog.create({
         data: {

@@ -113,6 +113,9 @@ Nếu không chắc, kiểm lại database lõi và chạy lại lệnh xuất t
 Chat chỉ dành cho tài khoản thử nội bộ và tài khoản demo hội đồng, **của người lớn, không chứa dữ
 liệu thật**. Admin phải tự xác nhận điều đó ở từng lần cấp; không có cấp hàng loạt.
 
+Màn quản trị: `/admin/users`, nút "Quyền AI" ở dòng của người dùng (xem, cấp, thu hồi). Các lệnh
+`curl` dưới đây là cách dự phòng.
+
 ```bash
 # xem
 curl -H "authorization: Bearer $ADMIN_TOKEN" $API/admin/users/<id>/ai-access
@@ -134,7 +137,8 @@ curl -X PUT -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: applicatio
 
 ## 6. Kill switch
 
-Tắt chat cho mọi người mà không cần khởi động lại:
+Tắt chat cho mọi người mà không cần khởi động lại. Màn quản trị: `/admin/ai` (xem trạng thái,
+tắt kèm lý do, bật lại). Các lệnh `curl` dưới đây là cách dự phòng:
 
 ```bash
 curl -X PUT -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' \
@@ -143,6 +147,18 @@ curl -X PUT -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: applicatio
 curl -X PUT -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' \
   --data '{"enabled":true}' $API/admin/ai/runtime
 ```
+
+Xem trạng thái hiện tại (mẫu dưới đây là phần `data` của câu trả lời), không ghi `AuditLog`:
+
+```bash
+curl -H "authorization: Bearer $ADMIN_TOKEN" $API/admin/ai/runtime
+# chưa từng bật tắt (chưa có dòng AiRuntimeState):
+# {"enabled":true,"reason":null,"blockedUntil":null,"updatedAt":null}
+# sau khi tắt:
+# {"enabled":false,"reason":"<lý do ngắn>","blockedUntil":null,"updatedAt":"<giờ UTC, ISO 8601>"}
+```
+
+`blockedUntil` khác `null` là mốc tạm nghỉ vì hết hạn mức provider (mục 7).
 
 Khi tắt, người học thấy đúng như chưa từng có chat: `GET /ai/status` trả `{"available":false}` (thêm
 `hasHistory: true` nếu còn lịch sử) nên app ẩn mọi lối vào; lượt gửi đang dở nhận
@@ -172,7 +188,12 @@ xem và xoá lịch sử vẫn mở (**chưa chạy ở pha này**; có test e2e
 **Chạm trần project** (`AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MINUTE_CAP`).
 
 - Người học cũng nhận `503 AI_PROVIDER_BUSY` kèm `retryAt`, lượt không bị trừ; nhưng
-  `GET /ai/status` **không** có `pausedUntil` và backend **không ghi dòng log nào** cho việc này.
+  `GET /ai/status` **không** có `pausedUntil`.
+- Log backend, mỗi lượt bị từ chối một dòng mức `warn` (chỉ có mã, không có `turnId` vì lượt chưa
+  được giữ chỗ, không có nội dung tin nhắn): `AI turn refused code=project_cap window=day` (trần
+  ngày) hoặc `window=minute` (trần phút). Thiếu biến trần (mục 1) cũng ghi dòng này
+  (**chưa chạy** trong lượt diễn tập; có test e2e). Nếu cả hai trần cùng chạm (hoặc cùng thiếu)
+  thì dòng log ghi `window=minute`; kiểm bộ đếm ngày bằng câu SQL bên dưới.
 - Xem bộ đếm: `select key, points, "expireAt" from "RateLimitCounter" where key like 'ai:project:%';`
   (`ai:project:day:<ngày theo giờ Pacific>`, `ai:project:minute:<số>`).
 - Lượt diễn tập chỉ chạm trần ngày; trần phút **chưa chạy**.
@@ -200,6 +221,9 @@ Lệch secret làm mọi lượt nhận `503 AI_PROVIDER_BUSY`, log backend có 
 
 ## 9. Xem phản hồi của người học
 
+Màn quản trị: `/admin/ai-feedback` (lọc theo loại, tải thêm từng trang). Lệnh `curl` dưới đây là
+cách dự phòng:
+
 ```bash
 curl -H "authorization: Bearer $ADMIN_TOKEN" "$API/admin/ai/feedback?rating=report&limit=20"
 ```
@@ -208,7 +232,6 @@ curl -H "authorization: Bearer $ADMIN_TOKEN" "$API/admin/ai/feedback?rating=repo
   `cursor=<nextCursor>` (**chưa chạy**: lượt diễn tập chỉ có một trang).
 - Mỗi dòng có `rating`, `reason`, `note`, câu hỏi và câu trả lời tại lúc phản hồi; không có email
   hay id người học.
-- Chưa có màn quản trị cho việc này (M7.4d1): hiện chỉ gọi route.
 
 ## 10. Chưa có
 
@@ -219,6 +242,4 @@ curl -H "authorization: Bearer $ADMIN_TOKEN" "$API/admin/ai/feedback?rating=repo
 - **Đếm token trước khi gửi:** chưa có code; cách dùng `countTokens` ghi ở chat-spec mục 12.
 - **Xoá mốc tạm nghỉ sớm:** không có route; chỉ còn cách sửa `AiRuntimeState.blockedUntil` trực tiếp
   trong database, nên tránh.
-- **Log khi chạm trần project:** backend không ghi gì; chỉ thấy qua bộ đếm (mục 7).
-- **Màn quản trị** cho cấp quyền, kill switch và phản hồi (M7.4d1): hiện gọi route bằng tay.
 - **Ingest theo lịch hoặc gắn vào job xuất bản:** chưa có.

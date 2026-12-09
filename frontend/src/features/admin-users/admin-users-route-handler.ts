@@ -11,6 +11,7 @@ import { BackendRequestError } from '@/lib/api/api-error';
 import { backend } from '@/lib/api/server-backend';
 
 import {
+  backendAdminAiAccessSchema,
   backendAdminDeletionRequestSchema,
   backendAdminUserMutationSchema,
 } from './admin-users-contract';
@@ -177,4 +178,73 @@ async function forwardDeletion(
     }
     return failure(503);
   }
+}
+
+/** M7.4d1: GET khi không có body, PUT khi có; cả hai trả `AiAccessDto`. */
+async function forwardAiAccess(
+  session: string,
+  userId: string,
+  body?: Record<string, unknown>,
+): Promise<NextResponse> {
+  try {
+    const parsed = backendAdminAiAccessSchema.parse(
+      await backend.request(`/api/v1/admin/users/${userId}/ai-access`, {
+        token: session,
+        ...(body === undefined ? { method: 'GET' } : { method: 'PUT', body }),
+      }),
+    );
+    const response = NextResponse.json(parsed, { status: 200 });
+    response.headers.set('cache-control', 'no-store');
+    return response;
+  } catch (error) {
+    if (error instanceof BackendRequestError) {
+      return failure(error.status, error.code);
+    }
+    return failure(503);
+  }
+}
+
+/** GET /api/admin/users/:id/ai-access — chỉ đọc nên không kiểm Origin. */
+export async function handleAdminUserAiAccessRead(
+  request: NextRequest,
+  rawId: string,
+): Promise<NextResponse> {
+  const userId = parseUserId(rawId);
+  if (!userId) return failure(400);
+  const session = token(request);
+  if (!session) return failure(401);
+  return forwardAiAccess(session, userId);
+}
+
+/**
+ * PUT /api/admin/users/:id/ai-access — cấp quyền bắt buộc có `kind` hợp lệ và
+ * `confirmAdultTestAccount: true` (chat-spec §1.1), thiếu thì 400 trước backend.
+ */
+export async function handleAdminUserAiAccessWrite(
+  request: NextRequest,
+  rawId: string,
+): Promise<NextResponse> {
+  if (!exactOrigin(request)) return failure(403);
+  const userId = parseUserId(rawId);
+  if (!userId) return failure(400);
+  const session = token(request);
+  if (!session) return failure(401);
+  const body = await readJsonObject(request);
+  if (!body) return failure(400);
+  if (body.granted === false) {
+    return forwardAiAccess(session, userId, { granted: false });
+  }
+  const kind = body.kind;
+  if (
+    body.granted !== true ||
+    (kind !== 'internal_test' && kind !== 'committee_demo') ||
+    body.confirmAdultTestAccount !== true
+  ) {
+    return failure(400);
+  }
+  return forwardAiAccess(session, userId, {
+    granted: true,
+    kind,
+    confirmAdultTestAccount: true,
+  });
 }

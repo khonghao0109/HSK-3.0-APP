@@ -2417,7 +2417,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["AiAdminController_getRuntime"];
         put: operations["AiAdminController_setRuntime"];
         post?: never;
         delete?: never;
@@ -4898,12 +4898,15 @@ export interface components {
             reason: string | null;
             /**
              * Format: date-time
-             * @description Provider quota pause; enabling clears it.
+             * @description Provider quota pause; it ends by itself at that time, enabling does not clear it.
              */
             blockedUntil: string | null;
+            /**
+             * Format: date-time
+             * @description `null` while the kill switch was never written.
+             */
+            updatedAt: string | null;
             enabled: boolean;
-            /** Format: date-time */
-            updatedAt: string;
         };
         SetAiRuntimeDto: {
             enabled: boolean;
@@ -10204,6 +10207,34 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["AiAccessDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AiAdminController_getRuntime: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AiRuntimeDto"];
                         meta: components["schemas"]["ApiResponseMetaDto"];
                     };
                 };

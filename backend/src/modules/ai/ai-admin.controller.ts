@@ -62,6 +62,12 @@ export class AiAdminController {
     });
   }
 
+  @Get('ai/runtime')
+  @ApiEnvelope(AiRuntimeDto)
+  getRuntime(): Promise<AiRuntimeDto> {
+    return this.aiAdmin.getRuntime();
+  }
+
   @Put('ai/runtime')
   @ApiEnvelope(AiRuntimeDto)
   setRuntime(
