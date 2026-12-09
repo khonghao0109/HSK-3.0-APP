@@ -5,6 +5,9 @@ Nó giữ nội dung đã xuất bản trong PostgreSQL + pgvector riêng, truy 
 trả luồng câu trả lời. Nó **không** đọc database lõi, không nhận `userId`, email, tên hay token của
 người học, và không public ra ngoài: chỉ backend lõi gọi nó.
 
+Vận hành (biến cấu hình, thứ tự khởi động, ingest, nạp lại sau khi gỡ xuất bản, kill switch): xem
+[AI_CHAT_RUNBOOK](../../../docs/operations/AI_CHAT_RUNBOOK.md).
+
 ## Route
 
 Mọi route trừ `GET /health` đòi header `x-internal-secret`; không nhận query string; body có khoá định
