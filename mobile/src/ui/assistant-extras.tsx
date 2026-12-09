@@ -13,11 +13,11 @@ import { Button } from './button';
 import { Icon, type IconName } from './icon';
 import { Dialog } from './profile-privacy-rights';
 
-/** "Hỏi AI" from a mock exam: which question, and two questions ready to send. */
-export function AskingAbout({ n, fresh, onAsk }: { n: number; fresh: boolean; onAsk: (text: string) => void }) {
+/** "Hỏi AI" about one question (mock exam, exercise): which one, and two questions ready to send. */
+export function AskingAbout({ text, fresh, onAsk }: { text: string; fresh: boolean; onAsk: (text: string) => void }) {
   return (
     <View style={styles.block}>
-      <Text style={styles.asking}>{CHAT.asking(n)}</Text>
+      <Text style={styles.asking}>{text}</Text>
       {fresh ? (
         <View style={styles.row}>
           {CHAT.suggestions.map((text) => (
@@ -77,24 +77,25 @@ const SOURCE_ICON: Record<NamedSource['type'], IconName> = { word: 'book-open', 
 /** chat-spec §3.2: a word and a lesson have a screen; a grammar point has none, so it is its label only. */
 function openSource(source: NamedSource): (() => void) | null {
   if (source.type === 'word' && source.wordId) return () => openWord(source.wordId as number);
-  if ((source.type === 'lesson' || source.type === 'topic') && source.lessonId) return () => openLesson({ id: source.lessonId as number, title: source.label }, '');
+  // A topic's label is not its lesson's title: the lesson screen shows its own while it loads.
+  if ((source.type === 'lesson' || source.type === 'topic') && source.lessonId) return () => openLesson({ id: source.lessonId as number, ...(source.type === 'lesson' ? { title: source.label } : {}) }, '');
   return null;
 }
 
 const RATINGS: { rating: AiFeedbackRating; icon: IconName; tint: string }[] = [
-  { rating: 'helpful', icon: 'check-circle', tint: '#15a058' },
-  { rating: 'unclear', icon: 'help-circle', tint: color.navy900 },
+  { rating: 'helpful', icon: 'thumbs-up-fill', tint: '#15a058' },
+  { rating: 'unclear', icon: 'thumbs-down', tint: color.navy900 },
   { rating: 'report', icon: 'flag', tint: '#e24d1f' },
 ];
 
 /** Under a finished answer: "Nguồn bài học", the next steps of a coach answer, and "Bạn thấy câu trả lời thế nào?" (assistant.html). */
-export function AnswerExtras({ bubble, onRate, onSaid }: { bubble: Bubble; onRate: (messageId: number, body: AiFeedbackBody) => Promise<'saved' | 'failed' | 'busy'>; onSaid: (text: string) => void }) {
+export function AnswerExtras({ bubble, newest, onRate, onSaid }: { bubble: Bubble; /** The last answer of the conversation: the only one that can be rated (Q406). */ newest: boolean; onRate: (messageId: number, body: AiFeedbackBody) => Promise<'saved' | 'failed' | 'busy'>; onSaid: (text: string) => void }) {
   const [reporting, setReporting] = useState(false);
   const [reason, setReason] = useState<string>(CHAT.reportReasons[0]);
   const [note, setNote] = useState('');
   const messageId = bubble.messageId;
   // Not while it is written, and not for one that broke off: there is no whole answer to rate.
-  const rateable = messageId !== undefined && !bubble.typing && !bubble.incomplete && bubble.rating !== undefined;
+  const rateable = newest && messageId !== undefined && !bubble.typing && !bubble.incomplete && bubble.rating !== undefined;
 
   const send = async (body: AiFeedbackBody) => {
     if (messageId === undefined) return 'failed';

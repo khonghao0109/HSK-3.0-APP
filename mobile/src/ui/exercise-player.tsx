@@ -6,10 +6,12 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useAiStatus } from '../ai/use-ai-status';
 import type { Attempt } from '../api/attempt-contract';
 import { askConsentIfRequired } from '../auth/app-session';
 import { useLessonAudio } from '../audio/lesson-audio';
 import { useSession } from '../auth/session-context';
+import { EXAM_REVIEW } from '../exam/exam-review-model';
 import {
   addMove,
   buildAnswer,
@@ -22,11 +24,14 @@ import {
   type PlayerInput,
 } from '../learn/exercise-model';
 import { freshKey, LessonLockedError, startLesson, submitAttempt } from '../learn/lesson-progress';
+import { openAskAboutExercise } from '../learn/navigation';
+import { useRefocus } from '../learn/use-refocus';
 import { color, font, fontSize, semantic, space } from '../theme/tokens';
 import { Button } from './button';
 import { ArrangeSentence, Choices, FillBlank, ListeningAudio, Matching } from './exercise-bodies';
 import { FeedbackCard } from './feedback-card';
 import { FlowHeader } from './flow-header';
+import { Icon } from './icon';
 import { StateBlock } from './screen-state';
 import { focusForScreenReader } from './screen-reader-focus';
 import { useAnnounce } from './use-announce';
@@ -63,6 +68,11 @@ export function ExercisePlayer({
 }) {
   const session = useSession();
   const { stop } = useLessonAudio();
+  // "Hỏi AI" exists only while the status says so (chat-spec §1.3); a read that fails or is slow changes nothing else here.
+  const { ai, reload } = useAiStatus();
+  // The chat was on top: access taken away meanwhile must not leave the button here.
+  useRefocus(reload);
+  const askAi = ai?.available === true;
   // Sound left over from the unit's cards or the question before must not play over a question.
   useEffect(() => stop(), [stop]);
   const [index, setIndex] = useState(startIndex);
@@ -107,6 +117,7 @@ export function ExercisePlayer({
       exercise={exercise}
       index={index}
       total={exercises.length}
+      askAi={askAi}
       send={send}
       onNext={next}
       onExit={onExit}
@@ -119,6 +130,7 @@ function Question({
   exercise,
   index,
   total,
+  askAi,
   send,
   onNext,
   onExit,
@@ -128,6 +140,7 @@ function Question({
   exercise: PlayerExercise;
   index: number;
   total: number;
+  askAi: boolean;
   send: (sent: Sent) => Promise<Attempt>;
   onNext: () => void;
   onExit: () => void;
@@ -279,6 +292,18 @@ function Question({
             <Text style={styles.error}>{SUBMIT_FAILED}</Text>
           ) : null}
         </View>
+        {/* Q388: under a wrong answer only. The chat opens on top of this run, which stays as it is underneath.
+            Not for matching (PO 09/12/2026): finished with wrong moves is no miss, and the assistant is not told the moves. */}
+        {askAi && result && !result.isCorrect && !matching && result.attemptId !== undefined ? (
+          <Button
+            label={EXAM_REVIEW.askAi}
+            accessibilityLabel={`${EXAM_REVIEW.askAi} về Câu ${shown}`}
+            size="md"
+            variant="outline"
+            leading={<Icon name="sparkles" size={18} color={color.navy900} />}
+            onPress={() => openAskAboutExercise(result.attemptId as number, shown)}
+          />
+        ) : null}
         {result || exercise.kind === 'unsupported' ? (
           <Button label="Tiếp tục" size="md" onPress={onNext} />
         ) : !sendsItself ? (

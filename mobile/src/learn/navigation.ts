@@ -6,16 +6,16 @@ import { router } from 'expo-router';
 export const openCourses = (code?: string) => router.navigate(code === undefined ? '/courses' : `/courses/${encodeURIComponent(code)}`);
 
 /** Open a lesson route; locked lessons show lesson-locked.html. */
-export const openLesson = (lesson: { id: number; title: string }, meta: string, locked = false) =>
+export const openLesson = (lesson: { id: number; title?: string }, meta: string, locked = false) =>
   router.navigate(lessonRoute(lesson, meta, locked));
 
 /** "Bài tiếp theo": the next lesson takes the finished run's place, so back leads to the finished lesson. */
 export const replaceWithLesson = (lesson: { id: number; title: string }, meta: string, locked: boolean) =>
   router.replace(lessonRoute(lesson, meta, locked));
 
-const lessonRoute = (lesson: { id: number; title: string }, meta: string, locked: boolean) => ({
+const lessonRoute = (lesson: { id: number; title?: string }, meta: string, locked: boolean) => ({
   pathname: '/lesson/[id]' as const,
-  params: { id: String(lesson.id), title: lesson.title, meta, ...(locked ? { locked: '1' } : {}) },
+  params: { id: String(lesson.id), ...(lesson.title === undefined ? {} : { title: lesson.title }), meta, ...(locked ? { locked: '1' } : {}) },
 });
 
 /** Pops back to the lesson underneath; only without one in the stack does the lesson replace this screen. */
@@ -44,3 +44,6 @@ export const openConversation = (id: number | 'new') => router.navigate(`/assist
 /** "Hỏi AI" about one question of a finished mock exam: a new conversation that carries the ids only (chat-spec §6.1). */
 export const openAskAboutExam = (attemptId: number, questionKey: string, n: number) =>
   router.navigate({ pathname: '/assistant/[id]', params: { id: 'new', attemptId: String(attemptId), questionKey, n: String(n) } });
+/** "Hỏi AI" under an exercise answered wrong: the attempt's id only; `n` is the number the player showed. */
+export const openAskAboutExercise = (attemptId: number, n: number) =>
+  router.navigate({ pathname: '/assistant/[id]', params: { id: 'new', exerciseAttemptId: String(attemptId), n: String(n) } });

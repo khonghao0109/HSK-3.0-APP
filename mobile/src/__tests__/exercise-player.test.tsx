@@ -9,6 +9,7 @@ import type { AuthSession } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
 
 const mockParams = { value: { lessonId: '7' } };
+const mockFocusEffects: (() => unknown)[] = [];
 const mockRouter = { replace: jest.fn(), push: jest.fn(), navigate: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true };
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
@@ -17,7 +18,11 @@ jest.mock('expo-router', () => {
       return mockRouter;
     },
     useLocalSearchParams: () => mockParams.value,
-    useFocusEffect: (effect: () => unknown) => useEffect(() => void effect(), [effect]),
+    useFocusEffect: (effect: () => unknown) =>
+      useEffect(() => {
+        mockFocusEffects.push(effect);
+        void effect();
+      }, [effect]),
   };
 });
 const mockPlayer = { replace: jest.fn(), play: jest.fn(), pause: jest.fn(), setPlaybackRate: jest.fn() };
@@ -73,6 +78,10 @@ type Options = {
   /** What GET /progress/lessons/7 reads after a refused complete. */
   progressAfter?: string;
   startStatus?: number;
+  /** GET /ai/status: a body, a failing status, or never answered. Without it the account has no AI. */
+  ai?: object | number | 'hold';
+  /** What every read of the status after the first one answers. */
+  aiLater?: object | number;
 };
 type Write = { path: string; key: string | undefined; body: unknown };
 
@@ -114,6 +123,11 @@ function backend(options: Options = {}) {
         standaloneExercises: options.exercises ?? [mcq],
       });
     }
+    if (path === '/ai/status') {
+      if (options.aiLater && request.mock.calls.filter(([asked]) => asked === '/ai/status').length > 1) return typeof options.aiLater === 'number' ? fail(options.aiLater, 'x', 'INTERNAL_ERROR') : ok(options.aiLater);
+      if (options.ai === 'hold') return new Promise<Response>(() => undefined);
+      return typeof options.ai === 'object' ? ok(options.ai) : fail(options.ai ?? 404, 'x', 'AI_CHAT_NOT_AVAILABLE');
+    }
     if (path === '/learning/lessons/7') return ok({ words: [] });
     if (path === '/progress/lessons/7') return ok({ status: options.progressAfter ?? 'learning' });
     if (path === '/learning/path') return ok({ nextStep: 'ready', goal: null, levels: [], nextLesson: null });
@@ -145,7 +159,10 @@ const disabled = (label: string) => screen.getByLabelText(label).props.accessibi
 const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
 const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => undefined);
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockFocusEffects.length = 0;
+});
 
 describe('multiple choice', () => {
   it('writes nothing on open; a choice is a radio that starts the lesson and sends the answer at once', async () => {
@@ -536,5 +553,108 @@ describe('fill_blank: Return before the typing has rendered', () => {
       field.props.onSubmitEditing({ nativeEvent: { text: 'abc' } });
     });
     expect(api.attempts().map((attempt) => attempt.body)).toEqual([expect.objectContaining({ answer: { text: 'abc' } })]);
+  });
+});
+
+describe('"Hỏi AI" under a wrong answer (Q388, M7.4d3 Pha C)', () => {
+  const AI = { available: true, tutorEnabled: true, used: 0, limit: 10, remaining: 10, resetsAt: meta.timestamp };
+  const miss = { attemptId: 41, isCorrect: false, explanation: '二 là hai.', correctAnswer: { optionId: 'b' } };
+  const askAi = () => screen.queryByRole('button', { name: 'Hỏi AI về Câu 1' });
+
+  it('opens a new conversation about that attempt: its id and the number of the question, nothing of the question itself', async () => {
+    const api = backend({ results: [miss], ai: AI });
+    await show(api.request);
+    await screen.findByText('Câu hỏi 1');
+    expect(askAi()).toBeNull();
+    await press('一');
+    expect(screen.getByText('Chưa đúng')).toBeTruthy();
+    await waitFor(() => expect(askAi()).toBeTruthy());
+    await press('Hỏi AI về Câu 1');
+    expect(mockRouter.navigate).toHaveBeenCalledWith({ pathname: '/assistant/[id]', params: { id: 'new', exerciseAttemptId: '41', n: '1' } });
+    // The run is where it was: the same question, answered, with the way on.
+    expect(screen.getByText('Chưa đúng')).toBeTruthy();
+    expect(screen.getByLabelText('Tiếp tục')).toBeTruthy();
+  });
+
+  it('is not offered under a right answer', async () => {
+    const api = backend({ results: [{ attemptId: 41, isCorrect: true, explanation: null }], ai: AI });
+    await show(api.request);
+    await screen.findByText('Câu hỏi 1');
+    await press('一');
+    expect(screen.getByText('Chính xác')).toBeTruthy();
+    await act(async () => undefined);
+    expect(askAi()).toBeNull();
+  });
+
+  it.each([
+    ['`available: false`', { available: false }],
+    ['a status that cannot be read', 500],
+    ['an account without the chat (404)', 404],
+    ['a status that never answers', 'hold' as const],
+  ])('with %s there is no button, and the question is answered and passed as before', async (_name, ai) => {
+    const api = backend({ exercises: [mcq, fill], results: [miss], ai });
+    await show(api.request);
+    await screen.findByText('Câu hỏi 1');
+    await press('一');
+    expect(screen.getByText('Chưa đúng')).toBeTruthy();
+    await act(async () => undefined);
+    expect(askAi()).toBeNull();
+    expect(screen.queryByText(/thử lại|Thử lại/)).toBeNull();
+    await press('Tiếp tục');
+    // The next question (fill_blank) is on screen.
+    expect(screen.getByLabelText('Xác nhận')).toBeTruthy();
+    expect(screen.queryByText('Chưa đúng')).toBeNull();
+  });
+
+  it('is not offered when the attempt came back without an id the chat could name', async () => {
+    const api = backend({ results: [{ ...miss, attemptId: 'x' }], ai: AI });
+    await show(api.request);
+    await screen.findByText('Câu hỏi 1');
+    await press('一');
+    expect(screen.getByText('Chưa đúng')).toBeTruthy();
+    await act(async () => undefined);
+    expect(askAi()).toBeNull();
+  });
+
+  it('is not offered for matching finished with wrong moves: the card is not a miss, and the assistant is not told the moves (PO 09/12/2026)', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    try {
+      const api = backend({ exercises: [matching], results: [{ attemptId: 41, isCorrect: false, explanation: null }], ai: AI });
+      await show(api.request);
+      await screen.findByText('Câu hỏi 4');
+      await press('jiā 家');
+      await press('bố');
+      await act(async () => void jest.advanceTimersByTime(700));
+      for (const [left, right] of [['jiā 家', 'nhà'], ['爸爸', 'bố'], ['妈妈', 'mẹ']]) {
+        await press(left);
+        await press(right);
+      }
+      expect(await screen.findByText('Hoàn thành · Sai 1 lần')).toBeTruthy();
+      await act(async () => undefined);
+      expect(screen.queryByRole('button', { name: /^Hỏi AI/ })).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it.each([
+    ['access taken away meanwhile', { available: false }],
+    ['a status that can no longer be read', 500],
+  ])('reads the status again when the run comes back on top: %s takes the button away (§1.3)', async (_name, aiLater) => {
+    const api = backend({ exercises: [mcq, { ...mcq, id: 6, prompt: 'Câu hỏi 6' }], results: [miss], ai: AI, aiLater });
+    await show(api.request);
+    await screen.findByText('Câu hỏi 1');
+    await press('一');
+    await waitFor(() => expect(askAi()).toBeTruthy());
+    // The chat was on top and is left again.
+    await act(async () => void mockFocusEffects.forEach((effect) => effect()));
+    await waitFor(() => expect(askAi()).toBeNull());
+    expect(screen.getByText('Chưa đúng')).toBeTruthy();
+    await press('Tiếp tục');
+    await screen.findByText('Câu hỏi 6');
+    await press('一');
+    expect(screen.getByText('Chưa đúng')).toBeTruthy();
+    await act(async () => undefined);
+    expect(screen.queryByRole('button', { name: /^Hỏi AI/ })).toBeNull();
   });
 });

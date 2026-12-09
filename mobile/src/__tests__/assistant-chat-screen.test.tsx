@@ -10,13 +10,13 @@ import { NetworkError } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
 import { aiServer, answerEvents, available, CHAT, fail, failWith, message, messagesPath, ok, sse, sseAnswer, STATUS, type AiCall } from '../../test-support/ai-fixtures';
 
-let mockParams: { id: string; attemptId?: string; questionKey?: string; n?: string } = { id: 'new' };
+let mockParams: { id: string; attemptId?: string; questionKey?: string; n?: string; exerciseAttemptId?: string } = { id: 'new' };
 const mockFocusEffects: (() => void)[] = [];
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
-    router: { replace: jest.fn(), push: jest.fn(), navigate: jest.fn(), back: jest.fn(), dismissAll: jest.fn(), dismissTo: jest.fn(), canDismiss: () => true, canGoBack: () => true },
+    router: { replace: jest.fn(), push: jest.fn(), navigate: jest.fn(), back: jest.fn(), dismissAll: jest.fn(), dismissTo: jest.fn(), canDismiss: () => true, canGoBack: jest.fn(() => true) },
     useLocalSearchParams: () => mockParams,
     useFocusEffect: (effect: () => void) =>
       useEffect(() => {
@@ -44,7 +44,7 @@ afterEach(() => {
 
 const metrics = { frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 24, left: 0, right: 0, bottom: 24 } };
 const flush = () => act(async () => undefined);
-const show = async (server: ReturnType<typeof aiServer>, id = 'new', about: { attemptId?: string; questionKey?: string; n?: string } = {}) => {
+const show = async (server: ReturnType<typeof aiServer>, id = 'new', about: { attemptId?: string; questionKey?: string; n?: string; exerciseAttemptId?: string } = {}) => {
   mockParams = { id, ...about };
   const view = await render(
     <SafeAreaProvider initialMetrics={metrics}>
@@ -777,7 +777,8 @@ describe('Ô chat: sources (B3)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Chào hỏi' }));
     expect(router.navigate).toHaveBeenLastCalledWith({ pathname: '/lesson/[id]', params: { id: '45', title: 'Chào hỏi', meta: '' } });
     await fireEvent.press(screen.getByRole('button', { name: 'Ngữ pháp: 也 và 都' }));
-    expect(router.navigate).toHaveBeenLastCalledWith({ pathname: '/lesson/[id]', params: { id: '46', title: 'Ngữ pháp: 也 và 都', meta: '' } });
+    // A topic's name is not its lesson's title: the lesson screen shows its own while it loads (Pha C, A3).
+    expect(router.navigate).toHaveBeenLastCalledWith({ pathname: '/lesson/[id]', params: { id: '46', meta: '' } });
     expect(screen.getAllByRole('button').filter((button) => /把|Chào|也/.test(String(button.props.accessibilityLabel)))).toHaveLength(3);
   });
 });
@@ -867,5 +868,140 @@ describe('Ô chat: findings of the Pha B review', () => {
     await ask();
     const chip = await screen.findByRole('button', { name: '把 bǎ' });
     expect(StyleSheet.flatten(chip.parent!.props.style).alignItems).toBe('center');
+  });
+});
+
+describe('Ô chat: the rating block is under the newest answer only (Q406)', () => {
+  const BLOCK = 'Bạn thấy câu trả lời thế nào?';
+  const turns = (...ids: number[]) => {
+    const left = [...ids];
+    return chatOnly(() => sseAnswer({ messageId: left.shift(), text: `Trả lời ${ids.length - left.length}` }));
+  };
+  const feedbackTo = (server: ReturnType<typeof aiServer>) => server.calls.filter((call) => call.method === 'POST' && call.path.endsWith('/feedback')).map((call) => call.path);
+
+  it('moves down to the answer that has just arrived; the one before has none', async () => {
+    const chat = turns(12, 14);
+    const server = aiServer((call) => (call.path.endsWith('/feedback') ? saved(call) : chat(call)));
+    await show(server);
+    await ask();
+    await waitFor(() => expect(screen.getByText('Trả lời 1')).toBeTruthy());
+    expect(screen.getAllByText(BLOCK)).toHaveLength(1);
+    await ask('Câu thứ hai');
+    await waitFor(() => expect(screen.getByText('Trả lời 2')).toBeTruthy());
+    expect(screen.getAllByText(BLOCK)).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Hữu ích' }));
+    await flush();
+    expect(feedbackTo(server)).toEqual(['/ai/messages/14/feedback']);
+  });
+
+  it('is gone while the next answer is being written, and back under the last whole answer when that one never came', async () => {
+    let n = 0;
+    const server = aiServer(chatOnly(() => (n++ === 0 ? sseAnswer() : new NetworkError())));
+    await show(server);
+    await ask();
+    await waitFor(() => expect(screen.getByText(BLOCK)).toBeTruthy());
+    await ask('Câu thứ hai');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Thử lại' })).toBeTruthy());
+    expect(screen.getAllByText(BLOCK)).toHaveLength(1);
+  });
+
+  it('has none anywhere while the newest answer is being written', async () => {
+    const stream = sse();
+    let n = 0;
+    await show(aiServer(chatOnly(() => (n++ === 0 ? sseAnswer() : stream.response))));
+    await ask();
+    await waitFor(() => expect(screen.getByText(BLOCK)).toBeTruthy());
+    await ask('Câu thứ hai');
+    expect(screen.queryByText(BLOCK)).toBeNull();
+    await act(async () => (stream.push(...answerEvents({ messageId: 14 })), stream.close()));
+    await waitFor(() => expect(screen.getAllByText(BLOCK)).toHaveLength(1));
+  });
+
+  it('a reopened conversation shows it once, under its last answer, with the rating that was saved', async () => {
+    const items = [message(11, 'user', 'Câu một'), message(12, 'model', 'Trả lời một', { feedbackRating: 'helpful' }), message(13, 'user', 'Câu hai'), message(14, 'model', 'Trả lời hai', { feedbackRating: 'unclear' })];
+    await show(aiServer((call) => (call.path.startsWith(messagesPath(9)) ? ok({ items, nextCursor: null }) : undefined)), '9');
+    await waitFor(() => expect(screen.getByText('Trả lời hai')).toBeTruthy());
+    expect(screen.getAllByText(BLOCK)).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Chưa rõ' }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByRole('button', { name: 'Hữu ích' }).props.accessibilityState).toMatchObject({ selected: false });
+  });
+
+  it('a conversation whose last answer broke off has no block at all', async () => {
+    const items = [message(11, 'user', 'Câu một'), message(12, 'model', 'Trả lời một'), message(13, 'user', 'Câu hai'), message(14, 'model', 'Trả lời', { incomplete: true })];
+    await show(aiServer((call) => (call.path.startsWith(messagesPath(9)) ? ok({ items, nextCursor: null }) : undefined)), '9');
+    await waitFor(() => expect(screen.getByText('Trả lời một')).toBeTruthy());
+    expect(screen.queryByText(BLOCK)).toBeNull();
+  });
+
+  it('uses the icons of the mockup: thumbs up, thumbs down, flag', async () => {
+    await show(aiServer());
+    await ask();
+    await waitFor(() => expect(screen.getByText(BLOCK)).toBeTruthy());
+    expect(within(screen.getByRole('button', { name: 'Hữu ích' })).getByTestId('icon-thumbs-up-fill', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(screen.getByRole('button', { name: 'Chưa rõ' })).getByTestId('icon-thumbs-down', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(screen.getByRole('button', { name: 'Báo cáo' })).getByTestId('icon-flag', { includeHiddenElements: true })).toBeTruthy();
+  });
+});
+
+describe('Ô chat: "Hỏi AI" about one exercise answered wrong (Pha C, A2)', () => {
+  const ABOUT = { exerciseAttemptId: '77', n: '3' };
+  const context = { type: 'exercise_attempt', attemptId: 77 };
+
+  it('says which question it is about, offers the two ready questions, and sends the attempt id alone with every turn', async () => {
+    const server = aiServer();
+    await show(server, 'new', ABOUT);
+    expect(screen.getByText('Đang hỏi về Câu 3 của bài luyện tập.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Nhận xét/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Vì sao câu này sai?' }));
+    await waitFor(() => expect(screen.getByText('你好')).toBeTruthy());
+    await ask('Còn ví dụ khác không?');
+    await waitFor(() => expect(sent(server)).toHaveLength(2));
+    expect(contextOf(server)).toEqual([context, context]);
+  });
+
+  it.each([
+    ['an attempt id that is not a number', { exerciseAttemptId: '7x', n: '3' }],
+    ['no question number', { exerciseAttemptId: '77' }],
+    ['an exam question at the same time', { exerciseAttemptId: '77', n: '3', attemptId: '31', questionKey: 'q4' }],
+  ])('%s is the not-found screen', async (_name, about) => {
+    await show(aiServer(), 'new', about);
+    expect(screen.getByText('unmatched-route')).toBeTruthy();
+  });
+
+  it('a conversation reopened from the list has no such context', async () => {
+    const server = aiServer();
+    await show(server, '9', ABOUT);
+    await ask();
+    expect(contextOf(server)).toEqual([undefined]);
+    expect(screen.queryByText('Đang hỏi về Câu 3 của bài luyện tập.')).toBeNull();
+  });
+
+  it('the way back is called "Quay lại": under this chat is the question, not the list of conversations (PO 09/12/2026)', async () => {
+    await show(aiServer((call) => (call.path === STATUS ? ok(available({ used: 10, remaining: 0 })) : undefined)), 'new', ABOUT);
+    expect(screen.queryByLabelText('Quay lại danh sách hội thoại')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Về danh sách hội thoại' })).toBeNull();
+    // The bar's arrow and the button of the used-up quota.
+    const back = screen.getAllByRole('button', { name: 'Quay lại' });
+    expect(back).toHaveLength(2);
+    await fireEvent.press(back[1]);
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('a chat opened from the list keeps naming the list', async () => {
+    await show(aiServer((call) => (call.path === STATUS ? ok(available({ used: 10, remaining: 0 })) : undefined)), '9');
+    expect(screen.getByLabelText('Quay lại danh sách hội thoại')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Về danh sách hội thoại' })).toBeTruthy();
+  });
+
+  it('with nothing underneath (opened by a link) the way back leads to the list, and says so', async () => {
+    jest.mocked(router.canGoBack).mockReturnValue(false);
+    try {
+      await show(aiServer(), 'new', ABOUT);
+      expect(screen.queryByRole('button', { name: 'Quay lại' })).toBeNull();
+      await fireEvent.press(screen.getByLabelText('Quay lại danh sách hội thoại'));
+      expect(router.replace).toHaveBeenCalledWith('/assistant');
+    } finally {
+      jest.mocked(router.canGoBack).mockReturnValue(true);
+    }
   });
 });
