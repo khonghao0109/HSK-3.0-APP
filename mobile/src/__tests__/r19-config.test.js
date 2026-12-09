@@ -36,12 +36,6 @@ const TEMPLATE_PERMISSIONS = [
 
 /** Nói records on the phone (Q385): the only permissions this app may add to the template. */
 const AUDIO_PERMISSIONS = ['android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.RECORD_AUDIO'];
-/** Asked for by the config plugin of expo-file-system; all three are template permissions already. */
-const FILE_SYSTEM_PERMISSIONS = [
-  'android.permission.INTERNET',
-  'android.permission.READ_EXTERNAL_STORAGE',
-  'android.permission.WRITE_EXTERNAL_STORAGE',
-];
 
 /** `uses-permission` of every installed package's Android library manifest (merged in by a native build). */
 function libraryPermissions(modules) {
@@ -62,6 +56,20 @@ describe('R19 mobile security gate', () => {
   let release;
   beforeAll(() => {
     release = introspect({});
+  }, 120000);
+
+  it('names the two variants apart (Q410): application id, name and the variant embedded for the bundle', () => {
+    const dev = introspect({ APP_VARIANT: 'development' });
+    expect([release.android.package, release.name, release.extra.appVariant]).toEqual(['vn.hanlo.app', 'Hán Lộ', 'release']);
+    expect([dev.android.package, dev.name, dev.extra.appVariant]).toEqual(['vn.hanlo.app.dev', 'Hán Lộ Dev', 'development']);
+    // Any other value is the release build.
+    expect(introspect({ APP_VARIANT: 'staging' }).android.package).toBe('vn.hanlo.app');
+  }, 120000);
+
+  it('only the development variant allows cleartext in the Android manifest', () => {
+    const cleartext = (config) => config._internal.modResults.android.manifest.manifest.application[0].$['android:usesCleartextTraffic'];
+    expect(cleartext(release)).toBeUndefined();
+    expect(cleartext(introspect({ APP_VARIANT: 'development' }))).toBe('true');
   }, 120000);
 
   it('allows no cleartext traffic in a non-dev build', () => {
@@ -86,14 +94,37 @@ describe('R19 mobile security gate', () => {
     const app = release._internal.modResults.android.manifest.manifest['uses-permission']
       .filter((permission) => permission.$['tools:node'] !== 'remove')
       .map((permission) => permission.$['android:name']);
-    expect(app.sort()).toEqual([...TEMPLATE_PERMISSIONS, ...AUDIO_PERMISSIONS].sort());
+    // Of the template, only INTERNET is left: the rest is blocked (M7.7d, `BLOCKED` below).
+    expect(app.sort()).toEqual(['android.permission.INTERNET', ...AUDIO_PERMISSIONS].sort());
     const added = libraryPermissions(path.join(root, 'node_modules')).filter((name) => !TEMPLATE_PERMISSIONS.includes(name));
     expect([...new Set(added)]).toEqual(['android.permission.MODIFY_AUDIO_SETTINGS']);
   });
 
+  // M7.7d Pha A, read on the APK (aapt2) and the Gradle manifest merger report; README "Build APK Android".
+  // Template and libraries add these, and nothing in the app uses them, so they are taken out of the merged manifest.
+  const BLOCKED = [
+    'android.permission.READ_EXTERNAL_STORAGE', // template + expo-file-system: the app writes in its cache only
+    'android.permission.SYSTEM_ALERT_WINDOW', // template: the dev menu overlay
+    'android.permission.USE_BIOMETRIC', // androidx.biometric via expo-secure-store: no requireAuthentication
+    'android.permission.USE_FINGERPRINT', // as above
+    'android.permission.VIBRATE', // template: the app never vibrates
+    'android.permission.WAKE_LOCK', // media3 via expo-audio: no wake mode is set, nothing plays in the background
+    'android.permission.WRITE_EXTERNAL_STORAGE', // template + expo-file-system
+    'com.google.android.gms.permission.AD_ID',
+  ];
+
+  it('takes out every permission the app does not use (APK of M7.7d)', () => {
+    expect([...release.android.blockedPermissions].sort()).toEqual([...BLOCKED].sort());
+    const kept = release._internal.modResults.android.manifest.manifest['uses-permission']
+      .filter((permission) => permission.$['tools:node'] !== 'remove')
+      .map((permission) => permission.$['android:name']);
+    expect(kept.sort()).toEqual(['android.permission.INTERNET', ...AUDIO_PERMISSIONS].sort());
+  });
+
   it('blocks AD_ID, and the app config requests nothing else on Android and no Face ID permission', () => {
     expect(release.android.blockedPermissions).toContain('com.google.android.gms.permission.AD_ID');
-    expect([...release.android.permissions].sort()).toEqual([...FILE_SYSTEM_PERMISSIONS, ...AUDIO_PERMISSIONS].sort());
+    // expo-file-system asks for INTERNET and the two storage permissions; Expo drops the blocked ones from the list.
+    expect([...release.android.permissions].sort()).toEqual(['android.permission.INTERNET', ...AUDIO_PERMISSIONS].sort());
     expect(release.ios.infoPlist).not.toHaveProperty('NSFaceIDUsageDescription');
   });
 
