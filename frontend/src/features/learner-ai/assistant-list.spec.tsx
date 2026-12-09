@@ -4,8 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssistantList } from './assistant-list';
 
 const replace = vi.fn();
+let pathname = '/learn/assistant';
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/learn/assistant/2',
+  usePathname: () => pathname,
   useRouter: () => ({ replace }),
 }));
 
@@ -26,12 +27,14 @@ const urls = () => fetchMock.mock.calls.map(([url]) => url);
 beforeEach(() => {
   fetchMock.mockReset();
   replace.mockReset();
+  pathname = '/learn/assistant';
   vi.stubGlobal('fetch', fetchMock);
 });
 
 describe('AssistantList', () => {
   it('shows rows as plain text with fallbacks, kind chips and the current row', async () => {
     const html = '<img src=x onerror=alert(1)>';
+    pathname = '/learn/assistant/2';
     fetchMock.mockResolvedValueOnce(
       page([
         row(1, { title: html, preview: html, kind: 'roleplay' }),
@@ -60,6 +63,9 @@ describe('AssistantList', () => {
     expect(links[1]).toHaveAttribute('aria-current', 'true');
     expect(links[2]).toHaveTextContent('Hỏi AI');
     expect(links.filter((a) => a.hasAttribute('aria-current'))).toHaveLength(1);
+    expect(
+      screen.getByRole('link', { name: 'Cuộc trò chuyện mới' }),
+    ).toHaveAttribute('href', '/learn/assistant/new');
   });
 
   it('loads the next page by cursor once on a double click and drops repeated ids', async () => {
@@ -80,7 +86,9 @@ describe('AssistantList', () => {
       '/api/learner/ai/conversations?limit=20&cursor=8',
     ]);
     expect(
-      screen.getAllByRole('link').map((a) => a.textContent?.slice(0, 5)),
+      within(screen.getByRole('list'))
+        .getAllByRole('link')
+        .map((a) => a.textContent?.slice(0, 5)),
     ).toEqual(['Hỏi 9', 'Hỏi 8', 'Hỏi 7']);
     expect(
       screen.queryByRole('button', { name: 'Xem thêm cuộc trò chuyện' }),
@@ -105,7 +113,7 @@ describe('AssistantList', () => {
     expect(urls()[2]).toBe('/api/learner/ai/conversations?limit=20&cursor=9');
   });
 
-  it('shows the empty state without a first-question button', async () => {
+  it('shows the empty state with a first-question link', async () => {
     fetchMock.mockResolvedValueOnce(page([]));
     render(<AssistantList />);
     expect(
@@ -117,7 +125,32 @@ describe('AssistantList', () => {
       ),
     ).toBeVisible();
     expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Đặt câu hỏi đầu tiên' }),
+    ).toHaveAttribute('href', '/learn/assistant/new');
+  });
+
+  it('reads the first page again, once, when the current conversation is not listed', async () => {
+    fetchMock
+      .mockResolvedValueOnce(page([row(2)]))
+      .mockResolvedValueOnce(page([row(41), row(2)]))
+      .mockResolvedValueOnce(page([row(41), row(2)]));
+    pathname = '/learn/assistant/2';
+    const { rerender } = render(<AssistantList />);
+    await screen.findByText('Hỏi 2');
+    pathname = '/learn/assistant/41';
+    rerender(<AssistantList />);
+    await screen.findByText('Hỏi 41');
+    expect(
+      within(screen.getByRole('list'))
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href')),
+    ).toEqual(['/learn/assistant/41', '/learn/assistant/2']);
+    pathname = '/learn/assistant/99';
+    rerender(<AssistantList />);
+    await vi.waitFor(() => expect(urls()).toHaveLength(3));
+    rerender(<AssistantList />);
+    expect(urls()).toHaveLength(3);
   });
 
   it('shows the load error for a failed first read and reads again on Thử lại', async () => {

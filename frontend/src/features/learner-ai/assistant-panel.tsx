@@ -1,27 +1,76 @@
 'use client';
 
 import Link from 'next/link';
-import { useLayoutEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { Icon } from '@/components/ui/icon';
 
-import { AI_TEXT, type Message, readMessagesPage, timeOf } from './ai-values';
-import { AiLoadError, useAiPages } from './use-ai-pages';
+import {
+  AI_CHAT,
+  AI_TEXT,
+  type ChatStatus,
+  type Message,
+  pausedText,
+  readMessagesPage,
+  readStatus,
+  timeOf,
+  turnsText,
+} from './ai-values';
+import { useAiChat } from './use-ai-chat';
+import { useLiveAnnouncer } from './live-announcer';
+import { AiLoadError, type AiPages, useAiPages } from './use-ai-pages';
 
 const AVATAR = '/images/learner/assistant-avatar.png';
+const NEW = '/learn/assistant/new';
 
-/** M7.4d2 A2: the chat panel, read-only history (composer and sending are A3). */
+/** M7.4d2: the chat panel. `new`: a chat without an id yet; null: idle. */
 export function AssistantPanel({
   conversationId,
 }: {
-  conversationId: number | null;
+  conversationId: number | 'new' | null;
 }) {
+  const live = useLiveAnnouncer();
+  const pathname = usePathname();
+  // A new chat keeps its key while its URL moves to /<id> (replaceState);
+  // coming back to /new starts another one.
+  const [fresh, setFresh] = useState({ at: pathname, n: 0 });
+  if (pathname !== fresh.at)
+    setFresh({ at: pathname, n: fresh.n + (pathname === NEW ? 1 : 0) });
+  const [status, setStatus] = useState<ChatStatus>({});
+  const asked = useRef(false);
+  const chat = conversationId !== null;
+  useEffect(() => {
+    if (!chat || asked.current) return;
+    asked.current = true;
+    fetch('/api/learner/ai/status', { cache: 'no-store' })
+      .then((response) => response.json())
+      .then((body: unknown) => {
+        // Only a pause still running is shown.
+        const { pausedUntil, ...read } = readStatus(body);
+        setStatus(
+          pausedUntil && Date.parse(pausedUntil) > Date.now()
+            ? { ...read, pausedUntil }
+            : read,
+        );
+      })
+      .catch(() => undefined);
+  }, [chat]);
+
+  const props = { status, announce: live.announce };
   return (
     <section
-      className={`ast-panel${conversationId === null ? ' is-idle' : ''}`}
+      className={`ast-panel${chat ? '' : ' is-idle'}`}
       aria-labelledby="ast-panel-title"
     >
-      {conversationId !== null && (
+      {chat && (
         <Link className="ast-back" href="/learn/assistant">
           <Icon name="arrow-left" />
           {AI_TEXT.back}
@@ -39,23 +88,64 @@ export function AssistantPanel({
           {AI_TEXT.assistant}
         </h2>
       </header>
+      {live.region}
       {conversationId === null ? (
         <p className="ast-idle">{AI_TEXT.emptyText}</p>
+      ) : conversationId === 'new' ? (
+        <Chat key={`new${fresh.n}`} id={null} history={null} {...props} />
       ) : (
-        <Conversation key={conversationId} id={conversationId} />
+        <Saved key={conversationId} id={conversationId} {...props} />
       )}
     </section>
   );
 }
 
-function Conversation({ id }: { id: number }) {
+type ChatProps = { status: ChatStatus; announce: (text: string) => void };
+
+function Saved({ id, ...props }: ChatProps & { id: number }) {
   const { state, load, more } = useAiPages(
     `/api/learner/ai/conversations/${id}/messages?order=desc&limit=20`,
     readMessagesPage,
     true,
   );
+  if (state.phase === 'gone') return <Gone />;
+  if (state.phase === 'error')
+    return <AiLoadError onRetry={() => void load()} />;
+  return <Chat id={id} history={{ state, more }} {...props} />;
+}
+
+const Gone = () => (
+  <p className="ast-error" role="alert">
+    {AI_TEXT.gone}
+  </p>
+);
+
+function Chat({
+  id,
+  history,
+  status,
+  announce,
+}: ChatProps & {
+  id: number | null;
+  history: { state: AiPages<Message>; more: () => Promise<void> } | null;
+}) {
+  const [text, setText] = useState('');
+  const [gone, setGone] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const fieldId = useId();
+  const chat = useAiChat(
+    id,
+    {
+      created: (made) =>
+        window.history.replaceState(null, '', `/learn/assistant/${made}`),
+      missing: () => setGone(true),
+      restore: setText,
+    },
+    status,
+  );
   const log = useRef<HTMLDivElement>(null);
   const heightBefore = useRef<number | null>(null);
+  const items = history?.state.items;
 
   // Older messages go on top: keep what the learner was reading in place.
   useLayoutEffect(() => {
@@ -66,61 +156,192 @@ function Conversation({ id }: { id: number }) {
         ? element.scrollHeight
         : element.scrollTop + element.scrollHeight - heightBefore.current;
     heightBefore.current = null;
-  }, [state.items]);
+  }, [items, chat.turns]);
+
+  // The finished answer is read once, not every delta.
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    const last = chat.turns.at(-1);
+    if (wasBusy.current && !chat.busy && last?.role === 'model' && last.text)
+      announce(last.text);
+    wasBusy.current = chat.busy;
+  }, [chat.busy, chat.turns, announce]);
+
+  if (gone) return <Gone />;
 
   const older = () => {
     heightBefore.current = log.current?.scrollHeight ?? null;
-    void more();
+    void history?.more();
   };
+  const submit = (event: { preventDefault: () => void }) => {
+    event.preventDefault();
+    if (chat.send(text)) {
+      announce(text.trim());
+      setText('');
+    }
+    field.current?.focus();
+  };
+  const { notice, quota } = chat;
+  const retry = (
+    <button className="btn btn--primary" type="button" onClick={chat.retry}>
+      {AI_TEXT.retry}
+    </button>
+  );
+  const block =
+    notice?.kind === 'quota' || notice?.kind === 'off' ? notice : null;
 
-  if (state.phase === 'gone')
-    return (
-      <p className="ast-error" role="alert">
-        {AI_TEXT.gone}
-      </p>
-    );
-  if (state.phase === 'error')
-    return <AiLoadError onRetry={() => void load()} />;
   return (
-    <div
-      ref={log}
-      className="ast-log"
-      role="log"
-      aria-live="polite"
-      aria-label={AI_TEXT.log}
-      aria-busy={state.phase === 'loading'}
-    >
-      {state.more === 'error' && <AiLoadError onRetry={older} />}
-      {state.next !== null && state.more !== 'error' && (
-        <button
-          className="ast-more"
-          type="button"
-          disabled={state.more === 'busy'}
-          onClick={older}
-        >
-          {AI_TEXT.older}
-        </button>
+    <>
+      <div
+        ref={log}
+        className="ast-log"
+        role="log"
+        aria-live="off"
+        aria-label={AI_TEXT.log}
+        aria-busy={history?.state.phase === 'loading'}
+      >
+        {history?.state.more === 'error' && <AiLoadError onRetry={older} />}
+        {history &&
+          history.state.next !== null &&
+          history.state.more !== 'error' && (
+            <button
+              className="ast-more"
+              type="button"
+              disabled={history.state.more === 'busy'}
+              onClick={older}
+            >
+              {AI_TEXT.older}
+            </button>
+          )}
+        {!history && chat.turns.length === 0 && (
+          <p className="ast-idle">{AI_TEXT.emptyText}</p>
+        )}
+        {items?.map((message) =>
+          message.role === 'user' ? (
+            <Question
+              key={message.id}
+              text={message.text}
+              at={message.createdAt}
+            />
+          ) : (
+            <Answer key={message.id} message={message} />
+          ),
+        )}
+        {chat.turns.map((turn) =>
+          turn.role === 'user' ? (
+            <Question key={turn.key} text={turn.text} />
+          ) : turn.typing && turn.text === '' ? (
+            <Bot key={turn.key} typing>
+              <span
+                className="ast-typing"
+                role="img"
+                aria-label={AI_CHAT.typing}
+              >
+                <i />
+                <i />
+                <i />
+              </span>
+            </Bot>
+          ) : (
+            <Answer key={turn.key} message={turn} />
+          ),
+        )}
+      </div>
+      {status.pausedUntil && (
+        <p className="ast-alert">{pausedText(status.pausedUntil)}</p>
       )}
-      {state.items.map((message) =>
-        message.role === 'user' ? (
-          <div key={message.id} className="ast-msg ast-msg--user">
-            <p className="ast-msg__text">{message.text}</p>
-            <time dateTime={message.createdAt}>
-              {timeOf(message.createdAt)}
-              <Icon name="check" size={16} />
-              <span className="sr-only">{AI_TEXT.sent}</span>
-            </time>
-          </div>
-        ) : (
-          <Answer key={message.id} message={message} />
-        ),
+      {notice && !block && 'text' in notice && (
+        <div className="ast-alert" role="alert">
+          <p>{notice.text}</p>
+          {notice.kind === 'retry' && retry}
+          {notice.kind === 'tutor' && (
+            <Link className="btn btn--primary" href="/learn/profile">
+              {notice.button}
+            </Link>
+          )}
+        </div>
       )}
+      {block ? (
+        <section className="ast-stop" role="alert">
+          <h3 className="ast-h2">{block.title}</h3>
+          <p>{block.text}</p>
+          {block.kind === 'quota' ? (
+            <Link className="btn btn--primary" href="/learn/assistant">
+              {block.button}
+            </Link>
+          ) : (
+            <div className="ast-stop__actions">
+              {retry}
+              <Link className="btn btn--outline" href="/learn">
+                {block.home}
+              </Link>
+            </div>
+          )}
+          <p className="ast-fine">{block.fine}</p>
+        </section>
+      ) : (
+        <>
+          {quota.remaining !== null && quota.resetsAt && (
+            <p className="ast-limit">
+              <Icon name="info" size={16} />
+              {turnsText(quota.remaining, quota.limit, quota.resetsAt)}
+            </p>
+          )}
+          <form className="ast-compose" onSubmit={submit} autoComplete="off">
+            <label className="sr-only" htmlFor={fieldId}>
+              {AI_CHAT.input}
+            </label>
+            <div className="ast-compose__row">
+              <textarea
+                ref={field}
+                id={fieldId}
+                className="input ast-input"
+                rows={1}
+                maxLength={1000}
+                placeholder={AI_CHAT.placeholder}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === 'Enter' &&
+                    !event.shiftKey &&
+                    !event.nativeEvent.isComposing
+                  )
+                    submit(event);
+                }}
+              />
+              <button
+                className="btn btn--primary"
+                type="submit"
+                aria-label={AI_CHAT.sendLabel}
+                disabled={chat.busy}
+              >
+                {AI_CHAT.send}
+              </button>
+            </div>
+            <p className="ast-fine">{AI_CHAT.note}</p>
+          </form>
+        </>
+      )}
+    </>
+  );
+}
+
+function Question({ text, at }: { text: string; at?: string }) {
+  const Stamp = at ? 'time' : 'span';
+  return (
+    <div className="ast-msg ast-msg--user">
+      <p className="ast-msg__text">{text}</p>
+      <Stamp className="ast-msg__sent" dateTime={at}>
+        {at && timeOf(at)}
+        <Icon name="check" size={16} />
+        <span className="sr-only">{AI_TEXT.sent}</span>
+      </Stamp>
     </div>
   );
 }
 
-function Answer({ message }: { message: Message }) {
-  const title = `ast-src-${message.id}`;
+function Bot({ typing, children }: { typing?: boolean; children: ReactNode }) {
   return (
     <div className="ast-msg ast-msg--bot">
       <img
@@ -130,36 +351,49 @@ function Answer({ message }: { message: Message }) {
         width={36}
         height={36}
       />
-      <div className="ast-bubble">
-        {message.outOfCurriculum && (
-          <span className="ast-tag">{AI_TEXT.outOfCurriculum}</span>
-        )}
-        <p className="ast-msg__text">{message.text}</p>
-        {message.incomplete && <p className="ast-note">{AI_TEXT.incomplete}</p>}
-        {message.sources.length > 0 && (
-          <div className="ast-src">
-            <h3 id={title} className="ast-src__title">
-              {AI_TEXT.sources}
-            </h3>
-            <ul className="ast-src__list" aria-labelledby={title}>
-              {message.sources.map((source, index) => (
-                <li key={index}>
-                  {source.href ? (
-                    <Link href={source.href}>
-                      <b>{source.label}</b>
-                      <Icon name="chevron-right" size={16} />
-                    </Link>
-                  ) : (
-                    <span>
-                      <b>{source.label}</b>
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+      <div className={`ast-bubble${typing ? ' ast-bubble--typing' : ''}`}>
+        {children}
       </div>
     </div>
+  );
+}
+
+function Answer({
+  message,
+}: {
+  message: Pick<Message, 'text' | 'sources' | 'incomplete' | 'outOfCurriculum'>;
+}) {
+  const title = useId();
+  return (
+    <Bot>
+      {message.outOfCurriculum && (
+        <span className="ast-tag">{AI_TEXT.outOfCurriculum}</span>
+      )}
+      <p className="ast-msg__text">{message.text}</p>
+      {message.incomplete && <p className="ast-note">{AI_TEXT.incomplete}</p>}
+      {message.sources.length > 0 && (
+        <div className="ast-src">
+          <h3 id={title} className="ast-src__title">
+            {AI_TEXT.sources}
+          </h3>
+          <ul className="ast-src__list" aria-labelledby={title}>
+            {message.sources.map((source, index) => (
+              <li key={index}>
+                {source.href ? (
+                  <Link href={source.href}>
+                    <b>{source.label}</b>
+                    <Icon name="chevron-right" size={16} />
+                  </Link>
+                ) : (
+                  <span>
+                    <b>{source.label}</b>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Bot>
   );
 }

@@ -10,9 +10,9 @@ export default async function AssistantConversationPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  if (!/^[1-9]\d{0,8}$/u.test(id)) notFound();
+  if (id !== 'new' && !/^[1-9]\d{0,8}$/u.test(id)) notFound();
   const session = await getServerLearnerSession();
   if (session.state !== 'learner' || !session.token) redirect('/sign-in');
   if (!(await readAiAvailable())) notFound();
-  return <AssistantPanel conversationId={Number(id)} />;
+  return <AssistantPanel conversationId={id === 'new' ? id : Number(id)} />;
 }

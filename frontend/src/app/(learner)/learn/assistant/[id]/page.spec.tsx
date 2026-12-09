@@ -14,6 +14,7 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND');
   }),
   useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => '/learn/assistant/new',
 }));
 vi.mock('@/features/learner-auth/server-learner-session', () => ({
   getServerLearnerSession: vi.fn(),
@@ -39,12 +40,19 @@ beforeEach(() => {
 });
 
 describe('/learn/assistant/[id]', () => {
-  it.each(['0', '-1', '1.5', 'abc', 'new', '01', '1234567890', '12345678901'])(
-    'is not found for id %s',
-    async (id) => {
-      await expect(open(id)).rejects.toThrow('NEXT_NOT_FOUND');
-    },
-  );
+  it.each([
+    '0',
+    '-1',
+    '1.5',
+    'abc',
+    'New',
+    'new1',
+    '01',
+    '1234567890',
+    '12345678901',
+  ])('is not found for id %s', async (id) => {
+    await expect(open(id)).rejects.toThrow('NEXT_NOT_FOUND');
+  });
 
   it('is not found when the chat is not available', async () => {
     vi.mocked(readAiAvailable).mockResolvedValue(false);
@@ -57,6 +65,18 @@ describe('/learn/assistant/[id]', () => {
       token: null,
     });
     await expect(open('5')).rejects.toThrow('NEXT_REDIRECT:/sign-in');
+  });
+
+  it('opens a new chat for new, without a history read', async () => {
+    render(await open('new'));
+    expect(
+      screen.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' }),
+    ).toBeVisible();
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([url]) => String(url).includes('/messages')),
+    ).toEqual([]);
   });
 
   it('reads the conversation history', async () => {

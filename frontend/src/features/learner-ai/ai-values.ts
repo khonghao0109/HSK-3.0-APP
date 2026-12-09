@@ -9,6 +9,7 @@ export const AI_TEXT = {
   more: 'Xem thêm cuộc trò chuyện',
   emptyTitle: 'Chưa có cuộc trò chuyện nào',
   emptyText: 'Hỏi trợ lý về từ vựng, ngữ pháp hoặc cách dùng từ trong bài học.',
+  first: 'Đặt câu hỏi đầu tiên',
   gone: 'Cuộc trò chuyện này không còn nữa.',
   assistant: 'Trợ lý Hán Lộ',
   back: 'Quay lại danh sách hội thoại',
@@ -187,4 +188,162 @@ export function conversationGroups(
     groups.at(-1)?.rows.push({ ...conversation, when });
   }
   return groups;
+}
+
+/** The `items` of a `citations` event, shown as the history shows them. */
+export const sourcesOf = (items: unknown): Source[] =>
+  Array.isArray(items) ? items.flatMap(sourceOf) : [];
+
+/** Mobile `hourOf`: the hour, with the date when it is not today. */
+function hourOf(iso: string, now: Date): string {
+  const then = dayOf(new Date(iso));
+  return then.index === dayOf(now).index
+    ? timeOf(iso)
+    : `${timeOf(iso)} ${then.d}/${then.m}`;
+}
+
+export type ChatStatus = {
+  remaining?: number;
+  limit?: number;
+  resetsAt?: string;
+  pausedUntil?: string;
+};
+
+/** `GET /api/learner/ai/status` body: what the chat shows; nothing when unreadable. */
+export function readStatus(body: unknown): ChatStatus {
+  const root = fields(body);
+  const data = root?.success === true ? fields(root.data) : null;
+  if (data?.available !== true) return {};
+  const count = (v: unknown) =>
+    Number.isInteger(v) && Number(v) >= 0 ? Number(v) : undefined;
+  const text = (v: unknown) => (isText(v) ? v : undefined);
+  return {
+    remaining: count(data.remaining),
+    limit: count(data.limit),
+    resetsAt: text(data.resetsAt),
+    pausedUntil: text(data.pausedUntil),
+  };
+}
+
+/** Q390: the daily turns when the status gives no `limit`. */
+export const DAILY_TURNS = 10;
+
+// Chat strings: copy.md "Chuỗi dùng", mobile `ai-model.ts` CHAT.
+export const AI_CHAT = {
+  input: 'Câu hỏi cho trợ lý',
+  placeholder: 'Hỏi thêm điều bạn thắc mắc…',
+  send: 'Gửi',
+  sendLabel: 'Gửi câu hỏi',
+  typing: 'Trợ lý đang trả lời',
+  note: 'Tài khoản thử. Đừng nhập thông tin cá nhân. Nội dung được gửi tới Google và có thể được người của Google đọc. AI có thể mắc lỗi.',
+  empty: 'Hãy nhập câu hỏi trước khi gửi.',
+  toList: 'Về danh sách hội thoại',
+  home: 'Về Trang chủ',
+  openProfile: 'Mở Hồ sơ',
+  quotaTitle: 'Đã hết hạn mức hôm nay',
+  offTitle: 'Trợ lý AI đang tạm tắt',
+  off: 'Trợ lý AI đang tạm tắt để bảo trì.',
+  fine: 'Khi AI tạm tắt hoặc hết hạn mức, các phần khác của app (học bài, tra từ, ôn tập) vẫn hoạt động bình thường.',
+  busy: 'Trợ lý đang bận. Thử lại sau ít phút. Lượt của bạn không bị trừ.',
+  limited: 'Bạn gửi quá nhanh. Thử lại sau một phút.',
+  exam: 'Bạn đang có bài thi chưa nộp. Nộp bài rồi quay lại hỏi trợ lý nhé.',
+  inProgress: 'Câu hỏi này đang được trả lời. Chờ một chút rồi thử lại.',
+  reused:
+    'Câu hỏi này đã được gửi trước đó nhưng không còn câu trả lời. Hãy gửi lại như một câu hỏi mới.',
+  tutorOff: 'Giảng viên AI đang tắt. Bật lại ở Hồ sơ để nhận nhận xét.',
+  failed: 'Chưa gửi được câu hỏi. Thử lại sau ít phút.',
+  network: 'Không kết nối được. Kiểm tra mạng rồi thử lại.',
+} as const;
+
+export const pausedText = (until: string, now = new Date()) =>
+  `Trợ lý đang tạm nghỉ vì hết lượt dùng chung. Thử lại sau ${hourOf(until, now)}. Lượt của bạn không bị trừ.`;
+
+/** Q404 quota line. */
+export const turnsText = (remaining: number, limit: number, resetsAt: string) =>
+  `Còn ${remaining}/${limit} lượt hôm nay. Làm mới lúc ${timeOf(resetsAt)}.`;
+
+export type RefusalDetails = {
+  resetsAt?: string;
+  retryAt?: string;
+  // Read like mobile: no countdown is shown.
+  retryAfterSeconds?: number;
+};
+
+/**
+ * What the chat does about a refused send. `retry` resends the same
+ * `clientEventId`; `again` gives the question back to send as a new one;
+ * `quota` and `off` replace the composer; `leave` and `missing` navigate.
+ */
+export type Refusal =
+  | { kind: 'leave' }
+  | { kind: 'missing' }
+  | { kind: 'retry' | 'again' | 'note'; text: string }
+  | { kind: 'tutor'; text: string; button: string }
+  | { kind: 'quota'; title: string; text: string; button: string; fine: string }
+  | {
+      kind: 'off';
+      title: string;
+      text: string;
+      button: string;
+      home: string;
+      fine: string;
+    };
+
+export const NETWORK_REFUSAL: Refusal = {
+  kind: 'retry',
+  text: AI_CHAT.network,
+};
+
+export function refusalOf(
+  code: string | undefined,
+  details: RefusalDetails,
+  limit: number,
+  now = new Date(),
+): Refusal {
+  const retry = (text: string): Refusal => ({ kind: 'retry', text });
+  switch (code) {
+    case 'AI_CHAT_NOT_AVAILABLE':
+      return { kind: 'leave' };
+    case 'AI_CONVERSATION_NOT_FOUND':
+      return { kind: 'missing' };
+    case 'AI_TUTOR_DISABLED':
+      return {
+        kind: 'tutor',
+        text: AI_CHAT.tutorOff,
+        button: AI_CHAT.openProfile,
+      };
+    case 'AI_DAILY_QUOTA_EXCEEDED':
+      return {
+        kind: 'quota',
+        title: AI_CHAT.quotaTitle,
+        text: details.resetsAt
+          ? `Bạn đã dùng hết ${limit} câu hỏi hôm nay. Hạn mức làm mới lúc ${timeOf(details.resetsAt)}.`
+          : AI_CHAT.quotaTitle,
+        button: AI_CHAT.toList,
+        fine: AI_CHAT.fine,
+      };
+    case 'AI_DISABLED':
+      return {
+        kind: 'off',
+        title: AI_CHAT.offTitle,
+        text: AI_CHAT.off,
+        button: AI_TEXT.retry,
+        home: AI_CHAT.home,
+        fine: AI_CHAT.fine,
+      };
+    case 'AI_PROVIDER_BUSY':
+      return retry(
+        details.retryAt ? pausedText(details.retryAt, now) : AI_CHAT.busy,
+      );
+    case 'AI_RATE_LIMITED':
+      return retry(AI_CHAT.limited);
+    case 'AI_CHAT_BLOCKED_DURING_EXAM':
+      return retry(AI_CHAT.exam);
+    case 'AI_TURN_IN_PROGRESS':
+      return retry(AI_CHAT.inProgress);
+    case 'AI_EVENT_REUSED':
+      return { kind: 'again', text: AI_CHAT.reused };
+    default:
+      return retry(AI_CHAT.failed);
+  }
 }
