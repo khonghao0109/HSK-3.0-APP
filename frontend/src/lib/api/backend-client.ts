@@ -132,6 +132,11 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/ai\/conversations(?:\?[^#]*)?$/,
   /^\/api\/v1\/ai\/conversations\/[1-9]\d*\/messages(?:\?[^#]*)?$/,
   /^\/api\/v1\/ai\/chat$/,
+  // M7.4d2 B1: feedback, tutor setting and deleting one conversation (the
+  // list pattern above already covers DELETE of the whole history).
+  /^\/api\/v1\/ai\/conversations\/[1-9]\d*$/,
+  /^\/api\/v1\/ai\/messages\/[1-9]\d*\/feedback$/,
+  /^\/api\/v1\/ai\/settings$/,
 ];
 
 /**

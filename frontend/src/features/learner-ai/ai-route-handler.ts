@@ -20,6 +20,11 @@ import {
   AI_ORDER_PATTERN,
   aiChatInputSchema,
   aiConversationsEnvelopeSchema,
+  aiDeletedEnvelopeSchema,
+  aiFeedbackEnvelopeSchema,
+  aiFeedbackInputSchema,
+  aiSettingsEnvelopeSchema,
+  aiSettingsInputSchema,
   aiErrorDetailsSchema,
   aiMessagesEnvelopeSchema,
   aiStatusEnvelopeSchema,
@@ -31,7 +36,11 @@ export type AiHandlerDependencies = {
   production: boolean;
   requestBackend: (
     path: string,
-    options: { token: string },
+    options: {
+      token: string;
+      method?: 'POST' | 'PUT' | 'DELETE';
+      body?: unknown;
+    },
   ) => Promise<unknown>;
   streamBackend: (
     path: string,
@@ -105,10 +114,11 @@ async function forward(
   path: string,
   token: string,
   schema: Schema,
+  write?: { method: 'POST' | 'PUT' | 'DELETE'; body?: unknown },
 ): Promise<NextResponse> {
   let raw: unknown;
   try {
-    raw = await deps.requestBackend(path, { token });
+    raw = await deps.requestBackend(path, { token, ...write });
   } catch (error: unknown) {
     return error instanceof BackendRequestError
       ? failure(error.status, error.code, undefined, deps)
@@ -243,4 +253,84 @@ export async function handleAiChat(
     status: 200,
     headers: STREAM_HEADERS,
   });
+}
+
+/** Write routes: Origin → 403, id → 404, cookie → 401; else the token. */
+function writeToken(
+  request: NextRequest,
+  deps: AiHandlerDependencies,
+  rawId?: string,
+): string | NextResponse {
+  if (!isSameOrigin(request, deps.appOrigin)) return safeResponse(403);
+  if (rawId !== undefined && !AI_CURSOR_PATTERN.test(rawId))
+    return safeResponse(404);
+  return tokenOf(request, deps) ?? safeResponse(401);
+}
+
+/** `POST /api/learner/ai/messages/:id/feedback`. */
+export async function handleAiFeedback(
+  request: NextRequest,
+  rawId: string,
+  deps: AiHandlerDependencies,
+): Promise<NextResponse> {
+  const token = writeToken(request, deps, rawId);
+  if (typeof token !== 'string') return token;
+  const input = aiFeedbackInputSchema.safeParse(await readJson(request));
+  if (!input.success) return safeResponse(400);
+  // Zod's output holds only the schema keys; absent options stay absent.
+  return forward(
+    deps,
+    `/api/v1/ai/messages/${rawId}/feedback`,
+    token,
+    aiFeedbackEnvelopeSchema,
+    { method: 'POST', body: input.data },
+  );
+}
+
+/** `PUT /api/learner/ai/settings`. */
+export async function handleAiSettings(
+  request: NextRequest,
+  deps: AiHandlerDependencies,
+): Promise<NextResponse> {
+  const token = writeToken(request, deps);
+  if (typeof token !== 'string') return token;
+  const input = aiSettingsInputSchema.safeParse(await readJson(request));
+  if (!input.success) return safeResponse(400);
+  return forward(deps, '/api/v1/ai/settings', token, aiSettingsEnvelopeSchema, {
+    method: 'PUT',
+    body: { tutorEnabled: input.data.tutorEnabled },
+  });
+}
+
+/** `DELETE /api/learner/ai/conversations/:id`; no consent needed (§1.2). */
+export async function handleAiDeleteConversation(
+  request: NextRequest,
+  rawId: string,
+  deps: AiHandlerDependencies,
+): Promise<NextResponse> {
+  const token = writeToken(request, deps, rawId);
+  if (typeof token !== 'string') return token;
+  return forward(
+    deps,
+    `/api/v1/ai/conversations/${rawId}`,
+    token,
+    aiDeletedEnvelopeSchema,
+    { method: 'DELETE' },
+  );
+}
+
+/** `DELETE /api/learner/ai/conversations`; no consent needed (§1.2). */
+export async function handleAiDeleteConversations(
+  request: NextRequest,
+  deps: AiHandlerDependencies,
+): Promise<NextResponse> {
+  const token = writeToken(request, deps);
+  if (typeof token !== 'string') return token;
+  return forward(
+    deps,
+    '/api/v1/ai/conversations',
+    token,
+    aiDeletedEnvelopeSchema,
+    { method: 'DELETE' },
+  );
 }

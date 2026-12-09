@@ -81,6 +81,16 @@
   color: inherit;
 }
 
+.learner-app .ast-convs > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.learner-app .ast-conv__del {
+  color: var(--stone-600);
+}
+
 .learner-app .ast-conv:hover {
   background: var(--cream-100);
 }
@@ -91,6 +101,8 @@
 }
 
 .learner-app .ast-conv:focus-visible,
+.learner-app .ast-conv__del:focus-visible,
+.learner-app .ast-rate__btn:focus-visible,
 .learner-app .ast-more:focus-visible,
 .learner-app .ast-back:focus-visible,
 .learner-app .ast-src__list a:focus-visible {
@@ -488,4 +500,47 @@
 }
 .learner-app .ast .btn--primary:hover {
   background: #05664f;
+}
+
+/* Q406 feedback under the newest answer (mockup assistant.html tool buttons). */
+.learner-app .ast-rate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.learner-app .ast-rate__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 2.75rem;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--stone-700);
+}
+
+.learner-app .ast-rate__btn:hover {
+  background: var(--cream-100);
+}
+
+.learner-app .ast-rate__btn[aria-pressed='true'] {
+  border-color: var(--jade-700);
+  background: var(--jade-50);
+  color: var(--jade-700);
+}
+
+.learner-app .ast-reasons {
+  display: grid;
+  gap: var(--sp-2);
+  border: 0;
+}
+
+.learner-app .ast-reasons__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
 }

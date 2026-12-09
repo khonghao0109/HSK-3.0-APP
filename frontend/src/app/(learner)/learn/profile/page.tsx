@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
+import { readAiStatus } from '@/features/learner-ai/ai-status-server';
+import { ProfileAi } from '@/features/learner-ai/profile-ai';
 import { LearnerLogoutButton } from '@/features/learner-auth/learner-logout-button';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import { LearnerWebTopbar } from '@/features/learner-shell/learner-web-topbar';
@@ -65,6 +67,7 @@ export default async function LearnerProfilePage() {
     (error: unknown) => ({ state: null, error }),
   );
   const placementRead = readPlacement(session.token);
+  const aiRead = readAiStatus();
   try {
     const home = await getLearningHome(session.token);
     greetingName = home.greetingName;
@@ -88,6 +91,8 @@ export default async function LearnerProfilePage() {
   if (authFailed) {
     redirect('/sign-in');
   }
+  // Q414, chat-spec §1.2: nothing about AI unless the chat is on; off with history shows only the clear row.
+  const ai = await aiRead;
 
   return (
     <>
@@ -126,6 +131,11 @@ export default async function LearnerProfilePage() {
             Quyền riêng tư &amp; dữ liệu
           </h2>
           <OptionalConsentSwitches initial={consents.state} />
+          {ai?.available ? (
+            <ProfileAi tutorEnabled={ai.tutorEnabled} />
+          ) : ai?.hasHistory ? (
+            <ProfileAi />
+          ) : null}
           <div className="privacy-rights">
             <Link className="privacy-rights__link" href="/privacy">
               <svg className="icon" aria-hidden="true">

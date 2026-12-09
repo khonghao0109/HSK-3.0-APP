@@ -33,7 +33,7 @@ const XSS = '<img src=x onerror=alert(1)>';
 const AI_FINE =
   'Khi AI tạm tắt hoặc hết hạn mức, các phần khác của app (học bài, tra từ, ôn tập) vẫn hoạt động bình thường.';
 
-type Learner = { cookies: Cookie[]; token: string };
+type Learner = { cookies: Cookie[]; token: string; id: number };
 
 /** Learner mới đã xong onboarding (cookie BFF + token backend), có thể cấp quyền AI. */
 async function newLearner(
@@ -59,7 +59,7 @@ async function newLearner(
       confirmAdultTestAccount: true,
     });
   }
-  return { cookies, token: accessToken };
+  return { cookies, token: accessToken, id: user.id };
 }
 
 /** Một lượt chat qua backend; 429 AI_RATE_LIMITED thì chờ sang phút sau. */
@@ -175,6 +175,19 @@ test.describe('Trợ lý AI web: không có quyền', () => {
       );
     }
     await shot(page, testInfo, 'not-found');
+  });
+
+  test('hồ sơ không có công tắc Giảng viên AI và dòng xoá lịch sử', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn/profile');
+    await expect(
+      page.getByRole('heading', { name: 'Quyền riêng tư & dữ liệu' }),
+    ).toBeVisible();
+    await expect(page.getByText('Giảng viên AI')).toHaveCount(0);
+    await expect(page.getByText('Xoá lịch sử chat AI')).toHaveCount(0);
   });
 });
 
@@ -434,12 +447,19 @@ test.describe('Trợ lý AI web: có quyền', () => {
     );
     await enter(page, testInfo, '/learn/assistant/new');
     const title = 'Đã hết hạn mức hôm nay';
+    const back = 'Về danh sách hội thoại';
+    // Q416: màn rộng (>= 1024) có danh sách bên cạnh nên không có link quay về.
     await shows(
       alert(page, title),
       [title, 'Bạn đã dùng hết 50 câu hỏi hôm nay. Hạn mức làm mới lúc 00:00.'],
-      new Map([['Về danh sách hội thoại', '/learn/assistant']]),
+      new Map(narrow(testInfo) ? [[back, '/learn/assistant']] : []),
     );
+    if (!narrow(testInfo))
+      await expect(
+        alert(page, title).getByRole('link', { name: back }),
+      ).toHaveCount(0);
     await expect(field(page)).toHaveCount(0);
+    if (!narrow(testInfo)) await shot(page, testInfo, 'quota-wide');
   });
 
   test('lùi/tiến trình duyệt: URL, hội thoại và dòng đang mở khớp nhau', async ({
@@ -514,8 +534,19 @@ test.describe('Trợ lý AI web: có quyền', () => {
     await shows(
       alert(page, title),
       [title, 'Bạn đã dùng hết 50 câu hỏi hôm nay. Hạn mức làm mới lúc 00:00.'],
-      new Map([['Về danh sách hội thoại', '/learn/assistant']]),
+      // Q416: the back-to-list link only on narrow screens.
+      new Map(
+        narrow(testInfo)
+          ? [['Về danh sách hội thoại', '/learn/assistant']]
+          : [],
+      ),
     );
+    if (!narrow(testInfo))
+      await expect(
+        alert(page, title).getByRole('link', {
+          name: 'Về danh sách hội thoại',
+        }),
+      ).toHaveCount(0);
     await expect(field(page)).toHaveCount(0);
     await shot(page, testInfo, 'quota');
   });
@@ -560,6 +591,122 @@ test.describe('Trợ lý AI web: có quyền', () => {
       await shows(alert(page, text), [text, 'Thử lại']);
       if (abort) await shot(page, testInfo, 'network');
     });
+
+  // B1 phản hồi + hồ sơ.
+  const rate = (page: Page, name: string) =>
+    page
+      .getByRole('group', { name: 'Bạn thấy câu trả lời thế nào?' })
+      .getByRole('button', { name });
+
+  test('phản hồi: Hữu ích được lưu sau khi tải lại, lỗi thì không đổi', async ({
+    page,
+  }, testInfo) => {
+    await open(page, testInfo, `${tag} phản hồi`);
+    const helpful = rate(page, 'Hữu ích');
+    await expect(helpful).toHaveAttribute('aria-pressed', 'false');
+    await expect(page).toHaveURL(/\/learn\/assistant\/\d+$/u);
+    await shot(page, testInfo, 'feedback-unrated');
+    const saved = page.waitForResponse(
+      (r) => r.url().includes('/feedback') && r.ok(),
+    );
+    await helpful.click();
+    await saved;
+    await expect(helpful).toHaveAttribute('aria-pressed', 'true');
+    await shot(page, testInfo, 'feedback-rated');
+    await page.reload();
+    await expect(rate(page, 'Hữu ích')).toHaveAttribute('aria-pressed', 'true');
+    await page.route('**/api/learner/ai/messages/*/feedback', (route) =>
+      route.fulfill({
+        status: 503,
+        json: {
+          success: false,
+          error: { kind: 'unavailable', message: 'Service unavailable.' },
+        },
+      }),
+    );
+    await rate(page, 'Chưa rõ').click();
+    await expect(
+      alert(page, 'Chưa gửi được phản hồi. Thử lại sau ít phút.'),
+    ).toBeVisible();
+    await expect(rate(page, 'Chưa rõ')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    await expect(rate(page, 'Hữu ích')).toHaveAttribute('aria-pressed', 'true');
+    await shot(page, testInfo, 'feedback-error');
+  });
+
+  const tutor = (page: Page) =>
+    page.getByRole('switch', { name: 'Giảng viên AI' });
+  const clearRow = (page: Page) =>
+    page.getByRole('button', { name: 'Xoá lịch sử chat AI' });
+  /** Xác nhận xoá trong hộp thoại, chờ DELETE xong. */
+  async function confirmClear(page: Page, testInfo: TestInfo, name: string) {
+    await clearRow(page).click();
+    const dialog = page.getByRole('dialog', { name: 'Xoá lịch sử chat AI?' });
+    await expect(dialog).toBeVisible();
+    await shot(page, testInfo, name);
+    const done = page.waitForResponse(
+      (r) =>
+        r.url().endsWith('/api/learner/ai/conversations') &&
+        r.request().method() === 'DELETE',
+    );
+    await dialog
+      .getByRole('button', { name: 'Xoá lịch sử', exact: true })
+      .click();
+    expect((await done).ok()).toBe(true);
+  }
+
+  test('công tắc Giảng viên AI: bật mặc định, tắt/bật giữ sau khi tải lại', async ({
+    page,
+  }, testInfo) => {
+    await enter(page, testInfo, '/learn/profile');
+    await expect(tutor(page)).toBeChecked();
+    await shot(page, testInfo, 'profile-ai-on');
+    for (const on of [false, true]) {
+      const saved = page.waitForResponse(
+        (r) => r.url().endsWith('/api/learner/ai/settings') && r.ok(),
+      );
+      await tutor(page).click();
+      await saved;
+      await page.reload();
+      await expect(tutor(page)).toBeChecked({ checked: on });
+      if (!on) await shot(page, testInfo, 'profile-ai-off');
+    }
+  });
+
+  test('xoá lịch sử chat AI từ hồ sơ: danh sách rỗng', async ({
+    page,
+  }, testInfo) => {
+    const learner = await enter(page, testInfo, '/learn');
+    await turn(api, learner.token, `${tag} xoá`);
+    await page.goto('/learn/profile');
+    await confirmClear(page, testInfo, 'profile-ai-confirm');
+    await page.goto('/learn/assistant');
+    await expect(page.getByText('Chưa có cuộc trò chuyện nào')).toBeVisible();
+  });
+
+  test('thu hồi quyền nhưng còn lịch sử: chỉ còn dòng xoá', async ({
+    page,
+  }, testInfo) => {
+    const learner = await enter(page, testInfo, '/learn');
+    await turn(api, learner.token, `${tag} thu hồi`);
+    const admin = await backendLogin(api, adminEmail, adminPassword);
+    await call(api, 'PUT', `/admin/users/${learner.id}/ai-access`, admin, {
+      granted: false,
+    });
+    await page.goto('/learn/profile');
+    await expect(clearRow(page)).toBeVisible();
+    await expect(tutor(page)).toHaveCount(0);
+    await confirmClear(page, testInfo, 'profile-ai-confirm-revoked');
+    await expect(clearRow(page)).toHaveCount(0);
+    await expect(page.getByText('Đã xoá lịch sử chat AI.')).toBeVisible();
+    await page.reload();
+    await expect(
+      page.getByRole('heading', { name: 'Quyền riêng tư & dữ liệu' }),
+    ).toBeVisible();
+    await expect(page.getByText('Xoá lịch sử chat AI')).toHaveCount(0);
+  });
 
   test('chỉ dùng bàn phím: mở trợ lý, hỏi, tới nguồn và hội thoại khác', async ({
     page,

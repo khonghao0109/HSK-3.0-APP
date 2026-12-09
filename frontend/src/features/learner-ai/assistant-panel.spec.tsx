@@ -1,8 +1,23 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render as mount,
+  screen,
+  within,
+} from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { LearnerToastProvider } from '@/features/learner-shell/learner-toast';
 
 import { AI_CREATED } from './ai-values';
 import { AssistantPanel } from './assistant-panel';
+
+// /learn wraps the panel in the toast provider (the feedback speaks through it).
+const render = (ui: ReactElement) =>
+  mount(ui, { wrapper: LearnerToastProvider });
+// The chat's own announcer: the first polite region (the toast one follows).
+const said = () => screen.getAllByRole('status')[0];
 
 let pathname = '/learn/assistant/new';
 let wide = false;
@@ -244,7 +259,7 @@ describe('AssistantPanel', () => {
     expect(
       screen.getByRole('log', { name: 'Cuộc trò chuyện với trợ lý' }),
     ).toHaveAttribute('aria-live', 'off');
-    expect(screen.getByRole('status')).toHaveTextContent(/^$/u);
+    expect(said()).toHaveTextContent(/^$/u);
   });
 
   it('keeps the messages when older ones fail and retries', async () => {
@@ -328,7 +343,7 @@ describe('AssistantPanel chat', () => {
     expect(
       within(log).getByRole('img', { name: 'Trợ lý đang trả lời' }),
     ).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent('学 là gì?');
+    expect(said()).toHaveTextContent('学 là gì?');
   });
 
   it('streams plain text, keeps going when the new chat gets its URL and announces the finished answer', async () => {
@@ -359,7 +374,7 @@ describe('AssistantPanel chat', () => {
     await stream.send('delta', { text: ' xué' });
     expect(screen.getByText('<b>学</b> xué')).toBeVisible();
     expect(screen.getByRole('log').querySelector('b')).toBeNull();
-    expect(screen.getByRole('status')).toHaveTextContent(/^Hỏi$/u);
+    expect(said()).toHaveTextContent(/^Hỏi$/u);
     await stream.send('citations', {
       items: [{ type: 'word', label: '学', wordId: 3 }],
     });
@@ -371,7 +386,7 @@ describe('AssistantPanel chat', () => {
         'link',
       ),
     ).toHaveAttribute('href', '/learn/dictionary/3');
-    expect(screen.getByRole('status')).toHaveTextContent('<b>学</b> xué');
+    expect(said()).toHaveTextContent('<b>学</b> xué');
     expect(
       screen.getByText('Còn 7/10 lượt hôm nay. Làm mới lúc 00:00.'),
     ).toBeVisible();
@@ -527,4 +542,115 @@ describe('AssistantPanel chat', () => {
       ).toBe(shown);
     },
   );
+});
+
+const group = () =>
+  screen.queryAllByRole('group', { name: 'Bạn thấy câu trả lời thế nào?' });
+const bubbleOf = (text: string) =>
+  within(screen.getByRole('log')).getByText(text).closest('.ast-bubble');
+
+describe('AssistantPanel feedback and Q416', () => {
+  it.each([
+    ['on open', { remaining: 0 }, false, true],
+    ['on open', { remaining: 0 }, true, false],
+    ['after a refused send', {}, false, true],
+    ['after a refused send', {}, true, false],
+  ])(
+    'quota block %s (%o), wide %s: back-to-list link %s (Q416)',
+    async (_when, extra, isWide, linked) => {
+      wide = isWide;
+      status = { ...status, ...extra };
+      fetchMock.mockResolvedValueOnce(
+        refused('AI_DAILY_QUOTA_EXCEEDED', { resetsAt: RESETS }),
+      );
+      render(<AssistantPanel conversationId="new" />);
+      if (!('remaining' in extra)) ask('Hỏi');
+      const block = await screen.findByRole('alert');
+      expect(block).toHaveTextContent('Đã hết hạn mức hôm nay');
+      expect(
+        within(block).queryByRole('link', {
+          name: 'Về danh sách hội thoại',
+        }) !== null,
+      ).toBe(linked);
+    },
+  );
+
+  it('rates only the newest answer and shows its saved rating pressed', async () => {
+    fetchMock.mockResolvedValueOnce(
+      page([
+        message(3, { feedbackRating: 'unclear' }),
+        message(2, { role: 'user', text: 'Hỏi' }),
+        message(1),
+      ]),
+    );
+    render(<AssistantPanel conversationId={5} />);
+    await screen.findByText('Tin 3');
+    expect(group()).toHaveLength(1);
+    const rate = within(bubbleOf('Tin 3') as HTMLElement).getByRole('group');
+    expect(
+      within(rate)
+        .getAllByRole('button')
+        .map((b) => [b.textContent, b.getAttribute('aria-pressed')]),
+    ).toEqual([
+      ['Hữu ích', 'false'],
+      ['Chưa rõ', 'true'],
+      ['Báo cáo', 'false'],
+    ]);
+  });
+
+  it('shows no feedback under an interrupted newest answer', async () => {
+    fetchMock.mockResolvedValueOnce(
+      page([message(3, { incomplete: true }), message(1)]),
+    );
+    render(<AssistantPanel conversationId={5} />);
+    await screen.findByText('Tin 3');
+    expect(group()).toHaveLength(0);
+  });
+
+  it('moves the feedback to a streamed answer once it is done, rated by its meta id', async () => {
+    const stream = live();
+    fetchMock
+      .mockResolvedValueOnce(page([message(1)]))
+      .mockResolvedValueOnce(stream.response);
+    pathname = '/learn/assistant/5';
+    render(<AssistantPanel conversationId={5} />);
+    await screen.findByText('Tin 1');
+    expect(bubbleOf('Tin 1')).toContainElement(
+      screen.getByRole('group', { name: 'Bạn thấy câu trả lời thế nào?' }),
+    );
+    ask('Thêm');
+    await stream.send('meta', { conversationId: 5, messageId: 9 });
+    await stream.send('delta', { text: 'Đáp' });
+    expect(group()).toHaveLength(0);
+    await stream.send('done', { outOfCurriculum: false, refused: false });
+    await stream.close();
+    expect(group()).toHaveLength(1);
+    expect(bubbleOf('Đáp')).toContainElement(
+      screen.getByRole('group', { name: 'Bạn thấy câu trả lời thế nào?' }),
+    );
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ success: true, data: { messageId: 9 } }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Hữu ích' }));
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/learner/ai/messages/9/feedback',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ rating: 'helpful' }),
+      }),
+    );
+  });
+
+  it('gives no feedback to an answer that broke off', async () => {
+    const stream = live();
+    fetchMock.mockResolvedValueOnce(stream.response);
+    render(<AssistantPanel conversationId="new" />);
+    ask('Hỏi');
+    await stream.send('meta', { conversationId: 41, messageId: 9 });
+    await stream.send('delta', { text: 'Đáp' });
+    await stream.send('error', {});
+    await stream.close();
+    expect(bubbleOf('Đáp')).toBeVisible();
+    expect(group()).toHaveLength(0);
+  });
 });

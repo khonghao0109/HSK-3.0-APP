@@ -86,7 +86,7 @@ function TrashIcon() {
 }
 
 /** Native modal dialog: the browser traps focus; Esc runs `onClose`. */
-function PrivacyDialog({
+export function PrivacyDialog({
   open,
   onClose,
   labelledBy,

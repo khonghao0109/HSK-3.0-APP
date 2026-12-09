@@ -44,6 +44,7 @@ const neverAnswers: typeof fetch = (_url, init) =>
 async function load() {
   return (await import('./ai-status-server')).readAiAvailable;
 }
+const loadStatus = async () => await import('./ai-status-server');
 
 beforeEach(() => {
   vi.resetModules();
@@ -86,6 +87,40 @@ describe('readAiAvailable', () => {
     const read = await load();
 
     await expect(Promise.all([read(), read()])).resolves.toEqual([true, true]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('readAiStatus (M7.4d2 B1)', () => {
+  it.each<[string, typeof fetch, unknown]>([
+    ['an available status', async () => status(available), available],
+    [
+      'a closed one',
+      async () => status({ available: false, hasHistory: true }),
+      { available: false, hasHistory: true },
+    ],
+    ['a 503', async () => status(null, 503), null],
+    ['malformed data', async () => status(open), null],
+    ['a network failure', () => Promise.reject(new TypeError('failed')), null],
+  ])('reads %s', async (_name, answer, expected) => {
+    fetchMock.mockImplementation(answer);
+    await expect((await loadStatus()).readAiStatus()).resolves.toEqual(
+      expected,
+    );
+  });
+
+  it('is null without a session cookie and asks the backend nothing', async () => {
+    cookie.value = undefined;
+    await expect((await loadStatus()).readAiStatus()).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('shares its one backend read with readAiAvailable', async () => {
+    fetchMock.mockImplementation(async () => status(available));
+    const { readAiStatus, readAiAvailable } = await loadStatus();
+    await expect(
+      Promise.all([readAiAvailable(), readAiStatus()]),
+    ).resolves.toEqual([true, available]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
