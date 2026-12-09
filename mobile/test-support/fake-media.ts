@@ -12,7 +12,8 @@ const CACHE = 'file:///data/cache/';
 const appCache = () => (Platform.OS === 'ios' ? `${CACHE}ExponentExperienceData/hsk-mobile/` : CACHE);
 const takeUri = (name: string) => `${CACHE}${Platform.OS === 'ios' ? 'ExpoAudio' : 'Audio'}/${name}.m4a`;
 type Voice = { identifier: string; name: string; language: string; quality: string };
-type Permission = { granted: boolean; canAskAgain: boolean };
+/** `status` as expo's PermissionResponse: `undetermined` until the system has asked once. */
+type Permission = { granted: boolean; canAskAgain: boolean; status?: 'granted' | 'denied' | 'undetermined' };
 type SpeakOptions = { rate?: number; voice?: string; language?: string; onError?: (error: Error) => void };
 
 type PlayerStatus = { isLoaded: boolean; playing: boolean; didJustFinish: boolean; error: string | null; currentTime: number; duration: number };
@@ -30,7 +31,7 @@ export const media = {
   paths: [] as string[],
   takes: 0,
   voices: [MANDARIN] as Voice[],
-  permission: { granted: true, canAskAgain: true },
+  permission: { granted: true, canAskAgain: true } as Permission,
   /** Set to hold a prepare open until the test releases it. */
   prepareGate: null as Promise<void> | null,
   prepareError: false,
@@ -82,6 +83,8 @@ export const media = {
   record: jest.fn(),
   recorderStop: jest.fn(),
   askPermission: jest.fn(async (): Promise<Permission> => media.permission),
+  /** `getRecordingPermissionsAsync`: what the system holds now, without asking. */
+  checkPermission: jest.fn(async (): Promise<Permission> => ({ status: media.permission.granted ? 'granted' : 'denied', ...media.permission })),
   audioMode: jest.fn(async (mode: { allowsRecording?: boolean }) => void mode),
   speak: jest.fn((text: string, options: SpeakOptions) => void [text, options]),
   speechStop: jest.fn(async () => undefined),
@@ -159,6 +162,7 @@ export const expoAudio = {
   useAudioPlayerStatus: () => IDLE,
   setAudioModeAsync: (mode: { allowsRecording?: boolean }) => media.audioMode(mode),
   requestRecordingPermissionsAsync: () => media.askPermission(),
+  getRecordingPermissionsAsync: () => media.checkPermission(),
   RecordingPresets: { HIGH_QUALITY: { extension: '.m4a' } },
   useAudioRecorder: () => {
     const [recorder] = useState(makeRecorder);

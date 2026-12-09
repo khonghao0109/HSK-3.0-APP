@@ -62,6 +62,8 @@ describe('R19 mobile security gate', () => {
     const dev = introspect({ APP_VARIANT: 'development' });
     expect([release.android.package, release.name, release.extra.appVariant]).toEqual(['vn.hanlo.app', 'Hán Lộ', 'release']);
     expect([dev.android.package, dev.name, dev.extra.appVariant]).toEqual(['vn.hanlo.app.dev', 'Hán Lộ Dev', 'development']);
+    // iOS as Android (M7.7d Pha B, TL): one identifier per variant.
+    expect([release.ios.bundleIdentifier, dev.ios.bundleIdentifier]).toEqual(['vn.hanlo.app', 'vn.hanlo.app.dev']);
     // Any other value is the release build.
     expect(introspect({ APP_VARIANT: 'staging' }).android.package).toBe('vn.hanlo.app');
   }, 120000);
@@ -126,6 +128,12 @@ describe('R19 mobile security gate', () => {
     // expo-file-system asks for INTERNET and the two storage permissions; Expo drops the blocked ones from the list.
     expect([...release.android.permissions].sort()).toEqual(['android.permission.INTERNET', ...AUDIO_PERMISSIONS].sort());
     expect(release.ios.infoPlist).not.toHaveProperty('NSFaceIDUsageDescription');
+  });
+
+  it('Android says why with the very sentence iOS shows (Q412)', () => {
+    const source = fs.readFileSync(path.join(root, 'src/audio/practice-recorder.ts'), 'utf8');
+    const why = /export const MIC_WHY = '([^']+)';/.exec(source)?.[1];
+    expect(why).toBe(release.ios.infoPlist.NSMicrophoneUsageDescription);
   });
 
   it('says in Vietnamese why iOS is asked for the mic, and records or plays nothing in the background', () => {

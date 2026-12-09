@@ -1,6 +1,6 @@
 /** Nghe and Nói in a Từ vựng unit (M7.7b Pha 2d; web practice-bar, Q385/Q386). */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, AppState, Linking, type AppStateStatus } from 'react-native';
+import { AccessibilityInfo, AppState, Linking, Platform, type AppStateStatus } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import UnitScreen from '../app/unit/[topicId]';
@@ -324,6 +324,77 @@ describe('Nói: the microphone', () => {
     await press('Nghe câu');
     expect(screen.getByText('Đã ghi xong')).toBeTruthy();
     expect(Math.max(...media.recorderStop.mock.invocationCallOrder)).toBeLessThan(Math.min(...media.speak.mock.invocationCallOrder));
+  });
+});
+
+describe('Nói: on Android, why the mic first (Q412, M7.7d Pha B)', () => {
+  const WHY = 'Hán Lộ dùng micro để bạn ghi lại giọng đọc rồi nghe lại ngay trên máy. Bản ghi không được gửi đi.';
+  const on = (os: 'android' | 'ios') => jest.replaceProperty(Platform, 'OS', os);
+  afterEach(() => jest.restoreAllMocks());
+
+  it('the first time, says why in Vietnamese before Android asks; "Tiếp tục" lets Android ask, then it records', async () => {
+    const platform = on('android');
+    media.permission = { granted: false, canAskAgain: true, status: 'undetermined' };
+    media.askPermission.mockImplementationOnce(async () => (media.permission = { granted: true, canAskAgain: true, status: 'granted' as const }));
+    await open();
+    await press('Nói');
+    expect(screen.getByText('Cho phép dùng micro')).toBeTruthy();
+    expect(screen.getByText(WHY)).toBeTruthy();
+    expect(media.askPermission).not.toHaveBeenCalled();
+    expect(media.record).not.toHaveBeenCalled();
+    await press('Tiếp tục');
+    expect(media.askPermission).toHaveBeenCalledTimes(1);
+    expect(media.record).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Cho phép dùng micro')).toBeNull();
+    platform.restore();
+  });
+
+  it('"Để sau" asks nothing and records nothing; Nói again says why again', async () => {
+    const platform = on('android');
+    media.permission = { granted: false, canAskAgain: true, status: 'undetermined' };
+    await open();
+    await press('Nói');
+    await press('Để sau');
+    expect(screen.queryByText('Cho phép dùng micro')).toBeNull();
+    expect(media.askPermission).not.toHaveBeenCalled();
+    expect([media.record.mock.calls.length, media.files.size]).toEqual([0, 0]);
+    expect(screen.queryByText('Chưa có quyền dùng micro')).toBeNull();
+    await press('Nói');
+    expect(screen.getByText('Cho phép dùng micro')).toBeTruthy();
+    platform.restore();
+  });
+
+  it('says nothing more once the mic is allowed', async () => {
+    const platform = on('android');
+    media.permission = { granted: true, canAskAgain: true, status: 'granted' };
+    await open();
+    await press('Nói');
+    expect(screen.queryByText('Cho phép dùng micro')).toBeNull();
+    expect(media.record).toHaveBeenCalledTimes(1);
+    platform.restore();
+  });
+
+  it('after Android stopped asking (denied for good), says nothing first and keeps the Settings sheet', async () => {
+    const platform = on('android');
+    media.permission = { granted: false, canAskAgain: false, status: 'denied' };
+    await open();
+    await press('Nói');
+    expect(screen.queryByText('Cho phép dùng micro')).toBeNull();
+    expect(media.askPermission).toHaveBeenCalledTimes(1);
+    expect(media.record).not.toHaveBeenCalled();
+    expect(screen.getByText('Chưa có quyền dùng micro')).toBeTruthy();
+    expect(screen.getByText('Mở Cài đặt')).toBeTruthy();
+    platform.restore();
+  });
+
+  it('iOS has no such step: its own dialog carries the sentence', async () => {
+    const platform = on('ios');
+    media.permission = { granted: false, canAskAgain: true, status: 'undetermined' };
+    await open();
+    await press('Nói');
+    expect(screen.queryByText('Cho phép dùng micro')).toBeNull();
+    expect(media.askPermission).toHaveBeenCalledTimes(1);
+    platform.restore();
   });
 });
 

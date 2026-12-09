@@ -40,6 +40,8 @@ export default ({ config }: ConfigContext): ExpoConfig =>
     android: { ...config.android, package: VARIANT.package },
     ios: {
       ...config.ios,
+      // As Android (TL, M7.7d Pha B): one identifier per variant, so both install side by side on a Simulator.
+      bundleIdentifier: VARIANT.package,
       infoPlist: {
         ...config.ios?.infoPlist,
         NSAppTransportSecurity: isDevelopmentBuild

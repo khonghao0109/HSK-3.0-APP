@@ -4,10 +4,10 @@
  * again, when the step or screen is left, and swept at app start if the app was killed first.
  * Docs: https://docs.expo.dev/versions/v58.0.0/sdk/audio/
  */
-import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
+import { getRecordingPermissionsAsync, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { useLessonAudio } from './lesson-audio';
 import { deleteTake, PLAYBACK_MODE, RECORDING_MODE, sweepRecordings } from './recordings';
@@ -17,6 +17,12 @@ export const RECORD_LIMIT_MS = { word: 5000, sentence: 10_000 } as const;
 export type RecordLength = keyof typeof RECORD_LIMIT_MS;
 
 const TICK_MS = 250;
+
+/**
+ * Q412: why the app wants the mic, the sentence iOS shows in its own dialog (`microphonePermission` of expo-audio in
+ * app.json, a test keeps the two equal). Android's dialog has the app's name only, so the app says it first.
+ */
+export const MIC_WHY = 'Hán Lộ dùng micro để bạn ghi lại giọng đọc rồi nghe lại ngay trên máy. Bản ghi không được gửi đi.';
 
 /** Elapsed time as the mockup shows it: "0:03". */
 export function recordingClock(ms: number): string {
@@ -60,6 +66,9 @@ export function usePracticeRecorder(limitMs: number) {
   const release = useRef<(() => void) | null>(null);
   const ending = useRef<Promise<void> | null>(null);
   const opening = useRef<Promise<void>>(Promise.resolve());
+  // Q412: the answer to "why the mic" on Android, while it is on screen.
+  const [explaining, setExplaining] = useState(false);
+  const answer = useRef<((go: boolean) => void) | null>(null);
 
   const endTicking = useCallback(() => {
     if (ticker.current !== null) clearInterval(ticker.current);
@@ -106,6 +115,8 @@ export function usePracticeRecorder(limitMs: number) {
   /** Throws the take away, finished or not. */
   const discard = useCallback(() => {
     const was = phase.current;
+    // A "why the mic" still open is left unanswered: nothing is asked.
+    answer.current?.(false);
     const uri = take.current;
     run.current += 1;
     phase.current = 'idle';
@@ -141,7 +152,26 @@ export function usePracticeRecorder(limitMs: number) {
     forget();
     setElapsedMs(0);
     setState('idle');
-    const granted = await requestRecordingPermissionsAsync().then((answer) => answer.granted, () => false);
+    // Q412: Android, never asked yet: the app says why before the system asks (iOS's own dialog says it).
+    if (Platform.OS === 'android') {
+      const now = await getRecordingPermissionsAsync().then((held) => held.status, () => 'undetermined');
+      if (dropped()) return;
+      if (now === 'undetermined') {
+        const go = await new Promise<boolean>((resolve) => {
+          answer.current = resolve;
+          setExplaining(true);
+        });
+        answer.current = null;
+        setExplaining(false);
+        if (dropped()) return;
+        if (!go) {
+          phase.current = 'idle';
+          freeMic();
+          return;
+        }
+      }
+    }
+    const granted = await requestRecordingPermissionsAsync().then((held) => held.granted, () => false);
     if (dropped()) return;
     if (!granted) {
       phase.current = 'idle';
@@ -216,5 +246,8 @@ export function usePracticeRecorder(limitMs: number) {
     ),
   );
 
-  return { state, elapsedMs, start, stop, finish, play };
+  /** The learner's answer to "why the mic": go on to the system's dialog, or not now. */
+  const explained = useCallback((go: boolean) => answer.current?.(go), []);
+
+  return { state, elapsedMs, start, stop, finish, play, explaining, explained };
 }

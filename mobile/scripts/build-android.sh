@@ -9,10 +9,9 @@
 # not for Google Play. No keystore is created here. Nothing of the environment is printed.
 set -euo pipefail
 
-die() { echo "build-android: $*" >&2; exit 2; }
-
-MOBILE="$(cd "$(dirname "$0")/.." && pwd)"
-REPO="$(git -C "$MOBILE" rev-parse --show-toplevel)"
+NAME=build-android
+# shellcheck source=build-common.sh
+source "$(dirname "$0")/build-common.sh"
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 AAPT2="$SDK/build-tools/36.0.0/aapt2"
 
@@ -38,7 +37,7 @@ verify_apk() {
   local variant="$1" apk="$2" failed=0 id label cleartext
   [ -x "$AAPT2" ] || die "aapt2 not found at $AAPT2"
   # Checked here and not only inside the command substitution below, whose exit would not stop this function.
-  case "$variant" in release | development) ;; *) die "variant must be release or development" ;; esac
+  check_variant "$variant"
   [ -f "$apk" ] || die "no APK at $apk"
   IFS='|' read -r id label cleartext <<< "$(expected_for "$variant")"
   local badging manifest
@@ -92,40 +91,13 @@ fi
 
 [ $# -eq 2 ] || die "usage: build-android.sh <release|development> <out-dir outside the repo>"
 VARIANT="$1"
-OUT="$2"
-expected_for "$VARIANT" > /dev/null
-
-# Stop before Gradle: the URL is baked into the bundle, and a release build talks HTTPS only (R19).
-URL="${EXPO_PUBLIC_API_BASE_URL:-}"
-[ -n "$URL" ] || die "EXPO_PUBLIC_API_BASE_URL is not set"
-if [ "$VARIANT" = release ]; then
-  [[ "$URL" == https://* ]] || die "a release build needs an https EXPO_PUBLIC_API_BASE_URL"
-fi
-
-[ -d "$(dirname "$OUT")" ] || die "the parent of the output folder does not exist"
-# Physical paths (a symlink into the repo is the repo), and no git working tree at all: not this worktree, not the
-# main checkout of the same repository, where a 100 MB APK would be one `git add` away.
-OUT="$(cd "$(dirname "$OUT")" && pwd -P)/$(basename "$OUT")"
-case "$OUT/" in "$(cd "$REPO" && pwd -P)"/*) die "the output folder must be outside the repo" ;; esac
-# The folder itself when it exists (it may be the root of a repository), else its parent.
-if git -C "$( [ -d "$OUT" ] && echo "$OUT" || dirname "$OUT")" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
-  die "the output folder must be outside the repo (it is in a git working tree)"
-fi
-mkdir -p "$OUT"
-
+check_build "$VARIANT" "$2"
 export APP_VARIANT="$VARIANT"
 export EXPO_PUBLIC_API_BASE_URL="$URL"
 
+remove_native_on_exit android
+prebuild android
 cd "$MOBILE"
-# Prebuild may rewrite package.json (https://docs.expo.dev/workflow/prebuild/): it is put back and said so.
-saved="$(mktemp)"
-cp package.json "$saved"
-EXPO_NO_GIT_STATUS=1 npx expo prebuild --platform android --clean --no-install
-if ! cmp -s package.json "$saved"; then
-  echo "build-android: prebuild changed package.json; put back as it was"
-  cp "$saved" package.json
-fi
-rm -f "$saved"
 
 JAVA_HOME="$(/usr/libexec/java_home -v 17)"
 export JAVA_HOME
