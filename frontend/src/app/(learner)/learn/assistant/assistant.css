@@ -1,0 +1,359 @@
+/* Hán Lộ — M7.4d2 A2: Trợ lý AI (web/assistant.html, docs/ui_reference/web/css/ux-b.css
+   .uxb-chat*, .uxb-conv*, .uxb-msg*, .uxb-src*). Q411: web colours and sizes at every
+   width; below 1024 the list and the conversation are two screens. Tokens of learner.css. */
+
+.learner-app .ast {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-6);
+  padding: var(--sp-6) var(--sp-4) calc(var(--tabbar-height) + var(--sp-6));
+}
+
+.learner-app .ast-h1 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: var(--fs-2xl);
+  line-height: 1.25;
+  color: var(--text-strong);
+}
+
+.learner-app .ast-lead {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-base);
+  color: var(--text-muted);
+}
+
+.learner-app .ast-h2 {
+  font-weight: 700;
+  font-size: var(--fs-lg);
+  line-height: 1.35;
+  color: var(--text-strong);
+}
+
+.learner-app .ast-grid {
+  display: grid;
+  gap: var(--sp-6);
+  align-items: start;
+}
+
+.learner-app .ast-list,
+.learner-app .ast-panel {
+  min-width: 0;
+  background: var(--surface-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- Danh sách hội thoại ---------- */
+.learner-app .ast-list {
+  display: grid;
+  gap: var(--sp-3);
+  align-content: start;
+  padding: var(--sp-6);
+}
+
+.learner-app .ast-group {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.learner-app .ast-group__label {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--stone-600);
+}
+
+.learner-app .ast-convs {
+  display: grid;
+  gap: 2px;
+}
+
+.learner-app .ast-conv {
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  text-decoration: none;
+  color: inherit;
+}
+
+.learner-app .ast-conv:hover {
+  background: var(--cream-100);
+}
+
+.learner-app .ast-conv[aria-current='true'] {
+  background: var(--jade-50);
+  box-shadow: inset 3px 0 0 var(--jade-700);
+}
+
+.learner-app .ast-conv:focus-visible,
+.learner-app .ast-more:focus-visible,
+.learner-app .ast-back:focus-visible,
+.learner-app .ast-src__list a:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.learner-app .ast-conv__top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+
+.learner-app .ast-conv__title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.learner-app .ast-conv__time {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.learner-app .ast-conv__prev {
+  display: block;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.learner-app .ast-kind,
+.learner-app .ast-tag {
+  flex: none;
+  justify-self: start;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--cream-100);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--stone-700);
+}
+
+.learner-app .ast-empty {
+  display: grid;
+  gap: var(--sp-1);
+  font-size: var(--fs-md);
+  color: var(--text-muted);
+}
+
+.learner-app .ast-empty__title {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.learner-app .ast-error {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+  font-size: var(--fs-md);
+  color: var(--text-body);
+}
+
+.learner-app .ast-more {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.learner-app .ast-more:disabled {
+  opacity: 0.6;
+}
+
+/* ---------- Khung chat ---------- */
+.learner-app .ast-panel {
+  display: grid;
+  gap: var(--sp-3);
+  overflow: hidden;
+}
+
+.learner-app .ast-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  margin: var(--sp-3) var(--sp-5) 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--jade-800);
+  text-decoration: none;
+}
+
+.learner-app .ast-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.learner-app .ast-head__avatar,
+.learner-app .ast-msg__avatar {
+  border-radius: 50%;
+  background: var(--cream-100);
+}
+
+.learner-app .ast-idle,
+.learner-app .ast-panel > .ast-error {
+  padding: var(--sp-2) var(--sp-5) var(--sp-5);
+  font-size: var(--fs-md);
+  color: var(--text-muted);
+}
+
+.learner-app .ast-log {
+  position: relative;
+  display: grid;
+  gap: var(--sp-5);
+  padding: var(--sp-5);
+  max-height: 560px;
+  overflow-y: auto;
+}
+
+.learner-app .ast-msg {
+  display: grid;
+  gap: 4px;
+  max-width: 92%;
+}
+
+.learner-app .ast-msg__text {
+  font-size: var(--fs-md);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.learner-app .ast-msg--user {
+  justify-self: end;
+  max-width: min(78%, 560px);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-lg) var(--r-lg) 4px var(--r-lg);
+  background: var(--navy-900);
+  color: var(--white);
+}
+
+.learner-app .ast-msg--user time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  color: #c9d3e8;
+}
+
+.learner-app .ast-msg--bot {
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: start;
+  max-width: 100%;
+}
+
+.learner-app .ast-bubble {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border: 1px solid var(--border-default);
+  border-radius: 4px var(--r-lg) var(--r-lg) var(--r-lg);
+  background: var(--surface-card);
+  color: var(--text-body);
+}
+
+.learner-app .ast-note {
+  font-size: var(--fs-sm);
+  color: var(--stone-700);
+}
+
+.learner-app .ast-src {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-md);
+  background: var(--cream-50);
+}
+
+.learner-app .ast-src__title {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--stone-600);
+}
+
+.learner-app .ast-src__list {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.learner-app .ast-src__list a,
+.learner-app .ast-src__list span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  gap: var(--sp-3);
+  align-items: center;
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-card);
+  text-decoration: none;
+}
+
+.learner-app .ast-src__list a:hover {
+  background: var(--jade-50);
+}
+
+.learner-app .ast-src__list b {
+  font-size: var(--fs-md);
+  color: var(--jade-800);
+  overflow-wrap: anywhere;
+}
+
+.learner-app .ast-src__list span b {
+  color: var(--text-strong);
+}
+
+.learner-app .ast-src__list .icon {
+  color: var(--stone-600);
+}
+
+/* ---------- Màn hẹp: hai màn tách (Q411) ---------- */
+@media (max-width: 1023px) {
+  .learner-app .ast-list.is-secondary,
+  .learner-app .ast-panel.is-idle,
+  .learner-app .ast:has(.ast-list.is-secondary) .ast-pagehead {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .learner-app .ast {
+    padding: var(--sp-8) var(--w-pad) var(--sp-12);
+  }
+
+  .learner-app .ast-back {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .learner-app .ast-grid {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .learner-app .ast-list {
+    position: sticky;
+    top: calc(var(--w-top) + var(--sp-4));
+  }
+}

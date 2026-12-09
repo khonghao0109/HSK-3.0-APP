@@ -360,7 +360,8 @@ describe('learner AI BFF route handlers (M7.4d2)', () => {
       const streamBackend = vi
         .fn<AiHandlerDependencies['streamBackend']>()
         .mockResolvedValue(sse('event: meta\ndata: {}\n\n'));
-      await handleAiChat(chat(), deps({ streamBackend }));
+      const incoming = chat();
+      await handleAiChat(incoming, deps({ streamBackend }));
       const minimal = { clientEventId: EVENT, message: 'a'.repeat(1000) };
       await handleAiChat(chat({ body: minimal }), deps({ streamBackend }));
 
@@ -368,6 +369,7 @@ describe('learner AI BFF route handlers (M7.4d2)', () => {
       expect(streamBackend.mock.calls[0]?.[1]).toMatchObject({
         token: TOKEN,
       });
+      expect(streamBackend.mock.calls[0]?.[1].signal).toBe(incoming.signal);
       expect(streamBackend.mock.calls[0]?.[1].body).toStrictEqual(chatBody);
       expect(streamBackend.mock.calls[1]?.[1].body).toStrictEqual(minimal);
     });
@@ -529,8 +531,11 @@ describe('learner AI BFF route handlers (M7.4d2)', () => {
     });
 
     it('never puts the access token in a response', async () => {
+      const stream = sse(`event: delta\ndata: {"text":"ok"}\n\n`);
+      stream.headers.set('set-cookie', `${learnerCookieName}=${TOKEN}`);
+      stream.headers.set('authorization', `Bearer ${TOKEN}`);
       const answers = [
-        sse(`event: delta\ndata: {"text":"ok"}\n\n`),
+        stream,
         envelope(429, {
           code: 'AI_RATE_LIMITED',
           details: { retryAt: TOKEN, token: TOKEN },

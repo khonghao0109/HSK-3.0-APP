@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
+import { readAiAvailable } from '@/features/learner-ai/ai-status-server';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import { loadHomeCourse } from '@/features/learner-course/course-page-data';
 import {
@@ -36,8 +37,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * "Khám phá" shortcuts (Q1). Q16: only "Thi thử" has shipped (M4.5 B1) and is
- * a real link; the rest still toast "sắp ra mắt".
+ * "Khám phá" shortcuts (Q1). Q16: "Thi thử" (M4.5 B1) and "Trợ lý AI"
+ * (M7.4d2, Q404) have shipped and are real links; the rest still toast.
  */
 const EXPLORE: ReadonlyArray<{
   label: string;
@@ -48,7 +49,7 @@ const EXPLORE: ReadonlyArray<{
   { label: 'Phát âm', icon: 'mic' },
   { label: 'Đọc hiểu', icon: 'book-open' },
   { label: 'Tài liệu', icon: 'file-text' },
-  { label: 'Trợ lý AI', icon: 'sparkles' },
+  { label: 'Trợ lý AI', icon: 'sparkles', href: '/learn/assistant' },
   { label: 'Hội thoại', icon: 'message-circle' },
   { label: 'Nhận diện chữ', icon: 'file-stack' },
   { label: 'Hỗ trợ', icon: 'help-circle' },
@@ -90,6 +91,10 @@ export default async function LearnerHomePage() {
   // C3b-UI: /learning/home is unchanged; the course block reads A.7c itself.
   const courses = await loadHomeCourse(session.token);
   if (courses === 'auth') redirect('/sign-in');
+  // chat-spec §1.3: the AI tile exists only while the server says available.
+  const explore = (await readAiAvailable())
+    ? EXPLORE
+    : EXPLORE.filter((item) => item.href !== '/learn/assistant');
 
   const { dailyGoal, continueLesson } = home;
   const goalPercent = dailyGoalPercent(dailyGoal);
@@ -224,7 +229,7 @@ export default async function LearnerHomePage() {
           Khám phá
         </h2>
         <ul className="home-explore" aria-labelledby="explore-title">
-          {EXPLORE.map((item) => (
+          {explore.map((item) => (
             <li key={item.label}>
               {item.href === undefined ? (
                 <ToastButton message={TOAST_COMING_SOON}>

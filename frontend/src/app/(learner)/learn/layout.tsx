@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 
+import { readAiAvailable } from '@/features/learner-ai/ai-status-server';
 import { ConsentPendingBanner } from '@/features/legal/consent-form';
 
 import { LearnerSidebar } from '@/features/learner-shell/learner-sidebar';
@@ -20,10 +21,11 @@ export default async function LearnShellLayout({
 }) {
   // M1.7b2 B2a: set by the proxy for a `pending` learner (never client-sent).
   const consentDeadline = (await headers()).get(CONSENT_DEADLINE_HEADER);
+  const ai = await readAiAvailable();
   return (
     <LearnerToastProvider>
       <div className="w-app">
-        <LearnerSidebar />
+        <LearnerSidebar ai={ai} />
         <div className="w-main">
           <div className="app">
             {consentDeadline && (
