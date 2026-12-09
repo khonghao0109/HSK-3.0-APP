@@ -32,6 +32,7 @@ export function hourOf(iso: string, now = new Date()): string {
 export const CHAT = {
   title: 'Trợ lý Hán Lộ', // A
   back: 'Quay lại danh sách hội thoại', // PO
+  backToQuestion: 'Quay lại', // PO (09/12/2026): the chat was opened by "Hỏi AI", the question is underneath, not the list
   toList: 'Về danh sách hội thoại', // S
   about: 'Giới thiệu trợ lý AI', // A
   aboutText: 'Trợ lý dùng AI và nguồn bài học Hán Lộ để trả lời.', // A
@@ -63,6 +64,7 @@ export const CHAT = {
   network: RIGHTS.network,
   // Pha B. PO = approved by the PO on 08/12/2026; A = assistant.html.
   asking: (n: number) => `Đang hỏi về Câu ${n} của bài thi.`, // PO
+  askingExercise: (n: number) => `Đang hỏi về Câu ${n} của bài luyện tập.`, // PO (08/12/2026, Pha C); the two ready questions are those of the exam
   suggestions: ['Vì sao câu này sai?', 'Giải thích đáp án đúng'], // PO
   contextMissing: 'Không tìm thấy câu hỏi này. Hãy mở lại từ màn xem lại bài.', // PO
   contextRefused: 'Chưa thể hỏi về câu này.', // PO

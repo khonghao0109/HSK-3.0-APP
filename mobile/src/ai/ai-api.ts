@@ -89,8 +89,22 @@ export type ChatListener = { meta?: (meta: AiChatMeta) => void; delta?: (text: s
 export async function sendChat(session: Requester, body: AiChatBody, on: ChatListener, signal: AbortSignal): Promise<AiChatAnswer> {
   // The request ends when the caller gives it up, and when its stream stands still (`readStream`).
   const request = new AbortController();
-  if (signal.aborted) request.abort();
-  else signal.addEventListener('abort', () => request.abort(), { once: true });
+  const giveUp = () => request.abort();
+  if (signal.aborted) giveUp();
+  else signal.addEventListener('abort', giveUp, { once: true });
+  try {
+    return await exchange(session, body, on, request);
+  } catch (error) {
+    // No answer came of it (refused, unreadable, lost): nothing may go on reading a stream nobody listens to.
+    giveUp();
+    throw error;
+  } finally {
+    // The caller's signal outlives this send (the screen's): it keeps no listener of a send that is over.
+    signal.removeEventListener('abort', giveUp);
+  }
+}
+
+async function exchange(session: Requester, body: AiChatBody, on: ChatListener, request: AbortController): Promise<AiChatAnswer> {
   const response = await session.request(CHAT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },

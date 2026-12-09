@@ -73,6 +73,8 @@ export const ICONS = {
   "pencil": [{"t":"path","a":{"d":"M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"}},{"t":"path","a":{"d":"m15 5 4 4"}}],
   "book-open-text": [{"t":"path","a":{"d":"M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2Z"}},{"t":"path","a":{"d":"M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z"}},{"t":"path","a":{"d":"M5.5 9h3M5.5 12.5h3"}},{"t":"circle","a":{"cx":"7","cy":"6.6","r":".9","fill":"currentColor","stroke":"none"}}],
   // icons-m05.js and icons.js, for the AI chat (M7.4d3).
+  "thumbs-up-fill": [{"t":"path","a":{"fill":"currentColor","stroke":"none","d":"M2 10.5h4V21H2Z"}},{"t":"path","a":{"fill":"currentColor","stroke":"none","d":"M7.5 10.2 11.6 3a2.4 2.4 0 0 1 3.5 2.6L14.3 9.5h5.4a2.3 2.3 0 0 1 2.2 2.9l-2.2 7.1a2.3 2.3 0 0 1-2.2 1.6H7.5Z"}}],
+  "thumbs-down": [{"t":"path","a":{"d":"M17 14V2"}},{"t":"path","a":{"d":"M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"}}],
   "send-fill": [{"t":"path","a":{"d":"M21.4 2.6a.9.9 0 0 1 .2 1L14.5 21a.9.9 0 0 1-1.7-.05l-2.6-7.15-7.15-2.6A.9.9 0 0 1 3 9.5l17.4-7.1a.9.9 0 0 1 1 .2Z","fill":"currentColor","stroke":"none"}},{"t":"path","a":{"d":"m10.4 13.6 4.6-4.6","stroke":"#7b61d9","strokeWidth":"1.6"}}],
   "message-square": [{"t":"path","a":{"d":"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"}}],
 } as const satisfies Record<string, readonly IconElement[]>;

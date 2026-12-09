@@ -238,3 +238,37 @@ describe('an answer whose stream stands still (A1)', () => {
     expect(await sent).toBeInstanceOf(NetworkError);
   });
 });
+
+describe('sendChat: the listener on the screen\'s abort signal (Pha C, A4)', () => {
+  const body = { clientEventId: '00000000-0000-4000-8000-000000000001', message: 'x' };
+  const watched = () => {
+    const gone = new AbortController();
+    const add = jest.spyOn(gone.signal, 'addEventListener');
+    const remove = jest.spyOn(gone.signal, 'removeEventListener');
+    const left = () => add.mock.calls.filter(([, listener]) => !remove.mock.calls.some(([, removed]) => removed === listener)).length;
+    return { gone, add, left };
+  };
+
+  it('is taken off again when the answer has arrived', async () => {
+    const { gone, add, left } = watched();
+    await sendChat(aiServer().session, body, {}, gone.signal);
+    await sendChat(aiServer().session, body, {}, gone.signal);
+    expect(add).toHaveBeenCalledTimes(2);
+    expect(left()).toBe(0);
+  });
+
+  it('is taken off again when the send is refused, and when there is no network', async () => {
+    const { gone, left } = watched();
+    await expect(sendChat(aiServer(() => fail(429, 'AI_RATE_LIMITED')).session, body, {}, gone.signal)).rejects.toBeInstanceOf(AiChatError);
+    await expect(sendChat(aiServer(() => new NetworkError()).session, body, {}, gone.signal)).rejects.toBeInstanceOf(NetworkError);
+    expect(left()).toBe(0);
+  });
+
+  it('a stream that cannot be read (an event before `meta`) ends its request: nothing is left reading it', async () => {
+    const stream = sse();
+    const server = aiServer(() => stream.response);
+    stream.push(['delta', { text: 'x' }]);
+    await expect(sendChat(server.session, body, {}, new AbortController().signal)).rejects.toBeInstanceOf(ContractError);
+    expect(server.of('POST', CHAT)[0].signal?.aborted).toBe(true);
+  });
+});

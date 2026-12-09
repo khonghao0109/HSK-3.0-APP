@@ -225,8 +225,18 @@ Web chưa có ô chat. Câu chữ nằm ở `src/ai/ai-model.ts`, mỗi câu ghi
   `questionKey`, `n` trên route; màn chat ghi "Đang hỏi về Câu n của bài thi." và có hai câu gợi ý.
   **Mọi lượt gửi từ màn đó mang cùng `context = { type: 'exam_question', attemptId, questionKey }`**
   (chỉ id, chat-spec §6.1). Hội thoại mở lại từ danh sách không còn `context`: lượt mới là hỏi đáp
-  thường. Tham số route sai dạng thì ra màn không tìm thấy. App chưa có "Hỏi AI" cho bài tập của bài
-  học vì không giữ `attemptId` của bài tập.
+  thường. Tham số route sai dạng thì ra màn không tìm thấy. Chat mở bằng "Hỏi AI" (đề thi hay bài
+  tập) có nút quay lại đọc là "Quay lại" (PO 09/12/2026) vì bên dưới là câu hỏi; mở bằng link, không
+  có màn nào bên dưới, thì giữ nhãn danh sách hội thoại.
+- **"Hỏi AI" ở bài tập (Pha C).** `src/ui/exercise-player.tsx` (Luyện tập của unit và Kiểm tra) hiện
+  nút "Hỏi AI" dưới phần phản hồi của câu vừa bị chấm sai, chỉ khi `available = true` và lượt làm có
+  `attemptId`. Đọc `GET /ai/status` lỗi hay chậm thì chỉ không có nút, màn làm bài không đổi. Nút mở
+  `/assistant/new` kèm `exerciseAttemptId`, `n`; màn chat ghi "Đang hỏi về Câu n của bài luyện tập."
+  và **mọi lượt gửi mang `context = { type: 'exercise_attempt', attemptId }`**. Chat mở chồng lên
+  màn làm bài nên quay lại là về đúng câu đang làm; nút quay lại của màn chat khi đó đọc là "Quay
+  lại" (PO 09/12/2026), và màn làm bài đọc lại trạng thái AI khi trở về. Bài ghép cặp không có nút
+  (PO 09/12/2026). Có cả tham số của bài thi lẫn bài tập thì ra màn
+  không tìm thấy.
 - **"Nhận xét" và "Nhập vai" (Pha B).** Hội thoại mới chưa có tin nào hiện hai lối vào. "Nhận xét"
   chỉ có khi `tutorEnabled = true`; lượt mở gửi `context = { type: 'coach_review' }`, các lượt sau
   không gửi `context`. `nextActions` của câu trả lời thành nút; app chỉ biết `target.type = 'review'`
@@ -234,16 +244,19 @@ Web chưa có ô chat. Câu chữ nằm ở `src/ai/ai-model.ts`, mỗi câu ghi
   "Nhập vai": người học gõ tình huống (1–200 ký tự); lượt mở gửi `context = { type: 'roleplay',
   scenario }`, các lượt sau không gửi lại. Danh sách hội thoại gắn nhãn nhỏ theo loại.
 - **Nguồn và phản hồi (Pha B).** Khối "Nguồn bài học" chỉ gồm nguồn có `label`: từ mở màn chi tiết
-  từ, bài và topic mở màn bài học, điểm ngữ pháp chỉ là nhãn. Máy chủ chưa gửi `label` nên khối này
-  chưa xuất hiện khi chạy thật. Khối "Bạn thấy câu trả lời thế nào?" gọi
+  từ, bài và topic mở màn bài học, điểm ngữ pháp chỉ là nhãn. Khối "Bạn thấy câu trả lời thế nào?" gọi
   `POST /ai/messages/:id/feedback`; trạng thái đã chọn lấy từ `feedbackRating`; ghi lỗi thì về trạng
   thái cũ; "Báo cáo" hỏi lý do và ghi chú tối đa 500 ký tự. Không có ở câu đang viết và câu bị ngắt.
+  Từ Pha C (Q406) khối phản hồi chỉ nằm dưới **câu trả lời cuối của hội thoại**: đang viết câu mới
+  hoặc câu cuối bị ngắt thì không có khối nào. Nguồn loại topic mở màn bài học không truyền tên topic
+  làm tiêu đề.
 - **Luồng đứng im, hội thoại đã xoá (Pha B).** Sau khi luồng bắt đầu, 75 giây không có byte nào thì
   app thôi đọc (`STREAM_IDLE_TIMEOUT_MS`): đã có `meta` thì câu trả lời thành "bị ngắt", chưa có thì
   là lỗi mạng và "Thử lại" giữ id. `404 AI_CONVERSATION_NOT_FOUND` khi gửi: về danh sách kèm một câu
   báo. `AI_CONTEXT_NOT_FOUND`, `AI_CONTEXT_NOT_ALLOWED`, `AI_TUTOR_DISABLED` có câu riêng, không có
   "Thử lại".
-- **Chưa làm (pha sau):** "Hỏi AI" ở bài tập của bài học, liên kết nguồn tới đúng topic trong bài.
+- **Chưa làm (pha sau):** liên kết nguồn tới đúng topic trong bài; "Hỏi AI" ở bài ghép cặp (máy chủ
+  chưa gửi cho AI các lần ghép sai).
 
 ## Icon và font (M7.7b Pha 1)
 
