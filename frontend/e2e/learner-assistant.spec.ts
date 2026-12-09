@@ -315,12 +315,22 @@ test.describe('Trợ lý AI web: có quyền', () => {
   // A3 gửi từ giao diện: 3 tin/learner/phút nên mỗi kịch bản một learner mới; log đứng trước ô nhập.
   const field = (page: Page) =>
     page.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' });
-  /** Learner mới có quyền mở hội thoại mới; `message` thì gửi luôn. */
-  async function open(page: Page, testInfo: TestInfo, message?: string) {
+  /** Learner mới có quyền mở `at`. */
+  async function enter(page: Page, testInfo: TestInfo, at: string) {
     const browser = page.context().browser()!;
     const learner = await newLearner(browser, api, testInfo, true);
     await page.context().addCookies(learner.cookies);
-    await page.goto('/learn/assistant/new');
+    await page.goto(at);
+    return learner;
+  }
+  /** Learner mới có quyền mở hội thoại mới; `message` thì gửi luôn. */
+  async function open(
+    page: Page,
+    testInfo: TestInfo,
+    message?: string,
+    at = '/learn/assistant/new',
+  ) {
+    const learner = await enter(page, testInfo, at);
     // Chờ status (limit 50) trước khi gửi, không thì hook dùng DAILY_TURNS = 10.
     await expect(page.locator('.ast-limit')).toContainText('/50 lượt hôm nay');
     if (message) await send(page, message);
@@ -363,6 +373,112 @@ test.describe('Trợ lý AI web: có quyền', () => {
         .click();
     const list = page.getByRole('complementary', { name: 'Hội thoại của bạn' });
     await expect(list.locator('.ast-conv').first()).toContainText(message);
+  });
+
+  const desktopOnly = (testInfo: TestInfo) =>
+    test.skip(testInfo.project.name !== 'desktop-1440', 'chỉ desktop-1440');
+  const current = (page: Page) =>
+    page
+      .getByRole('complementary', { name: 'Hội thoại của bạn' })
+      .locator('[aria-current="true"]');
+
+  test('Q415 màn rộng: gõ ngay ở /learn/assistant, URL có id, đứng đầu danh sách', async ({
+    page,
+  }, testInfo) => {
+    desktopOnly(testInfo);
+    const message = `${tag} rộng`;
+    const text = 'Một hai ba bốn năm sáu bảy tám.';
+    scriptRag(message, { text, delayMs: 250 });
+    await open(page, testInfo, message, '/learn/assistant');
+    await expect(log(page).locator('.ast-msg--bot .ast-msg__text')).toHaveText(
+      text,
+    );
+    await expect(page).toHaveURL(/\/learn\/assistant\/\d+$/u);
+    const list = page.getByRole('complementary', { name: 'Hội thoại của bạn' });
+    await expect(list.locator('.ast-conv').first()).toContainText(message);
+    await expect(current(page)).toHaveAttribute(
+      'href',
+      new URL(page.url()).pathname,
+    );
+  });
+
+  test('Q415 màn hẹp: /learn/assistant chỉ có danh sách, không ô nhập', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-390', 'chỉ mobile-390');
+    await enter(page, testInfo, '/learn/assistant');
+    await expect(
+      page.getByRole('heading', { name: 'Hội thoại của bạn' }),
+    ).toBeVisible();
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+  });
+
+  test('hết hạn mức khi mở: khối thay ô nhập, không cần gửi', async ({
+    page,
+  }, testInfo) => {
+    // Dùng hết 50 lượt thật ở 3 lượt/phút quá chậm: giả status còn 0 lượt.
+    await page.route('**/api/learner/ai/status', (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: {
+            available: true,
+            tutorEnabled: true,
+            used: 50,
+            limit: 50,
+            remaining: 0,
+            resetsAt: '2030-01-01T17:00:00.000Z',
+          },
+        },
+      }),
+    );
+    await enter(page, testInfo, '/learn/assistant/new');
+    const title = 'Đã hết hạn mức hôm nay';
+    await shows(
+      alert(page, title),
+      [title, 'Bạn đã dùng hết 50 câu hỏi hôm nay. Hạn mức làm mới lúc 00:00.'],
+      new Map([['Về danh sách hội thoại', '/learn/assistant']]),
+    );
+    await expect(field(page)).toHaveCount(0);
+  });
+
+  test('lùi/tiến trình duyệt: URL, hội thoại và dòng đang mở khớp nhau', async ({
+    page,
+  }, testInfo) => {
+    desktopOnly(testInfo);
+    const learner = await enter(page, testInfo, '/learn');
+    const other = `${tag} lịch sử cũ`;
+    const otherId = await turn(api, learner.token, other);
+    const message = `${tag} lịch sử`;
+    /** URL, câu hỏi trong log (hoặc khung mới) và dòng aria-current. */
+    async function at(path: string, question: string | null) {
+      await expect(page).toHaveURL(path);
+      if (question)
+        await expect(
+          log(page).getByText(question, { exact: true }),
+        ).toBeVisible();
+      else await expect(log(page).locator('.ast-msg')).toHaveCount(0);
+      if (path === '/learn') return;
+      if (question) await expect(current(page)).toHaveAttribute('href', path);
+      else await expect(current(page)).toHaveCount(0);
+    }
+    await page.getByRole('link', { name: 'Trợ lý AI' }).first().click();
+    await at('/learn/assistant', null);
+    await expect(page.locator('.ast-limit')).toContainText('/50 lượt hôm nay');
+    await send(page, message);
+    await expect(page).toHaveURL(/\/learn\/assistant\/\d+$/u);
+    const made = new URL(page.url()).pathname;
+    await expect(log(page).getByText(`fake: ${message}`)).toBeVisible();
+    await at(made, message);
+    await page.goBack();
+    await expect(page).toHaveURL('/learn');
+    await page.goForward();
+    // Next khôi phục cây của /learn/assistant cho mục đã replaceState: khung chat theo URL.
+    await at(made, message);
+    await page.getByRole('link', { name: new RegExp(other, 'u') }).click();
+    await at(`/learn/assistant/${otherId}`, other);
+    await page.goBack();
+    await at(made, message);
   });
 
   test('câu trả lời có nguồn bài học', async ({ page }, testInfo) => {

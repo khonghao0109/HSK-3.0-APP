@@ -80,6 +80,8 @@ describe('/learn/assistant', () => {
     expect(
       screen.queryByRole('textbox', { name: 'Câu hỏi cho trợ lý' }),
     ).toBeNull();
+    // Narrow (no matchMedia match): no hidden chat, so no status read.
+    expect(fetch).toHaveBeenCalledTimes(1);
     expect(await generateMetadata()).toEqual({ title: 'Trợ lý AI' });
   });
 
