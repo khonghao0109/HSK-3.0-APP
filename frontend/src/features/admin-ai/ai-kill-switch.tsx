@@ -219,7 +219,7 @@ export function AiKillSwitch({ initial }: { initial: AiRuntime | null }) {
               </p>
               <div className="uo-field">
                 <label className="uo-label" htmlFor="aio-reason">
-                  Lý do tắt
+                  Lý do tắt <span aria-hidden="true">*</span>
                 </label>
                 <textarea
                   className="adm-input uo-textarea"

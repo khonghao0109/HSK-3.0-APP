@@ -53,8 +53,8 @@ export function LearnerSidebarSection({
 /**
  * Web sidebar of the `.w-app` frame from 1024px (Q81, mẫu `web/home.html`).
  * Hidden below 1024px, where the tab bar stays. No sign-out here (Q82). The
- * profile cell shows "Hồ sơ": `/auth/me` returns no name and the layout makes
- * no backend call of its own, and there is no avatar API yet.
+ * profile cell shows "Hồ sơ": `/auth/me` returns no name and there is no
+ * avatar API yet. `ai` is the layout's server read of the AI status.
  *
  * M2.10d F5: it is rendered on every `/learn` page, the player screens
  * included (their `.w-focus` frame hides it with CSS). Deciding from the URL
@@ -62,7 +62,7 @@ export function LearnerSidebarSection({
  * `/learn/lessons/<id>/practice` URL — Next keeps the URL for a not-found
  * render — so the frame switch moved to `:has()` in learner-web.css.
  */
-export function LearnerSidebar() {
+export function LearnerSidebar({ ai }: { ai: boolean }) {
   const pathname = usePathname();
   const override = useSyncExternalStore(
     subscribeSection,
@@ -90,6 +90,8 @@ export function LearnerSidebar() {
   // M4.5 B1: the exam list and every screen below it keep "Thi thử HSK" active.
   const onExam =
     pathname === '/learn/exam' || pathname.startsWith('/learn/exam/');
+  const onAssistant =
+    pathname === '/learn/assistant' || pathname.startsWith('/learn/assistant/');
 
   return (
     <aside className="w-side w-only" aria-label="Thanh bên">
@@ -137,7 +139,16 @@ export function LearnerSidebar() {
         </Link>
         <SoonButton icon="mic" label="Phát âm" />
         <SoonButton icon="book-marked" label="Đọc hiểu" />
-        <SoonButton icon="sparkles" label="Trợ lý AI" />
+        {/* chat-spec §1.3: no entry at all unless the server says available. */}
+        {ai && (
+          <Link
+            href="/learn/assistant"
+            aria-current={onAssistant ? 'page' : undefined}
+          >
+            <Icon name="sparkles" />
+            Trợ lý AI
+          </Link>
+        )}
       </nav>
       <div className="w-side__spacer" />
       <nav className="w-nav" aria-label="Khác">

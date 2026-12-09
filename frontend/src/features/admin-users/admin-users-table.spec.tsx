@@ -715,6 +715,25 @@ describe('AdminUsersTable — AI chat access (M7.4d1)', () => {
     ).toHaveFocus();
   });
 
+  it('moves focus to "Thu hồi quyền" when a lost grant is re-read as granted', async () => {
+    loseAnswer(NO_ACCESS, Promise.resolve(ok(GRANTED)));
+    const { dialog } = await openFor(activeUser, 'Chưa được cấp quyền.');
+    fireEvent.click(
+      within(dialog).getByLabelText(
+        'Tôi xác nhận đây là tài khoản thử của người lớn, không chứa dữ liệu thật.',
+      ),
+    );
+    const grant = within(dialog).getByRole('button', { name: 'Cấp quyền' });
+    grant.focus();
+    fireEvent.click(grant);
+    expect(
+      await within(dialog).findByRole('button', { name: 'Thu hồi quyền' }),
+    ).toHaveFocus();
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'Không thực hiện được thao tác. Thử lại sau.',
+    );
+  });
+
   it('leaves focus where the admin is when the access is re-read', async () => {
     let answer: (value: unknown) => void = () => undefined;
     loseAnswer(

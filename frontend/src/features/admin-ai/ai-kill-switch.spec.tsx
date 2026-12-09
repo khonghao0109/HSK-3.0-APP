@@ -55,6 +55,7 @@ function sentBody(call = 0): unknown {
   return JSON.parse(init.body);
 }
 const toggle = () => screen.getByRole('switch', { name: 'Bật trợ lý AI' });
+const reasonBox = () => screen.getByRole('textbox', { name: 'Lý do tắt' });
 const dialog = () => document.querySelector('dialog') as HTMLDialogElement;
 
 beforeEach(() => {
@@ -148,7 +149,7 @@ describe('AiKillSwitch — turning off goes through the dialog', () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(toggle()).toBeChecked();
 
-    const reason = screen.getByLabelText('Lý do tắt');
+    const reason = reasonBox();
     expect(reason).toHaveFocus();
     expect(reason).toHaveAttribute('maxlength', '500');
     expect(screen.getByText('0/500')).toBeInTheDocument();
@@ -169,18 +170,30 @@ describe('AiKillSwitch — turning off goes through the dialog', () => {
     expect(toggle()).toHaveFocus();
   });
 
+  it('marks the reason required like "Lý do khoá": an asterisk hidden from screen readers', async () => {
+    const user = userEvent.setup();
+    render(<AiKillSwitch initial={on} />);
+    await user.click(toggle());
+    const label = document.querySelector('label[for="aio-reason"]');
+    expect(label).toHaveTextContent('Lý do tắt *');
+    expect(label?.querySelector('span[aria-hidden="true"]')).toHaveTextContent(
+      '*',
+    );
+    expect(reasonBox()).toHaveAttribute('id', 'aio-reason');
+  });
+
   it('keeps "Tắt trợ lý AI" disabled and sends nothing while the reason is blank', async () => {
     const user = userEvent.setup();
     render(<AiKillSwitch initial={on} />);
     await user.click(toggle());
     const confirm = screen.getByRole('button', { name: 'Tắt trợ lý AI' });
     expect(confirm).toBeDisabled();
-    await user.type(screen.getByLabelText('Lý do tắt'), '   ');
+    await user.type(reasonBox(), '   ');
     expect(confirm).toBeDisabled();
     fireEvent.click(confirm);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(toggle()).toBeChecked();
-    await user.type(screen.getByLabelText('Lý do tắt'), 'Sự cố');
+    await user.type(reasonBox(), 'Sự cố');
     expect(confirm).toBeEnabled();
   });
 
@@ -254,7 +267,7 @@ describe('AiKillSwitch — a failed change never shows a state the server lacks'
     const user = userEvent.setup();
     render(<AiKillSwitch initial={on} />);
     await user.click(toggle());
-    await user.type(screen.getByLabelText('Lý do tắt'), 'Sự cố');
+    await user.type(reasonBox(), 'Sự cố');
     await user.click(screen.getByRole('button', { name: 'Tắt trợ lý AI' }));
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent(
@@ -265,7 +278,7 @@ describe('AiKillSwitch — a failed change never shows a state the server lacks'
     expect(toggle()).toBeChecked();
     expect(screen.getByText('Đang bật')).toBeInTheDocument();
     await user.click(toggle());
-    expect(screen.getByLabelText('Lý do tắt')).toHaveValue('Sự cố');
+    expect(reasonBox()).toHaveValue('Sự cố');
   });
 
   it('network error whose change did reach the server: shows what the server says', async () => {
@@ -333,7 +346,7 @@ describe('AiKillSwitch — a failed change never shows a state the server lacks'
     const user = userEvent.setup();
     render(<AiKillSwitch initial={on} />);
     await user.click(toggle());
-    await user.type(screen.getByLabelText('Lý do tắt'), 'Sự cố');
+    await user.type(reasonBox(), 'Sự cố');
     const confirm = screen.getByRole('button', { name: 'Tắt trợ lý AI' });
     fireEvent.click(confirm);
     fireEvent.click(confirm);

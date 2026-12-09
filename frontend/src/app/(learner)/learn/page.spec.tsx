@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { redirect } from 'next/navigation';
 
+import { readAiAvailable } from '@/features/learner-ai/ai-status-server';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import { homeDateLabel } from '@/features/learner-home/home-date';
 import type { LearningHome } from '@/features/learner-home/learning-home-contract';
@@ -29,6 +30,9 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/features/learner-auth/server-learner-session', () => ({
   getServerLearnerSession: vi.fn(),
+}));
+vi.mock('@/features/learner-ai/ai-status-server', () => ({
+  readAiAvailable: vi.fn(),
 }));
 vi.mock('@/features/learner-home/learning-home-service', () => ({
   getLearningHome: vi.fn(),
@@ -103,6 +107,7 @@ describe('LearnerHomePage', () => {
       token: 'learner-token',
     });
     vi.mocked(getCourses).mockResolvedValue([]);
+    vi.mocked(readAiAvailable).mockResolvedValue(false);
   });
 
   it('sets the page title', () => {
@@ -300,10 +305,10 @@ describe('LearnerHomePage', () => {
     expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
   });
 
-  it('lists the eight explore shortcuts in order', async () => {
+  it('lists the explore shortcuts in order, without "Trợ lý AI" when the chat is unavailable', async () => {
     await renderHome(readyHome);
     const list = screen.getByRole('list', { name: 'Khám phá' });
-    // M4.5 B1: "Thi thử" is a real link now, the other seven still toast.
+    // M4.5 B1: "Thi thử" is a real link; §1.3: no AI tile when unavailable.
     expect(
       within(list)
         .getAllByRole('link')
@@ -317,11 +322,11 @@ describe('LearnerHomePage', () => {
       'Phát âm',
       'Đọc hiểu',
       'Tài liệu',
-      'Trợ lý AI',
       'Hội thoại',
       'Nhận diện chữ',
       'Hỗ trợ',
     ]);
+    expect(within(list).queryByText('Trợ lý AI')).toBeNull();
     expect(within(list).getByRole('link', { name: 'Thi thử' })).toHaveAttribute(
       'href',
       '/learn/exam',
@@ -329,6 +334,29 @@ describe('LearnerHomePage', () => {
 
     fireEvent.click(within(list).getByRole('button', { name: 'Đọc hiểu' }));
     expect(screen.getByText('Tính năng sắp ra mắt.')).toHaveClass('toast');
+  });
+
+  it('links the "Trợ lý AI" tile in place when the chat is available', async () => {
+    vi.mocked(readAiAvailable).mockResolvedValue(true);
+    await renderHome(readyHome);
+    const list = screen.getByRole('list', { name: 'Khám phá' });
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      'Thi thử',
+      'Phát âm',
+      'Đọc hiểu',
+      'Tài liệu',
+      'Trợ lý AI',
+      'Hội thoại',
+      'Nhận diện chữ',
+      'Hỗ trợ',
+    ]);
+    expect(
+      within(list).getByRole('link', { name: 'Trợ lý AI' }),
+    ).toHaveAttribute('href', '/learn/assistant');
   });
 
   it('toasts from the bell and links the avatar to the profile', async () => {

@@ -11,11 +11,11 @@ vi.mock('next/navigation', () => ({
   usePathname: vi.fn(),
 }));
 
-function renderAt(pathname: string) {
+function renderAt(pathname: string, ai = false) {
   vi.mocked(usePathname).mockReturnValue(pathname);
   return render(
     <LearnerToastProvider>
-      <LearnerSidebar />
+      <LearnerSidebar ai={ai} />
     </LearnerToastProvider>,
   );
 }
@@ -105,12 +105,7 @@ describe('LearnerSidebar', () => {
 
   it('toasts from every coming-soon item and from Hỗ trợ', () => {
     renderAt('/learn');
-    const names = [
-      'Phát âm Sắp có',
-      'Đọc hiểu Sắp có',
-      'Trợ lý AI Sắp có',
-      'Hỗ trợ',
-    ];
+    const names = ['Phát âm Sắp có', 'Đọc hiểu Sắp có', 'Hỗ trợ'];
     for (const name of names) {
       fireEvent.click(screen.getByRole('button', { name }));
     }
@@ -119,7 +114,32 @@ describe('LearnerSidebar', () => {
       within(
         screen.getByRole('navigation', { name: 'Luyện thêm' }),
       ).getAllByRole('button'),
-    ).toHaveLength(3);
+    ).toHaveLength(2);
+  });
+
+  it.each([
+    ['/learn/assistant', 'page'],
+    ['/learn/assistant/new', 'page'],
+    ['/learn/assistant/12', 'page'],
+    ['/learn/exam', null],
+  ])(
+    'links "Trợ lý AI" when the chat is available, on %s',
+    (pathname, current) => {
+      renderAt(pathname, true);
+      const nav = within(
+        screen.getByRole('navigation', { name: 'Luyện thêm' }),
+      );
+      const link = nav.getByRole('link', { name: 'Trợ lý AI' });
+      expect(link).toHaveAttribute('href', '/learn/assistant');
+      expect(link.getAttribute('aria-current')).toBe(current);
+      expect(link.querySelector('.w-tag')).toBeNull();
+      expect(nav.queryByRole('button', { name: /Trợ lý AI/u })).toBeNull();
+    },
+  );
+
+  it('has no "Trợ lý AI" item at all when the chat is unavailable (§1.3)', () => {
+    renderAt('/learn/assistant');
+    expect(screen.queryByText(/Trợ lý AI/u)).toBeNull();
   });
 
   it('has no sign-out (Q82) and distinct navigation names', () => {
@@ -141,7 +161,7 @@ describe('LearnerSidebar', () => {
     vi.mocked(usePathname).mockReturnValue('/learn/lessons/31');
     const view = render(
       <LearnerToastProvider>
-        <LearnerSidebar />
+        <LearnerSidebar ai={false} />
         <LearnerSidebarSection section="courses" />
       </LearnerToastProvider>,
     );
@@ -155,7 +175,7 @@ describe('LearnerSidebar', () => {
     // Leaving the lesson gives the item back to the pathname rule.
     view.rerender(
       <LearnerToastProvider>
-        <LearnerSidebar />
+        <LearnerSidebar ai={false} />
       </LearnerToastProvider>,
     );
     expect(

@@ -407,7 +407,9 @@ test.describe('Learner web frame (M2.10a) @web', () => {
       await expect(link).toHaveAttribute('href', href);
       await expect(link.locator('.w-tag')).toHaveCount(0);
     }
-    for (const name of ['Phát âm', 'Đọc hiểu', 'Trợ lý AI']) {
+    // chat-spec §1.3: the e2e learner has no AI access, so no item at all.
+    await expect(side.getByText('Trợ lý AI')).toHaveCount(0);
+    for (const name of ['Phát âm', 'Đọc hiểu']) {
       const button = side.getByRole('button', { name: `${name} Sắp có` });
       await expect(button.locator('.w-tag')).toHaveText('Sắp có');
       await button.click();
