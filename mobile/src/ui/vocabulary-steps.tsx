@@ -4,12 +4,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SPEECH_RATE } from '../audio/chinese-voice';
 import { AudioButton, useLessonAudio } from '../audio/lesson-audio';
-import { RECORD_LIMIT_MS, usePracticeRecorder } from '../audio/practice-recorder';
+import { MIC_WHY, RECORD_LIMIT_MS, usePracticeRecorder } from '../audio/practice-recorder';
 import { useSession } from '../auth/session-context';
 import { loadWordStrokes, type StrokeCache, type WordStrokes } from '../learn/stroke-data';
 import type { UnitWord, WordStep } from '../learn/vocabulary-unit';
 import { color, font, fontSize, hanText, radius, semantic, space } from '../theme/tokens';
+import { Button } from './button';
 import { Icon, type IconName } from './icon';
+import { Dialog } from './profile-privacy-rights';
 import { focusForScreenReader } from './screen-reader-focus';
 import { PracticeSheet } from './practice-sheet';
 import { SayRow, SpeechNote } from './speech-buttons';
@@ -168,6 +170,14 @@ export function PracticeBar({ word, sentence, strokes, onNext }: { word: UnitWor
           <SpeechNote missing={missing} />
         </ScrollView>
       ) : null}
+      {/* Q412: Android says nothing of its own; the app says why before the system asks. */}
+      <Dialog open={recorder.explaining} testID="mic-why-dialog" title="Cho phép dùng micro" onClose={() => recorder.explained(false)}>
+        <Text style={styles.why}>{MIC_WHY}</Text>
+        <View style={styles.whyButtons}>
+          <Button label="Để sau" size="md" variant="outline" onPress={() => recorder.explained(false)} />
+          <Button label="Tiếp tục" size="md" onPress={() => recorder.explained(true)} />
+        </View>
+      </Dialog>
       <View style={styles.bar} accessibilityLabel="Luyện từ này">
         {model ? <Tool label="Nghe" icon="volume" onPress={model} /> : null}
         <Tool label="Nói" icon="mic" main pressed={recording} onPress={() => void (recording ? recorder.stop() : recorder.start())} />
@@ -222,6 +232,9 @@ function Tool({ label, icon, main, pressed: on, buttonRef, onPress }: { label: s
 const WRONG_INK = '#a5281f';
 
 const styles = StyleSheet.create({
+  why: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
+  // Wraps under large text: each button keeps its full label.
+  whyButtons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[2], marginTop: space[2] },
   stack: { gap: space[3] },
   card: { alignItems: 'center', gap: space[2] },
   cardBoxed: { alignSelf: 'stretch', paddingVertical: space[8], paddingHorizontal: space[4], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.xl, backgroundColor: color.paper },

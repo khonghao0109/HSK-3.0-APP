@@ -7,6 +7,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { scriptSandbox } = require('../../test-support/script-sandbox');
 
 const root = path.resolve(__dirname, '../..');
 const script = path.join(root, 'scripts/build-android.sh');
@@ -20,8 +21,8 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(stubs, { recursive: true, force: true }));
 
-const run = (args, url) =>
-  spawnSync('bash', [script, ...args], {
+const run = (args, url, at = script) =>
+  spawnSync('bash', [at, ...args], {
     encoding: 'utf8',
     env: { PATH: `${stubs}:${process.env.PATH}`, HOME: process.env.HOME, ...(url === undefined ? {} : { EXPO_PUBLIC_API_BASE_URL: url }) },
   });
@@ -43,7 +44,10 @@ describe('build-android.sh: stops before prebuild', () => {
   });
 
   it('a development build with a LAN http URL goes on to prebuild (the guard is not a blanket refusal)', () => {
-    const result = run(['development', out()], 'http://192.168.1.20:3000');
+    // A copy in a throwaway repository: the script's EXIT trap removes <mobile>/android, never the real one.
+    const box = scriptSandbox('build-android.sh');
+    const result = run(['development', out()], 'http://192.168.1.20:3000', box.script);
+    fs.rmSync(box.repo, { recursive: true, force: true });
     expect(fs.existsSync(mark)).toBe(true);
     expect(result.status).not.toBe(0);
   });
@@ -129,5 +133,42 @@ describe('build-android.sh --verify (review of M7.7d Pha A)', () => {
     const result = verify('release', fakeApk({ manifestLines: ['    A: http://schemas.android.com/apk/res/android:networkSecurityConfig(0x01010527)=@0x7f150001'] }));
     expect(result.stdout).toMatch(/FAIL networkSecurityConfig/);
     expect(result.status).toBe(1);
+  });
+});
+
+/**
+ * B1 (M7.7d Pha B): mobile/android is removed when the script ends, failed or not. The stub `npx` writes the folder
+ * prebuild would write, then the build fails at prebuild or after it. A copy of the scripts in a throwaway repository
+ * runs, so the real mobile/android is never written or removed by the test.
+ */
+describe('build-android.sh: mobile/android goes away when the script ends (M7.7d Pha B, B1)', () => {
+  let box;
+  let native;
+  beforeEach(() => {
+    box = scriptSandbox('build-android.sh');
+    native = path.join(box.mobile, 'android');
+  });
+  afterEach(() => fs.rmSync(box.repo, { recursive: true, force: true }));
+  const prebuild = (then) =>
+    fs.writeFileSync(path.join(stubs, 'npx'), `#!/bin/sh
+mkdir -p android
+printf '#!/bin/sh\\nexit 1\\n' > android/gradlew
+chmod +x android/gradlew
+${then}
+`, { mode: 0o755 });
+
+  it('when prebuild fails', () => {
+    prebuild('exit 99');
+    const result = run(['development', out()], 'http://192.168.1.20:3000', box.script);
+    expect(result.status).toBe(99);
+    expect(fs.existsSync(native)).toBe(false);
+  });
+
+  // Gradle on macOS; where /usr/libexec/java_home is missing (Linux CI) the build fails one step earlier.
+  it('when the build fails after prebuild', () => {
+    prebuild('exit 0');
+    const result = run(['development', out()], 'http://192.168.1.20:3000', box.script);
+    expect(result.status).not.toBe(0);
+    expect(fs.existsSync(native)).toBe(false);
   });
 });

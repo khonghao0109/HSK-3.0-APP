@@ -293,8 +293,8 @@ scripts/build-android.sh --verify release ~/hanlo-apk/hanlo-release.apk   # ch�
 ```
 
 Script dừng trước Gradle khi thiếu URL hoặc bản `release` không dùng `https`, và khi thư mục ra nằm
-trong một git working tree bất kỳ (kể cả checkout chính của repo này, kể cả qua symlink). Nó chạy `npx expo prebuild --platform android --clean --no-install` (thư mục `android/` vẫn
-gitignore; prebuild sửa `package.json` thì script trả lại), rồi `./gradlew :app:assembleRelease`, chép
+trong một git working tree bất kỳ (kể cả checkout chính của repo này, kể cả qua symlink). Nó chạy `npx expo prebuild --platform android --clean --no-install` (prebuild sửa `package.json` thì
+script trả lại), rồi `./gradlew :app:assembleRelease`, chép
 APK ra thư mục chỉ định, in đường dẫn, kích thước, sha256, và kiểm bằng `aapt2`: application id, tên
 hiển thị, đúng danh sách quyền (tính cả `uses-permission-sdk-23`), cờ cleartext theo bảng trên, không
 có `networkSecurityConfig`, không có `AD_ID`, và biến thể nhúng trong bundle (`assets/app.config`,
@@ -328,8 +328,11 @@ Chặn bằng `blockedPermissions` (app không dùng): `READ_EXTERNAL_STORAGE`, 
 `expo-file-system`; app chỉ ghi trong cache), `SYSTEM_ALERT_WINDOW` (mẫu, lớp phủ dev menu), `VIBRATE`
 (mẫu; app không rung), `USE_BIOMETRIC`, `USE_FINGERPRINT` (`androidx.biometric` qua `expo-secure-store`;
 app không bật `requireAuthentication`), `WAKE_LOCK` (`androidx.media3`; không đặt wake mode, không phát
-nền) và `com.google.android.gms.permission.AD_ID`. Trên Android, hộp xin micro là hộp của hệ thống, mang
-tên app; câu tiếng Việt trong `app.json` chỉ hiện trên iOS.
+nền) và `com.google.android.gms.permission.AD_ID`. Trên Android, hộp xin micro là hộp của hệ thống, chỉ mang
+tên app; vì vậy lần đầu bấm Nói khi quyền còn chưa được quyết, app tự hiện hộp "Cho phép dùng micro" với
+đúng câu `microphonePermission` của `app.json` và hai nút "Để sau" / "Tiếp tục" (Q412, PO 09/12/2026),
+rồi mới để Android hỏi. "Để sau" không hỏi quyền, không ghi âm. iOS không có bước này: hộp của hệ thống
+đã có câu tiếng Việt.
 
 ### Cài bản `development` lên điện thoại của PO
 
@@ -340,6 +343,47 @@ tên app; câu tiếng Việt trong `app.json` chỉ hiện trên iOS.
 3. Cài: cắm cáp và `adb install -r ~/hanlo-apk/hanlo-development.apk`, hoặc chép file `.apk` sang điện
    thoại rồi mở (Android hỏi cho phép cài app từ nguồn này).
 4. Mở "Hán Lộ Dev". Android có thể hỏi quyền mạng cục bộ: chọn Cho phép (mục "Mạng Android khi dev").
+
+### Thư mục native sau khi build
+
+`mobile/android/` và `mobile/ios/` chỉ tồn tại trong lúc script chạy: cả hai script xoá thư mục của mình
+khi thoát, kể cả lúc lỗi (`trap` trong `scripts/build-common.sh`; đường dẫn cố định, không lấy từ tham
+số). Thư mục sót lại làm `expo config --type introspect` của test R19 đọc phải project native cũ.
+
+## Build app iOS cho Simulator (M7.7d Pha B)
+
+Build trên máy dev (Q407, Q413): bản Release cho `iphonesimulator`, **ký ad-hoc để chạy cục bộ** (danh tính
+`-`: không chứng chỉ, không tài khoản Apple), không EAS. App chỉ chạy trên Simulator, không cài lên iPhone thật được. Hai biến thể như Android:
+`vn.hanlo.app` "Hán Lộ" (ATS không ngoại lệ) và `vn.hanlo.app.dev` "Hán Lộ Dev" (`NSAllowsLocalNetworking`
+để tới backend trên máy), cài song song được.
+
+**Điều kiện máy:** Xcode có runtime iOS Simulator, Node 24, CocoaPods (`brew install cocoapods`; máy dev
+có 1.17.0, Homebrew kéo theo `ruby` 4.0.10). Không cần `cmake`, trừ khi pod của Hermes không tải được bản
+dựng sẵn (mất mạng): khi đó nó chuyển sang build Hermes từ mã nguồn và dừng vì thiếu `cmake`.
+
+```bash
+EXPO_PUBLIC_API_BASE_URL=http://localhost:<cổng> scripts/build-ios-sim.sh development ~/hanlo-ios
+EXPO_PUBLIC_API_BASE_URL=https://<máy chủ> scripts/build-ios-sim.sh release ~/hanlo-ios
+scripts/build-ios-sim.sh --verify release ~/hanlo-ios/hanlo-release.app   # chỉ chạy bước kiểm
+xcrun simctl install booted ~/hanlo-ios/hanlo-development.app
+```
+
+Chốt chặn trước khi build giống hệt bản Android (dùng chung `scripts/build-common.sh`). Script chạy
+`npx expo prebuild --platform ios --clean --no-install`, `pod install`, rồi `xcodebuild -configuration
+Release -sdk iphonesimulator CODE_SIGN_IDENTITY=-`; chép `.app` ra thư mục chỉ định, nén thành
+`.app.zip`, in kích thước và sha256 của file zip, rồi kiểm bằng `plutil`: `CFBundleIdentifier`, tên hiển
+thị, `NSAppTransportSecurity` đúng biến thể, có `NSMicrophoneUsageDescription`, và biến thể nhúng trong
+`EXConstants.bundle/app.config`; thêm `otool -l` kiểm file chạy có section `__entitlements`. Sai một
+điều là thoát khác 0.
+
+**Vì sao phải ký:** bản build với `CODE_SIGNING_ALLOWED=NO` không có entitlement keychain của
+Simulator, nên SecureStore lỗi ngay lúc mở app và app báo "Không kết nối được máy chủ" trước khi gửi
+request nào (gặp ở lượt kiểm 09/12/2026). Ký ad-hoc (`CODE_SIGN_IDENTITY=-`) thì Xcode gắn entitlement đó.
+
+**Lần build đầu** `pod install` tải các bản dựng sẵn của React Native 0.88.1 và Hermes vào
+`~/Library/Caches/ReactNative` cùng các pod (cache CocoaPods 1,18 GB). Đo ngày 09/12/2026: bản
+development 588 giây (`xcodebuild` 332 giây); bản release ký ad-hoc 498 giây; `.app` nén khoảng 34 MB. Thư mục derived data nằm trong
+`mobile/ios/` và bị xoá cùng nó.
 
 ## Icon và font (M7.7b Pha 1)
 
