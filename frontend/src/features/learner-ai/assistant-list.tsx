@@ -1,13 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { Icon } from '@/components/ui/icon';
+import { PrivacyDialog } from '@/features/privacy/privacy-rights-panel';
 
 import {
   AI_CREATED,
+  AI_LIST_DELETE,
   AI_TEXT,
   conversationGroups,
   KIND_LABELS,
@@ -25,7 +27,42 @@ export function AssistantList() {
     LIST_URL,
     readConversationsPage,
   );
-  const groups = conversationGroups(state.items, new Date());
+  const router = useRouter();
+  const ids = useId();
+  // Mobile: deleted rows leave locally; the pages are not read again.
+  const [removed, setRemoved] = useState<number[]>([]);
+  const [asking, setAsking] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  const removing = useRef(false);
+  const groups = conversationGroups(
+    state.items.filter((row) => !removed.includes(row.id)),
+    new Date(),
+  );
+
+  const remove = async () => {
+    const id = asking;
+    setAsking(null);
+    if (id === null || removing.current) return;
+    removing.current = true;
+    setFailed(false);
+    try {
+      const response = await fetch(`/api/learner/ai/conversations/${id}`, {
+        method: 'DELETE',
+        cache: 'no-store',
+      });
+      if (response.status === 401) router.replace('/sign-in');
+      else if (!response.ok) setFailed(true);
+      else {
+        setRemoved((now) => [...now, id]);
+        if (pathname === `/learn/assistant/${id}`)
+          router.replace('/learn/assistant');
+      }
+    } catch {
+      setFailed(true);
+    } finally {
+      removing.current = false;
+    }
+  };
 
   // Only a chat created here is missing from the list: put it on top.
   useEffect(() => {
@@ -71,7 +108,7 @@ export function AssistantList() {
                     aria-current={pathname === href ? 'true' : undefined}
                   >
                     <span className="ast-conv__top">
-                      <span className="ast-conv__title">
+                      <span id={`${ids}-${row.id}`} className="ast-conv__title">
                         {row.title ?? AI_TEXT.fresh}
                       </span>
                       {kind && <span className="ast-kind">{kind}</span>}
@@ -81,12 +118,26 @@ export function AssistantList() {
                       <span className="ast-conv__prev">{row.preview}</span>
                     )}
                   </Link>
+                  <button
+                    className="icon-btn ast-conv__del"
+                    type="button"
+                    aria-label={AI_LIST_DELETE.remove}
+                    aria-describedby={`${ids}-${row.id}`}
+                    onClick={() => setAsking(row.id)}
+                  >
+                    <Icon name="trash" size={18} />
+                  </button>
                 </li>
               );
             })}
           </ul>
         </div>
       ))}
+      {failed && (
+        <p className="ast-error" role="alert">
+          {AI_LIST_DELETE.failed}
+        </p>
+      )}
       {(state.phase === 'error' || state.phase === 'gone') && (
         <AiLoadError onRetry={() => void load()} />
       )}
@@ -101,6 +152,35 @@ export function AssistantList() {
           {AI_TEXT.more}
         </button>
       )}
+      <PrivacyDialog
+        open={asking !== null}
+        onClose={() => setAsking(null)}
+        labelledBy={`${ids}-del`}
+        describedBy={`${ids}-del-body`}
+      >
+        <div className="privacy-dialog__body">
+          <h2 id={`${ids}-del`}>{AI_LIST_DELETE.title}</h2>
+          <p className="muted" id={`${ids}-del-body`}>
+            {AI_LIST_DELETE.body}
+          </p>
+          <div className="modal__actions">
+            <button
+              className="btn btn--outline"
+              type="button"
+              onClick={() => setAsking(null)}
+            >
+              {AI_LIST_DELETE.cancel}
+            </button>
+            <button
+              className="btn btn--danger"
+              type="button"
+              onClick={() => void remove()}
+            >
+              {AI_LIST_DELETE.confirm}
+            </button>
+          </div>
+        </div>
+      </PrivacyDialog>
     </aside>
   );
 }

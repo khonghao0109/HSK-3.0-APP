@@ -33,6 +33,8 @@ export type Turn = {
   outOfCurriculum: boolean;
   refused: boolean;
   typing: boolean;
+  /** The stored answer's id, from `meta`: what feedback rates. */
+  messageId?: number;
 };
 export type Quota = {
   remaining: number | null;
@@ -179,6 +181,9 @@ export function useAiChat(
           started = true;
           setCurrent(id);
           if (body.conversationId === undefined) handlers.current.created(id);
+          const messageId = value.messageId;
+          if (Number.isInteger(messageId) && Number(messageId) > 0)
+            put(() => ({ messageId: Number(messageId) }));
           const resetsAt = textOf(value.resetsAt);
           if (typeof value.remaining === 'number' && resetsAt)
             setQuota((now) => ({

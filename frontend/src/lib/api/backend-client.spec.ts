@@ -986,7 +986,7 @@ describe('server-only backend client', () => {
     }
   });
 
-  it('allowlists only the four learner AI chat routes (M7.4d2)', async () => {
+  it('allowlists only the learner AI chat routes (M7.4d2, B1 writes)', async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()
       .mockResolvedValue(Response.json({ success: true }));
@@ -1003,27 +1003,38 @@ describe('server-only backend client', () => {
       '/api/v1/ai/conversations/7/messages',
       '/api/v1/ai/conversations/7/messages?order=desc&cursor=9&limit=20',
       '/api/v1/ai/chat',
+      '/api/v1/ai/conversations/7',
+      '/api/v1/ai/messages/1/feedback',
+      '/api/v1/ai/settings',
     ]) {
       await client.request(path, { token: 't' });
     }
-    expect(fetchImpl).toHaveBeenCalledTimes(6);
+    expect(fetchImpl).toHaveBeenCalledTimes(9);
 
     for (const path of [
       '/api/v1/ai/status?x=1',
       '/api/v1/ai/chat?x=1',
       '/api/v1/ai/conversations/abc/messages',
       '/api/v1/ai/conversations/0/messages',
-      '/api/v1/ai/conversations/7',
       '/api/v1/ai/conversations/7/messages/1',
-      '/api/v1/ai/messages/1/feedback',
-      '/api/v1/ai/settings',
+      '/api/v1/ai/conversations/0',
+      '/api/v1/ai/conversations/07',
+      '/api/v1/ai/conversations/7?x=1',
+      '/api/v1/ai/conversations/7/',
+      '/api/v1/ai/messages/0/feedback',
+      '/api/v1/ai/messages/abc/feedback',
+      '/api/v1/ai/messages/1/feedback?x=1',
+      '/api/v1/ai/messages/1',
+      '/api/v1/ai/messages/1/feedbacks',
+      '/api/v1/ai/settings?x=1',
+      '/api/v1/ai/settings/1',
       '/api/v1/ai',
     ]) {
       await expect(client.request(path, { token: 't' })).rejects.toMatchObject({
         kind: 'invalid_request',
       });
     }
-    expect(fetchImpl).toHaveBeenCalledTimes(6);
+    expect(fetchImpl).toHaveBeenCalledTimes(9);
   });
 
   describe('postStream (M7.4d2)', () => {
@@ -1050,7 +1061,7 @@ describe('server-only backend client', () => {
         fetchImpl,
       });
       await expect(
-        client.postStream('/api/v1/ai/settings', { token: 't', body }),
+        client.postStream('/api/v1/ai/messages/1', { token: 't', body }),
       ).rejects.toMatchObject({ kind: 'invalid_request' });
       expect(fetchImpl).not.toHaveBeenCalled();
     });

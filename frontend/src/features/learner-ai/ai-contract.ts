@@ -90,3 +90,31 @@ export const aiErrorDetailsSchema = z.object({
   retryAt: isoDate.optional().catch(undefined),
   retryAfterSeconds: count.optional().catch(undefined),
 });
+
+// M7.4d2 B1 writes (backend SaveAiFeedbackDto, AiSettingsDto).
+const rating = z.enum(['helpful', 'unclear', 'report']);
+
+export const aiFeedbackInputSchema = z.strictObject({
+  rating,
+  reason: z.string().min(1).max(100).optional(),
+  note: z.string().max(500).optional(),
+});
+
+export const aiSettingsInputSchema = z.strictObject({
+  tutorEnabled: z.boolean(),
+});
+
+export const aiFeedbackEnvelopeSchema = backendEnvelope(
+  z.object({
+    messageId: id,
+    rating,
+    reason: z.string().nullable(),
+    note: z.string().nullable(),
+  }),
+);
+
+export const aiSettingsEnvelopeSchema = backendEnvelope(
+  z.object({ tutorEnabled: z.boolean() }),
+);
+
+export const aiDeletedEnvelopeSchema = backendEnvelope(z.null());

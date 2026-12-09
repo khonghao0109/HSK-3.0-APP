@@ -41,6 +41,8 @@ export type Conversation = {
 };
 /** A citation the screen shows: labelled; `href` null when no web page exists. */
 export type Source = { label: string; href: string | null };
+export type Rating = 'helpful' | 'unclear' | 'report';
+const RATINGS: readonly Rating[] = ['helpful', 'unclear', 'report'];
 export type Message = {
   id: number;
   role: 'user' | 'model';
@@ -49,6 +51,8 @@ export type Message = {
   incomplete: boolean;
   outOfCurriculum: boolean;
   createdAt: string;
+  /** The learner's saved feedback (`feedbackRating`); null when none. */
+  rating: Rating | null;
 };
 export type Page<T> = { items: T[]; nextCursor: number | null };
 
@@ -127,6 +131,7 @@ export const readMessagesPage = (body: unknown) =>
           incomplete: v.incomplete,
           outOfCurriculum: v.outOfCurriculum,
           createdAt: v.createdAt,
+          rating: RATINGS.find((rating) => rating === v.feedbackRating) ?? null,
         }
       : null,
   );
@@ -256,6 +261,35 @@ export const AI_CHAT = {
   tutorOff: 'Giảng viên AI đang tắt. Bật lại ở Hồ sơ để nhận nhận xét.',
   failed: 'Chưa gửi được câu hỏi. Thử lại sau ít phút.',
   network: 'Không kết nối được. Kiểm tra mạng rồi thử lại.',
+} as const;
+
+// Mobile `ai-model.ts` CHAT (feedback, report) and LIST (delete one).
+export const AI_FEEDBACK = {
+  group: 'Bạn thấy câu trả lời thế nào?',
+  ratings: { helpful: 'Hữu ích', unclear: 'Chưa rõ', report: 'Báo cáo' },
+  thanks: 'Cảm ơn bạn! Phản hồi đã được ghi nhận.',
+  reported: 'Đã gửi báo cáo. Cảm ơn bạn đã giúp Hán Lộ tốt hơn.',
+  failed: 'Chưa gửi được phản hồi. Thử lại sau ít phút.',
+  reportTitle: 'Báo cáo câu trả lời',
+  reason: 'Lý do',
+  reasons: [
+    'Thông tin sai',
+    'Không liên quan câu hỏi',
+    'Nội dung không phù hợp',
+  ],
+  note: 'Mô tả thêm (không bắt buộc)',
+  noteExample: 'Ví dụ: ví dụ minh hoạ dùng sai cấu trúc…',
+  cancel: 'Huỷ',
+  send: 'Gửi',
+} as const;
+
+export const AI_LIST_DELETE = {
+  remove: 'Xoá cuộc trò chuyện',
+  title: 'Xoá cuộc trò chuyện này?',
+  body: 'Toàn bộ tin nhắn trong cuộc trò chuyện sẽ bị xoá vĩnh viễn.',
+  cancel: 'Huỷ',
+  confirm: 'Xoá',
+  failed: 'Chưa xoá được. Thử lại sau ít phút.',
 } as const;
 
 export const pausedText = (until: string, now = new Date()) =>

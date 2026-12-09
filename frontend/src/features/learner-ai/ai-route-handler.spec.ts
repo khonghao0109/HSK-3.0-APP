@@ -7,7 +7,11 @@ import { getRefreshCookieName } from '@/lib/auth/session-cookie';
 import {
   handleAiChat,
   handleAiConversations,
+  handleAiDeleteConversation,
+  handleAiDeleteConversations,
+  handleAiFeedback,
   handleAiMessages,
+  handleAiSettings,
   handleAiStatus,
   type AiHandlerDependencies,
 } from './ai-route-handler';
@@ -551,6 +555,234 @@ describe('learner AI BFF route handlers (M7.4d2)', () => {
           TOKEN,
         );
       }
+    });
+  });
+
+  describe('write routes (M7.4d2 B1)', () => {
+    type Call = (
+      id: string,
+      d: AiHandlerDependencies,
+      o?: Parameters<typeof request>[1],
+    ) => Promise<Response>;
+    const feedback = { rating: 'report', reason: 'Thông tin sai', note: 'x' };
+    const at =
+      (path: string, method: string, body?: unknown) =>
+      (o: Parameters<typeof request>[1] = {}) =>
+        request(path, { method, body, ...o });
+    const rate: Call = (id, d, o) =>
+      handleAiFeedback(
+        at(`/api/learner/ai/messages/${id}/feedback`, 'POST', feedback)(o),
+        id,
+        d,
+      );
+    const deleteOne: Call = (id, d, o) =>
+      handleAiDeleteConversation(
+        at(`/api/learner/ai/conversations/${id}`, 'DELETE')(o),
+        id,
+        d,
+      );
+    const routes: [string, Call, string, string, unknown, unknown][] = [
+      [
+        'feedback',
+        rate,
+        '/api/v1/ai/messages/5/feedback',
+        'POST',
+        feedback,
+        { messageId: 5, rating: 'report', reason: 'Thông tin sai', note: 'x' },
+      ],
+      [
+        'settings',
+        (_id, d, o) =>
+          handleAiSettings(
+            at('/api/learner/ai/settings', 'PUT', { tutorEnabled: false })(o),
+            d,
+          ),
+        '/api/v1/ai/settings',
+        'PUT',
+        { tutorEnabled: false },
+        { tutorEnabled: false },
+      ],
+      [
+        'delete one',
+        deleteOne,
+        '/api/v1/ai/conversations/5',
+        'DELETE',
+        undefined,
+        null,
+      ],
+      [
+        'delete all',
+        (_id, d, o) =>
+          handleAiDeleteConversations(
+            at('/api/learner/ai/conversations', 'DELETE')(o),
+            d,
+          ),
+        '/api/v1/ai/conversations',
+        'DELETE',
+        undefined,
+        null,
+      ],
+    ];
+    const ok = (data: unknown) =>
+      vi.fn().mockResolvedValue({ success: true, data, meta, extra: 1 });
+
+    it.each(routes)(
+      '%s forwards the rebuilt body and returns the projected data',
+      async (_n, call, path, method, body, data) => {
+        const requestBackend = ok(data);
+        const response = await call('5', deps({ requestBackend }));
+        expect(requestBackend).toHaveBeenCalledWith(path, {
+          token: TOKEN,
+          method,
+          ...(body === undefined ? {} : { body }),
+        });
+        expect(response.status).toBe(200);
+        expect(response.headers.get('cache-control')).toBe('no-store');
+        expect(await response.json()).toEqual({ success: true, data });
+      },
+    );
+
+    it('settings drops a field the backend adds and answers only tutorEnabled', async () => {
+      const requestBackend = ok({ tutorEnabled: false, at: 'x' });
+      const put = at('/api/learner/ai/settings', 'PUT', {
+        tutorEnabled: false,
+      });
+      const response = await handleAiSettings(put(), deps({ requestBackend }));
+      const data = { tutorEnabled: false };
+      expect(await response.json()).toEqual({ success: true, data });
+    });
+
+    it.each(routes)(
+      '%s: wrong Origin 403, no cookie 401, unreadable answer 503',
+      async (_n, call) => {
+        const requestBackend = ok({ unexpected: true });
+        expect(
+          (
+            await call('5', deps({ requestBackend }), {
+              origin: 'https://evil.example',
+            })
+          ).status,
+        ).toBe(403);
+        expect(
+          (await call('5', deps({ requestBackend }), { origin: null })).status,
+        ).toBe(403);
+        expect(
+          (await call('5', deps({ requestBackend }), { cookie: false })).status,
+        ).toBe(401);
+        expect(requestBackend).not.toHaveBeenCalled();
+        expect((await call('5', deps({ requestBackend }))).status).toBe(503);
+      },
+    );
+
+    it.each(routes)(
+      '%s keeps only the backend code of a failure',
+      async (_n, call) => {
+        const error = new BackendRequestError(
+          normalizeApiFailure({
+            status: 404,
+            body: {
+              success: false,
+              error: {
+                code: 'NOT_FOUND',
+                message: 'secret text',
+                details: { resetsAt: '2026-12-10T00:00:00.000Z' },
+              },
+            },
+          }),
+        );
+        const response = await call(
+          '5',
+          deps({ requestBackend: vi.fn().mockRejectedValue(error) }),
+        );
+        expect(response.status).toBe(404);
+        expect(await response.json()).toEqual({
+          success: false,
+          error: {
+            kind: 'not_found',
+            message: normalizeApiFailure({ status: 404 }).message,
+            code: 'NOT_FOUND',
+          },
+        });
+      },
+    );
+
+    it.each(['0', '07', 'abc', '1.5', '-1', '12345678901'])(
+      'answers 404 for the id %s before any backend call',
+      async (id) => {
+        const requestBackend = ok(null);
+        for (const call of [rate, deleteOne])
+          expect((await call(id, deps({ requestBackend }))).status).toBe(404);
+        expect(requestBackend).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['feedback without rating', 0, { reason: 'a' }],
+      ['feedback with an unknown rating', 0, { rating: 'great' }],
+      ['feedback with an empty reason', 0, { rating: 'report', reason: '' }],
+      [
+        'feedback with a 101 character reason',
+        0,
+        { rating: 'report', reason: 'a'.repeat(101) },
+      ],
+      [
+        'feedback with a 501 character note',
+        0,
+        { rating: 'report', note: 'a'.repeat(501) },
+      ],
+      ['feedback with an extra field', 0, { rating: 'helpful', messageId: 5 }],
+      ['feedback that is not JSON', 0, 'rating=helpful'],
+      ['settings without tutorEnabled', 1, {}],
+      ['settings with a string boolean', 1, { tutorEnabled: 'false' }],
+      ['settings with an extra field', 1, { tutorEnabled: true, x: 1 }],
+      ['settings that is null', 1, null],
+    ] as const)('answers 400 to %s', async (_n, index, body) => {
+      const requestBackend = ok(null);
+      const path =
+        index === 0
+          ? '/api/learner/ai/messages/5/feedback'
+          : '/api/learner/ai/settings';
+      const req = request(path, { method: index === 0 ? 'POST' : 'PUT', body });
+      const response =
+        index === 0
+          ? await handleAiFeedback(req, '5', deps({ requestBackend }))
+          : await handleAiSettings(req, deps({ requestBackend }));
+      expect(response.status).toBe(400);
+      expect(requestBackend).not.toHaveBeenCalled();
+    });
+
+    it('forwards a feedback with only a rating, sending no reason or note key', async () => {
+      const requestBackend = ok({
+        messageId: 5,
+        rating: 'helpful',
+        reason: null,
+        note: null,
+      });
+      await handleAiFeedback(
+        request('/api/learner/ai/messages/5/feedback', {
+          method: 'POST',
+          body: { rating: 'helpful' },
+        }),
+        '5',
+        deps({ requestBackend }),
+      );
+      expect(requestBackend).toHaveBeenCalledWith(
+        '/api/v1/ai/messages/5/feedback',
+        { token: TOKEN, method: 'POST', body: { rating: 'helpful' } },
+      );
+    });
+
+    it('sends a backend consent 403 to consent with the marker header', async () => {
+      const response = await rate(
+        '5',
+        deps({
+          requestBackend: vi
+            .fn()
+            .mockRejectedValue(backendError(403, 'CONSENT_REQUIRED')),
+        }),
+      );
+      expect(response.status).toBe(403);
+      expect(response.headers.get('x-hsk-consent')).toBe('required');
     });
   });
 });

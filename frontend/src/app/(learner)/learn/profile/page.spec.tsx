@@ -13,6 +13,8 @@ import { getLatestPlacementResult } from '@/features/learner-placement/placement
 import type { OnboardingStatus } from '@/features/onboarding/onboarding-contract';
 import { getOnboardingStatus } from '@/features/onboarding/onboarding-service';
 
+import { readAiStatus } from '@/features/learner-ai/ai-status-server';
+
 import LearnerProfilePage, { metadata } from './page';
 
 vi.mock('next/navigation', () => ({
@@ -40,6 +42,16 @@ vi.mock('@/features/learner-placement/placement-service', () => ({
 vi.mock('@/features/privacy/privacy-rights-panel', () => ({
   PrivacyRightsPanel: ({ variant }: { variant?: string }) => (
     <div data-testid="privacy-rights-panel" data-variant={variant} />
+  ),
+}));
+
+vi.mock('@/features/learner-ai/ai-status-server', () => ({
+  readAiStatus: vi.fn(),
+}));
+// Its own behaviour is proven in profile-ai.spec.tsx.
+vi.mock('@/features/learner-ai/profile-ai', () => ({
+  ProfileAi: ({ tutorEnabled }: { tutorEnabled?: boolean }) => (
+    <div data-testid="profile-ai" data-tutor={tutorEnabled?.toString()} />
   ),
 }));
 
@@ -82,6 +94,7 @@ describe('LearnerProfilePage', () => {
     });
     vi.mocked(getOnboardingStatus).mockResolvedValue(status(false));
     vi.mocked(getLatestPlacementResult).mockResolvedValue(null);
+    vi.mocked(readAiStatus).mockResolvedValue(null);
   });
 
   it('sets the page title', () => {
@@ -236,6 +249,61 @@ describe('LearnerProfilePage', () => {
       'NEXT_REDIRECT:/sign-in',
     );
   });
+
+  it.each([
+    ['unreadable', null],
+    ['off', { available: false as const }],
+    ['off without history', { available: false as const, hasHistory: false }],
+  ])('shows nothing about AI when the chat is %s (Q414)', async (_n, ai) => {
+    vi.mocked(getLearningHome).mockResolvedValue(home);
+    vi.mocked(readAiStatus).mockResolvedValue(ai);
+    render(
+      <LearnerToastProvider>{await LearnerProfilePage()}</LearnerToastProvider>,
+    );
+    expect(screen.queryByTestId('profile-ai')).toBeNull();
+  });
+
+  it('shows only the clear row, no switch, when the chat is off with history (chat-spec §1.2)', async () => {
+    vi.mocked(getLearningHome).mockResolvedValue(home);
+    vi.mocked(readAiStatus).mockResolvedValue({
+      available: false,
+      hasHistory: true,
+    });
+    render(
+      <LearnerToastProvider>{await LearnerProfilePage()}</LearnerToastProvider>,
+    );
+    expect(screen.getByTestId('profile-ai')).not.toHaveAttribute('data-tutor');
+  });
+
+  it.each([true, false])(
+    'puts the AI rows (tutor %s) after the consent switches, before "Quyền riêng tư" (as mobile)',
+    async (tutorEnabled) => {
+      vi.mocked(getLearningHome).mockResolvedValue(home);
+      vi.mocked(readAiStatus).mockResolvedValue({
+        available: true,
+        tutorEnabled,
+        used: 0,
+        limit: 10,
+        remaining: 10,
+        resetsAt: '2026-12-09T17:00:00Z',
+      });
+      render(
+        <LearnerToastProvider>
+          {await LearnerProfilePage()}
+        </LearnerToastProvider>,
+      );
+      const ai = screen.getByTestId('profile-ai');
+      expect(ai).toHaveAttribute('data-tutor', String(tutorEnabled));
+      const after = (a: Element, b: Element) =>
+        a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+      expect(
+        after(screen.getByRole('switch', { name: 'Tin tức và ưu đãi' }), ai),
+      ).toBeTruthy();
+      expect(
+        after(ai, screen.getByRole('link', { name: /Quyền riêng tư/ })),
+      ).toBeTruthy();
+    },
+  );
 
   describe('placement entry (spec §1.1, Q374)', () => {
     const latest: PlacementResult = {

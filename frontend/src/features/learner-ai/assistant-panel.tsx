@@ -30,6 +30,7 @@ import {
 import { useAiChat } from './use-ai-chat';
 import { useLiveAnnouncer } from './live-announcer';
 import { AiLoadError, type AiPages, useAiPages } from './use-ai-pages';
+import { AiFeedback } from './ai-feedback';
 
 const AVATAR = '/images/learner/assistant-avatar.png';
 const NEW = '/learn/assistant/new';
@@ -90,7 +91,7 @@ export function AssistantPanel({
       .catch(() => undefined);
   }, [chat]);
 
-  const props = { status, announce: live.announce };
+  const props = { status, announce: live.announce, wide };
   return (
     <section
       className={`ast-panel${chat ? '' : ' is-idle'}`}
@@ -136,6 +137,7 @@ type ChatProps = {
   status: ChatStatus;
   announce: (text: string) => void;
   created?: (id: number) => void;
+  wide: boolean;
 };
 
 function Saved({ id, ...props }: ChatProps & { id: number }) {
@@ -161,6 +163,7 @@ function Chat({
   history,
   status,
   announce,
+  wide,
   created = () => undefined,
 }: ChatProps & {
   id: number | null;
@@ -232,6 +235,20 @@ function Chat({
           quota.limit,
         )
       : null;
+  // Q406: only the newest answer is rated, once it is whole (not while one is written).
+  const newest = chat.busy
+    ? undefined
+    : [...(items ?? []), ...chat.turns]
+        .filter((m) => m.role === 'model')
+        .at(-1);
+  const feedback = (
+    message: object,
+    messageId: number | undefined,
+    saved: Message['rating'],
+  ) =>
+    message === newest && messageId && !newest.incomplete ? (
+      <AiFeedback key={messageId} messageId={messageId} saved={saved} />
+    ) : null;
   const block =
     notice?.kind === 'quota' || notice?.kind === 'off'
       ? notice
@@ -273,7 +290,9 @@ function Chat({
               at={message.createdAt}
             />
           ) : (
-            <Answer key={message.id} message={message} />
+            <Answer key={message.id} message={message}>
+              {feedback(message, message.id, message.rating)}
+            </Answer>
           ),
         )}
         {chat.turns.map((turn) =>
@@ -292,7 +311,9 @@ function Chat({
               </span>
             </Bot>
           ) : (
-            <Answer key={turn.key} message={turn} />
+            <Answer key={turn.key} message={turn}>
+              {feedback(turn, turn.messageId, null)}
+            </Answer>
           ),
         )}
       </div>
@@ -315,9 +336,12 @@ function Chat({
           <h3 className="ast-h2">{block.title}</h3>
           <p>{block.text}</p>
           {block.kind === 'quota' ? (
-            <Link className="btn btn--primary" href="/learn/assistant">
-              {block.button}
-            </Link>
+            // Q416: the list is beside the chat on a wide screen.
+            !wide && (
+              <Link className="btn btn--primary" href="/learn/assistant">
+                {block.button}
+              </Link>
+            )
           ) : (
             <div className="ast-stop__actions">
               {retry}
@@ -409,8 +433,10 @@ function Bot({ typing, children }: { typing?: boolean; children: ReactNode }) {
 
 function Answer({
   message,
+  children,
 }: {
   message: Pick<Message, 'text' | 'sources' | 'incomplete' | 'outOfCurriculum'>;
+  children: ReactNode;
 }) {
   const title = useId();
   return (
@@ -443,6 +469,7 @@ function Answer({
           </ul>
         </div>
       )}
+      {children}
     </Bot>
   );
 }

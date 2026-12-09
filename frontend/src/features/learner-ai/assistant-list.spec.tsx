@@ -30,6 +30,13 @@ beforeEach(() => {
   replace.mockReset();
   pathname = '/learn/assistant';
   vi.stubGlobal('fetch', fetchMock);
+  for (const name of ['showModal', 'close'] as const)
+    Object.defineProperty(HTMLDialogElement.prototype, name, {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = name === 'showModal';
+      },
+    });
 });
 
 describe('AssistantList', () => {
@@ -183,5 +190,87 @@ describe('AssistantList', () => {
     render(<AssistantList />);
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in'));
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('AssistantList delete one (mobile assistant/index.tsx, Q404)', () => {
+  const removeRow = async (index: number) => {
+    const buttons = await screen.findAllByRole('button', {
+      name: 'Xoá cuộc trò chuyện',
+    });
+    fireEvent.click(buttons[index] as HTMLElement);
+    return screen.getByRole('dialog');
+  };
+  const titles = () =>
+    within(screen.getByRole('list'))
+      .getAllByRole('link')
+      .map((a) => a.getAttribute('href'));
+
+  it('asks first, sends nothing on Huỷ and hides the row once deleted', async () => {
+    fetchMock
+      .mockResolvedValueOnce(page([row(1), row(2)]))
+      .mockResolvedValueOnce(Response.json({ success: true, data: null }));
+    render(<AssistantList />);
+    const buttons = await screen.findAllByRole('button', {
+      name: 'Xoá cuộc trò chuyện',
+    });
+    expect(buttons[0]).toHaveAccessibleDescription('Hỏi 1');
+    let dialog = await removeRow(0);
+    expect(dialog).toHaveAccessibleName('Xoá cuộc trò chuyện này?');
+    expect(dialog).toHaveAccessibleDescription(
+      'Toàn bộ tin nhắn trong cuộc trò chuyện sẽ bị xoá vĩnh viễn.',
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Huỷ' }));
+    expect(
+      screen.queryByRole('heading', { name: 'Xoá cuộc trò chuyện này?' }),
+    ).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    dialog = await removeRow(0);
+    await act(async () =>
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Xoá' })),
+    );
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/learner/ai/conversations/1',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+    expect(titles()).toEqual(['/learn/assistant/2']);
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it.each([
+    ['a refusal', () => Promise.resolve(Response.json({}, { status: 503 }))],
+    ['a network failure', () => Promise.reject(new TypeError('x'))],
+  ])('keeps the row and says so after %s', async (_name, fail) => {
+    fetchMock
+      .mockResolvedValueOnce(page([row(1)]))
+      .mockImplementationOnce(fail);
+    render(<AssistantList />);
+    const dialog = await removeRow(0);
+    await act(async () =>
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Xoá' })),
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Chưa xoá được. Thử lại sau ít phút.',
+    );
+    expect(titles()).toEqual(['/learn/assistant/1']);
+  });
+
+  it.each([
+    ['the open conversation', '/learn/assistant/2', 200, '/learn/assistant'],
+    ['after the session ended', '/learn/assistant', 401, '/sign-in'],
+  ])('leaves when deleting %s', async (_name, at, status, to) => {
+    pathname = at;
+    fetchMock
+      .mockResolvedValueOnce(page([row(2)]))
+      .mockResolvedValueOnce(
+        Response.json({ success: status === 200, data: null }, { status }),
+      );
+    render(<AssistantList />);
+    const dialog = await removeRow(0);
+    await act(async () =>
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Xoá' })),
+    );
+    expect(replace).toHaveBeenCalledWith(to);
   });
 });

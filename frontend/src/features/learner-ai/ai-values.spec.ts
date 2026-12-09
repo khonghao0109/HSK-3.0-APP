@@ -77,7 +77,7 @@ describe('readConversationsPage', () => {
 });
 
 describe('readMessagesPage citations', () => {
-  const message = (citations: unknown[], role = 'model') =>
+  const message = (citations: unknown[], role = 'model', extra = {}) =>
     ok({
       items: [
         {
@@ -90,6 +90,7 @@ describe('readMessagesPage citations', () => {
           outOfCurriculum: true,
           createdAt: '2026-12-08T10:00:00Z',
           feedbackRating: null,
+          ...extra,
         },
       ],
       nextCursor: null,
@@ -113,6 +114,16 @@ describe('readMessagesPage citations', () => {
       { label: '把', href: null },
     ]);
     expect(page?.items[0]?.outOfCurriculum).toBe(true);
+  });
+
+  it.each([
+    ['helpful', 'helpful'],
+    ['report', 'report'],
+    ['great', null],
+    [null, null],
+  ])('reads the saved rating %s as %s', (feedbackRating, rating) => {
+    const body = message([], 'model', { feedbackRating });
+    expect(readMessagesPage(body)?.items[0]?.rating).toBe(rating);
   });
 
   it('refuses a message with an unknown role', () => {
