@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 import {
   expect,
@@ -7,6 +7,7 @@ import {
   type APIRequestContext,
   type Browser,
   type Cookie,
+  type Locator,
   type Page,
   type TestInfo,
 } from '@playwright/test';
@@ -29,6 +30,8 @@ const adminPassword =
 const shotDir = process.env.ASSISTANT_SHOT_DIR;
 const GRAMMAR = { code: 'HSK1-G999', title: 'Ngữ pháp e2e trợ lý' };
 const XSS = '<img src=x onerror=alert(1)>';
+const AI_FINE =
+  'Khi AI tạm tắt hoặc hết hạn mức, các phần khác của app (học bài, tra từ, ôn tập) vẫn hoạt động bình thường.';
 
 type Learner = { cookies: Cookie[]; token: string };
 
@@ -83,12 +86,23 @@ async function turn(
   throw new Error(`"${message}" vẫn bị giới hạn sau 3 phút`);
 }
 
-/** sourceKeys cho đúng câu hỏi này (spec này là nơi duy nhất ghi script fake rag-api). */
-function scriptSources(message: string, sourceKeys: string[]): void {
+type RagTurn = {
+  text?: string;
+  sourceKeys?: string[];
+  error?: string;
+  delayMs?: number;
+};
+/** Kịch bản fake rag-api cho đúng câu hỏi này, gộp với các câu đã ghi (spec này là nơi duy nhất ghi). */
+function scriptRag(message: string, entry: RagTurn): void {
   const file = process.env.FAKE_RAG_SCRIPT;
   if (!file) throw new Error('FAKE_RAG_SCRIPT is required');
-  writeFileSync(file, JSON.stringify({ [message]: { sourceKeys } }));
+  const now: Record<string, RagTurn> = existsSync(file)
+    ? JSON.parse(readFileSync(file, 'utf8'))
+    : {};
+  writeFileSync(file, JSON.stringify({ ...now, [message]: entry }));
 }
+const scriptSources = (message: string, sourceKeys: string[]) =>
+  scriptRag(message, { sourceKeys });
 
 /** Từ và điểm ngữ pháp công khai của riêng spec này (seed không có). */
 function seedWord(): number {
@@ -124,25 +138,43 @@ async function shot(page: Page, testInfo: TestInfo, name: string) {
   });
 }
 
+/** Mỗi chữ hiện trong `at`; link theo tên kèm href. */
+async function shows(at: Locator, texts: string[], links = new Map()) {
+  for (const text of texts)
+    await expect(at.getByText(text, { exact: true })).toBeVisible();
+  for (const [name, href] of links)
+    await expect(at.getByRole('link', { name })).toHaveAttribute('href', href);
+}
+
 const narrow = (testInfo: TestInfo) =>
   ['mobile-390', 'tablet-768'].includes(testInfo.project.name);
 const log = (page: Page) =>
   page.getByRole('log', { name: 'Cuộc trò chuyện với trợ lý' });
 
 test.describe('Trợ lý AI web: không có quyền', () => {
-  test('không có mục, trang trả 404 và không lộ khung chat', async ({
+  test('không có mục, trang trả 404 "Không tìm thấy trang" và không lộ khung chat', async ({
     page,
     baseURL,
-  }) => {
+  }, testInfo) => {
     await registerReadyLearner(page, baseURL);
     await page.goto('/learn');
     await expect(page.getByRole('heading', { name: 'Khám phá' })).toBeVisible();
     await expect(page.getByText('Trợ lý AI')).toHaveCount(0);
-    for (const path of ['/learn/assistant', '/learn/assistant/1']) {
+    for (const path of [
+      '/learn/assistant',
+      '/learn/assistant/1',
+      '/learn/khong-co',
+    ]) {
       expect((await page.goto(path))?.status(), path).toBe(404);
       await expect(page.getByText('Trợ lý Hán Lộ')).toHaveCount(0);
       await expect(page.getByText('Hội thoại của bạn')).toHaveCount(0);
+      await shows(
+        page.locator('.lesson-nf'),
+        ['Không tìm thấy trang', 'Trang bạn mở không tồn tại hoặc đã bị gỡ.'],
+        new Map([['Về Trang chủ', '/learn']]),
+      );
     }
+    await shot(page, testInfo, 'not-found');
   });
 });
 
@@ -163,6 +195,11 @@ test.describe('Trợ lý AI web: có quyền', () => {
   let xssId = 0;
   let wordId = 0;
   let lessonId = 0;
+  const keys = () => [
+    `word:${wordId}`,
+    `lesson:${lessonId}`,
+    `grammar:${GRAMMAR.code}`,
+  ];
 
   test.beforeAll(async ({ browser, playwright }, testInfo) => {
     api = await playwright.request.newContext();
@@ -170,11 +207,7 @@ test.describe('Trợ lý AI web: có quyền', () => {
     wordId = seedWord();
     lessonId = (await readyLessonId('HSK1')) ?? 0;
     expect(lessonId, 'seed has no ready HSK1 lesson').toBeGreaterThan(0);
-    scriptSources(cite, [
-      `word:${wordId}`,
-      `lesson:${lessonId}`,
-      `grammar:${GRAMMAR.code}`,
-    ]);
+    scriptSources(cite, keys());
     askId = await turn(api, learner.token, ask);
     citeId = await turn(api, learner.token, cite);
     xssId = await turn(api, learner.token, XSS);
@@ -277,5 +310,190 @@ test.describe('Trợ lý AI web: có quyền', () => {
     await page.goto('/learn/assistant');
     await expect(page.getByText('Chưa có cuộc trò chuyện nào')).toBeVisible();
     await shot(page, testInfo, 'empty');
+  });
+
+  // A3 gửi từ giao diện: 3 tin/learner/phút nên mỗi kịch bản một learner mới; log đứng trước ô nhập.
+  const field = (page: Page) =>
+    page.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' });
+  /** Learner mới có quyền mở hội thoại mới; `message` thì gửi luôn. */
+  async function open(page: Page, testInfo: TestInfo, message?: string) {
+    const browser = page.context().browser()!;
+    const learner = await newLearner(browser, api, testInfo, true);
+    await page.context().addCookies(learner.cookies);
+    await page.goto('/learn/assistant/new');
+    // Chờ status (limit 50) trước khi gửi, không thì hook dùng DAILY_TURNS = 10.
+    await expect(page.locator('.ast-limit')).toContainText('/50 lượt hôm nay');
+    if (message) await send(page, message);
+    return learner;
+  }
+  async function send(page: Page, message: string) {
+    await field(page).fill(message);
+    await field(page).press('Enter');
+  }
+  const alert = (page: Page, text: string) =>
+    page.getByRole('alert').filter({ hasText: text });
+  const sourcesOf = (page: Page) =>
+    log(page).getByRole('list', { name: 'Nguồn bài học' });
+
+  test('gửi trong hội thoại mới: chữ hiện dần, URL có id, đứng đầu danh sách, trừ lượt', async ({
+    page,
+  }, testInfo) => {
+    const message = `${tag} mới`;
+    const text = 'Một hai ba bốn năm sáu bảy tám.';
+    scriptRag(message, { text, delayMs: 250 });
+    await open(page, testInfo);
+    const limit = page.locator('.ast-limit');
+    await expect(limit).toContainText('Còn 50/50 lượt hôm nay. Làm mới lúc');
+    await shot(page, testInfo, 'new');
+    await page.evaluate(() => Object.assign(window, { a3Mark: true }));
+    await send(page, message);
+    await expect(log(page).getByText(message, { exact: true })).toBeVisible();
+    const answer = log(page).locator('.ast-msg--bot .ast-msg__text').last();
+    await expect(answer).toHaveText(/\S/u);
+    const partial = (await answer.textContent())?.length ?? 0;
+    await shot(page, testInfo, 'streaming');
+    await expect(answer).toHaveText(text);
+    expect(partial, 'câu trả lời hiện dần').toBeLessThan(text.length);
+    await expect(page).toHaveURL(/\/learn\/assistant\/\d+$/u);
+    expect(await page.evaluate(() => 'a3Mark' in window)).toBe(true);
+    await expect(limit).toContainText('Còn 49/50 lượt hôm nay. Làm mới lúc');
+    if (narrow(testInfo))
+      await page
+        .getByRole('link', { name: 'Quay lại danh sách hội thoại' })
+        .click();
+    const list = page.getByRole('complementary', { name: 'Hội thoại của bạn' });
+    await expect(list.locator('.ast-conv').first()).toContainText(message);
+  });
+
+  test('câu trả lời có nguồn bài học', async ({ page }, testInfo) => {
+    const message = `${tag} nguồn`;
+    scriptSources(message, keys());
+    await open(page, testInfo, message);
+    await expect(sourcesOf(page).getByRole('link')).toHaveCount(2);
+    for (const href of [`dictionary/${wordId}`, `lessons/${lessonId}`])
+      await expect(
+        sourcesOf(page).locator(`a[href="/learn/${href}"]`),
+      ).toBeVisible();
+    await shot(page, testInfo, 'sources');
+  });
+
+  test('hết hạn mức: khối thay ô nhập', async ({ page }, testInfo) => {
+    // Dùng hết 50 lượt thật ở 3 lượt/phút mất ~17 phút: giả lời 429 như BFF.
+    await page.route('**/api/learner/ai/chat', (route) =>
+      route.fulfill({
+        status: 429,
+        json: {
+          success: false,
+          error: {
+            kind: 'rate_limited',
+            message: 'Too many requests. Try again shortly.',
+            code: 'AI_DAILY_QUOTA_EXCEEDED',
+            details: { resetsAt: '2030-01-01T17:00:00.000Z' },
+          },
+        },
+      }),
+    );
+    await open(page, testInfo, `${tag} hết`);
+    const title = 'Đã hết hạn mức hôm nay';
+    await shows(
+      alert(page, title),
+      [title, 'Bạn đã dùng hết 50 câu hỏi hôm nay. Hạn mức làm mới lúc 00:00.'],
+      new Map([['Về danh sách hội thoại', '/learn/assistant']]),
+    );
+    await expect(field(page)).toHaveCount(0);
+    await shot(page, testInfo, 'quota');
+  });
+
+  test('trợ lý tắt giữa chừng', async ({ page }, testInfo) => {
+    await open(page, testInfo);
+    const admin = await backendLogin(api, adminEmail, adminPassword);
+    const runtime = (enabled: boolean) =>
+      call(api, 'PUT', '/admin/ai/runtime', admin, {
+        enabled,
+        reason: 'e2e A3',
+      });
+    try {
+      await runtime(false);
+      await send(page, `${tag} tắt`);
+      const title = 'Trợ lý AI đang tạm tắt';
+      await shows(
+        alert(page, title),
+        [title, `${title} để bảo trì.`, 'Thử lại', AI_FINE],
+        new Map([['Về Trang chủ', '/learn']]),
+      );
+      await shot(page, testInfo, 'off');
+    } finally {
+      await runtime(true);
+    }
+  });
+
+  // Backend: lỗi 'unavailable' trước chữ đầu → 503 AI_PROVIDER_BUSY (hoàn lượt) → câu "bận".
+  for (const [title, text, abort] of [
+    [
+      'rag-api giả trả lỗi',
+      'Trợ lý đang bận. Thử lại sau ít phút. Lượt của bạn không bị trừ.',
+      false,
+    ],
+    ['lỗi mạng', 'Không kết nối được. Kiểm tra mạng rồi thử lại.', true],
+  ] as const)
+    test(`${title}: báo lỗi và nút Thử lại`, async ({ page }, testInfo) => {
+      const message = `${tag} ${title}`;
+      if (abort) await page.route('**/api/learner/ai/chat', (r) => r.abort());
+      else scriptRag(message, { error: 'unavailable' });
+      await open(page, testInfo, message);
+      await shows(alert(page, text), [text, 'Thử lại']);
+      if (abort) await shot(page, testInfo, 'network');
+    });
+
+  test('chỉ dùng bàn phím: mở trợ lý, hỏi, tới nguồn và hội thoại khác', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-1440', 'chỉ desktop-1440');
+    const learner = await open(page, testInfo);
+    const oldId = await turn(api, learner.token, `${tag} phím cũ`);
+    const message = `${tag} phím`;
+    scriptSources(message, keys());
+    const path: string[] = [];
+    const focused = () =>
+      page.evaluate(() => {
+        const el = document.activeElement;
+        const name = (el?.getAttribute('aria-label') ?? el?.textContent ?? '')
+          .replace(/\s+/gu, ' ')
+          .trim()
+          .slice(0, 60);
+        const [role, href] = ['role', 'href'].map((k) => el?.getAttribute(k));
+        return `${el?.tagName}${role ? `[${role}]` : ''} "${name}"${href ? ` href=${href}` : ''}`;
+      });
+    /** Tab tối đa 40 lần tới khi phần tử có focus khớp `want`. */
+    async function reach(want: RegExp, key = 'Tab') {
+      for (let n = 0; n < 40; n += 1) {
+        await page.keyboard.press(key);
+        const now = await focused();
+        if (want.test(now)) return path.push(now);
+      }
+      throw new Error(`không tới ${want}: ${JSON.stringify(path)}`);
+    }
+    await page.goto('/learn');
+    await reach(/"Trợ lý AI" href=\/learn\/assistant$/u);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/learn/assistant');
+    await reach(/href=\/learn\/assistant\/new$/u);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/learn/assistant/new');
+    await reach(/^TEXTAREA/u);
+    await page.keyboard.type(message);
+    await page.keyboard.press('Enter');
+    await expect(sourcesOf(page).getByRole('link')).toHaveCount(2);
+    await reach(/href=\/learn\/dictionary\/\d+$/u, 'Shift+Tab');
+    await reach(new RegExp(`assistant/${oldId}$`, 'u'), 'Shift+Tab');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(`/learn/assistant/${oldId}`);
+    await reach(/"Quay lại danh sách hội thoại"|assistant\/new$/u, 'Shift+Tab');
+    const body = JSON.stringify(path);
+    console.log('[kbd]', body);
+    await testInfo.attach('keyboard-focus', {
+      body,
+      contentType: 'application/json',
+    });
   });
 });

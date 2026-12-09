@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   conversationGroups,
+  NETWORK_REFUSAL,
+  pausedText,
   readConversationsPage,
   readMessagesPage,
+  refusalOf,
+  sourcesOf,
+  turnsText,
 } from './ai-values';
 
 // 2026-12-09 00:30 in Việt Nam = 2026-12-08 17:30 UTC: a UTC calendar would say "yesterday".
@@ -112,5 +117,153 @@ describe('readMessagesPage citations', () => {
 
   it('refuses a message with an unknown role', () => {
     expect(readMessagesPage(message([], 'system'))).toBeNull();
+  });
+});
+
+const FINE =
+  'Khi AI tạm tắt hoặc hết hạn mức, các phần khác của app (học bài, tra từ, ôn tập) vẫn hoạt động bình thường.';
+const QUOTA = {
+  kind: 'quota',
+  title: 'Đã hết hạn mức hôm nay',
+  button: 'Về danh sách hội thoại',
+  fine: FINE,
+};
+const FAILED = {
+  kind: 'retry',
+  text: 'Chưa gửi được câu hỏi. Thử lại sau ít phút.',
+};
+const retry = (text: string) => ({ kind: 'retry', text });
+
+describe('refusalOf (mobile refusalOf, chat-spec §6.1)', () => {
+  it.each([
+    ['AI_CHAT_NOT_AVAILABLE', {}, { kind: 'leave' }],
+    ['AI_CONVERSATION_NOT_FOUND', {}, { kind: 'missing' }],
+    [
+      'AI_DAILY_QUOTA_EXCEEDED',
+      { resetsAt: '2026-12-09T17:00:00Z' },
+      {
+        ...QUOTA,
+        text: 'Bạn đã dùng hết 10 câu hỏi hôm nay. Hạn mức làm mới lúc 00:00.',
+      },
+    ],
+    [
+      'AI_DAILY_QUOTA_EXCEEDED',
+      {},
+      { ...QUOTA, text: 'Đã hết hạn mức hôm nay' },
+    ],
+    [
+      'AI_DISABLED',
+      {},
+      {
+        kind: 'off',
+        title: 'Trợ lý AI đang tạm tắt',
+        text: 'Trợ lý AI đang tạm tắt để bảo trì.',
+        button: 'Thử lại',
+        home: 'Về Trang chủ',
+        fine: FINE,
+      },
+    ],
+    [
+      'AI_PROVIDER_BUSY',
+      { retryAt: '2026-12-08T18:15:00Z' },
+      retry(
+        'Trợ lý đang tạm nghỉ vì hết lượt dùng chung. Thử lại sau 01:15. Lượt của bạn không bị trừ.',
+      ),
+    ],
+    [
+      'AI_PROVIDER_BUSY',
+      { retryAfterSeconds: 30 },
+      retry('Trợ lý đang bận. Thử lại sau ít phút. Lượt của bạn không bị trừ.'),
+    ],
+    ['AI_RATE_LIMITED', {}, retry('Bạn gửi quá nhanh. Thử lại sau một phút.')],
+    [
+      'AI_CHAT_BLOCKED_DURING_EXAM',
+      {},
+      retry(
+        'Bạn đang có bài thi chưa nộp. Nộp bài rồi quay lại hỏi trợ lý nhé.',
+      ),
+    ],
+    [
+      'AI_TURN_IN_PROGRESS',
+      {},
+      retry('Câu hỏi này đang được trả lời. Chờ một chút rồi thử lại.'),
+    ],
+    [
+      'AI_EVENT_REUSED',
+      {},
+      {
+        kind: 'again',
+        text: 'Câu hỏi này đã được gửi trước đó nhưng không còn câu trả lời. Hãy gửi lại như một câu hỏi mới.',
+      },
+    ],
+    [
+      'AI_TUTOR_DISABLED',
+      {},
+      {
+        kind: 'tutor',
+        text: 'Giảng viên AI đang tắt. Bật lại ở Hồ sơ để nhận nhận xét.',
+        button: 'Mở Hồ sơ',
+      },
+    ],
+    ['REQUEST_VALIDATION_FAILED', {}, FAILED],
+    [undefined, {}, FAILED],
+  ])('maps %s %j', (code, details, refusal) => {
+    expect(refusalOf(code, details, 10, NOW)).toEqual(refusal);
+  });
+
+  it('writes the quota with the limit it is given', () => {
+    expect(
+      refusalOf(
+        'AI_DAILY_QUOTA_EXCEEDED',
+        { resetsAt: NOW.toISOString() },
+        7,
+        NOW,
+      ),
+    ).toMatchObject({
+      text: 'Bạn đã dùng hết 7 câu hỏi hôm nay. Hạn mức làm mới lúc 00:30.',
+    });
+  });
+
+  it('has the network sentence with a retry', () => {
+    expect(NETWORK_REFUSAL).toEqual(
+      retry('Không kết nối được. Kiểm tra mạng rồi thử lại.'),
+    );
+  });
+});
+
+describe('pausedText and turnsText (Việt Nam time)', () => {
+  it.each([
+    ['2026-12-08T18:15:00Z', '01:15'],
+    ['2026-12-09T18:15:00Z', '01:15 10/12'],
+  ])('ends a pause at %s as %s', (until, hour) => {
+    expect(pausedText(until, NOW)).toBe(
+      `Trợ lý đang tạm nghỉ vì hết lượt dùng chung. Thử lại sau ${hour}. Lượt của bạn không bị trừ.`,
+    );
+  });
+
+  it('writes the quota line of Q404', () => {
+    expect(turnsText(3, 10, '2026-12-09T17:00:00Z')).toBe(
+      'Còn 3/10 lượt hôm nay. Làm mới lúc 00:00.',
+    );
+  });
+});
+
+describe('sourcesOf (citations event)', () => {
+  it('keeps labelled known citations with links from ids', () => {
+    expect(
+      sourcesOf([
+        { type: 'word', label: '学 xué', wordId: 9 },
+        { type: 'grammar', label: 'Câu chữ 把', code: 'g1' },
+        { type: 'video', label: 'x', id: 1 },
+        { type: 'lesson', label: '', lessonId: 2 },
+      ]),
+    ).toEqual([
+      { label: '学 xué', href: '/learn/dictionary/9' },
+      { label: 'Câu chữ 把', href: null },
+    ]);
+  });
+
+  it('reads nothing from a value that is not a list', () => {
+    expect(sourcesOf({ items: [] })).toEqual([]);
   });
 });

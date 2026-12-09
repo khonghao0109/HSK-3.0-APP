@@ -2,6 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
+
+import { Icon } from '@/components/ui/icon';
 
 import {
   AI_TEXT,
@@ -12,12 +15,28 @@ import {
 import { AiLoadError, useAiPages } from './use-ai-pages';
 
 const LIST_URL = '/api/learner/ai/conversations?limit=20';
+const NEW = '/learn/assistant/new';
 
-/** M7.4d2 A2: "Hội thoại của bạn", read only (the new-chat button is A3). */
+/** M7.4d2: "Hội thoại của bạn" and the way into a new chat. */
 export function AssistantList() {
   const pathname = usePathname();
   const { state, load, more } = useAiPages(LIST_URL, readConversationsPage);
   const groups = conversationGroups(state.items, new Date());
+
+  // A chat created here gets its URL first: read the first page again, once per id.
+  const open = /^\/learn\/assistant\/(\d+)$/u.exec(pathname)?.[1];
+  const reread = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (
+      state.phase !== 'ready' ||
+      !open ||
+      reread.current === open ||
+      state.items.some((item) => String(item.id) === open)
+    )
+      return;
+    reread.current = open;
+    void load();
+  }, [state.phase, state.items, open, load]);
 
   return (
     <aside
@@ -28,10 +47,17 @@ export function AssistantList() {
       <h2 id="ast-list-title" className="ast-h2">
         {AI_TEXT.list}
       </h2>
+      <Link className="btn btn--primary btn--block" href={NEW}>
+        <Icon name="plus" />
+        {AI_TEXT.fresh}
+      </Link>
       {state.phase === 'ready' && groups.length === 0 && (
         <div className="ast-empty">
           <p className="ast-empty__title">{AI_TEXT.emptyTitle}</p>
           <p>{AI_TEXT.emptyText}</p>
+          <Link className="btn btn--primary" href={NEW}>
+            {AI_TEXT.first}
+          </Link>
         </div>
       )}
       {groups.map((group) => (

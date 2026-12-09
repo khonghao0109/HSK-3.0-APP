@@ -1,10 +1,12 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AssistantPanel } from './assistant-panel';
 
+let pathname = '/learn/assistant/new';
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => pathname,
 }));
 
 const message = (id: number, extra: object = {}) => ({
@@ -27,13 +29,67 @@ const FIRST = '/api/learner/ai/conversations/5/messages?order=desc&limit=20';
 const texts = () =>
   [...document.querySelectorAll('.ast-msg__text')].map((p) => p.textContent);
 
+const RESETS = '2026-12-09T17:00:00Z';
+let status: object = {
+  available: true,
+  tutorEnabled: true,
+  used: 2,
+  limit: 10,
+  remaining: 8,
+  resetsAt: RESETS,
+};
+const CHAT = '/api/learner/ai/chat';
+const sent = () =>
+  fetchMock.mock.calls
+    .filter(([url]) => url === CHAT)
+    .map(([, init]) => JSON.parse(String(init?.body)));
+
 beforeEach(() => {
   fetchMock.mockReset();
-  vi.stubGlobal('fetch', fetchMock);
+  pathname = '/learn/assistant/new';
+  status = { ...status, remaining: 8, pausedUntil: undefined };
+  // The status read is its own mock: history and chat calls keep their order.
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>((url, init) =>
+      url === '/api/learner/ai/status'
+        ? Promise.resolve(Response.json({ success: true, data: status }))
+        : fetchMock(url, init),
+    ),
+  );
+  vi.spyOn(window.history, 'replaceState');
 });
 afterEach(() => {
   Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight');
+  vi.mocked(window.history.replaceState).mockRestore();
 });
+
+const encoder = new TextEncoder();
+/** An SSE answer the test writes while the panel reads it. */
+function live() {
+  let push!: ReadableStreamDefaultController<Uint8Array>;
+  const response = new Response(
+    new ReadableStream<Uint8Array>({ start: (c) => void (push = c) }),
+    { headers: { 'content-type': 'text/event-stream' } },
+  );
+  const send = (event: string, data: object) =>
+    act(async () =>
+      push.enqueue(
+        encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
+      ),
+    );
+  return { response, send, close: () => act(async () => push.close()) };
+}
+const refused = (code: string, details?: object) =>
+  Response.json(
+    { success: false, error: { kind: 'x', message: 'x', code, details } },
+    { status: code === 'AI_CONVERSATION_NOT_FOUND' ? 404 : 429 },
+  );
+const input = () => screen.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' });
+const ask = (text: string) => {
+  fireEvent.change(input(), { target: { value: text } });
+  fireEvent.keyDown(input(), { key: 'Enter' });
+};
 
 describe('AssistantPanel', () => {
   it('shows only the head and the new-chat sentence without a conversation', () => {
@@ -132,6 +188,21 @@ describe('AssistantPanel', () => {
     expect(log.scrollTop).toBe(230);
   });
 
+  it('announces nothing when older messages are prepended', async () => {
+    fetchMock
+      .mockResolvedValueOnce(page([message(2)], 2))
+      .mockResolvedValueOnce(page([message(1)]));
+    render(<AssistantPanel conversationId={5} />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Xem tin nhắn cũ hơn' }),
+    );
+    await screen.findByText('Tin 1');
+    expect(
+      screen.getByRole('log', { name: 'Cuộc trò chuyện với trợ lý' }),
+    ).toHaveAttribute('aria-live', 'off');
+    expect(screen.getByRole('status')).toHaveTextContent(/^$/u);
+  });
+
   it('keeps the messages when older ones fail and retries', async () => {
     fetchMock
       .mockResolvedValueOnce(page([message(4)], 4))
@@ -177,4 +248,227 @@ describe('AssistantPanel', () => {
     );
     expect(screen.queryByRole('log')).toBeNull();
   });
+});
+
+describe('AssistantPanel chat', () => {
+  it('sends on Enter, keeps Shift+Enter for a new line and holds the send while answering', async () => {
+    const stream = live();
+    fetchMock.mockResolvedValueOnce(stream.response);
+    render(<AssistantPanel conversationId="new" />);
+    expect(input()).toHaveAttribute(
+      'placeholder',
+      'Hỏi thêm điều bạn thắc mắc…',
+    );
+    expect(input()).toHaveAttribute('maxlength', '1000');
+    expect(
+      screen.getByText(
+        'Tài khoản thử. Đừng nhập thông tin cá nhân. Nội dung được gửi tới Google và có thể được người của Google đọc. AI có thể mắc lỗi.',
+      ),
+    ).toBeVisible();
+    fireEvent.change(input(), { target: { value: '学 là gì?' } });
+    fireEvent.keyDown(input(), { key: 'Enter', shiftKey: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi câu hỏi' }));
+    expect(sent()).toEqual([
+      { clientEventId: expect.any(String), message: '学 là gì?' },
+    ]);
+    expect(input()).toHaveValue('');
+    expect(input()).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Gửi câu hỏi' })).toBeDisabled();
+    ask('Câu thứ hai');
+    expect(sent()).toHaveLength(1);
+    const log = screen.getByRole('log');
+    expect(within(log).getByText('学 là gì?').parentElement).toHaveTextContent(
+      '学 là gì?Đã gửi',
+    );
+    expect(
+      within(log).getByRole('img', { name: 'Trợ lý đang trả lời' }),
+    ).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('学 là gì?');
+  });
+
+  it('streams plain text, keeps going when the new chat gets its URL and announces the finished answer', async () => {
+    const stream = live();
+    fetchMock.mockResolvedValueOnce(stream.response);
+    const { rerender } = render(<AssistantPanel conversationId="new" />);
+    expect(
+      await screen.findByText('Còn 8/10 lượt hôm nay. Làm mới lúc 00:00.'),
+    ).toBeVisible();
+    ask('Hỏi');
+    await stream.send('meta', {
+      conversationId: 41,
+      messageId: 9,
+      remaining: 7,
+      resetsAt: RESETS,
+    });
+    expect(window.history.replaceState).toHaveBeenCalledWith(
+      null,
+      '',
+      '/learn/assistant/41',
+    );
+    pathname = '/learn/assistant/41';
+    rerender(<AssistantPanel conversationId="new" />);
+    await stream.send('delta', { text: '<b>学</b>' });
+    expect(
+      screen.queryByRole('img', { name: 'Trợ lý đang trả lời' }),
+    ).toBeNull();
+    await stream.send('delta', { text: ' xué' });
+    expect(screen.getByText('<b>学</b> xué')).toBeVisible();
+    expect(screen.getByRole('log').querySelector('b')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(/^Hỏi$/u);
+    await stream.send('citations', {
+      items: [{ type: 'word', label: '学', wordId: 3 }],
+    });
+    await stream.send('done', { outOfCurriculum: true, refused: false });
+    await stream.close();
+    expect(screen.getByText('Ngoài giáo trình')).toBeVisible();
+    expect(
+      within(screen.getByRole('list', { name: 'Nguồn bài học' })).getByRole(
+        'link',
+      ),
+    ).toHaveAttribute('href', '/learn/dictionary/3');
+    expect(screen.getByRole('status')).toHaveTextContent('<b>学</b> xué');
+    expect(
+      screen.getByText('Còn 7/10 lượt hôm nay. Làm mới lúc 00:00.'),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Gửi câu hỏi' })).toBeEnabled();
+    fetchMock.mockResolvedValueOnce(live().response);
+    ask('Tiếp');
+    expect(sent()[1]).toMatchObject({ conversationId: 41, message: 'Tiếp' });
+  });
+
+  it('opens a fresh chat when the learner comes back to the new-chat URL', async () => {
+    fetchMock.mockResolvedValueOnce(live().response);
+    pathname = '/learn/assistant/41';
+    const { rerender } = render(<AssistantPanel conversationId="new" />);
+    ask('Hỏi');
+    expect(within(screen.getByRole('log')).getByText('Hỏi')).toBeVisible();
+    pathname = '/learn/assistant/new';
+    rerender(<AssistantPanel conversationId="new" />);
+    expect(within(screen.getByRole('log')).queryByText('Hỏi')).toBeNull();
+  });
+
+  it('continues an existing conversation under its history', async () => {
+    fetchMock
+      .mockResolvedValueOnce(page([message(1)]))
+      .mockResolvedValueOnce(live().response);
+    pathname = '/learn/assistant/5';
+    render(<AssistantPanel conversationId={5} />);
+    await screen.findByText('Tin 1');
+    ask('Thêm');
+    expect(sent()).toEqual([
+      { clientEventId: expect.any(String), conversationId: 5, message: 'Thêm' },
+    ]);
+    expect(texts()).toEqual(['Tin 1', 'Thêm']);
+    expect(window.history.replaceState).not.toHaveBeenCalled();
+  });
+
+  it('asks for a question instead of sending whitespace', () => {
+    render(<AssistantPanel conversationId="new" />);
+    fireEvent.change(input(), { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi câu hỏi' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Hãy nhập câu hỏi trước khi gửi.',
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      code: 'AI_DAILY_QUOTA_EXCEEDED',
+      shows:
+        'Đã hết hạn mức hôm nayBạn đã dùng hết 10 câu hỏi hôm nay. Hạn mức làm mới lúc 00:00.Về danh sách hội thoạiKhi AI tạm tắt',
+      links: [['Về danh sách hội thoại', '/learn/assistant']],
+      retry: false,
+      composer: false,
+      kept: false,
+    },
+    {
+      code: 'AI_DISABLED',
+      shows:
+        'Trợ lý AI đang tạm tắtTrợ lý AI đang tạm tắt để bảo trì.Thử lạiVề Trang chủKhi AI tạm tắt',
+      links: [['Về Trang chủ', '/learn']],
+      retry: true,
+      composer: false,
+      kept: true,
+    },
+    {
+      code: 'AI_RATE_LIMITED',
+      shows: 'Bạn gửi quá nhanh. Thử lại sau một phút.Thử lại',
+      links: [],
+      retry: true,
+      composer: true,
+      kept: true,
+    },
+    {
+      code: 'AI_EVENT_REUSED',
+      shows:
+        'Câu hỏi này đã được gửi trước đó nhưng không còn câu trả lời. Hãy gửi lại như một câu hỏi mới.',
+      links: [],
+      retry: false,
+      composer: true,
+      kept: false,
+    },
+  ])(
+    'shows $code with its buttons',
+    async ({ code, shows, links, retry, composer, kept }) => {
+      fetchMock
+        .mockResolvedValueOnce(refused(code, { resetsAt: RESETS }))
+        .mockResolvedValueOnce(live().response);
+      render(<AssistantPanel conversationId="new" />);
+      ask('Hỏi');
+      const block = await screen.findByRole('alert');
+      expect(block).toHaveTextContent(shows);
+      expect(
+        within(block)
+          .queryAllByRole('link')
+          .map((a) => [a.textContent, a.getAttribute('href')]),
+      ).toEqual(links);
+      expect(screen.queryByRole('textbox') !== null).toBe(composer);
+      expect(
+        within(screen.getByRole('log')).queryAllByText('Hỏi'),
+      ).toHaveLength(kept ? 1 : 0);
+      if (code === 'AI_EVENT_REUSED') expect(input()).toHaveValue('Hỏi');
+      expect(
+        within(block).queryByRole('button', { name: 'Thử lại' }) !== null,
+      ).toBe(retry);
+      if (!retry) return;
+      fireEvent.click(within(block).getByRole('button', { name: 'Thử lại' }));
+      expect(sent()[1]).toEqual(sent()[0]);
+    },
+  );
+
+  it('says the conversation is gone when the chat no longer finds it', async () => {
+    fetchMock
+      .mockResolvedValueOnce(page([message(1)]))
+      .mockResolvedValueOnce(refused('AI_CONVERSATION_NOT_FOUND'));
+    pathname = '/learn/assistant/5';
+    render(<AssistantPanel conversationId={5} />);
+    await screen.findByText('Tin 1');
+    ask('Hỏi');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Cuộc trò chuyện này không còn nữa.',
+    );
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it.each([
+    [3_600_000, true],
+    [-3_600_000, false],
+  ])(
+    'shows the pause notice only for a future pausedUntil (%d ms ahead)',
+    async (shift, shown) => {
+      status = {
+        ...status,
+        pausedUntil: new Date(Date.now() + shift).toISOString(),
+      };
+      render(<AssistantPanel conversationId="new" />);
+      await screen.findByText(/^Còn 8\/10/u);
+      expect(
+        screen.queryByText(
+          /^Trợ lý đang tạm nghỉ vì hết lượt dùng chung\./u,
+        ) !== null,
+      ).toBe(shown);
+    },
+  );
 });
