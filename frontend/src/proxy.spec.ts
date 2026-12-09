@@ -83,6 +83,7 @@ describe('CSP nonce proxy and session refresh router', () => {
         '/api/learner/email-verification/:path*',
         '/api/learner/exam/:path*',
         '/api/learner/review/:path*',
+        '/api/learner/ai/:path*',
         '/api/learner/data-exports/:path*',
         '/api/learner/account-deletion',
       ]),

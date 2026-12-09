@@ -75,6 +75,7 @@ describe('PUT /api/admin/ai/runtime (M7.4d1)', () => {
   it.each([
     ['without enabled', {}],
     ['with a string enabled', { enabled: 'false' }],
+    ['that switches off without a reason', { enabled: false }],
     ['with a numeric reason', { enabled: false, reason: 7 }],
     ['with a blank reason', { enabled: false, reason: '   ' }],
     [
@@ -129,7 +130,7 @@ describe('PUT /api/admin/ai/runtime (M7.4d1)', () => {
         retryable: false,
       }),
     );
-    const response = await PUT(put({ enabled: false }));
+    const response = await PUT(put({ enabled: false, reason: 'Sự cố' }));
     expect(response.status).toBe(403);
     const body = (await response.json()) as { error: { code: string } };
     expect(body.error.code).toBe('FORBIDDEN');
@@ -137,7 +138,7 @@ describe('PUT /api/admin/ai/runtime (M7.4d1)', () => {
 
   it('fails closed with 503 when the backend shape is unexpected', async () => {
     backendRequest.mockResolvedValue({ ...okEnvelope, data: { enabled: 1 } });
-    expect((await PUT(put({ enabled: false }))).status).toBe(503);
+    expect((await PUT(put({ enabled: true }))).status).toBe(503);
   });
 });
 

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { BackendRequestError } from './api-error';
 import {
+  CHAT_STREAM_HEADERS_TIMEOUT_MS,
   MEDIA_UPLOAD_BFF_TIMEOUT_MS,
   clientForwardedFor,
   createBackendClient,
@@ -983,6 +984,167 @@ describe('server-only backend client', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('allowlists only the four learner AI chat routes (M7.4d2)', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ success: true }));
+    const client = createBackendClient({
+      baseUrl: 'http://backend.example.test',
+      timeoutMs: 100,
+      fetchImpl,
+    });
+
+    for (const path of [
+      '/api/v1/ai/status',
+      '/api/v1/ai/conversations',
+      '/api/v1/ai/conversations?cursor=41&limit=20',
+      '/api/v1/ai/conversations/7/messages',
+      '/api/v1/ai/conversations/7/messages?order=desc&cursor=9&limit=20',
+      '/api/v1/ai/chat',
+    ]) {
+      await client.request(path, { token: 't' });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(6);
+
+    for (const path of [
+      '/api/v1/ai/status?x=1',
+      '/api/v1/ai/chat?x=1',
+      '/api/v1/ai/conversations/abc/messages',
+      '/api/v1/ai/conversations/0/messages',
+      '/api/v1/ai/conversations/7',
+      '/api/v1/ai/conversations/7/messages/1',
+      '/api/v1/ai/messages/1/feedback',
+      '/api/v1/ai/settings',
+      '/api/v1/ai',
+    ]) {
+      await expect(client.request(path, { token: 't' })).rejects.toMatchObject({
+        kind: 'invalid_request',
+      });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(6);
+  });
+
+  describe('postStream (M7.4d2)', () => {
+    const body = { clientEventId: 'e', message: 'hi' };
+
+    function hangingFetch() {
+      const calls: AbortSignal[] = [];
+      const fetchImpl = vi.fn<typeof fetch>((_input, init) => {
+        if (init?.signal) calls.push(init.signal);
+        return new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('aborted', 'AbortError')),
+          );
+        });
+      });
+      return { fetchImpl, calls };
+    }
+
+    it('refuses a path outside the allowlist without fetching', async () => {
+      const fetchImpl = vi.fn<typeof fetch>();
+      const client = createBackendClient({
+        baseUrl: 'http://backend.example.test',
+        timeoutMs: 100,
+        fetchImpl,
+      });
+      await expect(
+        client.postStream('/api/v1/ai/settings', { token: 't', body }),
+      ).rejects.toMatchObject({ kind: 'invalid_request' });
+      expect(fetchImpl).not.toHaveBeenCalled();
+    });
+
+    it('posts JSON for an event stream with token, request id and forwarded-for, body unread', async () => {
+      const upstream = new Response('event: meta\n\n');
+      const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(upstream);
+      const client = createBackendClient({
+        baseUrl: 'http://backend.example.test',
+        timeoutMs: 100,
+        fetchImpl,
+        requestIdFactory: () => 'request-stream',
+        forwardedFor: async () => '203.0.113.9',
+      });
+
+      const response = await client.postStream('/api/v1/ai/chat', {
+        token: 'secret-token',
+        body,
+      });
+
+      expect(response).toBe(upstream);
+      expect(response.bodyUsed).toBe(false);
+      const [url, init] = fetchImpl.mock.calls[0] ?? [];
+      expect(String(url)).toBe('http://backend.example.test/api/v1/ai/chat');
+      expect(init?.method).toBe('POST');
+      expect(init?.body).toBe(JSON.stringify(body));
+      const headers = new Headers(init?.headers);
+      expect(headers.get('authorization')).toBe('Bearer secret-token');
+      expect(headers.get('accept')).toBe('text/event-stream');
+      expect(headers.get('content-type')).toBe('application/json');
+      expect(headers.get('x-request-id')).toBe('request-stream');
+      expect(headers.get('x-forwarded-for')).toBe('203.0.113.9');
+    });
+
+    it('aborts the backend fetch when the caller signal fires', async () => {
+      const { fetchImpl, calls } = hangingFetch();
+      const client = createBackendClient({
+        baseUrl: 'http://backend.example.test',
+        timeoutMs: 100,
+        fetchImpl,
+      });
+      const caller = new AbortController();
+      const pending = client.postStream('/api/v1/ai/chat', {
+        token: 't',
+        body,
+        signal: caller.signal,
+      });
+      const assertion =
+        expect(pending).rejects.toBeInstanceOf(BackendRequestError);
+      await vi.waitFor(() => expect(calls).toHaveLength(1));
+      caller.abort();
+      await assertion;
+      expect(calls[0]?.aborted).toBe(true);
+    });
+
+    it('times out only while waiting for headers', async () => {
+      vi.useFakeTimers();
+      try {
+        const { fetchImpl, calls } = hangingFetch();
+        const client = createBackendClient({
+          baseUrl: 'http://backend.example.test',
+          timeoutMs: 100,
+          fetchImpl,
+        });
+        const pending = client.postStream('/api/v1/ai/chat', {
+          token: 't',
+          body,
+        });
+        const assertion = expect(pending).rejects.toMatchObject({
+          kind: 'timeout',
+          status: 503,
+        });
+        await vi.advanceTimersByTimeAsync(CHAT_STREAM_HEADERS_TIMEOUT_MS - 1);
+        expect(calls[0]?.aborted).toBe(false);
+        await vi.advanceTimersByTimeAsync(1);
+        await assertion;
+        expect(CHAT_STREAM_HEADERS_TIMEOUT_MS).toBeGreaterThanOrEqual(70_000);
+
+        let bodySignal: AbortSignal | undefined;
+        const answering = createBackendClient({
+          baseUrl: 'http://backend.example.test',
+          timeoutMs: 100,
+          fetchImpl: vi.fn<typeof fetch>((_input, init) => {
+            bodySignal = init?.signal ?? undefined;
+            return Promise.resolve(new Response('event: meta\n\n'));
+          }),
+        });
+        await answering.postStream('/api/v1/ai/chat', { token: 't', body });
+        await vi.advanceTimersByTimeAsync(CHAT_STREAM_HEADERS_TIMEOUT_MS * 3);
+        expect(bodySignal?.aborted).toBe(false);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   describe('upload (M5.2a, TL-40)', () => {

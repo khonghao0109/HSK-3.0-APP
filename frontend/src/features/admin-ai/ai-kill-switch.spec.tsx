@@ -169,16 +169,19 @@ describe('AiKillSwitch — turning off goes through the dialog', () => {
     expect(toggle()).toHaveFocus();
   });
 
-  it('sends no reason when the field is blank', async () => {
-    fetchMock.mockResolvedValue(answer(200, { ...off, reason: null }));
+  it('keeps "Tắt trợ lý AI" disabled and sends nothing while the reason is blank', async () => {
     const user = userEvent.setup();
     render(<AiKillSwitch initial={on} />);
     await user.click(toggle());
+    const confirm = screen.getByRole('button', { name: 'Tắt trợ lý AI' });
+    expect(confirm).toBeDisabled();
     await user.type(screen.getByLabelText('Lý do tắt'), '   ');
-    await user.click(screen.getByRole('button', { name: 'Tắt trợ lý AI' }));
-    await waitFor(() => expect(toggle()).not.toBeChecked());
-    expect(sentBody()).toEqual({ enabled: false });
-    expect(screen.queryByText(/^Lý do:/u)).toBeNull();
+    expect(confirm).toBeDisabled();
+    fireEvent.click(confirm);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(toggle()).toBeChecked();
+    await user.type(screen.getByLabelText('Lý do tắt'), 'Sự cố');
+    expect(confirm).toBeEnabled();
   });
 
   it('"Huỷ" and Esc close the dialog, keep the switch on and return focus', async () => {
@@ -330,6 +333,7 @@ describe('AiKillSwitch — a failed change never shows a state the server lacks'
     const user = userEvent.setup();
     render(<AiKillSwitch initial={on} />);
     await user.click(toggle());
+    await user.type(screen.getByLabelText('Lý do tắt'), 'Sự cố');
     const confirm = screen.getByRole('button', { name: 'Tắt trợ lý AI' });
     fireEvent.click(confirm);
     fireEvent.click(confirm);
