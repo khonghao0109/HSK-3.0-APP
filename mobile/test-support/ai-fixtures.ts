@@ -79,6 +79,23 @@ export function sseAnswer(over: object = {}) {
   return stream.response;
 }
 
+/**
+ * `GET /ai/conversations/:id/messages` as the backend pages it (api.md A.14): `order=desc` reads newest first, the
+ * cursor is the id of the last item of the page before and keeps its order. `call` is undefined for any other path.
+ */
+export function historyPage(call: { path: string }, id: number, all: readonly { id: number }[]): Response | undefined {
+  const [bare, query = ''] = call.path.split('?');
+  if (bare !== messagesPath(id)) return undefined;
+  const params = new URLSearchParams(query);
+  const desc = params.get('order') === 'desc';
+  const cursor = Number(params.get('cursor') ?? 0);
+  const limit = Number(params.get('limit') ?? 20);
+  const sorted = [...all].sort((x, y) => (desc ? y.id - x.id : x.id - y.id));
+  const rest = cursor ? sorted.filter((item) => (desc ? item.id < cursor : item.id > cursor)) : sorted;
+  const items = rest.slice(0, limit);
+  return ok({ items, nextCursor: rest.length > limit ? items[items.length - 1].id : null });
+}
+
 export type AiCall = { method: string; path: string; body: unknown; headers: Headers; signal: AbortSignal | null };
 type Reply = Response | Error | Promise<Response> | undefined;
 

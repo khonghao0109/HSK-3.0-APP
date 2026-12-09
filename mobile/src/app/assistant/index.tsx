@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { deleteConversation, listConversations, readOpening } from '../../ai/ai-api';
+import { deleteConversation, listConversations } from '../../ai/ai-api';
 import { conversationRows, LIST, type ConversationRow } from '../../ai/ai-model';
 import type { AiConversation } from '../../api/ai-contract';
 import { useSession } from '../../auth/session-context';
@@ -24,8 +24,6 @@ export default function AssistantListScreen() {
   return <AssistantGate>{() => <Conversations />}</AssistantGate>;
 }
 
-type Opening = { title: string; preview: string };
-
 function Conversations() {
   const session = useSession();
   // Set by the chat when its conversation turned out to be deleted elsewhere.
@@ -40,39 +38,20 @@ function Conversations() {
   // The pages after the first; dropped when the first is read again.
   const [tail, setTail] = useState<{ items: AiConversation[]; nextCursor: number | null } | null>(null);
   const [removed, setRemoved] = useState<number[]>([]);
-  const [openings, setOpenings] = useState<Record<number, Opening>>({});
-  const asked = useRef(new Set<number>());
   const loadingMore = useRef(false);
   const [doomed, setDoomed] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const deleting = useRef(false);
   const { bottom } = useSafeAreaInsets();
 
-  // Coming back from a chat: a new conversation, or new first messages, may be there.
+  // Coming back from a chat: a new conversation, or the first messages of one, may be there.
   useRefocus(() => {
     setTail(null);
-    asked.current.clear();
     first.retry();
   });
 
   const items = useMemo(() => [...(first.data?.items ?? []), ...(tail?.items ?? [])].filter((item) => !removed.includes(item.id)), [first.data, tail, removed]);
   const rows = useMemo(() => conversationRows(items), [items]);
-
-  // The route has no title: a row shows the first question and the first answer (PO 07/12).
-  useEffect(() => {
-    // No per-run guard: an answer that lands after the list changed (a row deleted, a page added) still belongs to its row.
-    for (const { id } of items) {
-      if (asked.current.has(id)) continue;
-      asked.current.add(id);
-      readOpening(session, id)
-        .then((messages) => {
-          const title = messages.find((message) => message.role === 'user')?.text;
-          if (title) setOpenings((now) => ({ ...now, [id]: { title, preview: messages.find((message) => message.role === 'model')?.text ?? '' } }));
-        })
-        // The row keeps its fallback title and still opens the conversation.
-        .catch(() => undefined);
-    }
-  }, [session, items]);
 
   const more = async () => {
     const cursor = tail ? tail.nextCursor : first.data?.nextCursor;
@@ -112,9 +91,10 @@ function Conversations() {
         </Text>
       );
     }
-    const { id } = item.conversation;
-    const opening = openings[id];
-    const title = opening?.title ?? LIST.fresh;
+    // The first question and the start of the first answer, as the list route gives them (PO 07/12; api.md A.14).
+    // Written by the learner and the model: plain text, cut by its lines.
+    const { id, preview } = item.conversation;
+    const title = item.conversation.title ?? LIST.fresh;
     return (
       <View testID={`assistant-row-${id}`} style={styles.conv}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${item.when}`} onPress={() => open(id)} style={styles.convText}>
@@ -125,9 +105,9 @@ function Conversations() {
             <Text style={styles.convTime}>{item.when}</Text>
           </View>
           {item.conversation.kind !== 'assistant' ? <Text style={styles.kind}>{LIST.kinds[item.conversation.kind]}</Text> : null}
-          {opening?.preview ? (
+          {preview ? (
             <Text style={styles.convPreview} numberOfLines={2}>
-              {opening.preview}
+              {preview}
             </Text>
           ) : null}
         </Pressable>

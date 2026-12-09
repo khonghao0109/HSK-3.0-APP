@@ -6,7 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AssistantListScreen from '../app/assistant/index';
 import { NetworkError } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
-import { aiServer, CONVERSATIONS, fail, message, messagesPath, ok, STATUS, type AiCall } from '../../test-support/ai-fixtures';
+import { aiServer, CONVERSATIONS, fail, ok, STATUS, type AiCall } from '../../test-support/ai-fixtures';
 
 const mockFocusEffects: (() => void)[] = [];
 let mockParams: { gone?: string } = {};
@@ -58,15 +58,14 @@ const show = async (server: ReturnType<typeof aiServer>) => {
   await flush();
 };
 
-const made = (id: number, createdAt = new Date().toISOString()) => ({ id, kind: 'assistant', createdAt });
-const opening = (id: number) => ok({ items: [message(id * 10, 'user', `Câu hỏi ${id}`), message(id * 10 + 1, 'model', `Trả lời ${id}`)], nextCursor: null });
+const made = (id: number, createdAt = new Date().toISOString(), over: object = {}) => ({ id, kind: 'assistant', createdAt, title: `Câu hỏi ${id}`, preview: `Trả lời ${id}`, ...over });
+const messageReads = (server: ReturnType<typeof aiServer>) => server.calls.filter((call) => call.path.includes('/messages'));
 /** Two conversations of today, then (after cursor 8) one more. */
 const twoPages = (call: AiCall) => {
   if (call.method !== 'GET') return undefined;
   if (call.path === `${CONVERSATIONS}?limit=20`) return ok({ items: [made(9), made(8)], nextCursor: 8 });
   if (call.path === `${CONVERSATIONS}?limit=20&cursor=8`) return ok({ items: [made(7)], nextCursor: null });
-  const id = /conversations\/(\d+)\/messages\?limit=2$/.exec(call.path)?.[1];
-  return id ? opening(Number(id)) : undefined;
+  return undefined;
 };
 
 describe('Danh sách hội thoại: hidden unless the account has the chat (§1.3)', () => {
@@ -95,7 +94,7 @@ describe('Danh sách hội thoại', () => {
     expect((router.navigate as jest.Mock).mock.calls).toEqual([['/assistant/new'], ['/assistant/new'], ['/assistant/new']]);
   });
 
-  it('shows each conversation with its first question, first answer and time, under its day; a row opens it', async () => {
+  it('shows each conversation with its title, its preview and time, under its day, from the one read of the list; a row opens it', async () => {
     const yesterday = new Date(Date.now() - 86_400_000).toISOString();
     const server = aiServer((call) => (call.path === `${CONVERSATIONS}?limit=20` ? ok({ items: [made(9), made(8, yesterday)], nextCursor: null }) : twoPages(call)));
     await show(server);
@@ -107,13 +106,30 @@ describe('Danh sách hội thoại', () => {
     expect(screen.queryByText('Chưa có cuộc trò chuyện nào')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: /^Câu hỏi 8/ }));
     expect(router.navigate).toHaveBeenCalledWith('/assistant/8');
+    // Pha D: the list is one request; no row reads its messages.
+    expect(messageReads(server)).toEqual([]);
+    expect(server.calls.filter((call) => call.path.startsWith(CONVERSATIONS))).toHaveLength(1);
   });
 
-  it('a conversation whose messages cannot be read still has a row that opens it', async () => {
-    const server = aiServer((call) => (call.path.startsWith(messagesPath(9)) ? fail(500, 'INTERNAL_ERROR') : twoPages(call)));
+  it.each([
+    ['`title: null` (no message yet)', { title: null, preview: null }],
+    ['no `title` and no `preview` in the reply', { title: undefined, preview: undefined }],
+  ])('a conversation with %s is a row without content that still opens it; the list is not an error', async (_name, over) => {
+    const server = aiServer((call) => (call.path === `${CONVERSATIONS}?limit=20` ? ok({ items: [made(9, undefined, over), made(8)], nextCursor: null }) : undefined));
     await show(server);
-    await fireEvent.press(within(screen.getByTestId('assistant-row-9')).getByRole('button', { name: /^Cuộc trò chuyện mới/ }));
+    expect(screen.getByText('Câu hỏi 8')).toBeTruthy();
+    const row = within(screen.getByTestId('assistant-row-9'));
+    expect(row.queryByText('Trả lời 9')).toBeNull();
+    await fireEvent.press(row.getByRole('button', { name: /^Cuộc trò chuyện mới/ }));
     expect(router.navigate).toHaveBeenCalledWith('/assistant/9');
+    expect(messageReads(server)).toEqual([]);
+  });
+
+  it('shows a title and a preview as plain text, each cut to its lines', async () => {
+    const title = '<b>**Đậm**</b> https://example.test';
+    await show(aiServer((call) => (call.path === `${CONVERSATIONS}?limit=20` ? ok({ items: [made(9, undefined, { title, preview: '# Tiêu đề\n- mục' })], nextCursor: null }) : undefined)));
+    expect(screen.getByText(title).props.numberOfLines).toBe(1);
+    expect(screen.getByText('# Tiêu đề\n- mục').props.numberOfLines).toBe(2);
   });
 
   it('reads the next page when the end of the list is reached, once', async () => {
@@ -128,22 +144,6 @@ describe('Danh sách hội thoại', () => {
     await waitFor(() => expect(screen.getByText('Câu hỏi 7')).toBeTruthy());
     await act(async () => list.props.onEndReached());
     expect(server.calls.filter((call) => call.path.startsWith(`${CONVERSATIONS}?`)).map((call) => call.path)).toEqual([`${CONVERSATIONS}?limit=20`, `${CONVERSATIONS}?limit=20&cursor=8`]);
-  });
-
-  it('keeps the first messages that arrive after the list changed (a row deleted meanwhile)', async () => {
-    const waiting: (() => void)[] = [];
-    const server = aiServer((call) => {
-      const id = /conversations\/(\d+)\/messages\?limit=2$/.exec(call.path)?.[1];
-      return id ? new Promise<Response>((resolve) => waiting.push(() => resolve(opening(Number(id))))) : twoPages(call);
-    });
-    await show(server);
-    expect(screen.queryByText('Câu hỏi 8')).toBeNull();
-    await fireEvent.press(within(screen.getByTestId('assistant-row-9')).getByRole('button', { name: 'Xoá cuộc trò chuyện' }));
-    await fireEvent.press(within(screen.getByTestId('assistant-delete-dialog')).getByRole('button', { name: 'Xoá' }));
-    await flush();
-    await act(async () => waiting.forEach((answer) => answer()));
-    await waitFor(() => expect(screen.getByText('Câu hỏi 8')).toBeTruthy());
-    expect(screen.getByText('Trả lời 8')).toBeTruthy();
   });
 
   it('says so when it is reached from a conversation that no longer exists (A3)', async () => {

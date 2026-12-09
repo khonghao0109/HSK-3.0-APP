@@ -33,7 +33,9 @@ const citation = z.object({
 const citations = z.array(z.unknown()).transform((items) => items.flatMap((item) => citation.safeParse(item).data ?? []));
 
 const feedbackRating = z.enum(['helpful', 'unclear', 'report']);
-const conversation = z.object({ id, kind: z.enum(['assistant', 'roleplay', 'explain', 'coach']), createdAt: z.string() });
+// `title`, `preview`: always sent, optional in OpenAPI (api.md A.14); a reply without one reads as null, never as a contract error.
+const line = z.string().nullish().transform((text) => text ?? null);
+const conversation = z.object({ id, kind: z.enum(['assistant', 'roleplay', 'explain', 'coach']), createdAt: z.string(), title: line, preview: line });
 const message = z.object({
   id,
   role: z.enum(['user', 'model']),
@@ -88,7 +90,7 @@ const contractMatchesOpenApi: [
   Assignable<AiStatus, Schemas['AiStatusDto']>,
   Assignable<Schemas['AiStatusDto'], AiStatus>,
   Assignable<AiConversation, Schemas['AiConversationDto']>,
-  Assignable<Schemas['AiConversationDto'], AiConversation>,
+  Assignable<Required<Schemas['AiConversationDto']>, AiConversation>,
   Assignable<Bare<AiMessage>, Bare<Schemas['AiMessageDto']>>,
   Assignable<Bare<Schemas['AiMessageDto']>, Bare<AiMessage>>,
   Assignable<Bare<AiChatAnswer>, Bare<Pick<Schemas['AiChatAnswerDto'], keyof AiChatAnswer>>>,

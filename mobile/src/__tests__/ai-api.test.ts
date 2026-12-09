@@ -1,9 +1,9 @@
 /** The AI routes on mobile (M7.4d3 Pha A): chat-spec §6, §6.1 and the events of `ai-chat.sink.ts`. */
 import { ContractError } from '../api/client';
 import { fetchWithTimeout, REQUEST_TIMEOUT_MS, STREAM_IDLE_TIMEOUT_MS, STREAM_START_TIMEOUT_MS } from '../api/timeout';
-import { AiChatError, deleteAllConversations, deleteConversation, listConversations, readConversation, readStatus, saveFeedback, saveTutor, sendChat } from '../ai/ai-api';
+import { AiChatError, deleteAllConversations, deleteConversation, listConversations, readMessages, readStatus, saveFeedback, saveTutor, sendChat } from '../ai/ai-api';
 import { NetworkError } from '../auth/session';
-import { aiServer, answer, answerEvents, available, CHAT, CONVERSATIONS, fail, failWith, message, messagesPath, ok, RESETS_AT, SETTINGS, sse } from '../../test-support/ai-fixtures';
+import { aiServer, answer, answerEvents, available, CHAT, CONVERSATIONS, fail, failWith, historyPage, message, messagesPath, ok, RESETS_AT, SETTINGS, sse } from '../../test-support/ai-fixtures';
 
 const ID = '3f2b8c1e-5a47-4d0b-9c1a-7e6f5d4c3b2a';
 const body = { clientEventId: ID, message: '把 và 被 khác gì?' };
@@ -132,18 +132,23 @@ describe('AI history', () => {
   it('reads one page of conversations after a cursor', async () => {
     const page = { items: [{ id: 9, kind: 'assistant', createdAt: RESETS_AT }], nextCursor: 9 };
     const server = aiServer((call) => (call.path.startsWith(CONVERSATIONS) && call.method === 'GET' ? ok(page) : undefined));
-    expect(await listConversations(server.session, 20)).toEqual(page);
-    expect(server.calls.map((call) => call.path)).toEqual([`${CONVERSATIONS}?limit=20&cursor=20`]);
+    // `title` and `preview` are optional in OpenAPI: a reply without them reads as null, one with them keeps them.
+    expect(await listConversations(server.session, 20)).toEqual({ items: [{ ...page.items[0], title: null, preview: null }], nextCursor: 9 });
+    page.items[0] = { ...page.items[0], title: 'Câu đầu', preview: 'Trả lời đầu' } as (typeof page.items)[number];
+    expect((await listConversations(server.session, 20)).items[0]).toMatchObject({ title: 'Câu đầu', preview: 'Trả lời đầu' });
+    expect(server.calls.map((call) => call.path)).toEqual([`${CONVERSATIONS}?limit=20&cursor=20`, `${CONVERSATIONS}?limit=20&cursor=20`]);
   });
 
-  it('reads a conversation page by page until its last message', async () => {
-    const pages = [
-      { items: [message(1, 'user', 'a'), message(2, 'model', 'b')], nextCursor: 2 },
-      { items: [message(3, 'user', 'c')], nextCursor: null },
-    ];
-    const server = aiServer((call) => (call.path.startsWith(messagesPath(5)) ? ok(pages.shift()) : undefined));
-    expect((await readConversation(server.session, 5, never)).map((item) => item.text)).toEqual(['a', 'b', 'c']);
-    expect(server.calls.map((call) => call.path)).toEqual([`${messagesPath(5)}?limit=100`, `${messagesPath(5)}?limit=100&cursor=2`]);
+  it('reads one page of a conversation, newest first, and hands it back oldest first with the cursor of the page before', async () => {
+    const all = [1, 2, 3, 4, 5].map((id) => message(id, id % 2 ? 'user' : 'model', `m${id}`));
+    const server = aiServer((call) => historyPage({ path: call.path.replace('limit=20', 'limit=2') }, 5, all));
+    const newest = await readMessages(server.session, 5, never);
+    expect(newest.items.map((item) => item.text)).toEqual(['m4', 'm5']);
+    expect(newest.nextCursor).toBe(4);
+    const before = await readMessages(server.session, 5, never, 4);
+    expect(before.items.map((item) => item.text)).toEqual(['m2', 'm3']);
+    // The cursor keeps the order it was given under (api.md A.14).
+    expect(server.calls.map((call) => call.path)).toEqual([`${messagesPath(5)}?limit=20&order=desc`, `${messagesPath(5)}?limit=20&order=desc&cursor=4`]);
   });
 
   it('deletes one conversation, or all of them', async () => {

@@ -1,6 +1,6 @@
 import { router, Unmatched, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -44,6 +44,8 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
   const { show, toast } = useToast({ tabbed: false });
   const chat = useChat(conversationId, status, { leave: () => resetTo('/home'), missing: () => router.dismissTo({ pathname: '/assistant', params: { gone: '1' } }), restore: setText }, about?.context);
   const log = useRef<ComponentRef<typeof ScrollView>>(null);
+  // The last change of the log was at its top (older messages, or their control): set and cleared by the two effects below.
+  const topChanged = useRef(false);
   // The home indicator's strip belongs to the input row and to the log's last line, not to the keyboard gap.
   const { bottom } = useSafeAreaInsets();
 
@@ -57,6 +59,20 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
   const off = chat.notice?.kind === 'off';
   // Nothing can be asked: no start is offered either.
   const blocked = off || exhausted || pausedUntil !== null;
+  // Everything that can change the end of the log: its last bubble as it grows and gains what hangs under it, and what is said below it.
+  const last = chat.bubbles.at(-1);
+  const end = [chat.history, last?.key, last?.text.length, last?.typing, last?.incomplete, last?.messageId, last?.sources?.length, last?.actions?.length, chat.notice?.text, exhausted, pausedUntil].join('|');
+  const top = `${chat.older}|${chat.bubbles[0]?.key}`;
+  // Kept by effects, not read when the size changes: a change that does not resize the log (a sentence of the same
+  // height) must not be mistaken for the next one that does. In this order: when both ends change at once (the
+  // first page arriving, the first question), the end wins.
+  // Layout effects: in place before the native view can report the new size of this commit.
+  useLayoutEffect(() => {
+    topChanged.current = true;
+  }, [top]);
+  useLayoutEffect(() => {
+    topChanged.current = false;
+  }, [end]);
   const latest = chat.bubbles.findLast((bubble) => bubble.fresh);
   // Q406: one rating block, under the last answer of the conversation.
   const newest = chat.bubbles.findLast((bubble) => bubble.role === 'model');
@@ -90,9 +106,15 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
           style={styles.log}
           contentContainerStyle={styles.logContent}
           keyboardShouldPersistTaps="handled"
-          onContentSizeChange={() => log.current?.scrollToEnd({ animated: true })}
+          // Older messages come in above what is being read: the first message that was on screen stays where it is.
+          maintainVisibleContentPosition={{ minIndexForVisible: 1 }}
+          onContentSizeChange={() => {
+            // The log follows what grows at its end; what came in at its top leaves it where the learner is reading.
+            if (!topChanged.current) log.current?.scrollToEnd({ animated: true });
+          }}
         >
           {chat.history === 'ready' ? null : <ScreenState status={chat.history} onRetry={chat.reload} />}
+          {chat.history === 'ready' && chat.older ? <Older state={chat.older} onRead={() => void chat.readOlder()} /> : null}
           {about ? <AskingAbout text={about.text} fresh={chat.bubbles.length === 0 && !blocked} onAsk={(question) => void chat.send(question)} /> : null}
           {conversationId === null && !about && chat.bubbles.length === 0 && !blocked ? (
             <Starts tutor={status.tutorEnabled === true} onCoach={() => void chat.send(CHAT.coachMessage, { type: 'coach_review' })} onRoleplay={(scenario) => void chat.send(scenario, { type: 'roleplay', scenario })} />
@@ -195,6 +217,21 @@ function Answer({ bubble, latest, newest, onRate, onSaid }: { bubble: Bubble; la
   );
 }
 
+/**
+ * At the top of a reopened conversation that has more messages than the page shown (Pha D). One control for the three
+ * states, of one height: it keeps the screen reader's focus, and nothing is added above the message being read.
+ */
+function Older({ state, onRead }: { state: 'idle' | 'loading' | 'failed'; onRead: () => void }) {
+  // iOS is told; on Android the control is a live region: its new name is read wherever the focus is.
+  useAnnounce(state === 'failed' ? CHAT.olderFailed : null);
+  const label = state === 'loading' ? CHAT.olderLoading : state === 'failed' ? `${CHAT.olderFailed} ${CHAT.retry}` : CHAT.older;
+  return (
+    <Pressable testID="assistant-older" accessibilityRole="button" accessibilityLabel={label} accessibilityLiveRegion="polite" accessibilityState={{ busy: state === 'loading' }} onPress={state === 'loading' ? undefined : onRead} style={styles.older}>
+      <Text style={[styles.olderText, state === 'loading' && styles.olderWaiting]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 /** One sentence about a message that did not go through, with what the learner can do about it. */
 function Notice({ text, children }: { text: string; children?: ReactNode }) {
   return (
@@ -249,6 +286,9 @@ const styles = StyleSheet.create({
   incomplete: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 18, color: semantic.textMuted },
   typing: { flexDirection: 'row', gap: 5, paddingVertical: 15 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: color.stone500 },
+  older: { alignSelf: 'center', minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radius.md, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
+  olderText: { textAlign: 'center', fontFamily: font.sansSemiBold, fontSize: fontSize.sm, lineHeight: 20, color: semantic.textStrong },
+  olderWaiting: { fontFamily: font.sans, color: semantic.textMuted },
   notice: { gap: space[3] },
   // `.uxa-bubble--warn`.
   warn: { paddingVertical: space[3], paddingHorizontal: space[4], borderRadius: radius.md, borderWidth: 1, borderColor: '#f0d9a4', backgroundColor: color.amber100, gap: 2 },

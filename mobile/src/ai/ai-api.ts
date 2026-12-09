@@ -43,21 +43,16 @@ export const readStatus = (session: Requester) => requestJson(session, '/ai/stat
 export const listConversations = (session: Requester, cursor?: number) =>
   requestJson(session, `${CONVERSATIONS}?limit=${LIST_PAGE}${cursor ? `&cursor=${cursor}` : ''}`, parseAiConversations);
 
-/** The first question and the first answer: what a row of the list shows. */
-export const readOpening = async (session: Requester, id: number) => (await requestJson(session, `${CONVERSATIONS}/${id}/messages?limit=2`, parseAiMessages)).items;
+const MESSAGE_PAGE = 20;
 
 /**
- * shortcut: the route pages oldest first, so reopening reads every page to reach the newest
- * message; ask the backend for newest-first paging once conversations pass a few hundred messages.
+ * One page of a conversation, read newest first (`order=desc`, api.md A.14) and handed back oldest first, as it is
+ * shown. `before` is the `nextCursor` of the page after it in time; `nextCursor` is null once the first message is in.
  */
-export async function readConversation(session: Requester, id: number, signal: AbortSignal): Promise<AiMessage[]> {
-  const all: AiMessage[] = [];
-  for (let query = ''; ; ) {
-    const { items, nextCursor } = await requestJson(session, `${CONVERSATIONS}/${id}/messages?limit=100${query}`, parseAiMessages, { signal });
-    all.push(...items);
-    if (nextCursor === null) return all;
-    query = `&cursor=${nextCursor}`;
-  }
+export async function readMessages(session: Requester, id: number, signal: AbortSignal, before?: number): Promise<{ items: AiMessage[]; nextCursor: number | null }> {
+  // The cursor belongs to the order it was given under: both are always sent together.
+  const { items, nextCursor } = await requestJson(session, `${CONVERSATIONS}/${id}/messages?limit=${MESSAGE_PAGE}&order=desc${before ? `&cursor=${before}` : ''}`, parseAiMessages, { signal });
+  return { items: [...items].reverse(), nextCursor };
 }
 
 // The reply is not read: a 2xx alone means it is gone (idempotent, §6).

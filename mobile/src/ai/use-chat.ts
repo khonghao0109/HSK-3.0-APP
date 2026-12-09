@@ -6,7 +6,7 @@ import { askConsentIfRequired } from '../auth/app-session';
 import { NetworkError } from '../auth/session';
 import { useSession } from '../auth/session-context';
 import { newIdempotencyKey } from '../placement/placement-model';
-import { readConversation, saveFeedback, sendChat } from './ai-api';
+import { readMessages, saveFeedback, sendChat } from './ai-api';
 import { CHAT, namedSources, refusalOf, type NamedSource, type Refusal } from './ai-model';
 
 export type Bubble = {
@@ -40,6 +40,15 @@ const fromHistory = (message: AiMessage): Bubble => ({
   ...(message.role === 'model' ? { messageId: message.id, rating: message.feedbackRating } : {}),
 });
 
+/**
+ * A page of the history without the turns made on this screen: the stored copy of such a turn is its answer (by id)
+ * and the question right before that answer, and the bubbles made here are the ones shown.
+ */
+const notMadeHere = (messages: readonly AiMessage[], local: readonly Bubble[]) => {
+  const mine = new Set(local.flatMap((bubble) => bubble.messageId ?? []));
+  return messages.filter((message, index) => !mine.has(message.id) && !mine.has(messages[index + 1]?.id ?? 0));
+};
+
 export function useChat(
   conversationId: number | null,
   status: AiStatus,
@@ -51,6 +60,10 @@ export function useChat(
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [history, setHistory] = useState<'loading' | 'ready' | 'offline' | 'error'>(conversationId === null ? 'ready' : 'loading');
   const [attempt, setAttempt] = useState(0);
+  // Messages older than the ones shown: the cursor of the page before them (null: none), and how reading it goes.
+  const [before, setBefore] = useState<number | null>(null);
+  const [older, setOlder] = useState<'idle' | 'loading' | 'failed'>('idle');
+  const reading = useRef(false);
   const [quota, setQuota] = useState({ remaining: status.remaining ?? null, resetsAt: status.resetsAt ?? null });
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,16 +88,16 @@ export function useChat(
   useEffect(() => {
     if (conversationId === null) return;
     const controller = new AbortController();
-    readConversation(session, conversationId, controller.signal)
-      .then((messages) => {
+    readMessages(session, conversationId, controller.signal)
+      .then(({ items: messages, nextCursor }) => {
         if (controller.signal.aborted) return;
+        setBefore(nextCursor);
+        setOlder('idle');
         // A turn made on this screen stays, below the history, and is the one shown: the history's copy of it (its
         // answer by id, and the question before that answer) may be the placeholder stored while it was written.
         setBubbles((now) => {
           const local = now.filter((bubble) => !bubble.key.startsWith('m'));
-          const mine = new Set(local.flatMap((bubble) => bubble.messageId ?? []));
-          const older = messages.filter((message, index) => !mine.has(message.id) && !mine.has(messages[index + 1]?.id ?? 0));
-          return [...older.map(fromHistory), ...local];
+          return [...notMadeHere(messages, local).map(fromHistory), ...local];
         });
         setHistory('ready');
       })
@@ -202,5 +215,31 @@ export function useChat(
     if (pending.current) void run(pending.current);
   };
 
-  return { bubbles, history, reload: () => (setHistory('loading'), setAttempt((value) => value + 1)), quota, notice, busy, send, retry, rate };
+  /** The page before the oldest message shown; what is shown stays, whatever comes of it. One read at a time. */
+  const readOlder = async () => {
+    const signal = gone.current?.signal;
+    if (conversationId === null || before === null || reading.current || !signal) return;
+    reading.current = true;
+    setOlder('loading');
+    try {
+      const page = await readMessages(session, conversationId, signal, before);
+      if (signal.aborted) return;
+      // Older than everything shown, so it goes first; a message already here (by id) is not shown twice.
+      setBubbles((now) => {
+        const have = new Set(now.map((bubble) => bubble.key));
+        const local = now.filter((bubble) => !bubble.key.startsWith('m'));
+        return [...notMadeHere(page.items, local).map(fromHistory).filter((bubble) => !have.has(bubble.key)), ...now];
+      });
+      setBefore(page.nextCursor);
+      setOlder('idle');
+    } catch (error) {
+      if (signal.aborted) return;
+      askConsentIfRequired(error);
+      setOlder('failed');
+    } finally {
+      reading.current = false;
+    }
+  };
+
+  return { bubbles, history, reload: () => (setHistory('loading'), setAttempt((value) => value + 1)), quota, notice, busy, send, retry, rate, older: before === null ? null : older, readOlder };
 }
