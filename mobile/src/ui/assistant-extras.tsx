@@ -11,7 +11,7 @@ import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } fr
 import { ErrorAlert } from './alert';
 import { Button } from './button';
 import { Icon, type IconName } from './icon';
-import { Dialog } from './profile-privacy-rights';
+import { Dialog } from './dialog';
 
 /** "Hỏi AI" about one question (mock exam, exercise): which one, and two questions ready to send. */
 export function AskingAbout({ text, fresh, onAsk }: { text: string; fresh: boolean; onAsk: (text: string) => void }) {

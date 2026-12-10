@@ -152,11 +152,12 @@ export function usePracticeRecorder(limitMs: number) {
     forget();
     setElapsedMs(0);
     setState('idle');
-    // Q412: Android, never asked yet: the app says why before the system asks (iOS's own dialog says it).
+    // Q412: Android says why before the system asks (iOS's own dialog says it): never asked yet, or refused once
+    // while Android may still ask (C1, M7.5b). Refused for good, Android asks nothing: the Settings sheet says it.
     if (Platform.OS === 'android') {
-      const now = await getRecordingPermissionsAsync().then((held) => held.status, () => 'undetermined');
+      const why = await getRecordingPermissionsAsync().then((held) => !held.granted && held.canAskAgain, () => true);
       if (dropped()) return;
-      if (now === 'undetermined') {
+      if (why) {
         const go = await new Promise<boolean>((resolve) => {
           answer.current = resolve;
           setExplaining(true);
@@ -227,7 +228,9 @@ export function usePracticeRecorder(limitMs: number) {
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => {
-      if (next === 'active') return;
+      // Only leaving the app ends a take. iOS sends "inactive" for its own permission dialog, and it arrives after the
+      // grant, once the recording has begun (Simulator, C3 M7.5b): as Control Center, it ends nothing (as exam audio).
+      if (next !== 'background') return;
       // The permission dialog itself sends Android to the background: asking is left alone.
       if (phase.current === 'recording') void stop();
       else if (phase.current === 'preparing') discard();
