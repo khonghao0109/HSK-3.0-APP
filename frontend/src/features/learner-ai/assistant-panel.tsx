@@ -20,6 +20,7 @@ import {
   AI_TEXT,
   type ChatStatus,
   type Message,
+  type NextAction,
   pausedText,
   readMessagesPage,
   readStatus,
@@ -31,7 +32,7 @@ import { useAiChat } from './use-ai-chat';
 import { useLiveAnnouncer } from './live-announcer';
 import { AiLoadError, type AiPages, useAiPages } from './use-ai-pages';
 import { AiFeedback } from './ai-feedback';
-import type { AiAsk } from './ai-ask';
+import type { AiAsk, AiChatContext } from './ai-ask';
 
 const AVATAR = '/images/learner/assistant-avatar.png';
 const NEW = '/learn/assistant/new';
@@ -320,7 +321,17 @@ function Chat({
         ) : (
           !history &&
           chat.turns.length === 0 && (
-            <p className="ast-idle">{AI_TEXT.emptyText}</p>
+            <>
+              <p className="ast-idle">{AI_TEXT.emptyText}</p>
+              {id === null && !block && !status.pausedUntil && (
+                <Starts
+                  coach={status.tutorEnabled === true}
+                  send={(message, once) => {
+                    if (chat.send(message, once)) announce(message);
+                  }}
+                />
+              )}
+            </>
           )
         )}
         {items?.map((message) =>
@@ -447,6 +458,85 @@ function Chat({
   );
 }
 
+/** Mobile `Starts`: open a coach or roleplay conversation (B3). */
+function Starts({
+  coach,
+  send,
+}: {
+  coach: boolean;
+  send: (message: string, once: AiChatContext) => void;
+}) {
+  const [form, setForm] = useState(false);
+  const [scenario, setScenario] = useState('');
+  const [empty, setEmpty] = useState(false);
+  const fieldId = useId();
+  const close = () => {
+    setForm(false);
+    setScenario('');
+    setEmpty(false);
+  };
+  const card = (icon: string, title: string, hint: string, go: () => void) => (
+    <button
+      className="ast-start"
+      type="button"
+      aria-label={`${title}. ${hint}`}
+      onClick={go}
+    >
+      <Icon name={icon} />
+      <b>{title}</b>
+      <span>{hint}</span>
+    </button>
+  );
+  if (form) {
+    const start = () => {
+      const s = scenario.trim();
+      if (!s) setEmpty(true);
+      else send(s, { type: 'roleplay', scenario: s });
+    };
+    return (
+      <div className="ast-scenario">
+        <label htmlFor={fieldId}>{AI_CHAT.scenario}</label>
+        <textarea
+          id={fieldId}
+          className="input"
+          rows={2}
+          maxLength={200}
+          placeholder={AI_CHAT.scenarioExample}
+          value={scenario}
+          onChange={(event) => {
+            setScenario(event.target.value);
+            setEmpty(false);
+          }}
+        />
+        {empty && (
+          <p className="ast-error" role="alert">
+            {AI_CHAT.scenarioEmpty}
+          </p>
+        )}
+        <div className="ast-scenario__actions">
+          <button className="btn btn--outline" type="button" onClick={close}>
+            {AI_CHAT.cancel}
+          </button>
+          <button className="btn btn--primary" type="button" onClick={start}>
+            {AI_CHAT.start}
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="ast-starts">
+      {coach &&
+        card('sparkles', AI_CHAT.coach, AI_CHAT.coachHint, () =>
+          send(AI_CHAT.coachMessage, { type: 'coach_review' }),
+        )}
+      {card('message-circle', AI_CHAT.roleplay, AI_CHAT.roleplayHint, () =>
+        setForm(true),
+      )}
+    </div>
+  );
+}
+
 function Question({ text, at }: { text: string; at?: string }) {
   const Stamp = at ? 'time' : 'span';
   return (
@@ -482,7 +572,10 @@ function Answer({
   message,
   children,
 }: {
-  message: Pick<Message, 'text' | 'sources' | 'incomplete' | 'outOfCurriculum'>;
+  message: Pick<
+    Message,
+    'text' | 'sources' | 'incomplete' | 'outOfCurriculum'
+  > & { actions?: NextAction[] };
   children: ReactNode;
 }) {
   const title = useId();
@@ -514,6 +607,16 @@ function Answer({
               </li>
             ))}
           </ul>
+        </div>
+      )}
+      {message.actions && message.actions.length > 0 && (
+        <div className="ast-next">
+          {message.actions.map((action, index) => (
+            <Link key={index} className="btn btn--primary" href={action.href}>
+              {action.label}
+              <Icon name="arrow-right" size={16} />
+            </Link>
+          ))}
         </div>
       )}
       {children}

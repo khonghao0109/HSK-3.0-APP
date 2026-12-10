@@ -79,7 +79,7 @@ export const aiMessagesEnvelopeSchema = backendEnvelope(
 
 const contextId = id.max(2_147_483_647);
 
-/** B2: web sends only the two "Hỏi AI" contexts (api.md); any other key is refused. */
+/** The four contexts of api.md (B2 "Hỏi AI", B3 roleplay/coach); any other key is refused. */
 export const aiChatInputSchema = z.strictObject({
   clientEventId: z.uuid(),
   conversationId: id.optional(),
@@ -95,6 +95,12 @@ export const aiChatInputSchema = z.strictObject({
         type: z.literal('exercise_attempt'),
         attemptId: contextId,
       }),
+      // 1..200 once trimmed, like the backend DTO; the trimmed text is sent.
+      z.strictObject({
+        type: z.literal('roleplay'),
+        scenario: z.string().trim().min(1).max(200),
+      }),
+      z.strictObject({ type: z.literal('coach_review') }),
     ])
     .optional(),
 });

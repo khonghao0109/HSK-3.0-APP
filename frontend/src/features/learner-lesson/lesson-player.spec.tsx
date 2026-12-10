@@ -933,6 +933,8 @@ describe('LessonPlayer', () => {
         data: { isCorrect, explanation: null, attemptId: 9 },
       });
     const ask = () => screen.queryByRole('link', { name: 'Hỏi AI về Câu 2' });
+    // E0 (M7.4d2 B3): the <1024 px wrap rule in learner.css keys on these classes.
+    const askRow = () => document.querySelector('.m02-feedback--ask');
 
     it('links a wrong answer to the chat, before Tiếp tục', async () => {
       fetchSpy.mockResolvedValue(withId(false));
@@ -946,9 +948,13 @@ describe('LessonPlayer', () => {
         'href',
         '/learn/assistant/new?exerciseAttemptId=9&n=2&lessonId=5',
       );
-      expect(link).toHaveClass('btn', 'btn--outline');
+      expect(link).toHaveClass('btn', 'btn--outline', 'm02-feedback__ask');
       expect(link?.textContent).toBe('Hỏi AI');
       expect(link?.nextElementSibling?.textContent).toBe('Tiếp tục');
+      const row = askRow();
+      expect(row).toHaveClass('m02-feedback', 'm02-feedback--wrong');
+      expect(row?.querySelector(':scope > .grow')).not.toBeNull();
+      expect(row?.querySelector(':scope > .m02-feedback__ask')).toBe(link);
     });
 
     it.each([
@@ -961,6 +967,7 @@ describe('LessonPlayer', () => {
       fireEvent.click(screen.getByRole('radio', { name: '银行' }));
       await screen.findByRole('button', { name: 'Tiếp tục' });
       expect(ask()).toBeNull();
+      expect(askRow()).toBeNull();
     });
 
     it('shows nothing under a matching exercise', async () => {
@@ -986,6 +993,7 @@ describe('LessonPlayer', () => {
       await screen.findByRole('button', { name: 'Tiếp tục' });
       expect(attemptCalls()).toHaveLength(1);
       expect(ask()).toBeNull();
+      expect(askRow()).toBeNull();
     });
   });
 

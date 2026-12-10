@@ -199,6 +199,22 @@ export function conversationGroups(
 export const sourcesOf = (items: unknown): Source[] =>
   Array.isArray(items) ? items.flatMap(sourceOf) : [];
 
+export type NextAction = { label: string; href: string };
+
+/** `done.nextActions` (Q399): only `review` targets, on a path fixed here; never a URL from the data. */
+export const actionsOf = (items: unknown): NextAction[] =>
+  Array.isArray(items)
+    ? items.flatMap((value) => {
+        const v = fields(value);
+        return v &&
+          isText(v.label) &&
+          v.label.trim() &&
+          fields(v.target)?.type === 'review'
+          ? [{ label: v.label, href: '/learn/review' }]
+          : [];
+      })
+    : [];
+
 /** Mobile `hourOf`: the hour, with the date when it is not today. */
 function hourOf(iso: string, now: Date): string {
   const then = dayOf(new Date(iso));
@@ -212,6 +228,7 @@ export type ChatStatus = {
   limit?: number;
   resetsAt?: string;
   pausedUntil?: string;
+  tutorEnabled?: boolean;
 };
 
 /** `GET /api/learner/ai/status` body: what the chat shows; nothing when unreadable. */
@@ -227,6 +244,8 @@ export function readStatus(body: unknown): ChatStatus {
     limit: count(data.limit),
     resetsAt: text(data.resetsAt),
     pausedUntil: text(data.pausedUntil),
+    tutorEnabled:
+      typeof data.tutorEnabled === 'boolean' ? data.tutorEnabled : undefined,
   };
 }
 
@@ -268,6 +287,17 @@ export const AI_CHAT = {
   reused:
     'Câu hỏi này đã được gửi trước đó nhưng không còn câu trả lời. Hãy gửi lại như một câu hỏi mới.',
   tutorOff: 'Giảng viên AI đang tắt. Bật lại ở Hồ sơ để nhận nhận xét.',
+  // B3 start cards: mobile ai-model.ts:74-85.
+  coach: 'Nhận xét',
+  coachHint: 'Giảng viên AI nhận xét tiến độ học của bạn',
+  coachMessage: 'Nhận xét tiến độ học của mình',
+  roleplay: 'Nhập vai',
+  roleplayHint: 'Luyện hội thoại theo tình huống bạn chọn',
+  scenario: 'Tình huống muốn luyện',
+  scenarioExample: 'Ví dụ: tập gọi món',
+  scenarioEmpty: 'Hãy nhập tình huống trước khi bắt đầu.',
+  start: 'Bắt đầu',
+  cancel: 'Huỷ',
   failed: 'Chưa gửi được câu hỏi. Thử lại sau ít phút.',
   network: 'Không kết nối được. Kiểm tra mạng rồi thử lại.',
 } as const;

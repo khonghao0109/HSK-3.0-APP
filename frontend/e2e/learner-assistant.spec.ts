@@ -12,6 +12,7 @@ import {
   type TestInfo,
 } from '@playwright/test';
 
+import { AI_CHAT } from '../src/features/learner-ai/ai-values';
 import {
   disposableDbUrl,
   queryDisposableDb,
@@ -95,6 +96,7 @@ async function turn(
 type RagTurn = {
   text?: string;
   sourceKeys?: string[];
+  actionIds?: string[];
   error?: string;
   delayMs?: number;
 };
@@ -221,10 +223,13 @@ test.describe('Trợ lý AI web: không có quyền', () => {
     for (const path of [
       '/learn/assistant',
       '/learn/assistant/1',
+      '/learn/assistant/new',
       '/learn/khong-co',
     ]) {
       expect((await page.goto(path))?.status(), path).toBe(404);
       await expect(page.getByText('Trợ lý Hán Lộ')).toHaveCount(0);
+      // B3: no Nhận xét / Nhập vai start cards either.
+      await expect(page.getByText(/Nhập vai|Nhận xét/u)).toHaveCount(0);
       await expect(page.getByText('Hội thoại của bạn')).toHaveCount(0);
       await shows(
         page.locator('.lesson-nf'),
@@ -964,5 +969,140 @@ test.describe('Trợ lý AI web: có quyền', () => {
     );
     await expect(field(page)).toHaveCount(0);
     await shot(page, testInfo, 'ask-quota');
+  });
+
+  // B3 Nhận xét / Nhập vai / E0: mỗi kịch bản một learner mới, tối đa 2 lượt gửi.
+  const startCard = (page: Page, title: string) =>
+    page.getByRole('button', { name: new RegExp(`^${title}\\. `, 'u') });
+  const bot = (page: Page) =>
+    log(page).locator('.ast-msg--bot .ast-msg__text').last();
+  const tutorOff = (token: string) =>
+    call(api, 'PUT', '/ai/settings', token, { tutorEnabled: false });
+
+  test('B3 nhập vai hai lượt: lượt mở gửi scenario đã trim, lượt sau chỉ có conversationId', async ({
+    page,
+  }, testInfo) => {
+    const scenario = `${tag} tập gọi món`;
+    const second = `${tag} vai lượt 2`;
+    scriptRag(scenario, { text: 'Chào bạn, bạn muốn gọi món gì?' });
+    scriptRag(second, { text: 'Món này rất ngon.' });
+    await open(page, testInfo);
+    const bodies = chatBodies(page);
+    await startCard(page, AI_CHAT.roleplay).click();
+    await page
+      .getByRole('textbox', { name: AI_CHAT.scenario })
+      .fill(`  ${scenario}  `);
+    await shot(page, testInfo, 'roleplay-entry');
+    await page.getByRole('button', { name: AI_CHAT.start }).click();
+    await expect(log(page).getByText(scenario, { exact: true })).toBeVisible();
+    await expect(bot(page)).toHaveText('Chào bạn, bạn muốn gọi món gì?');
+    await expect(page).toHaveURL(/\/learn\/assistant\/\d+$/u);
+    await shot(page, testInfo, 'roleplay-turn1');
+    await send(page, second);
+    await expect(bot(page)).toHaveText('Món này rất ngon.');
+    await shot(page, testInfo, 'roleplay-turn2');
+    expect(bodies.map((b) => b.message)).toEqual([scenario, second]);
+    expect(bodies[0]?.context).toEqual({ type: 'roleplay', scenario });
+    expect(bodies[0]).not.toHaveProperty('conversationId');
+    expect(bodies[1]?.conversationId).toBe(
+      Number(new URL(page.url()).pathname.split('/').pop()),
+    );
+    expect(bodies[1]).not.toHaveProperty('context');
+    if (!narrow(testInfo))
+      await expect(
+        page
+          .getByRole('complementary', { name: 'Hội thoại của bạn' })
+          .locator('.ast-conv', { hasText: scenario })
+          .locator('.ast-kind'),
+      ).toHaveText(AI_CHAT.roleplay);
+  });
+
+  test('B3 nhận xét: ngữ cảnh coach_review, việc tiếp theo "Ôn …" tới /learn/review', async ({
+    page,
+  }, testInfo) => {
+    const text = 'Bạn học đều, hãy ôn các thẻ đến hạn hôm nay.';
+    scriptRag(AI_CHAT.coachMessage, { text, actionIds: ['a1'] });
+    const learner = await open(page, testInfo);
+    // A saved word makes a review card due now, so the coach summary offers action a1.
+    const saved = await api.post(`${BACKEND}/dictionary/words/${wordId}/save`, {
+      headers: {
+        authorization: `Bearer ${learner.token}`,
+        'idempotency-key': randomUUID(),
+      },
+    });
+    expect(saved.ok(), await saved.text()).toBe(true);
+    await shot(page, testInfo, 'coach-entry');
+    const bodies = chatBodies(page);
+    await startCard(page, AI_CHAT.coach).click();
+    await expect(
+      log(page).getByText(AI_CHAT.coachMessage, { exact: true }),
+    ).toBeVisible();
+    await expect(bot(page)).toHaveText(text);
+    const next = log(page).locator('.ast-next').getByRole('link');
+    await expect(next).toHaveCount(1);
+    await expect(next).toHaveText(/^Ôn /u);
+    await expect(next).toHaveAttribute('href', '/learn/review');
+    await shot(page, testInfo, 'coach-answer');
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({ message: AI_CHAT.coachMessage });
+    expect(bodies[0]).not.toHaveProperty('conversationId');
+    expect(bodies[0]?.context).toEqual({ type: 'coach_review' });
+  });
+
+  test('B3 công tắc Giảng viên AI tắt: có thẻ Nhập vai, không có thẻ Nhận xét', async ({
+    page,
+  }, testInfo) => {
+    const learner = await enter(page, testInfo, '/learn');
+    await tutorOff(learner.token);
+    await page.goto('/learn/assistant/new');
+    await expect(page.locator('.ast-limit')).toContainText('/50 lượt hôm nay');
+    await expect(startCard(page, AI_CHAT.roleplay)).toBeVisible();
+    await expect(startCard(page, AI_CHAT.coach)).toHaveCount(0);
+  });
+
+  test('B3 AI_TUTOR_DISABLED: tắt sau khi mở trang, bấm Nhận xét thì báo và có "Mở Hồ sơ"', async ({
+    page,
+  }, testInfo) => {
+    const learner = await open(page, testInfo);
+    await expect(startCard(page, AI_CHAT.coach)).toBeVisible();
+    await tutorOff(learner.token);
+    await startCard(page, AI_CHAT.coach).click();
+    await expect(page.getByText(AI_CHAT.tutorOff)).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: AI_CHAT.openProfile }),
+    ).toHaveAttribute('href', '/learn/profile');
+    await shot(page, testInfo, 'tutor-disabled');
+  });
+
+  test('B3 E0: dưới 1024 px "Hỏi AI" xuống dưới lời giải thích, cùng hàng "Tiếp tục"; 1440 giữ bố cục B2', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name === 'desktop-1024', 'chỉ 390, 768 và 1440');
+    await enter(page, testInfo, '/learn');
+    await answerWrong(page, lessonId);
+    const feedback = page.locator('.m02-feedback--wrong');
+    await expect(feedback).toHaveClass(/m02-feedback--ask/u);
+    // Measure after ex-pop: mid-animation boxes are offset and shots blurred.
+    await feedback.evaluate((el) =>
+      Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+    );
+    const box = async (at: Locator) => {
+      const b = await at.boundingBox();
+      if (!b) throw new Error('no box');
+      return b;
+    };
+    const ask = await box(feedback.locator('.m02-feedback__ask'));
+    const text = await box(feedback.locator('.m02-feedback__text').last());
+    const go = await box(feedback.getByRole('button', { name: 'Tiếp tục' }));
+    if (narrow(testInfo)) {
+      expect(ask.y).toBeGreaterThanOrEqual(text.y + text.height - 1);
+      expect(
+        Math.abs(ask.y + ask.height / 2 - (go.y + go.height / 2)),
+      ).toBeLessThan(4);
+    } else {
+      expect(ask.y).toBeLessThan(text.y + text.height);
+      expect(ask.x).toBeGreaterThanOrEqual(text.x + text.width - 1);
+    }
+    await shot(page, testInfo, 'e0-after');
   });
 });

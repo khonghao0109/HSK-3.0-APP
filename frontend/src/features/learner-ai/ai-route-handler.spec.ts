@@ -325,8 +325,15 @@ describe('learner AI BFF route handlers (M7.4d2)', () => {
       ['no cookie and a bad body', { cookie: false, body: '{' }, 401],
       ['a body that is not JSON', { body: '{' }, 400],
       ...[
-        { type: 'coach_review' },
+        { type: 'coach_review', attemptId: 1 },
+        { type: 'coach_review', scenario: 'a' },
         { type: 'roleplay', attemptId: 1 },
+        { type: 'roleplay' },
+        { type: 'roleplay', scenario: 1 },
+        { type: 'roleplay', scenario: '' },
+        { type: 'roleplay', scenario: '  \n ' },
+        { type: 'roleplay', scenario: 'a'.repeat(201) },
+        { type: 'roleplay', scenario: 'a', extra: 1 },
         { type: 'other', attemptId: 1 },
         { ...EXAM, extra: 1 },
         { ...EXAM, attemptId: '1' },
@@ -403,9 +410,18 @@ describe('learner AI BFF route handlers (M7.4d2)', () => {
       expect(streamBackend.mock.calls[1]?.[1].body).toStrictEqual(minimal);
     });
 
-    it.each([EXAM, { type: 'exercise_attempt', attemptId: 1 }])(
+    it.each<[object, object?]>([
+      [EXAM],
+      [{ type: 'exercise_attempt', attemptId: 1 }],
+      [{ type: 'coach_review' }],
+      [{ type: 'roleplay', scenario: 'a'.repeat(200) }],
+      [
+        { type: 'roleplay', scenario: `  ${'a'.repeat(200)} ` },
+        { type: 'roleplay', scenario: 'a'.repeat(200) },
+      ],
+    ])(
       'forwards the context %j rebuilt from the parsed fields',
-      async (context) => {
+      async (context, sent = context) => {
         const streamBackend = vi
           .fn<AiHandlerDependencies['streamBackend']>()
           .mockResolvedValue(sse('event: meta\ndata: {}\n\n'));
@@ -415,7 +431,7 @@ describe('learner AI BFF route handlers (M7.4d2)', () => {
         );
         expect(streamBackend.mock.calls[0]?.[1].body).toStrictEqual({
           ...chatBody,
-          context,
+          context: sent,
         });
       },
     );

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  actionsOf,
   conversationGroups,
   NETWORK_REFUSAL,
   pausedText,
   readConversationsPage,
   readMessagesPage,
+  readStatus,
   refusalOf,
   sourcesOf,
   turnsText,
@@ -289,5 +291,43 @@ describe('sourcesOf (citations event)', () => {
 
   it('reads nothing from a value that is not a list', () => {
     expect(sourcesOf({ items: [] })).toEqual([]);
+  });
+});
+
+describe('actionsOf (done.nextActions, Q399)', () => {
+  it('keeps labelled review actions on the fixed review path, nothing else', () => {
+    expect(
+      actionsOf([
+        { label: 'Ôn 2 thẻ đến hạn', target: { type: 'review' } },
+        { label: 'Mở', target: { type: 'url', href: 'https://evil.test' } },
+        { label: 'x', target: { type: 'review', href: 'https://evil.test' } },
+        { label: '', target: { type: 'review' } },
+        { label: 1, target: { type: 'review' } },
+        { label: 'y', target: 'review' },
+        null,
+      ]),
+    ).toEqual([
+      { label: 'Ôn 2 thẻ đến hạn', href: '/learn/review' },
+      { label: 'x', href: '/learn/review' },
+    ]);
+  });
+
+  it.each([undefined, null, {}, 'review'])('reads nothing from %j', (v) => {
+    expect(actionsOf(v)).toEqual([]);
+  });
+});
+
+describe('readStatus tutorEnabled', () => {
+  const body = (tutorEnabled: unknown) => ({
+    success: true,
+    data: { available: true, tutorEnabled },
+  });
+  it.each([
+    [true, true],
+    [false, false],
+    ['true', undefined],
+    [undefined, undefined],
+  ])('reads %j as %j', (value, read) => {
+    expect(readStatus(body(value)).tutorEnabled).toBe(read);
   });
 });

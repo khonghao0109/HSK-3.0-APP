@@ -631,6 +631,9 @@ export function LessonPlayer({
       : null;
   const correctAnswerLabel =
     current?.kind === 'arrange_sentence' ? 'Câu đúng' : 'Đáp án đúng';
+  // Q388, Q408: "Hỏi AI" not for matching, whose moves the assistant is not told.
+  const asking =
+    askAi && current?.kind !== 'matching' && result?.attemptId !== undefined;
   const sendsItself =
     current?.kind === 'mcq' ||
     current?.kind === 'listening' ||
@@ -907,7 +910,7 @@ export function LessonPlayer({
                 className={
                   current?.kind === 'matching'
                     ? 'm02-feedback m02-feedback--neutral'
-                    : 'm02-feedback m02-feedback--wrong'
+                    : `m02-feedback m02-feedback--wrong${asking ? ' m02-feedback--ask' : ''}`
                 }
               >
                 <Icon
@@ -930,19 +933,16 @@ export function LessonPlayer({
                     </p>
                   )}
                 </div>
-                {/* Q388, Q408: not for matching, whose moves the assistant is not told. */}
-                {askAi &&
-                  current?.kind !== 'matching' &&
-                  result.attemptId !== undefined && (
-                    <Link
-                      className="btn btn--outline"
-                      href={askExerciseHref(result.attemptId, shown, lessonId)}
-                      aria-label={AI_CHAT.askAiAbout(shown)}
-                    >
-                      <Icon name="sparkles" />
-                      {AI_CHAT.askAi}
-                    </Link>
-                  )}
+                {asking && result.attemptId !== undefined && (
+                  <Link
+                    className="btn btn--outline m02-feedback__ask"
+                    href={askExerciseHref(result.attemptId, shown, lessonId)}
+                    aria-label={AI_CHAT.askAiAbout(shown)}
+                  >
+                    <Icon name="sparkles" />
+                    {AI_CHAT.askAi}
+                  </Link>
+                )}
                 <button
                   className="m02-feedback__btn"
                   type="button"

@@ -105,6 +105,7 @@
 .learner-app .ast-rate__btn:focus-visible,
 .learner-app .ast-more:focus-visible,
 .learner-app .ast-back:focus-visible,
+.learner-app .ast-start:focus-visible,
 .learner-app .ast-src__list a:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
@@ -293,6 +294,52 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
+}
+
+/* B3 start cards (mobile Starts): "Nhận xét", "Nhập vai" and the scenario form. */
+.learner-app .ast-starts,
+.learner-app .ast-scenario {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.learner-app .ast-start {
+  /* Icon on the left of the title and the hint under it, as mobile. */
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--sp-3);
+  min-height: 64px;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  text-align: left;
+}
+
+.learner-app .ast-start > svg {
+  grid-row: span 2;
+}
+
+.learner-app .ast-start > span {
+  font-size: var(--fs-sm);
+  color: var(--stone-700);
+}
+
+.learner-app .ast-scenario > label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.learner-app .ast-scenario__actions,
+.learner-app .ast-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.learner-app .ast-scenario__actions {
+  justify-content: flex-end;
 }
 
 .learner-app .ast-note {
