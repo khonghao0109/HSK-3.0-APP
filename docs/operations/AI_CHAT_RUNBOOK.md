@@ -32,6 +32,14 @@ không ghi vào repo.
 - `rag-api` kiểm cấu hình lúc khởi động và không chạy nếu thiếu hay sai; thông báo lỗi chỉ nêu tên
   biến.
 - `AI_PROVIDER=fake` chỉ được nhận khi `NODE_ENV` là `test` hoặc `development`.
+- `AI_CHAT_THINKING_LEVEL`: không đặt thì adapter không gửi mức suy luận (mặc định của model là
+  `minimal`). Token suy luận tính vào `max_output_tokens`; đặt mức cao thì câu trả lời có thể cụt
+  hoặc rỗng (trạng thái `incomplete`) mà vẫn tính tiền. Giữ trống cho tới khi đo ở M7.4c6
+  (chat-spec:739-742,763-768; `ai/services/rag-api/src/config/env.ts:106-111`).
+- `rag-api` không lưu chat: database của nó chỉ có bảng `rag_document` (nội dung đã xuất bản).
+  Log của backend và `rag-api` chỉ có số đếm, độ dài, mã; không có nội dung chat
+  (`ai/services/rag-api/migrations/0001_rag_document.sql:5`; `chat.controller.ts:158-160`;
+  chat-spec:496-497,583). Dữ liệu chat của người học chỉ nằm ở database lõi.
 
 ## 2. Thứ tự khởi động
 
@@ -53,6 +61,9 @@ không ghi vào repo.
 
 4. **Backend:** `cd backend && npm run build && node dist/src/main.js`. Sẵn sàng khi
    `curl -o /dev/null -w '%{http_code}' $API/levels` trả `200`.
+
+5. **Worker của backend:** `cd backend && npm run start:worker`. Job dọn sổ hạn mức (mục 12) chỉ
+   chạy khi worker chạy.
 
 `/health` của `rag-api` chỉ cho biết tiến trình còn sống, không kiểm database hay provider. Kiểm cả
 đường đi bằng một lượt chat của tài khoản đã được cấp quyền (mục 5).
@@ -79,6 +90,10 @@ node dist/scripts/ingest.js --file <thư mục ngoài repo>/export.jsonl
   hạn mức RPM của model embedding (**chưa chạy, cần key**).
 - Kiểm: `select count(*), count(distinct source_key) from rag_document;` trên database của
   `rag-api`.
+- **Không thêm `--include-textbook-courses`.** Q395 cho phép nạp khoá giáo trình cho nội bộ và demo,
+  nhưng Q403 (quyết định sau) giữ chat-spec §3.1: chưa nạp bài giáo trình. Q403 thắng. Xem lại ở
+  M7.4c6, sau khi chạy với Gemini thật (`backend/scripts/content/export-ai-content.ts:17-19,29`;
+  `learner-ui-decisions.md:262,270`). Dòng in phải có `textbookCourses=excluded`.
 
 ## 4. Nạp lại sau mỗi lần gỡ xuất bản hoặc xoá nội dung (Q405)
 
@@ -232,15 +247,77 @@ curl -H "authorization: Bearer $ADMIN_TOKEN" "$API/admin/ai/feedback?rating=repo
 - `rating` là `helpful`, `unclear` hoặc `report`; bỏ đi thì lấy mọi loại. Trang kế: thêm
   `cursor=<nextCursor>` (**chưa chạy**: lượt diễn tập chỉ có một trang).
 - Mỗi dòng có `rating`, `reason`, `note`, câu hỏi và câu trả lời tại lúc phản hồi; không có email
-  hay id người học.
+  hay id người học (`backend/src/modules/ai/ai-admin.service.ts:200-221`, Q392).
+- **Không chép nội dung phản hồi** (`note`, câu hỏi, câu trả lời) vào ticket, chat hay tài liệu. Ticket
+  chỉ ghi id phản hồi, loại và việc cần làm.
+- Đọc các dòng `report` trước mỗi buổi demo và sau mỗi đợt thử nội bộ (đề xuất vận hành, chưa PO duyệt). Chưa có hạn xử lý chốt.
+- Thấy dữ liệu cá nhân thật trong `note` hay câu hỏi: không có route xoá phản hồi. Phản hồi chỉ mất khi
+  người học xoá hội thoại hoặc xoá tài khoản (cascade, `backend/prisma/schema.prisma:2425`). Xử lý như
+  sự cố ở mục 13.
 
 ## 10. Chưa có
 
 - **Xoá tự động khỏi kho AI khi gỡ xuất bản** (Q405): phải nạp lại bằng tay (mục 4); làm trước khi
   có người dùng thật.
 - **Chưa lần nào chạy với Gemini thật.** Mọi lệnh ở đây chạy với provider giả; phần cần key ghi
-  "chưa chạy".
+  "chưa chạy". Cập nhật file này ngay sau M7.4c6 Pha 2 (`docs/PLAN.md:410`).
+- **Điều kiện trước khi có người dùng thật** (chặn, không phải việc vận hành): chọn tuổi tối thiểu 18
+  kèm gói trả phí, hoặc đổi provider (Q393); đọc lại chính sách sử dụng của Google hiệu lực
+  05/01/2027 trước bảo vệ; quyết định lại phạm vi ingest khoá giáo trình (Q395, Q403)
+  (`learner-ui-decisions.md:260,262,270`; chat-spec:671-673; ADR-010:25-27,172).
 - **Đếm token trước khi gửi:** chưa có code; cách dùng `countTokens` ghi ở chat-spec mục 12.
 - **Xoá mốc tạm nghỉ sớm:** không có route; chỉ còn cách sửa `AiRuntimeState.blockedUntil` trực tiếp
   trong database, nên tránh.
 - **Ingest theo lịch hoặc gắn vào job xuất bản:** chưa có.
+
+## 11. Yêu cầu dữ liệu của người học
+
+- **Xuất dữ liệu:** file xuất có mục `aiChat` (quyền, hội thoại, tin nhắn, phản hồi)
+  (`backend/src/modules/user/jobs/data-export.job.ts:1026,1052`).
+- **Xoá tài khoản:** dữ liệu AI bị xoá cứng trong cùng transaction ẩn danh: `AiConversation` (kèm tin
+  nhắn, phản hồi), `AiTurn`, `AiUsageDay`, `AiChatAccess`
+  (`anonymize-account.job.ts:198`; `backend/src/modules/ai/ai-chat-data.ts:81-97`).
+- **Người học tự xoá lịch sử:** ở Hồ sơ hoặc từng hội thoại. Chạy được cả khi cờ, quyền hay kill
+  switch tắt. `DELETE` chạy được khi chưa đồng ý điều khoản; `GET` lịch sử thì trả
+  `403 CONSENT_REQUIRED` (`backend/src/modules/ai/ai.controller.ts:78-91`; chat-spec:48-53).
+- **Admin không có route xoá lịch sử AI** của một người. Route admin chỉ có `ai-access`, `runtime`,
+  `feedback` (`ai-admin.controller.ts:44-83`). Người học xin xoá thì hướng dẫn họ tự xoá ở Hồ sơ.
+- Không có nơi nào khác cần xoá: `rag-api` không lưu chat (mục 1). Bản đã gửi tới Google không xoá
+  được từ Hán Lộ (mục 13).
+
+## 12. Job dọn sổ hạn mức
+
+- Job `ai.purge-quota-ledger`, cron `47 3 * * *` (03:47 mỗi ngày), chỉ chạy khi worker chạy (mục 2)
+  (`backend/src/modules/ai/jobs/purge-ai-quota-ledger.job.ts:37-41`; `backend/src/worker.module.ts:40`).
+- Việc làm: chốt các lượt còn `reserved` quá hạn, rồi xoá `AiTurn` và `AiUsageDay` cũ hơn 30 ngày
+  (`purge-ai-quota-ledger.job.ts:64,73,83`). Không xoá hội thoại hay tin nhắn.
+- Kiểm đã chạy: log worker có dòng
+  `Purged <n> AI turns and <m> AI usage days older than 30 days.` (`:89`). **Chưa chạy** trong lượt
+  diễn tập.
+
+## 13. Sự cố dữ liệu cá nhân gửi tới Google
+
+Người học gõ dữ liệu cá nhân thật vào chat thì **không thu hồi được** khỏi Google: Google giữ 55 ngày
+để giám sát lạm dụng; với free tier, Google được dùng để cải thiện sản phẩm và người duyệt đọc được
+(ADR-010:21-24; chat-spec:591; Q393). Các bước (**chưa chạy**; đề xuất vận hành, chưa PO duyệt):
+
+1. Tắt chat bằng kill switch (mục 6).
+2. Thu hồi quyền của tài khoản đó (mục 5).
+3. Xoá hội thoại: người học tự xoá, hoặc, chỉ với tài khoản thử nội bộ do mình quản lý, đăng nhập để xoá (admin không có route,
+   mục 11).
+4. Ghi sự cố: thời điểm, id tài khoản, id hội thoại, loại dữ liệu. **Không chép nội dung chat** vào
+   ticket hay báo cáo.
+5. Báo PO.
+
+## 14. Trước khi bật cho demo hội đồng
+
+1. Chạy bộ đánh giá (chat-spec §9, `ai/services/rag-api/eval/`): đạt các ngưỡng đề xuất ở chat-spec §9
+   (6 nhóm, chat-spec:599-611). **Chưa chạy với Gemini thật.**
+2. Đọc RPD của model chat và model embedding trong AI Studio; đặt `AI_PROJECT_DAILY_CAP` theo mục 1.
+   RPD dưới 250 thì chạy bộ đánh giá vào ngày khác ngày demo (chat-spec:658-659).
+3. Ingest theo mục 3, không kèm `--include-textbook-courses`.
+4. Nếu demo qua proxy hay Cloudflare Tunnel: gửi một lượt chat và nhìn chữ hiện dần. BFF web trả
+   `text/event-stream` với `no-store, no-transform` và `x-accel-buffering: no`
+   (`frontend/src/features/learner-ai/ai-route-handler.ts:60-64`; `backend/src/modules/ai/ai-chat.sink.ts:43-54`). Nếu
+   chữ hiện một lần thì đường truyền đang gom buffer. Hành vi của tunnel **chưa kiểm**.
+5. Cấp quyền cho tài khoản demo (mục 5), kill switch bật (mục 6), worker chạy (mục 2).
