@@ -3376,6 +3376,22 @@ html:has(.learner-app) {
   background: var(--ex-wrong-chip-text);
 }
 
+/* E0 (M7.4d2 B3): below 1024 px the explanation keeps the first row; "Hỏi AI" and Tiếp tục wrap under it. */
+@media (max-width: 1023px) {
+  .learner-app .m02-feedback--ask {
+    flex-wrap: wrap;
+  }
+
+  /* Row 1 = icon (30px + margin sp-1) + gap sp-2 + text: no room left for a button. */
+  .learner-app .m02-feedback--ask > .grow {
+    flex-basis: calc(100% - 30px - var(--sp-1) - var(--sp-2));
+  }
+
+  .learner-app .m02-feedback--ask > .m02-feedback__ask {
+    margin-left: auto;
+  }
+}
+
 .learner-app .ex-error {
   margin: 0;
   padding: var(--sp-3) var(--sp-3);

@@ -206,6 +206,79 @@ describe('useAiChat', () => {
     ]);
   });
 
+  const ROLEPLAY = { type: 'roleplay', scenario: 'tập gọi món' } as const;
+  const COACH = { type: 'coach_review' } as const;
+  it.each([
+    [ROLEPLAY, 'tập gọi món'],
+    [COACH, 'Nhận xét tiến độ học của mình'],
+  ])(
+    'sends %j on the opening turn only and reads its review actions',
+    async (once, opening) => {
+      fetchMock.mockImplementation(() =>
+        Promise.resolve(
+          answered(
+            ['meta', META],
+            [
+              'done',
+              {
+                nextActions: [
+                  { label: 'Ôn 1 thẻ đến hạn', target: { type: 'review' } },
+                  { label: 'Đi', target: { type: 'url', url: 'https://x' } },
+                ],
+              },
+            ],
+          ),
+        ),
+      );
+      const { result } = mount();
+      act(() => void result.current.send(opening, once));
+      await waitFor(() => expect(result.current.busy).toBe(false));
+      act(() => void result.current.send('hai'));
+      await waitFor(() => expect(result.current.busy).toBe(false));
+      expect(bodies()).toEqual([
+        { clientEventId: expect.any(String), message: opening, context: once },
+        {
+          clientEventId: expect.any(String),
+          conversationId: 41,
+          message: 'hai',
+        },
+      ]);
+      expect(result.current.turns[1]?.actions).toEqual([
+        { label: 'Ôn 1 thẻ đến hạn', href: '/learn/review' },
+      ]);
+    },
+  );
+
+  it('opens the same kind when the failed opening turn gives way to a typed one', async () => {
+    fetchMock.mockResolvedValueOnce(refused(503, 'AI_PROVIDER_BUSY'));
+    fetchMock.mockResolvedValueOnce(answered(['meta', META], ['done', {}]));
+    const { result } = mount();
+    act(() => void result.current.send('tập gọi món', ROLEPLAY));
+    await waitFor(() => expect(result.current.notice?.kind).toBe('retry'));
+    act(() => void result.current.send('hai'));
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    expect(bodies()[1]).toEqual({
+      clientEventId: expect.any(String),
+      message: 'hai',
+      context: ROLEPLAY,
+    });
+  });
+
+  it.each([
+    [ROLEPLAY, 'tập gọi món'],
+    [COACH, 'Nhận xét tiến độ học của mình'],
+  ])(
+    'keeps the ready opening %j out of the input when the tutor is off',
+    async (once, opening) => {
+      fetchMock.mockResolvedValue(refused(422, 'AI_TUTOR_DISABLED'));
+      const { result } = mount();
+      act(() => void result.current.send(opening, once));
+      await waitFor(() => expect(result.current.notice?.kind).toBe('tutor'));
+      expect(result.current.turns).toEqual([]);
+      expect(on.restore).not.toHaveBeenCalled();
+    },
+  );
+
   it.each([
     [
       404,

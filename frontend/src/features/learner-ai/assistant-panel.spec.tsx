@@ -64,7 +64,12 @@ const sent = () =>
 beforeEach(() => {
   fetchMock.mockReset();
   pathname = '/learn/assistant/new';
-  status = { ...status, remaining: 8, pausedUntil: undefined };
+  status = {
+    ...status,
+    remaining: 8,
+    pausedUntil: undefined,
+    tutorEnabled: true,
+  };
   // The status read is its own mock: history and chat calls keep their order.
   vi.stubGlobal(
     'fetch',
@@ -681,6 +686,7 @@ describe('AssistantPanel opened from "Hỏi AI"', () => {
       await screen.findByText(/^Còn 8\/10/u);
       const log = within(screen.getByRole('log'));
       expect(log.getByText(line)).toBeVisible();
+      expect(screen.queryByRole('button', { name: /^Nhập vai/u })).toBeNull();
       expect(
         screen.queryByText(
           'Hỏi trợ lý về từ vựng, ngữ pháp hoặc cách dùng từ trong bài học.',
@@ -721,4 +727,152 @@ describe('AssistantPanel opened from "Hỏi AI"', () => {
       ).toBeNull();
     },
   );
+});
+
+describe('AssistantPanel start cards (B3, mobile Starts)', () => {
+  const COACH = /^Nhận xét/u;
+  const ROLEPLAY = /^Nhập vai/u;
+  const META = {
+    conversationId: 41,
+    messageId: 9,
+    remaining: 7,
+    resetsAt: RESETS,
+  };
+
+  it.each([
+    [true, true],
+    [false, false],
+    [undefined, false],
+  ])('offers "Nhận xét" when tutorEnabled is %s: %s', async (on, coach) => {
+    status = { ...status, tutorEnabled: on };
+    render(<AssistantPanel conversationId="new" />);
+    await screen.findByText(/^Còn 8\/10/u);
+    expect(screen.getByRole('button', { name: ROLEPLAY })).toBeVisible();
+    expect(screen.queryByRole('button', { name: COACH }) !== null).toBe(coach);
+  });
+
+  it('names each card "title. hint" like mobile', async () => {
+    render(<AssistantPanel conversationId="new" />);
+    expect(
+      await screen.findByRole('button', {
+        name: 'Nhận xét. Giảng viên AI nhận xét tiến độ học của bạn',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', {
+        name: 'Nhập vai. Luyện hội thoại theo tình huống bạn chọn',
+      }),
+    ).toBeVisible();
+  });
+
+  it('shows no cards while the assistant is paused', async () => {
+    status = {
+      ...status,
+      pausedUntil: new Date(Date.now() + 3_600_000).toISOString(),
+    };
+    render(<AssistantPanel conversationId="new" />);
+    await screen.findByText(/^Còn 8\/10/u);
+    expect(screen.queryByRole('button', { name: ROLEPLAY })).toBeNull();
+  });
+
+  it.each([
+    ['a saved conversation', 5, false],
+    ['no turns left', 'new', true],
+  ] as const)('shows no cards for %s', async (_name, id, spent) => {
+    if (spent) status = { ...status, remaining: 0 };
+    fetchMock.mockResolvedValueOnce(page([message(1)]));
+    render(<AssistantPanel conversationId={id} />);
+    await screen.findByText(spent ? 'Đã hết hạn mức hôm nay' : 'Tin 1');
+    expect(screen.queryByRole('button', { name: ROLEPLAY })).toBeNull();
+  });
+
+  it('sends the coach opening once, then the cards leave and review actions link to /learn/review', async () => {
+    const stream = live();
+    fetchMock.mockResolvedValueOnce(stream.response);
+    render(<AssistantPanel conversationId="new" />);
+    fireEvent.click(await screen.findByRole('button', { name: COACH }));
+    expect(sent()).toEqual([
+      {
+        clientEventId: expect.any(String),
+        message: 'Nhận xét tiến độ học của mình',
+        context: { type: 'coach_review' },
+      },
+    ]);
+    expect(texts()).toEqual(['Nhận xét tiến độ học của mình']);
+    expect(screen.queryByRole('button', { name: ROLEPLAY })).toBeNull();
+    await stream.send('meta', META);
+    await stream.send('delta', { text: 'Bạn học đều.' });
+    await stream.send('done', {
+      nextActions: [
+        { label: 'Ôn 1 thẻ đến hạn', target: { type: 'review' } },
+        {
+          label: 'Mở trang',
+          target: { type: 'url', url: 'https://evil.test' },
+        },
+        { label: 'https://evil.test', target: { type: 'link' } },
+      ],
+    });
+    await stream.close();
+    const next = document.querySelector('.ast-next');
+    expect(
+      [...(next?.querySelectorAll('a') ?? [])].map((a) => [
+        a.textContent,
+        a.getAttribute('href'),
+      ]),
+    ).toEqual([['Ôn 1 thẻ đến hạn', '/learn/review']]);
+    expect(screen.queryByText('Mở trang')).toBeNull();
+  });
+
+  it('checks, cancels and sends the trimmed roleplay scenario', async () => {
+    fetchMock.mockResolvedValueOnce(live().response);
+    render(<AssistantPanel conversationId="new" />);
+    const open = () =>
+      fireEvent.click(screen.getByRole('button', { name: ROLEPLAY }));
+    const field = () =>
+      screen.getByRole('textbox', { name: 'Tình huống muốn luyện' });
+    const start = () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
+    open();
+    expect(field()).toHaveAttribute('maxLength', '200');
+    expect(field()).toHaveAttribute('placeholder', 'Ví dụ: tập gọi món');
+    start();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Hãy nhập tình huống trước khi bắt đầu.',
+    );
+    fireEvent.change(field(), { target: { value: 'x' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Huỷ' }));
+    expect(
+      screen.queryByRole('textbox', { name: 'Tình huống muốn luyện' }),
+    ).toBeNull();
+    open();
+    expect(field()).toHaveValue('');
+    fireEvent.change(field(), { target: { value: '  tập gọi món \n' } });
+    start();
+    expect(sent()).toEqual([
+      {
+        clientEventId: expect.any(String),
+        message: 'tập gọi món',
+        context: { type: 'roleplay', scenario: 'tập gọi món' },
+      },
+    ]);
+    expect(texts()).toEqual(['tập gọi món']);
+    expect(
+      screen.queryByRole('textbox', { name: 'Tình huống muốn luyện' }),
+    ).toBeNull();
+  });
+
+  it('shows the tutor notice with "Mở Hồ sơ" and keeps the opening out of the input', async () => {
+    fetchMock.mockResolvedValueOnce(refused('AI_TUTOR_DISABLED'));
+    render(<AssistantPanel conversationId="new" />);
+    fireEvent.click(await screen.findByRole('button', { name: COACH }));
+    const notice = await screen.findByRole('alert');
+    expect(notice).toHaveTextContent(
+      'Giảng viên AI đang tắt. Bật lại ở Hồ sơ để nhận nhận xét.',
+    );
+    expect(
+      within(notice).getByRole('link', { name: 'Mở Hồ sơ' }),
+    ).toHaveAttribute('href', '/learn/profile');
+    expect(input()).toHaveValue('');
+  });
 });

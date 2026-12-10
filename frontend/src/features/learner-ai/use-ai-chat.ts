@@ -12,15 +12,17 @@ import {
 
 import { readSse } from './ai-sse';
 import {
+  actionsOf,
   AI_CHAT,
   DAILY_TURNS,
   NETWORK_REFUSAL,
   refusalOf,
   sourcesOf,
+  type NextAction,
   type Refusal,
   type Source,
 } from './ai-values';
-import type { AiAskContext } from './ai-ask';
+import type { AiAskContext, AiChatContext } from './ai-ask';
 
 /** chat-spec §6.1: 1..1000 characters once trimmed. */
 const MAX_MESSAGE = 1000;
@@ -36,6 +38,8 @@ export type Turn = {
   typing: boolean;
   /** The stored answer's id, from `meta`: what feedback rates. */
   messageId?: number;
+  /** Coach `done.nextActions`: shown for an answer of this screen only (not stored). */
+  actions?: NextAction[];
 };
 export type Quota = {
   remaining: number | null;
@@ -46,7 +50,7 @@ type Body = {
   clientEventId: string;
   conversationId?: number;
   message: string;
-  context?: AiAskContext;
+  context?: AiChatContext;
 };
 
 const record = (value: unknown): Record<string, unknown> =>
@@ -211,6 +215,7 @@ export function useAiChat(
           put(() => ({
             outOfCurriculum: value.outOfCurriculum === true,
             refused: value.refused === true,
+            actions: actionsOf(value.nextActions),
           }));
         }
         // `error`: the text so far is all there is; no `done` follows.
@@ -262,13 +267,24 @@ export function useAiChat(
       // Refused, not asked: the question leaves the log; the spent event is not retried.
       pending.current = null;
       drop(`q${body.clientEventId}`);
-      if (outcome.kind !== 'quota') handlers.current.restore(body.message);
+      // Mobile: the ready opening of "Nhận xét" or a scenario is not given back.
+      const ready =
+        body.context?.type === 'roleplay'
+          ? body.context.scenario
+          : body.context?.type === 'coach_review'
+            ? AI_CHAT.coachMessage
+            : null;
+      if (outcome.kind !== 'quota' && body.message !== ready)
+        handlers.current.restore(body.message);
     }
     setNotice(outcome);
   };
 
-  /** `false`: nothing was sent (empty, too long, or a send is on its way). */
-  const send = (text: string): boolean => {
+  /**
+   * `false`: nothing was sent (empty, too long, or a send is on its way).
+   * `once`: the roleplay/coach context of the opening turn; later turns carry none.
+   */
+  const send = (text: string, once?: AiChatContext): boolean => {
     const message = text.trim();
     if (sending.current) return false;
     if (message === '') {
@@ -277,11 +293,16 @@ export function useAiChat(
     }
     // shortcut: the composer caps input at 1000 (maxLength); no sentence is approved for a longer one.
     if (message.length > MAX_MESSAGE) return false;
+    // A typed message after a failed opening turn still opens that kind (mobile).
+    const ctx =
+      once ??
+      (current === null ? pending.current?.context : undefined) ??
+      context;
     const body: Body = {
       clientEventId: crypto.randomUUID(),
       ...(current === null ? {} : { conversationId: current }),
       message,
-      ...(context ? { context } : {}),
+      ...(ctx ? { context: ctx } : {}),
     };
     // A failed question that was not retried gives way: it was never asked.
     const stale = pending.current ? `q${pending.current.clientEventId}` : null;

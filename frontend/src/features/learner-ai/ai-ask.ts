@@ -3,6 +3,11 @@
 export type AiAskContext =
   | { type: 'exam_question'; attemptId: number; questionKey: string }
   | { type: 'exercise_attempt'; attemptId: number };
+/** Every context of `POST /ai/chat`; roleplay and coach go with the opening turn only (B3). */
+export type AiChatContext =
+  | AiAskContext
+  | { type: 'roleplay'; scenario: string }
+  | { type: 'coach_review' };
 export type AiAsk = {
   kind: 'exam' | 'exercise';
   n: number;
