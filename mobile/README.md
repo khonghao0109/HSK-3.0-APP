@@ -58,8 +58,10 @@ npm run export:check   # job nặng: bundle ios + android ra thư mục tạm, c
 - chặn `com.google.android.gms.permission.AD_ID`; không xin Face ID;
 - của các quyền template Expo (`INTERNET`, `VIBRATE`, `SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE`,
   `WRITE_EXTERNAL_STORAGE`) chỉ còn `INTERNET`, phần còn lại bị chặn (M7.7d); app chỉ thêm đúng hai quyền
-  âm thanh (mục "Quyền" bên dưới). `android.permissions` của config đã resolve là `INTERNET` và hai quyền
-  đó.
+  âm thanh và `CAMERA` (mục "Quyền" bên dưới). `android.permissions` của config đã resolve là `INTERNET`
+  và ba quyền đó; ba quyền đọc thư viện ảnh `READ_MEDIA_*` bị chặn (Q421, chọn ảnh bằng Photo Picker);
+- iOS chỉ có hai câu `UsageDescription`: micro và camera (không `NSPhotoLibraryUsageDescription`); hai biến
+  thể có cùng quyền;
   Test đỏ khi có quyền khác trong config, trong manifest app đã introspect hoặc trong
   `node_modules/**/android/src/main/AndroidManifest.xml`. Manifest đã merge của bản Gradle (gồm thư
   viện Maven) được kiểm trên APK thật bằng `scripts/build-android.sh` (M7.7d, mục "Build APK Android");
@@ -74,6 +76,9 @@ npm run export:check   # job nặng: bundle ios + android ra thư mục tạm, c
 | `RECORD_AUDIO` | Android | Nói: ghi giọng người học rồi nghe lại (Q385) | Chỉ khi bấm Nói lần đầu |
 | `NSMicrophoneUsageDescription` (tiếng Việt, đặt trong `app.json`) | iOS | như trên | như trên |
 | `MODIFY_AUDIO_SETTINGS` | Android | `expo-audio` đổi cài đặt âm thanh của máy mỗi lần gọi `setAudioModeAsync` ([tài liệu Android](https://developer.android.com/reference/android/Manifest.permission#MODIFY_AUDIO_SETTINGS)) | Mức normal, cấp khi cài, không có hộp thoại |
+| `CAMERA` | Android | Tra từ bằng camera: chụp ảnh chữ Hán (Q418, M7.5b) | Khi mở camera lần đầu (màn tra từ, Pha B) |
+| `NSCameraUsageDescription` (tiếng Việt, PO duyệt nguyên văn ở Q441) | iOS | như trên | như trên |
+| (không quyền nào) | cả hai | Chọn ảnh có sẵn (Q421): Android dùng Photo Picker của hệ thống, iOS dùng `PHPickerViewController`, cả hai không cần quyền đọc thư viện ảnh | Không hỏi |
 
 Trong Expo Go, hộp xin quyền và mục trong Cài đặt mang tên "Expo Go" và câu của Expo Go; câu tiếng Việt
 chỉ hiện ở bản build riêng.
@@ -321,6 +326,7 @@ riêng trước khi phát cho người dùng thật.
 | `INTERNET` | mẫu dự án, `expo-file-system` | Có: gọi máy chủ |
 | `RECORD_AUDIO` | `expo-audio` (app.json) | Có: Nói |
 | `MODIFY_AUDIO_SETTINGS` | `expo-audio` | Có: `setAudioModeAsync` |
+| `CAMERA` | `expo-camera`, `expo-image-picker` | Có: tra từ bằng camera (M7.5b) |
 | `ACCESS_NETWORK_STATE` | `androidx.media3` (qua `expo-audio`) | Giữ: quyền normal, ExoPlayer đọc loại mạng |
 | `<application id>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core` | Giữ: quyền signature của chính app, `ContextCompat.registerReceiver` cần |
 
@@ -328,8 +334,10 @@ Chặn bằng `blockedPermissions` (app không dùng): `READ_EXTERNAL_STORAGE`, 
 `expo-file-system`; app chỉ ghi trong cache), `SYSTEM_ALERT_WINDOW` (mẫu, lớp phủ dev menu), `VIBRATE`
 (mẫu; app không rung), `USE_BIOMETRIC`, `USE_FINGERPRINT` (`androidx.biometric` qua `expo-secure-store`;
 app không bật `requireAuthentication`), `WAKE_LOCK` (`androidx.media3`; không đặt wake mode, không phát
-nền) và `com.google.android.gms.permission.AD_ID`. Trên Android, hộp xin micro là hộp của hệ thống, chỉ mang
-tên app; vì vậy lần đầu bấm Nói khi quyền còn chưa được quyết, app tự hiện hộp "Cho phép dùng micro" với
+nền), `com.google.android.gms.permission.AD_ID` và `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`,
+`READ_MEDIA_VISUAL_USER_SELECTED` (M7.5b: không gói nào thêm, chặn để không gói nào thêm được). Trên Android,
+hộp xin micro là hộp của hệ thống, chỉ mang tên app; vì vậy khi bấm Nói mà quyền chưa được cấp và Android còn
+hỏi được (lần đầu, hoặc sau một lần từ chối; C1 M7.5b), app tự hiện hộp "Cho phép dùng micro" với
 đúng câu `microphonePermission` của `app.json` và hai nút "Để sau" / "Tiếp tục" (Q412, PO 09/12/2026),
 rồi mới để Android hỏi. "Để sau" không hỏi quyền, không ghi âm. iOS không có bước này: hộp của hệ thống
 đã có câu tiếng Việt.
@@ -384,6 +392,89 @@ request nào (gặp ở lượt kiểm 09/12/2026). Ký ad-hoc (`CODE_SIGN_IDENT
 `~/Library/Caches/ReactNative` cùng các pod (cache CocoaPods 1,18 GB). Đo ngày 09/12/2026: bản
 development 588 giây (`xcodebuild` 332 giây); bản release ký ad-hoc 498 giây; `.app` nén khoảng 34 MB. Thư mục derived data nằm trong
 `mobile/ios/` và bị xoá cùng nó.
+
+## Nhận chữ Hán trên máy (M7.5b Pha A)
+
+Tra từ bằng camera (màn của người học làm ở Pha B) cần ba thứ, PO duyệt ở Q417, Q418, Q421:
+
+| Gói | Phiên bản | License | Vì sao |
+| --- | --- | --- | --- |
+| `expo-camera` | 58.0.14 | MIT | Chụp ảnh tĩnh (`takePictureAsync`, ảnh nằm trong cache của app). `app.json`: `recordAudioAndroid: false`, `barcodeScannerEnabled: false` |
+| `expo-image-picker` | 58.0.10 | MIT | Chọn ảnh có sẵn. `photosPermission: false`: không câu xin thư viện ảnh trên iOS |
+| `modules/hanzi-ocr` (local Expo module) | 0.1.0 | của dự án | Nhận chữ: Android dùng ML Kit Text Recognition v2 `com.google.mlkit:text-recognition-chinese:16.0.1` bản bundled (model nằm trong APK, không cần Google Play services; SDK độc quyền theo [ML Kit Terms](https://developers.google.com/ml-kit/terms)); iOS dùng Apple Vision `VNRecognizeTextRequest`, `.accurate`, `zh-Hans` (có sẵn trong iOS, kể cả Simulator) |
+
+**Vì sao build `expo-camera` từ mã nguồn.** AAR dựng sẵn của `expo-camera` 58.0.14 khai ML Kit barcode
+(`barcode-scanning`, `play-services-code-scanner`) và document scanner là phụ thuộc `runtime`, nên
+`barcodeScannerEnabled: false` không có tác dụng: APK đo được mang thêm `libbarhopper_v3.so` cho 4 ABI
+(khoảng 20 MB). `package.json` đặt `expo.autolinking.android.buildFromSource: ["expo-camera"]` để Gradle build
+gói từ mã nguồn, khi đó `android/build.gradle` của gói đọc hai thuộc tính `expo.camera.barcode-scanner-enabled`
+(plugin của gói) và `expo.camera.document-scanner-enabled` (`app.config.ts`) và chỉ `compileOnly` hai bộ quét.
+Test R19 chốt cả ba.
+
+Lưu ý khi sửa `app.json`: đặt `microphonePermission` hay `cameraPermission` của hai gói trên thành `false`
+sẽ chặn quyền đó cho cả app (Android) và xoá câu của gói khác (iOS), nên hai gói nhận đúng câu micro và câu
+camera chung. Chụp ảnh dùng `expo-camera`, không dùng `ImagePicker.launchCameraAsync`: trên Android 7–9 nó
+cần `WRITE_EXTERNAL_STORAGE`, quyền đang bị chặn.
+
+**Không gửi ảnh đi.** Module chỉ đọc một ảnh `file://` nằm trong cache của app (camera và picker đều đặt ảnh
+ở đó), không ghi file, không gọi mạng (`src/__tests__/hanzi-ocr-native.test.js` đọc mã Kotlin/Swift để
+chốt điều này). ML Kit trên Android vẫn gửi số liệu sử dụng (không có ảnh) về Google theo ML Kit Terms; trang
+Quyền riêng tư sẽ ghi điều này ở Pha B (Q417).
+
+**API JS** (`src/ocr/hanzi-ocr.ts`): `recognizeHanzi(uri)` trả `{ text, lines: [{ text, frame }] }`, mỗi dòng chỉ
+còn chữ Hán, giữ thứ tự đọc, dòng rỗng bị bỏ; `frame` là tỉ lệ so với ảnh đã xoay đúng chiều, gốc trên trái.
+Lỗi luôn là `OcrError` với `code` ∈ `OCR_UNSUPPORTED` (máy không có module hoặc không đọc được `zh-Hans`;
+Expo Go), `OCR_BAD_IMAGE` (không phải ảnh trong cache), `OCR_FAILED`.
+
+**Câu giải thích camera trên Android (dự kiến cho Pha B).** Dùng lại đúng quy tắc của C1 trong
+`src/audio/practice-recorder.ts`: hỏi trạng thái quyền trước (`Camera.getCameraPermissionsAsync()` của
+`expo-camera`, cùng dạng `{ granted, canAskAgain, status }` như `expo-audio`); chưa cấp mà Android còn hỏi được
+(`!granted && canAskAgain`) thì hiện `Dialog` (`src/ui/dialog.tsx`) với câu `cameraPermission` của `app.json`,
+hai nút "Để sau" / "Tiếp tục"; bị từ chối hẳn thì không hỏi, hiện hướng dẫn mở Cài đặt. Pha B tách điều kiện
+và hộp hỏi đó thành một hook dùng chung cho micro và camera, thay vì chép lại.
+
+**Build.** Module nằm trong `modules/`, autolinking của Expo tự tìm (`nativeModulesDir` mặc định), nên
+`scripts/build-android.sh` và `scripts/build-ios-sim.sh` build kèm, không cần cấu hình thêm. Module không có
+trong Expo Go: ở đó `recognizeHanzi` trả `OCR_UNSUPPORTED`.
+
+**Đo độ chính xác** (chỉ bản `development`): route `dev-ocr` chuyển bản release về trang chủ. Chạy một máy
+chủ ảnh mẫu trên loopback của máy dev, rồi mở:
+
+```bash
+xcrun simctl openurl booted "vn.hanlo.app.dev://dev-ocr?src=http://127.0.0.1:3352"
+```
+
+```bash
+adb reverse tcp:3352 tcp:3352 && adb shell am start -a android.intent.action.VIEW -d "hanlo://dev-ocr?src=http://127.0.0.1:3352" vn.hanlo.app.dev
+```
+
+iOS dùng scheme riêng của bản dev (`vn.hanlo.app.dev`) vì hai biến thể cùng có `hanlo`; Android không có scheme đó, nên gọi
+`hanlo` kèm tên gói. Màn đo tải `list.json` và từng ảnh vào cache, nhận chữ, xoá ảnh, rồi `POST /results` văn bản và thời gian
+của mỗi ảnh. Ảnh mẫu tạo bằng CoreText từ câu trong `backend/content/hsk1/grammar/points.json`, không lấy từ
+`seeddata/`.
+
+**Kết quả đo (10/12/2026)**: 24 ảnh JPEG 1200×900 (3 cỡ chữ 22/40/72 px × nền giấy/màn hình × nghiêng 0°/10° ×
+2 cặp câu, có làm mờ, nhiễu và nén), 312 chữ Hán. Độ chính xác = 1 − khoảng cách Levenshtein / số chữ, chỉ tính
+chữ Hán.
+
+| Nền tảng | Đúng | Cỡ nhỏ | Cỡ vừa | Cỡ lớn | Nghiêng 10° | Thời gian/ảnh (trung vị, max) |
+| --- | --- | --- | --- | --- | --- | --- |
+| iOS Simulator 27.2 (Vision) | 311/312 (99,7%) | 99,0% | 100% | 100% | 99,4% | 598 ms, 1.825 ms |
+| Android emulator (ML Kit) | 309/312 (99,0%) | 100% | 99,0% | 98,1% | 98,8% | 64 ms, 160 ms |
+
+Lỗi gặp: chữ gần hình (天→夭, 觉→党, 没→役, 爸→芭). Đây là chữ in sạch trên máy ảo; ảnh chụp thật bằng điện thoại
+(mờ, lệch sáng) chưa được đo.
+
+**Kích thước** (bản `development`, so với M7.7d Pha B): APK Android 156.620.023 byte, tăng 44.498.751 byte, gần
+hết là ML Kit (`libmlkit_google_ocr_pipeline.so` cho 4 ABI: 41 MB; model: 1,9 MB). Q418 ước tính 16 MB theo tài
+liệu Google; số đo thật lớn hơn vì thư viện xử lý của ML Kit nằm riêng từng ABI. Zip `.app` iOS 35.019.156 byte,
+tăng 795.540 byte (Vision có sẵn trong iOS).
+
+**Ảnh mẫu trong thư viện ảnh của Simulator** (để Pha B demo "Chọn ảnh có sẵn"):
+
+```bash
+xcrun simctl addmedia booted <ảnh 1>.jpg <ảnh 2>.jpg <ảnh 3>.jpg
+```
 
 ## Icon và font (M7.7b Pha 1)
 
