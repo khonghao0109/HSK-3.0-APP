@@ -191,6 +191,7 @@ enum ContentEntityType {
   question
   test
   media
+  video
 }
 
 enum ContentReviewDecision {
@@ -307,6 +308,9 @@ model User {
   createdStories           Story[]                  @relation("StoryCreatedBy")
   updatedStories           Story[]                  @relation("StoryUpdatedBy")
   publishedStories         Story[]                  @relation("StoryPublishedBy")
+  createdVideos            Video[]                  @relation("VideoCreatedBy")
+  updatedVideos            Video[]                  @relation("VideoUpdatedBy")
+  publishedVideos          Video[]                  @relation("VideoPublishedBy")
   createdWords             Word[]                   @relation("WordCreatedBy")
   updatedWords             Word[]                   @relation("WordUpdatedBy")
   publishedWords           Word[]                   @relation("WordPublishedBy")
@@ -778,6 +782,8 @@ model Level {
   examBlueprints       ExamBlueprint[]
   questionSets         QuestionSet[]
   courseUnits          CourseUnit[]
+  videos               Video[]
+  videoWords           VideoWord[]
 
   @@index([status, deletedAt, orderIndex])
   @@index([dataSourceId])
@@ -986,6 +992,81 @@ model Story {
   @@index([publishedById])
 }
 
+/// M3.8a: YouTube video with self-authored subtitles. Only the 11-character
+/// video id is stored (no network call, no download). Live rows hold the
+/// published version; newer drafts live in ContentRevision (entityType video).
+/// CHECKs on id format, lengths and lifecycle are SQL-only (migration
+/// 20261210100100_video_schema).
+model Video {
+  id             Int           @id @default(autoincrement())
+  levelId        Int
+  youtubeVideoId String
+  title          String
+  channel        String?
+  description    String?
+  orderIndex     Int
+  status         ContentStatus @default(draft)
+  createdById    Int?
+  updatedById    Int?
+  publishedById  Int?
+  publishedAt    DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  level         Level               @relation(fields: [levelId], references: [id])
+  createdBy     User?               @relation("VideoCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy     User?               @relation("VideoUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  publishedBy   User?               @relation("VideoPublishedBy", fields: [publishedById], references: [id], onDelete: SetNull)
+  subtitleLines VideoSubtitleLine[]
+  words         VideoWord[]
+
+  @@index([levelId, status, deletedAt, orderIndex])
+  @@index([createdById])
+  @@index([updatedById])
+  @@index([publishedById])
+}
+
+/// One timed subtitle line, times in milliseconds. Non-overlap is checked by
+/// the application; endMs > startMs >= 0 and a non-blank hanzi are CHECKs.
+model VideoSubtitleLine {
+  id        Int     @id @default(autoincrement())
+  videoId   Int
+  lineIndex Int
+  startMs   Int
+  endMs     Int
+  hanzi     String
+  pinyin    String?
+  meaningVi String?
+
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, lineIndex])
+}
+
+/// Word segmented from the subtitles. `wordId` links a dictionary word,
+/// `levelId` is its HSK level at segmentation time ("Đã gắn" when set);
+/// a level without a word is rejected by a CHECK, so deleting a linked Word
+/// is RESTRICTed (Word is soft-deleted) rather than nulling `wordId`.
+model VideoWord {
+  id          Int    @id @default(autoincrement())
+  videoId     Int
+  orderIndex  Int
+  hanzi       String
+  wordId      Int?
+  levelId     Int?
+  occurrences Int
+
+  video Video  @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  word  Word?  @relation(fields: [wordId], references: [id], onDelete: Restrict)
+  level Level? @relation(fields: [levelId], references: [id], onDelete: SetNull)
+
+  @@unique([videoId, hanzi])
+  @@unique([videoId, orderIndex])
+  @@index([wordId])
+  @@index([levelId])
+}
+
 /// Public prefix indexes on hanzi/pinyinNormalized use partial text_pattern_ops
 /// and are managed by the p0_integrity_hardening SQL migration. `pinyinCompact`
 /// (generated, spaces removed) and the pg_trgm GIN indexes are managed by the
@@ -1035,6 +1116,7 @@ model Word {
   relations              WordRelation[]          @relation("WordRelationFrom")
   relatedFrom            WordRelation[]          @relation("WordRelationTo")
   questionWords          QuestionWord[]
+  videoWords             VideoWord[]
 
   /// Q358: một dòng cho mỗi cách đọc có thanh (干 gān ≠ 干 gàn); index thật là NULLS NOT DISTINCT (migration).
   @@unique([hanzi, pinyin, pinyinTone])

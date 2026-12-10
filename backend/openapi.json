@@ -5524,6 +5524,130 @@
         ]
       }
     },
+    "/api/v1/admin/cms/videos/subtitles/parse": {
+      "post": {
+        "operationId": "VideoAuthoringController_parseSubtitles",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParseVideoSubtitlesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VideoSubtitlesResultDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "VideoAuthoring"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/videos/subtitles/preview": {
+      "post": {
+        "operationId": "VideoAuthoringController_previewSubtitles",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewVideoSubtitlesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VideoSubtitlesResultDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "VideoAuthoring"
+        ]
+      }
+    },
     "/api/v1/users/me/profile": {
       "get": {
         "operationId": "UserController_getMeProfile",
@@ -14574,6 +14698,187 @@
           "title",
           "orderIndex",
           "slug"
+        ]
+      },
+      "VideoSubtitleLineDto": {
+        "type": "object",
+        "properties": {
+          "pinyin": {
+            "type": "string",
+            "nullable": true
+          },
+          "meaningVi": {
+            "type": "string",
+            "nullable": true
+          },
+          "lineIndex": {
+            "type": "number",
+            "description": "1-based position in the submitted order."
+          },
+          "startMs": {
+            "type": "number"
+          },
+          "endMs": {
+            "type": "number"
+          },
+          "hanzi": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pinyin",
+          "meaningVi",
+          "lineIndex",
+          "startMs",
+          "endMs",
+          "hanzi"
+        ]
+      },
+      "VideoSegmentedWordDto": {
+        "type": "object",
+        "properties": {
+          "wordId": {
+            "type": "number",
+            "nullable": true
+          },
+          "levelId": {
+            "type": "number",
+            "nullable": true
+          },
+          "levelCode": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "HSK1",
+              "HSK2",
+              "HSK3",
+              "HSK4",
+              "HSK5",
+              "HSK6",
+              "HSK7_9"
+            ]
+          },
+          "pinyin": {
+            "type": "string",
+            "nullable": true,
+            "description": "Suggested from the dictionary word; null when the word is not linked."
+          },
+          "meaningVi": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "description": "`linked` = has an HSK level (\"Đã gắn\"); `pending` = \"Chờ gắn\".",
+            "enum": [
+              "linked",
+              "pending"
+            ],
+            "type": "string"
+          },
+          "hanzi": {
+            "type": "string"
+          },
+          "occurrences": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "wordId",
+          "levelId",
+          "levelCode",
+          "pinyin",
+          "meaningVi",
+          "status",
+          "hanzi",
+          "occurrences"
+        ]
+      },
+      "VideoSubtitlesResultDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoSubtitleLineDto"
+            }
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoSegmentedWordDto"
+            }
+          },
+          "subtitleDurationMs": {
+            "type": "number",
+            "description": "`endMs` of the last line (Q424: \"thời lượng phụ đề\")."
+          }
+        },
+        "required": [
+          "lines",
+          "words",
+          "subtitleDurationMs"
+        ]
+      },
+      "ParseVideoSubtitlesDto": {
+        "type": "object",
+        "properties": {
+          "srt": {
+            "type": "string",
+            "description": "SRT text pasted in the editor; at most 90 000 UTF-8 bytes (Q425)."
+          }
+        },
+        "required": [
+          "srt"
+        ]
+      },
+      "VideoSubtitleLineInputDto": {
+        "type": "object",
+        "properties": {
+          "pinyin": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "meaningVi": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "startMs": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 359999999
+          },
+          "endMs": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 359999999
+          },
+          "hanzi": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "startMs",
+          "endMs",
+          "hanzi"
+        ]
+      },
+      "PreviewVideoSubtitlesDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoSubtitleLineInputDto"
+            }
+          }
+        },
+        "required": [
+          "lines"
         ]
       },
       "UserProfileResponseDto": {

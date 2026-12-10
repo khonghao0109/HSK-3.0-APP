@@ -1401,6 +1401,69 @@ Tác dụng của `keyTextVisible` với người học (Q363): `false` ẩn top
 A.7, A.7c và chặn grant audio bài khoá (A.11) ngay ở request kế tiếp. Không chặn publish
 (A.8), không đổi nội dung hay Progress; `true` hiện lại.
 
+### A.8c Admin CMS — Video YouTube: phụ đề (M3.8a Pha A1)
+
+Hai route chỉ đọc cho màn soạn video: kiểm phụ đề, tách từ theo từ điển, **không ghi gì**.
+Guard và throttler như A.8 (`admin`, mặc định 20/phút). CRUD, duyệt và xuất bản video ở
+Pha A2; API người học ở Pha A3.
+
+| Method | Path | Body | `data` |
+| --- | --- | --- | --- |
+| `POST` | `/admin/cms/videos/subtitles/parse` | `{ srt }`: chuỗi SRT dán từ ô "Dán SRT", 1–90 000 byte UTF-8 (Q425) | `VideoSubtitlesResult` |
+| `POST` | `/admin/cms/videos/subtitles/preview` | `{ lines: [{ startMs, endMs, hanzi, pinyin?, meaningVi? }] }` 1–400 dòng (Q425) | `VideoSubtitlesResult` |
+
+`VideoSubtitlesResult`: `{ lines: [{ lineIndex, startMs, endMs, hanzi, pinyin, meaningVi }],
+words: [{ hanzi, wordId, levelId, levelCode, pinyin, meaningVi, occurrences, status }],
+subtitleDurationMs }`. `lineIndex` đếm từ 1 theo thứ tự gửi. `subtitleDurationMs` là `endMs` của
+dòng cuối ("thời lượng phụ đề", Q424); hệ thống không gọi YouTube nên không có thời lượng thật
+hay lượt xem.
+
+Dòng nhập tay: `startMs`, `endMs` là số nguyên mili giây 0–359 999 999 (`99:59:59,999`);
+`hanzi` trim, 1–500 ký tự; `pinyin`, `meaningVi` tuỳ chọn, trim, tối đa 1 000 ký tự, chuỗi
+rỗng thành `null`. Dòng từ SRT có `pinyin`, `meaningVi` là `null`.
+
+SRT: bỏ BOM; nhận CRLF, CR, LF; dòng chỉ có khoảng trắng là dòng phân cách. Mỗi khối gồm số
+thứ tự (tuỳ chọn), dòng thời gian đúng dạng `hh:mm:ss,mmm --> hh:mm:ss,mmm` (phút, giây < 60;
+dấu chấm thay dấu phẩy là sai) và ít nhất một dòng chữ. Khối có nhiều dòng chữ: trim từng
+dòng rồi nối; hai bên chỗ nối có một ký tự chữ Hán hoặc dấu câu CJK thì nối liền, còn lại
+nối bằng một dấu cách (`我想` + `预订房间。` → `我想预订房间。`, `Hello` + `world` → `Hello world`).
+Thẻ định dạng (`<i>`…) không được gỡ.
+
+Luật dòng (cả SRT và nhập tay): `endMs > startMs`; dòng sau bắt đầu không sớm hơn dòng trước
+và không trước `endMs` của dòng trước (bằng nhau được); `hanzi` không rỗng; tối đa 400 dòng.
+Giới hạn 90 000 byte và 400 dòng được kiểm ở **cả DTO** (`400`) và **parser** (`422`).
+
+Lỗi:
+- `400 REQUEST_VALIDATION_FAILED`: DTO, ví dụ `srt` quá 90 000 byte (`$.srt`, `isByteLength`),
+  hơn 400 dòng nhập tay, mốc thời gian không phải số nguyên.
+- `422 VIDEO_SUBTITLES_INVALID`, `details: { errors: [{ line, code }], errorsTotal }`: tối đa 100
+  lỗi đầu, sắp theo `line`. Với SRT, `line` là số dòng vật lý trong chuỗi (dòng thời gian của
+  khối); với nhập tay là `lineIndex`; `null` khi lỗi không thuộc dòng nào. `code`:
+  `SRT_TOO_LARGE`, `SRT_TIMING_INVALID`, `NO_LINES`, `TOO_MANY_LINES` (ở dòng thứ 401),
+  `LINE_TIME_OUT_OF_RANGE`, `LINE_END_NOT_AFTER_START`, `LINE_OUT_OF_ORDER`, `LINE_OVERLAP`,
+  `LINE_TEXT_EMPTY`, `LINE_TEXT_TOO_LONG`.
+
+Tách từ (`words`): từ điển là `Word` `published`, chưa xoá. Từ có `WordLevel` (Level chưa xoá)
+tạo lexicon HSK; `segmentForLevel` tách từng cụm chữ Hán với đích HSK 7–9. Từ điển không cấp
+chỉ góp các chuỗi con 2…`maxLength` ký tự của chính cụm đang tách. Kết quả theo thứ tự xuất hiện,
+gộp theo `hanzi`, `occurrences` là số lần gặp:
+- có cấp HSK → `status: "linked"` ("Đã gắn"), kèm `wordId`, `levelId`, `levelCode`, `pinyin`,
+  `meaningVi` (nghĩa Việt đầu tiên theo `meaningOrder`);
+- từ nhiều chữ có trong từ điển nhưng không có cấp → `pending` ("Chờ gắn"), vẫn kèm `wordId`,
+  `pinyin`, `meaningVi` gợi ý;
+- chữ đơn không có cấp (đứng một mình, hoặc liền nhau như tên riêng) thành một từ `pending`,
+  `wordId: null`, không tự gắn và không có gợi ý pinyin, nghĩa (chuỗi con một ký tự không được tra);
+- `儿` ngay sau một từ đã nhận ra (儿化) bị bỏ.
+Nhiều `Word` cùng `hanzi` (đa âm): chọn cấp thấp nhất, rồi `id` nhỏ nhất. Gắn tay ở Pha B (Q427).
+Mỗi request: 1 truy vấn lexicon, 1 truy vấn mỗi lô 10 000 chuỗi con, 1 truy vấn chi tiết mỗi lô
+10 000 từ; không cache.
+
+URL YouTube (dùng ở Pha A2): chỉ `https`, không user/pass, cổng mặc định; host
+`www.youtube.com`, `m.youtube.com`, `youtube.com` với `/watch` và đúng một `v`, hoặc
+`youtu.be/<id>` (cho phép `/` cuối); id 11 ký tự `[A-Za-z0-9_-]`; URL tối đa 2 048 ký tự.
+Không nhận `/playlist`, `/shorts`, `/embed`, host khác. Hệ thống không gọi mạng nên **không
+kiểm được** video có công khai hay nhúng được không.
+
 ### A.9 Admin CMS — Exercise và Import (admin)
 
 | Method | Path | Query/Body/Header | `data` |
