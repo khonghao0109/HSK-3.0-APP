@@ -4,6 +4,11 @@ import Link from 'next/link';
 import { LearnerBackButton } from '@/features/learner-auth/learner-back-button';
 import { LearnerBrand } from '@/features/learner-shell/learner-brand';
 import { LearnerPublicFooter } from '@/features/learner-shell/learner-public-footer';
+import {
+  PRIVACY_AI_NOTES,
+  PRIVACY_FEATURES_LEAD,
+  PRIVACY_FEATURES_TITLE,
+} from '@/features/privacy/privacy-feature-notes';
 
 export const metadata: Metadata = {
   title: 'Chính sách bảo mật',
@@ -13,7 +18,23 @@ export const metadata: Metadata = {
  * `/privacy`. Cùng khuôn với `/terms` (`docs/ui_reference/web/privacy.html`):
  * dưới 1024px giữ nguyên trang tĩnh mobile, từ 1024px cây web `.w-wrap.legal`
  * hiện ra và appbar bị `.m-only` ẩn. Chỉ MỘT `<main>` trong DOM như `/terms`.
+ * Mục "Trợ lý AI" hiện cho mọi người, kể cả khách (Q444): trang tĩnh, không
+ * đọc `/ai/status`, không phải `LegalDocumentVersion`.
  */
+function FeatureNotes({ className }: { className?: string }) {
+  return (
+    <section className={className}>
+      <h2>{PRIVACY_FEATURES_TITLE}</h2>
+      <h3>{PRIVACY_AI_NOTES.title}</h3>
+      <ul>
+        {PRIVACY_AI_NOTES.items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function PrivacyPage() {
   return (
     <div className="w-public">
@@ -35,7 +56,8 @@ export default function PrivacyPage() {
 
         <main className="static-page">
           <h1 className="m-only">Chính sách bảo mật</h1>
-          <p className="muted m-only">Nội dung đang được cập nhật.</p>
+          <p className="muted m-only">{PRIVACY_FEATURES_LEAD}</p>
+          <FeatureNotes className="m-only legal-notes" />
 
           <div className="w-wrap legal w-only">
             <nav className="legal__toc" aria-label="Tài liệu pháp lý">
@@ -67,14 +89,8 @@ export default function PrivacyPage() {
                 Quay lại
               </LearnerBackButton>
               <h1 className="w-h1">Chính sách bảo mật</h1>
-              <div className="w-card legal__empty">
-                <span className="legal__empty-icon" aria-hidden="true">
-                  <svg className="icon">
-                    <use href="#i-file-text" />
-                  </svg>
-                </span>
-                <p>Nội dung đang được cập nhật.</p>
-              </div>
+              <p className="w-muted">{PRIVACY_FEATURES_LEAD}</p>
+              <FeatureNotes className="w-card legal-notes" />
               <p className="w-muted legal__see">
                 Xem thêm: <Link href="/terms">Điều khoản sử dụng</Link>
               </p>

@@ -210,6 +210,21 @@
   }
 }
 
+/* `/privacy` "Các tính năng xử lý dữ liệu" (M7.4d4, Q444), cả hai cây: reset
+   `ul` chung (learner.css) bỏ dấu đầu dòng nên 12 câu dính thành một khối.
+   Không đặt `display` lên section: sẽ thắng `.m-only` và hiện cả hai cây. */
+.learner-app .legal-notes ul {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  padding-left: var(--sp-5);
+  list-style: disc;
+}
+
+.learner-app .legal-notes h3 {
+  margin-top: var(--sp-3);
+}
+
 /* ---------- `/consent` + banner đồng ý (M1.7b2 B2a) ----------
    Mobile: mobile/consent.html (`.uxa-main`, `.uxa-card`, `.uxa-consent-card`,
    `.uxa-check`, `.uxa-actions`, `.uxa-fine`). Web ≥1024px:
