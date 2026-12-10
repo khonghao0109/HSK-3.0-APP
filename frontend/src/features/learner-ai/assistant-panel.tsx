@@ -10,6 +10,7 @@ import {
   useState,
   useSyncExternalStore,
   type ReactNode,
+  type Ref,
 } from 'react';
 
 import { Icon } from '@/components/ui/icon';
@@ -327,7 +328,9 @@ function Chat({
                 <Starts
                   coach={status.tutorEnabled === true}
                   send={(message, once) => {
-                    if (chat.send(message, once)) announce(message);
+                    if (!chat.send(message, once)) return;
+                    announce(message);
+                    field.current?.focus();
                   }}
                 />
               )}
@@ -470,13 +473,28 @@ function Starts({
   const [scenario, setScenario] = useState('');
   const [empty, setEmpty] = useState(false);
   const fieldId = useId();
+  const roleplay = useRef<HTMLButtonElement>(null);
+  const cancelled = useRef(false);
+  useEffect(() => {
+    // "Huỷ" gives focus back to the card that opened the form.
+    if (!form && cancelled.current) roleplay.current?.focus();
+    cancelled.current = false;
+  }, [form]);
   const close = () => {
+    cancelled.current = true;
     setForm(false);
     setScenario('');
     setEmpty(false);
   };
-  const card = (icon: string, title: string, hint: string, go: () => void) => (
+  const card = (
+    icon: string,
+    title: string,
+    hint: string,
+    go: () => void,
+    ref?: Ref<HTMLButtonElement>,
+  ) => (
     <button
+      ref={ref}
       className="ast-start"
       type="button"
       aria-label={`${title}. ${hint}`}
@@ -499,6 +517,9 @@ function Starts({
         <textarea
           id={fieldId}
           className="input"
+          autoFocus
+          aria-invalid={empty || undefined}
+          aria-describedby={empty ? `${fieldId}-error` : undefined}
           rows={2}
           maxLength={200}
           placeholder={AI_CHAT.scenarioExample}
@@ -509,7 +530,7 @@ function Starts({
           }}
         />
         {empty && (
-          <p className="ast-error" role="alert">
+          <p className="ast-error" id={`${fieldId}-error`} role="alert">
             {AI_CHAT.scenarioEmpty}
           </p>
         )}
@@ -530,8 +551,12 @@ function Starts({
         card('sparkles', AI_CHAT.coach, AI_CHAT.coachHint, () =>
           send(AI_CHAT.coachMessage, { type: 'coach_review' }),
         )}
-      {card('message-circle', AI_CHAT.roleplay, AI_CHAT.roleplayHint, () =>
-        setForm(true),
+      {card(
+        'message-circle',
+        AI_CHAT.roleplay,
+        AI_CHAT.roleplayHint,
+        () => setForm(true),
+        roleplay,
       )}
     </div>
   );

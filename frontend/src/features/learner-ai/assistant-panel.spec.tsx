@@ -833,18 +833,25 @@ describe('AssistantPanel start cards (B3, mobile Starts)', () => {
     const start = () =>
       fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }));
     open();
+    expect(field()).toHaveFocus();
     expect(field()).toHaveAttribute('maxLength', '200');
     expect(field()).toHaveAttribute('placeholder', 'Ví dụ: tập gọi món');
     start();
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Hãy nhập tình huống trước khi bắt đầu.',
     );
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(field()).toHaveAccessibleDescription(
+      'Hãy nhập tình huống trước khi bắt đầu.',
+    );
     fireEvent.change(field(), { target: { value: 'x' } });
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(field()).not.toHaveAttribute('aria-invalid');
     fireEvent.click(screen.getByRole('button', { name: 'Huỷ' }));
     expect(
       screen.queryByRole('textbox', { name: 'Tình huống muốn luyện' }),
     ).toBeNull();
+    expect(screen.getByRole('button', { name: ROLEPLAY })).toHaveFocus();
     open();
     expect(field()).toHaveValue('');
     fireEvent.change(field(), { target: { value: '  tập gọi món \n' } });
@@ -860,6 +867,9 @@ describe('AssistantPanel start cards (B3, mobile Starts)', () => {
     expect(
       screen.queryByRole('textbox', { name: 'Tình huống muốn luyện' }),
     ).toBeNull();
+    expect(
+      screen.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' }),
+    ).toHaveFocus();
   });
 
   it('shows the tutor notice with "Mở Hồ sơ" and keeps the opening out of the input', async () => {
