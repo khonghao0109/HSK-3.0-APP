@@ -59,6 +59,11 @@ mục chat trong điều hướng, route chat (vào thẳng URL ra trang không 
 xem lại bài tập, đề thi, sổ lỗi, công tắc **giảng viên AI** ở Hồ sơ, và mọi câu chữ quảng bá AI (trừ mục xoá lịch sử nói trên).
 Không hiện nút mờ, không hiện thông báo "bạn chưa được cấp quyền".
 
+**Ngoại lệ: trang Quyền riêng tư** (Q444). Mục "Trợ lý AI" trên `/privacy` hiện cho mọi người, kể cả
+khách và tài khoản chưa được cấp, vì chính sách phải công khai trước khi cấp quyền. Câu đầu của mục
+nói rõ chỉ tài khoản được cấp mới dùng được. Trang này tĩnh, không gọi `/ai/status`, không phải
+`LegalDocumentVersion`.
+
 ## 2. Chức năng
 
 Một ô chat (Q388). Chỉ văn bản; trả lời theo ngôn ngữ người hỏi (Việt hoặc Trung) (Q389).
@@ -577,7 +582,7 @@ scenario?, createdAt)`, `AiMessage(conversationId, role, text, citations, flags)
   và khi ẩn danh tài khoản.
 - Log vận hành không chứa nội dung chat.
 
-**Cần thêm vào [privacy-v1.0](../legal/privacy-v1.0.md)** (làm ở M7.4d, PO duyệt; không đổi mục độ
+**Cần thêm vào [privacy-v1.0](../legal/privacy-v1.0.md)** (làm ở M2.1f; trước đó mục "Trợ lý AI" nằm trên trang tĩnh `/privacy`, `frontend/src/features/privacy/privacy-feature-notes.ts`, Q444; PO duyệt; không đổi mục độ
 tuổi):
 
 | Mục | Thêm |
