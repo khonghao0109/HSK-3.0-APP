@@ -153,6 +153,11 @@ export const EXPORT_COVERAGE: ExportCoverage = {
       reason: 'Truyện đọc bổ trợ hệ thống, không phải dữ liệu cá nhân',
     },
     {
+      model: 'Video',
+      reason:
+        'Video học tập và phụ đề do ban biên tập soạn, không phải dữ liệu cá nhân',
+    },
+    {
       model: 'Word',
       reason: 'Từ vựng từ điển hệ thống, không phải dữ liệu cá nhân',
     },

@@ -1544,3 +1544,42 @@ Migration `20261207150000_ai_scenario_and_rag_marker`, chỉ thêm hai cột nul
   CHECK, export, xoá, ẩn danh, job dọn), `ai-chat.e2e-spec.ts` (lưu và gửi lại `scenario`, mốc
   `ragCalledAt`); `prisma migrate diff --from-url … --to-schema-datamodel` không khác biệt. Chưa thử
   áp lên DB đã có dữ liệu ở migration trước đó.
+
+## 43. Video YouTube — `Video`, `VideoSubtitleLine`, `VideoWord` (M3.8a Pha A1)
+
+Hai migration, chỉ thêm:
+
+- `20261210100000_content_entity_type_video`: đúng một câu `ALTER TYPE "ContentEntityType" ADD VALUE 'video'`
+  (cùng lý do §32). Tách riêng vì migration sau dùng giá trị `'video'` trong CHECK.
+- `20261210100100_video_schema`:
+  - Bảng `Video` theo khuôn `Story`: `levelId` FK `Level` `ON DELETE RESTRICT` (HSK 7–9 là một Level
+    `HSK7_9`), `youtubeVideoId` (chỉ lưu id, không gọi YouTube), `title`, `channel?`, `description?`,
+    `orderIndex`, `status`, ba FK `createdById`/`updatedById`/`publishedById` tới `User`
+    `ON DELETE SET NULL`, `publishedAt`, `deletedAt`.
+  - `VideoSubtitleLine` (`lineIndex`, `startMs`, `endMs` mili giây kiểu `INTEGER`, `hanzi`, `pinyin?`,
+    `meaningVi?`) và `VideoWord` (`hanzi`, `wordId?` FK `Word` `RESTRICT` — `Word` chỉ xoá mềm, và SET NULL sẽ phạm CHECK
+    `levelId` chỉ khi có `wordId` —, `levelId?` FK `Level` SET NULL,
+    `occurrences`, `orderIndex`); cả hai cascade theo `Video`.
+  - CHECK viết tay: `Video_youtubeVideoId_check` (`^[A-Za-z0-9_-]{11}$`), độ dài `title` 1–200,
+    `channel` 1–120, `description` ≤2 000, `orderIndex` 1–1 000 000, `Video_publishedAt_check`,
+    `Video_archive_state_check` (như LessonExercise); `VideoSubtitleLine_time_check`
+    (`startMs >= 0 AND endMs > startMs`), `lineIndex > 0`, `hanzi` không rỗng; `VideoWord` có
+    `orderIndex > 0`, `occurrences > 0`, `hanzi` không rỗng, `levelId` chỉ khi có `wordId`;
+    `ContentRevision_video_hash_check` (revision `video` phải có `contentHash`). Không chồng lấn giữa
+    các dòng phụ đề được kiểm ở ứng dụng (không dùng exclusion constraint vì cần `btree_gist`).
+  - Unique: `(videoId, lineIndex)`, `(videoId, hanzi)`, `(videoId, orderIndex)`.
+- `EXPORT_COVERAGE.excluded` có thêm `Video` (nội dung biên tập, không phải dữ liệu cá nhân).
+- Không đụng bảng hay dòng có sẵn: không backfill, không preflight. CHECK trên `ContentRevision` quét bảng
+  một lần; mọi dòng cũ có `entityType` khác `'video'` nên thoả. Khoá: `CREATE TABLE`, FK tới `Level`,
+  `User`, `Word` (khoá ngắn) và `ADD CONSTRAINT` trên `ContentRevision`.
+- Ảnh hưởng API (Pha A1): hai route chỉ đọc `POST /admin/cms/videos/subtitles/parse|preview`
+  (`docs/api/api.md` A.8c); chưa route nào ghi các bảng mới (Pha A2). `openapi.json` và hai file type sinh
+  của frontend, mobile đổi theo.
+- Rollback: forward-only. App cũ không biết bảng mới. Giá trị enum `video` để lại vô hại; bỏ bảng chỉ bằng
+  migration mới.
+- Kiểm (10/12, DB disposable): `prisma migrate diff --from-migrations … --to-schema-datamodel` không khác
+  biệt (shadow `hsk_m38a_shadow_test`); `hsk_m38a_e2e_test` dựng từ rỗng lên head bằng `prisma migrate
+  deploy`, `cms-video-subtitles.e2e-spec.ts` chứng minh các CHECK `Video_youtubeVideoId_check`,
+  `VideoSubtitleLine_time_check`, `VideoWord_level_requires_word_check`, `ContentRevision_video_hash_check`
+  và FK `VideoWord_wordId_fkey` chặn xoá cứng `Word` đang gắn. Chưa thử áp lên DB đã có dữ liệu ở migration
+  trước đó.

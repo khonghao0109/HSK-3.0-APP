@@ -1148,6 +1148,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/cms/videos/subtitles/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VideoAuthoringController_parseSubtitles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cms/videos/subtitles/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VideoAuthoringController_previewSubtitles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me/profile": {
         parameters: {
             query?: never;
@@ -3331,6 +3363,51 @@ export interface components {
             description?: string | null;
             orderIndex: number;
             slug: string;
+        };
+        VideoSubtitleLineDto: {
+            pinyin: string | null;
+            meaningVi: string | null;
+            /** @description 1-based position in the submitted order. */
+            lineIndex: number;
+            startMs: number;
+            endMs: number;
+            hanzi: string;
+        };
+        VideoSegmentedWordDto: {
+            wordId: number | null;
+            levelId: number | null;
+            /** @enum {string|null} */
+            levelCode: "HSK1" | "HSK2" | "HSK3" | "HSK4" | "HSK5" | "HSK6" | "HSK7_9" | null;
+            /** @description Suggested from the dictionary word; null when the word is not linked. */
+            pinyin: string | null;
+            meaningVi: string | null;
+            /**
+             * @description `linked` = has an HSK level ("Đã gắn"); `pending` = "Chờ gắn".
+             * @enum {string}
+             */
+            status: "linked" | "pending";
+            hanzi: string;
+            occurrences: number;
+        };
+        VideoSubtitlesResultDto: {
+            lines: components["schemas"]["VideoSubtitleLineDto"][];
+            words: components["schemas"]["VideoSegmentedWordDto"][];
+            /** @description `endMs` of the last line (Q424: "thời lượng phụ đề"). */
+            subtitleDurationMs: number;
+        };
+        ParseVideoSubtitlesDto: {
+            /** @description SRT text pasted in the editor; at most 90 000 UTF-8 bytes (Q425). */
+            srt: string;
+        };
+        VideoSubtitleLineInputDto: {
+            pinyin?: string | null;
+            meaningVi?: string | null;
+            startMs: number;
+            endMs: number;
+            hanzi: string;
+        };
+        PreviewVideoSubtitlesDto: {
+            lines: components["schemas"]["VideoSubtitleLineInputDto"][];
         };
         UserProfileResponseDto: {
             /**
@@ -7547,6 +7624,70 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: unknown;
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    VideoAuthoringController_parseSubtitles: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParseVideoSubtitlesDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["VideoSubtitlesResultDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    VideoAuthoringController_previewSubtitles: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewVideoSubtitlesDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["VideoSubtitlesResultDto"];
                         meta: components["schemas"]["ApiResponseMetaDto"];
                     };
                 };

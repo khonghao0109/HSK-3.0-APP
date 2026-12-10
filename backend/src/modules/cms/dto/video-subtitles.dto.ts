@@ -1,0 +1,132 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsByteLength,
+  IsInt,
+  IsOptional,
+  IsString,
+  Length,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+
+import { VIDEO_SRT_MAX_BYTES } from '../video/srt-parser';
+import {
+  VIDEO_SUBTITLE_HANZI_MAX_LENGTH,
+  VIDEO_SUBTITLE_MAX_LINES,
+  VIDEO_SUBTITLE_MAX_MS,
+  VIDEO_SUBTITLE_TEXT_MAX_LENGTH,
+} from '../video/subtitle-lines';
+
+const trim = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
+// Optional text: blank becomes null so "" and a missing field mean the same.
+const trimToNull = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() || null : value;
+
+export class ParseVideoSubtitlesDto {
+  /** SRT text pasted in the editor; at most 90 000 UTF-8 bytes (Q425). */
+  @IsString()
+  @IsByteLength(1, VIDEO_SRT_MAX_BYTES)
+  srt!: string;
+}
+
+export class VideoSubtitleLineInputDto {
+  @IsInt()
+  @Min(0)
+  @Max(VIDEO_SUBTITLE_MAX_MS)
+  startMs!: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(VIDEO_SUBTITLE_MAX_MS)
+  endMs!: number;
+
+  @Transform(trim)
+  @IsString()
+  @Length(1, VIDEO_SUBTITLE_HANZI_MAX_LENGTH)
+  hanzi!: string;
+
+  @ApiProperty({ type: String, nullable: true, required: false })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(VIDEO_SUBTITLE_TEXT_MAX_LENGTH)
+  pinyin?: string | null;
+
+  @ApiProperty({ type: String, nullable: true, required: false })
+  @IsOptional()
+  @Transform(trimToNull)
+  @IsString()
+  @MaxLength(VIDEO_SUBTITLE_TEXT_MAX_LENGTH)
+  meaningVi?: string | null;
+}
+
+export class PreviewVideoSubtitlesDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(VIDEO_SUBTITLE_MAX_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => VideoSubtitleLineInputDto)
+  lines!: VideoSubtitleLineInputDto[];
+}
+
+export class VideoSubtitleLineDto {
+  /** 1-based position in the submitted order. */
+  lineIndex!: number;
+  startMs!: number;
+  endMs!: number;
+  hanzi!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  pinyin!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  meaningVi!: string | null;
+}
+
+export class VideoSegmentedWordDto {
+  hanzi!: string;
+
+  @ApiProperty({ type: Number, nullable: true })
+  wordId!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  levelId!: number | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    enum: ['HSK1', 'HSK2', 'HSK3', 'HSK4', 'HSK5', 'HSK6', 'HSK7_9'],
+  })
+  levelCode!: string | null;
+
+  /** Suggested from the dictionary word; null when the word is not linked. */
+  @ApiProperty({ type: String, nullable: true })
+  pinyin!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  meaningVi!: string | null;
+
+  occurrences!: number;
+
+  /** `linked` = has an HSK level ("Đã gắn"); `pending` = "Chờ gắn". */
+  @ApiProperty({ enum: ['linked', 'pending'] })
+  status!: 'linked' | 'pending';
+}
+
+export class VideoSubtitlesResultDto {
+  @ApiProperty({ type: [VideoSubtitleLineDto] })
+  lines!: VideoSubtitleLineDto[];
+
+  @ApiProperty({ type: [VideoSegmentedWordDto] })
+  words!: VideoSegmentedWordDto[];
+
+  /** `endMs` of the last line (Q424: "thời lượng phụ đề"). */
+  subtitleDurationMs!: number;
+}

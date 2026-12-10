@@ -23,10 +23,17 @@ import { MediaIngestionBoundaryInterceptor } from './media-ingestion/media-inges
 import { MediaIngestionEnabledGuard } from './media-ingestion/media-ingestion-enabled.guard';
 import { MediaUploadRateLimitGuard } from './media-ingestion/media-upload-rate-limit.guard';
 import { SafeMediaUploadExceptionFilter } from './media-ingestion/safe-media-upload-exception.filter';
+import { VideoAuthoringController } from './video/video-authoring.controller';
+import { VideoDictionaryService } from './video/video-dictionary.service';
+import { VideoSubtitlesService } from './video/video-subtitles.service';
 
 @Module({
   imports: [MalwareModule, StorageModule],
-  controllers: [CmsController, CourseAuthoringController],
+  controllers: [
+    CmsController,
+    CourseAuthoringController,
+    VideoAuthoringController,
+  ],
   providers: [
     CmsService,
     CourseAuthoringService,
@@ -46,6 +53,8 @@ import { SafeMediaUploadExceptionFilter } from './media-ingestion/safe-media-upl
     MediaIngestionEnabledGuard,
     MediaUploadRateLimitGuard,
     SafeMediaUploadExceptionFilter,
+    VideoDictionaryService,
+    VideoSubtitlesService,
   ],
   exports: [
     CmsService,
