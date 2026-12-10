@@ -16,6 +16,8 @@ import './learner-web-landing.css';
 import './learner-web-legal.css';
 import './learner-web-auth.css';
 import './learner-web-onboarding.css';
+import './learner-states.css';
+import './learner-motion.css';
 
 const inter = Inter({
   weight: ['400', '500', '600'],

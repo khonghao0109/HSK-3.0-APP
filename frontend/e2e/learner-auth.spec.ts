@@ -218,6 +218,11 @@ test.describe('Learner Auth Flow', () => {
 
     // Go to sign-in and use keyboard navigation
     await page.goto('/sign-in');
+    // Q429: the unfocused input border reaches 3:1 (stone-500, was sand-300 1,27:1).
+    await expect(page.getByLabel('Email')).toHaveCSS(
+      'border-top-color',
+      'rgb(138, 128, 121)',
+    );
 
     // Tab into back link, then email
     await page.keyboard.press('Tab');

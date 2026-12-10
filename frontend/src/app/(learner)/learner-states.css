@@ -1,0 +1,112 @@
+/* Hán Lộ — UI-UP Pha 1: shared empty / error / loading states
+   (components/ui/state.tsx), after docs/ui_reference/shared/css/states.css
+   (`uxd-state`, `uxd-skel`). Tokens only; titles 600 as unslop T2. */
+
+.learner-app .state {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-6) var(--sp-3);
+  text-align: center;
+}
+
+.learner-app .state__icon {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: var(--state-icon-bg);
+  color: var(--state-icon-fg);
+  box-shadow: inset 0 0 0 1px var(--state-icon-ring);
+}
+
+/* red-800 on red-100 5,72:1; text-on-amber on amber-100 6,25:1 (Q93). */
+.learner-app .state__icon--danger {
+  background: var(--state-icon-danger-bg);
+  color: var(--state-icon-danger-fg);
+  box-shadow: inset 0 0 0 1px var(--state-icon-danger-ring);
+}
+
+.learner-app .state__icon--warn {
+  background: var(--state-icon-warn-bg);
+  color: var(--state-icon-warn-fg);
+  box-shadow: inset 0 0 0 1px var(--state-icon-warn-ring);
+}
+
+.learner-app .state__title {
+  max-width: 32ch;
+  color: var(--text-strong);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.learner-app .state__text {
+  max-width: 46ch;
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+  line-height: 1.55;
+}
+
+.learner-app .state__code {
+  color: var(--text-muted);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.learner-app .state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+
+.learner-app .state-loading {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+/* Mockup state-loading: stands still on a solid surface when motion is
+   reduced; the moving band (learner-motion.css) starts off-screen. */
+.learner-app .skeleton {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 0.75rem;
+  border-radius: var(--r-pill);
+  background: var(--skeleton-bg);
+}
+
+.learner-app .skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--skeleton-band),
+    transparent
+  );
+  transform: translateX(-100%);
+}
+
+.learner-app .skeleton--title {
+  width: 60%;
+  height: 1.25rem;
+}
+
+.learner-app .skeleton--short {
+  width: 40%;
+}
+
+@media (forced-colors: active) {
+  .learner-app .skeleton {
+    border: 1px solid CanvasText;
+  }
+}

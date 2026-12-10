@@ -323,10 +323,6 @@
   accent-color: var(--jade-700);
 }
 
-.learner-app .consent__gate .btn--primary {
-  background: var(--jade-800);
-}
-
 .learner-app .consent__gate .btn[aria-disabled='true'] {
   cursor: not-allowed;
 }
@@ -369,10 +365,6 @@
 
 .learner-app .consent-banner__text b {
   color: var(--text-strong);
-}
-
-.learner-app .consent-banner .btn--primary {
-  background: var(--jade-800);
 }
 
 @media (min-width: 1024px) {

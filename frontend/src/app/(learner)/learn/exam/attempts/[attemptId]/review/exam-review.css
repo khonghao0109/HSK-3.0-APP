@@ -5,13 +5,6 @@
    kem) và `mobile/mistakes-review.html` (option rows, banner icon + chữ).
    Màu dùng token learner.css; hex còn lại đo từ mockup. */
 
-.learner-app .exv .btn--primary,
-.learner-app .exv .btn--primary:hover {
-  background: var(--jade-800);
-  border-color: var(--jade-800);
-  color: var(--white);
-}
-
 .learner-app .exv-bar__cta {
   display: inline-flex;
   align-items: center;

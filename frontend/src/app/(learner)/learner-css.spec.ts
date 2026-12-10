@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -92,5 +92,119 @@ describe('lượt 8–9 detail rules', () => {
           decl.startsWith('grid-template-columns'),
       ),
     ).toEqual([]);
+  });
+});
+
+const learnerDir = resolve(process.cwd(), 'src/app/(learner)');
+const allLearnerCss = readdirSync(learnerDir, {
+  recursive: true,
+  encoding: 'utf8',
+})
+  .filter((file) => file.endsWith('.css'))
+  .map((file) => ({
+    file,
+    source: readFileSync(resolve(learnerDir, file), 'utf8'),
+  }));
+const tokens = Object.fromEntries(
+  declarations(css)
+    .filter(
+      ({ selector, atRules }) =>
+        selector === '.learner-app' && atRules.length === 0,
+    )
+    .filter(({ decl }) => decl.startsWith('--'))
+    .map(({ decl }) => {
+      const colon = decl.indexOf(':');
+      return [decl.slice(0, colon), decl.slice(colon + 1).trim()];
+    }),
+);
+const ruleDecls = (selector: string) =>
+  declarations(css)
+    .filter((d) => d.selector === selector && d.atRules.length === 0)
+    .map(({ decl }) => decl);
+
+describe('UI-UP Pha 1 tokens', () => {
+  it('Q428: primary buttons are jade-800 from the token, with no local overrides', () => {
+    expect(tokens['--action-primary']).toBe('var(--jade-800)');
+    expect(tokens['--action-primary-hover']).toBe('var(--jade-900)');
+    const overrides = allLearnerCss.flatMap(({ file, source }) =>
+      declarations(source)
+        .filter(
+          ({ selector, decl }) =>
+            /\.btn--primary\b/u.test(selector) &&
+            /^background(-color)?:/u.test(decl),
+        )
+        .map(({ selector }) => `${file}: ${selector.replace(/\s+/gu, ' ')}`),
+    );
+    expect(overrides).toEqual([
+      'learner.css: .learner-app .btn--primary',
+      'learner.css: .learner-app .btn--primary:hover',
+    ]);
+  });
+
+  it('Q429: control borders and the off switch track reach 3:1', () => {
+    expect(tokens['--border-control']).toBe('var(--stone-500)');
+    expect(ruleDecls('.learner-app .input')).toContain(
+      'border: 1px solid var(--border-control)',
+    );
+    expect(tokens['--control-track-off']).toBe('var(--slate-500)');
+    expect(ruleDecls('.learner-app .switch span')).toContain(
+      'background: var(--control-track-off)',
+    );
+  });
+
+  it('has the motion tokens of the proposal', () => {
+    expect(tokens).toMatchObject({
+      '--dur-instant': '100ms',
+      '--dur-slow': '300ms',
+      '--dur-celebrate': '900ms',
+      '--stagger-step': '20ms',
+      '--rise': '8px',
+      '--ease-standard': 'cubic-bezier(0.2, 0, 0, 1)',
+      '--ease-decelerate': 'cubic-bezier(0, 0, 0, 1)',
+      '--ease-accelerate': 'cubic-bezier(0.3, 0, 1, 1)',
+      '--ease-emphasized-decelerate': 'cubic-bezier(0.05, 0.7, 0.1, 1)',
+    });
+  });
+
+  it('W-26: reduced motion also cancels animation delays', () => {
+    const reduced = declarations(css).filter(
+      ({ atRules, selector }) =>
+        atRules.includes('@media (prefers-reduced-motion: reduce)') &&
+        selector.includes('.learner-app *'),
+    );
+    expect(reduced.map(({ decl }) => decl)).toContain(
+      'animation-delay: 0ms !important',
+    );
+  });
+});
+
+describe('learner-motion.css (Q423)', () => {
+  const motion = readFileSync(
+    resolve(learnerDir, 'learner-motion.css'),
+    'utf8',
+  );
+  const decls = declarations(motion);
+
+  it('attaches every animation only when motion is not reduced', () => {
+    const attached = decls.filter(({ decl }) => decl.startsWith('animation'));
+    expect(attached.length).toBeGreaterThan(0);
+    for (const { selector, atRules } of attached)
+      expect(atRules, selector).toEqual([
+        '@media (prefers-reduced-motion: no-preference)',
+      ]);
+  });
+
+  it('moves only transform and opacity', () => {
+    const inKeyframes = decls.filter(({ atRules }) =>
+      atRules.some((rule) => rule.startsWith('@keyframes')),
+    );
+    expect(inKeyframes.length).toBeGreaterThan(0);
+    for (const { decl } of inKeyframes)
+      expect(decl.split(':')[0]).toMatch(/^(transform|opacity)$/u);
+  });
+
+  it('is loaded by the learner layout', () => {
+    const layout = readFileSync(resolve(learnerDir, 'layout.tsx'), 'utf8');
+    expect(layout).toContain("import './learner-motion.css';");
   });
 });

@@ -72,10 +72,6 @@
   color: var(--text-strong);
 }
 
-.learner-app .rvo .btn--primary {
-  background: var(--jade-800);
-}
-
 /* Ba ô số liệu (m03 .rc-stats) */
 .learner-app .rvo-stats {
   display: grid;
@@ -428,13 +424,13 @@
     min-height: 48px;
     padding: 0 var(--sp-6);
     border-radius: var(--r-md);
-    background: var(--jade-800);
-    color: var(--text-on-brand);
+    background: var(--action-primary);
+    color: var(--action-primary-text);
     font-size: var(--fs-base);
   }
 
   .learner-app .rvo .w-btn--primary:hover {
-    background: var(--ex-btn-hover);
+    background: var(--action-primary-hover);
   }
 
   .learner-app .rvo .w-btn--primary:disabled {

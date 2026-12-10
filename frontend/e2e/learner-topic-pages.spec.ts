@@ -138,6 +138,10 @@ test.describe('Lesson topic pages (M2.5f)', () => {
     // Q354: four syllables are two words (GB/T 16159-2012).
     await expect(word).toContainText('wénxué pínglùn');
     await expect(card).not.toContainText('literary criticism');
+    // Q428: "Luyện tập" takes jade-800 from `--action-primary` (jade-600 was 3,2:1).
+    await expect(
+      page.getByRole('link', { name: 'Luyện tập', exact: true }),
+    ).toHaveCSS('background-color', 'rgb(6, 122, 96)');
     await expect(page.getByText(GRAMMAR_TITLE)).toHaveCount(0);
 
     // Layout: the title is clear of the top bar and keeps a side gutter.

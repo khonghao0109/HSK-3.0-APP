@@ -387,7 +387,7 @@
     width: 100%;
     height: 44px;
     padding: 0 var(--sp-4) 0 44px;
-    border: 1px solid var(--border-default);
+    border: 1px solid var(--border-control);
     border-radius: var(--r-pill);
     background: var(--surface-card);
     font: inherit;
@@ -1770,7 +1770,7 @@
     min-width: 0;
     height: 56px;
     padding: 0 180px 0 56px;
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border-control);
     border-radius: var(--r-md);
     background: var(--surface-card);
     font-size: var(--fs-lg);

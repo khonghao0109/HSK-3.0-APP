@@ -77,6 +77,22 @@
   --adm-r-md: 12px;
   --adm-dur-fast: 150ms;
   --adm-dur: 200ms;
+  /* UI-UP Pha 1: cùng thang với learner.css (thời lượng, easing, elevation). */
+  --adm-dur-instant: 100ms;
+  --adm-dur-slow: 300ms;
+  --adm-dur-celebrate: 900ms;
+  --adm-stagger-step: 20ms;
+  --adm-rise: 8px;
+  --adm-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --adm-ease-decelerate: cubic-bezier(0, 0, 0, 1);
+  --adm-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --adm-ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --adm-elev-0: none;
+  --adm-elev-1: 0 1px 2px rgb(20 24 43 / 4%), 0 4px 14px rgb(20 24 43 / 5%);
+  --adm-elev-2: 0 2px 4px rgb(20 24 43 / 6%), 0 8px 24px rgb(20 24 43 / 8%);
+  --adm-elev-3: 0 10px 30px rgb(11 28 70 / 16%);
+  /* Q429: viền ô nhập 5,39:1 trên trắng (slate-200 chỉ 1,24:1, WCAG 1.4.11). */
+  --adm-border-control: var(--adm-slate-500);
 
   /* Font: đúng họ/weight learner nạp (Inter + Noto Sans SC), biến do
      admin-fonts.ts (next/font) đặt lên wrapper. */
@@ -445,7 +461,7 @@
   width: 100%;
   min-height: 2.5rem;
   padding: 0 var(--adm-sp-3);
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-control);
   border-radius: var(--adm-r-sm);
   background: var(--adm-paper);
   color: var(--adm-navy-900);

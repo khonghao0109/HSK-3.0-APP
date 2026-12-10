@@ -1,0 +1,116 @@
+'use client';
+
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+
+import { Icon } from './icon';
+
+/**
+ * UI-UP Pha 1: shared empty / error / loading states of the learner web,
+ * after docs/ui_reference/web/state-{empty,offline,loading}.html. Styles in
+ * app/(learner)/learner-states.css. Pages adopt them in UI-UP pha 2–3.
+ */
+
+export function EmptyState({
+  icon,
+  title,
+  text,
+  children,
+}: {
+  icon: string;
+  title: string;
+  text?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="state">
+      <span className="state__icon">
+        <Icon name={icon} size={32} />
+      </span>
+      <p className="state__title">{title}</p>
+      {text ? <p className="state__text">{text}</p> : null}
+      {children ? <div className="state__actions">{children}</div> : null}
+    </div>
+  );
+}
+
+/** Q436: one set of load-error sentences for web and mobile. */
+const ERRORS = {
+  offline: {
+    icon: 'wifi-off',
+    tone: 'danger',
+    text: 'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.',
+  },
+  load: {
+    icon: 'alert-triangle',
+    tone: 'warn',
+    text: 'Không tải được nội dung. Vui lòng thử lại.',
+  },
+  server: {
+    icon: 'alert-triangle',
+    tone: 'danger',
+    text: 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút.',
+  },
+} as const;
+
+export function ErrorState({
+  kind,
+  onRetry,
+  code,
+  homeHref,
+}: {
+  kind: keyof typeof ERRORS;
+  onRetry: () => void;
+  /** Shown as "Mã lỗi: …" (server errors). */
+  code?: string;
+  /** Adds "Về trang chủ" next to Thử lại. */
+  homeHref?: string;
+}) {
+  const error = ERRORS[kind];
+  return (
+    <div className="state" role="alert">
+      <span className={`state__icon state__icon--${error.tone}`}>
+        <Icon name={error.icon} size={32} />
+      </span>
+      <p className="state__text">{error.text}</p>
+      {code ? <p className="state__code">Mã lỗi: {code}</p> : null}
+      <div className="state__actions">
+        <button className="btn btn--primary" type="button" onClick={onRetry}>
+          <Icon name="refresh" />
+          Thử lại
+        </button>
+        {homeHref ? (
+          <Link className="btn btn--outline" href={homeHref}>
+            Về trang chủ
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** A busy status region; the skeleton lines are decoration only. */
+export function LoadingState({
+  label = 'Đang tải nội dung',
+  children,
+}: {
+  label?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      className="state-loading"
+      role="status"
+      aria-busy="true"
+      aria-label={label}
+    >
+      {children ?? (
+        <>
+          <span className="skeleton skeleton--title" aria-hidden="true" />
+          <span className="skeleton" aria-hidden="true" />
+          <span className="skeleton skeleton--short" aria-hidden="true" />
+        </>
+      )}
+    </div>
+  );
+}

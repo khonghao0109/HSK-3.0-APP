@@ -559,14 +559,6 @@
   }
 }
 
-/* Mockup web/assistant.html .w-btn--primary: jade-800, hover #05664f. */
-.learner-app .ast .btn--primary {
-  background: var(--jade-800);
-}
-.learner-app .ast .btn--primary:hover {
-  background: #05664f;
-}
-
 /* Q406 feedback under the newest answer (mockup assistant.html tool buttons). */
 .learner-app .ast-rate {
   display: flex;
