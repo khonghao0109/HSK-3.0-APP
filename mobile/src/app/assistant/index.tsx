@@ -17,7 +17,7 @@ import { AssistantGate } from '../../ui/assistant-gate';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { useLargeText } from '../../ui/dictionary-bar';
-import { Dialog } from '../../ui/profile-privacy-rights';
+import { Dialog } from '../../ui/dialog';
 import { ScreenState } from '../../ui/screen-state';
 
 /** `/assistant`: mockup assistant-list.html, without its search box (no route behind it). */

@@ -374,6 +374,21 @@ describe('Nói: on Android, why the mic first (Q412, M7.7d Pha B)', () => {
     platform.restore();
   });
 
+  it('after a first refusal Android may still ask: says why again before it does (C1, M7.5b Pha A)', async () => {
+    const platform = on('android');
+    media.permission = { granted: false, canAskAgain: true, status: 'denied' };
+    media.askPermission.mockImplementationOnce(async () => (media.permission = { granted: true, canAskAgain: true, status: 'granted' as const }));
+    await open();
+    await press('Nói');
+    expect(screen.getByText('Cho phép dùng micro')).toBeTruthy();
+    expect(screen.getByText(WHY)).toBeTruthy();
+    expect(media.askPermission).not.toHaveBeenCalled();
+    await press('Tiếp tục');
+    expect(media.askPermission).toHaveBeenCalledTimes(1);
+    expect(media.record).toHaveBeenCalledTimes(1);
+    platform.restore();
+  });
+
   it('after Android stopped asking (denied for good), says nothing first and keeps the Settings sheet', async () => {
     const platform = on('android');
     media.permission = { granted: false, canAskAgain: false, status: 'denied' };
@@ -607,6 +622,21 @@ describe('Nói: the take is deleted', () => {
     await next();
     await act(async () => answer());
     expect([media.record.mock.calls.length, takes()]).toEqual([0, []]);
+  });
+
+  it('keeps recording through the "inactive" iOS sends once its permission dialog is gone (C3, M7.5b Pha A)', async () => {
+    // Order measured on the iOS Simulator: the grant, the recording starts, then "inactive" and "active" arrive.
+    const platform = jest.replaceProperty(Platform, 'OS', 'ios');
+    media.permission = { granted: false, canAskAgain: true, status: 'undetermined' };
+    media.askPermission.mockImplementationOnce(async () => (media.permission = { granted: true, canAskAgain: true, status: 'granted' as const }));
+    await open();
+    await press('Nói');
+    expect(media.record).toHaveBeenCalledTimes(1);
+    await appGoes('inactive');
+    await appGoes('active');
+    expect(media.recorderStop).not.toHaveBeenCalled();
+    expect(screen.getByText(/Đang ghi âm/)).toBeTruthy();
+    platform.restore();
   });
 
   it('still records after the permission dialog sent the app to the background (Android)', async () => {

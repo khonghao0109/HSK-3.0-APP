@@ -11,7 +11,7 @@ import type { UnitWord, WordStep } from '../learn/vocabulary-unit';
 import { color, font, fontSize, hanText, radius, semantic, space } from '../theme/tokens';
 import { Button } from './button';
 import { Icon, type IconName } from './icon';
-import { Dialog } from './profile-privacy-rights';
+import { Dialog } from './dialog';
 import { focusForScreenReader } from './screen-reader-focus';
 import { PracticeSheet } from './practice-sheet';
 import { SayRow, SpeechNote } from './speech-buttons';

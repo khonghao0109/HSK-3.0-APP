@@ -1,5 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { withAndroidManifest } from 'expo/config-plugins';
+import { withAndroidManifest, withGradleProperties } from 'expo/config-plugins';
 
 /**
  * R19 (docs/PLAN.md 5.1): HTTPS only outside dev builds. Expo's iOS template ships
@@ -32,8 +32,22 @@ function withDevelopmentCleartext(config: ExpoConfig): ExpoConfig {
   });
 }
 
+/**
+ * expo-camera's ML Kit document scanner (Google Play services) is on unless this Gradle property says otherwise; its config
+ * plugin only offers the barcode switch. The app never scans documents (M7.5b). Read by expo-camera's android/build.gradle,
+ * which only applies when it is built from source (`expo.autolinking.android.buildFromSource` in package.json).
+ */
+function withoutDocumentScanner(config: ExpoConfig): ExpoConfig {
+  return withGradleProperties(config, (mod) => {
+    const key = 'expo.camera.document-scanner-enabled';
+    mod.modResults = mod.modResults.filter((entry) => !(entry.type === 'property' && entry.key === key));
+    mod.modResults.push({ type: 'property', key, value: 'false' });
+    return mod;
+  });
+}
+
 export default ({ config }: ConfigContext): ExpoConfig =>
-  withDevelopmentCleartext({
+  withoutDocumentScanner(withDevelopmentCleartext({
     ...config,
     name: VARIANT.name,
     slug: config.slug ?? 'hsk-mobile',
@@ -50,4 +64,4 @@ export default ({ config }: ConfigContext): ExpoConfig =>
       },
     },
     extra: { ...config.extra, appVariant: VARIANT.appVariant },
-  });
+  }));

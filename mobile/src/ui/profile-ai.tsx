@@ -13,7 +13,7 @@ import { color, font, fontSize, MIN_TOUCH, semantic, space } from '../theme/toke
 import { ErrorAlert } from './alert';
 import { Button } from './button';
 import { Row } from './placement-profile-section';
-import { Dialog } from './profile-privacy-rights';
+import { Dialog } from './dialog';
 import { useAnnounce } from './use-announce';
 
 export function ProfileAi() {

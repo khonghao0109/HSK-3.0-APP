@@ -91,7 +91,8 @@ describe('build-android.sh: the output folder may not be in any git working tree
  */
 describe('build-android.sh --verify (review of M7.7d Pha A)', () => {
   const RELEASE = { id: 'vn.hanlo.app', label: 'Hán Lộ' };
-  const permissions = (id) => ['android.permission.INTERNET', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.RECORD_AUDIO', 'android.permission.ACCESS_NETWORK_STATE', `${id}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`];
+  // CAMERA: camera lookup (Q418, M7.5b).
+  const permissions = (id) => ['android.permission.INTERNET', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.RECORD_AUDIO', 'android.permission.CAMERA', 'android.permission.ACCESS_NETWORK_STATE', `${id}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`];
   const fakeApk = ({ id = RELEASE.id, label = RELEASE.label, extraPermissionLines = [], manifestLines = [], appVariant = 'release' } = {}) => {
     const sdk = path.join(stubs, 'sdk');
     fs.mkdirSync(path.join(sdk, 'build-tools/36.0.0'), { recursive: true });
