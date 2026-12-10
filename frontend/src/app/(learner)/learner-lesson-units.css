@@ -265,16 +265,6 @@
   display: none;
 }
 
-/* Q42/Q74 (mẫu `.uxa-app .btn--primary`): jade-800, chữ trắng 5,3:1;
-   `.btn--primary` mặc định là jade-600 (3,2:1). */
-.learner-app .lu-foot > .btn--primary {
-  background: var(--jade-800);
-}
-
-.learner-app .lu-foot > .btn--primary:hover {
-  background: var(--ex-btn-hover);
-}
-
 /* Kết quả đơn vị (mẫu unit-complete + m02.css M2.5d: mỗi ô một hàng). */
 .learner-app .done-stats {
   position: relative;
@@ -805,8 +795,7 @@
 
 /* Pha G2a (PO 20/11/2026): thẻ từ, câu ví dụ, chọn nghĩa báo ngay. Theo
    docs/ui_reference css/vocab-unit.css (mẫu vu-card, vu-card-noimg,
-   vu-example, vu-quiz). Nút chữ jade-800 (AA) chỉ trong luồng này;
-   `--action-primary` toàn app giữ nguyên. */
+   vu-example, vu-quiz). */
 
 .learner-app .lu-flow .g-body {
   display: flex;

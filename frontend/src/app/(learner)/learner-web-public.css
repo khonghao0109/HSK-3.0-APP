@@ -97,12 +97,12 @@
   }
 
   .learner-app .w-public .w-btn--primary {
-    background: var(--jade-800);
-    color: var(--white);
+    background: var(--action-primary);
+    color: var(--action-primary-text);
   }
 
   .learner-app .w-public .w-btn--primary:hover {
-    background: var(--ex-btn-hover);
+    background: var(--action-primary-hover);
   }
 
   .learner-app .w-public .w-btn--lg {

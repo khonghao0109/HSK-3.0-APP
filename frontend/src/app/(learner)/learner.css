@@ -9,6 +9,7 @@
   --navy-700: #24396e;
   --navy-100: #e7ebf5;
 
+  --jade-900: #055c48; /* hover of jade-800 buttons, white 7,4:1 */
   --jade-800: #067a60;
   --jade-700: #028e6a;
   --jade-600: #0ea286;
@@ -56,9 +57,18 @@
   --slate-500: #6b7686;
   --slate-700: #3c4757;
 
+  /* UI-UP Pha 1: màu đúng/sai và lớp phủ lên lớp primitive; --ex-*,
+     --alert-error-border thành bí danh của --feedback-* (W-30), xoá dần. */
+  --green-50: #eef8f3;
+  --green-600: #2f9c7f;
+  --green-800: #0f6b4c;
+  --red-200: #f6c9c4;
+  --red-800: #b3261e;
+  --navy-950-a40: rgb(7 20 48 / 40%);
+
   --text-body: #2a2f45;
   --alert-error-text: #9b2a22;
-  --alert-error-border: #f6c9c4;
+  --alert-error-border: var(--red-200);
   --alert-info-text: #1a4fae;
 
   /* M4.2b 2b-3: exam-take palette, values measured from mockup m04/ux-b.
@@ -110,24 +120,30 @@
   --ex-feedback-border: #e3ead8;
   --ex-chip-ok: #e1f0e8;
   --ex-chip-ok-text: #1e5a45;
-  --ex-ok-text: #0f6b4c;
-  --ex-wrong-text: #b3261e;
+  --ex-ok-text: var(--feedback-ok-text);
+  --ex-wrong-text: var(--feedback-wrong-text);
   --ex-wrong-chip-text: #9b2a22;
-  --ex-wrong-border: #f6c9c4;
-  --ex-right-border: #2f9c7f;
-  --ex-right-bg: #eef8f3;
+  --ex-wrong-border: var(--feedback-wrong-border);
+  --ex-right-border: var(--feedback-ok-border);
+  --ex-right-bg: var(--feedback-ok-bg);
   --ex-progress-end: #19ad86;
   --ex-chip-text: #111111;
   --ex-play-top: #15ad8a;
   --ex-wave-rest: #d9d8dd;
   /* Hover stays >= 4.5:1 with white (jade-700 is 4.13:1). */
-  --ex-btn-hover: #055c48;
+  --ex-btn-hover: var(--jade-900);
 
   /* Solid jade-700 on every control, inputs included (Q12): >= 3:1 vs
      cream-50/100, paper and jade-25 (WCAG 1.4.11). */
   --focus-ring: 0 0 0 3px var(--jade-700);
-  --shadow-card: 0 1px 2px rgb(20 24 43 / 4%), 0 4px 14px rgb(20 24 43 / 5%);
-  --shadow-float: 0 10px 30px rgb(11 28 70 / 16%);
+  /* UI-UP Pha 1: thang elevation; --shadow-card và --shadow-float giữ tên cũ
+     làm bí danh tới khi CSS đổi hết sang --elev-*. */
+  --elev-0: none;
+  --elev-1: 0 1px 2px rgb(20 24 43 / 4%), 0 4px 14px rgb(20 24 43 / 5%);
+  --elev-2: 0 2px 4px rgb(20 24 43 / 6%), 0 8px 24px rgb(20 24 43 / 8%);
+  --elev-3: 0 10px 30px rgb(11 28 70 / 16%);
+  --shadow-card: var(--elev-1);
+  --shadow-float: var(--elev-3);
   --shadow-app-desktop:
     0 0 0 1px var(--cream-200), 0 20px 60px rgb(11 28 70 / 8%);
   --icon-btn-hover-bg: rgb(127 127 127 / 10%);
@@ -140,6 +156,10 @@
   --surface-brand: var(--navy-900);
   --surface-brand-strong: var(--navy-950);
   --surface-success: var(--jade-50);
+  --surface-raised: var(--paper);
+  --surface-overlay: var(--navy-950-a40);
+  /* Mẫu state-loading: skeleton đứng yên trên nền này khi giảm chuyển động. */
+  --surface-skeleton: var(--cream-200);
 
   --text-strong: var(--navy-900);
   --text-muted: var(--stone-600);
@@ -153,9 +173,15 @@
   --border-strong: var(--sand-400);
   --border-brand: var(--navy-900);
   --border-success: var(--jade-600);
+  /* Q429: viền ô nhập 3,86:1 trên trắng (WCAG 1.4.11); sand-300 chỉ 1,27:1. */
+  --border-control: var(--stone-500);
+  /* Q429: off switch track 4,60:1 on white (slate-300 was 1,46:1). */
+  --control-track-off: var(--slate-500);
 
-  --action-primary: var(--jade-600);
-  --action-primary-hover: var(--jade-700);
+  /* Q428: nút chính jade-800, chữ trắng 5,30:1 (jade-600 chỉ 3,22:1); hover
+     đậm hơn, vẫn ≥ 4,5:1 (jade-700 chỉ 4,13:1). */
+  --action-primary: var(--jade-800);
+  --action-primary-hover: var(--jade-900);
   --action-primary-text: var(--white);
   --action-info: var(--blue-600);
 
@@ -167,6 +193,17 @@
   --status-danger: var(--red-600);
   --status-info: var(--blue-600);
   --status-xp: var(--amber-500);
+
+  /* UI-UP Pha 1: đúng/sai dùng chung cho luyện tập, ôn tập, thi. */
+  --feedback-ok-bg: var(--green-50);
+  --feedback-ok-border: var(--green-600);
+  --feedback-ok-text: var(--green-800);
+  --feedback-wrong-bg: var(--red-100);
+  --feedback-wrong-border: var(--red-200);
+  --feedback-wrong-text: var(--red-800);
+  --radius-control: var(--r-md);
+  --radius-card: var(--r-lg);
+  --radius-sheet: var(--r-xl);
 
   /* ---------- Typography tokens ---------- */
   --font-sans:
@@ -209,6 +246,17 @@
 
   --dur-fast: 150ms;
   --dur: 200ms;
+  /* UI-UP Pha 1 (Q423, proposal §1.2): Material 3 short/medium; ăn mừng ≤ 900ms. */
+  --dur-instant: 100ms;
+  --dur-slow: 300ms;
+  --dur-celebrate: 900ms;
+  --stagger-step: 20ms;
+  --rise: 8px;
+  /* Vào giảm tốc, ra tăng tốc; tên tránh trùng từ khoá ease-out/ease-in. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decelerate: cubic-bezier(0, 0, 0, 1);
+  --ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
 
   /* ---------- Component tokens ---------- */
   --btn-height: 3.25rem;
@@ -218,6 +266,21 @@
   --appbar-height: 3.5rem;
   --tabbar-height: 3.375rem;
   --learner-max: 480px;
+  --dialog-enter: var(--dur-slow) var(--ease-emphasized-decelerate);
+  --dialog-exit: var(--dur-fast) var(--ease-accelerate);
+  --feedback-enter: var(--dur) var(--ease-decelerate);
+  /* Trạng thái rỗng/lỗi dùng chung (learner-states.css, mẫu state-*). */
+  --state-icon-bg: var(--surface-success);
+  --state-icon-fg: var(--jade-800);
+  --state-icon-ring: var(--jade-200);
+  --state-icon-danger-bg: var(--feedback-wrong-bg);
+  --state-icon-danger-fg: var(--feedback-wrong-text);
+  --state-icon-danger-ring: var(--feedback-wrong-border);
+  --state-icon-warn-bg: var(--amber-100);
+  --state-icon-warn-fg: var(--text-on-amber);
+  --state-icon-warn-ring: var(--amber-500);
+  --skeleton-bg: var(--surface-skeleton);
+  --skeleton-band: var(--surface-canvas);
 
   /* ---------- Scoped base element defaults ---------- */
   font-family: var(--font-sans);
@@ -244,13 +307,18 @@ html:has(.learner-app) {
 
 @media (prefers-reduced-motion: reduce) {
   .learner-app {
+    --dur-instant: 0ms;
     --dur-fast: 0ms;
     --dur: 0ms;
+    --dur-slow: 0ms;
+    --dur-celebrate: 0ms;
   }
   .learner-app *,
   .learner-app *::before,
   .learner-app *::after {
     animation-duration: 0ms !important;
+    /* W-26: a staggered block must not stay hidden through its delay. */
+    animation-delay: 0ms !important;
     transition-duration: 0ms !important;
   }
 }
@@ -538,7 +606,7 @@ html:has(.learner-app) {
   width: 100%;
   min-height: var(--input-height);
   padding: 0 var(--sp-4);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-control);
   border-radius: var(--input-radius);
   background: var(--surface-card);
   color: var(--text-strong);
@@ -1560,7 +1628,7 @@ html:has(.learner-app) {
   width: 2.6rem;
   height: 1.5rem;
   border-radius: 999px;
-  background: var(--slate-300);
+  background: var(--control-track-off);
   position: relative;
   pointer-events: none;
   transition: background var(--dur);
@@ -4551,7 +4619,7 @@ html:has(.learner-app) {
   display: flex;
   align-items: stretch;
   height: 36px;
-  border: 1px solid var(--m03-line);
+  border: 1px solid var(--border-control);
   border-radius: 9px;
   background: var(--paper);
   box-shadow: 0 1px 2px rgb(20 24 43 / 4%);
@@ -5382,24 +5450,6 @@ html:has(.learner-app) {
 .learner-app .auth__submit {
   white-space: normal;
   text-align: center;
-}
-
-/* Q74: primary buttons of welcome, sign-up, sign-in and the recovery pages
-   on jade-800 (white 5.3:1 instead of 3.2:1 on jade-600), as Q42; Q78 adds
-   the onboarding goal and plan pages; M2.3b the placement test. */
-.learner-app .welcome .btn--primary,
-.learner-app .auth .btn--primary,
-.learner-app .ob .btn--primary,
-.learner-app .exi .btn--primary,
-.learner-app .pt .btn--primary,
-.learner-app .prx .btn--primary,
-.learner-app .welcome .btn--primary:hover,
-.learner-app .auth .btn--primary:hover,
-.learner-app .ob .btn--primary:hover,
-.learner-app .exi .btn--primary:hover,
-.learner-app .pt .btn--primary:hover,
-.learner-app .prx .btn--primary:hover {
-  background: var(--jade-800);
 }
 
 /* ---------- M4.2a: giới thiệu đề thi (MB-10, Q119–Q122) ---------- */
@@ -6245,17 +6295,6 @@ html:has(.learner-app) {
   border-radius: 8px;
   font-size: 14px;
   font-weight: 500;
-}
-
-.learner-app .exr .btn--primary {
-  background: var(--jade-800);
-  border-color: var(--jade-800);
-  color: var(--white);
-}
-
-.learner-app .exr .btn--primary:hover {
-  background: var(--jade-700);
-  border-color: var(--jade-700);
 }
 
 /* ---------- Q219 (M4.5 B2b): mobile "Giải thích chi tiết" preview ---------- */
@@ -7483,12 +7522,6 @@ html:has(.learner-app) {
 .learner-app .ex.ext .ext-foot .uxa-submit,
 .learner-app .ex.ext .ext-panel .uxb-takefoot__submit {
   display: none;
-}
-
-/* Q42/Q74: primary actions use jade-800 for AA contrast. */
-.learner-app .ex.ext .btn--primary {
-  background: var(--jade-800);
-  border-color: var(--jade-800);
 }
 
 /* Q124: "Nộp bài" aria-disabled vẫn phải nhận click để báo toast — hoàn tác

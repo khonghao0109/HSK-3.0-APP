@@ -181,11 +181,6 @@
   gap: 6px;
 }
 
-/* Q74/PO 24/11: nút chính jade-800 để chữ trắng ≥ 4,5:1. */
-.learner-app :is(.crs-page, .crs-home) .btn--primary {
-  background: var(--jade-800);
-}
-
 .learner-app .crs-link {
   display: inline-flex;
   align-items: center;

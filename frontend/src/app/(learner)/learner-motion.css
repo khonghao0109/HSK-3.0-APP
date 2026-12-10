@@ -1,0 +1,117 @@
+/* Hán Lộ — UI-UP Pha 1: shared motion (Q423, docs/reviews/ui-upgrade-2026-12/proposal.md §2).
+   Opt-in classes only; pha 2 puts them on pages. Rules:
+   - only transform and opacity move;
+   - every `animation` sits in `prefers-reduced-motion: no-preference`, so
+     reduced motion attaches none (the reduce block in learner.css is the net);
+   - stagger uses :nth-child, never an inline style (the learner CSP blocks it). */
+
+@keyframes mo-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
+}
+
+@keyframes mo-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes mo-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes mo-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes mo-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes mo-dialog-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes mo-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Vào trang: main content only, never the sidebar or top bar. */
+  .learner-app .mo-page-in {
+    animation: mo-rise var(--dur) var(--ease-decelerate) both;
+  }
+
+  /* Thẻ xuất hiện: 20ms apart, at most six steps (≤ 300ms in all). */
+  .learner-app .mo-stagger > * {
+    animation: mo-rise var(--dur) var(--ease-decelerate) both;
+  }
+  .learner-app .mo-stagger > :nth-child(2) {
+    animation-delay: var(--stagger-step);
+  }
+  .learner-app .mo-stagger > :nth-child(3) {
+    animation-delay: calc(var(--stagger-step) * 2);
+  }
+  .learner-app .mo-stagger > :nth-child(4) {
+    animation-delay: calc(var(--stagger-step) * 3);
+  }
+  .learner-app .mo-stagger > :nth-child(5) {
+    animation-delay: calc(var(--stagger-step) * 4);
+  }
+  .learner-app .mo-stagger > :nth-child(n + 6) {
+    animation-delay: calc(var(--stagger-step) * 5);
+  }
+
+  /* Đúng/sai: the feedback sheet rises in. */
+  .learner-app .mo-feedback {
+    animation: mo-rise var(--feedback-enter) both;
+  }
+  .learner-app .mo-feedback-icon {
+    animation: mo-pop var(--dur-fast) var(--ease-decelerate) 50ms both;
+  }
+
+  /* Hộp thoại: in 300ms emphasized, out 150ms accelerate (closeDialog). */
+  .learner-app dialog.mo-dialog[open] {
+    animation: mo-dialog-in var(--dialog-enter) both;
+  }
+  .learner-app dialog.mo-dialog[open]::backdrop {
+    animation: mo-fade-in var(--dialog-enter) both;
+  }
+  .learner-app dialog.mo-dialog.is-closing {
+    animation: mo-dialog-out var(--dialog-exit) both;
+  }
+  .learner-app dialog.mo-dialog.is-closing::backdrop {
+    animation: mo-fade-out var(--dialog-exit) both;
+  }
+
+  /* Toast: in 200ms, out 150ms. */
+  .learner-app .mo-toast-in {
+    animation: mo-rise var(--dur) var(--ease-decelerate) both;
+  }
+  .learner-app .mo-toast-out {
+    animation: mo-fade-out var(--dur-fast) var(--ease-accelerate) both;
+  }
+
+  /* Skeleton: a light band across, only while loading. */
+  .learner-app .skeleton::after {
+    animation: mo-shimmer 1200ms linear infinite;
+  }
+}
