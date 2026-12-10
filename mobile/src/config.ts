@@ -27,6 +27,11 @@ export function allowsLocalHttp(dev: boolean, variant: unknown): boolean {
   return dev || variant === 'development';
 }
 
+/** Is this the `development` variant (Q410) that app.config.ts embedded in the build? Any other value is the release. */
+export function isDevelopmentVariant(): boolean {
+  return Constants.expoConfig?.extra?.appVariant === 'development';
+}
+
 export function resolveApiBaseUrl(raw: string | undefined, isDev: boolean): string {
   if (!raw) {
     throw new Error('EXPO_PUBLIC_API_BASE_URL is not set.');

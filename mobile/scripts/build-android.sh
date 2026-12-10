@@ -22,6 +22,7 @@ PERMISSIONS_COMMON=(
   android.permission.INTERNET
   android.permission.MODIFY_AUDIO_SETTINGS
   android.permission.RECORD_AUDIO
+  android.permission.CAMERA
 )
 
 expected_for() {

@@ -1,0 +1,22 @@
+// Local Expo module (M7.5b Pha A): https://docs.expo.dev/modules/module-config/ and the layout of Expo's own modules.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'vn.hanlo'
+version = '0.1.0'
+
+android {
+  namespace "vn.hanlo.hanziocr"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
+
+dependencies {
+  // Q418: ML Kit Text Recognition v2, Chinese, bundled: the model ships in the APK, no Google Play services download.
+  // https://developers.google.com/ml-kit/vision/text-recognition/v2/android
+  implementation 'com.google.mlkit:text-recognition-chinese:16.0.1'
+}
