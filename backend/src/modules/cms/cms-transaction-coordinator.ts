@@ -28,7 +28,12 @@ export type CmsTransactionOperation =
   | 'test.publish'
   | 'test.archive'
   | 'test.duplicate'
-  | 'media_ingestion.cleanup';
+  | 'media_ingestion.cleanup'
+  | 'video.update'
+  | 'video.create_revision'
+  | 'video.review'
+  | 'video.publish'
+  | 'video.archive';
 
 export type CmsTransactionCheckpoint = {
   operation: CmsTransactionOperation;
@@ -40,7 +45,8 @@ export type CmsTransactionCheckpoint = {
     | 'exercise_import'
     | 'question'
     | 'test'
-    | 'media_ingestion';
+    | 'media_ingestion'
+    | 'video';
   entityId: number;
   parentLessonId?: number;
   transaction: Prisma.TransactionClient;

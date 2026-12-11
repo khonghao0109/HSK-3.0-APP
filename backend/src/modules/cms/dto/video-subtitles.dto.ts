@@ -4,7 +4,6 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
-  IsByteLength,
   IsInt,
   IsOptional,
   IsString,
@@ -12,6 +11,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateBy,
   ValidateNested,
 } from 'class-validator';
 
@@ -29,10 +29,31 @@ const trim = ({ value }: { value: unknown }) =>
 const trimToNull = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() || null : value;
 
+/**
+ * UTF-8 byte length within [min, max], counted by `Buffer.byteLength`.
+ * class-validator's `IsByteLength` calls `encodeURI`, which throws (500) on a
+ * lone surrogate; this rejects malformed UTF-16 as a validation error. Keeps
+ * the `isByteLength` code documented in api.md A.8c.
+ */
+function IsUtf8ByteLength(min: number, max: number): PropertyDecorator {
+  return ValidateBy({
+    name: 'isByteLength',
+    validator: {
+      validate: (value: unknown) => {
+        if (typeof value !== 'string' || /\p{Cs}/u.test(value)) return false;
+        const bytes = Buffer.byteLength(value, 'utf8');
+        return bytes >= min && bytes <= max;
+      },
+      defaultMessage: () =>
+        `$property must be well-formed text of ${min}-${max} UTF-8 bytes`,
+    },
+  });
+}
+
 export class ParseVideoSubtitlesDto {
   /** SRT text pasted in the editor; at most 90 000 UTF-8 bytes (Q425). */
   @IsString()
-  @IsByteLength(1, VIDEO_SRT_MAX_BYTES)
+  @IsUtf8ByteLength(1, VIDEO_SRT_MAX_BYTES)
   srt!: string;
 }
 

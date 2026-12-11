@@ -218,6 +218,19 @@ describe('CMS video subtitles E2E', () => {
     await post('parse', { srt: '好'.repeat(30_000) }).expect(422);
   });
 
+  it('3b. rejects a lone surrogate in srt with 400, not 500', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/admin/cms/videos/subtitles/parse')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .set('Content-Type', 'application/json')
+      .send('{"srt":"\\ud800"}')
+      .expect(400);
+    expect(response.body.error.code).toBe('REQUEST_VALIDATION_FAILED');
+    expect(response.body.error.details.errors).toEqual([
+      { path: '$.srt', codes: ['isByteLength'] },
+    ]);
+  });
+
   it('4. previews manual lines, trimming text and turning blank pinyin/meaning into null', async () => {
     const response = await post('preview', {
       lines: [

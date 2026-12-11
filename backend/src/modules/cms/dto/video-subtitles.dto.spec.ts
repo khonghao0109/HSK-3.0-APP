@@ -30,6 +30,19 @@ describe('video subtitle DTOs (Q425)', () => {
     ]);
   });
 
+  it('rejects a lone surrogate with a validation error instead of throwing', () => {
+    expect(errorsOf(ParseVideoSubtitlesDto, { srt: '\ud800' })).toEqual([
+      'isByteLength',
+    ]);
+    expect(errorsOf(ParseVideoSubtitlesDto, { srt: '好\udc00好' })).toEqual([
+      'isByteLength',
+    ]);
+    // A valid surrogate pair (𠀀, 4 UTF-8 bytes) is fine.
+    expect(errorsOf(ParseVideoSubtitlesDto, { srt: '\ud840\udc00' })).toEqual(
+      [],
+    );
+  });
+
   it('limits manual lines to 400', () => {
     const lines = Array.from({ length: 401 }, (_, i) => ({
       startMs: i * 1000,
