@@ -40,6 +40,7 @@ import { JobsModule } from './infrastructure/jobs/jobs.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { PlacementModule } from './modules/placement/placement.module';
 import { UserModule } from './modules/user/user.module';
+import { LearnerVideoModule } from './modules/video/learner-video.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -90,6 +91,7 @@ import { PrismaModule } from './prisma/prisma.module';
     OnboardingModule,
     PlacementModule,
     AiModule,
+    LearnerVideoModule,
   ],
   controllers: [],
   providers: [

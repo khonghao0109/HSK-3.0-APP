@@ -1588,3 +1588,9 @@ Hai migration, chỉ thêm:
   cho `"hanzi" = ANY($1)`; plan đó không băm được mảng tham số (khoảng 210 ms thay vì 20 ms cho 10 000
   chuỗi, và tới khoảng 16 s khi `Word` chưa có thống kê). Đo trên 121 857 `Word`, DB vừa seed: `preview` 400 dòng,
   33 lượt, p95 từ 17 012 ms xuống 205 ms (max 262 ms). Không thêm index; không cần đổi cấu hình server.
+- Vận hành (M3.8a A3), **khuyến nghị, không phải code**: sau khi nạp dữ liệu hàng loạt trên môi trường mới
+  (`npm run seed:dictionary`, import từ điển, import giáo trình), chạy ngay
+  `psql "$DATABASE_URL" -c 'ANALYZE "Word"; ANALYZE "WordMeaning"; ANALYZE "WordLevel";'` thay vì chờ autoanalyze.
+  Khi `Word` chưa có thống kê, planner ước tập Word công khai là 1 dòng (thực tế 120 540) và một phép join
+  thường tốn 19 s (241 triệu dòng bị lọc; plan ở `~/hsk-evidence/m38a-a/a3/plans/old-join-fresh-seed.txt`).
+  Chi tiết video người học đã tra `Word` theo khoá chính (`LATERAL`) nên không phụ thuộc việc này.

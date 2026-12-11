@@ -2570,6 +2570,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LearnerVideoController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/videos/{videoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LearnerVideoController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5245,6 +5277,53 @@ export interface components {
         AdminAiFeedbackPageDto: {
             nextCursor: number | null;
             items: components["schemas"]["AdminAiFeedbackDto"][];
+        };
+        LearnerVideoLevelDto: {
+            /** @enum {string} */
+            code: "HSK1" | "HSK2" | "HSK3" | "HSK4" | "HSK5" | "HSK6" | "HSK7_9";
+            id: number;
+            name: string;
+        };
+        LearnerVideoDto: {
+            channel: string | null;
+            description: string | null;
+            /** @description `endMs` of the last subtitle line (Q424); null without lines. No view count. */
+            subtitleDurationMs: number | null;
+            id: number;
+            title: string;
+            /** @description Embed or thumbnail URLs are built by the client; the backend never calls YouTube. */
+            youtubeVideoId: string;
+            level: components["schemas"]["LearnerVideoLevelDto"];
+            lineCount: number;
+        };
+        LearnerVideoLineDto: {
+            pinyin: string | null;
+            meaningVi: string | null;
+            startMs: number;
+            endMs: number;
+            hanzi: string;
+        };
+        LearnerVideoWordDto: {
+            wordId: number | null;
+            levelCode: string | null;
+            pinyin: string | null;
+            meaningVi: string | null;
+            hanzi: string;
+            occurrences: number;
+        };
+        LearnerVideoDetailDto: {
+            channel: string | null;
+            description: string | null;
+            /** @description `endMs` of the last subtitle line (Q424); null without lines. No view count. */
+            subtitleDurationMs: number | null;
+            lines: components["schemas"]["LearnerVideoLineDto"][];
+            words: components["schemas"]["LearnerVideoWordDto"][];
+            id: number;
+            title: string;
+            /** @description Embed or thumbnail URLs are built by the client; the backend never calls YouTube. */
+            youtubeVideoId: string;
+            level: components["schemas"]["LearnerVideoLevelDto"];
+            lineCount: number;
         };
         ApiResponseMetaDto: {
             /** Format: date-time */
@@ -10944,6 +11023,68 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["AdminAiFeedbackPageDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    LearnerVideoController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                levelId?: number;
+            };
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["LearnerVideoDto"][];
+                        meta: components["schemas"]["ApiPageResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    LearnerVideoController_detail: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                videoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["LearnerVideoDetailDto"];
                         meta: components["schemas"]["ApiResponseMetaDto"];
                     };
                 };

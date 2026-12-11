@@ -50,7 +50,7 @@ foundation và beta (GĐ11) làm sau bảo vệ.
 - Thứ tự: GĐ5 → GĐ6 → GĐ7, song song M5.1, M5.2 (GĐ8) và M2.9a → GĐ9 → GĐ10.
 - Thiết kế đi trước code: màn nào trong [product/design-coverage.md](./product/design-coverage.md)
   còn thiếu thì làm task M2.UXa–M2.UXd cho màn đó trước khi dựng UI thật.
-- Mốc theo lộ trình báo cáo: web đủ chức năng cuối tuần 9 (06/12/2026; TL rà 11/12/2026: mốc đã qua, web chưa đủ: còn M3.6, M3.7, M3.8a A3/Pha B, M3.8b, M2.1e Google/Facebook (Q448), M4.6a, M5.4, M2.1f, M2.12c/d); GĐ9 tuần 10–13
+- Mốc theo lộ trình báo cáo: web đủ chức năng cuối tuần 9 (06/12/2026; TL rà 11/12/2026: mốc đã qua, web chưa đủ: còn M3.6, M3.7, M3.8a Pha B, M3.8b, M2.1e Google/Facebook (Q448), M4.6a, M5.4, M2.1f, M2.12c/d); GĐ9 tuần 10–13
   (07/12/2026–03/01/2027); GĐ10 tuần 14–15 (04/01–17/01/2027).
 - Đã xảy ra (TL rà 11/12/2026): M7.7a Pha A merge 02/12 (`f03d9a0`) trước tuần 10; M7.4a ✅ 07/12 (ADR-010, merge `b8d2393`) chốt quyết định #6; M7.4b–d đang chạy.
 - "Staging" trong điều kiện ra của GĐ5 (M2.E) được thoả bằng bản deploy demo TN.1 cho tới
@@ -146,7 +146,7 @@ PO 04/12/2026: **không cắt**, mọi dòng dưới đây phải xong trước 
 | GĐ6 | M3.4d | Chi tiết từ đầy đủ: nghĩa, ví dụ, audio, bộ thủ, Hán Việt, sổ từ | TL rà 11/12/2026: M3.4a–c ✅; còn M3.4d bộ thủ + Hán Việt chờ PO đưa nguồn có giấy phép; sổ từ (danh sách từ đã lưu) chưa có route liệt kê ở backend, chưa có trang web/mobile |
 | GĐ6 | M3.6 | Sổ lỗi sai | |
 | GĐ6 | M3.7 | Dạng bài nghe chép chính tả | |
-| GĐ6 | M3.8a, M3.8b | Học qua video có phụ đề | PO 04/12: phải xong trước bảo vệ; TL rà 11/12/2026: M3.8a A1 ✅ (merge `0b7f8a1`), A2 ✅ (merge `dbbd52c`); A3 API người học đang làm (nhánh `feat/video-a3` chưa có commit riêng); còn Pha B admin, M3.8b trình xem (cần CSP `frame-src` youtube-nocookie) |
+| GĐ6 | M3.8a, M3.8b | Học qua video có phụ đề | PO 04/12: phải xong trước bảo vệ; TL rà 11/12/2026: M3.8a A1 ✅ (merge `0b7f8a1`), A2 ✅ (merge `dbbd52c`); A3 ✅ API người học (`d8b9b63`, 11/12); còn Pha B admin, M3.8b trình xem (cần CSP `frame-src` youtube-nocookie) |
 | GĐ7 | M4.6a | Sinh đề tự động theo blueprint | |
 | GĐ7 | M4.6c | Phần Nghe đề thi thử (player web, CMS gắn audio) | Pha A ✅; Pha B ✅ (player web, merge `b3fcde3`); mobile phát audio phần Nghe theo Q387 từ M7.7c Pha E (`eb5f498`, merge `26db28b`); còn nạp DB demo |
 | GĐ8 | M5.4 | CMS cho Level, Story, Word, Question, Test; import; hẹn giờ xuất bản | |
@@ -346,7 +346,7 @@ Vào: GĐ5 có M2.5, M2.6. Ra: ôn đúng hạn, lịch sử review bất biến
 | M3.5 | Test scheduler correctness, retention, timezone | ✅ | C-05; thêm test: dueAt > now với card biên, card learning quá hạn, `dayStartOf` DST New York/London và UTC+14/-11, e2e `review-scheduler` (round-trip UTC, `dueAt == now`, preview = kết quả chấm, đổi timezone giữa ngày, timezone sai, ReviewEvent bất biến qua bỏ lưu/ẩn danh/trigger/FK, xuất >1000 event); không thấy bug |
 | M3.6 | Sổ lỗi sai: ôn lại bài tập làm sai từ lịch sử attempt bất biến, sau M4 thêm câu thi làm sai | ⬜ | khảo sát 10/10 (Migii HSK); đọc từ `LessonExerciseAttempt`, không sửa lịch sử; cải tiến R8 (mục 5.1) |
 | M3.7 | Dạng bài nghe chép chính tả (dictation): validator, scorer, player | ⬜ | khảo sát 10/10 (Baolingo, Trùm Chinese); thêm vào shared validator và scorer `lesson-activity`; cải tiến R9 (mục 5.1) |
-| M3.8a | Video YouTube: schema video và câu phụ đề có mốc thời gian, tách từ theo từ điển, gắn cấp HSK; admin nhập phụ đề, duyệt, publish | 🟡 phải xong trước bảo vệ (PO 04/12/2026) | khảo sát 10/10 (Baolingo); phụ đề tự soạn, không tải phụ đề hay video từ YouTube; 10/12/2026: A1 ✅ (schema video, phân tích SRT, tách từ, `d869300`); 11/12/2026: A2 ✅ (vòng đời admin, `43bdbd4`); còn A3 API người học và Pha B màn admin |
+| M3.8a | Video YouTube: schema video và câu phụ đề có mốc thời gian, tách từ theo từ điển, gắn cấp HSK; admin nhập phụ đề, duyệt, publish | 🟡 phải xong trước bảo vệ (PO 04/12/2026) | khảo sát 10/10 (Baolingo); phụ đề tự soạn, không tải phụ đề hay video từ YouTube; 10/12/2026: A1 ✅ (schema video, phân tích SRT, tách từ, `d869300`); 11/12/2026: A2 ✅ (vòng đời admin, `43bdbd4`), A3 ✅ (API người học, `d8b9b63`); còn Pha B màn admin |
 | M3.8b | Trình xem video cho người học: phụ đề chữ Hán, pinyin, tiếng Việt; lặp câu, đổi tốc độ, shadowing; tab từ vựng lọc theo cấp HSK, lưu vào ôn tập | ⬜ phải xong trước bảo vệ (PO 04/12/2026) | nhúng `youtube-nocookie.com` qua IFrame API; mở CSP `frame-src` đúng tên miền |
 
 ### GĐ7 — Exam Engine, M4 (4–6 tuần)
@@ -661,7 +661,7 @@ token trong browser storage (BFF đã đảm bảo cho admin ✅) · a11y/perf/s
 | M3.5 | Test scheduler correctness, retention, timezone | ✅ | C-05; thêm test: dueAt > now với card biên, card learning quá hạn, `dayStartOf` DST New York/London và UTC+14/-11, e2e `review-scheduler` (round-trip UTC, `dueAt == now`, preview = kết quả chấm, đổi timezone giữa ngày, timezone sai, ReviewEvent bất biến qua bỏ lưu/ẩn danh/trigger/FK, xuất >1000 event); không thấy bug |
 | M3.6 | Sổ lỗi sai từ lịch sử attempt bất biến | ⬜ | Khảo sát đối thủ 10/10; cải tiến R8 (mục 5.1) |
 | M3.7 | Dạng bài nghe chép chính tả (dictation) | ⬜ | Khảo sát đối thủ 10/10; cải tiến R9 (mục 5.1) |
-| M3.8 | Video YouTube có phụ đề, shadowing, từ vựng theo cấp HSK | 🟡 phải xong trước bảo vệ (PO 04/12/2026) | Khảo sát đối thủ 10/10; M3.8a backend và admin, M3.8b người học; TL rà 11/12/2026: M3.8a 🟡: A1 ✅ (`d869300`, merge `0b7f8a1`, 10/12), A2 ✅ (`43bdbd4`, merge `dbbd52c`, 11/12); còn A3 API người học và Pha B màn admin; M3.8b ⬜ |
+| M3.8 | Video YouTube có phụ đề, shadowing, từ vựng theo cấp HSK | 🟡 phải xong trước bảo vệ (PO 04/12/2026) | Khảo sát đối thủ 10/10; M3.8a backend và admin, M3.8b người học; TL rà 11/12/2026: M3.8a 🟡: A1 ✅ (`d869300`, merge `0b7f8a1`, 10/12), A2 ✅ (`43bdbd4`, merge `dbbd52c`, 11/12), A3 ✅ (`d8b9b63`, 11/12); còn Pha B màn admin; M3.8b ⬜ |
 
 ### M4 — Exam Engine Web MVP
 
@@ -855,7 +855,7 @@ Chỉ đưa vào mục 1 khi có lý do sản phẩm hoặc evidence; không tí
 
 ## 7. Việc cần làm ngay (cập nhật 11/12/2026)
 
-1. Video (GĐ6, PO bắt buộc trước bảo vệ): M3.8a A3 API người học đang làm → Pha B màn admin và gắn tay (Q427) → M3.8b trình xem video web (mobile sau).
+1. Video (GĐ6, PO bắt buộc trước bảo vệ): M3.8a Pha B màn admin và gắn tay (Q427) → M3.8b trình xem video web (mobile sau).
 2. GĐ5-CLOSE (một session): M2.12c phần còn lại (feature flag), M2.12d C4, M2.B7 job nhắc học (chờ PO chọn kênh), M2.1e Google và Facebook (Q448–Q452); khép các dòng GĐ5 bị chặn bởi PO.
 3. GĐ6-CLOSE (session web): M3.6 sổ lỗi sai và M3.7 nghe chép chính tả, web trước, mobile sau M7.5b; M3.4d khi PO có nguồn.
 4. E2E-FIX ✅ 11/12/2026 (fake rag-api vào repo, `E2E_STACK_AI=on`); `learner-home` do UI-UP 2a1 sửa.
@@ -1059,3 +1059,4 @@ Chỉ đưa vào mục 1 khi có lý do sản phẩm hoặc evidence; không tí
 | 11/12/2026 | GĐ9: E2E-FIX ✅ — sửa 6 test Playwright đỏ sẵn trên macdev (CI không chạy Playwright): A4 gửi kèm `reason` khi tắt AI (Q409, `68eea7b`); A3 hết phụ thuộc thứ tự (learner-assistant xoá hội thoại AI của chính learner nó tạo); nhập bài tập chặn 151 dòng (PO 30/11, `7f4f5c6`); I3 và hai spec admin khác lấy origin theo `PLAYWRIGHT_PORT` của stack (`09f1e45`); player hiện "Đáp án đúng" sau câu sai (Q-G9, G3 `fbc8c05`); fake rag-api đưa vào `frontend/e2e/support/fake-rag.mjs`, `E2E_STACK_AI=on` của `scripts/e2e-stack.sh` bật chat AI (bản ngoài repo đã lệch làm B3 đỏ). Không sửa code sản phẩm. |
 | 11/12/2026 | GĐ9: M7.5b Pha B2 ✅: `/privacy` web thêm mục "Tra từ bằng camera" (6 câu Q446) sau mục "Trợ lý AI", ở cả hai cây; màn Quyền riêng tư mobile (`src/app/privacy.tsx`) thay câu "Nội dung đang được cập nhật." bằng câu dẫn và hai mục của web, chép nguyên văn qua `src/privacy/privacy-notes.ts` (test đọc file web so từng chữ), hiện cho mọi người (Q444). Nit a11y B1: hàng thẻ của màn OCR dùng vai trò `tabbar` trên iOS (VoiceOver đọc "thẻ"), lưới chữ là `radiogroup`. `docs/legal/data-inventory.md` mô tả mã camera B1 và số liệu ML Kit. |
 | 11/12/2026 | GĐ9: UI-UP Pha 2a1 ✅ — trạng thái chung cho `/learn/*`, Trang chủ, lộ trình (Q423, Q436; W-09, W-10, W-13): `learn/error.tsx` nằm trong `learn/layout.tsx` nên giữ sidebar và thanh trên, dùng `ErrorState` (mất mạng, máy chủ kèm mã `digest`, lỗi tải kèm "Về trang chủ"), "Thử lại" gọi `retry()` của Next 16; không có `learn/loading.tsx` (TL 11/12: nó làm mọi trang `/learn/*` stream với 200, `redirect()`/`notFound()` chỉ còn phía client), thay bằng vạch chờ trên link sidebar và tab bar (`useLinkStatus`); `LoadingState` đọc được bằng trình đọc màn hình (nhãn là chữ `sr-only`, bỏ `aria-busy`); cấp lộ trình chưa có bài dùng `EmptyState`; Trang chủ và lộ trình có vào trang và lần lượt 20ms bằng lớp của `learner-motion.css`; nút lộ trình 700 → 600; e2e `learner-home` "fits /learn" kiểm đúng 7 ô Khám phá (ô Trợ lý AI ẩn khi chưa được cấp, chat-spec §1.3). |
+| 11/12/2026 | GĐ6: M3.8a Pha A3 ✅ — API video người học (module mới `backend/src/modules/video/`): `GET /learning/videos` (lọc `levelId`, phân trang) và `GET /learning/videos/:videoId` (dòng phụ đề live theo `startMs`, từ chỉ kèm id/cấp/pinyin/nghĩa khi Word công khai), chỉ video published trên Level published, cùng một `404` cho mọi trường hợp ẩn, JWT và sau consent gate, chỉ đọc, không lượt xem (Q424). Chi tiết một truy vấn; tra `Word` bằng `LATERAL` theo khoá chính vì join thường tốn 19 s khi `Word` chưa có thống kê. Chưa có trình xem web/mobile (M3.8b). |

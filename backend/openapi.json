@@ -11846,6 +11846,153 @@
           "AiAdmin"
         ]
       }
+    },
+    "/api/v1/learning/videos": {
+      "get": {
+        "operationId": "LearnerVideoController_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "levelId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LearnerVideoDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiPageResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "LearnerVideo"
+        ]
+      }
+    },
+    "/api/v1/learning/videos/{videoId}": {
+      "get": {
+        "operationId": "LearnerVideoController_detail",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "videoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerVideoDetailDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "LearnerVideo"
+        ]
+      }
     }
   },
   "info": {
@@ -21803,6 +21950,200 @@
         "required": [
           "nextCursor",
           "items"
+        ]
+      },
+      "LearnerVideoLevelDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "HSK1",
+              "HSK2",
+              "HSK3",
+              "HSK4",
+              "HSK5",
+              "HSK6",
+              "HSK7_9"
+            ]
+          },
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "id",
+          "name"
+        ]
+      },
+      "LearnerVideoDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "subtitleDurationMs": {
+            "type": "number",
+            "nullable": true,
+            "description": "`endMs` of the last subtitle line (Q424); null without lines. No view count."
+          },
+          "id": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "youtubeVideoId": {
+            "type": "string",
+            "description": "Embed or thumbnail URLs are built by the client; the backend never calls YouTube."
+          },
+          "level": {
+            "$ref": "#/components/schemas/LearnerVideoLevelDto"
+          },
+          "lineCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "channel",
+          "description",
+          "subtitleDurationMs",
+          "id",
+          "title",
+          "youtubeVideoId",
+          "level",
+          "lineCount"
+        ]
+      },
+      "LearnerVideoLineDto": {
+        "type": "object",
+        "properties": {
+          "pinyin": {
+            "type": "string",
+            "nullable": true
+          },
+          "meaningVi": {
+            "type": "string",
+            "nullable": true
+          },
+          "startMs": {
+            "type": "number"
+          },
+          "endMs": {
+            "type": "number"
+          },
+          "hanzi": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pinyin",
+          "meaningVi",
+          "startMs",
+          "endMs",
+          "hanzi"
+        ]
+      },
+      "LearnerVideoWordDto": {
+        "type": "object",
+        "properties": {
+          "wordId": {
+            "type": "number",
+            "nullable": true
+          },
+          "levelCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "pinyin": {
+            "type": "string",
+            "nullable": true
+          },
+          "meaningVi": {
+            "type": "string",
+            "nullable": true
+          },
+          "hanzi": {
+            "type": "string"
+          },
+          "occurrences": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "wordId",
+          "levelCode",
+          "pinyin",
+          "meaningVi",
+          "hanzi",
+          "occurrences"
+        ]
+      },
+      "LearnerVideoDetailDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "subtitleDurationMs": {
+            "type": "number",
+            "nullable": true,
+            "description": "`endMs` of the last subtitle line (Q424); null without lines. No view count."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerVideoLineDto"
+            }
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerVideoWordDto"
+            }
+          },
+          "id": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "youtubeVideoId": {
+            "type": "string",
+            "description": "Embed or thumbnail URLs are built by the client; the backend never calls YouTube."
+          },
+          "level": {
+            "$ref": "#/components/schemas/LearnerVideoLevelDto"
+          },
+          "lineCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "channel",
+          "description",
+          "subtitleDurationMs",
+          "lines",
+          "words",
+          "id",
+          "title",
+          "youtubeVideoId",
+          "level",
+          "lineCount"
         ]
       },
       "ApiResponseMetaDto": {

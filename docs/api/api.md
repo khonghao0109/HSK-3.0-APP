@@ -1527,7 +1527,35 @@ thời gian chờ hoặc mất kết nối (cả `subtitles/parse|preview` ở A
 | `CONTENT_REVISION_INVALID` | Snapshot hỏng hoặc không có dòng nào có nghĩa Việt |
 | `CONTENT_CONSTRAINT_CONFLICT`, `CONTENT_CONCURRENT_UPDATE` | Như A.8 |
 
-API người học (A3) và gắn tay từ "Chờ gắn" (Q427, Pha B) chưa có.
+API người học ở A.8e; gắn tay từ "Chờ gắn" (Q427, Pha B) chưa có.
+
+### A.8e Video YouTube — người học (M3.8a Pha A3)
+
+Hai route chỉ đọc, JWT (mọi vai trò; admin đọc đúng như người học, không có biến thể admin), throttler mặc
+định. Nằm sau consent gate như các route học khác (A.3b): người học `blocked` nhận `403
+CONSENT_REQUIRED`; không thuộc allowlist. Không ghi `LearningEvent` hay tiến độ. Hệ thống không gọi
+YouTube: không có thời lượng thật, lượt xem (Q424) hay URL thumbnail; client dựng URL nhúng/ảnh từ
+`youtubeVideoId`.
+
+| Method | Path | Query | `data` |
+| --- | --- | --- | --- |
+| `GET` | `/learning/videos` | `levelId?` (≥1), `page`, `limit` (§1) | `[LearnerVideo]` + `meta`; sort Level `orderIndex`, video `orderIndex`, `id` |
+| `GET` | `/learning/videos/:videoId` | — | `LearnerVideo` + `lines`, `words` |
+
+Chỉ video `published`, `deletedAt IS NULL`, trên Level `published` chưa xoá. Video không tồn tại, bản
+nháp, đã lưu trữ hay thuộc Level ẩn đều trả **cùng một** `404` (`error.code = NOT_FOUND`, `"Video not
+found."`). `:videoId` không phải số nguyên dương → `400`.
+
+`LearnerVideo`: `{ id, title, channel, description, youtubeVideoId, level: { id, code, name },
+subtitleDurationMs, lineCount }`; `subtitleDurationMs` là `endMs` của dòng cuối (Q424), `null` khi chưa
+có dòng.
+
+Chi tiết (một truy vấn SQL): `lines: [{ startMs, endMs, hanzi, pinyin, meaningVi }]` là dòng **live**
+(bản đã xuất bản, không phải bản sửa), sắp theo `startMs`. `words: [{ hanzi, wordId, levelCode, pinyin,
+meaningVi, occurrences }]` theo thứ tự xuất hiện: `wordId`, `levelCode` (Level published), `pinyin`,
+`meaningVi` chỉ có khi từ trỏ tới Word công khai (`PUBLIC_WORD_WHERE`: published, chưa xoá, `isPure`,
+có nghĩa); từ "Chờ gắn" hoặc Word không công khai chỉ trả `hanzi` và `occurrences`, các trường khác
+`null`. Người học vẫn thấy từ chưa có cấp trong mục "Tất cả" (Q427).
 
 ### A.9 Admin CMS — Exercise và Import (admin)
 
