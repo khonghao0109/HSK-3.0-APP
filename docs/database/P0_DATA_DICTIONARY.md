@@ -117,7 +117,10 @@ người duyệt, ngày và hash khớp (Q185) → `GrammarPoint` (`published`),
 
 Kiểm cấp nội dung: `npm run content:check:level -- --level HSKn <file.json>...` (module
 `backend/src/modules/content-levels/level-vocabulary.ts`) bảo đảm nội dung cấp N chỉ dùng từ cấp ≤ N theo
-`scripts/dictionary/raw/hsk*.json`; tên riêng khai trong `properNames[]` hoặc `--allow`.
+`scripts/dictionary/raw/hsk*.json`; tên riêng khai trong `properNames[]` hoặc `--allow`. Từ M2.9b (GĐ5,
+11/12/2026) `npm run content:check:pilot` (bài pilot HSK1, bỏ nhãn vai ngữ pháp trong `formula`) và
+`npm run content:check:exam` (đề và ngân hàng câu HSK1) chạy luật này ở cấp HSK1 cho mọi file; còn lỗi
+thì exit 1.
 
 ### 5.2 Khoá học (ADR-009 C1, migration `20261123090000_course_expand`)
 

@@ -1594,3 +1594,64 @@ Hai migration, chỉ thêm:
   Khi `Word` chưa có thống kê, planner ước tập Word công khai là 1 dòng (thực tế 120 540) và một phép join
   thường tốn 19 s (241 triệu dòng bị lọc; plan ở `~/hsk-evidence/m38a-a/a3/plans/old-join-fresh-seed.txt`).
   Chi tiết video người học đã tra `Word` theo khoá chính (`LATERAL`) nên không phụ thuộc việc này.
+
+## 44. Mọi bài thuộc một unit — `Lesson.courseUnitId` NOT NULL (ADR-009 C4, GĐ5 M2.12d)
+
+Migration `20261211120000_course_contract`, chạy **sau** `npm run content:course:backfill` (§34).
+
+- Nội dung:
+  - **Preflight trong migration** dừng với thông báo đọc được khi còn bài chưa có unit
+    (`C4 preflight: N lesson(s) without a course unit; run npm run content:course:backfill first`),
+    khi Level của bài khác Level của unit, hoặc khi có unit trái luật "unit khoá topic có Level,
+    unit khoá khác không có". Dừng thì cả migration rollback, cột vẫn nullable.
+  - Hàm `lesson_pending_course_unit()` (trả `NULL`) làm default của cột, Prisma ghi là
+    `@default(dbgenerated("lesson_pending_course_unit()"))`: code và seed tạo bài chỉ với `levelId`
+    (`POST /admin/cms/lessons`, `seed:learning`, importer pilot, fixture) không phải truyền unit.
+  - Trigger `Lesson_assign_topic_unit` (BEFORE INSERT): bài có `levelId` mà chưa có unit được gán
+    unit `HSK3_TOPIC` của Level đó, đúng luật backfill C2. Chưa có khoá `HSK3_TOPIC` thì tạo
+    (published, `orderIndex` 1 hoặc cuối danh sách); chưa có unit của Level thì tạo (status theo
+    Level, `orderIndex` = `Level.orderIndex`, bị chiếm thì xếp cuối). Không có Level → `NOT NULL`
+    từ chối dòng.
+  - Constraint trigger `Lesson_level_matches_unit` (DEFERRABLE INITIALLY IMMEDIATE): `Lesson.levelId`
+    luôn bằng `CourseUnit.levelId` của unit. Cùng với `CourseUnit_level_matches_kind` (unit khoá
+    `topic` có Level, khoá khác không; unit đã có bài không đổi Level) và `Course_kind_matches_units`
+    (đổi `kind` phải giữ luật unit), DB đảm bảo "bài của khoá topic có `levelId`" (ADR-009 §7 C4).
+    Lỗi là `check_violation` (`23514`) mang tên constraint ở trên; CMS đã chặn trước bằng
+    `COURSE_UNIT_LEVEL_REQUIRED`, `COURSE_UNIT_LEVEL_NOT_ALLOWED`, `COURSE_UNIT_HAS_LESSONS`.
+  - `ALTER COLUMN "courseUnitId" SET NOT NULL`. `Lesson_level_or_unit_check` (§35) giữ nguyên, giờ
+    luôn đúng.
+- Preflight trước khi chạy trên DB có dữ liệu (chỉ đọc; số dùng ở GĐ5 Pha 0 trên DB `_verify` có
+  giáo trình cấp 1–5: sau backfill cả bốn dòng đều `0`):
+
+  ```sql
+  SELECT count(*) FROM "Lesson" WHERE "courseUnitId" IS NULL;
+  SELECT count(*) FROM "Lesson" l JOIN "CourseUnit" u ON u.id = l."courseUnitId"
+   WHERE l."levelId" IS DISTINCT FROM u."levelId";
+  SELECT count(*) FROM "CourseUnit" u JOIN "Course" c ON c.id = u."courseId"
+   WHERE (c.kind = 'topic') <> (u."levelId" IS NOT NULL);
+  SELECT count(*) FROM "Lesson" l JOIN "CourseUnit" u ON u.id = l."courseUnitId"
+    JOIN "Course" c ON c.id = u."courseId" WHERE c.kind = 'topic' AND l."levelId" IS NULL;
+  ```
+
+  Dòng 1 khác 0 → chạy `npm run content:course:backfill` rồi đếm lại. Dòng 2–4 khác 0 → dừng, sửa
+  dữ liệu bằng forward-fix (đổi unit hoặc archive bài), không xoá dòng.
+- Rủi ro:
+  - `SET NOT NULL` quét bảng `Lesson` và giữ khoá `ACCESS EXCLUSIVE` trong lúc quét; bảng nhỏ (hàng
+    trăm bài) nên ngắn. Chạy ngoài giờ nạp nội dung.
+  - Trigger thêm vài truy vấn nhỏ cho mỗi `INSERT` bài chỉ có `levelId`; luồng nạp giáo trình đi
+    qua route unit nên không chạm nhánh tạo khoá/unit.
+  - Hai lệnh tạo bài đồng thời cho một Level chưa có unit: lệnh sau gặp unique
+    `(courseId, orderIndex)`, `ON CONFLICT DO NOTHING` rồi đọc lại unit lệnh trước vừa tạo.
+- Ứng dụng: `content:course:backfill` sau C4 chỉ còn tạo unit cho Level chưa có bài và enrollment;
+  bước "chạy lại backfill sau mỗi lần nạp qua `POST /admin/cms/lessons`" (content-pipeline §3
+  bước 7) không còn cần cho unit. Trang chủ khoá topic chọn bài theo unit của khoá (api.md).
+- Rollback: forward-only. Bỏ NOT NULL bằng một migration mới chỉ khi có lý do; không xoá trigger
+  khi còn code tạo bài chỉ với `levelId`. Ứng dụng bản trước C4 vẫn chạy được trên schema này
+  (nó luôn ghi `courseUnitId` hoặc để trigger gán).
+- Kiểm sau chạy: `SELECT is_nullable FROM information_schema.columns WHERE table_name = 'Lesson'
+  AND column_name = 'courseUnitId'` ra `NO`; bốn câu preflight ở trên đều ra `0`.
+- Kiểm tự động: `npm run test:db:course`:
+  - DB mới: chạy hết migration, không lệch schema, rồi `test/database/course-contract.integration.sql`;
+  - DB nâng cấp: dừng trước C4 để chạy suite C1, C3b-1 và backfill, rồi chạy C4 và suite C4 trên dữ
+    liệu đã backfill;
+  - DB thứ ba: còn bài chưa có unit thì C4 dừng đúng thông báo preflight và cột vẫn nullable.

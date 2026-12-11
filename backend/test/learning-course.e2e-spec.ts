@@ -104,26 +104,23 @@ describe('Learner courses and enrollment (ADR-009 C3a) E2E', () => {
         where: { courseId: topic.id, levelId: level.id },
         select: { id: true },
       });
-      const unit = existingUnit
-        ? await prisma.courseUnit.update({
-            where: { id: existingUnit.id },
-            data: { status: 'published', deletedAt: null },
-            select: { id: true },
-          })
-        : await prisma.courseUnit.create({
-            data: {
-              courseId: topic.id,
-              levelId: level.id,
-              orderIndex: level.orderIndex,
-              title: level.name,
-              status: 'published',
-            },
-            select: { id: true },
-          });
-      await prisma.lesson.updateMany({
-        where: { levelId: level.id, courseUnitId: null },
-        data: { courseUnitId: unit.id },
-      });
+      // ADR-009 C4: a levelled lesson already sits in this unit (trigger).
+      if (existingUnit) {
+        await prisma.courseUnit.update({
+          where: { id: existingUnit.id },
+          data: { status: 'published', deletedAt: null },
+        });
+      } else {
+        await prisma.courseUnit.create({
+          data: {
+            courseId: topic.id,
+            levelId: level.id,
+            orderIndex: level.orderIndex,
+            title: level.name,
+            status: 'published',
+          },
+        });
+      }
     }
   });
 

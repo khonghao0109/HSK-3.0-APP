@@ -795,8 +795,10 @@ model Level {
 model Lesson {
   id            Int           @id @default(autoincrement())
   levelId       Int?
-  /// ADR-009 C1 expand: nullable until the C4 contract migration.
-  courseUnitId  Int?
+  /// ADR-009 C4 (GĐ5 M2.12d): every lesson has a unit. A lesson created with
+  /// only a Level gets the HSK3_TOPIC unit of that Level from the
+  /// `Lesson_assign_topic_unit` trigger; the default only marks it pending.
+  courseUnitId  Int           @default(dbgenerated("lesson_pending_course_unit()"))
   title         String
   description   String?
   orderIndex    Int
@@ -813,7 +815,7 @@ model Lesson {
   updatedAt     DateTime      @updatedAt
 
   level                  Level?                  @relation(fields: [levelId], references: [id], onDelete: Restrict)
-  courseUnit             CourseUnit?             @relation(fields: [courseUnitId], references: [id], onDelete: Restrict)
+  courseUnit             CourseUnit              @relation(fields: [courseUnitId], references: [id], onDelete: Restrict)
   coverImage             Media?                  @relation("LessonCoverImage", fields: [coverImageId], references: [id])
   dataSource             DataSource?             @relation(fields: [dataSourceId], references: [id], onDelete: SetNull)
   createdBy              User?                   @relation("LessonCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)

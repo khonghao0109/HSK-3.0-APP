@@ -351,3 +351,27 @@ export function checkJsonLevel(
   walk(value, '$');
   return issues;
 }
+
+/**
+ * M2.9b: the same check over a set of content files (pilot lessons, exam bank),
+ * one target level. Each file keeps its own `properNames`; issue paths start
+ * with the file name. `extraIgnoredKeys` adds keys to the metadata ones, e.g.
+ * grammar `formula` labels (主语, 名词) that name roles instead of teaching words.
+ */
+export function checkFilesLevel(
+  files: ReadonlyArray<{ path: string; value: unknown }>,
+  target: HskLevel,
+  lexicon: LevelLexicon,
+  options: LevelCheckOptions & { extraIgnoredKeys?: Iterable<string> } = {},
+): LevelIssue[] {
+  const ignoreKeys = [
+    ...(options.ignoreKeys ?? DEFAULT_IGNORED_KEYS),
+    ...(options.extraIgnoredKeys ?? []),
+  ];
+  return files.flatMap(({ path, value }) =>
+    checkJsonLevel(value, target, lexicon, {
+      allowed: options.allowed,
+      ignoreKeys,
+    }).map((issue) => ({ ...issue, path: `${path} ${issue.path}` })),
+  );
+}

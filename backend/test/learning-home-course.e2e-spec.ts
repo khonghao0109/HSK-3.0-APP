@@ -357,7 +357,8 @@ describe('Learning home by current course (ADR-009 C3b-UI2) E2E', () => {
       : { title: 'HSK7_9' };
     const lesson = await prisma.lesson.create({
       data: {
-        courseUnitId,
+        // ADR-009 C4: no unit means the HSK3_TOPIC unit of the Level (trigger).
+        courseUnitId: courseUnitId ?? undefined,
         levelId: lessonLevelId,
         title: `Bài ${index} của ${unit.title}`,
         // A levelled lesson goes after every other lesson of HSK7_9.

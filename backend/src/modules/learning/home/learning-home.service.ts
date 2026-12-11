@@ -10,7 +10,6 @@ import {
   validateTimezone,
 } from '../../user/validation/user-profile.validator';
 import {
-  DEFAULT_COURSE_CODE,
   resolveCurrentCourseCode,
   selectCourseNextLesson,
 } from '../course/learning-course.policy';
@@ -80,7 +79,14 @@ export class LearningHomeService {
     // at all the per-level pick stays unchanged.
     const levels =
       current?.course.kind === 'topic'
-        ? keepCourseLessons(pathLevels, await this.topicLessonIds(current))
+        ? keepCourseLessons(
+            pathLevels,
+            new Set(
+              current.units.flatMap((unit) =>
+                unit.lessons.map((lesson) => lesson.id),
+              ),
+            ),
+          )
         : pathLevels;
     const next = selectNextLesson({
       levels,
@@ -173,28 +179,6 @@ export class LearningHomeService {
         totalLessons: lessons.length,
       },
     };
-  }
-
-  /**
-   * Lessons of a topic course for the Home pick. Until the C4 contract
-   * migration a levelled lesson without a unit still waits for the HSK3_TOPIC
-   * backfill (runbook §34), so it counts as an HSK3_TOPIC lesson.
-   */
-  private async topicLessonIds(current: {
-    course: { code: string };
-    units: ReadonlyArray<{ lessons: ReadonlyArray<{ id: number }> }>;
-  }): Promise<Set<number>> {
-    const ids = new Set(
-      current.units.flatMap((unit) => unit.lessons.map((lesson) => lesson.id)),
-    );
-    if (current.course.code === DEFAULT_COURSE_CODE) {
-      const pending = await this.prisma.lesson.findMany({
-        where: { courseUnitId: null, levelId: { not: null } },
-        select: { id: true },
-      });
-      for (const lesson of pending) ids.add(lesson.id);
-    }
-    return ids;
   }
 
   /** Both day queries for one timezone, run in parallel. */

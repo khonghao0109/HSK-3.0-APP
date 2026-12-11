@@ -945,9 +945,8 @@ continueLesson, currentCourse }` (`currentCourse` thêm từ C3b-UI2).
   `topic`, `continueLesson` là `null` (bài của khoá đó có thể không có Level, nên không điền
   được `levelCode`); bài tiếp theo nằm ở `currentCourse.nextLesson`. Khoá đang học là `topic`:
   cùng luật chọn của Path nhưng **chỉ trong bài thuộc unit của chính khoá đó** (GĐ5 M2.12c), nên
-  có thể khác `nextLesson` của Path khi người học có bài `learning` ở một khoá topic khác. Trước
-  migration C4, bài có Level mà chưa có unit được tính là bài của `HSK3_TOPIC` (chờ backfill,
-  runbook §34). Không có khoá nào published: `continueLesson` giữ nguyên như Path.
+  có thể khác `nextLesson` của Path khi người học có bài `learning` ở một khoá topic khác (từ C4
+  mọi bài đều có unit). Không có khoá nào published: `continueLesson` giữ nguyên như Path.
 - `currentCourse` (C3b-UI2, field tuỳ chọn, chỉ thêm): `{ code, title, kind, progress:
   { completedLessons, totalLessons }, nextLesson } | null`, `null` khi không có khoá published
   nào là khoá đang học. `progress` đếm như `GET /learning/courses/:code`. `nextLesson`:
@@ -1273,7 +1272,10 @@ revision đã approved mới nhất → archive. Revision/review/audit append-on
 Không có `GET /admin/cms/topics` (list).
 
 `LessonRevision`: `title` 1–200 · `description?` ≤2000 · `orderIndex` 1–1 000 000 · `slug`
-1–160 kebab-case. `CreateLesson` = `LessonRevision` + `levelId`.
+1–160 kebab-case. `CreateLesson` = `LessonRevision` + `levelId`. Từ ADR-009 C4 (GĐ5 M2.12d,
+runbook §44) bài tạo qua `POST /admin/cms/lessons` nằm ngay trong unit `HSK3_TOPIC` của Level đó
+(trigger DB; thiếu khoá hay unit thì tạo như `content:course:backfill`), nên response có
+`courseUnitId` khác `null`. Body không đổi.
 `TopicRevision`: `title` 1–200 · `subtitle?` ≤500 · `type` (`TopicType`) · `content` JSON
 ≤100 000 byte, depth ≤20 · `orderIndex` · `isPremium`, `isLocked` boolean. `CreateTopic` =
 `TopicRevision` + `lessonId`.
@@ -1285,7 +1287,8 @@ Không có `GET /admin/cms/topics` (list).
 nhận `courseUnitId` (`400`). `courseId` lọc bài qua unit của nó.
 
 `LessonAdmin`: `{ id, levelId, courseUnitId, title, description, orderIndex, slug, status, createdById,
-updatedById, publishedById, publishedAt, deletedAt, createdAt, updatedAt }`.
+updatedById, publishedById, publishedAt, deletedAt, createdAt, updatedAt }`. Từ C4 `courseUnitId`
+luôn là số; `levelId` bằng `levelId` của unit (khoá topic có, khoá khác `null`).
 
 `PUT /admin/cms/lessons/:lessonId/images` (Q350): `{ coverImageId?: int|null, wordImages?: [{ wordId, imageId: int|null }] ≤200 }`;
 trường bỏ trống thì giữ nguyên, `null` gỡ ảnh. Media phải `type: image`, chưa cách ly, chưa lưu trữ;

@@ -6,19 +6,25 @@ import { join, resolve } from 'node:path';
 import { assertDisposableTestDatabase } from '../../src/common/utils/assert-disposable-test-database';
 
 /**
- * `test:db:course` (ADR-009 C1, C3b-1): proves course_expand and the later
- * course migrations (course_lesson_level_optional) on two fresh databases
- * this runner creates and drops itself.
+ * `test:db:course` (ADR-009 C1, C3b-1, C2, C4): proves course_expand and the
+ * later course migrations on three fresh databases this runner creates and
+ * drops itself.
  *
- * 1. `<name>_fresh_verify`: every migration from zero to head.
+ * 1. `<name>_fresh_verify`: every migration from zero to head, no drift, then
+ *    the C4 contract suite.
  * 2. `<name>_upgrade_verify`: migrations up to the one before course_expand,
- *    legacy Level/Lesson rows, then course_expand and every later migration,
- *    then the constraint suites. The C3b-1 suite also runs on the fresh one.
+ *    legacy Level/Lesson rows, then course_expand and every later migration
+ *    except course_contract (C4); the C1, C3b-1 and backfill (C2) suites; then
+ *    course_contract and the C4 suite on the backfilled data.
+ * 3. `<name>_course_c4stop_verify`: up to the one before course_contract with a
+ *    lesson that has no unit; course_contract must stop with its preflight
+ *    message (runbook §44) and leave the column nullable.
  *
  * TEST_DATABASE_URL only supplies the server and credentials; its own
  * database is never touched. Both databases must not exist beforehand.
  */
 const COURSE_MIGRATION_SUFFIX = '_course_expand';
+const CONTRACT_MIGRATION_SUFFIX = '_course_contract';
 const SAFE_DATABASE_NAME = /^[A-Za-z0-9_]+$/;
 
 const { databaseName, testDatabaseUrl } = assertDisposableTestDatabase();
@@ -111,6 +117,23 @@ if (courseMigration.length !== 1) {
 const fromCourseExpand = migrations.slice(
   migrations.indexOf(courseMigration[0]),
 );
+const contractMigration = migrations.filter((name) =>
+  name.endsWith(CONTRACT_MIGRATION_SUFFIX),
+);
+if (contractMigration.length !== 1) {
+  throw new Error('expected exactly one course_contract migration');
+}
+// C4 needs the backfill first, so the suites of the earlier stages run before it.
+const fromContract = migrations.slice(migrations.indexOf(contractMigration[0]));
+
+/** A copy of prisma/ without the given migrations, for a partial `migrate deploy`. */
+function prismaWithout(dir: string, names: readonly string[]): string {
+  cpSync(prismaDir, join(dir, 'prisma'), { recursive: true });
+  for (const name of names) {
+    rmSync(join(dir, 'prisma', 'migrations', name), { recursive: true });
+  }
+  return join(dir, 'prisma', 'schema.prisma');
+}
 
 // ADR-009 C2: content:course:backfill on the upgraded database.
 const HISTORY_FINGERPRINT = `SELECT md5(string_agg(t, '|' ORDER BY t)) FROM (
@@ -205,6 +228,7 @@ function runBackfillSuite(url: string): void {
 }
 
 const preDir = mkdtempSync(join(tmpdir(), 'hsk-course-c1-'));
+const preC4Dir = mkdtempSync(join(tmpdir(), 'hsk-course-c4-'));
 try {
   console.log(`Running course schema integration via "${databaseName}"`);
 
@@ -232,22 +256,15 @@ try {
     throw new Error(`migrate diff found drift (exit ${String(drift.status)})`);
   }
   console.log(`ok - no drift: ${drift.stdout.trim()}`);
-  psql(
-    fresh,
-    '-f',
-    resolve('test/database/course-lesson-level-optional.integration.sql'),
-  );
+  psql(fresh, '-f', resolve('test/database/course-contract.integration.sql'));
 
+  const preC4Schema = prismaWithout(preC4Dir, fromContract);
   const upgrade = createDatabase(`${base}_course_upgrade_verify`);
-  cpSync(prismaDir, join(preDir, 'prisma'), { recursive: true });
-  for (const name of fromCourseExpand) {
-    rmSync(join(preDir, 'prisma', 'migrations', name), { recursive: true });
-  }
-  migrate(upgrade, join(preDir, 'prisma', 'schema.prisma'));
+  migrate(upgrade, prismaWithout(preDir, fromCourseExpand));
   assertAllApplied(upgrade, migrations.length - fromCourseExpand.length);
   psql(upgrade, '-f', resolve('test/database/course-expand.legacy-seed.sql'));
-  migrate(upgrade, join(prismaDir, 'schema.prisma'));
-  assertAllApplied(upgrade, migrations.length);
+  migrate(upgrade, preC4Schema);
+  assertAllApplied(upgrade, migrations.length - fromContract.length);
   psql(upgrade, '-f', resolve('test/database/course-expand.integration.sql'));
   psql(
     upgrade,
@@ -255,12 +272,54 @@ try {
     resolve('test/database/course-lesson-level-optional.integration.sql'),
   );
   runBackfillSuite(upgrade);
+  migrate(upgrade, join(prismaDir, 'schema.prisma'));
+  assertAllApplied(upgrade, migrations.length);
+  check(
+    psql(
+      upgrade,
+      '-tAc',
+      `SELECT count(*) FROM "Lesson" WHERE slug = 'c1-legacy-lesson' AND "courseUnitId" IS NOT NULL`,
+    ).trim() === '1',
+    'C4 keeps the backfilled unit of the legacy lesson',
+  );
+  psql(upgrade, '-f', resolve('test/database/course-contract.integration.sql'));
+
+  const stop = createDatabase(`${base}_course_c4stop_verify`);
+  migrate(stop, preC4Schema);
+  psql(stop, '-f', resolve('test/database/course-expand.legacy-seed.sql'));
+  const refused = spawnSync(
+    'npx',
+    [
+      'prisma',
+      'migrate',
+      'deploy',
+      '--schema',
+      join(prismaDir, 'schema.prisma'),
+    ],
+    { encoding: 'utf8', env: { ...process.env, DATABASE_URL: stop } },
+  );
+  check(
+    refused.status !== 0 &&
+      `${refused.stdout}${refused.stderr}`.includes(
+        'C4 preflight: 1 lesson(s) without a course unit',
+      ),
+    'C4 stops with its preflight message when a lesson has no unit',
+  );
+  check(
+    psql(
+      stop,
+      '-tAc',
+      `SELECT is_nullable FROM information_schema.columns WHERE table_name = 'Lesson' AND column_name = 'courseUnitId'`,
+    ).trim() === 'YES',
+    'a stopped C4 leaves Lesson.courseUnitId nullable',
+  );
   console.log('course schema integration: PASS');
 } catch (error) {
   console.error(error);
   process.exitCode = 1;
 } finally {
   rmSync(preDir, { recursive: true, force: true });
+  rmSync(preC4Dir, { recursive: true, force: true });
   for (const name of created) {
     try {
       psql(maintenance, '-c', `DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);

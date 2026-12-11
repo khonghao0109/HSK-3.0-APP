@@ -286,9 +286,9 @@ export class CmsService {
     return this.executeMutation(async () =>
       this.prisma.$transaction(async (tx) => {
         await this.assertLevelExists(tx, dto.levelId);
+        // ADR-009 C4: the DB trigger puts it in the HSK3_TOPIC unit of its Level.
         return this.insertDraftLesson(tx, actor, context, dto, {
           levelId: dto.levelId,
-          courseUnitId: null,
         });
       }),
     );
@@ -344,7 +344,7 @@ export class CmsService {
     actor: CmsActor,
     context: MutationContext,
     dto: CreateLessonRevisionDto,
-    parent: { levelId: number | null; courseUnitId: number | null },
+    parent: { levelId: number | null; courseUnitId?: number },
   ) {
     const snapshot = lessonSnapshot(dto);
     const lesson = await tx.lesson.create({
