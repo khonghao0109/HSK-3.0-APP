@@ -108,7 +108,7 @@ describe('Tra từ page', () => {
     );
     render(<LearnerToastProvider>{await page('学习')}</LearnerToastProvider>);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Không tra được lúc này',
+      'Không tải được nội dung. Vui lòng thử lại.',
     );
   });
 });

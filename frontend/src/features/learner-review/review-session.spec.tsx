@@ -17,6 +17,20 @@ const frontHz = (text: string) => (_: string, el: Element | null) =>
   el?.matches('.fc-hz') === true &&
   el.querySelector('.sr-only')?.textContent === text;
 
+/** Q431: the hidden face is out of the a11y tree and inert, never `hidden`. */
+function expectShownFace(container: HTMLElement, shown: 'front' | 'back') {
+  const face = (side: string) =>
+    container.querySelector<HTMLElement>(`.fc-face--${side}`)!;
+  const hidden = shown === 'front' ? 'back' : 'front';
+  for (const side of ['front', 'back']) {
+    expect(face(side)).not.toHaveAttribute('hidden');
+  }
+  expect(face(shown)).not.toHaveAttribute('aria-hidden');
+  expect(face(shown)).not.toHaveAttribute('inert');
+  expect(face(hidden)).toHaveAttribute('aria-hidden', 'true');
+  expect(face(hidden)).toHaveAttribute('inert');
+}
+
 const router = { replace: vi.fn(), push: vi.fn(), refresh: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
@@ -151,11 +165,13 @@ describe('ReviewSession (M3.3a)', () => {
     t.current.mockResolvedValue(
       ok({ session: session(1), items: [item(2, '记得'), item(3, '工作')] }),
     );
-    renderSession(t);
+    const { container } = renderSession(t);
     const card = await screen.findByRole('button', { name: /Lật thẻ/ });
     expect(card).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByText(frontHz('记得'))).toBeVisible();
-    expect(screen.queryByText('nghĩa 记得')).not.toBeVisible();
+    // Q431: both faces stay in the DOM for the 3D flip; only the shown face
+    // is in the accessibility tree and the tab order.
+    expectShownFace(container, 'front');
     // A screen reader gets "记得" once, not "记 得" from the 田字格 cells.
     const front = screen.getByText(frontHz('记得'));
     expect(within(front).getByText('记得')).toHaveClass('sr-only');
@@ -188,7 +204,14 @@ describe('ReviewSession (M3.3a)', () => {
     t.current.mockResolvedValue(fail(404));
     t.create.mockResolvedValue(fail(409, 'REVIEW_NOTHING_DUE'));
     renderSession(t);
-    expect(await screen.findByText('Không có thẻ đến hạn')).toBeInTheDocument();
+    // UI-UP 2b1: the shared empty state (components/ui/state.tsx), title
+    // still a heading.
+    expect(
+      await screen.findByRole('heading', {
+        level: 2,
+        name: 'Không có thẻ đến hạn',
+      }),
+    ).toHaveClass('state__title');
     expect(screen.getByRole('link', { name: 'Lộ trình học' })).toHaveAttribute(
       'href',
       '/learn/path',
@@ -199,17 +222,57 @@ describe('ReviewSession (M3.3a)', () => {
     );
   });
 
+  it('shows the shared loading state, then the Q436 load error (UI-UP 2b1)', async () => {
+    const t = fake();
+    let answer: (value: unknown) => void = () => undefined;
+    t.current.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    renderSession(t);
+    const status = screen.getByRole('status');
+    expect(status).toHaveClass('state-loading');
+    expect(status).toHaveTextContent('Đang tải phiên ôn');
+    expect(status.closest('[aria-busy="true"]')).toBeNull();
+    t.current.mockResolvedValue(fail(500));
+    await act(async () => answer(fail(500)));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveClass('state');
+    expect(alert).toHaveTextContent(
+      'Không tải được nội dung. Vui lòng thử lại.',
+    );
+    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() => expect(t.current).toHaveBeenCalledTimes(2));
+  });
+
   it('flips with a click and shows the back face (Q260)', async () => {
     const t = fake();
     t.current.mockResolvedValue(
       ok({ session: session(), items: [item(1, '学习')] }),
     );
-    renderSession(t);
+    const { container } = renderSession(t);
     const card = await screen.findByRole('button', { name: /Lật thẻ/ });
     fireEvent.click(card);
     expect(card).toHaveAttribute('aria-pressed', 'true');
+    expect(card).toHaveAccessibleName('Lật lại mặt trước');
+    // Both faces stay mounted (Q431) and jsdom has no 3D: these say the back
+    // face holds the meaning and example; which face shows is expectShownFace.
     expect(screen.getByText('nghĩa 学习')).toBeVisible();
     expect(screen.getByText('我每天都学习中文。')).toBeVisible();
+    expectShownFace(container, 'back');
+    expect(container.querySelector('.fc-scene')).toHaveClass('is-flipped');
+  });
+
+  it('flips back to the front face (Q431)', async () => {
+    const t = fake();
+    t.current.mockResolvedValue(
+      ok({ session: session(), items: [item(1, '学习')] }),
+    );
+    const { container } = renderSession(t);
+    const card = await screen.findByRole('button', { name: /Lật thẻ/ });
+    fireEvent.click(card);
+    fireEvent.click(card);
+    expect(card).toHaveAttribute('aria-pressed', 'false');
+    expect(card).toHaveAccessibleName('Lật thẻ để xem nghĩa');
+    expectShownFace(container, 'front');
+    expect(container.querySelector('.fc-scene')).not.toHaveClass('is-flipped');
   });
 
   describe('word audio on the front face (Q364)', () => {
@@ -369,6 +432,26 @@ describe('ReviewSession (M3.3a)', () => {
       '00000000-0000-4000-8000-000000000001',
     );
     expect(screen.getAllByText('2 / 2').length).toBeGreaterThan(0);
+  });
+
+  it('shows the next card on its front at once, never turning back (Q431)', async () => {
+    const t = fake();
+    t.current.mockResolvedValue(
+      ok({ session: session(), items: [item(1, '学习'), item(2, '记得')] }),
+    );
+    gradeOk(t, 2);
+    const { container } = renderSession(t);
+    fireEvent.click(await screen.findByRole('button', { name: /Lật thẻ/ }));
+    const card = container.querySelector('.fc-card');
+    const turned = container.querySelector('.fc-turn');
+    expect(turned).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Tốt/ }));
+    await screen.findByText(frontHz('记得'));
+    // A new turning element starts unrotated, so the next card's back face
+    // never shows during a 180° → 0° turn; the live region stays the same.
+    expect(container.querySelector('.fc-turn')).not.toBe(turned);
+    expect(container.querySelector('.fc-card')).toBe(card);
+    expectShownFace(container, 'front');
   });
 
   it('grades with keys 1–4 but not while typing in a field', async () => {
@@ -595,9 +678,10 @@ describe('ReviewSession (M3.3a)', () => {
     renderSession(t);
     expect(
       await screen.findByRole('heading', {
+        level: 2,
         name: 'Bạn đã ôn đủ số thẻ hôm nay',
       }),
-    ).toBeInTheDocument();
+    ).toHaveClass('state__title');
     expect(screen.getByRole('link', { name: 'Về Ôn tập' })).toHaveAttribute(
       'href',
       '/learn/review',

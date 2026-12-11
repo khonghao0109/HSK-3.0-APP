@@ -94,6 +94,39 @@ async function expectCounter(page: Page, text: string): Promise<void> {
   ).toHaveText(text);
 }
 
+/** Wait until no finite animation or transition is still running (Q423). */
+async function settleAnimations(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (animation) =>
+          animation.effect?.getComputedTiming().iterations === Infinity ||
+          animation.playState !== 'running',
+      ),
+  );
+}
+
+/** Q431: which face is shown, from the a11y attributes and the card angle. */
+async function shownFace(page: Page) {
+  return page.locator('.fc-turn').evaluate((card) => {
+    const face = (side: string) => card.querySelector(`.fc-face--${side}`)!;
+    // matrix3d(a, …) of rotateY(θ): a = cos θ, so 1 at the front, -1 at the back.
+    const { transform } = getComputedStyle(card);
+    const cos =
+      transform === 'none'
+        ? 1
+        : Number(/matrix(?:3d)?\(([^,]+),/u.exec(transform)?.[1]);
+    return {
+      cos: Math.round(cos),
+      frontHidden: face('front').getAttribute('aria-hidden'),
+      frontInert: face('front').hasAttribute('inert'),
+      backHidden: face('back').getAttribute('aria-hidden'),
+      backInert: face('back').hasAttribute('inert'),
+    };
+  });
+}
+
 test.describe('Learner review session (M3.3a)', () => {
   let ids: number[];
 
@@ -316,7 +349,7 @@ test.describe('Learner review session (M3.3a)', () => {
       page.getByRole('link', { name: 'Lộ trình học' }),
     ).toHaveAttribute('href', '/learn/path');
     await expect(
-      page.locator('.rv-state').getByRole('link', { name: 'Tra từ' }),
+      page.locator('.rv-body .state').getByRole('link', { name: 'Tra từ' }),
     ).toHaveAttribute('href', '/learn/dictionary');
   });
 
@@ -353,6 +386,96 @@ test.describe('Learner review session (M3.3a)', () => {
     await expect(
       page.getByRole('heading', { name: 'Ôn tập hôm nay' }),
     ).toBeVisible();
+  });
+
+  test('turns the card over in 3D; reduced motion swaps at once (Q431)', async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    await registerReadyLearner(page, baseURL);
+    await saveWords(page, ids);
+    await page.goto('/learn/review/session');
+    await expect(front(page)).toHaveText(WORDS[0].hanzi);
+    await settleAnimations(page);
+    expect(await shownFace(page)).toEqual({
+      cos: 1,
+      frontHidden: null,
+      frontInert: false,
+      backHidden: 'true',
+      backInert: true,
+    });
+
+    await flip(page).click();
+    // The turn is one 300ms transform transition on the card.
+    const turn = await page.locator('.fc-turn').evaluate((card) =>
+      card.getAnimations().map((animation) => ({
+        property: (animation as CSSTransition).transitionProperty,
+        duration: animation.effect?.getComputedTiming().duration,
+      })),
+    );
+    expect(turn).toEqual([{ property: 'transform', duration: 300 }]);
+    await settleAnimations(page);
+    expect(await shownFace(page)).toEqual({
+      cos: -1,
+      frontHidden: 'true',
+      frontInert: true,
+      backHidden: null,
+      backInert: false,
+    });
+    await expect(page.locator('.fc-back__vi')).toBeVisible();
+
+    // W-22: below 1024px a Tab stop scrolls clear of the sticky rating row.
+    const padding = await page.evaluate(
+      () => getComputedStyle(document.documentElement).scrollPaddingBottom,
+    );
+    const narrow = (testInfo.project.use.viewport?.width ?? 0) < 1024;
+    expect(padding).toBe(narrow ? '78px' : 'auto');
+
+    // After grading, the next card is on its front at once: no turn back
+    // from 180° that would show its answer.
+    await gradeButton(page, 'Tốt').click();
+    await expect(front(page)).toHaveText(WORDS[1].hanzi);
+    expect(
+      await page.locator('.fc-turn').evaluate((card) => card.getAnimations()),
+    ).toHaveLength(0);
+    expect(await shownFace(page)).toMatchObject({ cos: 1, backHidden: 'true' });
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await flip(page).click();
+    expect(
+      await page.locator('.fc-turn').evaluate((card) => card.getAnimations()),
+    ).toHaveLength(0);
+    expect(await shownFace(page)).toMatchObject({
+      cos: -1,
+      frontHidden: 'true',
+    });
+  });
+
+  test('keeps a system focus outline in forced colors (W-04)', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await saveWords(page, ids);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/learn/review/session');
+    await expect(front(page)).toHaveText(WORDS[0].hanzi);
+    await page.getByRole('link', { name: 'Đóng phiên ôn tập' }).focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(flip(page)).toBeFocused();
+    const outline = (locator: ReturnType<typeof flip>) =>
+      locator.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return `${style.outlineStyle} ${style.outlineWidth}`;
+      });
+    expect(await outline(flip(page))).toBe('solid 2px');
+    await page.keyboard.press('Space');
+    // Focus moved by script right after a key press still matches :focus-visible.
+    const first = page.locator('.fc-rate__btn').first();
+    await first.focus();
+    await expect(first).toBeFocused();
+    expect(await outline(first)).toBe('solid 2px');
   });
 
   test('retries only the card graded Chưa nhớ (M3.3c, Q278)', async ({

@@ -30,6 +30,12 @@ import {
 } from './dictionary-display';
 import { Icon } from '@/components/ui/icon';
 import { HanziCells } from '@/components/ui/hanzi-cells';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  loadErrorKind,
+} from '@/components/ui/state';
 
 export const SEARCH_DEBOUNCE_MS = 300;
 
@@ -38,7 +44,8 @@ type SearchState =
   | { kind: 'loading' }
   /** `q`: the query these items answer. */
   | { kind: 'results'; q: string; items: DictionarySearchItem[] }
-  | { kind: 'error' };
+  /** Q436 sentence, chosen when the search failed (the server render says 'load'). */
+  | { kind: 'error'; error: 'offline' | 'load' };
 
 function syncUrl(q: string | null): void {
   window.history.replaceState(
@@ -137,7 +144,7 @@ export function DictionarySearch({
       : stale
         ? { kind: 'loading' }
         : initialItems === null
-          ? { kind: 'error' }
+          ? { kind: 'error', error: 'load' }
           : { kind: 'results', q: initialQuery, items: initialItems },
   );
   const inputRef = useRef<HTMLInputElement>(null);
@@ -165,11 +172,11 @@ export function DictionarySearch({
       // The BFF has cleared the session cookies.
       if (response.status === 401) return 'sign-in';
       if (isConsentRequiredResponse(response)) return 'consent';
-      if (!response.ok) return { kind: 'error' };
+      if (!response.ok) return { kind: 'error', error: loadErrorKind() };
       const body = (await response.json()) as { data: DictionarySearchItem[] };
       return { kind: 'results', q, items: body.data };
     } catch {
-      return { kind: 'error' };
+      return { kind: 'error', error: loadErrorKind() };
     }
   };
 
@@ -363,40 +370,33 @@ export function DictionarySearch({
                 className="dict-results"
                 id="dict-results"
                 aria-labelledby="dict-count"
-                aria-busy={searching || state.kind === 'loading' || undefined}
+                // Not while loading: aria-busy would silence its status.
+                aria-busy={searching || undefined}
               >
+                {/* UI-UP 2b1: shared states, each inside an item so the
+                    list keeps its role (the error alert included). */}
                 {state.kind === 'empty' ? (
-                  <li className="dict-empty">
-                    <Icon name="search" />
-                    <span>
-                      Gõ chữ Hán, pinyin hoặc nghĩa tiếng Việt để tra từ.
-                    </span>
+                  <li className="dict-state">
+                    <EmptyState
+                      icon="search"
+                      title="Gõ chữ Hán, pinyin hoặc nghĩa tiếng Việt để tra từ."
+                    />
                   </li>
                 ) : state.kind === 'error' ? (
-                  <li className="dict-empty">
-                    {/* The alert sits inside the item: an li keeps its list role. */}
-                    <div role="alert">
-                      <Icon name="file-question" />
-                      <strong>Không tra được lúc này</strong>
-                      <span>Vui lòng thử lại.</span>
-                      <button
-                        className="dict-retry"
-                        type="button"
-                        onClick={retry}
-                      >
-                        Thử lại
-                      </button>
-                    </div>
+                  <li className="dict-state">
+                    <ErrorState kind={state.error} onRetry={retry} />
                   </li>
-                ) : state.kind === 'loading' ? null : state.items.length ===
-                  0 ? (
-                  <li className="dict-empty">
-                    <Icon name="file-question" />
-                    <strong>Không tìm thấy kết quả</strong>
-                    <span>
-                      Thử nhập chữ Hán khác, pinyin không dấu hoặc nghĩa tiếng
-                      Việt.
-                    </span>
+                ) : state.kind === 'loading' ? (
+                  <li className="dict-state">
+                    <LoadingState label="Đang tra từ" />
+                  </li>
+                ) : state.items.length === 0 ? (
+                  <li className="dict-state">
+                    <EmptyState
+                      icon="file-question"
+                      title="Không tìm thấy kết quả"
+                      text="Thử nhập chữ Hán khác, pinyin không dấu hoặc nghĩa tiếng Việt."
+                    />
                   </li>
                 ) : (
                   state.items.map((item, index) => (

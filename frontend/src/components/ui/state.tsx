@@ -15,19 +15,23 @@ export function EmptyState({
   icon,
   title,
   text,
+  heading,
   children,
 }: {
   icon: string;
   title: string;
   text?: string;
+  /** A page whose state replaces its content keeps the title a heading. */
+  heading?: 'h2';
   children?: ReactNode;
 }) {
+  const Title = heading ?? 'p';
   return (
     <div className="state">
       <span className="state__icon">
         <Icon name={icon} size={32} />
       </span>
-      <p className="state__title">{title}</p>
+      <Title className="state__title">{title}</Title>
       {text ? <p className="state__text">{text}</p> : null}
       {children ? <div className="state__actions">{children}</div> : null}
     </div>
@@ -52,6 +56,13 @@ const ERRORS = {
     text: 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút.',
   },
 } as const;
+
+/** A failed client fetch: offline when the browser says so, else a load error. */
+export function loadErrorKind(): 'offline' | 'load' {
+  return typeof navigator !== 'undefined' && navigator.onLine === false
+    ? 'offline'
+    : 'load';
+}
 
 export function ErrorState({
   kind,

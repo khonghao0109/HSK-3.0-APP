@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import Link from 'next/link';
 import { describe, expect, it, vi } from 'vitest';
 
-import { EmptyState, ErrorState, LoadingState } from './state';
+import { EmptyState, ErrorState, LoadingState, loadErrorKind } from './state';
 
 // Mockups docs/ui_reference/web/state-{empty,loading,offline}.html; câu lỗi Q436.
 describe('EmptyState', () => {
@@ -29,6 +29,17 @@ describe('EmptyState', () => {
       'href',
       '#i-heart',
     );
+  });
+});
+
+describe('EmptyState heading (UI-UP 2b1)', () => {
+  it('renders the title as the heading level a page asks for', () => {
+    render(
+      <EmptyState icon="layers" title="Không có thẻ đến hạn" heading="h2" />,
+    );
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Không có thẻ đến hạn' }),
+    ).toHaveClass('state__title');
   });
 });
 
@@ -101,5 +112,16 @@ describe('LoadingState', () => {
   it('defaults the text to Đang tải nội dung', () => {
     render(<LoadingState />);
     expect(screen.getByRole('status')).toHaveTextContent('Đang tải nội dung');
+  });
+});
+
+describe('loadErrorKind (Q436, UI-UP 2b1)', () => {
+  it('is offline when the browser is offline, a load error otherwise', () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get');
+    online.mockReturnValue(false);
+    expect(loadErrorKind()).toBe('offline');
+    online.mockReturnValue(true);
+    expect(loadErrorKind()).toBe('load');
+    online.mockRestore();
   });
 });

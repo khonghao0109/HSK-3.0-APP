@@ -642,7 +642,7 @@ test.describe('Learner accessibility (M2.7e)', () => {
     await audit(page, 'dictionary no results', TITLES.dictionary);
     await fail(page, '**/api/learner/dictionary?q=*');
     await page.getByRole('searchbox').fill('无障');
-    await expectAlert(page, 'Không tra được lúc này');
+    await expectAlert(page, 'Không tải được nội dung. Vui lòng thử lại.');
     await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
     await audit(page, 'dictionary 503', TITLES.dictionary);
 
@@ -801,7 +801,11 @@ test.describe('Learner accessibility (M2.7e)', () => {
     await page.goto('/learn/dictionary');
     await context.setOffline(true);
     await page.getByRole('searchbox').fill(WORD.hanzi);
-    await expectAlert(page, 'Không tra được lúc này');
+    // Q436: offline reads as the connection sentence.
+    await expectAlert(
+      page,
+      'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.',
+    );
     await expect(page.getByRole('searchbox')).toHaveValue(WORD.hanzi);
     await context.setOffline(false);
     await page.getByRole('button', { name: 'Thử lại' }).click();

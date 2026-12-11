@@ -4713,8 +4713,13 @@
     padding: var(--sp-6) var(--w-pad) var(--sp-10);
   }
 
-  .learner-app .rv-body:has(> .rv-state) {
+  .learner-app .rv-body:has(> :is(.rv-state, .state, .state-loading)) {
     align-content: start;
+  }
+
+  /* The grid centres its items: the skeleton needs a width of its own. */
+  .learner-app .rv-body > .state-loading {
+    width: min(560px, 100%);
   }
 
   .learner-app .fc-scene {

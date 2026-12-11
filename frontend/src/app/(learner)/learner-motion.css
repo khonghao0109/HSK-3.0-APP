@@ -133,6 +133,11 @@
       var(--celebrate-dot-delay) backwards;
   }
 
+  /* Q431: the flashcard turns over (rotateY in learner.css). */
+  .learner-app .fc-turn {
+    transition: transform var(--dur-slow) var(--ease-standard);
+  }
+
   /* Hộp thoại: in 300ms emphasized, out 150ms accelerate (closeDialog). */
   .learner-app dialog.mo-dialog[open] {
     animation: mo-dialog-in var(--dialog-enter) both;

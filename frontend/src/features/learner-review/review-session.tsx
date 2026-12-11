@@ -33,6 +33,12 @@ import {
 } from '@/lib/api/learner-session-failure';
 import { Icon } from '@/components/ui/icon';
 import { HanziCells } from '@/components/ui/hanzi-cells';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  loadErrorKind,
+} from '@/components/ui/state';
 
 type Phase =
   | { kind: 'loading' }
@@ -330,73 +336,54 @@ export function ReviewSession({
         />
       )}
 
-      <main className="rv-body" aria-busy={phase.kind === 'loading' || pending}>
-        {phase.kind === 'loading' && (
-          <p className="rv-state" role="status">
-            Đang tải phiên ôn…
-          </p>
-        )}
+      <main className="rv-body" aria-busy={pending || undefined}>
+        {phase.kind === 'loading' && <LoadingState label="Đang tải phiên ôn" />}
 
         {phase.kind === 'empty' && (
-          <section className="rv-state" aria-labelledby="rv-empty">
-            <h2 id="rv-empty" className="rv-state__title">
-              Không có thẻ đến hạn
-            </h2>
-            <p className="rv-state__text">
-              Lưu thêm từ khi học hoặc tra từ, thẻ sẽ đến hạn để ôn.
-            </p>
-            <div className="rv-state__actions">
-              <Link className="btn btn--outline" href="/learn/path">
-                Lộ trình học
-              </Link>
-              <Link className="btn btn--primary" href="/learn/dictionary">
-                Tra từ
-              </Link>
-            </div>
-          </section>
+          <EmptyState
+            icon="layers"
+            title="Không có thẻ đến hạn"
+            heading="h2"
+            text="Lưu thêm từ khi học hoặc tra từ, thẻ sẽ đến hạn để ôn."
+          >
+            <Link className="btn btn--outline" href="/learn/path">
+              Lộ trình học
+            </Link>
+            <Link className="btn btn--primary" href="/learn/dictionary">
+              Tra từ
+            </Link>
+          </EmptyState>
         )}
 
         {phase.kind === 'limit' && (
-          <section className="rv-state" aria-labelledby="rv-limit">
-            <h2 id="rv-limit" className="rv-state__title">
-              Bạn đã ôn đủ số thẻ hôm nay
-            </h2>
-            <p className="rv-state__text">
-              Thẻ còn lại sẽ chờ đến ngày mai. Đổi số thẻ mỗi ngày trong Cài đặt
-              ôn tập.
-            </p>
-            <div className="rv-state__actions">
-              <Link className="btn btn--outline" href="/learn/review">
-                Về Ôn tập
-              </Link>
-              <button
-                className="btn btn--primary"
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-              >
-                Cài đặt ôn tập
-              </button>
-            </div>
-          </section>
+          <EmptyState
+            icon="check-circle"
+            title="Bạn đã ôn đủ số thẻ hôm nay"
+            heading="h2"
+            text="Thẻ còn lại sẽ chờ đến ngày mai. Đổi số thẻ mỗi ngày trong Cài đặt ôn tập."
+          >
+            <Link className="btn btn--outline" href="/learn/review">
+              Về Ôn tập
+            </Link>
+            <button
+              className="btn btn--primary"
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+            >
+              Cài đặt ôn tập
+            </button>
+          </EmptyState>
         )}
 
         {phase.kind === 'error' && (
-          <section className="rv-state" role="alert">
-            <h2 className="rv-state__title">Chưa tải được phiên ôn</h2>
-            <div className="rv-state__actions">
-              <button
-                className="btn btn--primary"
-                type="button"
-                onClick={() =>
-                  phase.retry === 'finish' && session
-                    ? void finish(session.sessionId)
-                    : void load()
-                }
-              >
-                Thử lại
-              </button>
-            </div>
-          </section>
+          <ErrorState
+            kind={loadErrorKind()}
+            onRetry={() =>
+              phase.retry === 'finish' && session
+                ? void finish(session.sessionId)
+                : void load()
+            }
+          />
         )}
 
         {phase.kind === 'expired' && (
@@ -435,29 +422,44 @@ export function ReviewSession({
 
             <div className={flipped ? 'fc-scene is-flipped' : 'fc-scene'}>
               <div className="fc-hold">
+                {/* Q431: both faces stay mounted for the 3D flip; the hidden
+                    one leaves the a11y tree and the tab order. The turning
+                    element is new for each card, so a graded card never turns
+                    back with the next card's answer on it; the live region
+                    around it stays. */}
                 <div className="fc-card" aria-live="polite">
-                  <div className="fc-face fc-face--front" hidden={flipped}>
-                    <p className="fc-hz cn" lang="zh-Hans">
-                      <HanziCells text={view.hanzi} />
-                    </p>
-                  </div>
-                  <div className="fc-face fc-face--back" hidden={!flipped}>
-                    <p className="fc-back__vi">{view.meaning}</p>
-                    {view.english ? <CedictMeaningCredit /> : null}
-                    <p className="fc-back__py">
-                      <span className="cn" lang="zh-Hans">
-                        {view.hanzi}
-                      </span>
-                      {' · '}
-                      <span>{view.pinyin}</span>
-                    </p>
-                    {view.example && (
-                      <p className="fc-back__ex">
-                        <span className="cn" lang="zh-Hans">
-                          {view.example}
-                        </span>
+                  <div className="fc-turn" key={item.cardId}>
+                    <div
+                      className="fc-face fc-face--front"
+                      aria-hidden={flipped || undefined}
+                      inert={flipped}
+                    >
+                      <p className="fc-hz cn" lang="zh-Hans">
+                        <HanziCells text={view.hanzi} />
                       </p>
-                    )}
+                    </div>
+                    <div
+                      className="fc-face fc-face--back"
+                      aria-hidden={!flipped || undefined}
+                      inert={!flipped}
+                    >
+                      <p className="fc-back__vi">{view.meaning}</p>
+                      {view.english ? <CedictMeaningCredit /> : null}
+                      <p className="fc-back__py">
+                        <span className="cn" lang="zh-Hans">
+                          {view.hanzi}
+                        </span>
+                        {' · '}
+                        <span>{view.pinyin}</span>
+                      </p>
+                      {view.example && (
+                        <p className="fc-back__ex">
+                          <span className="cn" lang="zh-Hans">
+                            {view.example}
+                          </span>
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <button
