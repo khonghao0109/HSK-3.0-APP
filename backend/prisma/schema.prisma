@@ -104,6 +104,7 @@ enum ExerciseType {
   arrange_sentence
   speaking_repeat
   matching
+  dictation
 }
 
 enum TargetType {

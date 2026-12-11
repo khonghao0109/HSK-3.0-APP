@@ -36,6 +36,7 @@
 | DICT-X  | `20261116090000_word_example_and_trigram_search`         | `pg_trgm`, bảng `WordExample`, unique `WordMeaning(id, wordId)`, cột sinh `Word.pinyinCompact`, GIN trigram cho tra từ (mục 31). |
 | EX-M    | `20261121090000_exercise_type_matching`                  | Enum `ExerciseType` thêm `matching` cho bài tập ghép cặp (mục 32). |
 | CRS-C1  | `20261123090000_course_expand`                           | ADR-009 C1 expand: bảng `Course`, `CourseUnit`, `CourseEnrollment`, cột `Lesson.courseUnitId` nullable, CHECK và partial unique `isCurrent` (mục 33). |
+| EX-D    | `20261211090000_exercise_type_dictation`, `20261211090100_dictation_audio_scope` | Enum `ExerciseType` thêm `dictation`; CHECK phạm vi `mediaId` và hàm trigger publish nhận cả `dictation` (mục 44). |
 
 Không đổi nội dung một migration đã được áp ở bất kỳ environment dùng chung nào. Sửa lỗi bằng migration mới theo hướng forward-fix.
 Toàn project hiện có 50 migration (đến `20261207150000_ai_scenario_and_rag_marker`; đếm bằng `ls backend/prisma/migrations | grep -c '^2'`); hardening luôn dùng forward migration mới. Ngoại lệ duy nhất đã được Tech Lead duyệt là H.11a (mục 19): bỏ dòng `BEGIN;`/`COMMIT;` khỏi sáu migration, không đổi câu lệnh nào khác. Các con số 15/16/17/19 và checksum ở những mục đánh ngày 11–13/08 bên dưới là bằng chứng lịch sử tại thời điểm đó.
@@ -1594,3 +1595,38 @@ Hai migration, chỉ thêm:
   Khi `Word` chưa có thống kê, planner ước tập Word công khai là 1 dòng (thực tế 120 540) và một phép join
   thường tốn 19 s (241 triệu dòng bị lọc; plan ở `~/hsk-evidence/m38a-a/a3/plans/old-join-fresh-seed.txt`).
   Chi tiết video người học đã tra `Word` theo khoá chính (`LATERAL`) nên không phụ thuộc việc này.
+
+## 44. Bài nghe chép chính tả — `ExerciseType.dictation` (M3.7)
+
+### 44.1. Migration `20261211090000_exercise_type_dictation`
+
+```sql
+ALTER TYPE "ExerciseType" ADD VALUE 'dictation';
+```
+
+- Chỉ một câu, như mục 32: giá trị enum mới không được dùng trong cùng transaction, nên CHECK và
+  trigger nhắc `'dictation'` nằm ở migration sau.
+
+### 44.2. Migration `20261211090100_dictation_audio_scope`
+
+- Thay CHECK `LessonExercise_media_type_scope_check` thành
+  `"mediaId" IS NULL OR type IN ('listening_choice', 'dictation')`.
+- `CREATE OR REPLACE FUNCTION hsk_check_lesson_exercise_publish_readiness()`: thân hàm giữ nguyên
+  bản của `20260811120000_exercise_authoring_import_validation_v1`, chỉ đổi
+  `NEW.type = 'listening_choice'` thành `NEW.type IN ('listening_choice', 'dictation')`, nên
+  `dictation` chỉ publish được khi có Media `audio` `ready`, chưa xoá, URL hợp lệ. Trigger
+  `LessonExercise_publish_readiness` không đổi.
+- Khoá: `DROP/ADD CONSTRAINT` kiểm lại toàn bảng `LessonExercise` dưới khoá `ACCESS EXCLUSIVE`
+  ngắn (bảng nhỏ, mọi hàng hiện có đều thoả điều kiện mới vì điều kiện chỉ nới ra).
+- Impact API: enum `type` trong OpenAPI có thêm `dictation`; attempt nhận `{ text }`;
+  `correctAnswer` có thêm dạng dictation; attempt có thêm `toneMismatch?` (api.md A.7, A.9, A.11).
+- Rollback/forward-fix: không `DROP VALUE` được. Trước khi rollback ứng dụng về bản không biết
+  `dictation`, archive mọi bài `dictation` (route learner vẫn an toàn vì lọc theo danh sách loại
+  publishable; CMS đọc enum lạ sẽ lỗi). CHECK và hàm trigger nới ra không cần đảo; muốn thu hẹp
+  lại thì migration forward-fix sau khi đã archive.
+- Kiểm (11/12/2026): `test/database/exercise-authoring-integrity.integration.sql` khẳng định
+  `dictation` là giá trị cuối của enum, bài `dictation` có audio ready publish được, không audio
+  hoặc audio `pending` thì bị từ chối, và `fill_blank` vẫn không nhận `mediaId`. Đã chạy
+  `test:db:exercise-integrity`, `test:db:p0`, `test:db:activity-integrity` trên DB disposable ở
+  hai đường: (1) dựng mới đủ migration; (2) DB ở migration trước rồi `migrate deploy` chỉ áp hai
+  migration này. Cả sáu lượt exit 0.

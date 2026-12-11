@@ -403,10 +403,14 @@ export class LessonActivityService {
           score: score.score,
           durationSeconds: dto.durationSeconds,
           // Pha E: matching keeps its wrong-move count here, never in the DTO.
-          detailJson:
-            score.mistakes === undefined
-              ? { requestHash }
-              : { requestHash, mistakes: score.mistakes },
+          // M3.7: a dictation tone mismatch is kept here and replayed (Q455).
+          detailJson: {
+            requestHash,
+            ...(score.mistakes === undefined
+              ? {}
+              : { mistakes: score.mistakes }),
+            ...(score.toneMismatch ? { toneMismatch: true } : {}),
+          },
           feedbackVersion: score.feedbackVersion,
           idempotencyKey,
           submittedAt: now,

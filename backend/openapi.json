@@ -1959,7 +1959,8 @@
                 "listening_choice",
                 "arrange_sentence",
                 "speaking_repeat",
-                "matching"
+                "matching",
+                "dictation"
               ]
             }
           },
@@ -9326,6 +9327,218 @@
         ]
       }
     },
+    "/api/v1/learning/mistakes": {
+      "get": {
+        "operationId": "MistakesController_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "lesson",
+                "exam"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "open",
+              "type": "string",
+              "enum": [
+                "open",
+                "fixed",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "lessonId",
+            "required": false,
+            "in": "query",
+            "description": "Lesson mistakes of this lesson only; unknown ids give [].",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "levelCode",
+            "required": false,
+            "in": "query",
+            "description": "Lesson level, else its course unit level. Lessons with neither never match.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "HSK1",
+                "HSK2",
+                "HSK3",
+                "HSK4",
+                "HSK5",
+                "HSK6",
+                "HSK7_9"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MistakeItemDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiPageResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "Mistakes"
+        ]
+      }
+    },
+    "/api/v1/learning/mistakes/summary": {
+      "get": {
+        "operationId": "MistakesController_summary",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "description": "Omit for every source.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "lesson",
+                "exam"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Q454: `open` (default) hides fixed mistakes.",
+            "schema": {
+              "default": "open",
+              "type": "string",
+              "enum": [
+                "open",
+                "fixed",
+                "all"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MistakeSummaryDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "Mistakes"
+        ]
+      }
+    },
     "/api/v1/onboarding/status": {
       "get": {
         "operationId": "OnboardingController_getStatus",
@@ -13292,7 +13505,8 @@
               "listening_choice",
               "arrange_sentence",
               "speaking_repeat",
-              "matching"
+              "matching",
+              "dictation"
             ]
           },
           "prompt": {
@@ -13454,7 +13668,8 @@
               "listening_choice",
               "arrange_sentence",
               "speaking_repeat",
-              "matching"
+              "matching",
+              "dictation"
             ]
           },
           "prompt": {
@@ -13606,7 +13821,8 @@
               "listening_choice",
               "arrange_sentence",
               "speaking_repeat",
-              "matching"
+              "matching",
+              "dictation"
             ]
           },
           "prompt": {
@@ -13660,7 +13876,8 @@
               "listening_choice",
               "arrange_sentence",
               "speaking_repeat",
-              "matching"
+              "matching",
+              "dictation"
             ]
           },
           "prompt": {
@@ -17627,6 +17844,29 @@
           "caseSensitive"
         ]
       },
+      "LessonCorrectDictationAnswerDto": {
+        "type": "object",
+        "properties": {
+          "acceptedTexts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "caseSensitive": {
+            "type": "boolean"
+          },
+          "pinyin": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "acceptedTexts",
+          "caseSensitive",
+          "pinyin"
+        ]
+      },
       "LessonCorrectArrangeAnswerDto": {
         "type": "object",
         "properties": {
@@ -17654,8 +17894,18 @@
                 "$ref": "#/components/schemas/LessonCorrectFillBlankAnswerDto"
               },
               {
+                "$ref": "#/components/schemas/LessonCorrectDictationAnswerDto"
+              },
+              {
                 "$ref": "#/components/schemas/LessonCorrectArrangeAnswerDto"
               }
+            ]
+          },
+          "toneMismatch": {
+            "type": "boolean",
+            "description": "Q455: dictation pinyin answer with right syllables but a wrong tone.",
+            "enum": [
+              true
             ]
           },
           "attemptId": {
@@ -17729,7 +17979,8 @@
               "fill_blank",
               "listening_choice",
               "arrange_sentence",
-              "matching"
+              "matching",
+              "dictation"
             ],
             "type": "string"
           },
@@ -19211,6 +19462,205 @@
         "required": [
           "session",
           "summary"
+        ]
+      },
+      "MistakeLessonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "orderIndex": {
+            "type": "number",
+            "description": "\"Bài {orderIndex}\" in the mockup chips."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "orderIndex"
+        ]
+      },
+      "MistakeTestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "MistakeAiContextDto": {
+        "type": "object",
+        "properties": {
+          "attemptId": {
+            "type": "number",
+            "description": "Lesson: the latest wrong `LessonExerciseAttempt`; exam: the `ExamAttempt`."
+          },
+          "questionKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "Exam only (snapshot key of the latest wrong answer); null for lessons."
+          }
+        },
+        "required": [
+          "attemptId",
+          "questionKey"
+        ]
+      },
+      "MistakeItemDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "enum": [
+              "lesson",
+              "exam"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "number",
+            "description": "`LessonExercise.id` for lessons, `Question.id` for exams."
+          },
+          "type": {
+            "type": "string",
+            "description": "`ExerciseType` for lessons, `QuestionType` for exams."
+          },
+          "skill": {
+            "type": "string",
+            "nullable": true,
+            "description": "Exam questions only; lesson exercises carry no skill."
+          },
+          "preview": {
+            "type": "string",
+            "description": "The public prompt the learner saw; never any part of the answer key."
+          },
+          "wrongCount": {
+            "type": "number"
+          },
+          "lastWrongAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fixed": {
+            "type": "boolean",
+            "description": "R8: a correct answer came after the latest wrong one."
+          },
+          "levelCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "lesson": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MistakeLessonDto"
+              }
+            ]
+          },
+          "test": {
+            "nullable": true,
+            "description": "Exam only; null for lessons.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MistakeTestDto"
+              }
+            ]
+          },
+          "ai": {
+            "$ref": "#/components/schemas/MistakeAiContextDto"
+          }
+        },
+        "required": [
+          "source",
+          "id",
+          "type",
+          "skill",
+          "preview",
+          "wrongCount",
+          "lastWrongAt",
+          "fixed",
+          "levelCode",
+          "lesson",
+          "test",
+          "ai"
+        ]
+      },
+      "MistakeSummaryLessonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "orderIndex": {
+            "type": "number",
+            "description": "\"Bài {orderIndex}\" in the mockup chips."
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "orderIndex",
+          "count"
+        ]
+      },
+      "MistakeSummaryLevelDto": {
+        "type": "object",
+        "properties": {
+          "levelCode": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "levelCode",
+          "count"
+        ]
+      },
+      "MistakeSummaryDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "lessons": {
+            "description": "Lessons with at least one mistake, by `orderIndex` then id.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MistakeSummaryLessonDto"
+            }
+          },
+          "levels": {
+            "description": "Levels with at least one mistake, by curriculum order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MistakeSummaryLevelDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "lessons",
+          "levels"
         ]
       },
       "CreateGoalDto": {

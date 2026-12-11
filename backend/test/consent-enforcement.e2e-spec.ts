@@ -113,7 +113,7 @@ describe('Consent enforcement E2E', () => {
     await app?.close();
   });
 
-  // One route per learner controller (12 groups); any route left unlisted
+  // One route per learner controller (13 groups); any route left unlisted
   // here is still covered by the allowlist inventory unit test.
   const LEARNER_ROUTES: Array<
     [method: 'get' | 'post' | 'patch', path: string]
@@ -124,6 +124,7 @@ describe('Consent enforcement E2E', () => {
     ['get', '/learning/lessons/1/activity'],
     ['get', '/learning/path'],
     ['get', '/review/queue'],
+    ['get', '/learning/mistakes'],
     ['get', '/exam/tests'],
     ['get', '/onboarding/status'],
     ['get', '/learning-plans/current'],

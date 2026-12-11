@@ -2,6 +2,11 @@ import { ExerciseType } from '@prisma/client';
 
 import { POSTGRESQL_INT4_MAX } from '../constants/database.constants';
 import { canonicalJson } from '../utils/canonical-json';
+import {
+  DICTATION_MAX_INPUT_LENGTH,
+  parseExpectedPinyin,
+  typedPinyinLength,
+} from '../utils/dictation-pinyin';
 
 /**
  * Rows of one lesson-exercise import (CMS import API, textbook converter and
@@ -40,7 +45,12 @@ const PUBLISHABLE_TYPES = new Set<ExerciseType>([
   ExerciseType.fill_blank,
   ExerciseType.arrange_sentence,
   ExerciseType.matching,
+  ExerciseType.dictation,
 ]);
+
+/** M3.7 (Q455): the admin picks, per exercise, what the learner types. */
+export const DICTATION_INPUT_MODES = ['hanzi', 'pinyin'] as const;
+export type DictationInputMode = (typeof DICTATION_INPUT_MODES)[number];
 
 export class LessonExerciseAuthoringValidationError extends Error {
   readonly code: string;
@@ -142,6 +152,10 @@ export function validateLessonExerciseAuthoring(
     }
     case ExerciseType.matching: {
       ({ content, answer } = validateMatching(record.content, record.answer));
+      break;
+    }
+    case ExerciseType.dictation: {
+      ({ content, answer } = validateDictation(record.content, record.answer));
       break;
     }
     case ExerciseType.speaking_repeat: {
@@ -366,12 +380,71 @@ function requireBoundedText(
   return text;
 }
 
+/** Types that carry one audio `Media` (required to publish). */
+const EXERCISE_TYPES_WITH_AUDIO = new Set<ExerciseType>([
+  ExerciseType.listening_choice,
+  ExerciseType.dictation,
+]);
+
+/**
+ * M3.7 (Q455): `content.inputMode` says what the learner types; the answer is
+ * the hanzi sentence (one or more accepted spellings) and, in pinyin mode, its
+ * pinyin with one syllable per hanzi of the first accepted text. The
+ * transcript never goes in `content`, which learners receive as is.
+ */
+export function validateDictation(
+  rawContent: unknown,
+  rawAnswer: unknown,
+): Pick<LessonExerciseAuthoringValue, 'content' | 'answer'> {
+  const content = requireRecord(rawContent, 'content');
+  assertAllowedKeys(content, ['inputMode'], 'content');
+  const inputMode = content.inputMode;
+  if (inputMode !== 'hanzi' && inputMode !== 'pinyin') {
+    fail('dictation_input_mode_required', 'content.inputMode');
+  }
+  const answer = requireRecord(rawAnswer, 'answer');
+  assertAllowedKeys(answer, ['acceptedTexts', 'pinyin'], 'answer');
+  const acceptedTexts = requireArray(
+    answer.acceptedTexts,
+    'answer.acceptedTexts',
+    1,
+  ).map((value, index) => {
+    const path = `answer.acceptedTexts[${index}]`;
+    const text = requireFillBlankText(value, path);
+    if (!/\p{Script=Han}/u.test(text)) fail('hanzi_required', path);
+    // G9: the learner sends at most DICTATION_MAX_INPUT_LENGTH characters.
+    if ([...text].length > DICTATION_MAX_INPUT_LENGTH) {
+      fail('dictation_answer_too_long', path);
+    }
+    return text;
+  });
+  let pinyin: string | undefined;
+  if (answer.pinyin === undefined) {
+    if (inputMode === 'pinyin') {
+      fail('dictation_pinyin_required', 'answer.pinyin');
+    }
+  } else {
+    pinyin = requireFillBlankText(answer.pinyin, 'answer.pinyin');
+    const syllables = parseExpectedPinyin(pinyin, acceptedTexts[0]);
+    if (syllables === null) {
+      fail('dictation_pinyin_invalid', 'answer.pinyin');
+    }
+    if (typedPinyinLength(syllables) > DICTATION_MAX_INPUT_LENGTH) {
+      fail('dictation_answer_too_long', 'answer.pinyin');
+    }
+  }
+  return {
+    content: { inputMode },
+    answer: { acceptedTexts, ...(pinyin === undefined ? {} : { pinyin }) },
+  };
+}
+
 function readMediaId(
   value: unknown,
   type: ExerciseType,
   mode: LessonExerciseAuthoringMode,
 ): number | null | undefined {
-  if (type !== ExerciseType.listening_choice) {
+  if (!EXERCISE_TYPES_WITH_AUDIO.has(type)) {
     if (value !== undefined && value !== null)
       fail('media_not_allowed', 'mediaId');
     return value === null ? null : undefined;

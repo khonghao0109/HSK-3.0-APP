@@ -25,6 +25,10 @@ import {
   LearningCourseController,
 } from '../course/learning-course.controller';
 import {
+  MistakesController,
+  mistakesReadLimit,
+} from '../mistakes/mistakes.controller';
+import {
   ReviewController,
   reviewGradeLimit,
   reviewQueueReadLimit,
@@ -122,6 +126,14 @@ describe('learner route limits', () => {
       withNodeEnv(nodeEnv, () => {
         expect(reviewSessionWriteLimit()).toBe(20);
         expect(reviewGradeLimit()).toBe(120);
+      });
+    }
+  });
+
+  it('resolves the M3.6 mistake book limit in every environment', () => {
+    for (const nodeEnv of ['production', 'test']) {
+      withNodeEnv(nodeEnv, () => {
+        expect(mistakesReadLimit()).toBe(60);
       });
     }
   });
@@ -237,6 +249,18 @@ describe('learner route limits', () => {
       ReviewController.prototype,
       'gradeCard',
       reviewGradeLimit,
+    ],
+    [
+      'MistakesController.list',
+      MistakesController.prototype,
+      'list',
+      mistakesReadLimit,
+    ],
+    [
+      'MistakesController.summary',
+      MistakesController.prototype,
+      'summary',
+      mistakesReadLimit,
     ],
     [
       'LearningCourseController.listCourses',

@@ -5,7 +5,7 @@ import {
 } from './public-exercise.policy';
 
 describe('public LessonExercise policy', () => {
-  it('allows only the five publishable Lesson Activity types', () => {
+  it('allows only the six publishable Lesson Activity types', () => {
     expect([...PUBLIC_LESSON_EXERCISE_TYPES].sort()).toEqual(
       [
         'mcq',
@@ -13,6 +13,7 @@ describe('public LessonExercise policy', () => {
         'fill_blank',
         'arrange_sentence',
         'matching',
+        'dictation',
       ].sort(),
     );
     expect(PUBLIC_LESSON_EXERCISE_TYPES).not.toContain('speaking_repeat');
@@ -23,7 +24,7 @@ describe('public LessonExercise policy', () => {
         {
           OR: expect.arrayContaining([
             expect.objectContaining({
-              type: 'listening_choice',
+              type: { in: ['listening_choice', 'dictation'] },
               media: {
                 is: {
                   type: 'audio',
@@ -60,6 +61,34 @@ describe('public LessonExercise policy', () => {
         },
       ]),
     });
+  });
+
+  it('projects the audio of a dictation exercise (M3.7)', () => {
+    expect(
+      projectPublicExerciseMedia('dictation', {
+        id: 8,
+        url: 'https://cdn.example.test/audio/8.mp3',
+        type: 'audio',
+        mimeType: 'audio/mpeg',
+        duration: 4,
+        storageKey: 'private/key.mp3',
+      }),
+    ).toEqual({
+      id: 8,
+      url: 'https://cdn.example.test/audio/8.mp3',
+      type: 'audio',
+      mimeType: 'audio/mpeg',
+      duration: 4,
+    });
+    expect(
+      projectPublicExerciseMedia('fill_blank', {
+        id: 8,
+        url: 'https://cdn.example.test/audio/8.mp3',
+        type: 'audio',
+        mimeType: 'audio/mpeg',
+        duration: 4,
+      }),
+    ).toBeNull();
   });
 
   it('projects only replay-safe audio fields for listening_choice', () => {
