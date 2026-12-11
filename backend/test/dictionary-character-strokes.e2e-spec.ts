@@ -1,5 +1,8 @@
 /// <reference types="jest" />
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
@@ -7,7 +10,15 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { createSafeValidationException } from '../src/common/validation/safe-validation-exception.factory';
 import { dictionaryReadLimit } from '../src/modules/dictionary/dictionary.controller';
-import { MAKEMEAHANZI_SOURCE_CODE } from '../src/modules/dictionary-data/hanzi-strokes';
+import {
+  type GraphicsManifest,
+  joinGraphicsParts,
+} from '../src/modules/dictionary-data/hanzi-graphics-subset';
+import {
+  importHanziStrokes,
+  MAKEMEAHANZI_SOURCE_CODE,
+  parseHanziGraphics,
+} from '../src/modules/dictionary-data/hanzi-strokes';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { assertDisposableTestDatabase } from './utils/assert-disposable-database';
 
@@ -122,9 +133,17 @@ describe('Dictionary character strokes E2E (G2d)', () => {
     expect(sources[0]).not.toHaveProperty('id');
   });
 
-  it('sets Cache-Control: public, max-age=86400', async () => {
+  it('sets Cache-Control: public, max-age=86400 when every character has strokes', async () => {
     const response = await q('鑫').expect(200);
     expect(response.headers['cache-control']).toBe('public, max-age=86400');
+  });
+
+  // M7.5a Z2: a cached "no strokes" hid strokes imported later for a day (Android emulator).
+  it('sets Cache-Control: no-store when a character has no strokes or is unknown', async () => {
+    for (const hanzi of ['鑫燚', '𠀀']) {
+      const response = await q(hanzi).expect(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+    }
   });
 
   const rejects = (name: string, query: string) =>
@@ -151,6 +170,46 @@ describe('Dictionary character strokes E2E (G2d)', () => {
     'more than 8 distinct characters',
     `?hanzi=${encodeURIComponent('一二三四五六七八九')}`,
   );
+
+  // M7.5a (Q465): the HSK1-9 stroke file, beyond HSK1: 阿 (HSK4) and 疆 (HSK7-9), as imported by the CLI.
+  it('serves the strokes of the HSK 3.0 levels 1-9 file for characters beyond HSK1', async () => {
+    const parts = join(
+      __dirname,
+      '../content/hanzi/makemeahanzi/graphics-hsk1-9',
+    );
+    const file = joinGraphicsParts(
+      JSON.parse(
+        readFileSync(join(parts, 'manifest.json'), 'utf8'),
+      ) as GraphicsManifest,
+      (part) => readFileSync(join(parts, part), 'utf8'),
+    );
+    const rows = parseHanziGraphics(file).filter((row) =>
+      ['阿', '疆'].includes(row.character),
+    );
+    const before = await prisma.character.findMany({
+      where: { hanzi: { in: ['阿', '疆'] } },
+      select: { hanzi: true },
+    });
+    try {
+      await importHanziStrokes(prisma, rows);
+      const response = await q('阿疆').expect(200);
+      const { characters } = response.body.data as {
+        characters: { hanzi: string; strokeCount: number; medians: unknown }[];
+      };
+      expect(characters.map((c) => [c.hanzi, c.strokeCount])).toEqual([
+        ['阿', 7],
+        ['疆', 19],
+      ]);
+      expect(characters[1].medians).toEqual(
+        rows.find((row) => row.character === '疆')?.medians,
+      );
+    } finally {
+      const kept = new Set(before.map((c) => c.hanzi));
+      await prisma.character.deleteMany({
+        where: { hanzi: { in: ['阿', '疆'].filter((c) => !kept.has(c)) } },
+      });
+    }
+  });
 
   it('allows dictionaryReadLimit requests per minute, then 429', async () => {
     await prisma.rateLimitCounter.deleteMany();

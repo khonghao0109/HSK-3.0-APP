@@ -4,6 +4,7 @@ import {
   CharacterStrokesRow,
   parseStrokesHanzi,
   readStrokeData,
+  strokesCacheControl,
   toCharacterStrokesResponse,
 } from './character-strokes';
 
@@ -125,4 +126,33 @@ describe('toCharacterStrokesResponse', () => {
     expect(result.characters[0].strokes).toEqual(good.strokes);
     expect(result.sources).toEqual([]);
   });
+});
+
+// M7.5a Z2: a reply missing a character must not be kept, or strokes imported later stay hidden for a day.
+describe('strokesCacheControl', () => {
+  it('lets a reply with the strokes of every character be cached for a day', () =>
+    expect(
+      strokesCacheControl(
+        toCharacterStrokesResponse(['一', '二'], [row('一'), row('二')]),
+      ),
+    ).toBe('public, max-age=86400'));
+  it('keeps no copy of a reply missing one character', () =>
+    expect(
+      strokesCacheControl(
+        toCharacterStrokesResponse(['一', '二'], [row('一')]),
+      ),
+    ).toBe('no-store'));
+  it('keeps no copy of a reply with a malformed character', () =>
+    expect(
+      strokesCacheControl(
+        toCharacterStrokesResponse(
+          ['一'],
+          [row('一', { strokeData: { strokes: 1 } })],
+        ),
+      ),
+    ).toBe('no-store'));
+  it('keeps no copy of an empty reply', () =>
+    expect(strokesCacheControl({ characters: [], sources: [] })).toBe(
+      'no-store',
+    ));
 });
