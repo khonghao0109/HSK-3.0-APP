@@ -110,6 +110,11 @@ export default function ReviewScreen() {
                 </View>
               ) : null}
               <Stats overview={data.overview} large={large} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Sổ lỗi" onPress={() => router.navigate('/review/mistakes')} style={[styles.stat, styles.link]}>
+                <Icon name="bookmark" size={18} color={color.jade800} />
+                <Text style={styles.linkText}>Sổ lỗi</Text>
+                <Icon name="chevron-right" size={16} color={color.jade800} />
+              </Pressable>
               {data.overview.dueToday === 0 ? (
                 <View style={styles.notice}>
                   <Text accessibilityRole="header" style={styles.noticeTitle}>
@@ -143,6 +148,8 @@ const styles = StyleSheet.create({
   statsLarge: { flexDirection: 'column' },
   stat: { gap: 2, paddingVertical: space[2], paddingHorizontal: 11, borderWidth: 1, borderColor: m03.lineSoft, borderRadius: 9, backgroundColor: semantic.surfaceCard, boxShadow: '0 1px 4px rgba(20, 24, 43, 0.06)' },
   half: { flex: 1 },
+  link: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 44 },
+  linkText: { flex: 1, fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: m03.ink },
   statName: { fontFamily: font.sansMedium, fontSize: 12, color: '#3a3e4a' },
   statValue: { fontFamily: font.sansSemiBold, fontSize: 20, color: m03.ink },
   statUnit: { fontFamily: font.sans, fontSize: 12, color: semantic.textMuted },

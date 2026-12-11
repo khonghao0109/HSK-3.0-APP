@@ -1,3 +1,4 @@
+import { parseAttempt } from '../api/attempt-contract';
 import { parseLessonActivity } from '../api/lesson-content-contract';
 import {
   addMove,
@@ -182,5 +183,58 @@ describe('fill_blank and the revealed answer', () => {
     expect(correctAnswerText(exercise('arrange_sentence'), { tokenIds: ['t1', 't2'] })).toBe('我好');
     expect(correctAnswerText(exercise('mcq'), { optionId: 'z' })).toBeNull();
     expect(correctAnswerText(exercise('arrange_sentence'), { tokenIds: ['t9'] })).toBeNull();
+  });
+});
+
+describe('dictation (M3.7, Q455)', () => {
+  const audio = { id: 9, url: '/x', type: 'audio', mimeType: 'audio/wav', duration: 5 };
+  const read = (...list: unknown[]) => orderExercises([], activity([], list).standaloneExercises);
+
+  it('reads the input mode and needs ready audio like listening; a lost mode or no audio is unsupported', () => {
+    const list = read(
+      raw(1, 1, 'dictation', { inputMode: 'hanzi' }, { media: audio }),
+      raw(2, 2, 'dictation', { inputMode: 'pinyin' }, { media: audio }),
+      raw(3, 3, 'dictation', { inputMode: 'hanzi' }),
+      raw(4, 4, 'dictation', { inputMode: 'zhuyin' }, { media: audio }),
+      raw(5, 5, 'dictation', {}, { media: audio }),
+    );
+    expect(list.map((e) => e.kind)).toEqual(['dictation', 'dictation', 'unsupported', 'unsupported', 'unsupported']);
+    expect(list[0]).toMatchObject({ kind: 'dictation', inputMode: 'hanzi', mediaId: 9, duration: 5 });
+    expect(list[1]).toMatchObject({ inputMode: 'pinyin' });
+  });
+
+  it('sends the trimmed text, nothing when empty or longer than the 512 the server takes', () => {
+    const [exercise] = read(raw(1, 1, 'dictation', { inputMode: 'pinyin' }, { media: audio }));
+    if (!exercise) throw new Error('no exercise');
+    const input = (text: string) => ({ optionId: null, tokenIds: [], moves: [], text });
+    expect(buildAnswer(exercise, input('  ni3 hao3 '))).toEqual({ text: 'ni3 hao3' });
+    expect(buildAnswer(exercise, input('   '))).toBeNull();
+    expect(buildAnswer(exercise, input('a'.repeat(512)))).toEqual({ text: 'a'.repeat(512) });
+    expect(buildAnswer(exercise, input('a'.repeat(513)))).toBeNull();
+  });
+
+  it('sends no Hán characters in pinyin mode, as the web (G7)', () => {
+    const [pinyin, hanzi] = read(raw(1, 1, 'dictation', { inputMode: 'pinyin' }, { media: audio }), raw(2, 2, 'dictation', { inputMode: 'hanzi' }, { media: audio }));
+    if (!pinyin || !hanzi) throw new Error('no exercise');
+    const input = (text: string) => ({ optionId: null, tokenIds: [], moves: [], text });
+    expect(buildAnswer(pinyin, input('ni3 好'))).toBeNull();
+    expect(buildAnswer(pinyin, input('nǐ hǎo'))).toEqual({ text: 'nǐ hǎo' });
+    expect(buildAnswer(hanzi, input('你好'))).toEqual({ text: '你好' });
+  });
+
+  it('writes the accepted sentence with the authored pinyin after a miss, the sentence alone without pinyin', () => {
+    const [exercise] = read(raw(1, 1, 'dictation', { inputMode: 'hanzi' }, { media: audio }));
+    if (!exercise) throw new Error('no exercise');
+    expect(correctAnswerText(exercise, { acceptedTexts: ['你好。', '你好'], pinyin: 'nǐ hǎo' })).toBe('你好。 (nǐ hǎo)');
+    expect(correctAnswerText(exercise, { acceptedTexts: ['你好。'], pinyin: null })).toBe('你好。');
+    expect(correctAnswerText(exercise, { acceptedTexts: ['你好。'] })).toBe('你好。');
+  });
+
+  it('keeps the tone-mismatch flag and the authored pinyin of a wrong attempt; any other flag value is dropped', () => {
+    const body = (data: object) => ({ success: true, meta, data: { attemptId: 3, isCorrect: false, explanation: null, ...data } });
+    const answer = { acceptedTexts: ['你好'], caseSensitive: false, pinyin: 'nǐ hǎo' };
+    expect(parseAttempt(body({ toneMismatch: true, correctAnswer: answer }))).toMatchObject({ toneMismatch: true, correctAnswer: { acceptedTexts: ['你好'], pinyin: 'nǐ hǎo' } });
+    expect(parseAttempt(body({ correctAnswer: answer })).toneMismatch).toBeUndefined();
+    expect(parseAttempt(body({ toneMismatch: 'yes' })).toneMismatch).toBeUndefined();
   });
 });
