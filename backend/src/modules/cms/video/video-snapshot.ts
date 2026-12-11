@@ -5,6 +5,8 @@ export type VideoSnapshotWord = {
   wordId: number | null;
   levelId: number | null;
   occurrences: number;
+  /** Set by a manual tag (Q467); absent for words as segmented. */
+  tagged?: true;
 };
 
 export type VideoSnapshot = {
@@ -88,6 +90,30 @@ function isWord(value: unknown): value is VideoSnapshotWord {
     typeof value.hanzi === 'string' &&
     (value.wordId === null || Number.isSafeInteger(value.wordId)) &&
     (value.levelId === null || Number.isSafeInteger(value.levelId)) &&
-    Number.isSafeInteger(value.occurrences)
+    Number.isSafeInteger(value.occurrences) &&
+    (value.tagged === undefined || value.tagged === true)
+  );
+}
+
+/** Words as `VideoWord` rows hold them: without the `tagged` mark. */
+export function liveWords(
+  words: readonly VideoSnapshotWord[],
+): VideoSnapshotWord[] {
+  return words.map(({ hanzi, wordId, levelId, occurrences }) => ({
+    hanzi,
+    wordId,
+    levelId,
+    occurrences,
+  }));
+}
+
+/** Manual tags of a snapshot, in word order, to send back with the next revision. */
+export function snapshotWordTags(
+  words: readonly VideoSnapshotWord[],
+): Array<{ hanzi: string; wordId: number; levelId: number }> {
+  return words.flatMap(({ hanzi, wordId, levelId, tagged }) =>
+    tagged && wordId !== null && levelId !== null
+      ? [{ hanzi, wordId, levelId }]
+      : [],
   );
 }

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   HttpException,
   Injectable,
@@ -14,6 +15,10 @@ import {
   sha256CanonicalJson,
 } from '../../../common/utils/canonical-json';
 import { PrismaService } from '../../../prisma/prisma.service';
+import {
+  PUBLIC_WORD_LEVELS,
+  PUBLIC_WORD_WHERE,
+} from '../../dictionary/public-word.policy';
 import {
   assertAdminActor,
   classifyCmsPersistenceError,
@@ -37,10 +42,20 @@ import { SubtitleLine, validateSubtitleLines } from './subtitle-lines';
 import { VideoDictionaryService } from './video-dictionary.service';
 import {
   hasSubmittableLine,
+  liveWords,
   parseVideoSnapshot,
+  snapshotWordTags,
   VideoSnapshot,
 } from './video-snapshot';
-import { subtitlesInvalid } from './video-subtitles.service';
+import {
+  subtitlesInvalid,
+  VIDEO_SUBTITLE_ERRORS_SHOWN,
+} from './video-subtitles.service';
+import {
+  applyVideoWordTags,
+  VideoWordTag,
+  VideoWordTagLookup,
+} from './video-word-tags';
 import { parseYoutubeVideoId } from './youtube-url';
 
 const VIDEO_ADMIN_SELECT = {
@@ -237,6 +252,9 @@ export class VideoAuthoringService {
           status: entry.levelId === null ? 'pending' : 'linked',
         })),
         revisions,
+        wordTags: snapshotWordTags(
+          parseVideoSnapshot(revisions[0]?.snapshot)?.words ?? [],
+        ),
       },
     };
   }
@@ -334,8 +352,8 @@ export class VideoAuthoringService {
           'At least one subtitle line needs hanzi and a Vietnamese meaning.',
       });
     }
-    // Segment before the transaction: dictionary reads must not hold the lock.
-    const words = (await this.dictionary.segment(lines)).map(
+    // Segment and check tags before the transaction: dictionary reads must not hold the lock.
+    const segmented = (await this.dictionary.segment(lines)).map(
       ({ hanzi, wordId, levelId, occurrences }) => ({
         hanzi,
         wordId,
@@ -343,6 +361,20 @@ export class VideoAuthoringService {
         occurrences,
       }),
     );
+    const tags = dto.wordTags ?? [];
+    const { words, issues: tagIssues } = applyVideoWordTags(
+      segmented,
+      tags,
+      await this.wordTagLookup(tags, segmented),
+    );
+    if (tagIssues.length > 0) {
+      throw new BadRequestException({
+        code: 'VIDEO_WORD_TAGS_INVALID',
+        message: 'Video word tags are invalid.',
+        errors: tagIssues.slice(0, VIDEO_SUBTITLE_ERRORS_SHOWN),
+        errorsTotal: tagIssues.length,
+      });
+    }
     const snapshot: VideoSnapshot = { ...metadata, lines, words };
     const contentHash = sha256CanonicalJson(snapshot);
     return this.executeMutation(() =>
@@ -389,6 +421,59 @@ export class VideoAuthoringService {
         };
       }),
     );
+  }
+
+  /** Public Words (lowest published level) and published Levels named by tags or, for level-only tags, by segmentation. */
+  private async wordTagLookup(
+    tags: readonly VideoWordTag[],
+    segmented: readonly { hanzi: string; wordId: number | null }[],
+  ): Promise<VideoWordTagLookup> {
+    const segmentedWordId = new Map(
+      segmented.map((word) => [word.hanzi, word.wordId]),
+    );
+    const wordIds = [
+      ...new Set(
+        tags.flatMap(
+          (tag) => tag.wordId ?? segmentedWordId.get(tag.hanzi) ?? [],
+        ),
+      ),
+    ];
+    const levelIds = [...new Set(tags.flatMap((tag) => tag.levelId ?? []))];
+    const [publicWords, levels] = await Promise.all([
+      wordIds.length > 0
+        ? this.prisma.word.findMany({
+            where: { id: { in: wordIds }, ...PUBLIC_WORD_WHERE },
+            select: {
+              id: true,
+              wordLevels: {
+                where: PUBLIC_WORD_LEVELS.where,
+                orderBy: PUBLIC_WORD_LEVELS.orderBy,
+                take: 1,
+                select: { levelId: true },
+              },
+            },
+          })
+        : [],
+      levelIds.length > 0
+        ? this.prisma.level.findMany({
+            where: {
+              id: { in: levelIds },
+              status: 'published',
+              deletedAt: null,
+            },
+            select: { id: true },
+          })
+        : [],
+    ]);
+    return {
+      publicWords: new Map(
+        publicWords.map((word) => [
+          word.id,
+          word.wordLevels[0]?.levelId ?? null,
+        ]),
+      ),
+      publishedLevels: new Set(levels.map((level) => level.id)),
+    };
   }
 
   async reviewRevision(
@@ -474,7 +559,7 @@ export class VideoAuthoringService {
           liveContentMatchesRevision:
             current.status === 'published' &&
             canonicalJson(await liveSnapshot(tx, current)) ===
-              canonicalJson(snapshot),
+              canonicalJson({ ...snapshot, words: liveWords(snapshot.words) }),
         });
         if (action === 'idempotent') {
           return {
@@ -802,7 +887,7 @@ async function applySnapshot(
     })),
   });
   await tx.videoWord.createMany({
-    data: words.map((word, index) => ({
+    data: liveWords(words).map((word, index) => ({
       videoId,
       orderIndex: index + 1,
       ...word,

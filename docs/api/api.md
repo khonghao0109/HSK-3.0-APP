@@ -1482,10 +1482,10 @@ audit `video.created|updated|revision_created|reviewed|published|archived`, `tar
 | Method | Path | Query/Body | `data` |
 | --- | --- | --- | --- |
 | `GET` | `/admin/cms/videos` | `levelId?`, `status?`, `reviewState?` (`draft` = chưa có bản sửa, `pending`, `approved`, `changes_requested`, `rejected`), `search?` (tiêu đề hoặc kênh, 1–200), `page`, `limit` | `[{ …VideoAdmin, …VideoStats, reviewState, latestRevision }]` + `meta`; sort `levelId`, `orderIndex`, `id` |
-| `GET` | `/admin/cms/videos/:videoId` | — | `{ video: { …VideoAdmin, …VideoStats, reviewState }, lines, words, revisions }` |
+| `GET` | `/admin/cms/videos/:videoId` | — | `{ video: { …VideoAdmin, …VideoStats, reviewState }, lines, words, revisions, wordTags }` |
 | `POST` | `/admin/cms/videos` | `CreateVideo` | `{ video }` |
 | `PATCH` | `/admin/cms/videos/:videoId` | `CreateVideo` một phần | `{ video }`; `200` |
-| `POST` | `/admin/cms/videos/:videoId/revisions` | `CreateVideo` + `lines` (1–400, như A.8c) | `{ video, revision, idempotent }` |
+| `POST` | `/admin/cms/videos/:videoId/revisions` | `CreateVideo` + `lines` (1–400, như A.8c) + `wordTags?` | `{ video, revision, idempotent }` |
 | `POST` | `/admin/cms/videos/:videoId/revisions/:revisionId/reviews` | `{ decision, note? ≤2000 }` | `{ revision, review, idempotent }` |
 | `POST` | `/admin/cms/videos/:videoId/revisions/:revisionId/publish` | — | `{ video, revision, idempotent }` |
 | `POST` | `/admin/cms/videos/:videoId/archive` | — | `{ video, idempotent }` |
@@ -1527,7 +1527,35 @@ thời gian chờ hoặc mất kết nối (cả `subtitles/parse|preview` ở A
 | `CONTENT_REVISION_INVALID` | Snapshot hỏng hoặc không có dòng nào có nghĩa Việt |
 | `CONTENT_CONSTRAINT_CONFLICT`, `CONTENT_CONCURRENT_UPDATE` | Như A.8 |
 
-API người học ở A.8e; gắn tay từ "Chờ gắn" (Q427, Pha B) chưa có.
+**Gắn tay (Q427, Q467, M3.8a Pha B1)** đi qua bản sửa, không sửa thẳng từ live. `wordTags?`: tối đa 5 000 phần
+tử `{ hanzi, wordId?, levelId? }`, cần ít nhất một trong `wordId`/`levelId` (`400` DTO nếu thiếu cả hai). Server
+tách từ như cũ rồi áp từng thẻ đè lên đúng `hanzi` trong `snapshot.words`:
+
+- `wordId`: một `Word` công khai (như từ điển người học: published, chưa xoá, `isPure`, có nghĩa); pinyin và
+  nghĩa lấy từ `Word` đó, không gõ riêng. Không gửi `levelId` thì lấy cấp `published` thấp nhất của `Word`.
+- Chỉ `levelId`: Level `published`, chưa xoá; giữ `Word` mà bước tách từ đã khớp, `Word` đó cũng phải công khai
+  (bước tách từ khớp mọi `Word` published, kể cả không `isPure` hay chưa có nghĩa). Từ không khớp `Word` nào thì
+  không gắn cấp được (CHECK `VideoWord_level_requires_word_check` cấm cấp không có từ, Q467 "không đổi schema"),
+  từ đó giữ "Chờ gắn".
+
+Từ được gắn tay mang `tagged: true` trong `snapshot.words` (không có cột live tương ứng). `wordTags` của chi tiết
+là các thẻ của **bản sửa mới nhất** `[{ hanzi, wordId, levelId }]` (đã giải cấp), theo thứ tự từ; màn soạn gửi lại
+chúng mỗi lần "Gửi duyệt" để tách từ lại không mất phần gắn tay. Cùng dòng, metadata và thẻ (sau khi giải cấp) →
+`idempotent: true`; khác thẻ → bản sửa mới. Xuất bản chép nguyên `snapshot.words` nên phần gắn tay cũng qua duyệt.
+
+`400 VIDEO_WORD_TAGS_INVALID`, `error.details = { errors: [{ index, hanzi, code }], errorsTotal }` (`index` tính từ 0
+trong `wordTags`, tối đa 100 lỗi), không tạo bản sửa:
+
+| `code` | Khi nào |
+| --- | --- |
+| `HANZI_DUPLICATE` | `hanzi` đã có ở thẻ trước |
+| `HANZI_NOT_SEGMENTED` | `hanzi` không có trong kết quả tách từ của lần gửi này |
+| `WORD_NOT_PUBLIC` | `wordId` (hoặc `Word` tách từ khớp, với thẻ chỉ có `levelId`) không phải `Word` công khai |
+| `LEVEL_NOT_PUBLISHED` | `levelId` không phải Level `published` chưa xoá |
+| `WORD_REQUIRED` | Chỉ có `levelId` mà từ không khớp `Word` nào |
+| `LEVEL_REQUIRED` | `wordId` không có cấp `published` nào và không gửi `levelId` |
+
+API người học ở A.8e.
 
 ### A.8e Video YouTube — người học (M3.8a Pha A3)
 

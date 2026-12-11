@@ -21,6 +21,7 @@ describe('CMS video subtitles E2E', () => {
   let learnerToken: string;
   const wordIds: number[] = [];
   const ids: Record<string, number> = {};
+  let levelCreated = false;
 
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
   const password = 'StrongPassword123!';
@@ -51,6 +52,10 @@ describe('CMS video subtitles E2E', () => {
     await app.listen(0, '127.0.0.1');
     prisma = app.get(PrismaService);
 
+    levelCreated = !(await prisma.level.findUnique({
+      where: { code: 'HSK3' },
+      select: { id: true },
+    }));
     const level = await prisma.level.upsert({
       where: { code: 'HSK3' },
       update: {},
@@ -129,8 +134,14 @@ describe('CMS video subtitles E2E', () => {
   });
 
   afterAll(async () => {
-    await prisma.word.deleteMany({ where: { id: { in: wordIds } } });
-    await app.close();
+    if (!prisma) return;
+    try {
+      await prisma.word.deleteMany({ where: { id: { in: wordIds } } });
+      // Other suites create HSK3 with level.create: drop the one made here.
+      if (levelCreated) await prisma.level.delete({ where: { id: ids.level } });
+    } finally {
+      await app.close();
+    }
   });
 
   it('1. parses SRT (BOM, CRLF, multi-line cue) and segments it against published words only', async () => {
