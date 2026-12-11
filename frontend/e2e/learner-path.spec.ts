@@ -157,10 +157,33 @@ test.describe('Learner path (M2.4b)', () => {
           'aria-selected',
           'true',
         );
-        await expect(page.locator('.path-sub')).toHaveText(`${name} chưa mở.`);
+        // UI-UP 2a1: the shared empty state (components/ui/state.tsx).
+        await expect(
+          page.getByRole('tabpanel').locator('.state__title'),
+        ).toHaveText(`${name} chưa mở.`);
         await expect(page.locator('ol.trail')).toHaveCount(0);
       });
     }
+  });
+
+  // UI-UP 2a1 (Q423): the path sheet rises in once; reduced motion attaches
+  // none. The trail itself is not staggered (shared with the course page, 2b).
+  test('path sheet rises in, and not at all with reduced motion', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn/path');
+    const main = page.locator('main.path-body');
+    await expect(main).toHaveCSS('animation-name', 'mo-rise');
+    await expect(page.locator('ol.trail > li').first()).toHaveCSS(
+      'animation-name',
+      'none',
+    );
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await expect(main).toHaveCSS('animation-name', 'none');
   });
 
   test('arrow, Home and End keys move between level tabs', async ({
@@ -406,7 +429,9 @@ test.describe('Learner path (M2.4b)', () => {
     await expect(page.locator('ol.trail')).toHaveCount(1);
 
     await levelTab(page, 'HSK 2').click();
-    await expect(page.locator('.path-sub')).toHaveText('HSK 2 chưa mở.');
+    await expect(
+      page.getByRole('tabpanel').locator('.state__title'),
+    ).toHaveText('HSK 2 chưa mở.');
     const panel = page.getByRole('tabpanel');
     await expect(panel).toHaveAttribute('tabindex', '0');
 
@@ -445,6 +470,15 @@ test.describe('Learner path (M2.4b)', () => {
     await registerReadyLearner(page, baseURL);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/learn/path');
+    // UI-UP 2a1: measure after the sheet's rise (Q423); mid-transform boxes
+    // can come back a sub-pixel short (43.99999 at tablet-768).
+    await page
+      .locator('main.path-body')
+      .evaluate((main) =>
+        Promise.all(
+          main.getAnimations().map((animation) => animation.finished),
+        ),
+      );
     const tab = page.getByRole('tab', { name: 'HSK 2' });
     const box = await tab.boundingBox();
     if (!box) throw new Error('HSK 2 tab has no box');

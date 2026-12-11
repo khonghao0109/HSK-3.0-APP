@@ -9,7 +9,7 @@
   --navy-700: #24396e;
   --navy-100: #e7ebf5;
 
-  --jade-900: #055c48; /* hover of jade-800 buttons, white 7,4:1 */
+  --jade-900: #055c48; /* hover of jade-800 buttons, white 7,98:1 */
   --jade-800: #067a60;
   --jade-700: #028e6a;
   --jade-600: #0ea286;
@@ -281,6 +281,8 @@
   --state-icon-warn-ring: var(--amber-500);
   --skeleton-bg: var(--surface-skeleton);
   --skeleton-band: var(--surface-canvas);
+  /* W-09 (TL 11/12): bar of a nav link whose page is loading. */
+  --nav-pending-bar: var(--action-primary);
 
   /* ---------- Scoped base element defaults ---------- */
   font-family: var(--font-sans);
@@ -2801,7 +2803,7 @@ html:has(.learner-app) {
 
 .learner-app .trail__no {
   font-size: var(--fs-base);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -2885,8 +2887,9 @@ html:has(.learner-app) {
   font-size: var(--fs-lg);
 }
 
+/* W-13 (unslop T2): at most 600; Inter only loads 400–600. */
 .learner-app .trail__node.is-current .trail__label {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* PO 24/11: a locked lesson is dimmed with a lock, text still ≥ 4.5:1. */

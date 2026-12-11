@@ -113,7 +113,7 @@ describe('cssMetrics', () => {
 const CEILING: Metrics = {
   spacing: 61,
   hex: 22,
-  weight: 71,
+  weight: 69, // UI-UP 2a1: the two 700s of the path trail (W-13)
   upper: 6,
   fontSize: 4,
   transitionAll: 0,

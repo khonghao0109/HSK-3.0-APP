@@ -534,6 +534,15 @@ test.describe('Learner web frame (M2.10a) @web', () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/learn/path');
       await expect(page.locator('.trail')).toBeVisible();
+      // UI-UP 2a1: measure after the sheet's rise (Q423), or the first lap's
+      // boxes sit up to 8px off and the wrap-around is not recognised.
+      await page
+        .locator('main.path-body')
+        .evaluate((main) =>
+          Promise.all(
+            main.getAnimations().map((animation) => animation.finished),
+          ),
+        );
 
       const sequence: FocusedBox[] = [];
       const seen = new Set<string>();

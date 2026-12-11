@@ -138,7 +138,7 @@ export default async function LearnerHomePage() {
         </div>
       </header>
 
-      <main className="home-body">
+      <main className="home-body mo-stagger">
         <div className="home-stats">
           <section className="home-stat" aria-labelledby="home-goal-title">
             <h2 id="home-goal-title">Mục tiêu hôm nay</h2>

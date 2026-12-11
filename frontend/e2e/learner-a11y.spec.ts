@@ -701,7 +701,13 @@ test.describe('Learner accessibility (M2.7e)', () => {
     await expect(
       page.getByRole('heading', { name: 'Đã có lỗi xảy ra' }),
     ).toBeVisible();
-    await expectAlert(page, 'Không thể kết nối hoặc máy chủ đang gặp sự cố.');
+    // UI-UP 2a1 (W-10, Q436): /learn/error.tsx keeps the web frame; a
+    // server-render failure carries a digest, shown as the error code.
+    await expectAlert(
+      page,
+      'Máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút.',
+    );
+    await expect(page.getByText(/^Mã lỗi: \S+$/u)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
     await audit(page, 'error boundary', TITLES.home);
   });
