@@ -57,7 +57,7 @@ foundation và beta (GĐ11) làm sau bảo vệ.
 - "Staging" trong điều kiện ra của GĐ5 (M2.E) được thoả bằng bản deploy demo TN.1 cho tới
   khi có GĐ11.
 - Hoãn sau bảo vệ, giữ nguyên trạng thái: phần còn lại của GĐ3 (M0.3–M0.5, M0.E, #11);
-  M5.5–M5.7; M2.1e OAuth; toàn bộ GĐ11 và GĐ12.
+  M5.5–M5.7; đăng nhập Apple (phần còn lại của M2.1e, Q448); toàn bộ GĐ11 và GĐ12.
 
 ### 1.1 Tiến độ theo giai đoạn
 
@@ -158,7 +158,7 @@ PO 04/12/2026: **không cắt**, mọi dòng dưới đây phải xong trước 
 | GĐ9 | M7.5a, M7.5b | Viết tay, tra từ bằng camera | PO 04/12: phải xong trước bảo vệ |
 
 Nội dung (không phải chức năng nhưng demo cần): M1.2b, M2.9, M2.9a, M2.9b, M4.6. Đã quyết
-để sau bảo vệ dù là chức năng: M2.1e OAuth, M5.5–M5.7 (mục 1.0).
+để sau bảo vệ dù là chức năng: đăng nhập Apple (M2.1e, Q448), M5.5–M5.7 (mục 1.0). PO 11/12/2026: đăng nhập Google và Facebook (M2.1e) làm trước bảo vệ (Q448).
 
 ### GĐ0 — Nền tảng đã xây ✅
 
@@ -285,7 +285,7 @@ Vào: GĐ4 xong M1.4, M1.5. Ra: người học đi hết đăng nhập → mục
 | M2.1b | UI đăng ký, đăng nhập, đăng xuất | ✅ | mockup 01/01,02; 05/10: ✅ đã đóng (`8d09d41`, `23ecd30`, `d774724`, `cc9b0e9`, `88d155f`, PR #5 run `37255512085`). 6 route /(learner), guard server, form auth, nút logout, Playwright e2e |
 | M2.1c | Trang `/verify-email` (frontend) | ✅ | Việc còn lại sau M1.5b: nhận fragment `#token=`, gọi confirm API; Q71–Q74: thêm `/forgot-password` và link "Quên mật khẩu?" (Q71), xác thực khi bấm nút (Q72), gửi lại (Q73), nút chính jade-800 cả luồng (Q74); commit `5e46bef`; 13/10: ✅ đã đóng (`5e46bef`, `03734f0`, PR #6 run `38343537592`) |
 | M2.1d | Trang `/reset-password` (frontend) | ✅ | Việc còn lại sau M1.5c: nhận fragment `#token=`, form mật khẩu mới, gọi POST /auth/password-reset/confirm; Q71–Q74: thêm `/forgot-password` và link "Quên mật khẩu?" (Q71), xác thực khi bấm nút (Q72), gửi lại (Q73), nút chính jade-800 cả luồng (Q74); commit `5e46bef`; 13/10: ✅ đã đóng (`5e46bef`, `03734f0`, PR #6 run `38343537592`) |
-| M2.1e | OAuth Google/Apple/Facebook | ⬜ | Nút trên UI hiện báo "Tính năng sắp ra mắt.", chờ backend OAuth |
+| M2.1e | OAuth Google/Apple/Facebook | ⬜ | Nút trên UI hiện báo "Tính năng sắp ra mắt.", chờ backend OAuth; PO 11/12/2026 (Q448): Google và Facebook làm trước bảo vệ, Apple sau bảo vệ |
 | M2.1f | Nội dung thật /terms, /privacy — gắn M1.7b2 | ⬜ | PO 04/12: hoàn thiện từ bản nháp `docs/legal/`, ghi rõ bản dùng cho đồ án, PO duyệt trước khi đăng ký phiên bản pháp lý; Hiện là trang tĩnh tạm thời; nội dung theo Q186–Q187 (agent soạn nháp, PO và Legal duyệt, bản 1.0); 02/11: nháp `docs/legal/` (chờ review), áp Q195–Q202; trước publish còn chờ PO cung cấp pháp nhân, kênh liên hệ + thời hạn phản hồi, region server/DB/storage, nhà cung cấp mail, TLS edge, chính sách truy cập DB, thời gian giữ log + backup; Legal chốt trách nhiệm, luật áp dụng, tranh chấp, căn cứ xử lý, mốc báo sự cố, xác nhận Q181/Q188/Q191; Q203 cần M1.7d trước publish; 24/11/2026 (M1.7b2 B1): **không đăng ký phiên bản pháp lý thật (`legal:register-version`) trước khi M1.7b2 pha B2b merge** (B2a đã xử lý `403 CONSENT_REQUIRED`; màn chặn còn thiếu xuất dữ liệu/xoá tài khoản theo Q189) |
 | M2.1g | Thay hình minh hoạ trang chào bằng file gốc độ phân giải cao (hiện cắt từ mockup 310px) | ⬜ | Assets SVG/@3x khi có |
 | M2.2 | UI onboarding goal + kế hoạch học | ✅ | 05/10: ✅ đã đóng (`4549dcd`, `218e0d3`, `fe89443`, `01c1ffd`, `2d16b74`, `2dfb834`, `0f08df2`, PR #5 run `37281941987`); 01/03,04; 2 route goal/plan, pure routeForOnboarding, BFF complete, Playwright 118 pass, so pixel 26/26 và 40/40 PASS |
@@ -610,7 +610,7 @@ UI và phần backend còn thiếu:
 | M2.1b | UI đăng ký, đăng nhập, đăng xuất | ✅ | mockup 01/01,02; 05/10: ✅ đã đóng (`8d09d41`, `23ecd30`, `d774724`, `cc9b0e9`, `88d155f`, PR #5 run `37255512085`). 6 route /(learner), guard server, form auth, nút logout, Playwright e2e |
 | M2.1c | Trang `/verify-email` (frontend) | ✅ | Việc còn lại sau M1.5b: nhận token từ URL fragment `#token=`, gọi POST /auth/email-verification/confirm; Q71–Q74: thêm `/forgot-password` và link "Quên mật khẩu?" (Q71), xác thực khi bấm nút (Q72), gửi lại (Q73), nút chính jade-800 cả luồng (Q74); commit `5e46bef`; 13/10: ✅ đã đóng (`5e46bef`, `03734f0`, PR #6 run `38343537592`) |
 | M2.1d | Trang `/reset-password` (frontend) | ✅ | Việc còn lại sau M1.5c: nhận token từ URL fragment `#token=`, form mật khẩu mới, gọi POST /auth/password-reset/confirm; Q71–Q74: thêm `/forgot-password` và link "Quên mật khẩu?" (Q71), xác thực khi bấm nút (Q72), gửi lại (Q73), nút chính jade-800 cả luồng (Q74); commit `5e46bef`; 13/10: ✅ đã đóng (`5e46bef`, `03734f0`, PR #6 run `38343537592`) |
-| M2.1e | OAuth Google/Apple/Facebook | ⬜ | Nút trên UI hiện báo "Tính năng sắp ra mắt.", chờ backend OAuth |
+| M2.1e | OAuth Google/Apple/Facebook | ⬜ | Nút trên UI hiện báo "Tính năng sắp ra mắt.", chờ backend OAuth; PO 11/12/2026 (Q448): Google và Facebook làm trước bảo vệ, Apple sau bảo vệ |
 | M2.1f | Nội dung thật /terms, /privacy — gắn M1.7b2 | ⬜ | PO 04/12: hoàn thiện từ bản nháp `docs/legal/`, ghi rõ bản dùng cho đồ án, PO duyệt trước khi đăng ký phiên bản pháp lý; Hiện là trang tĩnh tạm thời; nội dung theo Q186–Q187 (agent soạn nháp, PO và Legal duyệt, bản 1.0); 02/11: nháp `docs/legal/` (chờ review), áp Q195–Q202; trước publish còn chờ PO cung cấp pháp nhân, kênh liên hệ + thời hạn phản hồi, region server/DB/storage, nhà cung cấp mail, TLS edge, chính sách truy cập DB, thời gian giữ log + backup; Legal chốt trách nhiệm, luật áp dụng, tranh chấp, căn cứ xử lý, mốc báo sự cố, xác nhận Q181/Q188/Q191; Q203 cần M1.7d trước publish; 24/11/2026 (M1.7b2 B1): **không đăng ký phiên bản pháp lý thật (`legal:register-version`) trước khi M1.7b2 pha B2b merge** (B2a đã xử lý `403 CONSENT_REQUIRED`; màn chặn còn thiếu xuất dữ liệu/xoá tài khoản theo Q189) |
 | M2.1g | Thay hình minh hoạ trang chào bằng file gốc độ phân giải cao (hiện cắt từ mockup 310px) | ⬜ | Assets SVG/@3x khi có |
 | M2.2 | Onboarding goal + kế hoạch học UI | ✅ | 05/10: ✅ đã đóng (`4549dcd`, `218e0d3`, `fe89443`, `01c1ffd`, `2d16b74`, `2dfb834`, `0f08df2`, PR #5 run `37281941987`); `01-onboarding-placement/03,04`; 2 route goal/plan, pure routeForOnboarding, BFF complete, Playwright 118 pass, so pixel 26/26 và 40/40 PASS |
