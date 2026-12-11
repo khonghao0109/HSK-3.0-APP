@@ -28,6 +28,9 @@ const NAMES = [
   'exerciseAttemptId',
   'lessonId',
 ];
+// G5 (TL, like Q420): pages an exercise ask may return to, matched whole.
+// Anything else is dropped for the lesson page, so no free URL gets in.
+const BACKS: ReadonlySet<string> = new Set(['/learn/review/mistakes']);
 
 export const askExamHref = (
   attemptId: number,
@@ -40,8 +43,9 @@ export const askExerciseHref = (
   attemptId: number,
   n: number,
   lessonId: number,
+  back?: string,
 ) =>
-  `/learn/assistant/new?${new URLSearchParams({ exerciseAttemptId: String(attemptId), n: String(n), lessonId: String(lessonId) })}`;
+  `/learn/assistant/new?${new URLSearchParams({ exerciseAttemptId: String(attemptId), n: String(n), lessonId: String(lessonId), ...(back === undefined ? {} : { back }) })}`;
 
 type Query = Record<string, string | string[] | undefined>;
 
@@ -59,7 +63,10 @@ export function parseAsk(query: Query): AiAsk | null | undefined {
           kind: 'exercise',
           n: Number(n),
           context: { type: 'exercise_attempt', attemptId: Number(e) },
-          back: `/learn/lessons/${l}/practice`,
+          back:
+            typeof query.back === 'string' && BACKS.has(query.back)
+              ? query.back
+              : `/learn/lessons/${l}/practice`,
         }
       : null;
   return l === undefined && ID.test(a ?? '') && KEY.test(k ?? '')

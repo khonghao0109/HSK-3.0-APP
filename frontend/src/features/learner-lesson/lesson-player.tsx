@@ -26,14 +26,18 @@ import {
   matchingProgress,
   newAttemptKey,
   progressClass,
+  readDictationMiss,
   splitBlank,
   topicToClose,
+  withPinyin,
+  type DictationMiss,
   type MatchingMove,
   type PlayerAnswer,
   type PlayerChoice,
   type PlayerExercise,
   type PlayerInput,
 } from './lesson-player-model';
+import { DictationExercise, DICTATION_MESSAGES } from './dictation-exercise';
 import { ListeningExercise, type ListeningSpeed } from './listening-exercise';
 import { MatchingExercise } from './matching-exercise';
 import { Icon } from '@/components/ui/icon';
@@ -66,6 +70,8 @@ type Result = {
   correctAnswer: CorrectAnswer | null;
   /** M7.4d2 B2: the stored attempt "Hỏi AI" asks about. */
   attemptId?: number;
+  /** M3.7: authored pinyin and tone flag of a dictation miss. */
+  dictation?: DictationMiss;
 };
 
 /** Key and duration of the answer in flight: a retry of it reuses both. */
@@ -106,6 +112,7 @@ function readResult(body: unknown): Result | null {
     correct: isCorrect,
     explanation: explanation?.trim() || null,
     correctAnswer: readCorrectAnswer(data),
+    dictation: readDictationMiss(body),
     ...(Number.isSafeInteger(attemptId) && Number(attemptId) > 0
       ? { attemptId: Number(attemptId) }
       : {}),
@@ -557,9 +564,16 @@ export function LessonPlayer({
       ? matchingProgress(input.moves ?? []).mistakes
       : 0;
 
-  const onTextKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const onTextKeyDown = (
+    event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
     // Enter that ends an IME composition only commits the text.
-    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+    // keyCode 229: WebKit sends the Enter that commits an IME candidate after compositionend.
+    if (
+      event.key === 'Enter' &&
+      !event.nativeEvent.isComposing &&
+      event.nativeEvent.keyCode !== 229
+    ) {
       event.preventDefault();
       void submit();
     }
@@ -629,6 +643,10 @@ export function LessonPlayer({
     result && !result.correct && result.correctAnswer
       ? resolveCorrectAnswerText(current, result.correctAnswer, choices)
       : null;
+  // M3.7: a dictation miss adds the tone line and the authored pinyin.
+  const miss = current?.kind === 'dictation' ? result?.dictation : undefined;
+  const toneLine = miss?.toneMismatch ? DICTATION_MESSAGES.toneMismatch : null;
+  const answerPinyin = miss?.pinyin ?? null;
   const correctAnswerLabel =
     current?.kind === 'arrange_sentence' ? 'Câu đúng' : 'Đáp án đúng';
   // Q388, Q408: "Hỏi AI" not for matching, whose moves the assistant is not told.
@@ -643,8 +661,10 @@ export function LessonPlayer({
       ? joinSpoken([PLAYER_MESSAGES.correctTitle, correctText])
       : joinSpoken([
           wrongTitle,
+          toneLine,
           result.explanation,
-          correctAnswerText && `${correctAnswerLabel}: ${correctAnswerText}`,
+          correctAnswerText &&
+            `${correctAnswerLabel}: ${withPinyin(correctAnswerText, answerPinyin)}`,
         ])
     : completion === 'busy'
       ? PLAYER_MESSAGES.finishing
@@ -708,7 +728,9 @@ export function LessonPlayer({
               ? `${lessonTitle} · Trắc nghiệm`
               : current?.kind === 'listening'
                 ? `${lessonTitle} · Nghe hiểu`
-                : lessonTitle}
+                : current?.kind === 'dictation'
+                  ? `${lessonTitle} · ${DICTATION_MESSAGES.kicker}`
+                  : lessonTitle}
           </p>
         )}
         {!empty && (
@@ -857,6 +879,22 @@ export function LessonPlayer({
           />
         )}
 
+        {current?.kind === 'dictation' && (
+          <DictationExercise
+            key={current.id}
+            prompt={current.prompt}
+            media={current.media}
+            inputMode={current.inputMode}
+            text={input.text}
+            locked={locked}
+            headingRef={headingRef}
+            speed={listeningSpeed}
+            onSpeedChange={setListeningSpeed}
+            onChange={(text) => setInput((value) => ({ ...value, text }))}
+            onKeyDown={onTextKeyDown}
+          />
+        )}
+
         {current?.kind === 'fill_blank' && (
           <FillBlank
             key={current.id}
@@ -923,6 +961,7 @@ export function LessonPlayer({
                 />
                 <div className="grow">
                   <p className="m02-feedback__title">{wrongTitle}</p>
+                  {toneLine && <p className="m02-feedback__text">{toneLine}</p>}
                   {result.explanation && (
                     <p className="m02-feedback__text">{result.explanation}</p>
                   )}
@@ -930,6 +969,9 @@ export function LessonPlayer({
                     <p className="m02-feedback__text">
                       {`${correctAnswerLabel}: `}
                       <ChoiceText text={correctAnswerText} />
+                      {answerPinyin && (
+                        <span lang="zh-Latn-pinyin">{` (${answerPinyin})`}</span>
+                      )}
                     </p>
                   )}
                 </div>

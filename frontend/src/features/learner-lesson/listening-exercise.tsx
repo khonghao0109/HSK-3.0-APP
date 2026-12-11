@@ -80,6 +80,8 @@ export function ListeningExercise({
   headingRef,
   speed,
   onSpeedChange,
+  playLabel = LISTENING_MESSAGES.play,
+  note,
   children,
 }: {
   prompt: string;
@@ -87,6 +89,10 @@ export function ListeningExercise({
   headingRef: RefObject<HTMLHeadingElement | null>;
   speed: ListeningSpeed;
   onSpeedChange: (speed: ListeningSpeed) => void;
+  /** Name of the play button while paused (dictation: "Phát câu cần chép"). */
+  playLabel?: string;
+  /** Shown between the prompt and the audio row (dictation hint). */
+  note?: ReactNode;
   children: ReactNode;
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -253,13 +259,12 @@ export function ListeningExercise({
       <h2 className="pr-q" id="ex-q" ref={headingRef} tabIndex={-1}>
         {prompt}
       </h2>
+      {note}
       <div className="ls-audio">
         <button
           className="play-btn ls-play"
           type="button"
-          aria-label={
-            playing ? LISTENING_MESSAGES.pause : LISTENING_MESSAGES.play
-          }
+          aria-label={playing ? LISTENING_MESSAGES.pause : playLabel}
           aria-pressed={playing}
           onClick={togglePlay}
         >

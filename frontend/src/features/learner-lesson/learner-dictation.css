@@ -1,0 +1,40 @@
+/* M3.7 nghe chép (practice-dictation.html, Q455): only what the shared
+   player classes (.ls-audio, .fb-field, .input) do not already give. */
+.learner-app .dc-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+}
+
+.learner-app .dc-hint .icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.learner-app .dc-input {
+  min-height: 96px;
+  padding: var(--sp-3) var(--sp-4);
+  line-height: 1.75;
+  resize: vertical;
+}
+
+.learner-app .dc-input.cn {
+  font-size: var(--fs-lg);
+}
+
+@media (min-width: 1024px) {
+  .learner-app .dc-input {
+    min-height: 120px;
+  }
+}
+
+.learner-app .dc-warn {
+  margin: var(--sp-2) 0 0;
+  color: var(--red-800);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}

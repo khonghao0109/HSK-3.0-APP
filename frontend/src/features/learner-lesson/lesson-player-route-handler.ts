@@ -170,6 +170,7 @@ export async function handleExerciseAttempt(
         ...(attempt.attemptId === undefined
           ? {}
           : { attemptId: attempt.attemptId }),
+        ...(attempt.toneMismatch ? { toneMismatch: true } : {}),
         // Q-G9: forwarded only when the backend sent it (a wrong attempt);
         // omitted (no key) otherwise, and dropped if it was malformed.
         ...(attempt.correctAnswer === undefined
