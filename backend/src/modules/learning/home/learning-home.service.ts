@@ -10,6 +10,7 @@ import {
   validateTimezone,
 } from '../../user/validation/user-profile.validator';
 import {
+  DEFAULT_COURSE_CODE,
   resolveCurrentCourseCode,
   selectCourseNextLesson,
 } from '../course/learning-course.policy';
@@ -23,7 +24,11 @@ import type {
   LearningHomeCourseLessonDto,
   LearningHomeResponseDto,
 } from './dto/learning-home-response.dto';
-import { countStreak, type LearningDayRun } from './learning-home.policy';
+import {
+  countStreak,
+  keepCourseLessons,
+  type LearningDayRun,
+} from './learning-home.policy';
 
 @Injectable()
 export class LearningHomeService {
@@ -71,12 +76,18 @@ export class LearningHomeService {
       );
     }
 
+    // GĐ5 M2.12c: a topic course picks only its own lessons; with no course
+    // at all the per-level pick stays unchanged.
+    const levels =
+      current?.course.kind === 'topic'
+        ? keepCourseLessons(pathLevels, await this.topicLessonIds(current))
+        : pathLevels;
     const next = selectNextLesson({
-      levels: pathLevels,
+      levels,
       targetLevelOrderIndex: goal?.targetLevel.orderIndex ?? null,
     });
     const continued = next
-      ? pathLevels
+      ? levels
           .find((level) => level.code === next.levelCode)
           ?.lessons.find((lesson) => lesson.id === next.lessonId)
       : undefined;
@@ -162,6 +173,28 @@ export class LearningHomeService {
         totalLessons: lessons.length,
       },
     };
+  }
+
+  /**
+   * Lessons of a topic course for the Home pick. Until the C4 contract
+   * migration a levelled lesson without a unit still waits for the HSK3_TOPIC
+   * backfill (runbook §34), so it counts as an HSK3_TOPIC lesson.
+   */
+  private async topicLessonIds(current: {
+    course: { code: string };
+    units: ReadonlyArray<{ lessons: ReadonlyArray<{ id: number }> }>;
+  }): Promise<Set<number>> {
+    const ids = new Set(
+      current.units.flatMap((unit) => unit.lessons.map((lesson) => lesson.id)),
+    );
+    if (current.course.code === DEFAULT_COURSE_CODE) {
+      const pending = await this.prisma.lesson.findMany({
+        where: { courseUnitId: null, levelId: { not: null } },
+        select: { id: true },
+      });
+      for (const lesson of pending) ids.add(lesson.id);
+    }
+    return ids;
   }
 
   /** Both day queries for one timezone, run in parallel. */

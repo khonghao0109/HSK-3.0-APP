@@ -415,7 +415,11 @@ export class CourseAuthoringService {
     );
   }
 
-  /** CHECKs of CourseUnit plus the topic-course Level rule. */
+  /**
+   * CHECKs of CourseUnit plus the Level rule: a topic unit has a Level, a unit
+   * of any other kind has none (GĐ5 M2.12c), so a lesson with a Level always
+   * belongs to a topic course and follows the per-Level unlock rule.
+   */
   private async assertUnitShape(
     tx: Prisma.TransactionClient,
     kind: CourseRow['kind'],
@@ -431,6 +435,12 @@ export class CourseAuthoringService {
       throw new BadRequestException({
         code: 'COURSE_UNIT_LEVEL_REQUIRED',
         message: 'A unit of a topic course requires a Level.',
+      });
+    }
+    if (kind !== 'topic' && shape.levelId !== null) {
+      throw new BadRequestException({
+        code: 'COURSE_UNIT_LEVEL_NOT_ALLOWED',
+        message: 'Only a unit of a topic course has a Level.',
       });
     }
     if (shape.levelId !== null) {

@@ -943,8 +943,11 @@ continueLesson, currentCourse }` (`currentCourse` thêm từ C3b-UI2).
   (`{ lessonId, title, slug, levelCode, position, completionPercent } | null`). Từ C3b-UI2
   (ADR-009 §4): khi khoá đang học (luật Q-C4, như `GET /learning/courses`) **không phải**
   `topic`, `continueLesson` là `null` (bài của khoá đó có thể không có Level, nên không điền
-  được `levelCode`); bài tiếp theo nằm ở `currentCourse.nextLesson`. Khoá đang học là `topic`,
-  hoặc không có khoá nào published: `continueLesson` giữ nguyên như trước.
+  được `levelCode`); bài tiếp theo nằm ở `currentCourse.nextLesson`. Khoá đang học là `topic`:
+  cùng luật chọn của Path nhưng **chỉ trong bài thuộc unit của chính khoá đó** (GĐ5 M2.12c), nên
+  có thể khác `nextLesson` của Path khi người học có bài `learning` ở một khoá topic khác. Trước
+  migration C4, bài có Level mà chưa có unit được tính là bài của `HSK3_TOPIC` (chờ backfill,
+  runbook §34). Không có khoá nào published: `continueLesson` giữ nguyên như Path.
 - `currentCourse` (C3b-UI2, field tuỳ chọn, chỉ thêm): `{ code, title, kind, progress:
   { completedLessons, totalLessons }, nextLesson } | null`, `null` khi không có khoá published
   nào là khoá đang học. `progress` đếm như `GET /learning/courses/:code`. `nextLesson`:
@@ -1387,8 +1390,10 @@ orderIndex, gradeNumber, volume, title, levelId, status, deletedAt, createdAt, u
 
 Validate theo CHECK của migration: `code` `^[A-Z0-9_]{3,40}$`; `orderIndex` ≥ 1; `gradeNumber`
 1–9; `volume` (`upper`\|`lower`) cần `gradeNumber` (`400 COURSE_UNIT_VOLUME_REQUIRES_GRADE`);
-unit của khoá `topic` phải có `levelId` (`400 COURSE_UNIT_LEVEL_REQUIRED`); `levelId` không tồn
-tại → `404`. PATCH không nhận `code`, `kind` (`400`). Unit đã có bài không đổi được `levelId` →
+unit của khoá `topic` phải có `levelId` (`400 COURSE_UNIT_LEVEL_REQUIRED`); unit của khoá
+`textbook`/`specialty` không được có `levelId`, ở cả POST và PATCH (`400
+COURSE_UNIT_LEVEL_NOT_ALLOWED`, GĐ5 M2.12c: bài có Level luôn thuộc khoá topic và mở khoá theo
+Level); `levelId` không tồn tại → `404`. PATCH không nhận `code`, `kind` (`400`). Unit đã có bài không đổi được `levelId` →
 `409 COURSE_UNIT_HAS_LESSONS`. Trùng `code`, `Course.orderIndex` hay `(courseId, orderIndex)` →
 `409 CONTENT_UNIQUE_CONFLICT`.
 

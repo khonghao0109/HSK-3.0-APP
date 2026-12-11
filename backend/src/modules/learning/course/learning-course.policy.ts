@@ -79,7 +79,9 @@ export type EnrollmentForCurrent = {
  * ADR-009 Q-C4, the only place that decides the course being studied: the
  * active enrollment flagged `isCurrent` of a published course, else the
  * default course when it is published, else none. Read-only: a default is
- * never written back. Reused by `/learning/home` and `/learning/path` (C3b).
+ * never written back. Used by `/learning/courses`, `/learning/home` and the AI
+ * learner level; the
+ * per-Level `/learning/path` does not follow the current course (GĐ5 M2.12c).
  */
 export function resolveCurrentCourseCode(
   enrollments: readonly EnrollmentForCurrent[],

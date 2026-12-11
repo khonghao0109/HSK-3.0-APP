@@ -12,7 +12,7 @@ import { assertDisposableTestDatabase } from './utils/assert-disposable-database
 /**
  * ADR-009 C3b-2: CMS for Course, CourseUnit and lessons of a unit.
  * Fixtures are courses, units and lessons of this suite only (unique codes,
- * no Level created except HSK4 when missing, never modified); `afterAll`
+ * no Level created except HSK4 and HSK5 when missing, never modified); `afterAll`
  * archives them. Tests do not depend on each other's order.
  */
 describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
@@ -21,6 +21,7 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
   let adminToken: string;
   let learnerToken: string;
   let levelId: number;
+  let otherLevelId: number;
   const createdCourseIds: number[] = [];
 
   const suffix = `${Date.now()}${Math.floor(Math.random() * 1_000_000)}`;
@@ -77,6 +78,23 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
           orderIndex: 4,
           minBand: 4,
           maxBand: 4,
+        },
+        select: { id: true },
+      }))
+    ).id;
+    const hsk5 = await prisma.level.findUnique({
+      where: { code: 'HSK5' },
+      select: { id: true },
+    });
+    otherLevelId = (
+      hsk5 ??
+      (await prisma.level.create({
+        data: {
+          code: 'HSK5',
+          name: 'HSK5',
+          orderIndex: 5,
+          minBand: 5,
+          maxBand: 5,
         },
         select: { id: true },
       }))
@@ -320,18 +338,43 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
       .expect(404);
   });
 
-  it('[K8] keeps the Level of a unit that has lessons', async () => {
-    const course = await createCourse({ kind: 'textbook' });
-    const empty = await createUnit(course.id, { orderIndex: 1 });
-    const moved = await admin('patch', `/admin/cms/course-units/${empty.id}`)
-      .send({ expectedUpdatedAt: empty.updatedAt, levelId })
-      .expect(200);
-    expect(moved.body.data.levelId).toBe(levelId);
+  it('[K7b] refuses a Level on a unit of a textbook or specialty course (GĐ5 M2.12c)', async () => {
+    for (const kind of ['textbook', 'specialty'] as const) {
+      const course = await createCourse({ kind });
+      const created = await admin('post', '/admin/cms/course-units')
+        .send(unitPayload(course.id, { orderIndex: 1, levelId }))
+        .expect(400);
+      expect(created.body.error.code).toBe('COURSE_UNIT_LEVEL_NOT_ALLOWED');
 
-    const used = await createUnit(course.id, { orderIndex: 2 });
-    await createUnitLesson(used.id, 1);
+      const unit = await createUnit(course.id, { orderIndex: 2 });
+      const patched = await admin('patch', `/admin/cms/course-units/${unit.id}`)
+        .send({ expectedUpdatedAt: unit.updatedAt, levelId })
+        .expect(400);
+      expect(patched.body.error.code).toBe('COURSE_UNIT_LEVEL_NOT_ALLOWED');
+      const after = await prisma.courseUnit.findUniqueOrThrow({
+        where: { id: unit.id },
+        select: { levelId: true },
+      });
+      expect(after.levelId).toBeNull();
+    }
+  });
+
+  it('[K8] keeps the Level of a unit that has lessons', async () => {
+    // GĐ5 M2.12c: only a topic unit carries a Level, so the rule is shown on one.
+    const course = await createCourse({
+      kind: 'topic',
+      curriculumVersion: 'HSK_3_0',
+    });
+    const empty = await createUnit(course.id, { orderIndex: 1, levelId });
+    const moved = await admin('patch', `/admin/cms/course-units/${empty.id}`)
+      .send({ expectedUpdatedAt: empty.updatedAt, levelId: otherLevelId })
+      .expect(200);
+    expect(moved.body.data.levelId).toBe(otherLevelId);
+
+    const used = await createUnit(course.id, { orderIndex: 2, levelId });
+    await createUnitLesson(used.id, freeLevelOrder());
     const refused = await admin('patch', `/admin/cms/course-units/${used.id}`)
-      .send({ expectedUpdatedAt: used.updatedAt, levelId })
+      .send({ expectedUpdatedAt: used.updatedAt, levelId: otherLevelId })
       .expect(409);
     expect(refused.body.error.code).toBe('COURSE_UNIT_HAS_LESSONS');
 
@@ -351,17 +394,18 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
       status: 'draft',
     });
 
-    const withLevel = await createUnit(course.id, {
-      orderIndex: 2,
+    // GĐ5 M2.12c: a lesson takes the Level of its unit, which only a topic
+    // course has.
+    const topic = await createCourse({
+      kind: 'topic',
+      curriculumVersion: 'HSK_3_0',
+    });
+    const withLevel = await createUnit(topic.id, {
+      orderIndex: 1,
       levelId,
     });
     expect(
-      await createUnitLesson(
-        withLevel.id,
-        // Lesson (levelId, orderIndex) is unique per Level: keep clear of
-        // the small HSK4 orders other suites seed.
-        500_000 + Math.floor(Math.random() * 400_000),
-      ),
+      await createUnitLesson(withLevel.id, freeLevelOrder()),
     ).toMatchObject({
       levelId,
       courseUnitId: withLevel.id,
@@ -401,7 +445,7 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
       'get',
       `/admin/cms/lessons?courseId=${course.id}&limit=100`,
     ).expect(200);
-    expect(byCourse.body.data).toHaveLength(2);
+    expect(byCourse.body.data).toHaveLength(1);
 
     await admin('post', `/admin/cms/courses/${course.id}/archive`).expect(201);
     const archived = await admin(
@@ -556,6 +600,11 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
       .send(unitPayload(courseId, overrides))
       .expect(201);
     return response.body.data as { id: number; updatedAt: string };
+  }
+
+  /** Lesson (levelId, orderIndex) is unique per Level: keep clear of the small HSK4 orders other suites seed. */
+  function freeLevelOrder() {
+    return 500_000 + Math.floor(Math.random() * 400_000);
   }
 
   function lessonPayload(orderIndex: number) {

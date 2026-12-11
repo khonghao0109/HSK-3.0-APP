@@ -90,6 +90,33 @@ describe('OnboardingCourseForm (Q362)', () => {
     );
   });
 
+  it('a specialty course skips the goal screen like a textbook course (GĐ5 M2.12c)', async () => {
+    const setCurrent = vi
+      .fn<SetCurrent>()
+      .mockResolvedValue({ ok: true, data: {} });
+    renderForm(setCurrent, [
+      ...COURSES,
+      course({
+        code: 'BIZ_CN',
+        kind: 'specialty',
+        curriculumVersion: null,
+        title: 'Tiếng Trung thương mại',
+        description: 'Học theo ngành.',
+      }),
+    ]);
+    fireEvent.click(screen.getByRole('radio', { name: /thương mại/ }));
+    expect(
+      screen.getByText(/khoá chuyên ngành không hỏi cấp HSK 3\.0/),
+    ).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(continueButton());
+    });
+    expect(setCurrent).toHaveBeenCalledExactlyOnceWith('BIZ_CN');
+    expect(push).toHaveBeenCalledExactlyOnceWith(
+      '/onboarding/plan?purpose=hsk_exam&band=1&course=BIZ_CN',
+    );
+  });
+
   it('a topic course is set current and goes to the goal screen', async () => {
     const setCurrent = vi
       .fn<SetCurrent>()
