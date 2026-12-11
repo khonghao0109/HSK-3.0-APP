@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { redirect, session, legalDocuments } = vi.hoisted(() => ({
@@ -112,6 +112,25 @@ describe('sign-up page — khung công khai bản web (M2.10c, Q81)', () => {
     expect(checkbox).not.toBeNull();
     expect(checkbox?.checked).toBe(false);
     expect(checkbox?.required).toBe(true);
+  });
+
+  it('does not start Google/Facebook sign-up with documents it could not read (R3)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    session.mockResolvedValue({ state: 'unauthenticated', token: null });
+    legalDocuments.mockRejectedValue(new Error('backend down'));
+    render(await LearnerSignUpPage({ searchParams: Promise.resolve({}) }));
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Tiếp tục với Google' }),
+    );
+    expect(
+      await screen.findByText(
+        'Không mở được trang đăng nhập. Vui lòng thử lại.',
+      ),
+    ).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 
   it('logs a failed legal read on the server without the error text (M1.7b2 B2a)', async () => {

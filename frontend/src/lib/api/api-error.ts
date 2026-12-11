@@ -46,6 +46,8 @@ export type ApiErrorDetails = {
   errors?: ApiErrorDetailRow[];
   /** M4.1a (TL-91): lý do publish bị chặn, tối đa 20 mục. */
   reasons?: ApiErrorReason[];
+  /** GĐ5-CLOSE F10: client của state OAuth đã đọc được (chọn trang lỗi). */
+  client?: 'web' | 'mobile';
 };
 
 export type ApiFailure = {
@@ -188,6 +190,11 @@ export function sanitizeErrorDetails(
     if (rows.length > 0) errors = rows;
   }
 
+  const client =
+    value.client === 'web' || value.client === 'mobile'
+      ? value.client
+      : undefined;
+
   let reasons: ApiErrorReason[] | undefined;
   if (Array.isArray(value.reasons)) {
     const entries: ApiErrorReason[] = [];
@@ -213,7 +220,8 @@ export function sanitizeErrorDetails(
     field === undefined &&
     reason === undefined &&
     errors === undefined &&
-    reasons === undefined
+    reasons === undefined &&
+    client === undefined
   ) {
     return undefined;
   }
@@ -223,6 +231,7 @@ export function sanitizeErrorDetails(
     ...(reason === undefined ? {} : { reason }),
     ...(errors === undefined ? {} : { errors }),
     ...(reasons === undefined ? {} : { reasons }),
+    ...(client === undefined ? {} : { client }),
   };
 }
 

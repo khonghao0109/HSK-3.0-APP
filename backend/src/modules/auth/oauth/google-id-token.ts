@@ -68,13 +68,19 @@ export async function verifyGoogleIdToken(
   }
   const jwk = await getKey(header.kid);
   if (!jwk || jwk.kty !== 'RSA') throw new IdTokenError('kid');
-  const key = createPublicKey({ key: jwk, format: 'jwk' });
-  const valid = verify(
-    'RSA-SHA256',
-    Buffer.from(`${headerPart}.${payloadPart}`),
-    key,
-    Buffer.from(signaturePart, 'base64url'),
-  );
+  let valid: boolean;
+  try {
+    const key = createPublicKey({ key: jwk, format: 'jwk' });
+    valid = verify(
+      'RSA-SHA256',
+      Buffer.from(`${headerPart}.${payloadPart}`),
+      key,
+      Buffer.from(signaturePart, 'base64url'),
+    );
+  } catch {
+    // A malformed provider key is a provider error, not a 500 (final review).
+    throw new IdTokenError('key');
+  }
   if (!valid) throw new IdTokenError('signature');
 
   if (

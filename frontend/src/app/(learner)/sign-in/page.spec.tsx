@@ -32,8 +32,8 @@ vi.mock('@/features/learner-auth/learner-login-form', () => ({
 
 import LearnerSignInPage from './page';
 
-const page = (next?: string | string[]) =>
-  LearnerSignInPage({ searchParams: Promise.resolve({ next }) });
+const page = (next?: string | string[], anchor?: string | string[]) =>
+  LearnerSignInPage({ searchParams: Promise.resolve({ next, anchor }) });
 
 describe('sign-in page next parameter (Q73)', () => {
   beforeEach(() => {
@@ -47,10 +47,22 @@ describe('sign-in page next parameter (Q73)', () => {
     expect(screen.getByTestId('next')).toHaveTextContent('/verify-email');
   });
 
+  it('passes /learn/profile to the form only for the exact next=/learn/profile (F3, Q468)', async () => {
+    session.mockResolvedValue({ state: 'unauthenticated', token: null });
+    render(await page('/learn/profile'));
+    expect(screen.getByTestId('next')).toHaveTextContent('/learn/profile');
+  });
+
   it.each([
     'https://evil.example',
     '//evil.example',
-    '/learn/profile',
+    'https://evil.example/learn/profile',
+    '//evil.example/learn/profile',
+    '/learn/profile/../admin',
+    '/learn/profile?x=1',
+    '/learn/profile#nhac-hoc',
+    'learn/profile',
+    '/learn',
     'verify-email/../admin',
     '/verify-email',
     'VERIFY-EMAIL',
@@ -59,6 +71,43 @@ describe('sign-in page next parameter (Q73)', () => {
     session.mockResolvedValue({ state: 'unauthenticated', token: null });
     render(await page(next));
     expect(screen.getByTestId('next')).toHaveTextContent('none');
+  });
+
+  it('keeps the reminder section anchor only for anchor=nhac-hoc on /learn/profile (R7)', async () => {
+    session.mockResolvedValue({ state: 'unauthenticated', token: null });
+    render(await page('/learn/profile', 'nhac-hoc'));
+    expect(screen.getByTestId('next')).toHaveTextContent(
+      '/learn/profile#nhac-hoc',
+    );
+  });
+
+  it.each([
+    ['/learn/profile', 'NHAC-HOC', '/learn/profile'],
+    ['/learn/profile', 'nhac-hoc#x', '/learn/profile'],
+    ['/learn/profile', '#nhac-hoc', '/learn/profile'],
+    ['/learn/profile', 'evil', '/learn/profile'],
+    ['/learn/profile', ['nhac-hoc', 'nhac-hoc'], '/learn/profile'],
+    ['verify-email', 'nhac-hoc', '/verify-email'],
+    ['//evil.example', 'nhac-hoc', 'none'],
+    ['/%2F%2Fevil.example', 'nhac-hoc', 'none'],
+    ['/\\evil.example', 'nhac-hoc', 'none'],
+    ['\\\\evil.example', undefined, 'none'],
+    ['%2Flearn%2Fprofile', 'nhac-hoc', 'none'],
+  ])('next=%s anchor=%s gives %s (R7)', async (next, anchorParam, shown) => {
+    session.mockResolvedValue({ state: 'unauthenticated', token: null });
+    render(await page(next, anchorParam));
+    expect(screen.getByTestId('next')).toHaveTextContent(shown);
+  });
+
+  it('sends a signed-in learner straight to the reminder section (R7)', async () => {
+    session.mockResolvedValue({
+      state: 'learner',
+      user: { id: 2, email: 'l@x.test', role: 'user' },
+      token: 't',
+    });
+    await expect(page('/learn/profile', 'nhac-hoc')).rejects.toThrow(
+      'redirect:/learn/profile#nhac-hoc',
+    );
   });
 
   it('ignores a repeated next parameter', async () => {
@@ -78,18 +127,31 @@ describe('sign-in page next parameter (Q73)', () => {
     );
   });
 
-  it.each(['https://evil.example', '//evil.example', '/learn/profile'])(
-    'sends a signed-in learner to /learn for next=%s',
-    async (next) => {
-      session.mockResolvedValue({
-        state: 'learner',
-        user: { id: 2, email: 'l@x.test', role: 'user' },
-        token: 't',
-      });
-      await expect(page(next)).rejects.toThrow('redirect:/learn');
-      expect(redirect).toHaveBeenCalledWith('/learn');
-    },
-  );
+  it('sends a signed-in learner to /learn/profile for next=/learn/profile (F3)', async () => {
+    session.mockResolvedValue({
+      state: 'learner',
+      user: { id: 2, email: 'l@x.test', role: 'user' },
+      token: 't',
+    });
+    await expect(page('/learn/profile')).rejects.toThrow(
+      'redirect:/learn/profile',
+    );
+  });
+
+  it.each([
+    'https://evil.example',
+    '//evil.example',
+    '//evil.example/learn/profile',
+    '/learn/profile/../admin',
+  ])('sends a signed-in learner to /learn for next=%s', async (next) => {
+    session.mockResolvedValue({
+      state: 'learner',
+      user: { id: 2, email: 'l@x.test', role: 'user' },
+      token: 't',
+    });
+    await expect(page(next)).rejects.toThrow('redirect:/learn');
+    expect(redirect).toHaveBeenCalledWith('/learn');
+  });
 });
 
 describe('sign-in page — khung công khai bản web (M2.10c, Q81)', () => {

@@ -168,6 +168,10 @@ nullable (forward-only).
   xong hoặc đã có `Progress`. Mặc định unit sau mở khi unit trước xong bài cuối; người học vẫn vào
   được bài đã có `Progress`. Luật nối tiếp xuyên unit chỉ áp cho khoá `textbook` (và tạm cho `specialty`); khoá `topic` mở bài đầu của mỗi unit như lộ trình theo Level (TL 23/11). `Progress` vẫn theo `(userId, lessonId)`, một bài chỉ thuộc một unit
   nên tiến độ tự tách theo khoá. Phần trăm hoàn thành khoá/unit tính từ `Progress`.
+- **Một khoá `topic` đang dùng (GĐ5-CLOSE F5, 11/12/2026):** chỉ có một khoá `kind = 'topic'` chưa
+  archive (`HSK3_TOPIC`); index một phần `Course_one_topic_key` và preflight của C4 giữ luật này, CMS
+  trả `400 COURSE_TOPIC_EXISTS`. Vì vậy trường hợp "hai khoá topic cùng một Level" mà Trang chủ từng
+  phải phân biệt (GĐ5 M2.12c) không còn xảy ra được.
 - **Bài dùng chung giữa hai khoá: không cho.** Mỗi bài thuộc đúng một unit; muốn dùng lại nội dung
   thì nhân bản bài. Nhờ vậy mở khoá và tiến độ không cần xét chéo khoá.
 - **Onboarding và goal:**

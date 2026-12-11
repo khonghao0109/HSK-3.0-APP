@@ -38,11 +38,6 @@ function deps(
       binding: BINDING,
     }),
     callback: vi.fn(),
-    loadLegalDocuments: vi
-      .fn()
-      .mockResolvedValue([
-        { type: 'terms', version: '1.0', sha256: 'a'.repeat(64) },
-      ]),
     logout: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
@@ -89,10 +84,15 @@ describe('handleOAuthStart (M2.1e, review 5a)', () => {
     expect(d.authorize).not.toHaveBeenCalled();
   });
 
-  it('signs up with the legal documents in force and sets the binding cookie', async () => {
+  it('signs up with exactly the legal documents the page showed and sets the binding cookie (F11)', async () => {
     const d = deps();
     const res = await handleOAuthStart(
-      start({ intent: 'signup' }),
+      start({
+        intent: 'signup',
+        acceptedDocuments: [
+          { type: 'terms', version: '1.0', sha256: 'a'.repeat(64) },
+        ],
+      }),
       'google',
       d,
     );
@@ -117,6 +117,55 @@ describe('handleOAuthStart (M2.1e, review 5a)', () => {
     expect(res.headers.get('cache-control')).toContain('no-store');
   });
 
+  it('refuses documents on a sign-in and malformed documents, without calling the backend (F11)', async () => {
+    const d = deps();
+    const doc = { type: 'terms', version: '1.0', sha256: 'a'.repeat(64) };
+    for (const body of [
+      { intent: 'signin', acceptedDocuments: [doc] },
+      { intent: 'signup', acceptedDocuments: [{ ...doc, sha256: 'x' }] },
+      { intent: 'signup', acceptedDocuments: [{ ...doc, type: 'cookies' }] },
+      { intent: 'signup', acceptedDocuments: [{ ...doc, extra: 1 }] },
+      { intent: 'signup', acceptedDocuments: [doc, doc, doc] },
+      { intent: 'signup', acceptedDocuments: 'all' },
+    ]) {
+      expect((await handleOAuthStart(start(body), 'google', d)).status).toBe(
+        400,
+      );
+    }
+    expect(d.authorize).not.toHaveBeenCalled();
+  });
+
+  it('answers 409 with the legal code when the documents are no longer current (F11)', async () => {
+    for (const code of ['LEGAL_DOCUMENT_MISMATCH', 'LEGAL_CONSENT_REQUIRED']) {
+      const d = deps({
+        authorize: vi.fn().mockRejectedValue(
+          new BackendRequestError({
+            status: 400,
+            kind: 'validation',
+            retryable: false,
+            message: 'x',
+            code,
+          }),
+        ),
+      });
+      const res = await handleOAuthStart(
+        start({
+          intent: 'signup',
+          acceptedDocuments: [
+            { type: 'terms', version: '0.9', sha256: 'a'.repeat(64) },
+          ],
+        }),
+        'google',
+        d,
+      );
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({
+        success: false,
+        error: { code },
+      });
+    }
+  });
+
   it('signs in without documents; Apple and unknown providers are 404; backend 404 stays 404', async () => {
     const d = deps();
     await handleOAuthStart(start({ intent: 'signin' }), 'facebook', d);
@@ -124,22 +173,19 @@ describe('handleOAuthStart (M2.1e, review 5a)', () => {
       intent: 'signin',
       client: 'web',
     });
-    expect(d.loadLegalDocuments).not.toHaveBeenCalled();
     expect(
       (await handleOAuthStart(start({ intent: 'signin' }), 'apple', d)).status,
     ).toBe(404);
     const disabled = deps({
-      authorize: vi
-        .fn()
-        .mockRejectedValue(
-          new BackendRequestError({
-            status: 404,
-            kind: 'not_found',
-            retryable: false,
-            message: 'x',
-            code: 'OAUTH_PROVIDER_DISABLED',
-          }),
-        ),
+      authorize: vi.fn().mockRejectedValue(
+        new BackendRequestError({
+          status: 404,
+          kind: 'not_found',
+          retryable: false,
+          message: 'x',
+          code: 'OAUTH_PROVIDER_DISABLED',
+        }),
+      ),
     });
     expect(
       (await handleOAuthStart(start({ intent: 'signin' }), 'google', disabled))
@@ -148,6 +194,60 @@ describe('handleOAuthStart (M2.1e, review 5a)', () => {
     expect(
       (await handleOAuthStart(start({ intent: 'admin' }), 'google', d)).status,
     ).toBe(400);
+  });
+});
+
+describe('sign-in return path through the state (R7)', () => {
+  it('forwards an allowlisted next as the backend returnUrl, refuses any other', async () => {
+    const d = deps();
+    await handleOAuthStart(
+      start({ intent: 'signin', next: '/learn/profile#nhac-hoc' }),
+      'google',
+      d,
+    );
+    expect(d.authorize).toHaveBeenCalledWith('google', {
+      intent: 'signin',
+      client: 'web',
+      returnUrl: '/learn/profile#nhac-hoc',
+    });
+    for (const next of [
+      '//evil.example',
+      'https://evil.example',
+      '/%2F%2Fevil.example',
+      '/\\evil.example',
+      '\\\\evil.example',
+      '/learn/profile#evil',
+      '/learn',
+    ]) {
+      const res = await handleOAuthStart(
+        start({ intent: 'signin', next }),
+        'google',
+        d,
+      );
+      expect(res.status).toBe(400);
+    }
+    expect(d.authorize).toHaveBeenCalledTimes(1);
+  });
+
+  it('lands on the allowlisted returnUrl the backend kept, /learn for anything else', async () => {
+    for (const [returnUrl, location] of [
+      ['/learn/profile#nhac-hoc', `${ORIGIN}/learn/profile#nhac-hoc`],
+      ['/verify-email', `${ORIGIN}/verify-email`],
+      ['//evil.example', `${ORIGIN}/learn`],
+      ['https://evil.example/x', `${ORIGIN}/learn`],
+      ['/\\evil.example', `${ORIGIN}/learn`],
+    ] as const) {
+      const d = deps({
+        callback: vi.fn().mockResolvedValue({ ...session(), returnUrl }),
+      });
+      const res = await handleOAuthCallback(
+        callbackRequest('code=c1&state=s1', BINDING),
+        'google',
+        d,
+      );
+      expect(res.status).toBe(303);
+      expect(res.headers.get('location')).toBe(location);
+    }
   });
 });
 
@@ -176,17 +276,15 @@ describe('handleOAuthCallback (M2.1e)', () => {
   it('sends a known backend code back to the right page, anything else as OAUTH_STATE_INVALID', async () => {
     const fail = (code?: string) =>
       deps({
-        callback: vi
-          .fn()
-          .mockRejectedValue(
-            new BackendRequestError({
-              status: 409,
-              kind: 'conflict',
-              retryable: false,
-              message: 'x',
-              code,
-            }),
-          ),
+        callback: vi.fn().mockRejectedValue(
+          new BackendRequestError({
+            status: 409,
+            kind: 'conflict',
+            retryable: false,
+            message: 'x',
+            code,
+          }),
+        ),
       });
     const where = async (d: OAuthHandlerDependencies) =>
       (
@@ -215,6 +313,7 @@ describe('handleOAuthCallback (M2.1e)', () => {
     const denied = await handleOAuthCallback(
       callbackRequest(
         'error=access_denied&state=s&returnUrl=https://evil.example',
+        BINDING,
       ),
       'google',
       d,
@@ -223,7 +322,7 @@ describe('handleOAuthCallback (M2.1e)', () => {
       `${ORIGIN}/sign-in?oauth=OAUTH_PROVIDER_DENIED`,
     );
     const missing = await handleOAuthCallback(
-      callbackRequest('state=s'),
+      callbackRequest('state=s', BINDING),
       'google',
       d,
     );
@@ -231,6 +330,78 @@ describe('handleOAuthCallback (M2.1e)', () => {
       `${ORIGIN}/sign-in?oauth=OAUTH_STATE_INVALID`,
     );
     expect(d.callback).not.toHaveBeenCalled();
+  });
+
+  it('picks the error page from the client the backend read in the state, the cookie only when the state was unreadable (F10)', async () => {
+    const failWith = (client?: 'web' | 'mobile') =>
+      deps({
+        callback: vi.fn().mockRejectedValue(
+          new BackendRequestError({
+            status: 404,
+            kind: 'not_found',
+            retryable: false,
+            message: 'x',
+            code: 'OAUTH_ACCOUNT_NOT_FOUND',
+            ...(client ? { details: { client } } : {}),
+          }),
+        ),
+      });
+    // A stale web binding cookie in the browser of a mobile sign-in.
+    const mobile = await handleOAuthCallback(
+      callbackRequest('code=c&state=s', BINDING),
+      'google',
+      failWith('mobile'),
+    );
+    expect(mobile.status).toBe(200);
+    expect(await mobile.text()).toContain(
+      'href="hanlo://auth/oauth?error=OAUTH_ACCOUNT_NOT_FOUND"',
+    );
+    // A web state whose cookie is gone.
+    const web = await handleOAuthCallback(
+      callbackRequest('code=c&state=s'),
+      'google',
+      failWith('web'),
+    );
+    expect(web.headers.get('location')).toBe(
+      `${ORIGIN}/sign-in?oauth=OAUTH_ACCOUNT_NOT_FOUND`,
+    );
+    // No client: the state could not be read, the cookie decides.
+    const unknown = await handleOAuthCallback(
+      callbackRequest('code=c&state=s', BINDING),
+      'google',
+      failWith(),
+    );
+    expect(unknown.headers.get('location')).toBe(
+      `${ORIGIN}/sign-in?oauth=OAUTH_ACCOUNT_NOT_FOUND`,
+    );
+  });
+
+  it('without the binding cookie (mobile) a failure links back to the app, never to a URL from the request', async () => {
+    const d = deps({
+      callback: vi.fn().mockRejectedValue(
+        new BackendRequestError({
+          status: 404,
+          kind: 'not_found',
+          retryable: false,
+          message: 'x',
+          code: 'OAUTH_ACCOUNT_NOT_FOUND',
+        }),
+      ),
+    });
+    const res = await handleOAuthCallback(
+      callbackRequest('code=c&state=s&returnUrl=exp://evil'),
+      'google',
+      d,
+    );
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain(
+      'href="hanlo://auth/oauth?error=OAUTH_ACCOUNT_NOT_FOUND"',
+    );
+    expect(html).not.toContain('evil');
+    expect(res.headers.get('content-security-policy')).toContain(
+      "default-src 'none'",
+    );
   });
 
   it('an admin account gets no learner cookie and is logged out', async () => {

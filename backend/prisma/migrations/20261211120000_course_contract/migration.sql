@@ -9,6 +9,7 @@ DECLARE
   without_unit BIGINT;
   level_mismatch BIGINT;
   bad_units BIGINT;
+  live_topics BIGINT;
 BEGIN
   SELECT count(*) INTO without_unit FROM "Lesson" WHERE "courseUnitId" IS NULL;
   IF without_unit > 0 THEN
@@ -26,6 +27,11 @@ BEGIN
   IF bad_units > 0 THEN
     RAISE EXCEPTION 'C4 preflight: % unit(s) break "a topic unit has a Level, another unit has none"', bad_units;
   END IF;
+  -- GĐ5-CLOSE F5: one live topic course (index Course_one_topic_key below).
+  SELECT count(*) INTO live_topics FROM "Course" WHERE kind = 'topic' AND "deletedAt" IS NULL;
+  IF live_topics > 1 THEN
+    RAISE EXCEPTION 'C4 preflight: % live topic course(s), at most 1 allowed; archive the extra ones first (runbook §44)', live_topics;
+  END IF;
 END
 $preflight$;
 
@@ -36,9 +42,10 @@ CREATE FUNCTION lesson_pending_course_unit() RETURNS INTEGER
   LANGUAGE sql IMMUTABLE AS $$ SELECT NULL::INTEGER $$;
 
 -- 3. Same rule as content:course:backfill (ADR-009 C2), one lesson at a time:
--- find the HSK3_TOPIC unit of the Level, creating the course (published) and
--- the unit (status of the Level) when they are missing. A unit orderIndex that
--- is taken moves to the end instead of failing.
+-- find the live HSK3_TOPIC unit of the Level, creating the course (published)
+-- and the unit (status of the Level) when they are missing. An archived unit
+-- is never reused (a new one is made); a unit orderIndex that is taken moves
+-- to the end instead of failing.
 CREATE FUNCTION lesson_assign_topic_unit() RETURNS TRIGGER
   LANGUAGE plpgsql AS $$
 DECLARE
@@ -51,15 +58,36 @@ BEGIN
   SELECT u.id INTO unit_id
   FROM "CourseUnit" u JOIN "Course" c ON c.id = u."courseId"
   WHERE c.code = 'HSK3_TOPIC' AND u."levelId" = NEW."levelId"
+    AND u."deletedAt" IS NULL AND c."deletedAt" IS NULL
   ORDER BY u.id LIMIT 1;
+  IF unit_id IS NULL THEN
+    -- One creator at a time: two first lessons of different Levels must not
+    -- both pick the same free orderIndex (final review).
+    PERFORM pg_advisory_xact_lock(hashtext('lesson_assign_topic_unit'));
+    -- GĐ5-CLOSE F4: the lock holder before us may have made this very unit
+    -- (first lessons of one Level at once): look again before creating.
+    SELECT u.id INTO unit_id
+    FROM "CourseUnit" u JOIN "Course" c ON c.id = u."courseId"
+    WHERE c.code = 'HSK3_TOPIC' AND u."levelId" = NEW."levelId"
+      AND u."deletedAt" IS NULL AND c."deletedAt" IS NULL
+    ORDER BY u.id LIMIT 1;
+  END IF;
   IF unit_id IS NULL THEN
     INSERT INTO "Course" (code, kind, "curriculumVersion", title, "orderIndex", status, "publishedAt", "updatedAt")
     SELECT 'HSK3_TOPIC', 'topic', 'HSK_3_0', 'Chủ đề HSK 3.0',
            CASE WHEN EXISTS (SELECT 1 FROM "Course" WHERE "orderIndex" = 1)
                 THEN (SELECT max("orderIndex") + 1 FROM "Course") ELSE 1 END,
            'published', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    -- Any conflict: the code (live or archived) or Course_one_topic_key.
     ON CONFLICT DO NOTHING;
-    SELECT id INTO topic_id FROM "Course" WHERE code = 'HSK3_TOPIC';
+    SELECT id INTO topic_id FROM "Course" WHERE code = 'HSK3_TOPIC' AND "deletedAt" IS NULL;
+    IF topic_id IS NULL THEN
+      -- GĐ5-CLOSE F9: HSK3_TOPIC archived (or another topic course is the
+      -- live one): a named check_violation the CMS maps, not a bare NOT NULL.
+      -- The constraint name is in the text too: Prisma passes on only the message.
+      RAISE EXCEPTION 'Lesson_topic_course_live: a lesson of Level % needs the live HSK3_TOPIC course', NEW."levelId"
+        USING ERRCODE = 'check_violation', CONSTRAINT = 'Lesson_topic_course_live';
+    END IF;
     INSERT INTO "CourseUnit" ("courseId", "orderIndex", "gradeNumber", title, "levelId", status, "updatedAt")
     SELECT topic_id,
            CASE WHEN EXISTS (
@@ -74,9 +102,10 @@ BEGIN
     SELECT u.id INTO unit_id
     FROM "CourseUnit" u JOIN "Course" c ON c.id = u."courseId"
     WHERE c.code = 'HSK3_TOPIC' AND u."levelId" = NEW."levelId"
+      AND u."deletedAt" IS NULL AND c."deletedAt" IS NULL
     ORDER BY u.id LIMIT 1;
   END IF;
-  -- Still NULL (no such Level): the NOT NULL constraint refuses the row.
+  -- Still NULL (no such Level): NOT NULL refuses the row.
   NEW."courseUnitId" := unit_id;
   RETURN NEW;
 END
@@ -156,3 +185,9 @@ CREATE CONSTRAINT TRIGGER "Course_kind_matches_units"
 -- 7. Contract.
 ALTER TABLE "Lesson" ALTER COLUMN "courseUnitId" SET DEFAULT lesson_pending_course_unit();
 ALTER TABLE "Lesson" ALTER COLUMN "courseUnitId" SET NOT NULL;
+
+-- GĐ5-CLOSE F5: at most one live topic course, so "two topic courses share a
+-- Level" (Home, ADR-009 §4) cannot happen. Partial index: SQL only, outside
+-- Prisma's model like the other partial unique indexes (runbook §44).
+CREATE UNIQUE INDEX "Course_one_topic_key" ON "Course" (kind)
+  WHERE kind = 'topic' AND "deletedAt" IS NULL;

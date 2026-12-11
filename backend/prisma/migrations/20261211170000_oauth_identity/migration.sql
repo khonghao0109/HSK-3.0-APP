@@ -33,7 +33,10 @@ CREATE TABLE "OAuthLoginState" (
     "consumedAt" TIMESTAMP(3),
     "handoffHash" CHAR(64),
     "handoffExpiresAt" TIMESTAMP(3),
-    "handoffUsedAt" TIMESTAMP(3),
+    "identitySubject" VARCHAR(255),
+    "identityEmail" VARCHAR(320),
+    "identityVerified" BOOLEAN,
+    "identityTrusted" BOOLEAN,
     "userId" INTEGER,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -54,6 +57,9 @@ CREATE UNIQUE INDEX "OAuthLoginState_handoffHash_key" ON "OAuthLoginState"("hand
 
 -- CreateIndex
 CREATE INDEX "OAuthLoginState_expiresAt_idx" ON "OAuthLoginState"("expiresAt");
+
+-- CreateIndex
+CREATE INDEX "OAuthLoginState_handoffExpiresAt_idx" ON "OAuthLoginState"("handoffExpiresAt");
 
 -- AddForeignKey
 ALTER TABLE "AuthIdentity" ADD CONSTRAINT "AuthIdentity_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;

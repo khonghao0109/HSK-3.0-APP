@@ -21,12 +21,18 @@ về BFF web: `${APP_PUBLIC_URL}/api/auth/oauth/{google|facebook}/callback`.
 
 ### 2.1 Web
 
-1. Trang Đăng nhập/Đăng ký gọi `fetch` `POST /api/auth/oauth/{p}/start` với JSON `{ intent }`
-   (trang Đăng ký chỉ bật nút khi đã tích ô đồng ý, và BFF tự gắn các văn bản pháp lý hiện hành như
-   khi đăng ký bằng email). Route này qua **kiểm Origin của BFF** như login/register (review 5a: một
+1. Trang Đăng nhập/Đăng ký gọi `fetch` `POST /api/auth/oauth/{p}/start`. Trang Đăng ký gửi
+   `{ intent: 'signup', acceptedDocuments }` với **đúng** các phiên bản văn bản pháp lý trang đang
+   hiện bên ô đồng ý (chỉ chạy khi đã tích; GĐ5-CLOSE F11): BFF không tự đọc lại, nên văn bản đổi giữa
+   chừng thành `409 LEGAL_DOCUMENT_MISMATCH` và trang tải lại với câu Q469. Chưa có phiên bản hiện
+   hành nào thì gửi `acceptedDocuments: []`; trang không đọc được văn bản (lỗi, khác với "không có")
+   thì không gửi gì và hiện "Không mở được trang đăng nhập. Vui lòng thử lại." (R3). Trang Đăng nhập
+   gửi `{ intent: 'signin', next? }`, `next` là đích sau đăng nhập trong allowlist khớp tuyệt đối
+   (`/verify-email`, `/learn/profile`, `/learn/profile#nhac-hoc`; R7). Route này qua **kiểm Origin của BFF** như login/register (review 5a: một
    `GET /start` để site khác điều hướng tới sẽ ép đăng ký kèm consent người dùng không đưa).
 2. BFF gọi backend `POST /api/v1/auth/oauth/{p}/authorize { intent, client: 'web',
-   acceptedDocuments? }`. Backend tạo `OAuthLoginState`, trả `{ authorizationUrl, binding }`.
+   acceptedDocuments?, returnUrl? }` (`returnUrl` = `next`, backend kiểm lại cùng allowlist và giữ
+   trên state). Backend tạo `OAuthLoginState`, trả `{ authorizationUrl, binding }`.
    `binding` là chuỗi ngẫu nhiên 32 byte; backend chỉ lưu SHA-256.
 3. BFF đặt cookie `hsk_oauth_binding` (httpOnly, `SameSite=Lax`, `Secure` ở production,
    `Path=/api/auth/oauth`, 10 phút) và trả `{ authorizationUrl }`; trang chuyển bằng
@@ -38,10 +44,11 @@ về BFF web: `${APP_PUBLIC_URL}/api/auth/oauth/{google|facebook}/callback`.
    (state web bắt buộc có binding khớp: chống login-CSRF), đổi `code` lấy token ở nhà cung cấp, xác
    minh danh tính (§3), chọn tài khoản (§4), tạo session như `POST /auth/login` và trả cùng hình dạng
    `{ user, accessToken, refreshToken, refreshTokenExpiresAt }`.
-6. BFF giữ kiểm `role === 'user'` như login, đặt cookie phiên như hiện có, `302` tới đường dẫn cố
-   định (`/learn`; tài khoản mới đi tiếp onboarding qua guard sẵn có). Lỗi → `302` tới
-   `/sign-in?oauth=<mã>` hoặc `/sign-up?oauth=<mã>` với mã trong danh sách cố định (§6). **Không có
-   tham số returnTo do người dùng điều khiển** (chống open redirect).
+6. BFF giữ kiểm `role === 'user'` như login, đặt cookie phiên như hiện có, `303` tới `returnUrl`
+   backend trả về nếu nó nằm trong allowlist ở bước 1, còn lại `/learn` (tài khoản mới đi tiếp
+   onboarding qua guard sẵn có). Lỗi → `303` tới `/sign-in?oauth=<mã>` hoặc `/sign-up?oauth=<mã>`
+   với mã trong danh sách cố định (§6). **Không nhận đường dẫn tự do từ người dùng**: chỉ ba giá trị
+   khớp tuyệt đối, kiểm ở trang, BFF và backend (chống open redirect, R7).
 
 Route callback không đi qua kiểm Origin của BFF (điều hướng từ nhà cung cấp không mang Origin cùng
 site); thay vào đó là `state` dùng một lần + cookie binding `SameSite=Lax` (cookie Lax được gửi kèm
@@ -57,13 +64,18 @@ site); thay vào đó là `state` dùng một lần + cookie binding `SameSite=L
 2. App mở `authorizationUrl` bằng `Linking.openURL` (trình duyệt hệ thống, có sẵn; không có
    `expo-web-browser`/`expo-crypto`, Q452 cấm thêm).
 3. Nhà cung cấp quay về cùng callback BFF ở §2.1 bước 4; BFF không có cookie binding nên gửi
-   `binding` rỗng. Backend thấy state `client = mobile`: làm §3–§4 nhưng **không** tạo session; sinh
-   **mã trao tay** (32 byte, lưu SHA-256, sống 60 giây, một lần) và trả `{ kind: 'mobile', returnUrl,
-   handoffCode }`. BFF không `302` thẳng: nó hiện trang xác nhận "Quay lại ứng dụng Hán Lộ" kèm email
+   `binding` rỗng. Backend thấy state `client = mobile`: xác minh với nhà cung cấp (§3) và chỉ **thử**
+   §4 để báo lỗi sớm (chưa có tài khoản, email đã có tài khoản, Facebook không có email), **không ghi
+   gì** (TL review F1): không tạo User, consent, danh tính, không thay mật khẩu hay thu hồi phiên. Danh
+   tính đã xác minh (nhà cung cấp, `sub`, email, cờ xác minh và tin cậy) được giữ trên chính hàng
+   state; backend sinh **mã trao tay** (32 byte, lưu SHA-256, sống 60 giây, một lần) và trả `{ kind:
+   'mobile', returnUrl, handoffCode, maskedEmail }`. BFF không `302` thẳng: nó hiện trang xác nhận "Quay lại ứng dụng Hán Lộ" kèm email
    đã che bớt, nút mở `returnUrl?code=<handoffCode>` (URL dựng bằng `URL`/`searchParams`, không nối
    chuỗi); lỗi → `returnUrl?error=<mã>` với mã trong danh sách cố định.
 4. App nhận deep link (route expo-router `app/auth/oauth.tsx`), gọi
-   `POST /api/v1/auth/oauth/mobile/exchange { handoffCode, binding }` → token như login (201).
+   `POST /api/v1/auth/oauth/mobile/exchange { handoffCode, binding }` → token như login (201). Hàng
+   state bị **xoá** ngay khi đổi (một lần, kể cả khi binding sai); chỉ khi binding khớp, backend mới
+   giải quyết lại §4 từ đầu và làm **mọi** thao tác ghi trong một transaction.
    Binding đóng vai trò PKCE do server sinh: app khác chặn được deep link của một luồng **do app
    thật mở** thì không có binding nên không đổi được mã. Nó **không** chặn một app độc trên máy tự
    mở luồng của chính nó với `hanlo://` (RFC 8252 §8.6): xem rủi ro còn lại ở §10.
@@ -72,8 +84,8 @@ site); thay vào đó là `state` dùng một lần + cookie binding `SameSite=L
 
 | | Google | Facebook |
 | --- | --- | --- |
-| Đổi code | `POST https://oauth2.googleapis.com/token` (code, client_id, client_secret, redirect_uri, code_verifier) | `GET https://graph.facebook.com/v21.0/oauth/access_token` (cùng tham số) |
-| Danh tính | `id_token` RS256: `node:crypto` `createPublicKey({ format: 'jwk' })` + `verify('RSA-SHA256')` với JWKS `https://www.googleapis.com/oauth2/v3/certs` (cache theo `kid`, tối đa một lần tải lại khi gặp `kid` lạ); kiểm `iss` ∈ {`accounts.google.com`, `https://accounts.google.com`}, `aud` = client id, `exp`/`iat` (lệch 60 giây), `nonce` = nonce của state, `alg` = `RS256` (từ chối `none`/HS*) | `GET /me?fields=id,email&access_token=…&appsecret_proof=HMAC-SHA256(token, app secret)` |
+| Đổi code | `POST https://oauth2.googleapis.com/token` (code, client_id, client_secret, redirect_uri, code_verifier) | `POST https://graph.facebook.com/v21.0/oauth/access_token` (cùng tham số, form body; không đặt secret vào URL) |
+| Danh tính | `id_token` RS256 (khoá JWKS hỏng → `502`, không `500`): `node:crypto` `createPublicKey({ format: 'jwk' })` + `verify('RSA-SHA256')` với JWKS `https://www.googleapis.com/oauth2/v3/certs` (cache theo `kid`, tối đa một lần tải lại khi gặp `kid` lạ); kiểm `iss` ∈ {`accounts.google.com`, `https://accounts.google.com`}, `aud` = client id, `exp`/`iat` (lệch 60 giây), `nonce` = nonce của state, `alg` = `RS256` (từ chối `none`/HS*) | `GET /me?fields=id,email&appsecret_proof=HMAC-SHA256(token, app secret)`, access token ở header `Authorization: Bearer` |
 | Dữ liệu dùng | `sub`, `email`, `email_verified`, `hd` | `id`, `email` (có thể thiếu) |
 
 - Gọi ra ngoài bằng `fetch` có timeout (10 giây). Lỗi mạng/HTTP → `502 OAUTH_PROVIDER_ERROR`; không
@@ -93,7 +105,11 @@ Theo thứ tự, email chuẩn hoá chữ thường:
    - Google tin cậy (Q449) → gắn `AuthIdentity` mới vào tài khoản đó rồi đăng nhập; ghi AuditLog
      `auth.identity_linked`. Tài khoản chưa xác minh email: trước khi gắn, mật khẩu cũ bị thay bằng
      giá trị không ai biết, mọi phiên bị thu hồi, danh tính gắn không có email được nhà cung cấp xác
-     minh bị xoá, rồi đặt `emailVerifiedAt` (Google vừa chứng minh email; review 5a, §10).
+     minh bị xoá, rồi đặt `emailVerifiedAt` (Google vừa chứng minh email; review 5a, §10). Tài khoản
+     đã xác minh email: danh tính chưa chứng minh email vẫn bị xoá, và nếu có ít nhất một danh tính
+     bị xoá thì mọi phiên của tài khoản cũng bị thu hồi trong cùng transaction, như đặt lại mật khẩu
+     (R1: phiên kẻ chiếm chỗ mở qua danh tính đó không còn refresh được). Mật khẩu ngẫu nhiên chỉ
+     được băm khi thật sự thay hoặc tạo mật khẩu (R5).
    - Còn lại (Facebook, Google không tin cậy) → `409 OAUTH_EMAIL_IN_USE`.
 3. Không có tài khoản:
    - `intent = signin` → `404 OAUTH_ACCOUNT_NOT_FOUND` (Q451: dẫn sang Đăng ký).
@@ -104,9 +120,10 @@ Theo thứ tự, email chuẩn hoá chữ thường:
      `email_verified` → `emailVerifiedAt = now()`, Facebook → chưa xác minh và gửi thư xác minh như
      đăng ký bằng email; tạo `AuthIdentity`; AuditLog `auth.identity_linked`.
 4. Sau khi xác định được tài khoản: tài khoản phải `active` và chưa xoá (`403 ACCOUNT_INACTIVE`);
-   tài khoản admin bị BFF web từ chối như login hiện tại. Đăng nhập social không dùng bộ đếm khoá
-   mật khẩu (`failedLoginAttempts`), nhưng tài khoản đang bị khoá tạm (`lockUntil` trong tương lai)
-   vẫn bị từ chối `403 ACCOUNT_LOCKED`, để social không vòng qua khoá. Tài khoản `deletion_pending`
+   tài khoản admin bị BFF web từ chối như login hiện tại. Tài khoản đang bị khoá tạm (`lockUntil`
+   trong tương lai) bị từ chối `403 ACCOUNT_LOCKED`, để social không vòng qua khoá. Đăng nhập social
+   thành công được tính như một lần đăng nhập: đặt `lastLoginAt`, xoá `failedLoginAttempts` và
+   `lockUntil` (GĐ5-CLOSE F8). Tài khoản `deletion_pending`
    bị từ chối (`403 ACCOUNT_INACTIVE`); huỷ xoá vẫn qua đăng nhập bằng mật khẩu.
 
 ## 5. Dữ liệu
@@ -117,10 +134,15 @@ Theo thứ tự, email chuẩn hoá chữ thường:
   mỗi nhà cung cấp (unique `(userId, provider)`).
 - `OAuthLoginState(id, stateHash CHAR(64) unique, provider, intent, client, bindingHash CHAR(64),
   codeVerifier, nonce, returnUrl?, acceptedDocuments JSONB?, expiresAt, consumedAt?, handoffHash
-  CHAR(64)? unique, handoffExpiresAt?, handoffUsedAt?, userId? → User ON DELETE CASCADE, createdAt)`.
-  Mỗi lần authorize xoá tối đa 500 dòng hết hạn hơn một ngày.
+  CHAR(64)? unique, handoffExpiresAt? (index), identitySubject?, identityEmail?, identityVerified?,
+  identityTrusted?, userId? → User ON DELETE CASCADE, createdAt)`. Không có cột "đã dùng" cho mã trao
+  tay: exchange xoá hàng (R6). Mỗi lần authorize hoặc exchange xoá tối đa 500 dòng hết hạn hơn một
+  ngày, và xoá **mọi** hàng có `handoffExpiresAt` đã qua, cùng danh tính nhà cung cấp (`sub`, email)
+  giữ trên đó (R4): danh tính chỉ nằm trên state từ callback mobile tới tối đa 60 giây, rồi tới lần
+  authorize/exchange kế tiếp.
 - Xuất dữ liệu: `AuthIdentity` được xuất (nhà cung cấp, ngày gắn, lần dùng cuối; không xuất
-  `subject` thô — xuất dạng che bớt); `OAuthLoginState` loại trừ (kỹ thuật, ≤ 10 phút, chứa bí mật).
+  `subject` thô — xuất dạng che bớt); `OAuthLoginState` loại trừ (kỹ thuật, chứa bí mật; với mobile còn giữ `sub` và email nhà cung cấp
+  tới khi mã trao tay hết 60 giây, R4).
 - Ẩn danh hoá (`anonymize-account.job.ts`): xoá `AuthIdentity` và `OAuthLoginState` của tài khoản
   trong cùng transaction, để danh tính Google/Facebook không gắn lại vào dòng đã ẩn danh.
 - Migration chỉ thêm (runbook §46). Không đổi `User`.
@@ -130,8 +152,8 @@ Theo thứ tự, email chuẩn hoá chữ thường:
 | Route | Auth | Throttle (IP) | Kết quả |
 | --- | --- | --- | --- |
 | `GET /auth/oauth/providers` | không | 60/phút | `{ google: boolean, facebook: boolean }` (có cấu hình hay chưa) |
-| `POST /auth/oauth/:provider/authorize` | không | 20/phút | `{ authorizationUrl, binding }` |
-| `POST /auth/oauth/:provider/callback` | không | 20/phút | web: như login (`201`); mobile: `{ kind: 'mobile', returnUrl, handoffCode }` |
+| `POST /auth/oauth/:provider/authorize` | không | 20/phút | `{ authorizationUrl, binding }`; body `{ intent, client, acceptedDocuments?, returnUrl? }` (`returnUrl` web: allowlist §2.1, R7) |
+| `POST /auth/oauth/:provider/callback` | không | 20/phút | `200`; web: `{ kind: 'web', session: <như login>, returnUrl? }` (R7); mobile: `{ kind: 'mobile', returnUrl, handoffCode, maskedEmail }` (binding gửi kèm bị bỏ qua: cookie cũ của trình duyệt không chặn luồng mobile) |
 | `POST /auth/oauth/mobile/exchange` | không | 10/phút | như login (`201`) |
 
 Mã lỗi (BFF/app ánh xạ sang câu tiếng Việt, PO duyệt): `OAUTH_PROVIDER_DISABLED` (404),
@@ -196,3 +218,26 @@ thay danh tính đã gắn của một nhà cung cấp (unique `(userId, provide
 trạng thái, khoá tạm **trước** mọi ghi; tài khoản admin không đăng nhập bằng social
 (`403 OAUTH_ACCOUNT_NOT_ALLOWED`). Phát hiện bị bác (0/2) nhưng sửa vì rẻ: Facebook đổi code bằng
 `POST` và gửi access token ở header `Authorization`, không trong URL.
+
+### Review code độc lập sau khi làm (GĐ5-CLOSE, 11/12/2026)
+
+Bốn reviewer chỉ đọc trên toàn bộ diff, mỗi phát hiện qua một người phản biện. Đã sửa: trigger C4 không
+dùng lại unit HSK3_TOPIC đã archive và khoá advisory khi tạo unit; Trang chủ khoá topic lấy trạng thái
+bài từ lộ trình của khoá; callback mobile bỏ qua cookie binding cũ; liên kết Google tin cậy xoá mọi
+danh tính chưa xác minh email kể cả khi tài khoản đã xác minh (kẻ chiếm có thể đã được chủ hộp thư bấm
+link xác minh); khoá JWKS hỏng trả `502`; lỗi luồng mobile (không có cookie binding) hiện trang có nút
+quay lại app `hanlo://auth/oauth?error=<mã>`; nút social dùng lại được sau khi bấm Back.
+
+### Review TL (GĐ5-CLOSE FIX, 11/12/2026)
+
+- F1: luồng mobile không ghi gì trước khi binding khớp ở `/mobile/exchange` (§2.2). Mọi ghi (tạo
+  tài khoản kèm consent, gắn danh tính, thay mật khẩu và thu hồi phiên của chủ chưa xác minh, đặt
+  `emailVerifiedAt`) chạy trong một transaction; lỗi giữa chừng thì không gì thay đổi.
+- F2: `providerVerifiedEmail` theo luật tin cậy Q449 (Gmail có `email_verified`, hoặc có `hd`), không
+  theo `email_verified` thô; Facebook luôn `false`. Đặt lại mật khẩu xoá các danh tính không đạt luật đó.
+- F7: lỗi mạng, timeout, thân không phải object JSON ở mọi lần gọi nhà cung cấp (cả JWKS) → `502
+  OAUTH_PROVIDER_ERROR`.
+- F8: đăng nhập bằng nhà cung cấp cập nhật `lastLoginAt` và xoá `failedLoginAttempts`/`lockUntil` như
+  đăng nhập mật khẩu; khoá tạm vẫn được kiểm trước.
+- F10: lỗi của callback sau khi đọc được state có `details.client` (`web`/`mobile`); BFF chọn trang lỗi
+  theo trường này, chỉ dựa vào cookie binding khi state hỏng.

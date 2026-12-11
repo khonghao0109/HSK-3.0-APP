@@ -63,6 +63,7 @@ describe('CSP nonce proxy and session refresh router', () => {
     '/api/learner/dictionary/words/5/save',
     '/api/learner/email-verification/request',
     '/api/learner/exam/tests/7/attempts',
+    '/api/learner/study-reminder',
   ])('runs for targeted request %s', (url) => {
     expect(doesProxyMatch({ config, nextConfig: {}, url })).toBe(true);
   });
@@ -86,6 +87,7 @@ describe('CSP nonce proxy and session refresh router', () => {
         '/api/learner/ai/:path*',
         '/api/learner/data-exports/:path*',
         '/api/learner/account-deletion',
+        '/api/learner/study-reminder',
       ]),
     );
   });
@@ -216,6 +218,50 @@ describe('CSP nonce proxy and session refresh router', () => {
       );
       expect(res.cookies.get('hsk_learner_session_refresh')?.value).toBe(
         'rotated-learner-refresh',
+      );
+    });
+
+    it('refreshes an expiring learner cookie before the study reminder PUT (R2)', async () => {
+      const expiring = makeJwt(30);
+      const newLearnerAccess = makeJwt(900);
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        Response.json({
+          success: true,
+          data: {
+            user: { id: 2, email: 'learner@example.test', role: 'user' },
+            accessToken: newLearnerAccess,
+            refreshToken: 'rotated-learner-refresh',
+            refreshTokenExpiresAt: new Date(
+              Date.now() + 86400000,
+            ).toISOString(),
+          },
+          meta: {
+            requestId: 'test-request-id',
+            timestamp: new Date().toISOString(),
+          },
+        }),
+      );
+
+      const req = new NextRequest(
+        'https://frontend.example.test/api/learner/study-reminder',
+        {
+          method: 'PUT',
+          headers: {
+            cookie: `hsk_learner_session=${expiring}; hsk_learner_session_refresh=current-learner-refresh`,
+          },
+        },
+      );
+
+      expect(
+        doesProxyMatch({ config, nextConfig: {}, url: req.nextUrl.pathname }),
+      ).toBe(true);
+      const res = await proxy(req);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(String(fetchSpy.mock.calls[0]?.[0])).toContain(
+        '/api/v1/auth/refresh',
+      );
+      expect(res.cookies.get('hsk_learner_session')?.value).toBe(
+        newLearnerAccess,
       );
     });
 

@@ -76,8 +76,8 @@ export class OAuthController {
   ): Promise<OAuthCallbackResponseDto> {
     const result = await this.oauth.callback(providerOf(provider), dto);
     if (result.kind === 'web') {
-      const { kind, ...session } = result;
-      return { kind, session };
+      const { kind, returnUrl, ...session } = result;
+      return { kind, ...(returnUrl ? { returnUrl } : {}), session };
     }
     return result;
   }

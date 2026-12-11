@@ -1193,4 +1193,18 @@
   .learner-app .profile:has(> .profile__placement) .profile__privacy {
     grid-row: 4;
   }
+
+  /* F3 (Q468): "Nhắc học" (also .profile__privacy, so it takes row 3, or 4
+     below placement) sits above "Quyền riêng tư & dữ liệu", one row down. */
+  .learner-app
+    .profile:has(> .profile__reminder)
+    .profile__privacy:not(.profile__reminder) {
+    grid-row: 4;
+  }
+
+  .learner-app
+    .profile:has(> .profile__placement):has(> .profile__reminder)
+    .profile__privacy:not(.profile__reminder) {
+    grid-row: 5;
+  }
 }

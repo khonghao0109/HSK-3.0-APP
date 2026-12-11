@@ -71,7 +71,7 @@ export class SendStudyRemindersJob implements OnApplicationBootstrap {
     await this.boss.work(JOB_NAMES.SEND_STUDY_REMINDERS, async (jobs) => {
       for (const job of jobs) {
         try {
-          await this.run(new Date());
+          await this.run(() => new Date());
         } catch (error) {
           this.logger.error(
             `Job ${job.name} failed (id: ${job.id}): ${error instanceof Error ? error.message : String(error)}`,
@@ -82,25 +82,32 @@ export class SendStudyRemindersJob implements OnApplicationBootstrap {
     });
   }
 
-  async run(now: Date): Promise<StudyReminderRunSummary> {
+  /**
+   * F12: `clock` is read again for every batch and right before every send,
+   * so a long run never mails a learner whose 60-minute window has closed or
+   * who studied since the batch was read.
+   */
+  async run(clock: () => Date): Promise<StudyReminderRunSummary> {
     const appPublicUrl = this.config.getOrThrow<string>('APP_PUBLIC_URL');
     const summary: StudyReminderRunSummary = {
       due: 0,
       sent: 0,
       failed: 0,
       retried: 0,
-      purged: await this.purgeOldDispatches(now),
+      purged: await this.purgeOldDispatches(clock()),
     };
     let afterUserId = 0;
     for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
-      const due = await findDueReminders(this.prisma, now, {
+      const due = await findDueReminders(this.prisma, clock(), {
         channel: 'email',
         afterUserId,
         limit: BATCH,
       });
       for (const reminder of due) {
         summary.due += 1;
-        const outcome = await this.sendOne(reminder, appPublicUrl);
+        const outcome = (await this.stillDue(reminder, clock()))
+          ? await this.sendOne(reminder, appPublicUrl)
+          : 'skipped';
         if (outcome !== 'skipped') summary[outcome] += 1;
       }
       if (due.length < BATCH) break;
@@ -108,6 +115,22 @@ export class SendStudyRemindersJob implements OnApplicationBootstrap {
     }
     this.logger.log(`Study reminders ${JSON.stringify(summary)}`);
     return summary;
+  }
+
+  /** The same rules as the batch (reader), for this one learner at `now`. */
+  private async stillDue(
+    reminder: DueStudyReminder,
+    now: Date,
+  ): Promise<boolean> {
+    const [again] = await findDueReminders(this.prisma, now, {
+      channel: 'email',
+      afterUserId: reminder.userId - 1,
+      limit: 1,
+    });
+    return (
+      again?.userId === reminder.userId &&
+      again.localDate === reminder.localDate
+    );
   }
 
   private async sendOne(
@@ -129,7 +152,7 @@ export class SendStudyRemindersJob implements OnApplicationBootstrap {
         text: buildStudyReminderText({
           reminderTime: reminder.reminderTime,
           learnUrl: `${appPublicUrl.replace(/\/+$/u, '')}/learn`,
-          settingsUrl: reminderSettingsUrl(appPublicUrl, reminder),
+          settingsUrl: reminderSettingsUrl(appPublicUrl),
         }),
       });
     } catch (error) {

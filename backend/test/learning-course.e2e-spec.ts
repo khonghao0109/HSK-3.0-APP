@@ -187,7 +187,9 @@ describe('Learner courses and enrollment (ADR-009 C3a) E2E', () => {
       const hsk4 = (course.body.data.units as CourseUnitBody[]).find(
         (unit) => unit.levelCode === 'HSK4',
       );
-      expect(hsk4).toMatchObject({ gradeNumber: null, volume: null });
+      // gradeNumber is whatever made the unit first (this fixture, the C2
+      // backfill or the C4 trigger, which set it to the band): not checked.
+      expect(hsk4).toMatchObject({ levelCode: 'HSK4', volume: null });
     });
   });
 
@@ -665,22 +667,40 @@ describe('Learner courses and enrollment (ADR-009 C3a) E2E', () => {
     const title = `Course lesson ${slug}`;
     const lesson = await prisma.lesson.create({
       data: {
-        levelId,
+        // ADR-009 C4: a lesson takes its unit's Level, and a textbook unit has
+        // none; a lesson without a unit goes to the HSK3_TOPIC unit (trigger).
+        levelId: courseUnitId === undefined ? levelId : null,
         courseUnitId,
         title,
         orderIndex,
         slug: `course-${slug}-${suffix}`,
         status: 'published',
         publishedAt: new Date(),
-        stories: {
-          create: {
-            levelId,
-            title: `${title} story`,
-            slug: `course-${slug}-story-${suffix}`,
-            content: {},
-            status: 'published',
-          },
-        },
+        // A Story shares its lesson's Level, which a textbook lesson does not
+        // have (C4): a published Topic is its instructional block instead.
+        ...(courseUnitId === undefined
+          ? {
+              stories: {
+                create: {
+                  levelId,
+                  title: `${title} story`,
+                  slug: `course-${slug}-story-${suffix}`,
+                  content: {},
+                  status: 'published' as const,
+                },
+              },
+            }
+          : {
+              topics: {
+                create: {
+                  title: `${title} topic`,
+                  content: [{ type: 'text', value: 'C3a' }],
+                  orderIndex: 1,
+                  status: 'published' as const,
+                  publishedAt: new Date(),
+                },
+              },
+            }),
       },
       select: { id: true },
     });

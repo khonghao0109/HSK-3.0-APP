@@ -111,6 +111,21 @@ export const onboardingCompleteInputSchema = z
     message:
       'reminderTime must be non-null if and only if reminderEnabled is true',
   });
+/**
+ * F3 (Q468): the "Nhắc học" switch of Hồ sơ. Off is the switch alone; on needs
+ * a time (Q11), like the plan screen.
+ */
+export const studyReminderInputSchema = z.union([
+  z.object({ reminderEnabled: z.literal(false) }).strict(),
+  z
+    .object({
+      reminderEnabled: z.literal(true),
+      reminderTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+    })
+    .strict(),
+]);
+export type StudyReminderInput = z.infer<typeof studyReminderInputSchema>;
+
 export type OnboardingCompleteInput = z.infer<
   typeof onboardingCompleteInputSchema
 >;

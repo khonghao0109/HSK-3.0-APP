@@ -9720,6 +9720,67 @@
         ]
       }
     },
+    "/api/v1/onboarding/goals/current/reminder": {
+      "put": {
+        "operationId": "OnboardingController_updateReminder",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReminderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "F3 (Q468): reminder switch and time of the current goal, in place; the plan is untouched.",
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
     "/api/v1/learning-plans/current": {
       "get": {
         "operationId": "LearningPlansController_getCurrentLearningPlan",
@@ -12521,7 +12582,7 @@
           },
           "returnUrl": {
             "type": "string",
-            "description": "Mobile only: `hanlo://auth/oauth` (Expo Go URL outside production).",
+            "description": "Mobile: `hanlo://auth/oauth` (Expo Go URL outside production). Web (R7):\noptional, one of `/verify-email`, `/learn/profile`, `/learn/profile#nhac-hoc`\nby exact match, where the browser lands after signing in.",
             "maxLength": 200
           }
         },
@@ -12550,7 +12611,7 @@
           },
           "returnUrl": {
             "type": "string",
-            "description": "Mobile: where the BFF sends the browser, with `?code=<handoffCode>`."
+            "description": "Mobile: where the BFF sends the browser, with `?code=<handoffCode>`.\nWeb (R7): the allowlisted path given at authorize, if any."
           },
           "handoffCode": {
             "type": "string"
@@ -19630,6 +19691,22 @@
           "dailyMinutes",
           "reminderEnabled",
           "startDate"
+        ]
+      },
+      "UpdateReminderDto": {
+        "type": "object",
+        "properties": {
+          "reminderEnabled": {
+            "type": "boolean"
+          },
+          "reminderTime": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+          }
+        },
+        "required": [
+          "reminderEnabled"
         ]
       },
       "ExamQuestionOptionDto": {

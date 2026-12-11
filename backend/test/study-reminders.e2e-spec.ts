@@ -181,7 +181,7 @@ describe('Study reminders (M2.B7) E2E', () => {
     const early = await learner('early', { time: '19:30' });
     const late = await learner('late', { time: '18:05' });
 
-    await job.run(NOW);
+    await job.run(() => NOW);
 
     expect(mailer.to(early.email)).toHaveLength(0);
     // 18:05 + 60 min = 19:05: the window is closed at 19:05 exactly.
@@ -192,7 +192,7 @@ describe('Study reminders (M2.B7) E2E', () => {
     expect(mail.text).toContain('(19:00)');
     expect(mail.text).toContain('Học tiếp: http://localhost:3000/learn');
     expect(mail.text).toContain(
-      'Tắt nhắc nhở (cần đăng nhập): http://localhost:3000/onboarding/plan?purpose=hsk_exam&band=2',
+      'Tắt nhắc nhở (cần đăng nhập): http://localhost:3000/learn/profile?anchor=nhac-hoc#nhac-hoc',
     );
     expect(await dispatches(onTime.id)).toEqual([
       {
@@ -205,8 +205,8 @@ describe('Study reminders (M2.B7) E2E', () => {
 
   it('[R2] sends once per local day, also when the job runs again or twice at once', async () => {
     const once = await learner('once');
-    await Promise.all([job.run(NOW), job.run(NOW)]);
-    await job.run(new Date(NOW.getTime() + 5 * 60_000));
+    await Promise.all([job.run(() => NOW), job.run(() => NOW)]);
+    await job.run(() => new Date(NOW.getTime() + 5 * 60_000));
     expect(mailer.to(once.email)).toHaveLength(1);
     expect(await dispatches(once.id)).toHaveLength(1);
   });
@@ -219,7 +219,7 @@ describe('Study reminders (M2.B7) E2E', () => {
     // 2026-12-10 23:30 in Ho Chi Minh City.
     await studied(yesterday.id, '2026-12-10T16:30:00.000Z');
 
-    await job.run(NOW);
+    await job.run(() => NOW);
 
     expect(mailer.to(today.email)).toHaveLength(0);
     expect(await dispatches(today.id)).toEqual([]);
@@ -238,7 +238,7 @@ describe('Study reminders (M2.B7) E2E', () => {
     ]);
     const ok = await learner('ok');
 
-    await job.run(NOW);
+    await job.run(() => NOW);
 
     for (const one of skipped) {
       expect(mailer.to(one.email)).toHaveLength(0);
@@ -256,14 +256,14 @@ describe('Study reminders (M2.B7) E2E', () => {
       time: '19:00',
       timezone: 'Mars/Olympus',
     });
-    await job.run(NOW);
+    await job.run(() => NOW);
     expect(mailer.to(newYork.email)).toHaveLength(1);
     expect(mailer.to(hcmAtSeven.email)).toHaveLength(0);
     expect(mailer.to(unknown.email)).toHaveLength(1);
 
     // 23:30 reminder, run at 00:10 the next local day (2026-12-12).
     const night = await learner('night', { time: '23:30' });
-    await job.run(new Date('2026-12-11T17:10:00.000Z'));
+    await job.run(() => new Date('2026-12-11T17:10:00.000Z'));
     expect(mailer.to(night.email)).toHaveLength(1);
     expect(await dispatches(night.id)).toEqual([
       expect.objectContaining({
@@ -284,7 +284,7 @@ describe('Study reminders (M2.B7) E2E', () => {
       new MailDeliveryError('bad address', { retryable: false }),
     );
 
-    const first = await job.run(NOW);
+    const first = await job.run(() => NOW);
     expect(first.retried).toBeGreaterThanOrEqual(1);
     expect(first.failed).toBeGreaterThanOrEqual(1);
     expect(await dispatches(flaky.id)).toEqual([]);
@@ -293,12 +293,12 @@ describe('Study reminders (M2.B7) E2E', () => {
     ]);
 
     mailer.failures.clear();
-    await job.run(new Date(NOW.getTime() + 5 * 60_000));
+    await job.run(() => new Date(NOW.getTime() + 5 * 60_000));
     expect(mailer.to(flaky.email)).toHaveLength(1);
     expect(mailer.to(bounced.email)).toHaveLength(0);
   });
 
-  it('[R7] links to the goal step when the goal has no purpose or band, and purges old dispatch rows', async () => {
+  it('[R7] links Hồ sơ #nhac-hoc also when the goal has no purpose or band (F3), and purges old dispatch rows', async () => {
     const noPurpose = await learner('no-purpose', {
       purpose: null,
       band: null,
@@ -312,10 +312,10 @@ describe('Study reminders (M2.B7) E2E', () => {
       },
     });
 
-    const summary = await job.run(NOW);
+    const summary = await job.run(() => NOW);
 
     expect(mailer.to(noPurpose.email)[0]?.text).toContain(
-      'Tắt nhắc nhở (cần đăng nhập): http://localhost:3000/onboarding/plan\n',
+      'Tắt nhắc nhở (cần đăng nhập): http://localhost:3000/learn/profile?anchor=nhac-hoc#nhac-hoc\n',
     );
     expect(summary.purged).toBeGreaterThanOrEqual(1);
     expect(await dispatches(old.id)).toEqual([]);

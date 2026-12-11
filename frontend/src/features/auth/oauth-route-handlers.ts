@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import type { CurrentLegalDocument } from '@/features/legal/legal-documents';
+import { isSignInTarget } from '@/features/learner-auth/sign-in-next';
 import { BackendRequestError } from '@/lib/api/api-error';
 
 import { setLearnerSessionCookies } from './learner-session-route-handlers';
@@ -50,13 +51,13 @@ export type OAuthHandlerDependencies = {
       intent: 'signin' | 'signup';
       client: 'web';
       acceptedDocuments?: CurrentLegalDocument[];
+      returnUrl?: string;
     },
   ) => Promise<OAuthAuthorizeResult>;
   callback: (
     provider: OAuthWebProvider,
     body: { code: string; state: string; binding?: string },
   ) => Promise<OAuthCallbackResult>;
-  loadLegalDocuments: () => Promise<CurrentLegalDocument[]>;
   logout: (accessToken: string) => Promise<void>;
 };
 
@@ -81,8 +82,8 @@ function setBindingCookie(
 
 /**
  * POST /api/auth/oauth/:provider/start — same-origin only (security review
- * 5a: a cross-site GET must not start a sign-up). Sign-up attaches the legal
- * documents in force, exactly what the ticked checkbox stands for (Q451).
+ * 5a: a cross-site GET must not start a sign-up). Sign-up passes on the legal
+ * documents the page showed, what the ticked checkbox stands for (Q451, F11).
  */
 export async function handleOAuthStart(
   request: NextRequest,
@@ -100,15 +101,19 @@ export async function handleOAuthStart(
   const input = oauthStartInputSchema.safeParse(payload);
   if (!input.success) return safeResponse(400);
 
+  // F11: exactly what the page showed next to the ticked checkbox (Q451),
+  // never reloaded here, so a change in between is a mismatch, not a consent.
+  const acceptedDocuments =
+    input.data.intent === 'signup' ? input.data.acceptedDocuments : undefined;
+  // R7: the allowlisted page sign-in should land on, kept in the state.
+  const returnUrl =
+    input.data.intent === 'signin' ? input.data.next : undefined;
   try {
-    const acceptedDocuments =
-      input.data.intent === 'signup'
-        ? await deps.loadLegalDocuments()
-        : undefined;
     const result = await deps.authorize(provider, {
       intent: input.data.intent,
       client: 'web',
       ...(acceptedDocuments ? { acceptedDocuments } : {}),
+      ...(returnUrl ? { returnUrl } : {}),
     });
     const response = NextResponse.json({
       success: true,
@@ -119,6 +124,18 @@ export async function handleOAuthStart(
   } catch (error) {
     if (error instanceof BackendRequestError && error.status === 404) {
       return safeResponse(404);
+    }
+    if (
+      error instanceof BackendRequestError &&
+      (error.code === 'LEGAL_DOCUMENT_MISMATCH' ||
+        error.code === 'LEGAL_CONSENT_REQUIRED')
+    ) {
+      return noStore(
+        NextResponse.json(
+          { success: false, error: { code: error.code } },
+          { status: 409 },
+        ),
+      );
     }
     return safeResponse(
       error instanceof BackendRequestError && [400, 429].includes(error.status)
@@ -169,6 +186,26 @@ function mobileReturnPage(
   });
 }
 
+/** Default app deep link (Q452); a return URL is never taken from the request. */
+const MOBILE_RETURN_URL = 'hanlo://auth/oauth';
+
+function mobileErrorPage(code: string) {
+  const known = KNOWN_ERRORS.has(code) ? code : 'OAUTH_STATE_INVALID';
+  const target = new URL(MOBILE_RETURN_URL);
+  target.searchParams.set('error', known);
+  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Đăng nhập không thành công</title></head><body><main><h1>Đăng nhập không thành công</h1><p><a href="${escapeHtml(target.toString())}">Quay lại ứng dụng Hán Lộ</a></p><p><a href="/sign-in">Đăng nhập trên web</a></p></main></body></html>`;
+  return new NextResponse(html, {
+    status: 200,
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+      'referrer-policy': 'no-referrer',
+      'content-security-policy':
+        "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    },
+  });
+}
+
 /**
  * GET /api/auth/oauth/:provider/callback — the provider sends the browser
  * here. Web: session cookies, then /learn. Mobile: the return page. Errors go
@@ -180,16 +217,22 @@ export async function handleOAuthCallback(
   provider: string,
   deps: OAuthHandlerDependencies,
 ): Promise<NextResponse> {
-  if (!isOAuthWebProvider(provider))
-    return errorRedirect('OAUTH_STATE_INVALID', deps);
+  const binding = request.cookies.get(OAUTH_BINDING_COOKIE)?.value;
+  // F10: once the backend has read the state it says whose sign-in it was
+  // (`details.client`). Before that, or when the state is broken, the cookie
+  // decides: mobile sign-ins carry none (the app holds its secret).
+  const fail = (failure: string, client?: 'web' | 'mobile') =>
+    (client ?? (binding ? 'web' : 'mobile')) === 'web'
+      ? errorRedirect(failure, deps)
+      : mobileErrorPage(failure);
+  if (!isOAuthWebProvider(provider)) return fail('OAUTH_STATE_INVALID');
   const params = request.nextUrl.searchParams;
-  if (params.has('error')) return errorRedirect('OAUTH_PROVIDER_DENIED', deps);
+  if (params.has('error')) return fail('OAUTH_PROVIDER_DENIED');
   const code = params.get('code');
   const state = params.get('state');
   if (!code || !state || code.length > 2048 || state.length > 100) {
-    return errorRedirect('OAUTH_STATE_INVALID', deps);
+    return fail('OAUTH_STATE_INVALID');
   }
-  const binding = request.cookies.get(OAUTH_BINDING_COOKIE)?.value;
 
   let result: OAuthCallbackResult;
   try {
@@ -199,11 +242,11 @@ export async function handleOAuthCallback(
       ...(binding ? { binding } : {}),
     });
   } catch (error) {
-    return errorRedirect(
+    return fail(
       error instanceof BackendRequestError && error.code
         ? error.code
         : 'OAUTH_STATE_INVALID',
-      deps,
+      error instanceof BackendRequestError ? error.details?.client : undefined,
     );
   }
 
@@ -216,7 +259,10 @@ export async function handleOAuthCallback(
     }
     return errorRedirect('OAUTH_ACCOUNT_NOT_ALLOWED', deps);
   }
-  const response = redirectTo('/learn', deps);
+  const response = redirectTo(
+    isSignInTarget(result.returnUrl) ? result.returnUrl : '/learn',
+    deps,
+  );
   setLearnerSessionCookies(response, result.session, deps);
   return response;
 }

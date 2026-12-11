@@ -3,6 +3,10 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import type { CurrentLegalDocument } from '@/features/legal/legal-documents';
+
+import type { SignInTarget } from './sign-in-next';
+
 import {
   OAUTH_CONSENT_FIRST,
   OAUTH_START_FAILED,
@@ -35,6 +39,12 @@ export function LearnerAuthAlternatives({
     intent: 'signin' | 'signup';
     consented?: boolean;
     error?: string;
+    /** F11: the versions the sign-up page shows, sent as the password form does. */
+    acceptedDocuments?: readonly CurrentLegalDocument[];
+    /** R3: the page could not read the current versions, so it has none to send. */
+    legalReadFailed?: boolean;
+    /** R7: sign-in's allowlisted `next`, kept by the backend through the provider. */
+    next?: SignInTarget;
   };
 } = {}) {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -71,20 +81,50 @@ export function LearnerAuthAlternatives({
       triggerToast(OAUTH_CONSENT_FIRST);
       return;
     }
+    if (oauth.intent === 'signup' && oauth.legalReadFailed) {
+      triggerToast(OAUTH_START_FAILED);
+      return;
+    }
     if (starting) return;
     setStarting(true);
     try {
       const response = await fetch(`/api/auth/oauth/${provider}/start`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ intent: oauth.intent }),
+        body: JSON.stringify(
+          oauth.intent === 'signup'
+            ? // R3: `[]` when no version exists, as the backend expects.
+              {
+                intent: 'signup',
+                acceptedDocuments: oauth.acceptedDocuments ?? [],
+              }
+            : {
+                intent: oauth.intent,
+                ...(oauth.next ? { next: oauth.next } : {}),
+              },
+        ),
       });
       const body = (await response.json().catch(() => null)) as {
         authorizationUrl?: unknown;
+        error?: { code?: unknown };
       } | null;
+      const legal = body?.error?.code;
+      if (
+        response.status === 409 &&
+        (legal === 'LEGAL_DOCUMENT_MISMATCH' ||
+          legal === 'LEGAL_CONSENT_REQUIRED')
+      ) {
+        // F11: the terms changed since this page was shown: reload it to show
+        // the new versions, with the Q469 sentence.
+        window.location.assign(`/sign-up?oauth=${legal}`);
+        setStarting(false);
+        return;
+      }
       if (response.ok && typeof body?.authorizationUrl === 'string') {
         // A navigation, not a form post: CSP form-action stays 'self'.
         window.location.assign(body.authorizationUrl);
+        // Back from the provider may restore this page from bfcache: keep the buttons usable.
+        setStarting(false);
         return;
       }
       triggerToast(response.status === 404 ? COMING_SOON : OAUTH_START_FAILED);

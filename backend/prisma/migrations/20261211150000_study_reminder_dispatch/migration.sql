@@ -24,4 +24,3 @@ CREATE UNIQUE INDEX "StudyReminderDispatch_userId_localDate_channel_key" ON "Stu
 
 -- AddForeignKey
 ALTER TABLE "StudyReminderDispatch" ADD CONSTRAINT "StudyReminderDispatch_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-

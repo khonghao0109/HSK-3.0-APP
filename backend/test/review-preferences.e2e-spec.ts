@@ -10,6 +10,7 @@ import { normalizePinyin } from '../src/common/utils/normalize-pinyin';
 import { createSafeValidationException } from '../src/common/validation/safe-validation-exception.factory';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { assertDisposableTestDatabase } from './utils/assert-disposable-database';
+import { deleteTestLevel } from './utils/level-cleanup';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -193,7 +194,7 @@ describe('Review preferences E2E (M3.3c)', () => {
               where: { id: found.id },
               data: { status: found.status, deletedAt: found.deletedAt },
             })
-          : prisma.level.delete({ where: { id: level.id } }),
+          : deleteTestLevel(prisma, { id: level.id }),
       );
       levelIds.push(level.id);
       levelNames[code] = level.name;

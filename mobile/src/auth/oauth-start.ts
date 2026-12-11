@@ -10,6 +10,22 @@ export const OAUTH_CONSENT_FIRST = 'Hãy đánh dấu đồng ý Điều khoản
 export const OAUTH_START_FAILED = 'Không mở được trang đăng nhập. Vui lòng thử lại.';
 export const OAUTH_EXCHANGE_FAILED = 'Đăng nhập không thành công. Vui lòng thử lại.';
 
+/** `hanlo://auth/oauth?error=<code>` from the server's failure page; same sentences as the web. */
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  OAUTH_ACCOUNT_NOT_FOUND: 'Tài khoản Google/Facebook này chưa có trên Hán Lộ. Hãy tạo tài khoản trước.',
+  OAUTH_EMAIL_IN_USE: 'Email này đã có tài khoản. Hãy đăng nhập bằng mật khẩu.',
+  OAUTH_EMAIL_REQUIRED:
+    'Facebook chưa cho Hán Lộ xem email của bạn. Hãy cho phép xem email, hoặc đăng ký bằng email.',
+  OAUTH_PROVIDER_DENIED: 'Bạn đã huỷ đăng nhập.',
+  OAUTH_ACCOUNT_NOT_ALLOWED: 'Tài khoản này không đăng nhập được bằng Google hoặc Facebook.',
+  ACCOUNT_INACTIVE: 'Tài khoản này không còn hoạt động.',
+  ACCOUNT_LOCKED: 'Tài khoản đang tạm khoá. Vui lòng thử lại sau.',
+};
+
+export function oauthErrorMessage(code: string | undefined): string {
+  return (code && OAUTH_ERROR_MESSAGES[code]) || OAUTH_EXCHANGE_FAILED;
+}
+
 /** Deep link the server sends the browser back to (`hanlo://auth/oauth`, or Expo Go's URL in dev). */
 export function oauthReturnUrl(): string {
   return ExpoLinking.createURL('auth/oauth');

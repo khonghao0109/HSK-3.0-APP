@@ -362,6 +362,29 @@ describe('LearnerRegisterForm — một bản control cho bản web (M2.10c)', (
       expect(submit).toBeDisabled();
     });
 
+    it('sends the documents this page shows to the Google start too (F11)', async () => {
+      vi.stubGlobal('location', { assign: vi.fn() });
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        Response.json({
+          success: true,
+          authorizationUrl: 'https://accounts.example/auth',
+        }),
+      );
+      render(<LearnerRegisterForm legalDocuments={CURRENT_DOCUMENTS} />);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('checkbox', { name: CONSENT_LABEL }));
+      await user.click(
+        screen.getByRole('button', { name: 'Tiếp tục với Google' }),
+      );
+      await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+      expect(fetchSpy.mock.calls[0]?.[0]).toBe('/api/auth/oauth/google/start');
+      expect(lastRequestBody(fetchSpy)).toEqual({
+        intent: 'signup',
+        acceptedDocuments: CURRENT_DOCUMENTS,
+      });
+      vi.unstubAllGlobals();
+    });
+
     it('sends the current documents as acceptedDocuments to the BFF', async () => {
       const fetchSpy = vi
         .spyOn(globalThis, 'fetch')

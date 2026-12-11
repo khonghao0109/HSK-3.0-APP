@@ -1,6 +1,5 @@
 import 'server-only';
 
-import { getCurrentLegalDocuments } from '@/features/legal/legal-documents-service';
 import { backend } from '@/lib/api/server-backend';
 import { serverEnv } from '@/lib/config/server-env';
 
@@ -30,7 +29,6 @@ export function oauthDependencies(): OAuthHandlerDependencies {
           body,
         }),
       ).data,
-    loadLegalDocuments: getCurrentLegalDocuments,
     logout: async (token) => {
       await backend.request('/api/v1/auth/logout', { method: 'POST', token });
     },

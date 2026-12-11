@@ -3,6 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LearnerAuthAlternatives } from './learner-auth-alternatives';
 
+const DOCS = [
+  { type: 'terms', version: '2.0', sha256: 'c'.repeat(64) },
+  { type: 'privacy', version: '2.0', sha256: 'd'.repeat(64) },
+] as const;
+
 describe('LearnerAuthAlternatives', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -136,17 +141,19 @@ describe('LearnerAuthAlternatives — slot switchLink (M2.10c)', () => {
     it('starts the provider with a same-origin POST, then navigates to it', async () => {
       const assign = vi.fn();
       vi.stubGlobal('location', { assign });
-      const fetchSpy = vi
-        .spyOn(globalThis, 'fetch')
-        .mockResolvedValue(
-          Response.json({
-            success: true,
-            authorizationUrl: 'https://accounts.example/auth',
-          }),
-        );
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        Response.json({
+          success: true,
+          authorizationUrl: 'https://accounts.example/auth',
+        }),
+      );
       render(
         <LearnerAuthAlternatives
-          oauth={{ intent: 'signup', consented: true }}
+          oauth={{
+            intent: 'signup',
+            consented: true,
+            acceptedDocuments: DOCS,
+          }}
         />,
       );
       fireEvent.click(
@@ -155,11 +162,125 @@ describe('LearnerAuthAlternatives — slot switchLink (M2.10c)', () => {
       await vi.waitFor(() =>
         expect(assign).toHaveBeenCalledWith('https://accounts.example/auth'),
       );
+      // F11: exactly the versions the page showed, like the password form.
       expect(fetchSpy).toHaveBeenCalledWith('/api/auth/oauth/facebook/start', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ intent: 'signup' }),
+        body: JSON.stringify({ intent: 'signup', acceptedDocuments: DOCS }),
       });
+    });
+
+    it('sign-up with no current legal version sends an explicit empty list (R3)', async () => {
+      vi.stubGlobal('location', { assign: vi.fn() });
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        Response.json({
+          success: true,
+          authorizationUrl: 'https://accounts.example/auth',
+        }),
+      );
+      render(
+        <LearnerAuthAlternatives
+          oauth={{ intent: 'signup', consented: true, acceptedDocuments: [] }}
+        />,
+      );
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Tiếp tục với Google' }),
+      );
+      await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+      expect(fetchSpy).toHaveBeenCalledWith('/api/auth/oauth/google/start', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ intent: 'signup', acceptedDocuments: [] }),
+      });
+    });
+
+    it('sign-up whose legal read failed starts nothing and says the start failed (R3)', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      render(
+        <LearnerAuthAlternatives
+          oauth={{
+            intent: 'signup',
+            consented: true,
+            acceptedDocuments: [],
+            legalReadFailed: true,
+          }}
+        />,
+      );
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Tiếp tục với Facebook' }),
+      );
+      expect(
+        await screen.findByText(
+          'Không mở được trang đăng nhập. Vui lòng thử lại.',
+        ),
+      ).toBeInTheDocument();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('sign-in passes the allowlisted next on to the provider start (R7)', async () => {
+      vi.stubGlobal('location', { assign: vi.fn() });
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        Response.json({
+          success: true,
+          authorizationUrl: 'https://accounts.example/auth',
+        }),
+      );
+      render(
+        <LearnerAuthAlternatives
+          oauth={{ intent: 'signin', next: '/learn/profile#nhac-hoc' }}
+        />,
+      );
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Tiếp tục với Google' }),
+      );
+      await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+      expect(fetchSpy).toHaveBeenCalledWith('/api/auth/oauth/google/start', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          intent: 'signin',
+          next: '/learn/profile#nhac-hoc',
+        }),
+      });
+    });
+
+    it('reloads sign-up with the Q469 sentence when the terms changed since the page was shown (F11)', async () => {
+      const assign = vi.fn();
+      vi.stubGlobal('location', { assign });
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        Response.json(
+          { success: false, error: { code: 'LEGAL_DOCUMENT_MISMATCH' } },
+          { status: 409 },
+        ),
+      );
+      render(
+        <LearnerAuthAlternatives
+          oauth={{
+            intent: 'signup',
+            consented: true,
+            acceptedDocuments: DOCS,
+          }}
+        />,
+      );
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Tiếp tục với Google' }),
+      );
+      await vi.waitFor(() =>
+        expect(assign).toHaveBeenCalledWith(
+          '/sign-up?oauth=LEGAL_DOCUMENT_MISMATCH',
+        ),
+      );
+    });
+
+    it('shows the Q469 sentence for ?oauth=LEGAL_DOCUMENT_MISMATCH', () => {
+      render(
+        <LearnerAuthAlternatives
+          oauth={{ intent: 'signup', error: 'LEGAL_DOCUMENT_MISMATCH' }}
+        />,
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Điều khoản vừa được cập nhật. Hãy tải lại trang và đồng ý lại.',
+      );
     });
 
     it('keeps "coming soon" for a provider that is not configured, and for Apple', async () => {

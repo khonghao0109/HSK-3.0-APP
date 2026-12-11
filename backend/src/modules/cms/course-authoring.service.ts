@@ -126,6 +126,18 @@ export class CourseAuthoringService {
     return this.executeMutation(() =>
       this.prisma.$transaction(async (tx) => {
         await lockActiveCmsActor(tx, actor.id);
+        // GĐ5-CLOSE F5: one live topic course (DB index Course_one_topic_key).
+        if (
+          dto.kind === 'topic' &&
+          (await tx.course.count({
+            where: { kind: 'topic', deletedAt: null },
+          })) > 0
+        ) {
+          throw new BadRequestException({
+            code: 'COURSE_TOPIC_EXISTS',
+            message: 'Only one live topic course is allowed.',
+          });
+        }
         const course = await tx.course.create({
           data: {
             code: dto.code,
@@ -344,6 +356,18 @@ export class CourseAuthoringService {
     return this.executeMutation(() =>
       this.prisma.$transaction(async (tx) => {
         const course = await this.lockCourse(tx, actor.id, courseId);
+        // R10: Level-only lessons join HSK3_TOPIC (C4 trigger); archiving it
+        // would refuse every such lesson (F9), so the CMS keeps it live.
+        if (
+          status === 'archived' &&
+          course.code === 'HSK3_TOPIC' &&
+          !isArchived(course)
+        ) {
+          throw new BadRequestException({
+            code: 'COURSE_TOPIC_REQUIRED',
+            message: 'The HSK3_TOPIC course cannot be archived.',
+          });
+        }
         if (isArchived(course) || course.status === status) {
           if (status === 'published' && isArchived(course)) {
             assertNotArchived(course, 'Course');

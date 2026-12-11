@@ -454,13 +454,20 @@ model OAuthLoginState {
   consumedAt        DateTime?
   handoffHash       String?      @unique @db.Char(64)
   handoffExpiresAt  DateTime?
-  handoffUsedAt     DateTime?
+  /// Mobile (F1): the identity the provider proved, kept until the app trades
+  /// the handoff code with its binding; every write happens only then.
+  identitySubject   String?      @db.VarChar(255)
+  identityEmail     String?      @db.VarChar(320)
+  identityVerified  Boolean?
+  identityTrusted   Boolean?
   userId            Int?
   createdAt         DateTime     @default(now())
 
   user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
+  /// R4: an expired handoff, and the identity it holds, goes at the next authorize/exchange.
+  @@index([handoffExpiresAt])
 }
 
 /// M2.B7 (Q462): channel of a study reminder; push comes with M7.3.
@@ -927,6 +934,8 @@ model Lesson {
 /// SQL-only checks: Course_code_format_check (A–Z, 0–9, `_`, 3–40 chars),
 /// Course_curriculumVersion_check (HSK_2_0 | HSK_3_0 | null),
 /// Course_orderIndex_check (>= 1).
+/// SQL-only partial unique index Course_one_topic_key: at most one live
+/// (deletedAt null) course of kind `topic` (GĐ5-CLOSE F5, runbook §44).
 model Course {
   id                Int           @id @default(autoincrement())
   code              String        @unique

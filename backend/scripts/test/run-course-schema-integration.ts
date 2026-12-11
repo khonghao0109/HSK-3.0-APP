@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -19,6 +19,11 @@ import { assertDisposableTestDatabase } from '../../src/common/utils/assert-disp
  * 3. `<name>_course_c4stop_verify`: up to the one before course_contract with a
  *    lesson that has no unit; course_contract must stop with its preflight
  *    message (runbook §44) and leave the column nullable.
+ * 4. `<name>_course_c4topics_verify`: same, with two live topic courses; the
+ *    preflight stops (GĐ5-CLOSE F5).
+ *
+ * On the fresh database two connections also add the first lesson of one
+ * Level at the same time: exactly one unit is made (GĐ5-CLOSE F4).
  *
  * TEST_DATABASE_URL only supplies the server and credentials; its own
  * database is never touched. Both databases must not exist beforehand.
@@ -66,6 +71,60 @@ const migrate = (url: string, schema: string) =>
     ...process.env,
     DATABASE_URL: url,
   });
+
+/**
+ * F4: two connections add the first lesson of a new Level at once. The first
+ * holds its transaction (and the trigger's advisory lock) open for 3 s; the
+ * second inserts after 1 s, so it waits on the lock and must then reuse the
+ * unit the first made instead of making another.
+ */
+function concurrentFirstLessons(url: string): void {
+  const level = psql(
+    url,
+    '-tAc',
+    `INSERT INTO "Level" (name, code, "orderIndex", "minBand", "maxBand", status, "updatedAt")
+     SELECT 'C4 race', 'HSK' || b, 970301, b, b, 'published', CURRENT_TIMESTAMP
+     FROM generate_series(6, 1, -1) b
+     WHERE NOT EXISTS (SELECT 1 FROM "Level" WHERE code = 'HSK' || b)
+     LIMIT 1 RETURNING id`,
+  )
+    .trim()
+    .split('\n')[0];
+  check(/^\d+$/.test(level ?? ''), 'a free Level for the race');
+  const insert = (slug: string, orderIndex: number) =>
+    `INSERT INTO "Lesson" ("levelId", title, "orderIndex", slug, "updatedAt") VALUES (${level}, '${slug}', ${orderIndex}, '${slug}', CURRENT_TIMESTAMP);`;
+  const first = spawn(
+    'psql',
+    [
+      url,
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-c',
+      `BEGIN; ${insert('c4-race-a', 1)} SELECT pg_sleep(3); COMMIT;`,
+    ],
+    { stdio: 'ignore' },
+  );
+  try {
+    psql(url, '-c', `SELECT pg_sleep(1); ${insert('c4-race-b', 2)}`);
+  } finally {
+    if (first.exitCode === null) first.unref();
+  }
+  const units = psql(
+    url,
+    '-tAc',
+    `SELECT count(*) FROM "CourseUnit" u JOIN "Course" c ON c.id = u."courseId"
+     WHERE c.code = 'HSK3_TOPIC' AND u."levelId" = ${level}`,
+  ).trim();
+  const lessons = psql(
+    url,
+    '-tAc',
+    `SELECT count(DISTINCT "courseUnitId") || '/' || count(*) FROM "Lesson" WHERE slug IN ('c4-race-a', 'c4-race-b')`,
+  ).trim();
+  check(
+    lessons === '1/2' && units === '1',
+    `two first lessons of one Level at once make exactly one unit (lessons ${lessons}, units ${units})`,
+  );
+}
 
 const maintenance = urlFor('postgres');
 const created: string[] = [];
@@ -257,6 +316,7 @@ try {
   }
   console.log(`ok - no drift: ${drift.stdout.trim()}`);
   psql(fresh, '-f', resolve('test/database/course-contract.integration.sql'));
+  concurrentFirstLessons(fresh);
 
   const preC4Schema = prismaWithout(preC4Dir, fromContract);
   const upgrade = createDatabase(`${base}_course_upgrade_verify`);
@@ -312,6 +372,34 @@ try {
       `SELECT is_nullable FROM information_schema.columns WHERE table_name = 'Lesson' AND column_name = 'courseUnitId'`,
     ).trim() === 'YES',
     'a stopped C4 leaves Lesson.courseUnitId nullable',
+  );
+
+  const topics = createDatabase(`${base}_course_c4topics_verify`);
+  migrate(topics, preC4Schema);
+  psql(
+    topics,
+    '-c',
+    `INSERT INTO "Course" (code, kind, "curriculumVersion", title, "orderIndex", "updatedAt") VALUES
+       ('C4_TOPIC_A', 'topic', 'HSK_3_0', 'Topic A', 980001, CURRENT_TIMESTAMP),
+       ('C4_TOPIC_B', 'topic', 'HSK_3_0', 'Topic B', 980002, CURRENT_TIMESTAMP)`,
+  );
+  const twoTopics = spawnSync(
+    'npx',
+    [
+      'prisma',
+      'migrate',
+      'deploy',
+      '--schema',
+      join(prismaDir, 'schema.prisma'),
+    ],
+    { encoding: 'utf8', env: { ...process.env, DATABASE_URL: topics } },
+  );
+  check(
+    twoTopics.status !== 0 &&
+      `${twoTopics.stdout}${twoTopics.stderr}`.includes(
+        'C4 preflight: 2 live topic course(s)',
+      ),
+    'C4 stops with its preflight message when two live topic courses exist (F5)',
   );
   console.log('course schema integration: PASS');
 } catch (error) {

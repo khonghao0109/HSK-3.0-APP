@@ -288,22 +288,28 @@ Thiết kế và luật chọn tài khoản: `docs/auth/social-sign-in.md`. `:pr
   "web"|"mobile", acceptedDocuments?: AcceptedDocument[], returnUrl?: string }` →
   `{ authorizationUrl, binding }`. `signup` bắt buộc `acceptedDocuments` (`400
   OAUTH_CONSENT_REQUIRED`; cùng luật văn bản hiện hành như `/auth/register`, `400
-  LEGAL_DOCUMENT_MISMATCH`/`LEGAL_CONSENT_REQUIRED`). `returnUrl` chỉ cho `mobile`: đúng
-  `hanlo://auth/oauth` hoặc một URL trong `OAUTH_MOBILE_DEV_RETURN_URLS` (không có ở production);
-  khác đi, hoặc có ở `web` → `400 OAUTH_RETURN_URL_INVALID`. `binding` (43 ký tự base64url) không bao
+  LEGAL_DOCUMENT_MISMATCH`/`LEGAL_CONSENT_REQUIRED`); chưa có văn bản hiện hành nào thì gửi `[]`
+  (GĐ5-CLOSE R3). `returnUrl` của `mobile`: đúng `hanlo://auth/oauth` hoặc một URL trong
+  `OAUTH_MOBILE_DEV_RETURN_URLS` (không có ở production). `returnUrl` của `web` (tuỳ chọn, R7): khớp
+  tuyệt đối `/verify-email`, `/learn/profile` hoặc `/learn/profile#nhac-hoc`, nơi trình duyệt tới sau
+  khi đăng nhập. Khác đi → `400 OAUTH_RETURN_URL_INVALID`. `binding` (43 ký tự base64url) không bao
   giờ đặt vào URL: web giữ trong cookie httpOnly, app giữ trong bộ nhớ.
 - `POST /auth/oauth/:provider/callback` (`200`), body `{ code, state, binding? }` (`binding` bắt buộc
-  với state `web`, phải vắng với state `mobile`) → web: `{ kind: "web", session: <như /auth/login> }`;
+  với state `web`, phải vắng với state `mobile`) → web: `{ kind: "web", session: <như /auth/login>, returnUrl? }` (`returnUrl` đã gửi lúc authorize, R7);
   mobile: `{ kind: "mobile", returnUrl, handoffCode }` (mã dùng một lần, sống 60 giây). State sai, hết
   hạn (10 phút), đã dùng, sai nhà cung cấp hoặc binding sai → `400 OAUTH_STATE_INVALID` (state bị tiêu
-  thụ dù binding sai). Nhà cung cấp không xác nhận được (đổi code lỗi, `id_token` sai chữ ký/`iss`/
+  thụ dù binding sai; khi state đọc được, `error.details.client` cho biết `web`/`mobile`, F10, R11).
+  Nhà cung cấp không xác nhận được (đổi code lỗi, `id_token` sai chữ ký/`iss`/
   `aud`/`exp`/`nonce`) → `502 OAUTH_PROVIDER_ERROR`. Chọn tài khoản (Q449–Q451): `404
   OAUTH_ACCOUNT_NOT_FOUND` (đăng nhập, chưa có tài khoản), `409 OAUTH_EMAIL_IN_USE` (email đã có tài
   khoản mà không được tự gắn), `422 OAUTH_EMAIL_REQUIRED` (Facebook không trả email), `403
   OAUTH_ACCOUNT_NOT_ALLOWED` (admin), `403 ACCOUNT_INACTIVE`, `403 ACCOUNT_LOCKED`.
 - `POST /auth/oauth/mobile/exchange` (`201`), body `{ handoffCode, binding }` → như `/auth/login`.
   Mã sai, hết hạn, đã dùng hoặc binding sai → `400 OAUTH_HANDOFF_INVALID` (mã bị tiêu thụ dù binding
-  sai).
+  sai). Mỗi lần authorize hoặc exchange xoá mọi mã trao tay đã quá 60 giây cùng danh tính nhà cung cấp
+  giữ trên hàng đó (R4).
+- Google tin cậy gắn vào tài khoản có email trùng và xoá danh tính chưa chứng minh email: mọi phiên
+  của tài khoản bị thu hồi trong cùng transaction (R1), như khi đặt lại mật khẩu.
 - Đặt lại mật khẩu (`/auth/password-reset/confirm`) từ M2.1e còn xoá các danh tính Google/Facebook
   gắn khi nhà cung cấp chưa xác minh email (`AuthIdentity.providerVerifiedEmail = false`).
 
@@ -689,6 +695,7 @@ Envelope §1. `userId` luôn lấy từ JWT. Write khoá row `User`
 | `GET` | `/onboarding/status` | — | `{ hasActiveGoal, hasActiveLearningPlan, hasUsableLearningPlan, hasCompletedPlacement, placementAvailable, placementEnabled, nextStep }` | 200 |
 | `GET` | `/onboarding/goals/current` | — | `UserGoal` hoặc `null` | 200 |
 | `POST` | `/onboarding/goals` | `CreateGoal` | `UserGoal` (idempotent nếu trùng goal hiện hành) | 201 |
+| `PUT` | `/onboarding/goals/current/reminder` | `UpdateReminder` | `UserGoal` (cùng `id`) | 200 |
 | `GET` | `/learning-plans/current` | — | `LearningPlan` hoặc `null` | 200 |
 | `POST` | `/learning-plans` | `{}` | `LearningPlan` | 201 |
 
@@ -710,6 +717,14 @@ dùng được, **không** xét loại khoá: client dùng cho lối vào "Làm 
 `communication` | `study_abroad` | `hsk_exam` | `work` (tuỳ chọn, `null` khi không gửi) ·
 `reminderEnabled` boolean · `reminderTime?` `HH:mm`, bắt buộc khi enabled, phải bỏ khi disabled ·
 `startDate` `YYYY-MM-DD`.
+
+`UpdateReminder` (GĐ5-CLOSE F3, Q468): `reminderEnabled` boolean · `reminderTime?` `HH:mm`, cùng
+luật với `CreateGoal` (bắt buộc khi bật, phải bỏ khi tắt); field khác → 400. Chỉ đổi
+`reminderEnabled`/`reminderTime` của goal đang active **trên chính dòng đó**: không tạo goal mới,
+không huỷ hay dựng lại `LearningPlan`, không đổi tiến độ. Không có goal active → 404. Đây là công
+tắc "Nhắc học" ở Hồ sơ, nơi link "Tắt nhắc nhở" của email nhắc học mở tới
+(`/learn/profile?anchor=nhac-hoc#nhac-hoc`: `anchor` giữ mục này qua trang đăng nhập, GĐ5-CLOSE R7);
+`POST /onboarding/goals` vẫn là cách đổi goal (có thể dựng plan mới).
 
 `UserGoal`: `{ id, targetLevelId, targetBand, dailyMinutes, learningPurpose, reminderEnabled,
 reminderTime, startDate, isActive, createdAt, updatedAt, targetLevel: { id, code, name, minBand, maxBand } }`.
@@ -985,7 +1000,8 @@ continueLesson, currentCourse }` (`currentCourse` thêm từ C3b-UI2).
   nào là khoá đang học. `progress` đếm như `GET /learning/courses/:code`. `nextLesson`:
   `{ lessonId, title, slug, position, completionPercent } | null`:
   - khoá `topic`: cùng bài với `continueLesson` (`null` khi `continueLesson` là `null`),
-    `position` là vị trí trong lộ trình Level, bằng `continueLesson.position`;
+    `position` bằng `continueLesson.position`: từ GĐ5 M2.12c là vị trí trong unit của khoá (như
+    `GET /learning/courses/:code`), có thể khác `position` của Path khi Level có bài của khoá khác;
   - khoá khác: bài `learning` có `lastActivityAt` mới nhất trong khoá; không có thì bài đầu
     tiên chưa xong đang mở (`current`) của lộ trình khoá, rồi tới bài `available` đầu tiên;
     không có thì `null`; `position` đếm trong unit, bắt đầu từ 1.
@@ -1352,6 +1368,8 @@ Mã `409` (M5.1a, B2 — message tiếng Anh giữ nguyên, client map `code` sa
 | `LESSON_COURSE_NOT_PUBLISHED` | `Lesson requires a published, non-deleted course.` | Publish lesson không có Level mà khoá chưa published (C3b-2) |
 | `LESSON_WORDS_NOT_PUBLISHED` | `Lesson requires every lesson word to be published.` | Publish lesson không có Level mà còn `LessonWord` trỏ tới Word chưa published hoặc đã xoá (M2.13a) |
 | `COURSE_ARCHIVED` | `Lessons cannot be added to an archived course.` | Tạo bài trong unit của khoá đã archive (C3b-2) |
+| `COURSE_TOPIC_REQUIRED` | `The HSK3_TOPIC course cannot be archived.` | `POST /admin/cms/courses/:courseId/archive` với khoá `HSK3_TOPIC` chưa archive: bài chỉ có `levelId` cần khoá này, nên CMS giữ nó, trả `400` (GĐ5-CLOSE R10) |
+| `LESSON_TOPIC_COURSE_ARCHIVED` | `The topic course is archived; a lesson with only a Level has no unit to join.` | `POST /admin/cms/lessons` (bài chỉ có `levelId`) khi khoá `HSK3_TOPIC` đã archive: trigger C4 báo `check_violation` `Lesson_topic_course_live`, trả `409` (GĐ5-CLOSE F9) |
 | `LESSON_NO_PUBLISHED_CHILD` | `Lesson requires at least one published Topic or Story.` | Publish lesson chưa có Topic/Story published |
 | `CONTENT_UNIQUE_CONFLICT` | `Content conflicts with an existing slug or order.` | Trùng unique (ví dụ slug lesson) |
 | `CONTENT_CONSTRAINT_CONFLICT` | `Content violates a database integrity constraint.` | Vi phạm ràng buộc FK/check |
@@ -1414,7 +1432,7 @@ archive → `409 CONTENT_ARCHIVED`. Publish khoá không đòi có bài.
 | `GET` | `/admin/cms/courses/:courseId` | — | `CourseAdmin & { units: [UnitAdmin] }` |
 | `POST` | `/admin/cms/courses` | `{ code, kind, curriculumVersion?, title, description?, orderIndex, keyTextVisible? }` | `CourseAdmin` (`draft`) |
 | `PATCH` | `/admin/cms/courses/:courseId` | `{ expectedUpdatedAt, title?, description?, orderIndex?, keyTextVisible? }` | `CourseAdmin` |
-| `POST` | `/admin/cms/courses/:courseId/publish` · `/archive` | — | `{ course, idempotent }` |
+| `POST` | `/admin/cms/courses/:courseId/publish` · `/archive` | — | `{ course, idempotent }`; archive khoá `HSK3_TOPIC` → `400 COURSE_TOPIC_REQUIRED` (GĐ5-CLOSE R10) |
 | `GET` | `/admin/cms/course-units` | `courseId` (bắt buộc), `page`, `limit` | `[UnitAdmin]` + `meta` |
 | `POST` | `/admin/cms/course-units` | `{ courseId, orderIndex, title, gradeNumber?, volume?, levelId? }` | `UnitAdmin` (`draft`) |
 | `PATCH` | `/admin/cms/course-units/:unitId` | `{ expectedUpdatedAt, orderIndex?, title?, gradeNumber?, volume?, levelId? }` | `UnitAdmin` |
@@ -1429,7 +1447,12 @@ Validate theo CHECK của migration: `code` `^[A-Z0-9_]{3,40}$`; `orderIndex` �
 unit của khoá `topic` phải có `levelId` (`400 COURSE_UNIT_LEVEL_REQUIRED`); unit của khoá
 `textbook`/`specialty` không được có `levelId`, ở cả POST và PATCH (`400
 COURSE_UNIT_LEVEL_NOT_ALLOWED`, GĐ5 M2.12c: bài có Level luôn thuộc khoá topic và mở khoá theo
-Level); `levelId` không tồn tại → `404`. PATCH không nhận `code`, `kind` (`400`). Unit đã có bài không đổi được `levelId` →
+Level); `levelId` không tồn tại → `404`. PATCH không nhận `code`, `kind` (`400`). Tạo khoá `topic`
+khi đã có một khoá `topic` chưa archive → `400 COURSE_TOPIC_EXISTS` (GĐ5-CLOSE F5: một khoá topic
+đang dùng, index `Course_one_topic_key`; hai lệnh tạo cùng lúc thì lệnh sau gặp index và nhận
+`409 CONTENT_UNIQUE_CONFLICT`). Archive khoá `HSK3_TOPIC` → `400 COURSE_TOPIC_REQUIRED`, khoá vẫn
+chạy (GĐ5-CLOSE R10: bài chỉ có `levelId` vào unit của khoá này qua trigger C4; khoá đã archive thì
+mọi bài như vậy bị từ chối `409 LESSON_TOPIC_COURSE_ARCHIVED`). Unit đã có bài không đổi được `levelId` →
 `409 COURSE_UNIT_HAS_LESSONS`. Trùng `code`, `Course.orderIndex` hay `(courseId, orderIndex)` →
 `409 CONTENT_UNIQUE_CONFLICT`.
 

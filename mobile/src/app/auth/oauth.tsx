@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { OAUTH_EXCHANGE_FAILED } from '../../auth/oauth-start';
+import { OAUTH_EXCHANGE_FAILED, oauthErrorMessage } from '../../auth/oauth-start';
 import { resetTo } from '../../auth/reset-stack';
 import { useSession } from '../../auth/session-context';
 import { goAfterSignIn } from '../../learn/onboarding-api';
@@ -17,7 +17,7 @@ import { color, font, fontSize, semantic } from '../../theme/tokens';
  */
 export default function OAuthReturnScreen() {
   const session = useSession();
-  const { code } = useLocalSearchParams<{ code?: string }>();
+  const { code, error } = useLocalSearchParams<{ code?: string; error?: string }>();
   const [failed, setFailed] = useState(false);
   const started = useRef(false);
   const usable = typeof code === 'string' && /^[A-Za-z0-9_-]{43}$/.test(code) && !!session.completeOAuth;
@@ -37,7 +37,7 @@ export default function OAuthReturnScreen() {
         {failed || !usable ? (
           <>
             <Text accessibilityRole="alert" style={styles.text}>
-              {OAUTH_EXCHANGE_FAILED}
+              {failed ? OAUTH_EXCHANGE_FAILED : oauthErrorMessage(typeof error === 'string' ? error : undefined)}
             </Text>
             <Button label="Về trang đăng nhập" onPress={() => router.replace('/sign-in')} />
           </>

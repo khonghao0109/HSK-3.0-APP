@@ -16,6 +16,8 @@ DECLARE
   rejected BOOLEAN;
   fresh_levels BOOLEAN;
   n INTEGER;
+  err_state TEXT;
+  err_constraint TEXT;
 BEGIN
   IF (SELECT is_nullable FROM information_schema.columns
       WHERE table_name = 'Lesson' AND column_name = 'courseUnitId') <> 'NO' THEN
@@ -99,6 +101,18 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'unit with a taken orderIndex not moved to the end'; END IF;
     RAISE NOTICE 'ok - a taken unit orderIndex moves the new unit to the end';
   END IF;
+
+  -- An archived unit of the Level is never reused (final review).
+  UPDATE "CourseUnit" SET status = 'archived', "deletedAt" = CURRENT_TIMESTAMP WHERE id = unit_a;
+  INSERT INTO "Lesson" ("levelId", title, "orderIndex", slug, "updatedAt")
+  VALUES (level_a, 'C4 after archive', 960003, 'c4-after-archive', CURRENT_TIMESTAMP)
+  RETURNING id INTO lesson_id;
+  PERFORM 1 FROM "Lesson" l JOIN "CourseUnit" u ON u.id = l."courseUnitId"
+  WHERE l.id = lesson_id AND u.id <> unit_a AND u."levelId" = level_a AND u."deletedAt" IS NULL;
+  IF NOT FOUND THEN RAISE EXCEPTION 'lesson filed in an archived unit'; END IF;
+  UPDATE "CourseUnit" SET status = 'published', "deletedAt" = NULL WHERE id = unit_a;
+  DELETE FROM "Lesson" WHERE id = lesson_id;
+  RAISE NOTICE 'ok - an archived HSK3_TOPIC unit is not reused';
 
   -- Neither a Level nor a unit: NOT NULL refuses it.
   rejected := false;
@@ -184,13 +198,61 @@ BEGIN
   EXCEPTION WHEN check_violation THEN rejected := true;
   END;
   IF NOT rejected THEN RAISE EXCEPTION 'topic course with levelled units turned textbook'; END IF;
+  -- With HSK3_TOPIC live the one-topic index refuses first (F5, below); archive
+  -- it for a moment so only the unit rule is left to refuse.
+  UPDATE "Course" SET "deletedAt" = CURRENT_TIMESTAMP WHERE id = topic_id;
   rejected := false;
   BEGIN
     UPDATE "Course" SET kind = 'topic' WHERE id = book_id;
   EXCEPTION WHEN check_violation THEN rejected := true;
   END;
+  UPDATE "Course" SET "deletedAt" = NULL WHERE id = topic_id;
   IF NOT rejected THEN RAISE EXCEPTION 'textbook course with a unit without Level turned topic'; END IF;
   RAISE NOTICE 'ok - Course_kind_matches_units';
+
+  -- GĐ5-CLOSE F5: one live topic course. A second one, created or turned
+  -- topic, hits Course_one_topic_key; an archived one does not count.
+  err_constraint := NULL;
+  BEGIN
+    INSERT INTO "Course" (code, kind, "curriculumVersion", title, "orderIndex", "updatedAt")
+    VALUES ('C4_TOPIC_2', 'topic', 'HSK_3_0', 'C4 second topic', 970201, CURRENT_TIMESTAMP);
+  EXCEPTION WHEN unique_violation THEN
+    GET STACKED DIAGNOSTICS err_constraint = CONSTRAINT_NAME;
+  END;
+  IF err_constraint IS DISTINCT FROM 'Course_one_topic_key' THEN
+    RAISE EXCEPTION 'second live topic course accepted (constraint %)', err_constraint;
+  END IF;
+  err_constraint := NULL;
+  BEGIN
+    INSERT INTO "Course" (code, kind, "curriculumVersion", title, "orderIndex", "updatedAt")
+    VALUES ('C4_SPEC_VERIFY', 'specialty', 'HSK_3_0', 'C4 specialty', 970202, CURRENT_TIMESTAMP);
+    UPDATE "Course" SET kind = 'topic' WHERE code = 'C4_SPEC_VERIFY';
+  EXCEPTION WHEN unique_violation THEN
+    GET STACKED DIAGNOSTICS err_constraint = CONSTRAINT_NAME;
+  END;
+  IF err_constraint IS DISTINCT FROM 'Course_one_topic_key' THEN
+    RAISE EXCEPTION 'course turned into a second live topic course (constraint %)', err_constraint;
+  END IF;
+  INSERT INTO "Course" (code, kind, "curriculumVersion", title, "orderIndex", "updatedAt", "deletedAt")
+  VALUES ('C4_TOPIC_OLD', 'topic', 'HSK_3_0', 'C4 archived topic', 970203, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+  RAISE NOTICE 'ok - Course_one_topic_key: one live topic course, archived ones aside';
+
+  -- GĐ5-CLOSE F9: HSK3_TOPIC archived, a lesson with only a Level (no live unit)
+  -- is refused with a named check_violation, not a bare NOT NULL.
+  UPDATE "Course" SET "deletedAt" = CURRENT_TIMESTAMP WHERE id = topic_id;
+  err_state := NULL;
+  err_constraint := NULL;
+  BEGIN
+    INSERT INTO "Lesson" ("levelId", title, "orderIndex", slug, "updatedAt")
+    VALUES (level_a, 'C4 topic archived', 960200, 'c4-topic-archived', CURRENT_TIMESTAMP);
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS err_state = RETURNED_SQLSTATE, err_constraint = CONSTRAINT_NAME;
+  END;
+  UPDATE "Course" SET "deletedAt" = NULL WHERE id = topic_id;
+  IF err_state IS DISTINCT FROM '23514' OR err_constraint IS DISTINCT FROM 'Lesson_topic_course_live' THEN
+    RAISE EXCEPTION 'lesson under an archived HSK3_TOPIC: % %', err_state, err_constraint;
+  END IF;
+  RAISE NOTICE 'ok - archived HSK3_TOPIC refuses a lesson with Lesson_topic_course_live';
 END
 $test$;
 

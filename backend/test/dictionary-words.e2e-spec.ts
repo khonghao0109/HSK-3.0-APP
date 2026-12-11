@@ -12,6 +12,7 @@ import { normalizePinyin } from '../src/common/utils/normalize-pinyin';
 import { DictionaryService } from '../src/modules/dictionary/dictionary.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { assertDisposableTestDatabase } from './utils/assert-disposable-database';
+import { deleteTestLevel } from './utils/level-cleanup';
 
 /** M2.6a: dictionary word detail and save/unsave (Q62). */
 describe('Dictionary words E2E (M2.6a)', () => {
@@ -328,7 +329,7 @@ describe('Dictionary words E2E (M2.6a)', () => {
   afterAll(async () => {
     if (prisma && draftLevel?.created) {
       // WordLevel rows of this suite cascade with the Level.
-      await prisma.level.delete({ where: { id: draftLevel.id } });
+      await deleteTestLevel(prisma, { id: draftLevel.id });
     } else if (prisma && draftLevel) {
       await prisma.level.update({
         where: { id: draftLevel.id },

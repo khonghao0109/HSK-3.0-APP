@@ -8,6 +8,7 @@ import { LearnerAuthAlternatives } from './learner-auth-alternatives';
 import { LEARNER_AUTH_ERROR_MESSAGES } from './learner-auth-messages';
 import { LearnerPasswordField } from './learner-password-field';
 import { LOGIN_PASSWORD_MIN_LENGTH } from './password-policy';
+import { type SignInTarget } from './sign-in-next';
 
 function getErrorKind(body: unknown): string | null {
   if (
@@ -33,8 +34,8 @@ export function LearnerLoginForm({
 }: {
   /** M2.1e: `?oauth=` code from a failed Google/Facebook sign-in. */
   oauthError?: string;
-  /** Only `/verify-email` (Q73): the sign-in page accepts no other `next`. */
-  nextPath?: '/verify-email';
+  /** The sign-in page's exact-match `next` allowlist (Q73, F3). */
+  nextPath?: SignInTarget;
   /** `.wa-switch` slot of the web page (M2.10c); keep the switch in DOM order
    *  between the social buttons and the legal links. */
   switchLink?: ReactNode;
@@ -195,7 +196,7 @@ export function LearnerLoginForm({
 
       <LearnerAuthAlternatives
         switchLink={switchLink}
-        oauth={{ intent: 'signin', error: oauthError }}
+        oauth={{ intent: 'signin', error: oauthError, next: nextPath }}
       />
     </>
   );

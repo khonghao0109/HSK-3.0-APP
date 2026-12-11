@@ -15,6 +15,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
+import { AuthService } from '../src/modules/auth/auth.service';
 import { createSafeValidationException } from '../src/common/validation/safe-validation-exception.factory';
 import {
   JOB_NAMES,
@@ -34,7 +35,7 @@ type Pending = { challenge: string; nonce: string | null };
 
 const GOOGLE_ID = 'gd5-test-google-client';
 const FACEBOOK_ID = '1234567890';
-const FACEBOOK_SECRET = 'gd5-test-facebook-secret';
+const FACEBOOK_SECRET = 'test-facebook-secret';
 
 class FakeProviders {
   readonly keys = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -131,7 +132,7 @@ class FakeProviders {
       if (
         !pending ||
         form.get('client_id') !== GOOGLE_ID ||
-        form.get('client_secret') !== 'gd5-test-google-secret' ||
+        form.get('client_secret') !== 'test-google-secret' ||
         createHash('sha256').update(verifier).digest('base64url') !==
           pending.challenge
       ) {
@@ -234,7 +235,7 @@ describe('Google/Facebook sign-in (M2.1e) E2E', () => {
     await fake.start();
     Object.assign(process.env, {
       GOOGLE_OAUTH_CLIENT_ID: GOOGLE_ID,
-      GOOGLE_OAUTH_CLIENT_SECRET: 'gd5-test-google-secret',
+      GOOGLE_OAUTH_CLIENT_SECRET: 'test-google-secret',
       FACEBOOK_APP_ID: FACEBOOK_ID,
       FACEBOOK_APP_SECRET: FACEBOOK_SECRET,
       OAUTH_TEST_PROVIDER_BASE_URL: fake.base,
@@ -673,10 +674,19 @@ describe('Google/Facebook sign-in (M2.1e) E2E', () => {
       email: gmail,
       email_verified: true,
     });
-    // The mobile state carries no browser binding.
-    await api()
+    // A stale web binding cookie the browser still sends does not break the
+    // mobile flow (final review): the app's binding is checked at exchange.
+    const stale = await api()
       .post('/api/v1/auth/oauth/google/callback')
-      .send({ ...approval, binding: start.binding })
+      .send({ ...approval, binding: 'C'.repeat(43) })
+      .expect(200);
+    expect(stale.body.data.kind).toBe('mobile');
+    await api()
+      .post('/api/v1/auth/oauth/mobile/exchange')
+      .send({
+        handoffCode: stale.body.data.handoffCode,
+        binding: 'C'.repeat(43),
+      })
       .expect(400);
 
     const start2 = await authorize('google', {
@@ -763,5 +773,498 @@ describe('Google/Facebook sign-in (M2.1e) E2E', () => {
       .send({ intent: 'signup', client: 'web' })
       .expect(400);
     expect(consent.body.error.code).toBe('OAUTH_CONSENT_REQUIRED');
+  });
+
+  it('[O12] a trusted Google link drops a squatter identity even after the email was verified (final review)', async () => {
+    const gmail = email('verified-squat');
+    const start = await authorize('facebook', {
+      intent: 'signup',
+      client: 'web',
+      acceptedDocuments: [],
+    });
+    const approval = fake.approveFacebook(start.authorizationUrl, {
+      id: nextSub(),
+      email: gmail,
+    });
+    const squat = await api()
+      .post('/api/v1/auth/oauth/facebook/callback')
+      .send({ ...approval, binding: start.binding })
+      .expect(200);
+    const userId = squat.body.data.session.user.id as number;
+    // The owner clicked the verification mail the squatter's sign-up sent.
+    await prisma.user.update({
+      where: { id: userId },
+      data: { emailVerifiedAt: new Date() },
+    });
+    await googleWeb(
+      'signin',
+      { sub: nextSub(), email: gmail, email_verified: true },
+      200,
+    );
+    expect(
+      await prisma.authIdentity.findMany({
+        where: { userId },
+        select: { provider: true },
+      }),
+    ).toEqual([{ provider: 'google' }]);
+  });
+
+  async function mobileApproved(intent: 'signin' | 'signup', claims: Claims) {
+    const start = await authorize('google', {
+      intent,
+      client: 'mobile',
+      ...(intent === 'signup' ? { acceptedDocuments: [] } : {}),
+    });
+    const approval = fake.approveGoogle(start.authorizationUrl, claims);
+    const res = await api()
+      .post('/api/v1/auth/oauth/google/callback')
+      .send(approval)
+      .expect(200);
+    return {
+      binding: start.binding,
+      code: res.body.data.handoffCode as string,
+    };
+  }
+
+  it('[O13] mobile sign-up writes nothing until the app trades the code with its binding (F1)', async () => {
+    const address = email('mobile-new');
+    const subject = nextSub();
+    const counts = async () => ({
+      users: await prisma.user.count({ where: { email: address } }),
+      identities: await prisma.authIdentity.count({ where: { subject } }),
+      consents: await prisma.consent.count({
+        where: { user: { email: address } },
+      }),
+    });
+    const { code } = await mobileApproved('signup', {
+      sub: subject,
+      email: address,
+      email_verified: true,
+    });
+    expect(await counts()).toEqual({ users: 0, identities: 0, consents: 0 });
+    await api()
+      .post('/api/v1/auth/oauth/mobile/exchange')
+      .send({ handoffCode: code, binding: 'D'.repeat(43) })
+      .expect(400);
+    expect(await counts()).toEqual({ users: 0, identities: 0, consents: 0 });
+
+    const again = await mobileApproved('signup', {
+      sub: subject,
+      email: address,
+      email_verified: true,
+    });
+    expect(await counts()).toEqual({ users: 0, identities: 0, consents: 0 });
+    const tokens = await api()
+      .post('/api/v1/auth/oauth/mobile/exchange')
+      .send({ handoffCode: again.code, binding: again.binding })
+      .expect(201);
+    expect(tokens.body.data.user.email).toBe(address);
+    expect((await counts()).users).toBe(1);
+    expect((await counts()).identities).toBe(1);
+    // The one-time row is gone once traded.
+    expect(
+      await prisma.oAuthLoginState.count({
+        where: {
+          handoffHash: createHash('sha256').update(again.code).digest('hex'),
+        },
+      }),
+    ).toBe(0);
+  });
+
+  it('[O14] mobile: an unverified owner keeps password and sessions until the binding matches (F1)', async () => {
+    const gmail = email('mobile-evict');
+    const owner = await passwordAccount(gmail, false);
+    const sub = nextSub();
+    const { code } = await mobileApproved('signin', {
+      sub,
+      email: gmail,
+      email_verified: true,
+    });
+    await api()
+      .post('/api/v1/auth/oauth/mobile/exchange')
+      .send({ handoffCode: code, binding: 'E'.repeat(43) })
+      .expect(400);
+    // Nothing happened to the account: password works, refresh still valid.
+    const login = await api()
+      .post('/api/v1/auth/login')
+      .send({ email: gmail, password: 'StrongPassword123!' })
+      .expect(201);
+    expect(
+      await prisma.authIdentity.count({ where: { userId: owner.userId } }),
+    ).toBe(0);
+
+    const ok = await mobileApproved('signin', {
+      sub,
+      email: gmail,
+      email_verified: true,
+    });
+    await api()
+      .post('/api/v1/auth/oauth/mobile/exchange')
+      .send({ handoffCode: ok.code, binding: ok.binding })
+      .expect(201);
+    await api()
+      .post('/api/v1/auth/login')
+      .send({ email: gmail, password: 'StrongPassword123!' })
+      .expect(401);
+    await api()
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: login.body.data.refreshToken })
+      .expect(401);
+  });
+
+  it('[O15] an untrusted Google email is not proven either: a password reset drops it (F2)', async () => {
+    const address = email('google-untrusted', 'example.net');
+    const created = await googleWeb(
+      'signup',
+      { sub: nextSub(), email: address, email_verified: true },
+      200,
+    );
+    const userId = created.body.data.session.user.id as number;
+    const token = randomBytes(32).toString('base64url');
+    await prisma.passwordResetToken.create({
+      data: {
+        userId,
+        tokenHash: createHash('sha256').update(token).digest('hex'),
+        expiresAt: new Date(Date.now() + 600_000),
+      },
+    });
+    await api()
+      .post('/api/v1/auth/password-reset/confirm')
+      .send({ token, newPassword: 'AnotherStrong456!' })
+      .expect(204);
+    expect(await prisma.authIdentity.count({ where: { userId } })).toBe(0);
+  });
+
+  it('[O16] a provider sign-in clears failed attempts and records lastLoginAt like a password login (F8)', async () => {
+    const gmail = email('reset-counters');
+    const owner = await passwordAccount(gmail, true);
+    await prisma.user.update({
+      where: { id: owner.userId },
+      data: {
+        failedLoginAttempts: 3,
+        lockUntil: new Date(Date.now() - 60_000),
+        lastLoginAt: null,
+      },
+    });
+    await googleWeb(
+      'signin',
+      { sub: nextSub(), email: gmail, email_verified: true },
+      200,
+    );
+    expect(
+      await prisma.user.findUniqueOrThrow({
+        where: { id: owner.userId },
+        select: {
+          failedLoginAttempts: true,
+          lockUntil: true,
+          lastLoginAt: true,
+        },
+      }),
+    ).toEqual({
+      failedLoginAttempts: 0,
+      lockUntil: null,
+      lastLoginAt: expect.any(Date),
+    });
+  });
+
+  it('[O17] a callback error says which client the attempt belonged to (F10)', async () => {
+    const mobile = await authorize('google', {
+      intent: 'signin',
+      client: 'mobile',
+    });
+    const m = fake.approveGoogle(mobile.authorizationUrl, {
+      sub: nextSub(),
+      email: email('nobody-m'),
+      email_verified: true,
+    });
+    const mobileErr = await api()
+      .post('/api/v1/auth/oauth/google/callback')
+      .send(m)
+      .expect(404);
+    expect(mobileErr.body.error).toMatchObject({
+      code: 'OAUTH_ACCOUNT_NOT_FOUND',
+      details: { client: 'mobile' },
+    });
+    const web = await authorize('google', { intent: 'signin', client: 'web' });
+    const w = fake.approveGoogle(web.authorizationUrl, {
+      sub: nextSub(),
+      email: email('nobody-w'),
+      email_verified: true,
+    });
+    const webErr = await api()
+      .post('/api/v1/auth/oauth/google/callback')
+      .send({ ...w, binding: web.binding })
+      .expect(404);
+    expect(webErr.body.error).toMatchObject({
+      code: 'OAUTH_ACCOUNT_NOT_FOUND',
+      details: { client: 'web' },
+    });
+  });
+
+  it('[O18] the account writes are one transaction: a failed link leaves the unverified owner untouched (F1)', async () => {
+    const gmail = email('atomic');
+    const owner = await passwordAccount(gmail, false);
+    // The account already has a Google identity whose email Google vouched for.
+    await prisma.authIdentity.create({
+      data: {
+        userId: owner.userId,
+        provider: 'google',
+        subject: nextSub(),
+        providerVerifiedEmail: true,
+      },
+    });
+    const res = await googleWeb(
+      'signin',
+      { sub: nextSub(), email: gmail, email_verified: true },
+      409,
+    );
+    expect(res.body.error.code).toBe('OAUTH_EMAIL_IN_USE');
+    // Rolled back: the password still works and the old session still refreshes.
+    await api()
+      .post('/api/v1/auth/login')
+      .send({ email: gmail, password: 'StrongPassword123!' })
+      .expect(201);
+    await api()
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: owner.refreshToken })
+      .expect(200);
+  });
+
+  it('[O19] dropping an unproven identity ends every session of the account (R1)', async () => {
+    // Path A: a squatter signs up through Facebook; the owner then clicks the
+    // verification mail the squatter's sign-up sent.
+    const gmail = email('r1-facebook');
+    const fbStart = await authorize('facebook', {
+      intent: 'signup',
+      client: 'web',
+      acceptedDocuments: [],
+    });
+    const fbApproval = fake.approveFacebook(fbStart.authorizationUrl, {
+      id: nextSub(),
+      email: gmail,
+    });
+    const fbSquat = await api()
+      .post('/api/v1/auth/oauth/facebook/callback')
+      .send({ ...fbApproval, binding: fbStart.binding })
+      .expect(200);
+    const fbUserId = fbSquat.body.data.session.user.id as number;
+    await prisma.user.update({
+      where: { id: fbUserId },
+      data: { emailVerifiedAt: new Date() },
+    });
+    const fbOwner = await googleWeb(
+      'signin',
+      { sub: nextSub(), email: gmail, email_verified: true },
+      200,
+    );
+    expect(fbOwner.body.data.session.user.id).toBe(fbUserId);
+    await api()
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: fbSquat.body.data.session.refreshToken })
+      .expect(401);
+    await api()
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: fbOwner.body.data.session.refreshToken })
+      .expect(200);
+
+    // Path B: a squatter signs up with an untrusted Google email (no hd).
+    const workspace = email('r1-google', 'r1.example');
+    const gSquat = await googleWeb(
+      'signup',
+      { sub: nextSub(), email: workspace, email_verified: true },
+      200,
+    );
+    const gUserId = gSquat.body.data.session.user.id as number;
+    const gOwner = await googleWeb(
+      'signin',
+      {
+        sub: nextSub(),
+        email: workspace,
+        email_verified: true,
+        hd: 'r1.example',
+      },
+      200,
+    );
+    expect(gOwner.body.data.session.user.id).toBe(gUserId);
+    await api()
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: gSquat.body.data.session.refreshToken })
+      .expect(401);
+    await api()
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: gOwner.body.data.session.refreshToken })
+      .expect(200);
+  });
+
+  it('[O20] sign-up with no current legal version works with an explicit empty list (R3)', async () => {
+    // The test database registers no legal version, like a fresh install.
+    const created = await googleWeb(
+      'signup',
+      { sub: nextSub(), email: email('r3-none'), email_verified: true },
+      200,
+    );
+    expect(created.body.data.session.user.id).toEqual(expect.any(Number));
+    // Leaving the list out is not the same thing: the backend asks for it.
+    const missing = await api()
+      .post('/api/v1/auth/oauth/google/authorize')
+      .send({ intent: 'signup', client: 'web' })
+      .expect(400);
+    expect(missing.body.error.code).toBe('OAUTH_CONSENT_REQUIRED');
+  });
+
+  it('[O21] the provider identity of an expired handoff is deleted by the next authorize or exchange (R4)', async () => {
+    const sha = (value: string) =>
+      createHash('sha256').update(value).digest('hex');
+    const expire = async (code: string) => {
+      const row = await prisma.oAuthLoginState.findUniqueOrThrow({
+        where: { handoffHash: sha(code) },
+        select: { identityEmail: true, identitySubject: true },
+      });
+      expect(row.identityEmail).toBe(email('r4-handoff'));
+      expect(row.identitySubject).not.toBeNull();
+      await prisma.oAuthLoginState.update({
+        where: { handoffHash: sha(code) },
+        data: { handoffExpiresAt: new Date(Date.now() - 1_000) },
+      });
+    };
+    const first = await mobileApproved('signup', {
+      sub: nextSub(),
+      email: email('r4-handoff'),
+      email_verified: true,
+    });
+    await expire(first.code);
+    await authorize('google', { intent: 'signin', client: 'web' });
+    expect(
+      await prisma.oAuthLoginState.count({
+        where: { handoffHash: sha(first.code) },
+      }),
+    ).toBe(0);
+
+    const second = await mobileApproved('signup', {
+      sub: nextSub(),
+      email: email('r4-handoff'),
+      email_verified: true,
+    });
+    await expire(second.code);
+    await api()
+      .post('/api/v1/auth/oauth/mobile/exchange')
+      .send({
+        handoffCode: randomBytes(32).toString('base64url'),
+        binding: randomBytes(32).toString('base64url'),
+      })
+      .expect(400);
+    expect(
+      await prisma.oAuthLoginState.count({
+        where: { handoffHash: sha(second.code) },
+      }),
+    ).toBe(0);
+  });
+
+  it('[O22] hashes a random password only when it replaces or creates one (R5)', async () => {
+    const hash = jest.spyOn(app.get(AuthService), 'hashPassword');
+    try {
+      const subject = nextSub();
+      const gmail = email('r5');
+      await googleWeb(
+        'signup',
+        { sub: subject, email: gmail, email_verified: true },
+        200,
+      );
+      expect(hash).toHaveBeenCalledTimes(1);
+      hash.mockClear();
+      // Linked identity: no password work at all.
+      await googleWeb(
+        'signin',
+        { sub: subject, email: gmail, email_verified: true },
+        200,
+      );
+      expect(hash).not.toHaveBeenCalled();
+      // Trusted link to a verified password account: the password stays.
+      const verified = email('r5-verified');
+      await passwordAccount(verified, true);
+      hash.mockClear();
+      await googleWeb(
+        'signin',
+        { sub: nextSub(), email: verified, email_verified: true },
+        200,
+      );
+      expect(hash).not.toHaveBeenCalled();
+      // Unverified owner evicted: the password is replaced.
+      const unverified = email('r5-unverified');
+      await passwordAccount(unverified, false);
+      hash.mockClear();
+      await googleWeb(
+        'signin',
+        { sub: nextSub(), email: unverified, email_verified: true },
+        200,
+      );
+      expect(hash).toHaveBeenCalledTimes(1);
+    } finally {
+      hash.mockRestore();
+    }
+  });
+
+  it('[O23] a web state presented without its browser binding says it was a web attempt (R11)', async () => {
+    const start = await authorize('google', {
+      intent: 'signin',
+      client: 'web',
+    });
+    const approval = fake.approveGoogle(start.authorizationUrl, {
+      sub: nextSub(),
+      email: email('r11'),
+      email_verified: true,
+    });
+    const res = await api()
+      .post('/api/v1/auth/oauth/google/callback')
+      .send({ ...approval, binding: randomBytes(32).toString('base64url') })
+      .expect(400);
+    expect(res.body.error).toMatchObject({
+      code: 'OAUTH_STATE_INVALID',
+      details: { client: 'web' },
+    });
+  });
+
+  it('[O24] web keeps an allowlisted return path through the state, refuses any other (R7)', async () => {
+    const gmail = email('r7');
+    const subject = nextSub();
+    await passwordAccount(gmail, true);
+    for (const returnUrl of [
+      '//evil.example',
+      'https://evil.example/learn/profile',
+      '/learn/profile#evil',
+      '/%2F%2Fevil.example',
+      '/\\evil.example',
+      '/learn/profile/../../evil',
+    ]) {
+      const refused = await api()
+        .post('/api/v1/auth/oauth/google/authorize')
+        .send({ intent: 'signin', client: 'web', returnUrl })
+        .expect(400);
+      expect(refused.body.error.code).toBe('OAUTH_RETURN_URL_INVALID');
+    }
+    const start = await authorize('google', {
+      intent: 'signin',
+      client: 'web',
+      returnUrl: '/learn/profile#nhac-hoc',
+    });
+    const approval = fake.approveGoogle(start.authorizationUrl, {
+      sub: subject,
+      email: gmail,
+      email_verified: true,
+    });
+    const res = await api()
+      .post('/api/v1/auth/oauth/google/callback')
+      .send({ ...approval, binding: start.binding })
+      .expect(200);
+    expect(res.body.data).toMatchObject({
+      kind: 'web',
+      returnUrl: '/learn/profile#nhac-hoc',
+    });
+    const plain = await googleWeb(
+      'signin',
+      { sub: subject, email: gmail, email_verified: true },
+      200,
+    );
+    expect(plain.body.data.returnUrl).toBeUndefined();
   });
 });

@@ -35,7 +35,7 @@ function setup() {
         success: true,
         data: {
           user: { id: 1, email: 'a@gmail.com', role: 'user', name: null },
-          accessToken: 'x.eyJleHAiOjk5OTk5OTk5OTl9.y',
+          accessToken: 'fake-access-token',
           refreshToken: 'R'.repeat(43),
           refreshTokenExpiresAt: '2027-01-01T00:00:00.000Z',
         },

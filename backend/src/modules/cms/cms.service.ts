@@ -1395,6 +1395,14 @@ export class CmsService {
       return await operation();
     } catch (error: unknown) {
       if (error instanceof HttpException) throw error;
+      if (namesTopicCourseLive(error)) {
+        // GĐ5-CLOSE F9: the C4 trigger found no live HSK3_TOPIC course.
+        throw new ConflictException({
+          code: 'LESSON_TOPIC_COURSE_ARCHIVED',
+          message:
+            'The topic course is archived; a lesson with only a Level has no unit to join.',
+        });
+      }
       const classification = classifyCmsPersistenceError(error);
       if (classification === 'unique_conflict') {
         throw new ConflictException({
@@ -1422,6 +1430,13 @@ export class CmsService {
       throw new InternalServerErrorException('Content operation failed.');
     }
   }
+}
+
+/** The C4 trigger's `Lesson_topic_course_live` check_violation: its message starts with that name. */
+function namesTopicCourseLive(error: unknown): boolean {
+  return (
+    error instanceof Error && error.message.includes('Lesson_topic_course_live')
+  );
 }
 
 function lessonSnapshot(input: {

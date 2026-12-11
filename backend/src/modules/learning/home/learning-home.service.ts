@@ -81,9 +81,9 @@ export class LearningHomeService {
       current?.course.kind === 'topic'
         ? keepCourseLessons(
             pathLevels,
-            new Set(
+            new Map(
               current.units.flatMap((unit) =>
-                unit.lessons.map((lesson) => lesson.id),
+                unit.lessons.map((lesson) => [lesson.id, lesson] as const),
               ),
             ),
           )

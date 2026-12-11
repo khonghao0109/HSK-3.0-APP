@@ -77,7 +77,7 @@ export const EXPORT_COVERAGE: ExportCoverage = {
     {
       model: 'OAuthLoginState',
       reason:
-        'Bảo mật và kỹ thuật: lượt đăng nhập Google/Facebook sống tối đa 10 phút, chứa băm của mã dùng một lần và PKCE verifier (M2.1e)',
+        'Bảo mật và kỹ thuật: lượt đăng nhập Google/Facebook, chứa băm của mã dùng một lần và PKCE verifier; danh tính nhà cung cấp (mã tài khoản, email) chỉ nằm trên hàng của luồng mobile tới khi mã trao tay được đổi hoặc hết 60 giây, rồi bị xoá ở lần authorize/exchange kế tiếp (M2.1e, GĐ5-CLOSE R4)',
     },
     {
       model: 'AuthIdentity.subject',

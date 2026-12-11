@@ -590,8 +590,28 @@ describe('Placement result, review, apply (M2.3a Pha B) E2E', () => {
 
   // --- helpers -------------------------------------------------------------
 
-  /** One published course of each kind for the suite; removed in `afterAll`. */
+  /**
+   * One published course of each kind for the suite; removed in `afterAll`.
+   * The topic one is HSK3_TOPIC, kept: one live topic course (GĐ5-CLOSE F5).
+   */
   async function suiteCourse(kind: CourseKind): Promise<number> {
+    if (kind === 'topic') {
+      const topic = await prisma.course.upsert({
+        where: { code: 'HSK3_TOPIC' },
+        update: {},
+        create: {
+          code: 'HSK3_TOPIC',
+          kind,
+          curriculumVersion: 'HSK_3_0',
+          title: 'Chủ đề HSK 3.0',
+          orderIndex: 900_000 + Math.floor(Math.random() * 90_000),
+          status: ContentStatus.published,
+          publishedAt: new Date(),
+        },
+        select: { id: true },
+      });
+      return topic.id;
+    }
     const known = courseIds[kind];
     if (known !== undefined) return known;
     const course = await prisma.course.create({

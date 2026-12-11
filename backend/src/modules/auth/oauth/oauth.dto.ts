@@ -44,7 +44,11 @@ export class OAuthAuthorizeDto {
   @Type(() => AcceptedDocumentDto)
   acceptedDocuments?: AcceptedDocumentDto[];
 
-  /** Mobile only: `hanlo://auth/oauth` (Expo Go URL outside production). */
+  /**
+   * Mobile: `hanlo://auth/oauth` (Expo Go URL outside production). Web (R7):
+   * optional, one of `/verify-email`, `/learn/profile`, `/learn/profile#nhac-hoc`
+   * by exact match, where the browser lands after signing in.
+   */
   @IsOptional()
   @IsString()
   @MaxLength(200)
@@ -80,7 +84,10 @@ export class OAuthCallbackResponseDto {
   /** Web: the session, same shape as /auth/login. */
   session?: AuthTokenResponseDto;
 
-  /** Mobile: where the BFF sends the browser, with `?code=<handoffCode>`. */
+  /**
+   * Mobile: where the BFF sends the browser, with `?code=<handoffCode>`.
+   * Web (R7): the allowlisted path given at authorize, if any.
+   */
   returnUrl?: string;
 
   handoffCode?: string;

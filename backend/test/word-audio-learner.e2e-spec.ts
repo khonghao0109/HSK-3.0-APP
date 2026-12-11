@@ -321,6 +321,43 @@ describe('Word audio for learners (M2.13c2) E2E', () => {
   describe('lessons without a Level (M2.13d Pha 3, ADR-009)', () => {
     const courseIds: number[] = [];
     const courseLessonIds: number[] = [];
+    /** Units W10/W11 add to HSK3_TOPIC, and the switch it had (GĐ5-CLOSE F5). */
+    const topicUnitIds: number[] = [];
+    let topicKeyTextVisible: boolean | undefined;
+
+    /**
+     * GĐ5-CLOSE F5: one live topic course, so a test that needs a topic lesson
+     * (a lesson with a Level) adds its own unit to HSK3_TOPIC.
+     */
+    async function topicUnit(levelId: number, title: string) {
+      const course = await prisma.course.upsert({
+        where: { code: 'HSK3_TOPIC' },
+        update: {},
+        create: {
+          code: 'HSK3_TOPIC',
+          kind: 'topic',
+          curriculumVersion: 'HSK_3_0',
+          title: 'Chủ đề HSK 3.0',
+          orderIndex: 700_000 + Math.floor(Math.random() * 90_000),
+          status: 'published',
+          publishedAt: new Date(),
+        },
+        select: { id: true, updatedAt: true, keyTextVisible: true },
+      });
+      topicKeyTextVisible ??= course.keyTextVisible;
+      const unit = await prisma.courseUnit.create({
+        data: {
+          courseId: course.id,
+          orderIndex: 900_000 + Math.floor(Math.random() * 90_000),
+          title,
+          levelId,
+          status: 'published',
+        },
+        select: { id: true },
+      });
+      topicUnitIds.push(unit.id);
+      return { course, unit };
+    }
     const courseWordIds: number[] = [];
     const media: Record<
       string,
@@ -479,6 +516,16 @@ describe('Word audio for learners (M2.13c2) E2E', () => {
         where: { id: { in: courseIds } },
         data: { status: 'archived', deletedAt: new Date() },
       });
+      await prisma.courseUnit.updateMany({
+        where: { id: { in: topicUnitIds } },
+        data: { status: 'archived', deletedAt: new Date() },
+      });
+      if (topicKeyTextVisible !== undefined) {
+        await prisma.course.update({
+          where: { code: 'HSK3_TOPIC' },
+          data: { keyTextVisible: topicKeyTextVisible },
+        });
+      }
       await prisma.lessonExercise.updateMany({
         where: { lessonId: { in: courseLessonIds } },
         data: { status: 'archived', deletedAt: new Date() },
@@ -544,31 +591,9 @@ describe('Word audio for learners (M2.13c2) E2E', () => {
         where: { code: 'HSK7_9' },
         select: { id: true },
       });
-      const course = await prisma.course.create({
-        data: {
-          code: `M212C_SWITCH_${suffix.replace(/\D/gu, '')}`,
-          // A topic course: its lesson keeps a Level, so the two topic lists
-          // that require a Level (A.4) see it too.
-          kind: 'topic',
-          curriculumVersion: 'HSK_2_0',
-          title: 'M2.12c switch',
-          orderIndex: 700_000 + Math.floor(Math.random() * 90_000),
-          status: 'published',
-          publishedAt: new Date(),
-        },
-        select: { id: true, updatedAt: true },
-      });
-      courseIds.push(course.id);
-      const unit = await prisma.courseUnit.create({
-        data: {
-          courseId: course.id,
-          orderIndex: 1,
-          title: 'Unit switch',
-          levelId: switchLevel.id,
-          status: 'published',
-        },
-        select: { id: true },
-      });
+      // A topic course: its lesson keeps a Level, so the two topic lists
+      // that require a Level (A.4) see it too.
+      const { course, unit } = await topicUnit(switchLevel.id, 'Unit switch');
       const lesson = await prisma.lesson.create({
         data: {
           courseUnitId: unit.id,
@@ -715,16 +740,17 @@ describe('Word audio for learners (M2.13c2) E2E', () => {
         .set('Idempotency-Key', `m212c-attempt-${suffix}`)
         .send({ answer: { optionId: 'a' } })
         .expect(404);
-      // D1: a lesson without a course unit keeps its key text.
-      const levelLesson = await get(`/learning/lessons/${lessonId}`).expect(
-        200,
-      );
+      // D1: a lesson of another course keeps its key text (GĐ5-CLOSE F5:
+      // HSK3_TOPIC is the one topic course, so the other one is a textbook).
+      const otherLesson = await get(
+        `/learning/lessons/${readyLessonId}`,
+      ).expect(200);
       expect(
-        (levelLesson.body.data.topics as Array<{ title: string }>).map(
+        (otherLesson.body.data.topics as Array<{ title: string }>).map(
           (topic) => topic.title,
         ),
       ).toContain('Bài khoá');
-      await get(`/media/${mediaIds.keyReady}/access`).expect(200);
+      await get(`/media/${media.ready.key}/access`).expect(200);
 
       await setVisible(true);
       expect((await observe()).routes.detail).toEqual(both);
@@ -739,29 +765,7 @@ describe('Word audio for learners (M2.13c2) E2E', () => {
         where: { code: 'HSK7_9' },
         select: { id: true },
       });
-      const course = await prisma.course.create({
-        data: {
-          code: `M213G_PARA_${suffix.replace(/\D/gu, '')}`,
-          kind: 'topic',
-          curriculumVersion: 'HSK_2_0',
-          title: 'M2.13g paragraph',
-          orderIndex: 800_000 + Math.floor(Math.random() * 90_000),
-          status: 'published',
-          publishedAt: new Date(),
-        },
-        select: { id: true },
-      });
-      courseIds.push(course.id);
-      const unit = await prisma.courseUnit.create({
-        data: {
-          courseId: course.id,
-          orderIndex: 1,
-          title: 'Unit paragraph',
-          levelId: level.id,
-          status: 'published',
-        },
-        select: { id: true },
-      });
+      const { course, unit } = await topicUnit(level.id, 'Unit paragraph');
       const paragraph = {
         type: 'text',
         value: '他每天跑步。\nTā měitiān pǎobù.\nAnh ấy chạy bộ mỗi ngày.',

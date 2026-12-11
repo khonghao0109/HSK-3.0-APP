@@ -3,12 +3,13 @@ import type { ReactNode } from 'react';
 import { Linking } from 'react-native';
 
 import OAuthReturnScreen from '../app/auth/oauth';
+import { oauthErrorMessage } from '../auth/oauth-start';
 import SignInScreen from '../app/sign-in';
 import SignUpScreen from '../app/sign-up';
 import type { AuthSession } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
 
-const mockParams: { code?: string } = {};
+const mockParams: { code?: string; error?: string } = {};
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), canGoBack: () => false },
   useLocalSearchParams: () => mockParams,
@@ -49,6 +50,7 @@ beforeEach(() => {
   jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   mockGoAfterSignIn.mockClear();
   delete mockParams.code;
+  delete mockParams.error;
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -90,6 +92,15 @@ describe('mobile Google/Facebook buttons', () => {
 });
 
 describe('hanlo://auth/oauth deep link', () => {
+  it('shows the sentence for an error the server page sent back', async () => {
+    mockParams.error = 'OAUTH_ACCOUNT_NOT_FOUND';
+    const session = fakeSession();
+    await wrap(session, <OAuthReturnScreen />);
+    expect((await screen.findByRole('alert')).props.children).toBe(oauthErrorMessage('OAUTH_ACCOUNT_NOT_FOUND'));
+    expect(oauthErrorMessage('OAUTH_ACCOUNT_NOT_FOUND')).toContain('chưa có trên Hán Lộ');
+    expect(session.completeOAuth).not.toHaveBeenCalled();
+  });
+
   it('trades a well-formed code for a session and continues like a sign-in', async () => {
     mockParams.code = 'h'.repeat(43);
     const session = fakeSession();
@@ -112,4 +123,5 @@ describe('hanlo://auth/oauth deep link', () => {
     expect(await screen.findByText('Đăng nhập không thành công. Vui lòng thử lại.')).toBeTruthy();
     expect(mockGoAfterSignIn).not.toHaveBeenCalled();
   });
+
 });

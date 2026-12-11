@@ -62,7 +62,11 @@ describe('keepCourseLessons (GĐ5 M2.12c)', () => {
       },
       { code: 'HSK2', orderIndex: 2, lessons: [lesson(3, 'locked')] },
     ];
-    expect(keepCourseLessons(levels, new Set([2, 3]))).toEqual([
+    const own = new Map([
+      [2, lesson(2, 'current')],
+      [3, lesson(3, 'locked')],
+    ]);
+    expect(keepCourseLessons(levels, own)).toEqual([
       { code: 'HSK1', orderIndex: 1, lessons: [lesson(2, 'current')] },
       { code: 'HSK2', orderIndex: 2, lessons: [lesson(3, 'locked')] },
     ]);
@@ -81,9 +85,28 @@ describe('keepCourseLessons (GĐ5 M2.12c)', () => {
     ];
     expect(
       selectNextLesson({
-        levels: keepCourseLessons(levels, new Set([1])),
+        levels: keepCourseLessons(levels, new Map([[1, levels[0].lessons[0]]])),
         targetLevelOrderIndex: 1,
       }),
     ).toMatchObject({ lessonId: 1 });
+  });
+
+  it('[H9] takes the course-path state when the Level marker sits on another course (final review)', () => {
+    // Per-Level path: lesson 1 (other course) is current, lesson 2 (this course) locked.
+    const levels = [
+      {
+        code: 'HSK1',
+        orderIndex: 1,
+        lessons: [lesson(1, 'current'), lesson(2, 'locked')],
+      },
+    ];
+    // Course path of this course: lesson 2 is its first lesson, so current.
+    const own = new Map([[2, { ...lesson(2, 'current'), position: 1 }]]);
+    expect(
+      selectNextLesson({
+        levels: keepCourseLessons(levels, own),
+        targetLevelOrderIndex: 1,
+      }),
+    ).toMatchObject({ lessonId: 2, position: 1 });
   });
 });

@@ -11,6 +11,7 @@ import { createSafeValidationException } from '../src/common/validation/safe-val
 import { PUBLIC_WORD_WHERE } from '../src/modules/dictionary/public-word.policy';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { assertDisposableTestDatabase } from './utils/assert-disposable-database';
+import { deleteTestLevel } from './utils/level-cleanup';
 
 type SearchResult = { id: number; hanzi: string; pinyin: string };
 
@@ -399,7 +400,7 @@ describe('Dictionary search E2E (M2.B14)', () => {
         }
         if (prisma && draftLevel?.created) {
           // WordLevel rows of this suite cascade with the Level.
-          await prisma.level.delete({ where: { id: draftLevel.id } });
+          await deleteTestLevel(prisma, { id: draftLevel.id });
         } else if (prisma && draftLevel) {
           await prisma.level.update({
             where: { id: draftLevel.id },

@@ -12,6 +12,7 @@ import {
 
 import {
   PURPOSE_LABELS,
+  TIME_OPTIONS,
   localDateString,
   type LearningPurpose,
 } from './onboarding-values';
@@ -35,17 +36,6 @@ export const PLAN_TIPS: Record<DailyMinutes, [string, string]> = {
   15: ['Học 15 phút mỗi ngày giúp bạn nhớ lâu hơn', 'và tiến bộ bền vững.'],
   30: ['Học 30 phút mỗi ngày giúp bạn tăng tốc', 'và lên cấp nhanh hơn.'],
 };
-
-const TIME_OPTIONS = [
-  '06:30',
-  '07:00',
-  '12:00',
-  '18:00',
-  '19:00',
-  '20:00',
-  '21:00',
-  '22:00',
-];
 
 export function OnboardingPlanForm({
   purpose,

@@ -161,6 +161,13 @@ describe('verifyGoogleIdToken (M2.1e)', () => {
     ).toBe('iat');
   });
 
+  it('[G6] a malformed provider key is a provider error, not a crash (final review)', async () => {
+    const broken = () => Promise.resolve({ kty: 'RSA', kid: 'k1' });
+    expect(
+      await reason(verifyGoogleIdToken(token(claims()), expected, broken)),
+    ).toBe('key');
+  });
+
   it('[G5] treats a missing email_verified as not verified', async () => {
     const identity = await verifyGoogleIdToken(
       token(claims({ email_verified: undefined })),

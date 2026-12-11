@@ -39,6 +39,7 @@ import {
   type KeptAiRuntimeState,
 } from './utils/ai-runtime-state';
 import { assertDisposableTestDatabase } from './utils/assert-disposable-database';
+import { deleteTestLevel } from './utils/level-cleanup';
 import {
   FakeRagServer,
   type FakeRagStep,
@@ -744,7 +745,7 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         // No catch anywhere below: a cleanup that fails must fail the run.
         for (const cleanup of cleanups) await cleanup();
         if (grammarLevelBefore === null)
-          await prisma.level.deleteMany({ where: { code: 'HSK6' } });
+          await deleteTestLevel(prisma, { code: 'HSK6' });
         else if (grammarLevelBefore !== undefined)
           await prisma.level.update({
             where: { code: 'HSK6' },

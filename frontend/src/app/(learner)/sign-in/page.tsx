@@ -9,6 +9,7 @@ import {
   LearnerAuthSwitch,
 } from '@/features/learner-auth/learner-web-auth-chrome';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
+import { signInTarget } from '@/features/learner-auth/sign-in-next';
 
 export const metadata: Metadata = {
   title: 'Đăng nhập',
@@ -19,13 +20,15 @@ export default async function LearnerSignInPage({
 }: {
   searchParams: Promise<{
     next?: string | string[];
+    anchor?: string | string[];
     oauth?: string | string[];
   }>;
 }) {
-  // Only the exact value `verify-email` is honoured (Q73); any other `next`
-  // is ignored, so sign-in never redirects anywhere else.
-  const { next, oauth } = await searchParams;
-  const nextPath = next === 'verify-email' ? '/verify-email' : undefined;
+  // Exact-match allowlist: `verify-email` (Q73) and `/learn/profile` (F3, the
+  // reminder email's "Tắt nhắc nhở"), with `anchor=nhac-hoc` for its section
+  // (R7); any other value is ignored, so sign-in never redirects elsewhere.
+  const { next, anchor, oauth } = await searchParams;
+  const nextPath = signInTarget(next, anchor);
   const session = await getServerLearnerSession();
   if (session.state === 'learner') {
     redirect(nextPath ?? '/learn');

@@ -1,22 +1,14 @@
 /**
  * M2.B7 (Q462): study reminder email. Wording waits for PO review before
- * merge. The "Tắt nhắc nhở" link opens the plan screen, where the reminder
- * switch lives (sign-in required); a one-click link is M5.8.
+ * merge. The "Tắt nhắc nhở" link opens the "Nhắc học" switch of Hồ sơ (sign-in
+ * required, F3); a one-click link is M5.8.
  */
 export const STUDY_REMINDER_SUBJECT = 'Đến giờ học tiếng Trung rồi';
 
-/** Plan screen of this goal; without purpose or band the app sends the learner to the goal step. */
-export function reminderSettingsUrl(
-  appPublicUrl: string,
-  goal: { learningPurpose: string | null; targetBand: number | null },
-): string {
-  const base = `${appPublicUrl.replace(/\/+$/u, '')}/onboarding/plan`;
-  if (goal.learningPurpose === null || goal.targetBand === null) return base;
-  const query = new URLSearchParams({
-    purpose: goal.learningPurpose,
-    band: String(goal.targetBand),
-  });
-  return `${base}?${query.toString()}`;
+/** F3 (Q468): the "Nhắc học" section of Hồ sơ; the plan screen is no longer touched. */
+export function reminderSettingsUrl(appPublicUrl: string): string {
+  // R7: `anchor` survives the sign-in redirect, which drops the `#` part.
+  return `${appPublicUrl.replace(/\/+$/u, '')}/learn/profile?anchor=nhac-hoc#nhac-hoc`;
 }
 
 export function buildStudyReminderText(input: {

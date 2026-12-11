@@ -34,6 +34,7 @@ type InvalidField = 'email' | 'password' | null;
 export function LearnerRegisterForm({
   switchLink,
   legalDocuments = [],
+  legalReadFailed = false,
   oauthError,
 }: {
   /** M2.1e: `?oauth=` code from a failed Google/Facebook sign-up. */
@@ -43,6 +44,8 @@ export function LearnerRegisterForm({
   switchLink?: ReactNode;
   /** Current versions to accept; empty while none is registered (M1.7b2). */
   legalDocuments?: readonly CurrentLegalDocument[];
+  /** R3: the page's read of those versions failed (not the same as none). */
+  legalReadFailed?: boolean;
 } = {}) {
   const router = useRouter();
   const [agreed, setAgreed] = useState(false);
@@ -260,7 +263,13 @@ export function LearnerRegisterForm({
       <LearnerAuthAlternatives
         switchLink={switchLink}
         terms={consentLine}
-        oauth={{ intent: 'signup', consented: agreed, error: oauthError }}
+        oauth={{
+          intent: 'signup',
+          consented: agreed,
+          error: oauthError,
+          acceptedDocuments: legalDocuments,
+          legalReadFailed,
+        }}
       />
     </>
   );

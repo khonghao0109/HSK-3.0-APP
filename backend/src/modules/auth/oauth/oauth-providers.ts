@@ -38,20 +38,20 @@ export type OAuthCredentials = {
 
 type Endpoints = {
   googleAuthorize: string;
-  googleToken: string;
+  googleCodeExchange: string;
   googleJwks: string;
   facebookAuthorize: string;
-  facebookToken: string;
+  facebookCodeExchange: string;
   facebookMe: string;
 };
 
 const FACEBOOK_GRAPH = 'v21.0';
 const REAL: Endpoints = {
   googleAuthorize: 'https://accounts.google.com/o/oauth2/v2/auth',
-  googleToken: 'https://oauth2.googleapis.com/token',
+  googleCodeExchange: 'https://oauth2.googleapis.com/token',
   googleJwks: 'https://www.googleapis.com/oauth2/v3/certs',
   facebookAuthorize: `https://www.facebook.com/${FACEBOOK_GRAPH}/dialog/oauth`,
-  facebookToken: `https://graph.facebook.com/${FACEBOOK_GRAPH}/oauth/access_token`,
+  facebookCodeExchange: `https://graph.facebook.com/${FACEBOOK_GRAPH}/oauth/access_token`,
   facebookMe: `https://graph.facebook.com/${FACEBOOK_GRAPH}/me`,
 };
 
@@ -60,15 +60,36 @@ function fakeEndpoints(base: string): Endpoints {
   const root = base.replace(/\/+$/u, '');
   return {
     googleAuthorize: `${root}/google/auth`,
-    googleToken: `${root}/google/token`,
+    googleCodeExchange: `${root}/google/token`,
     googleJwks: `${root}/google/jwks`,
     facebookAuthorize: `${root}/facebook/dialog`,
-    facebookToken: `${root}/facebook/token`,
+    facebookCodeExchange: `${root}/facebook/token`,
     facebookMe: `${root}/facebook/me`,
   };
 }
 
 const TIMEOUT_MS = 10_000;
+
+/**
+ * F7: a provider body must be a JSON object; anything else (HTML error page,
+ * `null`, a cut-off stream or a timeout while reading) is a provider error.
+ */
+async function readJsonObject(
+  response: Response,
+  provider: OAuthProviderName,
+  step: string,
+): Promise<Record<string, unknown>> {
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new ProviderError(provider, step);
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new ProviderError(provider, step);
+  }
+  return body as Record<string, unknown>;
+}
 
 /** Q449: Gmail with a verified email, or a verified email of a Google Workspace domain (`hd`). */
 export function googleEmailTrusted(identity: {
@@ -98,15 +119,20 @@ export class OAuthProviders {
   ) {
     this.endpoints = testBaseUrl ? fakeEndpoints(testBaseUrl) : REAL;
     this.jwks = new JwksCache(this.endpoints.googleJwks, async (url) => {
-      const response = await this.http(url, {
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
+      let response: Response;
+      try {
+        response = await this.http(url, {
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+      } catch {
+        throw new ProviderError('google', 'jwks');
+      }
       if (!response.ok) throw new ProviderError('google', 'jwks');
       const maxAge = /max-age=(\d+)/u.exec(
         response.headers.get('cache-control') ?? '',
       );
       return {
-        body: await response.json(),
+        body: await readJsonObject(response, 'google', 'jwks'),
         maxAgeSeconds: maxAge ? Number(maxAge[1]) : null,
       };
     });
@@ -175,14 +201,18 @@ export class OAuthProviders {
     now: Date;
   }): Promise<ProviderIdentity> {
     const { clientId, clientSecret } = this.require('google');
-    const tokens = await this.postForm('google', this.endpoints.googleToken, {
-      grant_type: 'authorization_code',
-      code: input.code,
-      client_id: clientId,
-      client_secret: clientSecret,
-      redirect_uri: input.redirectUri,
-      code_verifier: input.codeVerifier,
-    });
+    const tokens = await this.postForm(
+      'google',
+      this.endpoints.googleCodeExchange,
+      {
+        grant_type: 'authorization_code',
+        code: input.code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: input.redirectUri,
+        code_verifier: input.codeVerifier,
+      },
+    );
     const idToken = (tokens as { id_token?: unknown }).id_token;
     if (typeof idToken !== 'string') throw new ProviderError('google', 'token');
     const identity = await verifyGoogleIdToken(
@@ -209,7 +239,7 @@ export class OAuthProviders {
     // POST keeps the app secret and the code out of URLs and access logs.
     const tokens = await this.postForm(
       'facebook',
-      this.endpoints.facebookToken,
+      this.endpoints.facebookCodeExchange,
       {
         client_id: appId,
         client_secret: appSecret,
@@ -276,7 +306,7 @@ export class OAuthProviders {
       throw new ProviderError(provider, 'token');
     }
     if (!response.ok) throw new ProviderError(provider, 'token');
-    return (await response.json()) as unknown;
+    return readJsonObject(response, provider, 'token');
   }
 
   /** The bearer token goes in a header, never in the URL (security review 5a). */
@@ -298,6 +328,6 @@ export class OAuthProviders {
       throw new ProviderError(provider, 'request');
     }
     if (!response.ok) throw new ProviderError(provider, 'request');
-    return (await response.json()) as unknown;
+    return readJsonObject(response, provider, 'request');
   }
 }
