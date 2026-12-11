@@ -149,7 +149,8 @@ export default function OcrScreen() {
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
         end={<BarButton icon="info" label="Hướng dẫn nhận diện" onPress={() => setTips(true)} />}
       />
-      <View style={styles.tabs} accessibilityRole="tablist" accessibilityLabel="Cách nhập chữ">
+      {/* RN 0.88: on iOS only "tabbar" carries UIAccessibilityTraitTabBar, read "tab, 1 of 2"; Android reads "tablist". */}
+      <View style={styles.tabs} accessibilityRole={Platform.OS === 'ios' ? 'tabbar' : 'tablist'} accessibilityLabel="Cách nhập chữ">
         {TABS.map((item) => (
           <Pressable
             key={item.key}
@@ -208,13 +209,13 @@ export default function OcrScreen() {
             Kết quả nhận diện
           </Text>
           {choices.length ? (
-            <View style={styles.results} accessibilityLabel="Chọn chữ đúng" accessibilityLiveRegion="polite">
+            <View style={styles.results} accessibilityRole="radiogroup" accessibilityLabel="Chọn chữ đúng" accessibilityLiveRegion="polite">
               {choices.map((hanzi) => (
                 <Pressable
                   key={hanzi}
-                  accessibilityRole="button"
+                  accessibilityRole="radio"
                   accessibilityLabel={`Chữ ${hanzi}`}
-                  accessibilityState={{ selected: picked === hanzi }}
+                  accessibilityState={{ checked: picked === hanzi }}
                   onPress={() => setPicked(hanzi)}
                   style={[styles.res, picked === hanzi && styles.resOn]}
                 >

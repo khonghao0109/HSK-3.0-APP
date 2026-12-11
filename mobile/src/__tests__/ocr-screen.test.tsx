@@ -97,6 +97,17 @@ describe('the screen', () => {
     expect(screen.queryByLabelText('Viết tay')).toBeNull();
   });
 
+  // RN 0.88: on iOS only the role "tabbar" gives UIAccessibilityTraitTabBar ("tab, 1 of 2"); "tablist" gives no trait.
+  // Android reads "tablist" as a tab list. B2 Phần 0, nit 1.
+  it.each([
+    ['ios', 'tabbar'],
+    ['android', 'tablist'],
+  ])('%s: the tab row has the role VoiceOver/TalkBack read as tabs (%s)', async (os, role) => {
+    jest.replaceProperty(Platform, 'OS', os as 'ios' | 'android');
+    await show();
+    expect(screen.getByLabelText('Cách nhập chữ').props.accessibilityRole).toBe(role);
+  });
+
   it('offers no "Lưu": the mobile word book does not exist yet', async () => {
     await show();
     await pickPhoto();
@@ -122,6 +133,17 @@ describe('a photo from the library', () => {
     expect(screen.getByLabelText('Chữ 你')).toBeTruthy();
     expect(screen.getByLabelText('Chữ 好')).toBeTruthy();
     expect(screen.queryByLabelText('Chữ H')).toBeNull();
+  });
+
+  it('offers the characters as one choice: a radio group, the picked one checked (B2 Phần 0, nit 2)', async () => {
+    await show();
+    await pickPhoto();
+    expect(screen.getByLabelText('Chọn chữ đúng').props.accessibilityRole).toBe('radiogroup');
+    expect(screen.getByRole('radio', { name: 'Chữ 你', checked: true })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Chữ 好', checked: false })).toBeTruthy();
+    await press('Chữ 好');
+    expect(screen.getByRole('radio', { name: 'Chữ 好', checked: true })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Chữ 你', checked: false })).toBeTruthy();
   });
 
   it('sends only the character tapped to the dictionary, and opens its entry', async () => {
