@@ -178,6 +178,38 @@ describe('ReviewOverviewView (M3.3b, Q270)', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the shared loading state while the overview loads (UI-UP 2b1)', () => {
+    const t = transport({ ok: true, data: overview });
+    t.overview.mockReturnValue(new Promise(() => undefined));
+    const { container } = view(t);
+    const status = screen.getByRole('status');
+    expect(status).toHaveClass('state-loading');
+    expect(status).toHaveTextContent('Đang tải lịch ôn tập');
+    // aria-busy would keep the status region silent (state.tsx).
+    expect(status.closest('[aria-busy="true"]')).toBeNull();
+    expect(
+      container.querySelectorAll('.state-loading .skeleton'),
+    ).not.toHaveLength(0);
+  });
+
+  it('shows the Q436 load error and the offline sentence (UI-UP 2b1)', async () => {
+    view(transport({ ok: false, status: 503, code: null }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveClass('state');
+    expect(alert).toHaveTextContent(
+      'Không tải được nội dung. Vui lòng thử lại.',
+    );
+
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    view(transport({ ok: false, status: 0, code: null }));
+    expect(
+      await screen.findByText(
+        'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.',
+      ),
+    ).toBeInTheDocument();
+    online.mockRestore();
+  });
+
   it('retries after a failure and sends an unauthorised learner to sign-in', async () => {
     const t = transport({ ok: false, status: 503, code: null });
     view(t);

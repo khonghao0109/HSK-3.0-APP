@@ -20,6 +20,7 @@ import {
   isConsentRequiredError,
 } from '@/lib/api/learner-session-failure';
 import { Icon } from '@/components/ui/icon';
+import { ErrorState, LoadingState, loadErrorKind } from '@/components/ui/state';
 
 const SESSION_HREF = '/learn/review/session';
 
@@ -73,7 +74,7 @@ export function ReviewOverviewView({
         <span className="appbar__end" aria-hidden="true" />
       </header>
 
-      <main className="rvo m03-tabbed" aria-busy={phase.kind === 'loading'}>
+      <main className="rvo m03-tabbed">
         <div className="w-pagehead w-only">
           <div>
             <h1 className="w-h1">Ôn tập</h1>
@@ -95,24 +96,11 @@ export function ReviewOverviewView({
         </div>
 
         {phase.kind === 'loading' && (
-          <p className="rvo-state" role="status">
-            Đang tải lịch ôn tập…
-          </p>
+          <LoadingState label="Đang tải lịch ôn tập" />
         )}
 
         {phase.kind === 'error' && (
-          <section className="rvo-state" aria-labelledby="rvo-error">
-            <h2 id="rvo-error" className="rvo-state__title">
-              Chưa tải được lịch ôn tập
-            </h2>
-            <button
-              className="btn btn--primary"
-              type="button"
-              onClick={() => void load()}
-            >
-              Thử lại
-            </button>
-          </section>
+          <ErrorState kind={loadErrorKind()} onRetry={() => void load()} />
         )}
 
         {data && <OverviewBody data={data} />}

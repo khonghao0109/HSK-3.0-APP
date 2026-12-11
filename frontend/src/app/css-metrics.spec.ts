@@ -112,7 +112,7 @@ describe('cssMetrics', () => {
  */
 const CEILING: Metrics = {
   spacing: 61,
-  hex: 17, // UI-UP 2a2: unit-screen hex moved to tokens (W-18)
+  hex: 16, // 2a2: unit-screen hex to tokens (W-18); 2b1: the .fc-say #fff
   weight: 52, // 2a1: path trail; 2a2: 17 unit-screen 700s on Latin text (W-13)
   upper: 5, // UI-UP 2a2: the unit kicker (Q435)
   fontSize: 3, // UI-UP 2a2: .done-stat h2 0.71rem (W-15)

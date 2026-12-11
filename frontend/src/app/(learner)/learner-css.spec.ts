@@ -190,6 +190,170 @@ describe('UI-UP Pha 1 tokens', () => {
   });
 });
 
+describe('UI-UP 2b1: flashcard flip (Q431)', () => {
+  /** Top-level declarations of every rule whose selector list has `part`. */
+  const fcDecls = (part: string) =>
+    declarations(css)
+      .filter(
+        ({ selector, atRules }) =>
+          atRules.length === 0 &&
+          selector
+            .split(',')
+            .map((one) => one.replace(/\s+/gu, ' ').trim())
+            .includes(part),
+      )
+      .map(({ decl }) => decl);
+
+  it('stacks the two faces in one cell, each hiding its back', () => {
+    expect(fcDecls('.learner-app .fc-turn')).toEqual(
+      expect.arrayContaining(['display: grid', 'transform-style: preserve-3d']),
+    );
+    expect(fcDecls('.learner-app .fc-face')).toEqual(
+      expect.arrayContaining([
+        'grid-area: 1 / 1',
+        '-webkit-backface-visibility: hidden',
+        'backface-visibility: hidden',
+      ]),
+    );
+    // perspective acts on the element's own children: the turning .fc-turn.
+    expect(fcDecls('.learner-app .fc-card')).toContain('perspective: 1200px');
+    expect(fcDecls('.learner-app .fc-hold')).not.toContain(
+      'perspective: 1200px',
+    );
+    // One shrinkable column: a long nowrap word must not widen the card.
+    expect(fcDecls('.learner-app .fc-turn')).toContain(
+      'grid-template-columns: minmax(0, 1fr)',
+    );
+    expect(css).not.toMatch(/\.fc-face\[hidden\]/u);
+  });
+
+  it('turns the card and the back face over with rotateY', () => {
+    expect(fcDecls('.learner-app .fc-face--back')).toContain(
+      'transform: rotateY(180deg)',
+    );
+    expect(fcDecls('.learner-app .fc-scene.is-flipped .fc-turn')).toContain(
+      'transform: rotateY(180deg)',
+    );
+  });
+
+  it('has no transition outside learner-motion.css (reduced motion: instant)', () => {
+    const outside = allLearnerCss
+      .filter(({ file }) => file !== 'learner-motion.css')
+      .flatMap(({ file, source }) =>
+        declarations(source)
+          .filter(
+            ({ selector, decl }) =>
+              /\.fc-(card|turn|face)\b/u.test(selector) &&
+              decl.startsWith('transition'),
+          )
+          .map(({ selector }) => `${file}: ${selector}`),
+      );
+    expect(outside).toEqual([]);
+  });
+});
+
+describe('UI-UP 2b1: review and dictionary W-xx', () => {
+  const files = [
+    'learner.css',
+    'learner-web.css',
+    'learn/review/review-overview.css',
+  ].map((file) => ({
+    file,
+    decls: declarations(readFileSync(resolve(learnerDir, file), 'utf8')),
+  }));
+  const area = /\.(fc-|rv-|rvo|dict|word)/u;
+  const split = (selector: string) =>
+    selector
+      .split(/,(?![^(]*\))/u)
+      .map((one) => one.replace(/\s+/gu, ' ').trim());
+
+  it('W-04: every focus ring that drops the outline has a forced-colors outline', () => {
+    const forced = new Set(
+      files.flatMap(({ decls }) =>
+        decls
+          .filter(
+            ({ atRules, decl }) =>
+              atRules.some((rule) => rule.includes('forced-colors: active')) &&
+              decl === 'outline: 2px solid CanvasText',
+          )
+          .flatMap(({ selector }) => split(selector)),
+      ),
+    );
+    const dropped = files.flatMap(({ decls }) =>
+      decls
+        .filter(
+          ({ selector, decl, atRules }) =>
+            decl === 'outline: none' &&
+            !atRules.some((rule) => rule.includes('forced-colors')) &&
+            /:focus/u.test(selector),
+        )
+        .flatMap(({ selector }) => split(selector))
+        .filter((one) => area.test(one) && /:focus/u.test(one)),
+    );
+    expect(dropped.length).toBeGreaterThan(0);
+    // The input's ring is drawn on its .dict-search box.
+    const ring = (one: string) =>
+      one.endsWith('.dict-search__input:focus')
+        ? '.learner-app .dict-search:focus-within'
+        : one;
+    expect(dropped.filter((one) => !forced.has(ring(one)))).toEqual([]);
+  });
+
+  it('W-25: inputs and dictionary rows do not fade the focus ring in', () => {
+    const fading = files.flatMap(({ file, decls }) =>
+      decls
+        .filter(
+          ({ selector, decl }) =>
+            split(selector).some((one) =>
+              ['.learner-app .input', '.learner-app .dict-item'].includes(one),
+            ) &&
+            decl.startsWith('transition') &&
+            decl.includes('box-shadow'),
+        )
+        .map(({ selector }) => `${file}: ${selector}`),
+    );
+    expect(fading).toEqual([]);
+  });
+
+  it('W-20: app-bar icon buttons of Tra từ, Chi tiết từ and Ôn tập are 44px (Q69)', () => {
+    const heights = files.flatMap(({ decls }) =>
+      decls
+        .filter(
+          ({ selector, decl }) =>
+            /\.appbar \.icon-btn$/u.test(selector.trim()) &&
+            /:has\(> \.(dict|rvo)/u.test(selector) &&
+            decl.startsWith('height'),
+        )
+        .map(({ decl }) => decl),
+    );
+    expect(heights).toEqual(['height: 44px', 'height: 44px']);
+  });
+
+  it('W-08: the dictionary placeholder is not the 3,86:1 subtle text', () => {
+    const placeholder = files
+      .flatMap(({ decls }) => decls)
+      .filter(({ selector }) =>
+        selector.includes('.dict-search__input::placeholder'),
+      )
+      .map(({ decl }) => decl);
+    expect(placeholder).toContain('color: var(--text-muted)');
+    expect(placeholder).not.toContain('color: var(--text-subtle)');
+  });
+
+  it('W-22: the review session keeps focus clear of the sticky rating row', () => {
+    const pad = files
+      .flatMap(({ decls }) => decls)
+      .filter(
+        ({ selector, decl }) =>
+          selector.includes(':has(') &&
+          selector.includes('.fc-rate') &&
+          decl.startsWith('scroll-padding-bottom'),
+      );
+    expect(pad).toHaveLength(1);
+    expect(pad[0]?.atRules).toEqual(['@media (max-width: 1023px)']);
+  });
+});
+
 describe('learner-motion.css (Q423)', () => {
   const motion = readFileSync(
     resolve(learnerDir, 'learner-motion.css'),
@@ -243,6 +407,21 @@ describe('learner-motion.css (Q423)', () => {
       '.learner-app .lu-done .done-stat__score',
     ])
       expect(animationOf(selector), selector).toMatch(/ backwards$/u);
+  });
+
+  it('Q431: the card turns over in 300ms, only when motion is not reduced', () => {
+    const turn = decls.filter(
+      ({ selector, decl }) =>
+        selector === '.learner-app .fc-turn' && decl.startsWith('transition'),
+    );
+    expect(turn).toHaveLength(1);
+    expect(turn[0]?.atRules).toEqual([
+      '@media (prefers-reduced-motion: no-preference)',
+    ]);
+    const [, property, duration] =
+      /^transition: (\S+) (\S+) /u.exec(turn[0]?.decl ?? '') ?? [];
+    expect(property).toBe('transform');
+    expect(ms(duration ?? '')).toBe(300);
   });
 
   it('Q430: medal pop and dots end within 900ms', () => {

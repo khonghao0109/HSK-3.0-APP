@@ -167,9 +167,10 @@ describe('DictionarySearch', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Nhập từ cần tra' }),
     ).toHaveTextContent('Nhập từ cần tra');
+    // UI-UP 2b1: the shared empty state (components/ui/state.tsx).
     expect(
       screen.getByText('Gõ chữ Hán, pinyin hoặc nghĩa tiếng Việt để tra từ.'),
-    ).toBeInTheDocument();
+    ).toHaveClass('state__title');
     expect(input()).toHaveValue('');
     expect(input()).toHaveAttribute(
       'placeholder',
@@ -221,7 +222,31 @@ describe('DictionarySearch', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Kết quả (0)' }),
     ).toHaveTextContent('Kết quả (0)');
-    expect(screen.getByText('Không tìm thấy kết quả')).toBeInTheDocument();
+    expect(screen.getByText('Không tìm thấy kết quả')).toHaveClass(
+      'state__title',
+    );
+    expect(
+      screen.getByText(
+        'Thử nhập chữ Hán khác, pinyin không dấu hoặc nghĩa tiếng Việt.',
+      ),
+    ).toHaveClass('state__text');
+  });
+
+  it('shows the shared loading state while a restored query is searched (UI-UP 2b1)', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockReturnValue(new Promise(() => undefined)),
+    );
+    urlQuery('学习');
+    render(
+      <LearnerToastProvider>
+        <DictionarySearch initialQuery="" initialItems={[]} />
+      </LearnerToastProvider>,
+    );
+    const status = screen.getByText('Đang tra từ').parentElement!;
+    expect(status).toHaveAttribute('role', 'status');
+    expect(status).toHaveClass('state-loading');
+    expect(status.closest('li')).not.toBeNull();
   });
 
   it('debounces typing 300 ms and searches once through the BFF', async () => {
@@ -365,8 +390,11 @@ describe('DictionarySearch', () => {
     await type('学习');
     await settle();
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent('Không tra được lúc này');
-    expect(alert).toHaveTextContent('Vui lòng thử lại.');
+    // Q436 via the shared error state (UI-UP 2b1).
+    expect(alert).toHaveClass('state');
+    expect(alert).toHaveTextContent(
+      'Không tải được nội dung. Vui lòng thử lại.',
+    );
 
     fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
     await flush();
@@ -381,8 +409,45 @@ describe('DictionarySearch', () => {
   it('shows the retry alert when the server search failed', () => {
     renderSearch('学习', null);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Không tra được lúc này',
+      'Không tải được nội dung. Vui lòng thử lại.',
     );
+  });
+
+  it('says the connection is down when a search fails offline (Q436)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    renderSearch();
+    await type('学习');
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.',
+    );
+    online.mockRestore();
+  });
+
+  it('keeps the server error sentence while hydrating offline (no mismatch)', () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    renderSearch('学习', null);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Không tải được nội dung. Vui lòng thử lại.',
+    );
+    online.mockRestore();
+  });
+
+  it('lets the loading status speak: the list is not busy while loading', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockReturnValue(new Promise(() => undefined)),
+    );
+    urlQuery('学习');
+    render(
+      <LearnerToastProvider>
+        <DictionarySearch initialQuery="" initialItems={[]} />
+      </LearnerToastProvider>,
+    );
+    expect(
+      screen.getByText('Đang tra từ').closest('[aria-busy="true"]'),
+    ).toBeNull();
   });
 
   it('goes to sign-in on 401', async () => {

@@ -35,7 +35,8 @@
 
 .learner-app .app:has(> .rvo) .appbar .icon-btn {
   color: var(--text-on-brand);
-  height: 41px;
+  /* W-20: Q69 app-bar buttons are 44px. */
+  height: 44px;
 }
 
 .learner-app .app:has(> .rvo) .appbar .icon-btn:focus-visible {
@@ -55,21 +56,6 @@
   padding-bottom: calc(
     var(--tabbar-height) + 24px + env(safe-area-inset-bottom)
   );
-}
-
-.learner-app .rvo-state {
-  display: grid;
-  justify-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-8) var(--sp-4);
-  text-align: center;
-  color: var(--text-muted);
-}
-
-.learner-app .rvo-state__title {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--text-strong);
 }
 
 /* Ba ô số liệu (m03 .rc-stats) */
@@ -101,6 +87,14 @@
 .learner-app a.rvo-stat:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+}
+
+/* W-04: forced colors drop the box-shadow ring (Q12): keep a system outline. */
+@media (forced-colors: active) {
+  .learner-app a.rvo-stat:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
 }
 
 .learner-app .rvo-stat__text {

@@ -46,7 +46,7 @@ describe('Ôn tập session page (M3.3a, Q258)', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Ôn tập' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Đang tải phiên ôn…');
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải phiên ôn');
     expect(fetch).toHaveBeenCalledWith(
       '/api/learner/review/sessions/current',
       expect.objectContaining({ cache: 'no-store' }),

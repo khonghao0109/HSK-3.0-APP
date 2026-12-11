@@ -45,10 +45,9 @@ describe('Ôn tập page (M3.3b, Q270)', () => {
       token: 'learner-token',
     } as never);
     render(<LearnerToastProvider>{await ReviewPage()}</LearnerToastProvider>);
-    expect(screen.getByText('Đang tải lịch ôn tập…')).toHaveAttribute(
-      'role',
-      'status',
-    );
+    expect(
+      screen.getByText('Đang tải lịch ôn tập').parentElement,
+    ).toHaveAttribute('role', 'status');
     expect(fetch).toHaveBeenCalledWith(
       '/api/learner/review/overview',
       expect.objectContaining({ cache: 'no-store' }),
