@@ -1,0 +1,327 @@
+/**
+ * Nhận diện chữ viết / OCR — mockup ocr.html, tabs Camera and Hình ảnh (Viết tay is M7.5a, Q419: not shown). A still
+ * photo (Q418: no recognition on the live frame) or a picked one is read on the phone by `hanzi-ocr`, then deleted; only
+ * the character the learner taps goes to the dictionary, as a typed search (B1, after Q417). No "Lưu": the mobile word book does
+ * not exist yet. Camera: https://docs.expo.dev/versions/v58.0.0/sdk/camera/ Picker: .../sdk/imagepicker/
+ */
+import { CameraView } from 'expo-camera';
+import { launchImageLibraryAsync } from 'expo-image-picker';
+import { router, useFocusEffect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useRef, useState } from 'react';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { askConsentIfRequired } from '../auth/app-session';
+import { ApiError, NetworkError } from '../auth/session';
+import { useSession } from '../auth/session-context';
+import { searchDictionary } from '../dictionary/dictionary-api';
+import { openWord } from '../learn/navigation';
+import { OcrError, recognizeHanzi } from '../ocr/hanzi-ocr';
+import { CAMERA_WHY, deleteOcrPhoto, MAX_PHOTO_BYTES, OCR_TEXT, ocrChoices, ocrMessage, sweepOcrPhotos } from '../ocr/ocr-model';
+import { useCameraAccess } from '../ocr/use-camera-access';
+import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { Button } from '../ui/button';
+import { Dialog } from '../ui/dialog';
+import { BarButton, DictionaryBar } from '../ui/dictionary-bar';
+import { Icon } from '../ui/icon';
+import { STATE_TEXT } from '../ui/screen-state';
+import { useAnnounce } from '../ui/use-announce';
+import { SLOW_DOWN } from './dictionary';
+
+const TABS = [
+  { key: 'camera', label: 'Camera' },
+  { key: 'image', label: 'Hình ảnh' },
+] as const;
+type Tab = (typeof TABS)[number]['key'];
+
+/** What runs now; the picker sheet itself needs no words. */
+type Doing = 'picking' | 'reading' | 'looking';
+const DOING_TEXT: Record<Doing, string> = { picking: '', reading: 'Đang nhận diện…', looking: 'Đang tra từ điển…' };
+
+const TIPS = ['Đặt chữ vào giữa khung xanh, đủ sáng và không bị nghiêng.', 'Chọn kết quả đúng nhất rồi tra từ điển.'];
+
+export default function OcrScreen() {
+  const session = useSession();
+  const camera = useRef<CameraView>(null);
+  const { access, ask, explained } = useCameraAccess();
+  const [tab, setTab] = useState<Tab>('camera');
+  const [flash, setFlash] = useState(false);
+  const [doing, setDoing] = useState<Doing | null>(null);
+  const [choices, setChoices] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [message, setMessage] = useState<string>(OCR_TEXT.idle);
+  const [tips, setTips] = useState(false);
+  // One photo or lookup at a time: `doing` is state, so it is seen a render late by a second tap.
+  const working = useRef(false);
+  const lookup = useRef<AbortController | null>(null);
+  const busy = doing !== null;
+  // Every job passes through its own words, so the same ending twice is still read out twice.
+  const status = doing ? DOING_TEXT[doing] : message;
+  const found = choices.length ? `Nhận được ${choices.length} chữ: ${choices.join(', ')}.` : '';
+  useAnnounce((doing ? status : message || found) || null);
+
+  // Photos a killed run left behind go at once; the ones of this visit go when the screen is left, with any lookup.
+  useFocusEffect(
+    useCallback(() => {
+      sweepOcrPhotos();
+      return () => {
+        lookup.current?.abort();
+        sweepOcrPhotos();
+      };
+    }, []),
+  );
+
+  /** Runs one job unless another is running. */
+  const alone = (first: Doing, job: () => Promise<unknown>) => async () => {
+    if (working.current) return;
+    working.current = true;
+    setDoing(first);
+    try {
+      await job();
+    } finally {
+      working.current = false;
+      setDoing(null);
+    }
+  };
+
+  const show = (found: string[], text: string) => {
+    setChoices(found);
+    setPicked(found[0] ?? null);
+    setMessage(text);
+  };
+
+  /** Reads one photo, then deletes it whatever happens. */
+  const read = async (uri: string, bytes?: number) => {
+    try {
+      if (bytes !== undefined && bytes > MAX_PHOTO_BYTES) return show([], OCR_TEXT.tooLarge);
+      const found = ocrChoices(await recognizeHanzi(uri));
+      show(found, found.length ? '' : OCR_TEXT.empty);
+    } catch (error) {
+      show([], ocrMessage(error instanceof OcrError ? error.code : 'OCR_FAILED'));
+    } finally {
+      deleteOcrPhoto(uri);
+    }
+  };
+
+  const pick = alone('picking', async () => {
+    const result = await launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, exif: false, quality: 1 }).catch(() => null);
+    const asset = result && !result.canceled ? result.assets[0] : null;
+    if (!asset) return;
+    setDoing('reading');
+    await read(asset.uri, asset.fileSize);
+  });
+
+  const shoot = alone('reading', async () => {
+    const view = camera.current;
+    if (!view) return;
+    // The iOS Simulator has no camera, and expo-camera hands back a blank picture there. The lens list is iOS only.
+    const lenses = Platform.OS === 'ios' ? await view.getAvailableLensesAsync().catch(() => []) : null;
+    if (lenses?.length === 0) return show([], OCR_TEXT.noCamera);
+    const photo = await view.takePictureAsync({ quality: 0.8 }).catch(() => null);
+    if (photo) await read(photo.uri);
+    else show([], ocrMessage('OCR_BAD_IMAGE'));
+  });
+
+  const lookUp = alone('looking', async () => {
+    if (!picked) return;
+    const controller = new AbortController();
+    lookup.current = controller;
+    try {
+      const rows = await searchDictionary(session, picked, controller.signal);
+      if (controller.signal.aborted) return;
+      // Only that very character: a longer word holding it is another entry.
+      const row = rows.find((item) => item.hanzi === picked);
+      if (row) openWord(row.id);
+      else setMessage(OCR_TEXT.notFound);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      askConsentIfRequired(error);
+      setMessage(error instanceof NetworkError ? STATE_TEXT.offline : error instanceof ApiError && error.status === 429 ? SLOW_DOWN : STATE_TEXT.error);
+    }
+  });
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <StatusBar style="light" />
+      <DictionaryBar
+        title="Nhận diện chữ viết / OCR"
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+        end={<BarButton icon="info" label="Hướng dẫn nhận diện" onPress={() => setTips(true)} />}
+      />
+      <View style={styles.tabs} accessibilityRole="tablist" accessibilityLabel="Cách nhập chữ">
+        {TABS.map((item) => (
+          <Pressable
+            key={item.key}
+            accessibilityRole="tab"
+            accessibilityLabel={item.label}
+            accessibilityState={{ selected: tab === item.key }}
+            onPress={() => setTab(item.key)}
+            style={[styles.tab, tab === item.key && styles.tabOn]}
+          >
+            <Text style={[styles.tabText, tab === item.key && styles.tabTextOn]}>{item.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <ScrollView style={styles.body} contentContainerStyle={styles.main}>
+        {tab === 'camera' ? (
+          access === 'granted' ? (
+            <View style={styles.cam}>
+              <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" flash={flash ? 'on' : 'off'} />
+              {(['tl', 'tr', 'bl', 'br'] as const).map((corner) => (
+                <View key={corner} style={[styles.corner, styles[corner]]} />
+              ))}
+              <View style={styles.side}>
+                <SideButton icon="zap-fill" text={flash ? 'Bật' : 'Tắt'} label={`Đèn flash: ${flash ? 'bật' : 'tắt'}`} onPress={() => setFlash((on) => !on)} />
+                <SideButton icon="image" text="Thư viện" label="Thư viện" disabled={busy} onPress={() => void pick()} />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Chụp ảnh"
+                accessibilityState={{ disabled: busy }}
+                disabled={busy}
+                onPress={() => void shoot()}
+                style={[styles.shoot, busy && styles.shootBusy]}
+              >
+                <Icon name="camera" size={22} color="#ffffff" />
+                <Text style={styles.shootText}>Chụp ảnh</Text>
+              </Pressable>
+            </View>
+          ) : access === 'checking' ? null : (
+            <View style={styles.box}>
+              <Icon name="camera" size={32} color={color.jade700} />
+              <Text style={styles.boxText}>Cần quyền camera để chụp chữ Hán. Bạn vẫn chọn được ảnh có sẵn ở thẻ Hình ảnh.</Text>
+              <Button label="Cho phép camera" size="md" onPress={() => void ask()} />
+            </View>
+          )
+        ) : (
+          <View style={styles.box}>
+            <Icon name="upload-cloud" size={32} color={color.jade700} />
+            <Text style={styles.boxText}>Chọn ảnh có chữ Hán rõ nét</Text>
+            <Text style={styles.small}>JPG, PNG · tối đa 10 MB</Text>
+            <Button label="Chọn ảnh" size="md" disabled={busy} onPress={() => void pick()} />
+          </View>
+        )}
+
+        <View style={styles.sheet}>
+          <Text accessibilityRole="header" style={styles.sheetTitle}>
+            Kết quả nhận diện
+          </Text>
+          {choices.length ? (
+            <View style={styles.results} accessibilityLabel="Chọn chữ đúng" accessibilityLiveRegion="polite">
+              {choices.map((hanzi) => (
+                <Pressable
+                  key={hanzi}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Chữ ${hanzi}`}
+                  accessibilityState={{ selected: picked === hanzi }}
+                  onPress={() => setPicked(hanzi)}
+                  style={[styles.res, picked === hanzi && styles.resOn]}
+                >
+                  <Text style={styles.resHan}>{hanzi}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          {status ? (
+            <Text accessibilityLiveRegion="polite" style={styles.note}>
+              {status}
+            </Text>
+          ) : null}
+          <View style={styles.actions}>
+            <Button label="Xóa" size="md" variant="outline" disabled={busy} style={styles.action} onPress={() => show([], OCR_TEXT.idle)} />
+            <Button label="Tra cứu từ điển" size="md" disabled={!picked || busy} style={styles.action} onPress={() => void lookUp()} />
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* Q412 for the camera: Android's own dialog has the app's name only. */}
+      <Dialog open={access === 'why'} testID="camera-why-dialog" title="Cho phép dùng camera" onClose={() => explained(false)}>
+        <Text style={styles.dialogText}>{CAMERA_WHY}</Text>
+        <View style={styles.dialogButtons}>
+          <Button label="Để sau" size="md" variant="outline" onPress={() => explained(false)} />
+          <Button label="Tiếp tục" size="md" onPress={() => explained(true)} />
+        </View>
+      </Dialog>
+      <Dialog open={access === 'blocked' && tab === 'camera'} testID="camera-blocked-dialog" title="Chưa có quyền dùng camera" onClose={() => setTab('image')}>
+        <Text style={styles.dialogText}>Bật quyền camera cho Hán Lộ trong Cài đặt để chụp chữ Hán. Bạn vẫn chọn được ảnh có sẵn.</Text>
+        <View style={styles.dialogButtons}>
+          <Button label="Chọn ảnh" size="md" variant="outline" onPress={() => setTab('image')} />
+          <Button label="Mở Cài đặt" size="md" onPress={() => void Linking.openSettings()} />
+        </View>
+      </Dialog>
+      <Dialog open={tips} testID="ocr-tips-dialog" title="Mẹo nhận diện chính xác" onClose={() => setTips(false)}>
+        {TIPS.map((tip) => (
+          <View key={tip} style={styles.tip}>
+            <Text style={styles.dialogText} importantForAccessibility="no" accessibilityElementsHidden>
+              •
+            </Text>
+            <Text style={[styles.dialogText, styles.tipText]}>{tip}</Text>
+          </View>
+        ))}
+        <View style={styles.dialogButtons}>
+          <Button label="Đã hiểu" size="md" onPress={() => setTips(false)} />
+        </View>
+      </Dialog>
+    </SafeAreaView>
+  );
+}
+
+type SideProps = { icon: 'zap-fill' | 'image'; text: string; label: string; disabled?: boolean; onPress: () => void };
+
+/** The mockup's labels carry the state ("Đèn flash: bật"), so no selected state is added on top. */
+function SideButton({ icon, text, label, disabled, onPress }: SideProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={styles.sideButton}
+    >
+      <Icon name={icon} size={20} color="#ffffff" />
+      <Text style={styles.sideText}>{text}</Text>
+    </Pressable>
+  );
+}
+
+const CORNER = 28;
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: color.navy900 },
+  tabs: { flexDirection: 'row', gap: space[2], paddingHorizontal: space[4], paddingVertical: space[3], backgroundColor: semantic.surfaceCanvas },
+  tab: { flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
+  tabOn: { backgroundColor: color.jade800, borderColor: color.jade800 },
+  tabText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
+  tabTextOn: { color: '#ffffff' },
+  body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
+  main: { gap: space[4], padding: space[4], paddingBottom: space[8] },
+  cam: { height: 320, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#111' },
+  corner: { position: 'absolute', width: CORNER, height: CORNER, borderColor: color.jade600 },
+  tl: { top: 40, left: 40, borderTopWidth: 4, borderLeftWidth: 4 },
+  tr: { top: 40, right: 72, borderTopWidth: 4, borderRightWidth: 4 },
+  bl: { bottom: 88, left: 40, borderBottomWidth: 4, borderLeftWidth: 4 },
+  br: { bottom: 88, right: 72, borderBottomWidth: 4, borderRightWidth: 4 },
+  side: { position: 'absolute', top: space[3], right: space[3], gap: space[2] },
+  sideButton: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', gap: 2, padding: space[1], borderRadius: radius.md, backgroundColor: 'rgba(11, 28, 70, 0.7)' },
+  sideText: { fontFamily: font.sans, fontSize: fontSize.xs, color: '#ffffff' },
+  shoot: { position: 'absolute', bottom: space[4], alignSelf: 'center', minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[5], borderRadius: radius.pill, backgroundColor: color.jade800 },
+  shootBusy: { opacity: 0.6 },
+  shootText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: '#ffffff' },
+  box: { alignItems: 'center', gap: space[3], padding: space[6], borderRadius: radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: semantic.borderStrong, backgroundColor: semantic.surfaceCard },
+  boxText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, lineHeight: 22, textAlign: 'center', color: semantic.textStrong },
+  small: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
+  sheet: { gap: space[3], padding: space[4], borderRadius: radius.lg, backgroundColor: semantic.surfaceCard, borderWidth: 1, borderColor: semantic.borderDefault },
+  sheetTitle: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
+  results: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  res: { minWidth: 56, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1.5, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCanvas },
+  resOn: { borderColor: color.jade700, backgroundColor: color.jade50 },
+  resHan: { ...hanText, fontSize: 30, color: semantic.textStrong },
+  note: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  action: { flexGrow: 1 },
+  dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
+  tip: { flexDirection: 'row', gap: space[2] },
+  tipText: { flex: 1 },
+  dialogButtons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[2], marginTop: space[2] },
+});

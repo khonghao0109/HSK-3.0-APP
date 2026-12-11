@@ -1,4 +1,4 @@
-// Generated from docs/ui_reference/shared/js/icons.js + icons-m02.js + icons-m03.js (Lucide-style, ISC; brand logos). Do not edit by hand.
+// Generated from docs/ui_reference/shared/js/icons.js + icons-m02.js + icons-m03.js (Lucide-style, ISC; brand logos). Do not edit by hand, except: image, zap-fill and upload-cloud were copied by hand from icons.js/icons-m05.js for OCR (M7.5b), the generator is not in the repo.
 export type IconElement = { readonly t: 'path' | 'circle' | 'rect' | 'ellipse'; readonly a: Readonly<Record<string, string>> };
 
 export const ICONS = {
@@ -6,6 +6,9 @@ export const ICONS = {
   "download": [{"t":"path","a":{"d":"M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"}}],
   "trash": [{"t":"path","a":{"d":"M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"}}],
   "history": [{"t":"path","a":{"d":"M3 12a9 9 0 1 0 3-6.7L3 8"}},{"t":"path","a":{"d":"M3 3v5h5"}},{"t":"path","a":{"d":"M12 7v5l3 2"}}],
+  "image": [{"t":"rect","a":{"x":"3","y":"3","width":"18","height":"18","rx":"2"}},{"t":"circle","a":{"cx":"9","cy":"9","r":"2"}},{"t":"path","a":{"d":"m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"}}],
+  "zap-fill": [{"t":"path","a":{"fill":"currentColor","stroke":"none","d":"M13.6 1.8 4.2 13.4a.6.6 0 0 0 .5 1h6.4l-1 7.4a.3.3 0 0 0 .6.2l9.3-11.6a.6.6 0 0 0-.5-1h-6.4l1-7.4a.3.3 0 0 0-.5-.2Z"}}],
+  "upload-cloud": [{"t":"path","a":{"d":"M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"}},{"t":"path","a":{"d":"M12 12v9"}},{"t":"path","a":{"d":"m16 16-4-4-4 4"}}],
   "camera": [{"t":"path","a":{"d":"M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5Z"}},{"t":"circle","a":{"cx":"12","cy":"13","r":"3.5"}}],
   "more-vertical": [{"t":"circle","a":{"cx":"12","cy":"5","r":"1"}},{"t":"circle","a":{"cx":"12","cy":"12","r":"1"}},{"t":"circle","a":{"cx":"12","cy":"19","r":"1"}}],
   "copy": [{"t":"rect","a":{"x":"8","y":"8","width":"14","height":"14","rx":"2"}},{"t":"path","a":{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}}],
