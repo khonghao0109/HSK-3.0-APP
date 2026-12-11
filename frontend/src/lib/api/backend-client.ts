@@ -28,6 +28,12 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/admin\/cms\/exercises\/\d+\/revisions$/,
   /^\/api\/v1\/admin\/cms\/exercises\/\d+\/revisions\/\d+\/(?:reviews|publish)$/,
   /^\/api\/v1\/admin\/cms\/exercises\/\d+\/archive$/,
+  // M3.8a Pha B: admin video CMS (A.8c, A.8d).
+  /^\/api\/v1\/admin\/cms\/videos(?:\?[^#]*)?$/,
+  /^\/api\/v1\/admin\/cms\/videos\/subtitles\/(?:parse|preview)$/,
+  /^\/api\/v1\/admin\/cms\/videos\/\d+$/,
+  /^\/api\/v1\/admin\/cms\/videos\/\d+\/(?:revisions|archive)$/,
+  /^\/api\/v1\/admin\/cms\/videos\/\d+\/revisions\/\d+\/(?:reviews|publish)$/,
   // M5.1b2: nguồn dữ liệu (chỉ đọc, có query) + hai bước nhập bài tập.
   /^\/api\/v1\/admin\/cms\/data-sources(?:\?[^#]*)?$/,
   /^\/api\/v1\/admin\/cms\/exercise-imports\/preview$/,

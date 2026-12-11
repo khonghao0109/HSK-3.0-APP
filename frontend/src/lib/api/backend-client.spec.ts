@@ -358,6 +358,42 @@ describe('server-only backend client', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(7);
   });
 
+  it('allowlists only the admin video CMS endpoints (M3.8a Pha B)', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ success: true }));
+    const client = createBackendClient({
+      baseUrl: 'http://backend.example.test',
+      timeoutMs: 100,
+      fetchImpl,
+    });
+    for (const path of [
+      '/api/v1/admin/cms/videos?page=1&limit=20&reviewState=pending',
+      '/api/v1/admin/cms/videos',
+      '/api/v1/admin/cms/videos/subtitles/parse',
+      '/api/v1/admin/cms/videos/subtitles/preview',
+      '/api/v1/admin/cms/videos/41',
+      '/api/v1/admin/cms/videos/41/revisions',
+      '/api/v1/admin/cms/videos/41/archive',
+      '/api/v1/admin/cms/videos/41/revisions/7/reviews',
+      '/api/v1/admin/cms/videos/41/revisions/7/publish',
+    ])
+      await client.request(path, { method: 'POST' });
+    expect(fetchImpl).toHaveBeenCalledTimes(9);
+    for (const path of [
+      '/api/v1/admin/cms/videos/subtitles/other',
+      '/api/v1/admin/cms/videos/abc',
+      '/api/v1/admin/cms/videos/41/archive?x=1',
+      '/api/v1/admin/cms/videos/41/revisions/7',
+      '/api/v1/admin/cms/videos/1/../x',
+    ]) {
+      await expect(client.request(path)).rejects.toMatchObject({
+        kind: 'invalid_request',
+      });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(9);
+  });
+
   it('allowlists only the explicit question bank endpoints (M4.1a, TL-88)', async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()

@@ -1,0 +1,279 @@
+/**
+ * admin-videos.css — class riêng của các trang Video (M3.8a Pha B,
+ * admin/videos.html, admin/video-editor.html). Import từ app/admin/videos/**
+ * (CSS theo route). Biến --adm-* kế thừa từ .admin-app (admin.css).
+ */
+
+.admin-app .adm-card--clip {
+  overflow: hidden;
+}
+
+/* Ô xem trước của mẫu (.uxc-thumb): khối 40×30 nền slate, icon phát, không ảnh ngoài. */
+.admin-app .adm-video-thumb {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 30px;
+  border-radius: 6px;
+  background: var(--adm-navy-850);
+  color: var(--adm-on-navy);
+}
+.admin-app .adm-video-thumb svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+/* Thời lượng, số dòng và ngày giờ không xuống dòng giữa chừng. */
+.admin-app .adm-video-nowrap {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.admin-app .adm-video-subtitles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--adm-sp-2);
+}
+
+/* Nút sửa dạng icon: vùng bấm 44px. */
+.admin-app .adm-video-edit {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
+  color: var(--adm-navy-900);
+}
+.admin-app .adm-video-edit:hover,
+.admin-app .adm-video-edit:focus-visible {
+  background: var(--adm-slate-100);
+}
+
+.admin-app .adm-record-list__head > div {
+  min-width: 0;
+  display: grid;
+  gap: var(--adm-sp-1);
+}
+
+/* Trang soạn: cột chính và cột phụ xếp dọc. */
+.admin-app .adm-video-stack {
+  display: grid;
+  gap: var(--adm-sp-5);
+  align-content: start;
+  min-width: 0;
+}
+.admin-app .adm-video-cn {
+  font-size: var(--adm-fs-md);
+}
+
+/* Form "Thông tin video" (.uxc-form-grid): hai cột, URL và Mô tả cả hàng. */
+.admin-app .adm-video-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.admin-app .adm-video-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--adm-sp-4);
+}
+.admin-app .adm-video-form__full {
+  grid-column: 1 / -1;
+}
+.admin-app .adm-video-hint,
+.admin-app .adm-video-notice {
+  margin: 0;
+  font-size: var(--adm-fs-xs);
+  color: var(--adm-slate-500);
+}
+.admin-app .adm-video-notice {
+  color: var(--adm-jade-800);
+}
+.admin-app .adm-video-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--adm-sp-3);
+}
+.admin-app .adm-video-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--adm-sp-3);
+  margin-top: var(--adm-sp-4);
+}
+
+/* Tab "Cách nhập phụ đề" (.tabs của mẫu). */
+.admin-app .adm-video-tabs {
+  display: flex;
+  gap: var(--adm-sp-1);
+  margin-bottom: var(--adm-sp-4);
+  border-bottom: 1px solid var(--adm-slate-200);
+}
+.admin-app .adm-video-tab {
+  min-height: 44px;
+  padding: 0 var(--adm-sp-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: var(--adm-fs-sm);
+  color: var(--adm-slate-700);
+  cursor: pointer;
+}
+.admin-app .adm-video-tab[aria-selected='true'] {
+  border-bottom-color: var(--adm-jade-800);
+  color: var(--adm-navy-900);
+  font-weight: 600;
+}
+
+/* Dòng phụ đề (.uxc-subrow): thời gian + chữ Hán, rồi pinyin + nghĩa. */
+.admin-app .adm-video-rows {
+  display: grid;
+  gap: var(--adm-sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-app .adm-video-row {
+  display: grid;
+  gap: var(--adm-sp-2);
+  padding: var(--adm-sp-3);
+  border: 1px solid var(--adm-slate-200);
+  border-radius: var(--adm-r-md);
+}
+.admin-app .adm-video-row__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--adm-fs-sm);
+}
+.admin-app .adm-video-row__head .adm-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+.admin-app .adm-video-row__time {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--adm-sp-2);
+}
+.admin-app .adm-video-row__text {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--adm-sp-2);
+}
+.admin-app .adm-video-srt {
+  font-family: var(--adm-font-mono);
+  resize: vertical;
+}
+
+/* Cảnh báo và danh sách kiểm tra (.uxc-warn, .uxc-checks). */
+.admin-app .adm-video-warn {
+  margin: var(--adm-sp-4) 0 0;
+  padding: var(--adm-sp-3);
+  border-radius: var(--adm-r-md);
+  background: var(--adm-amber-100);
+  color: var(--adm-amber-text);
+  font-size: var(--adm-fs-sm);
+}
+.admin-app .adm-video-checks {
+  display: grid;
+  gap: var(--adm-sp-2);
+  margin: var(--adm-sp-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--adm-fs-sm);
+}
+.admin-app .adm-video-check::before {
+  content: '✓' / '';
+  margin-right: var(--adm-sp-2);
+  color: var(--adm-jade-800);
+}
+.admin-app .adm-video-check.is-warn::before {
+  content: '!' / '';
+  color: var(--adm-amber-text);
+}
+
+@media (max-width: 640px) {
+  .admin-app .adm-video-form,
+  .admin-app .adm-video-row__time,
+  .admin-app .adm-video-row__text {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Gắn tay (Q467): nút theo hàng và hộp thoại chọn từ. */
+.admin-app .adm-video-tag {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--adm-sp-1);
+}
+.admin-app .adm-video-tag > .adm-btn,
+.admin-app .adm-video-block {
+  min-height: 44px;
+}
+.admin-app .adm-video-block {
+  width: 100%;
+}
+.admin-app .adm-video-actions--tight {
+  margin-top: 0;
+}
+.admin-app .adm-video-dialog {
+  width: min(560px, calc(100vw - 2 * var(--adm-sp-4)));
+  max-height: calc(100vh - 2 * var(--adm-sp-6));
+  padding: var(--adm-sp-5);
+  border: 1px solid var(--adm-slate-200);
+  border-radius: var(--adm-r-md);
+}
+.admin-app .adm-video-dialog::backdrop {
+  background: rgb(11 28 70 / 40%);
+}
+.admin-app .adm-video-dialog > * + * {
+  margin-top: var(--adm-sp-3);
+}
+.admin-app .adm-video-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--adm-sp-2);
+  min-height: 44px;
+  font-size: var(--adm-fs-sm);
+}
+.admin-app .adm-video-results {
+  display: grid;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+/* Bảng từ ở màn hẹp: mỗi từ là một khối, nhãn cột lấy từ data-label, nút Gắn luôn thấy. */
+@media (max-width: 640px) {
+  .admin-app .adm-video-words thead {
+    display: none;
+  }
+  .admin-app .adm-video-words table,
+  .admin-app .adm-video-words tbody,
+  .admin-app .adm-video-words tr,
+  .admin-app .adm-video-words td {
+    display: block;
+  }
+  .admin-app .adm-video-words tr {
+    padding: var(--adm-sp-2) 0;
+    border-bottom: 1px solid var(--adm-slate-200);
+  }
+  .admin-app .adm-video-words td {
+    display: flex;
+    gap: var(--adm-sp-2);
+    border: 0;
+    padding: var(--adm-sp-1) 0;
+  }
+  .admin-app .adm-video-words td::before {
+    content: attr(data-label);
+    flex: 0 0 6.5rem;
+    color: var(--adm-slate-500);
+    font-size: var(--adm-fs-xs);
+    font-weight: 600;
+  }
+}

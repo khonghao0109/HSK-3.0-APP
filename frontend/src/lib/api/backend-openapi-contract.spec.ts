@@ -14,6 +14,7 @@ import {
   backendExerciseDetailSchema,
   backendExerciseListSchema,
 } from '@/features/exercises/exercise-contract';
+import { backendVideoListSchema } from '@/features/admin-videos/video-contract';
 import { backendLearningHomeSchema } from '@/features/learner-home/learning-home-contract';
 import { backendLessonActivitySchema } from '@/features/learner-lesson/lesson-activity-contract';
 import { backendLessonPlayerActivitySchema } from '@/features/learner-lesson/lesson-player-contract';
@@ -130,6 +131,14 @@ describe('backend OpenAPI contract', () => {
     expectTypeOf<ExerciseDetail>().toExtend<
       z.input<typeof backendExerciseDetailSchema>
     >();
+
+    type VideoList = BackendBody<'/api/v1/admin/cms/videos', 'get', 200>;
+    expectTypeOf<VideoList>().not.toBeNever();
+    expectTypeOf<VideoList>().toExtend<
+      z.input<typeof backendVideoListSchema>
+    >();
+
+    // Video detail is not checked here: the backend documents `revisions` as generic objects.
 
     type MediaList = BackendBody<'/api/v1/admin/cms/media', 'get', 200>;
     expectTypeOf<MediaList>().not.toBeNever();
