@@ -270,7 +270,14 @@ describe('large text (mockup note 37, at most 299 CSS px)', () => {
 });
 
 describe('what comes later (Q67)', () => {
-  it.each(['Lịch sử tra cứu', 'Tra bằng chữ viết tay', 'Tra bằng ảnh chụp', 'Tra bằng giọng nói', 'Xem thêm trong Từ điển Hán Lộ'])(
+  it('"Tra bằng ảnh chụp" opens the camera lookup (M7.5b Pha B1)', async () => {
+    await show();
+    await press('Tra bằng ảnh chụp');
+    expect(router.navigate).toHaveBeenCalledWith('/ocr');
+    expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
+  });
+
+  it.each(['Lịch sử tra cứu', 'Tra bằng chữ viết tay', 'Tra bằng giọng nói', 'Xem thêm trong Từ điển Hán Lộ'])(
     'says "%s" is coming',
     async (name) => {
       await show();
@@ -283,7 +290,7 @@ describe('what comes later (Q67)', () => {
   it('reads the toast out on iOS', async () => {
     const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
     await show();
-    await press('Tra bằng ảnh chụp');
+    await press('Tra bằng giọng nói');
     expect(said).toHaveBeenCalledWith('Tính năng sắp ra mắt.');
     said.mockRestore();
   });
