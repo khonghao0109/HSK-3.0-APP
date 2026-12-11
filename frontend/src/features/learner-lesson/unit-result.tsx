@@ -17,6 +17,8 @@ import {
 } from '@/lib/api/learner-session-failure';
 import { Icon } from '@/components/ui/icon';
 
+import { DoneBurst } from './done-burst';
+
 type Props = {
   lessonId: number;
   topicId: number;
@@ -130,6 +132,8 @@ export function UnitResult({
             >
               {title}
             </h1>
+            {/* Q430: no medal here (N8); the dots fly sideways under the title. */}
+            <DoneBurst />
           </div>
 
           {children}

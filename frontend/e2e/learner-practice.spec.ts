@@ -224,6 +224,11 @@ test.describe('Learner activity player (M2.5b)', () => {
     );
     await page.getByRole('radio', { name: '超市' }).click();
     await expect(feedback(page)).toContainText('Chính xác');
+    // UI-UP 2a2 (Q423): the result bar rises in (learner-motion.css).
+    await expect(page.locator('.m02-feedback')).toHaveCSS(
+      'animation-name',
+      'mo-rise',
+    );
     // M2.5d (Q58): Tiếp tục on the last exercise completes the lesson and
     // opens its complete page.
     await page.getByRole('button', { name: 'Tiếp tục' }).click();
@@ -232,6 +237,29 @@ test.describe('Learner activity player (M2.5b)', () => {
     );
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.locator('.done-medal__score')).toHaveText('100%');
+    // Q430: the medal pops and 12 dots fly out once; they never take a
+    // click, and with reduced motion there are no dots and no pop.
+    const dots = page.locator('.done-burst > i');
+    await expect(dots).toHaveCount(12);
+    await expect(page.locator('.done-medal')).toHaveCSS(
+      'animation-name',
+      'mo-medal',
+    );
+    await expect(dots.first()).toHaveCSS('animation-name', 'mo-burst');
+    await expect(page.locator('.done-burst')).toHaveCSS(
+      'pointer-events',
+      'none',
+    );
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await expect(page.locator('.done-medal__score')).toHaveText('100%');
+    await expect(dots.first()).toHaveCSS('animation-name', 'none');
+    await expect(dots.first()).toHaveCSS('opacity', '0');
+    await expect(page.locator('.done-medal')).toHaveCSS(
+      'animation-name',
+      'none',
+    );
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
 
     const view = await backendView(email, hsk3Lesson);
     expect(view.status).toBe('done');

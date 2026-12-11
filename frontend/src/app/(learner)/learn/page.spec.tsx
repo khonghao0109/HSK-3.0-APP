@@ -336,6 +336,18 @@ describe('LearnerHomePage', () => {
     expect(screen.getByText('Tính năng sắp ra mắt.')).toHaveClass('toast');
   });
 
+  it('Q457: "Nhận diện chữ" is an app-only entry and says so', async () => {
+    await renderHome(readyHome);
+    const list = screen.getByRole('list', { name: 'Khám phá' });
+    fireEvent.click(
+      within(list).getByRole('button', { name: 'Nhận diện chữ' }),
+    );
+    expect(screen.getByText('Tính năng này dùng trên app Hán Lộ.')).toHaveClass(
+      'toast',
+    );
+    expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
+  });
+
   it('links the "Trợ lý AI" tile in place when the chat is available', async () => {
     vi.mocked(readAiAvailable).mockResolvedValue(true);
     await renderHome(readyHome);

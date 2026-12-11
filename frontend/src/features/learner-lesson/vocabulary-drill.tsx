@@ -68,7 +68,7 @@ export function VocabularyDrill(props: Props) {
   const verdictFoot = verdict && (
     <footer className="ex-foot g-wfoot">
       <div
-        className={`g-fb ${
+        className={`g-fb mo-feedback ${
           verdict.right
             ? 'is-ok'
             : step.kind === 'match'

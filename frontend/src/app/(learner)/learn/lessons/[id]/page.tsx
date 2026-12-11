@@ -80,7 +80,7 @@ export default async function LearnerLessonPage({
         </ToastButton>
       </header>
 
-      <main className="m02-sheet lesson">
+      <main className="m02-sheet lesson mo-page-in">
         {/* M2.10b: web breadcrumbs replace the mobile back bar (mẫu
             lesson.html). */}
         <nav className="w-crumbs w-only" aria-label="Vị trí">
@@ -166,7 +166,7 @@ export default async function LearnerLessonPage({
           <h2 className="lesson-section" id="lesson-content-title">
             Đơn vị học
           </h2>
-          <ul className="lu-rows">
+          <ul className="lu-rows mo-stagger">
             {lessonUnits({ ...activity, words }, locked).map((unit) => (
               <li key={unit.key}>
                 <UnitRow

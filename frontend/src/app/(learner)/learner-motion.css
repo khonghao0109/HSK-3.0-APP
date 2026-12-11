@@ -45,6 +45,26 @@
   }
 }
 
+/* Q430: medal 0,85 → 1; each dot from the centre to its own --burst-x/y. */
+@keyframes mo-medal {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@keyframes mo-burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--burst-x), var(--burst-y)) scale(1);
+  }
+}
 @keyframes mo-shimmer {
   from {
     transform: translateX(-100%);
@@ -55,6 +75,13 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Recording dot and level meter of the speaking step (learner-lesson-units.css). */
+  .learner-app .lu-flow .g-recdot {
+    animation: lu-pulse 1s ease-in-out infinite;
+  }
+  .learner-app .lu-flow .g-meter i {
+    animation: lu-meter 0.9s ease-in-out infinite alternate;
+  }
   /* Vào trang: main content only, never the sidebar or top bar. */
   /* `backwards`: the from-frame holds through the delay; once done nothing
      stays applied, so long lists keep no composited layer (2a1 review). */
@@ -84,10 +111,26 @@
 
   /* Đúng/sai: the feedback sheet rises in. */
   .learner-app .mo-feedback {
-    animation: mo-rise var(--feedback-enter) both;
+    animation: mo-rise var(--feedback-enter) backwards;
   }
   .learner-app .mo-feedback-icon {
-    animation: mo-pop var(--dur-fast) var(--ease-decelerate) 50ms both;
+    animation: mo-pop var(--dur-fast) var(--ease-decelerate) 50ms backwards;
+  }
+  /* Q430: lesson and unit completion, once; 150 + 700 = 850ms ≤ 900ms. The
+     buttons work from the first frame (the dots take no click). */
+  /* Only the lesson medal: the review summary keeps Q394 (no burst). */
+  .learner-app .done-medal:has(+ .done-burst) {
+    animation: mo-medal var(--dur-slow) var(--ease-emphasized-decelerate)
+      backwards;
+  }
+  /* Unit complete has no medal (N8): the vocabulary unit's score pops. */
+  .learner-app .lu-done .done-stat__score {
+    animation: mo-medal var(--dur-slow) var(--ease-emphasized-decelerate)
+      backwards;
+  }
+  .learner-app .done-burst > i {
+    animation: mo-burst var(--celebrate-dot-dur) var(--ease-decelerate)
+      var(--celebrate-dot-delay) backwards;
   }
 
   /* Hộp thoại: in 300ms emphasized, out 150ms accelerate (closeDialog). */

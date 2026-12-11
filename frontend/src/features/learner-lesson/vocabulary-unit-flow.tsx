@@ -195,7 +195,7 @@ export function VocabularyUnitFlow(props: Props) {
       </p>
       {header}
 
-      <main className="m02-sheet ex-body">
+      <main className="m02-sheet ex-body mo-page-in">
         {mobileProgress}
 
         <div className="g-body">
@@ -341,7 +341,7 @@ export function VocabularyUnitFlow(props: Props) {
       {step.kind === 'quiz' ? (
         checked && (
           <footer className="ex-foot g-wfoot">
-            <div className={`g-fb ${correct ? 'is-ok' : 'is-bad'}`}>
+            <div className={`g-fb mo-feedback ${correct ? 'is-ok' : 'is-bad'}`}>
               <Icon name={correct ? 'check-circle' : 'x-circle'} />
               <div className="grow">
                 <p className="g-fb__title">
