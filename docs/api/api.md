@@ -1431,11 +1431,19 @@ Thẻ định dạng (`<i>`…) không được gỡ.
 
 Luật dòng (cả SRT và nhập tay): `endMs > startMs`; dòng sau bắt đầu không sớm hơn dòng trước
 và không trước `endMs` của dòng trước (bằng nhau được); `hanzi` không rỗng; tối đa 400 dòng.
-Giới hạn 90 000 byte và 400 dòng được kiểm ở **cả DTO** (`400`) và **parser** (`422`).
+Giới hạn theo route (Q425):
+
+| Route | Giới hạn | Lớp kiểm | Mã |
+| --- | --- | --- | --- |
+| `/parse` | `srt` 1–90 000 byte UTF-8, UTF-16 hợp lệ (surrogate lẻ là sai) | DTO | `400`, `$.srt` `isByteLength` |
+| `/parse` | 90 000 byte (lớp thứ hai, không tới được khi DTO đã chặn) | parser | `422` `SRT_TOO_LARGE` |
+| `/parse` | tối đa 400 cue | parser | `422` `TOO_MANY_LINES` |
+| `/preview` | 1–400 dòng | DTO | `400`, `$.lines` `arrayMaxSize`/`arrayMinSize` |
+| `/preview` | — (không có giới hạn byte của SRT; body JSON chung 100 KB → `413`) | — | — |
 
 Lỗi:
-- `400 REQUEST_VALIDATION_FAILED`: DTO, ví dụ `srt` quá 90 000 byte (`$.srt`, `isByteLength`),
-  hơn 400 dòng nhập tay, mốc thời gian không phải số nguyên.
+- `400 REQUEST_VALIDATION_FAILED`: DTO, ví dụ `srt` quá 90 000 byte hoặc có surrogate lẻ (`$.srt`,
+  `isByteLength`), hơn 400 dòng nhập tay, mốc thời gian không phải số nguyên.
 - `422 VIDEO_SUBTITLES_INVALID`, `details: { errors: [{ line, code }], errorsTotal }`: tối đa 100
   lỗi đầu, sắp theo `line`. Với SRT, `line` là số dòng vật lý trong chuỗi (dòng thời gian của
   khối); với nhập tay là `lineIndex`; `null` khi lỗi không thuộc dòng nào. `code`:
@@ -1458,11 +1466,68 @@ Nhiều `Word` cùng `hanzi` (đa âm): chọn cấp thấp nhất, rồi `id` n
 Mỗi request: 1 truy vấn lexicon, 1 truy vấn mỗi lô 10 000 chuỗi con, 1 truy vấn chi tiết mỗi lô
 10 000 từ; không cache.
 
-URL YouTube (dùng ở Pha A2): chỉ `https`, không user/pass, cổng mặc định; host
+URL YouTube (`youtubeUrl` của A.8d): chỉ `https`, không user/pass, cổng mặc định; host
 `www.youtube.com`, `m.youtube.com`, `youtube.com` với `/watch` và đúng một `v`, hoặc
 `youtu.be/<id>` (cho phép `/` cuối); id 11 ký tự `[A-Za-z0-9_-]`; URL tối đa 2 048 ký tự.
 Không nhận `/playlist`, `/shorts`, `/embed`, host khác. Hệ thống không gọi mạng nên **không
 kiểm được** video có công khai hay nhúng được không.
+
+### A.8d Admin CMS — Video YouTube: vòng đời (M3.8a Pha A2)
+
+Cùng guard, throttler và envelope như A.8. Luồng giống Topic: tạo (bản nháp, chưa có bản sửa) → sửa
+metadata khi **chưa có bản sửa nào** → "Gửi duyệt" = tạo bản sửa (Q426, không có "Lưu nháp") →
+duyệt → xuất bản bản sửa mới nhất đã được duyệt → lưu trữ. Bản sửa, đánh giá và audit chỉ thêm;
+audit `video.created|updated|revision_created|reviewed|published|archived`, `targetType: "video"`.
+
+| Method | Path | Query/Body | `data` |
+| --- | --- | --- | --- |
+| `GET` | `/admin/cms/videos` | `levelId?`, `status?`, `reviewState?` (`draft` = chưa có bản sửa, `pending`, `approved`, `changes_requested`, `rejected`), `search?` (tiêu đề hoặc kênh, 1–200), `page`, `limit` | `[{ …VideoAdmin, …VideoStats, reviewState, latestRevision }]` + `meta`; sort `levelId`, `orderIndex`, `id` |
+| `GET` | `/admin/cms/videos/:videoId` | — | `{ video: { …VideoAdmin, …VideoStats, reviewState }, lines, words, revisions }` |
+| `POST` | `/admin/cms/videos` | `CreateVideo` | `{ video }` |
+| `PATCH` | `/admin/cms/videos/:videoId` | `CreateVideo` một phần | `{ video }`; `200` |
+| `POST` | `/admin/cms/videos/:videoId/revisions` | `CreateVideo` + `lines` (1–400, như A.8c) | `{ video, revision, idempotent }` |
+| `POST` | `/admin/cms/videos/:videoId/revisions/:revisionId/reviews` | `{ decision, note? ≤2000 }` | `{ revision, review, idempotent }` |
+| `POST` | `/admin/cms/videos/:videoId/revisions/:revisionId/publish` | — | `{ video, revision, idempotent }` |
+| `POST` | `/admin/cms/videos/:videoId/archive` | — | `{ video, idempotent }` |
+
+`CreateVideo`: `youtubeUrl` (luật ở A.8c; chỉ lưu `youtubeVideoId`) · `title` 1–200 (trim) · `channel?` ≤120 ·
+`description?` ≤2000 (`channel`, `description` trim, chuỗi rỗng thành `null`) · `levelId` (Level có thật, chưa xoá; HSK 7–9 là Level
+`HSK7_9`) · `orderIndex` 1–1 000 000.
+
+`VideoAdmin`: `{ id, levelId, youtubeVideoId, title, channel, description, orderIndex, status, createdById,
+updatedById, publishedById, publishedAt, deletedAt, createdAt, updatedAt }`. `VideoStats` tính trên dòng
+live: `lineCount` (y), `completeLineCount` (x: dòng có đủ chữ Hán, pinyin, nghĩa Việt), `subtitleDurationMs`
+(`endMs` dòng cuối, Q424, `null` khi chưa có dòng), `wordCount`, `linkedWordCount` (từ có cấp). Nhãn của
+mockup: y = 0 → "Chưa có", x < y → "Đang tách", x = y → "Đã tách". `words[]` của chi tiết:
+`{ hanzi, wordId, levelId, levelCode, pinyin, meaningVi, occurrences, status }`, pinyin/nghĩa đọc từ
+`Word` lúc trả.
+
+Gửi duyệt: kiểm dòng như A.8c (`422 VIDEO_SUBTITLES_INVALID`), cần ít nhất một dòng có chữ Hán và nghĩa
+Việt (`422 VIDEO_SUBMIT_REQUIREMENTS`), tách từ theo từ điển lúc gửi và lưu vào bản sửa. Bản sửa giống
+hệt bản mới nhất (cùng `contentHash` của metadata, dòng và từ đã tách) → `idempotent: true`, không tạo bản
+mới. Video còn bản nháp thì bản sửa thay luôn metadata, dòng và từ live (để danh sách và màn soạn thấy
+bản mới nhất); video đã xuất bản chỉ đổi live khi xuất bản.
+
+Xuất bản là `POST …/revisions/:revisionId/publish` (theo khuôn Topic, không phải `POST :videoId/publish`;
+TL chấp nhận ở A2), một transaction, khoá `FOR UPDATE` dòng `Video`: chỉ bản sửa mới nhất, đánh giá mới nhất phải là
+`approved`; kiểm lại snapshot (luật dòng và điều kiện gửi duyệt); Level phải `published` và chưa xoá; thay
+toàn bộ dòng và từ live. Xuất bản lại đúng bản đang live → `idempotent: true`.
+
+Lỗi: `400` DTO; `403` không phải admin; `404` video hoặc bản sửa không có; `503` khi tra từ điển hết
+thời gian chờ hoặc mất kết nối (cả `subtitles/parse|preview` ở A.8c); `422 VIDEO_URL_INVALID`,
+`VIDEO_LEVEL_INVALID`, `VIDEO_SUBMIT_REQUIREMENTS`, `VIDEO_SUBTITLES_INVALID`; `409`:
+
+| `error.code` | Khi nào |
+| --- | --- |
+| `VIDEO_HAS_REVISION` | `PATCH` khi video đã có bản sửa |
+| `CONTENT_ARCHIVED` | Sửa, gửi duyệt, duyệt hoặc xuất bản video đã lưu trữ |
+| `REVISION_NOT_LATEST` | Duyệt hoặc xuất bản bản sửa không còn là mới nhất |
+| `REVIEW_NOT_APPROVED` | Xuất bản khi đánh giá mới nhất không phải `approved` |
+| `VIDEO_LEVEL_NOT_PUBLISHED` | Xuất bản khi Level chưa `published` hoặc đã xoá |
+| `CONTENT_REVISION_INVALID` | Snapshot hỏng hoặc không có dòng nào có nghĩa Việt |
+| `CONTENT_CONSTRAINT_CONFLICT`, `CONTENT_CONCURRENT_UPDATE` | Như A.8 |
+
+API người học (A3) và gắn tay từ "Chờ gắn" (Q427, Pha B) chưa có.
 
 ### A.9 Admin CMS — Exercise và Import (admin)
 

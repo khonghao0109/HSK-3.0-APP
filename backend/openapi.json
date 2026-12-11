@@ -5648,6 +5648,596 @@
         ]
       }
     },
+    "/api/v1/admin/cms/videos": {
+      "get": {
+        "operationId": "VideoAuthoringController_listVideos",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "reviewState",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "pending",
+                "approved",
+                "changes_requested",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "name": "levelId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "published",
+                "draft",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Title or channel, case-insensitive.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/VideoAdminListItemDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiPageResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "VideoAuthoring"
+        ]
+      },
+      "post": {
+        "operationId": "VideoAuthoringController_createVideo",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVideoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VideoMutationResultDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "VideoAuthoring"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/videos/{videoId}": {
+      "get": {
+        "operationId": "VideoAuthoringController_getVideo",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "videoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VideoAdminDetailDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "VideoAuthoring"
+        ]
+      },
+      "patch": {
+        "operationId": "VideoAuthoringController_updateVideo",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "videoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVideoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VideoMutationResultDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "VideoAuthoring"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/videos/{videoId}/revisions": {
+      "post": {
+        "operationId": "VideoAuthoringController_createRevision",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "videoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVideoRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VideoMutationResultDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "VideoAuthoring"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/videos/{videoId}/revisions/{revisionId}/reviews": {
+      "post": {
+        "operationId": "VideoAuthoringController_reviewRevision",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "videoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "revisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VideoReviewResultDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "VideoAuthoring"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/videos/{videoId}/revisions/{revisionId}/publish": {
+      "post": {
+        "operationId": "VideoAuthoringController_publishRevision",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "videoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "revisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VideoMutationResultDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "VideoAuthoring"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/videos/{videoId}/archive": {
+      "post": {
+        "operationId": "VideoAuthoringController_archiveVideo",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "videoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VideoMutationResultDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "VideoAuthoring"
+        ]
+      }
+    },
     "/api/v1/users/me/profile": {
       "get": {
         "operationId": "UserController_getMeProfile",
@@ -14879,6 +15469,573 @@
         },
         "required": [
           "lines"
+        ]
+      },
+      "VideoAdminListItemDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "createdById": {
+            "type": "number",
+            "nullable": true
+          },
+          "updatedById": {
+            "type": "number",
+            "nullable": true
+          },
+          "publishedById": {
+            "type": "number",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "subtitleDurationMs": {
+            "type": "number",
+            "nullable": true
+          },
+          "reviewState": {
+            "enum": [
+              "draft",
+              "pending",
+              "approved",
+              "changes_requested",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "latestRevision": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "lineCount": {
+            "type": "number"
+          },
+          "completeLineCount": {
+            "type": "number"
+          },
+          "wordCount": {
+            "type": "number"
+          },
+          "linkedWordCount": {
+            "type": "number"
+          },
+          "id": {
+            "type": "number"
+          },
+          "levelId": {
+            "type": "number"
+          },
+          "youtubeVideoId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "orderIndex": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "description",
+          "status",
+          "createdById",
+          "updatedById",
+          "publishedById",
+          "publishedAt",
+          "deletedAt",
+          "subtitleDurationMs",
+          "reviewState",
+          "latestRevision",
+          "lineCount",
+          "completeLineCount",
+          "wordCount",
+          "linkedWordCount",
+          "id",
+          "levelId",
+          "youtubeVideoId",
+          "title",
+          "orderIndex",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "VideoAdminWordDto": {
+        "type": "object",
+        "properties": {
+          "wordId": {
+            "type": "number",
+            "nullable": true
+          },
+          "levelId": {
+            "type": "number",
+            "nullable": true
+          },
+          "levelCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "pinyin": {
+            "type": "string",
+            "nullable": true
+          },
+          "meaningVi": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "enum": [
+              "linked",
+              "pending"
+            ],
+            "type": "string"
+          },
+          "hanzi": {
+            "type": "string"
+          },
+          "occurrences": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "wordId",
+          "levelId",
+          "levelCode",
+          "pinyin",
+          "meaningVi",
+          "status",
+          "hanzi",
+          "occurrences"
+        ]
+      },
+      "VideoAdminSummaryDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "createdById": {
+            "type": "number",
+            "nullable": true
+          },
+          "updatedById": {
+            "type": "number",
+            "nullable": true
+          },
+          "publishedById": {
+            "type": "number",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "subtitleDurationMs": {
+            "type": "number",
+            "nullable": true
+          },
+          "reviewState": {
+            "enum": [
+              "draft",
+              "pending",
+              "approved",
+              "changes_requested",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "lineCount": {
+            "type": "number"
+          },
+          "completeLineCount": {
+            "type": "number"
+          },
+          "wordCount": {
+            "type": "number"
+          },
+          "linkedWordCount": {
+            "type": "number"
+          },
+          "id": {
+            "type": "number"
+          },
+          "levelId": {
+            "type": "number"
+          },
+          "youtubeVideoId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "orderIndex": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "description",
+          "status",
+          "createdById",
+          "updatedById",
+          "publishedById",
+          "publishedAt",
+          "deletedAt",
+          "subtitleDurationMs",
+          "reviewState",
+          "lineCount",
+          "completeLineCount",
+          "wordCount",
+          "linkedWordCount",
+          "id",
+          "levelId",
+          "youtubeVideoId",
+          "title",
+          "orderIndex",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "VideoAdminDetailDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoSubtitleLineDto"
+            }
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoAdminWordDto"
+            }
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "video": {
+            "$ref": "#/components/schemas/VideoAdminSummaryDto"
+          }
+        },
+        "required": [
+          "lines",
+          "words",
+          "revisions",
+          "video"
+        ]
+      },
+      "VideoAdminDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "createdById": {
+            "type": "number",
+            "nullable": true
+          },
+          "updatedById": {
+            "type": "number",
+            "nullable": true
+          },
+          "publishedById": {
+            "type": "number",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "id": {
+            "type": "number"
+          },
+          "levelId": {
+            "type": "number"
+          },
+          "youtubeVideoId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "orderIndex": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "description",
+          "status",
+          "createdById",
+          "updatedById",
+          "publishedById",
+          "publishedAt",
+          "deletedAt",
+          "id",
+          "levelId",
+          "youtubeVideoId",
+          "title",
+          "orderIndex",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "VideoMutationResultDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "idempotent": {
+            "type": "boolean"
+          },
+          "video": {
+            "$ref": "#/components/schemas/VideoAdminDto"
+          }
+        },
+        "required": [
+          "video"
+        ]
+      },
+      "CreateVideoDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "youtubeUrl": {
+            "type": "string",
+            "description": "`https://www.youtube.com/watch?v=…` or `https://youtu.be/…`; only the id is kept.",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "levelId": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "orderIndex": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "youtubeUrl",
+          "title",
+          "levelId",
+          "orderIndex"
+        ]
+      },
+      "UpdateVideoDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "youtubeUrl": {
+            "type": "string",
+            "description": "`https://www.youtube.com/watch?v=…` or `https://youtu.be/…`; only the id is kept.",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "levelId": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "orderIndex": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        }
+      },
+      "CreateVideoRevisionDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "youtubeUrl": {
+            "type": "string",
+            "description": "`https://www.youtube.com/watch?v=…` or `https://youtu.be/…`; only the id is kept.",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "levelId": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "orderIndex": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "lines": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoSubtitleLineInputDto"
+            }
+          }
+        },
+        "required": [
+          "youtubeUrl",
+          "title",
+          "levelId",
+          "orderIndex",
+          "lines"
+        ]
+      },
+      "VideoReviewResultDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "review": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "idempotent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revision",
+          "review",
+          "idempotent"
         ]
       },
       "UserProfileResponseDto": {

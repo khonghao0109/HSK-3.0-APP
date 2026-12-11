@@ -1583,3 +1583,8 @@ Hai migration, chỉ thêm:
   `VideoSubtitleLine_time_check`, `VideoWord_level_requires_word_check`, `ContentRevision_video_hash_check`
   và FK `VideoWord_wordId_fkey` chặn xoá cứng `Word` đang gắn. Chưa thử áp lên DB đã có dữ liệu ở migration
   trước đó.
+- Vận hành (M3.8a A2): tách từ video chạy trong một transaction (để `SET LOCAL` có hiệu lực cho mọi truy vấn) với
+  `SET LOCAL plan_cache_mode = force_custom_plan`. Sau 5 lần thực thi, PostgreSQL có thể dùng generic plan
+  cho `"hanzi" = ANY($1)`; plan đó không băm được mảng tham số (khoảng 210 ms thay vì 20 ms cho 10 000
+  chuỗi, và tới khoảng 16 s khi `Word` chưa có thống kê). Đo trên 121 857 `Word`, DB vừa seed: `preview` 400 dòng,
+  33 lượt, p95 từ 17 012 ms xuống 205 ms (max 262 ms). Không thêm index; không cần đổi cấu hình server.

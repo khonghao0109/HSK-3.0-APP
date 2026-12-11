@@ -1180,6 +1180,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/cms/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VideoAuthoringController_listVideos"];
+        put?: never;
+        post: operations["VideoAuthoringController_createVideo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cms/videos/{videoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VideoAuthoringController_getVideo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["VideoAuthoringController_updateVideo"];
+        trace?: never;
+    };
+    "/api/v1/admin/cms/videos/{videoId}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VideoAuthoringController_createRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cms/videos/{videoId}/revisions/{revisionId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VideoAuthoringController_reviewRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cms/videos/{videoId}/revisions/{revisionId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VideoAuthoringController_publishRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cms/videos/{videoId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VideoAuthoringController_archiveVideo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me/profile": {
         parameters: {
             query?: never;
@@ -3408,6 +3504,152 @@ export interface components {
         };
         PreviewVideoSubtitlesDto: {
             lines: components["schemas"]["VideoSubtitleLineInputDto"][];
+        };
+        VideoAdminListItemDto: {
+            channel: string | null;
+            description: string | null;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            createdById: number | null;
+            updatedById: number | null;
+            publishedById: number | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            deletedAt: string | null;
+            subtitleDurationMs: number | null;
+            /** @enum {string} */
+            reviewState: "draft" | "pending" | "approved" | "changes_requested" | "rejected";
+            latestRevision: {
+                [key: string]: unknown;
+            } | null;
+            lineCount: number;
+            completeLineCount: number;
+            wordCount: number;
+            linkedWordCount: number;
+            id: number;
+            levelId: number;
+            youtubeVideoId: string;
+            title: string;
+            orderIndex: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        VideoAdminWordDto: {
+            wordId: number | null;
+            levelId: number | null;
+            levelCode: string | null;
+            pinyin: string | null;
+            meaningVi: string | null;
+            /** @enum {string} */
+            status: "linked" | "pending";
+            hanzi: string;
+            occurrences: number;
+        };
+        VideoAdminSummaryDto: {
+            channel: string | null;
+            description: string | null;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            createdById: number | null;
+            updatedById: number | null;
+            publishedById: number | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            deletedAt: string | null;
+            subtitleDurationMs: number | null;
+            /** @enum {string} */
+            reviewState: "draft" | "pending" | "approved" | "changes_requested" | "rejected";
+            lineCount: number;
+            completeLineCount: number;
+            wordCount: number;
+            linkedWordCount: number;
+            id: number;
+            levelId: number;
+            youtubeVideoId: string;
+            title: string;
+            orderIndex: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        VideoAdminDetailDto: {
+            lines: components["schemas"]["VideoSubtitleLineDto"][];
+            words: components["schemas"]["VideoAdminWordDto"][];
+            revisions: {
+                [key: string]: unknown;
+            }[];
+            video: components["schemas"]["VideoAdminSummaryDto"];
+        };
+        VideoAdminDto: {
+            channel: string | null;
+            description: string | null;
+            /** @enum {string} */
+            status: "draft" | "published" | "archived";
+            createdById: number | null;
+            updatedById: number | null;
+            publishedById: number | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            deletedAt: string | null;
+            id: number;
+            levelId: number;
+            youtubeVideoId: string;
+            title: string;
+            orderIndex: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        VideoMutationResultDto: {
+            revision?: {
+                [key: string]: unknown;
+            };
+            idempotent?: boolean;
+            video: components["schemas"]["VideoAdminDto"];
+        };
+        CreateVideoDto: {
+            channel?: string | null;
+            description?: string | null;
+            /** @description `https://www.youtube.com/watch?v=…` or `https://youtu.be/…`; only the id is kept. */
+            youtubeUrl: string;
+            title: string;
+            levelId: number;
+            orderIndex: number;
+        };
+        UpdateVideoDto: {
+            channel?: string | null;
+            description?: string | null;
+            /** @description `https://www.youtube.com/watch?v=…` or `https://youtu.be/…`; only the id is kept. */
+            youtubeUrl?: string;
+            title?: string;
+            levelId?: number;
+            orderIndex?: number;
+        };
+        CreateVideoRevisionDto: {
+            channel?: string | null;
+            description?: string | null;
+            /** @description `https://www.youtube.com/watch?v=…` or `https://youtu.be/…`; only the id is kept. */
+            youtubeUrl: string;
+            title: string;
+            levelId: number;
+            orderIndex: number;
+            lines: components["schemas"]["VideoSubtitleLineInputDto"][];
+        };
+        VideoReviewResultDto: {
+            revision: {
+                [key: string]: unknown;
+            };
+            review: {
+                [key: string]: unknown;
+            };
+            idempotent: boolean;
         };
         UserProfileResponseDto: {
             /**
@@ -7688,6 +7930,268 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["VideoSubtitlesResultDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    VideoAuthoringController_listVideos: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                reviewState?: "draft" | "pending" | "approved" | "changes_requested" | "rejected";
+                levelId?: number;
+                status?: "published" | "draft" | "archived";
+                /** @description Title or channel, case-insensitive. */
+                search?: string;
+            };
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["VideoAdminListItemDto"][];
+                        meta: components["schemas"]["ApiPageResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    VideoAuthoringController_createVideo: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVideoDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["VideoMutationResultDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    VideoAuthoringController_getVideo: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                videoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["VideoAdminDetailDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    VideoAuthoringController_updateVideo: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                videoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVideoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["VideoMutationResultDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    VideoAuthoringController_createRevision: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                videoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVideoRevisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["VideoMutationResultDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    VideoAuthoringController_reviewRevision: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                videoId: number;
+                revisionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRevisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["VideoReviewResultDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    VideoAuthoringController_publishRevision: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                videoId: number;
+                revisionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["VideoMutationResultDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    VideoAuthoringController_archiveVideo: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                videoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["VideoMutationResultDto"];
                         meta: components["schemas"]["ApiResponseMetaDto"];
                     };
                 };

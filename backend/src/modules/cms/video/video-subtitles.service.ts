@@ -14,7 +14,6 @@ import {
   validateSubtitleLines,
 } from './subtitle-lines';
 import { VideoDictionaryService } from './video-dictionary.service';
-import { segmentVideoLines } from './video-segmentation';
 
 /** At most this many issues in `details.errors`; `errorsTotal` has the count. */
 export const VIDEO_SUBTITLE_ERRORS_SHOWN = 100;
@@ -57,7 +56,7 @@ export class VideoSubtitlesService {
   private async segment(
     lines: SubtitleLine[],
   ): Promise<VideoSubtitlesResultDto> {
-    const words = await segmentVideoLines(lines, await this.dictionary.load());
+    const words = await this.dictionary.segment(lines);
     return {
       lines: lines.map((line, index) => ({ lineIndex: index + 1, ...line })),
       words,
@@ -66,7 +65,7 @@ export class VideoSubtitlesService {
   }
 }
 
-function subtitlesInvalid(issues: SubtitleIssue[]) {
+export function subtitlesInvalid(issues: SubtitleIssue[]) {
   return new UnprocessableEntityException({
     code: 'VIDEO_SUBTITLES_INVALID',
     message: 'Video subtitles are invalid.',

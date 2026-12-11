@@ -24,6 +24,7 @@ import { MediaIngestionEnabledGuard } from './media-ingestion/media-ingestion-en
 import { MediaUploadRateLimitGuard } from './media-ingestion/media-upload-rate-limit.guard';
 import { SafeMediaUploadExceptionFilter } from './media-ingestion/safe-media-upload-exception.filter';
 import { VideoAuthoringController } from './video/video-authoring.controller';
+import { VideoAuthoringService } from './video/video-authoring.service';
 import { VideoDictionaryService } from './video/video-dictionary.service';
 import { VideoSubtitlesService } from './video/video-subtitles.service';
 
@@ -53,6 +54,7 @@ import { VideoSubtitlesService } from './video/video-subtitles.service';
     MediaIngestionEnabledGuard,
     MediaUploadRateLimitGuard,
     SafeMediaUploadExceptionFilter,
+    VideoAuthoringService,
     VideoDictionaryService,
     VideoSubtitlesService,
   ],
