@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Fragment } from 'react';
 
 import { LearnerBackButton } from '@/features/learner-auth/learner-back-button';
 import { LearnerBrand } from '@/features/learner-shell/learner-brand';
 import { LearnerPublicFooter } from '@/features/learner-shell/learner-public-footer';
 import {
-  PRIVACY_AI_NOTES,
+  PRIVACY_FEATURE_NOTES,
   PRIVACY_FEATURES_LEAD,
   PRIVACY_FEATURES_TITLE,
 } from '@/features/privacy/privacy-feature-notes';
@@ -19,18 +20,23 @@ export const metadata: Metadata = {
  * dưới 1024px giữ nguyên trang tĩnh mobile, từ 1024px cây web `.w-wrap.legal`
  * hiện ra và appbar bị `.m-only` ẩn. Chỉ MỘT `<main>` trong DOM như `/terms`.
  * Mục "Trợ lý AI" hiện cho mọi người, kể cả khách (Q444): trang tĩnh, không
- * đọc `/ai/status`, không phải `LegalDocumentVersion`.
+ * đọc `/ai/status`, không phải `LegalDocumentVersion`. Mục "Tra từ bằng camera"
+ * theo sau (Q445, Q446, M7.5b B2).
  */
 function FeatureNotes({ className }: { className?: string }) {
   return (
     <section className={className}>
       <h2>{PRIVACY_FEATURES_TITLE}</h2>
-      <h3>{PRIVACY_AI_NOTES.title}</h3>
-      <ul>
-        {PRIVACY_AI_NOTES.items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
+      {PRIVACY_FEATURE_NOTES.map((notes) => (
+        <Fragment key={notes.title}>
+          <h3>{notes.title}</h3>
+          <ul>
+            {notes.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </Fragment>
+      ))}
     </section>
   );
 }

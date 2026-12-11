@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { AI_CHAT } from '@/features/learner-ai/ai-values';
-import { PRIVACY_AI_NOTES } from '@/features/privacy/privacy-feature-notes';
+import {
+  PRIVACY_AI_NOTES,
+  PRIVACY_CAMERA_NOTES,
+} from '@/features/privacy/privacy-feature-notes';
 
 import PrivacyPage from './page';
 
@@ -12,6 +18,16 @@ vi.mock('next/navigation', () => ({
 
 const LEAD =
   'Chính sách bảo mật đầy đủ đang được hoàn thiện. Dưới đây là cách một số tính năng xử lý dữ liệu của bạn.';
+
+// Q446, word for word (PO 11/12/2026); sentence 1 is Q441.
+const CAMERA = [
+  'Hán Lộ dùng camera để chụp chữ Hán rồi nhận chữ ngay trên máy. Ảnh không được gửi đi.',
+  'Bạn cũng có thể chọn một ảnh có sẵn bằng trình chọn ảnh của máy; app không xin quyền vào thư viện ảnh và chỉ đọc đúng ảnh bạn chọn.',
+  'Ảnh chỉ nằm tạm trên máy trong lúc nhận chữ rồi bị xoá ngay; ảnh không được lưu vào thư viện ảnh và không được gửi đi. Chỉ chữ bạn chọn rồi bấm "Tra cứu từ điển" mới được gửi tới từ điển của Hán Lộ, như khi bạn gõ tìm.',
+  'Trên Android, việc nhận chữ dùng Google ML Kit chạy trên máy. ML Kit gửi cho Google số liệu kỹ thuật (loại máy, phiên bản app, hiệu năng, mã lỗi) kèm một mã theo lượt cài app; không gửi ảnh hay chữ nhận được.',
+  'Trên iPhone, việc nhận chữ dùng Apple Vision có sẵn trong máy.',
+  'Trên Android, khi máy còn cho hỏi quyền camera, app giải thích bằng tiếng Việt trước khi hệ thống xin quyền; trên iPhone, hộp xin quyền của hệ thống hiện câu ở trên. Bạn tắt quyền camera trong cài đặt của máy bất cứ lúc nào.',
+];
 
 describe('/privacy (M7.4d4, Q442-Q445)', () => {
   it('pins the approved sentences of the AI section', () => {
@@ -24,6 +40,22 @@ describe('/privacy (M7.4d4, Q442-Q445)', () => {
     expect(PRIVACY_AI_NOTES.items[8]).toBe(
       'Bạn xoá được từng cuộc trò chuyện trong danh sách, hoặc xoá toàn bộ ở Hồ sơ, mục "Xoá lịch sử chat AI"; mục ở Hồ sơ vẫn dùng được khi trợ lý đã bị tắt. Khi bạn xoá, Hán Lộ xoá ngay khỏi dữ liệu đang dùng và không khôi phục lại được; bản đã gửi tới Google không xoá được từ Hán Lộ.',
     );
+  });
+
+  it('pins the six camera sentences of Q446 (M7.5b B2)', () => {
+    expect(PRIVACY_CAMERA_NOTES.title).toBe('Tra từ bằng camera');
+    expect(PRIVACY_CAMERA_NOTES.items).toEqual(CAMERA);
+  });
+
+  it('says in sentence 1 what the iPhone camera dialog says (Q441, the expo-camera plugin of mobile/app.json)', () => {
+    const app = JSON.parse(
+      readFileSync(resolve(process.cwd(), '../mobile/app.json'), 'utf8'),
+    ) as { expo: { plugins: unknown[] } };
+    const camera = app.expo.plugins.find(
+      (plugin): plugin is [string, { cameraPermission: string }] =>
+        Array.isArray(plugin) && plugin[0] === 'expo-camera',
+    );
+    expect(PRIVACY_CAMERA_NOTES.items[0]).toBe(camera?.[1].cameraPermission);
   });
 
   it('shows the lead and the AI section on the narrow and the wide tree, for everyone (Q444)', () => {
@@ -45,13 +77,19 @@ describe('/privacy (M7.4d4, Q442-Q445)', () => {
       if (!section) throw new Error('no section');
       expect(section).toHaveClass('legal-notes');
       expect(
-        within(section).getByRole('heading', { level: 3, name: 'Trợ lý AI' }),
-      ).toBeVisible();
+        within(section)
+          .getAllByRole('heading', { level: 3 })
+          .map((heading) => heading.textContent),
+      ).toEqual(['Trợ lý AI', 'Tra từ bằng camera']);
       expect(
         within(section)
-          .getAllByRole('listitem')
-          .map((item) => item.textContent),
-      ).toEqual(PRIVACY_AI_NOTES.items);
+          .getAllByRole('list')
+          .map((list) =>
+            within(list)
+              .getAllByRole('listitem')
+              .map((item) => item.textContent),
+          ),
+      ).toEqual([PRIVACY_AI_NOTES.items, CAMERA]);
     }
   });
 });
