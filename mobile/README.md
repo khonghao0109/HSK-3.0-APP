@@ -170,8 +170,13 @@ chỉ hiện ở bản build riêng.
   `GET /users/me/consents`, ghi qua `PUT /users/me/consents/optional/:type`. Công tắc đổi ngay khi
   bấm; ghi lỗi (kể cả 429, mất mạng) thì trở về giá trị của máy chủ và hiện lỗi ngay dưới công tắc
   đó. Công tắc chỉ ghi nhận lựa chọn, app không có mã theo dõi nào (Q200).
-- "Quyền riêng tư" và "Điều khoản sử dụng" mở hai màn tĩnh `src/app/privacy.tsx`, `terms.tsx`, nội
-  dung như web dưới 1024px ("Nội dung đang được cập nhật."; PO 07/12/2026). Màn đăng ký giữ nguyên.
+- "Quyền riêng tư" và "Điều khoản sử dụng" mở hai màn tĩnh `src/app/privacy.tsx`, `terms.tsx` như web
+  dưới 1024px (PO 07/12/2026). "Điều khoản sử dụng" vẫn là "Nội dung đang được cập nhật."; "Quyền riêng
+  tư" (M7.5b Pha B2) có câu dẫn và khối "Các tính năng xử lý dữ liệu" với hai mục "Trợ lý AI" (12 câu,
+  câu 6 là Q404) và "Tra từ bằng camera" (6 câu Q446), chép nguyên văn từ
+  `frontend/src/features/privacy/privacy-feature-notes.ts` sang `src/privacy/privacy-notes.ts`;
+  `privacy-notes-web.test.js` đọc file web (có trong git) và so từng câu. Màn hiện cho mọi người (Q444),
+  không gọi máy chủ. Màn đăng ký giữ nguyên.
 - "Xuất dữ liệu": một hộp xác nhận rồi `POST /users/me/data-exports`; bấm đúp chỉ gửi một yêu cầu.
   Danh sách hiện trạng thái (Đang chuẩn bị, Sẵn sàng, Đã hết hạn, Không tạo được) theo giờ Việt Nam;
   đọc lại sau khi gửi và khi quay về tab. App không có nút "Tải về" (PO 07/12/2026): tệp tải ở bản
@@ -459,6 +464,9 @@ Expo Go), `OCR_BAD_IMAGE` (không phải ảnh trong cache), `OCR_FAILED`.
   màn sau khi khởi động lại app vẫn hiện hộp giải thích, vì trước lần xin đầu tiên trong tiến trình Android báo
   `canAskAgain: true`; bấm "Tiếp tục" thì hệ thống từ chối ngay, không hiện gì, và app chuyển sang hộp Cài đặt. Logic micro trong `practice-recorder.ts` giữ
   nguyên: nó gắn với các pha của lượt ghi, tách ra sẽ đụng lại C3.
+- **Trình đọc màn hình (B2):** hàng thẻ có vai trò `tabbar` trên iOS và `tablist` trên Android. Ở RN 0.88
+  chỉ `tabbar` gắn `UIAccessibilityTraitTabBar` trên iOS (VoiceOver đọc "thẻ"); `tablist` và `tab` không gắn
+  trait nào. Các chữ kết quả là một `radiogroup`, mỗi chữ là `radio` có `checked`, vì chỉ chọn được một chữ.
 - **Ảnh không ở lại máy:** mỗi ảnh bị xoá ngay sau khi đọc, kể cả khi lỗi (`deleteOcrPhoto`); hai thư mục
   `<cache>/Camera` (`expo-camera`) và `<cache>/ImagePicker` (`expo-image-picker`) được quét khi mở và khi rời màn
   (`sweepOcrPhotos`). Không ảnh nào được lưu ra thư viện hay gửi đi.

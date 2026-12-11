@@ -25,4 +25,20 @@ export const PRIVACY_AI_NOTES = {
     'Chúng tôi có thể tắt trợ lý bất cứ lúc nào; khi đó lịch sử cũ vẫn được giữ và bạn vẫn xoá được ở Hồ sơ.',
   ],
 };
-// "Tra từ bằng camera" joins here in M7.5b Pha B (Q445).
+
+// Q446 (PO 11/12/2026, M7.5b B2). Sentence 1 is Q441, the iPhone camera dialog:
+// the web has no constant of it, a test keeps it equal to mobile/app.json.
+export const PRIVACY_CAMERA_NOTES = {
+  title: 'Tra từ bằng camera',
+  items: [
+    'Hán Lộ dùng camera để chụp chữ Hán rồi nhận chữ ngay trên máy. Ảnh không được gửi đi.',
+    'Bạn cũng có thể chọn một ảnh có sẵn bằng trình chọn ảnh của máy; app không xin quyền vào thư viện ảnh và chỉ đọc đúng ảnh bạn chọn.',
+    'Ảnh chỉ nằm tạm trên máy trong lúc nhận chữ rồi bị xoá ngay; ảnh không được lưu vào thư viện ảnh và không được gửi đi. Chỉ chữ bạn chọn rồi bấm "Tra cứu từ điển" mới được gửi tới từ điển của Hán Lộ, như khi bạn gõ tìm.',
+    'Trên Android, việc nhận chữ dùng Google ML Kit chạy trên máy. ML Kit gửi cho Google số liệu kỹ thuật (loại máy, phiên bản app, hiệu năng, mã lỗi) kèm một mã theo lượt cài app; không gửi ảnh hay chữ nhận được.',
+    'Trên iPhone, việc nhận chữ dùng Apple Vision có sẵn trong máy.',
+    'Trên Android, khi máy còn cho hỏi quyền camera, app giải thích bằng tiếng Việt trước khi hệ thống xin quyền; trên iPhone, hộp xin quyền của hệ thống hiện câu ở trên. Bạn tắt quyền camera trong cài đặt của máy bất cứ lúc nào.',
+  ],
+};
+
+/** The sections of the page, in order (Q445: the camera follows the AI). */
+export const PRIVACY_FEATURE_NOTES = [PRIVACY_AI_NOTES, PRIVACY_CAMERA_NOTES];
