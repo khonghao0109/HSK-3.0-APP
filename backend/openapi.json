@@ -15787,6 +15787,25 @@
           "occurrences"
         ]
       },
+      "VideoWordTagDto": {
+        "type": "object",
+        "properties": {
+          "hanzi": {
+            "type": "string"
+          },
+          "wordId": {
+            "type": "number"
+          },
+          "levelId": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "hanzi",
+          "wordId",
+          "levelId"
+        ]
+      },
       "VideoAdminSummaryDto": {
         "type": "object",
         "properties": {
@@ -15924,6 +15943,13 @@
               "additionalProperties": true
             }
           },
+          "wordTags": {
+            "description": "Manual tags of the latest revision, to send back with the next one.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoWordTagDto"
+            }
+          },
           "video": {
             "$ref": "#/components/schemas/VideoAdminSummaryDto"
           }
@@ -15932,6 +15958,7 @@
           "lines",
           "words",
           "revisions",
+          "wordTags",
           "video"
         ]
       },
@@ -16114,6 +16141,29 @@
           }
         }
       },
+      "VideoWordTagInputDto": {
+        "type": "object",
+        "properties": {
+          "hanzi": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "wordId": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "levelId": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "hanzi"
+        ]
+      },
       "CreateVideoRevisionDto": {
         "type": "object",
         "properties": {
@@ -16153,6 +16203,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/VideoSubtitleLineInputDto"
+            }
+          },
+          "wordTags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoWordTagInputDto"
             }
           }
         },

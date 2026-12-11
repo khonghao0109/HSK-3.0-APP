@@ -132,14 +132,27 @@ describe('CMS video lifecycle E2E', () => {
   });
 
   afterAll(async () => {
-    if (levelBefore) {
-      await prisma.level.update({ where: { id: levelId }, data: levelBefore });
+    if (!prisma) return;
+    try {
+      if (levelBefore) {
+        await prisma.level.update({
+          where: { id: levelId },
+          data: levelBefore,
+        });
+        await prisma.video.updateMany({
+          where: { title: { contains: suffix }, status: { not: 'archived' } },
+          data: { status: 'archived', deletedAt: new Date() },
+        });
+      } else {
+        // Other suites create HSK2 with level.create: drop the one made here and its videos.
+        await prisma.video.deleteMany({
+          where: { title: { contains: suffix } },
+        });
+        await prisma.level.delete({ where: { id: levelId } });
+      }
+    } finally {
+      await app.close();
     }
-    await prisma.video.updateMany({
-      where: { title: { contains: suffix }, status: { not: 'archived' } },
-      data: { status: 'archived', deletedAt: new Date() },
-    });
-    await app.close();
   });
 
   it('1. creates a draft from a YouTube URL, keeping only the id, without a revision', async () => {

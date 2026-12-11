@@ -46,7 +46,7 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
     ).toBeInTheDocument();
   });
 
-  it('liệt kê đủ 12 mục sidebar theo thứ tự TL-6, mục đang chọn có aria-current', () => {
+  it('liệt kê đủ 13 mục sidebar theo thứ tự TL-6, mục đang chọn có aria-current', () => {
     renderShell();
 
     const sidebar = screen.getByRole('complementary', {
@@ -60,6 +60,8 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
       // M5.1a: "Nội dung" đã có trang /admin/content.
       'Nội dung',
       'Bài tập',
+      // M3.8a Pha B: "Video" trước "Thư viện media" như mẫu admin.
+      'Video',
       'Thư viện media',
       'Ngân hàng câu hỏi',
       // M4.1b (TL-106): "Đề thi" đứng ngay sau Ngân hàng câu hỏi.

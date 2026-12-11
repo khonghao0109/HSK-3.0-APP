@@ -1,0 +1,599 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import {
+  FormEvent,
+  KeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from 'react';
+
+import { SESSION_LOGIN_PATH } from '@/features/content/content-values';
+
+import { VideoWordTable, wordSummary } from './video-detail';
+import {
+  applyWordTags,
+  callVideoApi,
+  checkLines,
+  metadataBody,
+  tagsForWords,
+  toEditorLine,
+  videoErrorMessage,
+  youtubeUrlLooksValid,
+  type EditorLine,
+  type EditorWord,
+  type LocalTag,
+  type MetadataInput,
+  type SubtitleLineInput,
+} from './video-editor-values';
+import { VideoMetadataFields } from './video-metadata-form';
+import { VideoTagPicker } from './video-tag-picker';
+
+type Level = { id: number; code: string };
+type Segmented = { lines: SubtitleLineInput[]; words: EditorWord[] };
+
+export type VideoEditorInitial = {
+  metadata: MetadataInput;
+  lines: EditorLine[];
+  tags: Record<string, LocalTag>;
+};
+
+const PREVIEW_PATH = '/api/admin/videos/subtitles/preview';
+
+const EMPTY_LINE: EditorLine = {
+  start: '',
+  end: '',
+  hanzi: '',
+  pinyin: '',
+  meaningVi: '',
+};
+const TABS = [
+  { key: 'table', label: 'Bảng dòng thời gian' },
+  { key: 'srt', label: 'Dán SRT' },
+] as const;
+
+/**
+ * Editor of admin/video-editor.html (M3.8a Pha B3): metadata, subtitle lines
+ * (table or pasted SRT), segmented words with manual tags, and "Gửi duyệt"
+ * (Q426: every save is a revision). The form id lets the page head's button
+ * submit it too.
+ */
+export function VideoEditor({
+  videoId,
+  levels,
+  initial,
+  archived,
+  aside,
+}: {
+  videoId: number;
+  levels: Level[];
+  initial: VideoEditorInitial;
+  archived: boolean;
+  aside?: React.ReactNode;
+}) {
+  const router = useRouter();
+  const [metadata, setMetadata] = useState(initial.metadata);
+  const [lines, setLines] = useState(initial.lines);
+  // Segmentation of the current lines; manual tags are shown on top of it.
+  // Live rows already carry earlier tags, so the loaded lines are segmented again.
+  const [words, setWords] = useState<EditorWord[]>([]);
+  const [tags, setTags] = useState(initial.tags);
+  // Lines the current word list was segmented from; null after any edit.
+  // JSON of the checked lines `words` came from; null until then and after an edit.
+  const [segmentedKey, setSegmentedKey] = useState<string | null>(null);
+  const errorRef = useRef<HTMLUListElement>(null);
+  const [tab, setTab] = useState<'table' | 'srt'>('table');
+  const [srt, setSrt] = useState('');
+  // 'preview' from the start when the loaded lines are being segmented.
+  const [busy, setBusy] = useState<'parse' | 'preview' | 'submit' | null>(() =>
+    checkLines(initial.lines).lines ? 'preview' : null,
+  );
+  const [refreshing, startRefresh] = useTransition();
+  const [notice, setNotice] = useState<string | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [invalid, setInvalid] = useState<keyof MetadataInput | null>(null);
+
+  const checked = useMemo(() => checkLines(lines), [lines]);
+  const shownWords = useMemo(() => applyWordTags(words, tags), [words, tags]);
+  const pendingWords = shownWords.filter((word) => word.status === 'pending');
+  const disabled = archived || busy !== null || refreshing;
+
+  useEffect(() => {
+    const first = checkLines(initial.lines).lines;
+    if (!first) return;
+    let cancelled = false;
+    void callVideoApi<Segmented>(PREVIEW_PATH, 'POST', { lines: first }).then(
+      (result) => {
+        if (cancelled) return;
+        setBusy(null);
+        if (!result.ok) {
+          setErrors([videoErrorMessage(result.status, result.code)]);
+          return;
+        }
+        setWords(result.data.words);
+        setSegmentedKey(JSON.stringify(first));
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [initial.lines]);
+
+  useEffect(() => {
+    if (errors.length > 0) errorRef.current?.focus();
+  }, [errors]);
+
+  function editLines(next: EditorLine[]) {
+    setLines(next);
+    setSegmentedKey(null);
+  }
+
+  function fail(status: number, code?: string) {
+    if (status === 401) router.replace(SESSION_LOGIN_PATH);
+    else setErrors([videoErrorMessage(status, code)]);
+  }
+
+  async function segment(
+    input: SubtitleLineInput[],
+  ): Promise<Segmented | null> {
+    const result = await callVideoApi<Segmented>(PREVIEW_PATH, 'POST', {
+      lines: input,
+    });
+    if (!result.ok) {
+      fail(result.status, result.code);
+      return null;
+    }
+    setWords(result.data.words);
+    setSegmentedKey(JSON.stringify(input));
+    return result.data;
+  }
+
+  async function parseSrt() {
+    setInvalid(null);
+    setErrors([]);
+    setNotice(null);
+    if (new TextEncoder().encode(srt).length > 90_000) {
+      setErrors(['Nội dung SRT vượt 90 KB. Hãy chia video thành nhiều phần.']);
+      return;
+    }
+    setBusy('parse');
+    const result = await callVideoApi<Segmented>(
+      '/api/admin/videos/subtitles/parse',
+      'POST',
+      { srt },
+    );
+    setBusy(null);
+    if (!result.ok) return fail(result.status, result.code);
+    const next = result.data.lines.map(toEditorLine);
+    setLines(next);
+    setWords(result.data.words);
+    setSegmentedKey(JSON.stringify(checkLines(next).lines));
+    setTab('table');
+    document.getElementById('video-tab-table')?.focus();
+    setNotice(`Đã tách ${next.length} dòng phụ đề từ SRT.`);
+  }
+
+  async function resegment() {
+    setInvalid(null);
+    setErrors([]);
+    setNotice(null);
+    if (!checked.lines) return setErrors(checked.issues);
+    setBusy('preview');
+    const result = await segment(checked.lines);
+    setBusy(null);
+    if (result) setNotice(`Đã tách lại ${result.words.length} từ từ phụ đề.`);
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    // The page head's button sits outside the fieldset: no second revision while one is in flight.
+    if (archived || busy !== null || refreshing) return;
+    setErrors([]);
+    setNotice(null);
+    const built = metadataBody(metadata);
+    if ('issue' in built) {
+      setInvalid(built.field);
+      setErrors([built.issue]);
+      document.getElementById(`video-${built.field}`)?.focus();
+      return;
+    }
+    setInvalid(null);
+    if (!checked.lines) return setErrors(checked.issues);
+    if (!checked.submittable)
+      return setErrors([
+        'Cần ít nhất 1 dòng phụ đề có chữ Hán và nghĩa Việt trước khi gửi duyệt.',
+      ]);
+    setBusy('submit');
+    // Tags go with the words of these lines: segment again after an edit.
+    let current = words;
+    if (segmentedKey !== JSON.stringify(checked.lines)) {
+      const fresh = await segment(checked.lines);
+      if (!fresh) return setBusy(null);
+      current = fresh.words;
+    }
+    const result = await callVideoApi<{ idempotent: boolean }>(
+      `/api/admin/videos/${videoId}/revisions`,
+      'POST',
+      {
+        ...built.body,
+        lines: checked.lines,
+        wordTags: tagsForWords(current, tags),
+      },
+    );
+    if (!result.ok) {
+      setBusy(null);
+      return fail(result.status, result.code);
+    }
+    // The notice lands with the refreshed page: before it, the review block
+    // still holds the previous revision (REVISION_NOT_LATEST on a quick review).
+    startRefresh(() => {
+      router.refresh();
+      setNotice(
+        result.data.idempotent
+          ? 'Bản gửi giống hệt bản sửa mới nhất nên không tạo bản sửa mới.'
+          : 'Đã gửi duyệt bản sửa mới.',
+      );
+      setBusy(null);
+    });
+  }
+
+  function onTabKey(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    const next = tab === 'table' ? 'srt' : 'table';
+    setTab(next);
+    document.getElementById(`video-tab-${next}`)?.focus();
+  }
+
+  return (
+    <div className="adm-detail-grid">
+      <form
+        id="video-editor-form"
+        className="adm-video-stack"
+        noValidate
+        aria-busy={busy !== null}
+        onSubmit={(event) => void submit(event)}
+        onKeyDown={(event) => {
+          // Only the buttons send a revision: Enter in a field or radio does not.
+          if (event.key === 'Enter' && event.target instanceof HTMLInputElement)
+            event.preventDefault();
+        }}
+      >
+        <fieldset
+          className="adm-video-fieldset adm-video-stack"
+          disabled={disabled}
+        >
+          <section
+            className="adm-card adm-panel"
+            aria-labelledby="video-info-title"
+          >
+            <div className="adm-panel__head">
+              <h2 className="adm-panel__title" id="video-info-title">
+                Thông tin video
+              </h2>
+              <p className="adm-muted">
+                Chỉ nhận video công khai; hệ thống không tải hay chuyển mã
+                video.
+              </p>
+            </div>
+            <VideoMetadataFields
+              value={metadata}
+              onChange={setMetadata}
+              levels={levels}
+              invalid={invalid}
+            />
+          </section>
+
+          <section
+            className="adm-card adm-panel"
+            aria-labelledby="video-lines-title"
+          >
+            <div className="adm-panel__head">
+              <h2 className="adm-panel__title" id="video-lines-title">
+                Phụ đề
+              </h2>
+              <p className="adm-muted">
+                Dán SRT hoặc nhập từng dòng thời gian; mỗi dòng gồm chữ Hán,
+                pinyin, nghĩa Việt.
+              </p>
+            </div>
+            <div
+              className="adm-video-tabs"
+              role="tablist"
+              aria-label="Cách nhập phụ đề"
+            >
+              {TABS.map((item) => (
+                <button
+                  key={item.key}
+                  id={`video-tab-${item.key}`}
+                  className="adm-video-tab"
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item.key}
+                  aria-controls={`video-panel-${item.key}`}
+                  tabIndex={tab === item.key ? 0 : -1}
+                  onClick={() => setTab(item.key)}
+                  onKeyDown={onTabKey}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <div
+              id="video-panel-table"
+              role="tabpanel"
+              aria-labelledby="video-tab-table"
+              hidden={tab !== 'table'}
+            >
+              <ol className="adm-video-rows">
+                {lines.map((line, index) => (
+                  <LineRow
+                    key={index}
+                    index={index}
+                    line={line}
+                    onChange={(next) =>
+                      editLines(
+                        lines.map((row, i) => (i === index ? next : row)),
+                      )
+                    }
+                    onRemove={() =>
+                      editLines(lines.filter((_, i) => i !== index))
+                    }
+                  />
+                ))}
+              </ol>
+              <div className="adm-video-actions">
+                <button
+                  className="adm-btn adm-btn--outline"
+                  type="button"
+                  onClick={() => editLines([...lines, EMPTY_LINE])}
+                  disabled={lines.length >= 400}
+                >
+                  Thêm dòng
+                </button>
+                <p className="adm-video-hint">
+                  Mốc thời gian dạng hh:mm:ss (có thể kèm ,mmm), không chồng
+                  lấn.
+                </p>
+              </div>
+            </div>
+            <div
+              id="video-panel-srt"
+              role="tabpanel"
+              aria-labelledby="video-tab-srt"
+              hidden={tab !== 'srt'}
+            >
+              <div className="adm-field">
+                <label className="adm-field__label" htmlFor="video-srt">
+                  Nội dung SRT
+                </label>
+                <textarea
+                  id="video-srt"
+                  className="adm-input adm-video-srt"
+                  rows={6}
+                  value={srt}
+                  onChange={(event) => setSrt(event.target.value)}
+                />
+                <p className="adm-video-hint">
+                  Tối đa 90 KB và 400 dòng mỗi lần; hệ thống tách thời gian và
+                  chữ Hán, pinyin và nghĩa Việt bổ sung ở bảng dòng thời gian.
+                </p>
+              </div>
+              <div className="adm-video-actions">
+                <button
+                  className="adm-btn adm-btn--outline"
+                  type="button"
+                  disabled={!srt.trim()}
+                  onClick={() => void parseSrt()}
+                >
+                  {busy === 'parse' ? 'Đang tách…' : 'Tách phụ đề'}
+                </button>
+                <button
+                  className="adm-btn adm-btn--ghost"
+                  type="button"
+                  onClick={() => setSrt('')}
+                >
+                  Xoá nội dung
+                </button>
+              </div>
+            </div>
+            {!checked.submittable ? (
+              <p className="adm-video-warn" role="note">
+                Video chưa có phụ đề đã duyệt. Cần ít nhất 1 dòng phụ đề có chữ
+                Hán và nghĩa Việt trước khi gửi duyệt.
+              </p>
+            ) : null}
+          </section>
+
+          <section
+            className="adm-card adm-panel"
+            aria-labelledby="video-words-title"
+          >
+            <div className="adm-panel__head adm-video-head">
+              <div>
+                <h2 className="adm-panel__title" id="video-words-title">
+                  Từ đã tách
+                </h2>
+                <p className="adm-muted">{wordSummary(shownWords)}</p>
+              </div>
+              <div className="adm-video-actions adm-video-actions--tight">
+                <button
+                  className="adm-btn adm-btn--outline adm-btn--sm"
+                  type="button"
+                  onClick={() => void resegment()}
+                >
+                  {busy === 'preview' ? 'Đang tách…' : 'Tự tách từ'}
+                </button>
+                <button
+                  className="adm-btn adm-btn--outline adm-btn--sm"
+                  type="button"
+                  disabled={pendingWords.length === 0}
+                  // Opens the picker of the first word still "Chờ gắn".
+                  onClick={() =>
+                    document
+                      .querySelector<HTMLButtonElement>(
+                        '[data-video-tag-pending]',
+                      )
+                      ?.click()
+                  }
+                >
+                  Gắn nghĩa
+                </button>
+              </div>
+            </div>
+            <VideoWordTable
+              words={shownWords}
+              action={(hanzi) => {
+                const word = words.find((entry) => entry.hanzi === hanzi);
+                return word ? (
+                  <VideoTagPicker
+                    word={word}
+                    tag={tags[hanzi]}
+                    levels={levels}
+                    onTag={(tag) => {
+                      const next = { ...tags };
+                      if (tag) next[hanzi] = tag;
+                      else delete next[hanzi];
+                      setTags(next);
+                    }}
+                  />
+                ) : null;
+              }}
+            />
+          </section>
+        </fieldset>
+      </form>
+
+      <div className="adm-video-stack">
+        {aside}
+        <section
+          className="adm-card adm-panel"
+          aria-labelledby="video-checks-title"
+        >
+          <h2 className="adm-panel__title" id="video-checks-title">
+            Kiểm tra trước khi gửi
+          </h2>
+          <ul className="adm-video-checks">
+            <Check ok={youtubeUrlLooksValid(metadata.youtubeUrl)}>
+              {youtubeUrlLooksValid(metadata.youtubeUrl)
+                ? 'URL YouTube hợp lệ.'
+                : 'URL YouTube chưa hợp lệ.'}
+            </Check>
+            <Check ok={checked.lines !== null}>
+              {checked.lines
+                ? `Có ${checked.lines.length} dòng phụ đề, không chồng lấn.`
+                : (checked.issues[0] ?? '')}
+            </Check>
+            <Check ok={pendingWords.length === 0}>
+              {pendingWords.length === 0
+                ? 'Mọi từ đã gắn cấp HSK.'
+                : `${pendingWords.length} từ chưa gắn cấp HSK — nên gắn trước khi gửi duyệt.`}
+            </Check>
+          </ul>
+          <div className="adm-video-actions">
+            <button
+              className="adm-btn adm-btn--primary"
+              type="submit"
+              form="video-editor-form"
+              disabled={disabled}
+            >
+              {busy === 'submit' ? 'Đang gửi duyệt…' : 'Gửi duyệt'}
+            </button>
+          </div>
+          <div aria-live="polite">
+            {notice ? <p className="adm-video-notice">{notice}</p> : null}
+          </div>
+          {errors.length > 0 ? (
+            <ul
+              ref={errorRef}
+              className="adm-form-error"
+              id="video-metadata-error"
+              role="alert"
+              tabIndex={-1}
+            >
+              {errors.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+          ) : null}
+          {archived ? (
+            <p className="adm-muted">Video đã lưu trữ — không thể thay đổi.</p>
+          ) : null}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Check({ ok, children }: { ok: boolean; children: React.ReactNode }) {
+  return (
+    <li className={ok ? 'adm-video-check' : 'adm-video-check is-warn'}>
+      <span className="sr-only">{ok ? 'Đạt: ' : 'Cần xem: '}</span>
+      {children}
+    </li>
+  );
+}
+
+function LineRow({
+  index,
+  line,
+  onChange,
+  onRemove,
+}: {
+  index: number;
+  line: EditorLine;
+  onChange: (line: EditorLine) => void;
+  onRemove: () => void;
+}) {
+  const n = index + 1;
+  const input = (
+    key: keyof EditorLine,
+    label: string,
+    placeholder: string,
+    extra: { lang?: string; className?: string } = {},
+  ) => (
+    <div className={`adm-field ${extra.className ?? ''}`}>
+      <label className="adm-field__label" htmlFor={`line-${n}-${key}`}>
+        {label}
+      </label>
+      <input
+        id={`line-${n}-${key}`}
+        className="adm-input"
+        value={line[key]}
+        placeholder={placeholder}
+        aria-label={`${label} dòng ${n}`}
+        lang={extra.lang}
+        onChange={(event) => onChange({ ...line, [key]: event.target.value })}
+      />
+    </div>
+  );
+  return (
+    <li className="adm-video-row" aria-label={`Dòng ${n}`}>
+      <div className="adm-video-row__head">
+        <b>Dòng {n}</b>
+        <button
+          className="adm-btn adm-btn--ghost adm-btn--sm"
+          type="button"
+          aria-label={`Xoá dòng phụ đề ${n}`}
+          onClick={onRemove}
+        >
+          ×
+        </button>
+      </div>
+      <div className="adm-video-row__time">
+        {input('start', 'Bắt đầu', '00:00:00')}
+        {input('end', 'Kết thúc', '00:00:00')}
+        {input('hanzi', 'Chữ Hán', 'Nhập chữ Hán', {
+          lang: 'zh-Hans',
+          className: 'adm-video-row__cn',
+        })}
+      </div>
+      <div className="adm-video-row__text">
+        {input('pinyin', 'Pinyin', 'Nhập pinyin')}
+        {input('meaningVi', 'Nghĩa tiếng Việt', 'Nhập nghĩa tiếng Việt')}
+      </div>
+    </li>
+  );
+}

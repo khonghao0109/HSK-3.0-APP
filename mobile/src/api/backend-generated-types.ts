@@ -3580,6 +3580,11 @@ export interface components {
             hanzi: string;
             occurrences: number;
         };
+        VideoWordTagDto: {
+            hanzi: string;
+            wordId: number;
+            levelId: number;
+        };
         VideoAdminSummaryDto: {
             channel: string | null;
             description: string | null;
@@ -3615,6 +3620,8 @@ export interface components {
             revisions: {
                 [key: string]: unknown;
             }[];
+            /** @description Manual tags of the latest revision, to send back with the next one. */
+            wordTags: components["schemas"]["VideoWordTagDto"][];
             video: components["schemas"]["VideoAdminSummaryDto"];
         };
         VideoAdminDto: {
@@ -3664,6 +3671,11 @@ export interface components {
             levelId?: number;
             orderIndex?: number;
         };
+        VideoWordTagInputDto: {
+            hanzi: string;
+            wordId?: number;
+            levelId?: number;
+        };
         CreateVideoRevisionDto: {
             channel?: string | null;
             description?: string | null;
@@ -3673,6 +3685,7 @@ export interface components {
             levelId: number;
             orderIndex: number;
             lines: components["schemas"]["VideoSubtitleLineInputDto"][];
+            wordTags?: components["schemas"]["VideoWordTagInputDto"][];
         };
         VideoReviewResultDto: {
             revision: {

@@ -33,6 +33,8 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     icon: 'clipboard-check',
     href: '/admin/exercises',
   },
+  // M3.8a Pha B; the sprite has no play icon, so the video entry reuses "eye".
+  { key: 'videos', label: 'Video', icon: 'eye', href: '/admin/videos' },
   {
     key: 'media',
     label: 'Thư viện media',
