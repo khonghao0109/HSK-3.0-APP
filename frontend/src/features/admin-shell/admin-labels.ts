@@ -23,7 +23,7 @@ const REVIEW_DECISION: Record<string, string> = {
 };
 
 /* Loại bài tập: Trắc nghiệm / Điền vào chỗ trống / Nghe chọn đáp án /
-   Sắp xếp câu / Ghép cặp / Nói lặp lại */
+   Sắp xếp câu / Ghép cặp / Nói lặp lại / Nghe chép */
 const EXERCISE_TYPE: Record<string, string> = {
   mcq: 'Trắc nghiệm',
   fill_blank: 'Điền vào chỗ trống',
@@ -31,6 +31,7 @@ const EXERCISE_TYPE: Record<string, string> = {
   arrange_sentence: 'Sắp xếp câu',
   matching: 'Ghép cặp',
   speaking_repeat: 'Nói lặp lại',
+  dictation: 'Nghe chép',
 };
 
 /* Loại chủ đề (M5.1a): Từ vựng / Ngữ pháp / Bài đọc chính / Trắc nghiệm /
@@ -196,8 +197,16 @@ const EXERCISE_VALIDATION_MESSAGE: Record<string, string> = {
   invalid_token_set: 'Các mảnh câu phải khớp đúng danh sách đã nhập.',
   invalid_pair_count: 'Cần từ 3 đến 5 cặp.',
   duplicate_pair_text: 'Nội dung này trùng với một cặp khác.',
-  media_not_allowed: 'Chỉ câu nghe chọn mới có audio.',
-  media_required: 'Câu nghe chọn cần audio.',
+  // M3.7 (dictation): cùng câu với kiểm client của form.
+  dictation_input_mode_required: 'Chọn chế độ chép: chữ Hán hoặc pinyin.',
+  hanzi_required: 'Đáp án phải có chữ Hán.',
+  dictation_pinyin_required: 'Nhập pinyin cho bài chép pinyin.',
+  dictation_pinyin_invalid:
+    'Pinyin phải có đúng một âm tiết cho mỗi chữ Hán của đáp án đầu tiên.',
+  dictation_answer_too_long:
+    'Đáp án dài quá 512 ký tự người học gõ được. Hãy chia thành nhiều câu.',
+  media_not_allowed: 'Chỉ câu nghe chọn và nghe chép mới có audio.',
+  media_required: 'Câu nghe chọn và nghe chép cần audio.',
   positive_safe_integer_required: 'Giá trị phải là số nguyên dương.',
   max_depth_exceeded: 'Dữ liệu lồng quá sâu.',
   invalid_json: 'Dữ liệu JSON không hợp lệ.',
@@ -481,17 +490,27 @@ export const EXERCISE_FORM = {
   pairRight: 'Nghĩa',
   addPair: 'Thêm cặp',
   referenceText: 'Câu mẫu',
+  dictationInputMode: 'Chế độ chép',
+  dictationHanzi: 'Chép chữ Hán',
+  dictationPinyin: 'Chép pinyin',
+  dictationAcceptedHint:
+    'Mỗi đáp án là một câu có chữ Hán; pinyin tách theo đáp án đầu tiên.',
+  pinyin: 'Pinyin',
+  pinyinOptional: 'Pinyin (tuỳ chọn)',
+  pinyinHint:
+    "Mỗi chữ Hán của đáp án đầu một âm tiết; tách bằng dấu cách hoặc ' (fāng'àn). Nên ghi thanh gốc: yī gè, bù shì, nǐ hǎo.",
   submitCreate: 'Tạo bài tập',
   submitRevision: 'Lưu bản sửa',
 } as const;
 
-/** TL-19 + Pha E: 6 loại trong ô "Loại bài tập" (nhãn ngắn của form). */
+/** TL-19 + Pha E + M3.7: 7 loại trong ô "Loại bài tập" (nhãn ngắn của form). */
 export const EXERCISE_FORM_TYPE_OPTIONS = [
   { value: 'mcq', label: 'Trắc nghiệm' },
   { value: 'listening_choice', label: 'Nghe chọn' },
   { value: 'fill_blank', label: 'Điền từ' },
   { value: 'arrange_sentence', label: 'Sắp xếp câu' },
   { value: 'matching', label: 'Ghép cặp' },
+  { value: 'dictation', label: 'Nghe chép' },
   { value: 'speaking_repeat', label: 'Luyện nói' },
 ] as const;
 
@@ -518,6 +537,11 @@ export const EXERCISE_FORM_MESSAGE = {
   pairLeftDuplicate: 'Chữ Hán / từ trùng với một cặp khác.',
   pairRightDuplicate: 'Nghĩa trùng với một cặp khác.',
   referenceTextTooLong: 'Câu mẫu tối đa 4 096 ký tự.',
+  dictationInputModeRequired: 'Chọn chế độ chép: chữ Hán hoặc pinyin.',
+  hanziRequired: 'Đáp án phải có chữ Hán.',
+  dictationPinyinRequired: 'Nhập pinyin cho bài chép pinyin.',
+  dictationPinyinInvalid:
+    'Pinyin phải có đúng một âm tiết cho mỗi chữ Hán của đáp án đầu tiên.',
   generic: 'Kiểm tra lại các ô được đánh dấu.',
 } as const;
 

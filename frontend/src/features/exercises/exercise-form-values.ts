@@ -13,7 +13,11 @@ export type ExerciseFormType =
   | 'fill_blank'
   | 'arrange_sentence'
   | 'speaking_repeat'
-  | 'matching';
+  | 'matching'
+  | 'dictation';
+
+/** M3.7 (Q455): người học chép chữ Hán hay pinyin; '' = chưa chọn. */
+export type DictationInputMode = '' | 'hanzi' | 'pinyin';
 
 export type ExerciseOptionValue = { id: string; text: string };
 export type ExerciseTokenValue = { id: string; text: string };
@@ -36,7 +40,7 @@ export type ExerciseFormValue = {
   options: ExerciseOptionValue[];
   /** TL-19: id lựa chọn đúng; '' = chưa chọn (bắt buộc 1). */
   correctOptionId: string;
-  /** TL-19: 1–100 đáp án chấp nhận cho fill_blank. */
+  /** TL-19: 1–100 đáp án chấp nhận cho fill_blank (và câu chữ Hán của dictation). */
   acceptedTexts: string[];
   /** TL-19: "Phân biệt chữ hoa/thường". */
   caseSensitive: boolean;
@@ -53,7 +57,11 @@ export type ExerciseFormValue = {
   pairs: ExercisePairValue[];
   /** TL-19: "Câu mẫu" tuỳ chọn cho speaking_repeat. */
   referenceText: string;
-  /** listening_choice: Media audio ready/live; null = chưa chọn. */
+  /** M3.7: `content.inputMode` của dictation. */
+  dictationInputMode: DictationInputMode;
+  /** M3.7: `answer.pinyin` của dictation; rỗng = không gửi. */
+  dictationPinyin: string;
+  /** listening_choice/dictation: Media audio ready/live; null = chưa chọn. */
   mediaId: number | null;
 };
 
@@ -238,8 +246,9 @@ export function payloadTokenDisplayIds(payload: ExercisePayload): string[] {
  * - arrange_sentence: content `{ tokens }`, answer `{ tokenIds }` theo `tokenOrder`.
  * - speaking_repeat: content `{ referenceText? }`, answer `{}`.
  * - matching: content `{ pairs }` (leftReading rỗng bị bỏ), answer `{}`.
+ * - dictation: content `{ inputMode }`, answer `{ acceptedTexts, pinyin? }`.
  * Chuỗi trim như backend; `explanation` rỗng → null; `mediaId` chỉ cho
- * listening_choice, còn lại null.
+ * listening_choice/dictation, còn lại null.
  */
 export function exerciseFormToPayload(
   value: ExerciseFormValue,
@@ -312,6 +321,15 @@ export function exerciseFormToPayload(
         }),
       };
       break;
+    case 'dictation': {
+      const pinyin = value.dictationPinyin.trim();
+      content = { inputMode: value.dictationInputMode };
+      answer = {
+        acceptedTexts: value.acceptedTexts.map((text) => text.trim()),
+        ...(pinyin === '' ? {} : { pinyin }),
+      };
+      break;
+    }
   }
   return {
     type: value.type,
@@ -320,8 +338,13 @@ export function exerciseFormToPayload(
     answer,
     explanation: explanation === '' ? null : explanation,
     orderIndex: Number(value.orderIndex),
-    mediaId: value.type === 'listening_choice' ? value.mediaId : null,
+    mediaId: hasExerciseAudio(value.type) ? value.mediaId : null,
   };
+}
+
+/** Loại có một audio (bắt buộc khi publish), như `EXERCISE_TYPES_WITH_AUDIO` của backend. */
+export function hasExerciseAudio(type: ExerciseFormType): boolean {
+  return type === 'listening_choice' || type === 'dictation';
 }
 
 /** Giá trị mặc định an toàn: mcq rỗng, không đoán nội dung của loại khác. */
@@ -340,6 +363,8 @@ export function emptyExerciseFormValue(): ExerciseFormValue {
     tokenDisplayOrder: [],
     pairs: [],
     referenceText: '',
+    dictationInputMode: '',
+    dictationPinyin: '',
     mediaId: null,
   };
 }
@@ -351,6 +376,7 @@ const EXERCISE_FORM_TYPE_VALUES = [
   'arrange_sentence',
   'speaking_repeat',
   'matching',
+  'dictation',
 ] as const satisfies readonly ExerciseFormType[];
 
 export function isExerciseFormType(value: unknown): value is ExerciseFormType {
@@ -513,7 +539,7 @@ function formValueFromCandidate(candidate: unknown): ExerciseFormValue | null {
     prompt: candidate.prompt,
     explanation,
     orderIndex: String(orderIndex),
-    mediaId: type === 'listening_choice' ? mediaId : null,
+    mediaId: hasExerciseAudio(type) ? mediaId : null,
   };
 
   switch (type) {
@@ -588,6 +614,20 @@ function formValueFromCandidate(candidate: unknown): ExerciseFormValue | null {
       const pairs = readPairs(content.pairs);
       if (pairs === null) return null;
       value.pairs = pairs;
+      return value;
+    }
+    case 'dictation': {
+      const inputMode = content.inputMode;
+      if (inputMode !== 'hanzi' && inputMode !== 'pinyin') return null;
+      const acceptedTexts = readAcceptedTexts(answer.acceptedTexts);
+      if (acceptedTexts === null) return null;
+      if (answer.pinyin !== undefined && typeof answer.pinyin !== 'string') {
+        return null;
+      }
+      value.dictationInputMode = inputMode;
+      value.acceptedTexts = acceptedTexts;
+      value.dictationPinyin =
+        typeof answer.pinyin === 'string' ? answer.pinyin : '';
       return value;
     }
   }

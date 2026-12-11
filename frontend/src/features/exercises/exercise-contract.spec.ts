@@ -100,6 +100,20 @@ describe('Exercise read API runtime contract', () => {
     expect(parsed.data.type).toBe('matching');
   });
 
+  it('accepts a dictation exercise (M3.7)', () => {
+    const parsed = exerciseDetailResponseSchema.parse({
+      success: true,
+      data: {
+        ...exercise(),
+        type: 'dictation',
+        content: { inputMode: 'hanzi' },
+        answer: { acceptedTexts: ['你好'] },
+        revisions: [],
+      },
+    });
+    expect(parsed.data.type).toBe('dictation');
+  });
+
   it('rejects an incomplete relation and strips unrecognized media fields', () => {
     const incomplete = { ...exercise(), lesson: { id: 2, title: 'Greetings' } };
     expect(
