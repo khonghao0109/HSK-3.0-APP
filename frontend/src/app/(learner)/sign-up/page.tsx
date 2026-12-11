@@ -16,7 +16,12 @@ export const metadata: Metadata = {
   title: 'Tạo tài khoản',
 };
 
-export default async function LearnerSignUpPage() {
+export default async function LearnerSignUpPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ oauth?: string | string[] }>;
+}) {
+  const { oauth } = await searchParams;
   const session = await getServerLearnerSession();
   if (session.state === 'learner') {
     redirect('/learn');
@@ -62,6 +67,7 @@ export default async function LearnerSignUpPage() {
 
           <LearnerRegisterForm
             legalDocuments={legalDocuments}
+            oauthError={typeof oauth === 'string' ? oauth : undefined}
             switchLink={<LearnerAuthSwitch target="sign-in" />}
           />
         </div>

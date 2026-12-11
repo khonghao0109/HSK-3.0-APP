@@ -123,7 +123,7 @@ function weakPasswordResponse(): NextResponse {
   return response;
 }
 
-function setLearnerSessionCookies(
+export function setLearnerSessionCookies(
   response: NextResponse,
   result: LoginResponse,
   deps: Pick<

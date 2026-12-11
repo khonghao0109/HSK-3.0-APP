@@ -1685,3 +1685,24 @@ DATE, channel, createdAt, sentAt?)`, unique `(userId, localDate, channel)`, inde
   có unique `(userId, localDate, channel)`.
 - Kiểm tự động: `test/study-reminders.e2e-spec.ts` (mailer giả, không gửi email thật) và
   `src/modules/reminders/study-reminder.mail.spec.ts`.
+
+## 46. Đăng nhập Google/Facebook — `AuthIdentity`, `OAuthLoginState` (M2.1e, Q448–Q452)
+
+Migration `20261211170000_oauth_identity` (chỉ thêm): enum `AuthProvider` (`google`, `facebook`);
+bảng `AuthIdentity(id, userId, provider, subject VARCHAR(255), providerVerifiedEmail, createdAt,
+lastUsedAt)` với unique `(provider, subject)` và `(userId, provider)`, FK `userId` → `User` `ON DELETE
+CASCADE`; bảng `OAuthLoginState(…)` với unique `stateHash`, `handoffHash`, index `expiresAt`, CHECK
+`intent IN ('signin','signup')`, `client IN ('web','mobile')`, FK `userId` (nullable) cascade.
+
+- Mục đích: định danh theo `sub` của nhà cung cấp, không theo email (Q449); lượt đăng nhập dùng một
+  lần, sống 10 phút, chỉ lưu băm của state, binding và mã trao tay (`docs/auth/social-sign-in.md`).
+- Rủi ro: hai bảng mới, rỗng; không đổi `User`. `authorize` xoá tối đa 500 dòng `OAuthLoginState` hết
+  hạn quá một ngày mỗi lần gọi.
+- Dữ liệu cá nhân: `AuthIdentity` xuất trong bản xuất dữ liệu (nhà cung cấp và mốc thời gian, không
+  xuất `subject`); `OAuthLoginState` loại khỏi bản xuất (kỹ thuật, chứa băm bí mật). Ẩn danh hoá xoá
+  cả hai bảng của tài khoản. Đặt lại mật khẩu xoá danh tính có `providerVerifiedEmail = false`.
+- Rollback: forward-only. Tắt tính năng bằng cách bỏ biến `GOOGLE_OAUTH_*`/`FACEBOOK_APP_*` (nút
+  về "Tính năng sắp ra mắt."); không drop bảng.
+- Kiểm sau chạy: `\d "AuthIdentity"` có hai unique; `SELECT count(*) FROM "OAuthLoginState"` chạy được.
+- Kiểm tự động: `test/oauth-sign-in.e2e-spec.ts` (nhà cung cấp giả trên 127.0.0.1, không gọi
+  Google/Facebook thật), `src/modules/auth/oauth/google-id-token.spec.ts`.

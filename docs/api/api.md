@@ -143,6 +143,10 @@ liveness/readiness.)
 | `POST` | `/auth/email-verification/confirm` | public | 10/phút/IP |
 | `POST` | `/auth/password-reset/request` | public | 5/15 phút/IP; 3 lần/giờ/email |
 | `POST` | `/auth/password-reset/confirm` | public | 10/phút/IP |
+| `GET` | `/auth/oauth/providers` | public | 60/phút/IP |
+| `POST` | `/auth/oauth/:provider/authorize` | public | 20/phút/IP |
+| `POST` | `/auth/oauth/:provider/callback` | public | 20/phút/IP |
+| `POST` | `/auth/oauth/mobile/exchange` | public | 10/phút/IP |
 
 Body register: `{ "email": string(email), "password": string(≥8), "name"?: string }` (Q360; trước 20/11/2026 là ≥6).
 Email canonicalize `trim().toLowerCase()`; DB unique theo `lower(email)`. Password trong
@@ -273,6 +277,35 @@ Cơ chế xoay vòng (rotation), khoảng ân hạn (grace period) và phát hi�
 ```
 
 `data` của `GET /auth/me` (`200`): `{ "user": { "id": 1, "email": "user@example.com", "role": "user" } }`.
+
+#### A.2b Đăng nhập Google và Facebook (M2.1e, Q448–Q452)
+
+Thiết kế và luật chọn tài khoản: `docs/auth/social-sign-in.md`. `:provider` là `google` hoặc
+`facebook`; nhà cung cấp chưa cấu hình (thiếu id/secret) hay tên lạ → `404 OAUTH_PROVIDER_DISABLED`.
+
+- `GET /auth/oauth/providers` → `{ google: boolean, facebook: boolean }`.
+- `POST /auth/oauth/:provider/authorize` (`200`), body `{ intent: "signin"|"signup", client:
+  "web"|"mobile", acceptedDocuments?: AcceptedDocument[], returnUrl?: string }` →
+  `{ authorizationUrl, binding }`. `signup` bắt buộc `acceptedDocuments` (`400
+  OAUTH_CONSENT_REQUIRED`; cùng luật văn bản hiện hành như `/auth/register`, `400
+  LEGAL_DOCUMENT_MISMATCH`/`LEGAL_CONSENT_REQUIRED`). `returnUrl` chỉ cho `mobile`: đúng
+  `hanlo://auth/oauth` hoặc một URL trong `OAUTH_MOBILE_DEV_RETURN_URLS` (không có ở production);
+  khác đi, hoặc có ở `web` → `400 OAUTH_RETURN_URL_INVALID`. `binding` (43 ký tự base64url) không bao
+  giờ đặt vào URL: web giữ trong cookie httpOnly, app giữ trong bộ nhớ.
+- `POST /auth/oauth/:provider/callback` (`200`), body `{ code, state, binding? }` (`binding` bắt buộc
+  với state `web`, phải vắng với state `mobile`) → web: `{ kind: "web", session: <như /auth/login> }`;
+  mobile: `{ kind: "mobile", returnUrl, handoffCode }` (mã dùng một lần, sống 60 giây). State sai, hết
+  hạn (10 phút), đã dùng, sai nhà cung cấp hoặc binding sai → `400 OAUTH_STATE_INVALID` (state bị tiêu
+  thụ dù binding sai). Nhà cung cấp không xác nhận được (đổi code lỗi, `id_token` sai chữ ký/`iss`/
+  `aud`/`exp`/`nonce`) → `502 OAUTH_PROVIDER_ERROR`. Chọn tài khoản (Q449–Q451): `404
+  OAUTH_ACCOUNT_NOT_FOUND` (đăng nhập, chưa có tài khoản), `409 OAUTH_EMAIL_IN_USE` (email đã có tài
+  khoản mà không được tự gắn), `422 OAUTH_EMAIL_REQUIRED` (Facebook không trả email), `403
+  OAUTH_ACCOUNT_NOT_ALLOWED` (admin), `403 ACCOUNT_INACTIVE`, `403 ACCOUNT_LOCKED`.
+- `POST /auth/oauth/mobile/exchange` (`201`), body `{ handoffCode, binding }` → như `/auth/login`.
+  Mã sai, hết hạn, đã dùng hoặc binding sai → `400 OAUTH_HANDOFF_INVALID` (mã bị tiêu thụ dù binding
+  sai).
+- Đặt lại mật khẩu (`/auth/password-reset/confirm`) từ M2.1e còn xoá các danh tính Google/Facebook
+  gắn khi nhà cung cấp chưa xác minh email (`AuthIdentity.providerVerifiedEmail = false`).
 
 ### A.3 Users
 

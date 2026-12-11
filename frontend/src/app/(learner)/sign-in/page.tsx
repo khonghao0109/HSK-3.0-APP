@@ -17,11 +17,14 @@ export const metadata: Metadata = {
 export default async function LearnerSignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[] }>;
+  searchParams: Promise<{
+    next?: string | string[];
+    oauth?: string | string[];
+  }>;
 }) {
   // Only the exact value `verify-email` is honoured (Q73); any other `next`
   // is ignored, so sign-in never redirects anywhere else.
-  const { next } = await searchParams;
+  const { next, oauth } = await searchParams;
   const nextPath = next === 'verify-email' ? '/verify-email' : undefined;
   const session = await getServerLearnerSession();
   if (session.state === 'learner') {
@@ -59,6 +62,7 @@ export default async function LearnerSignInPage({
 
           <LearnerLoginForm
             nextPath={nextPath}
+            oauthError={typeof oauth === 'string' ? oauth : undefined}
             switchLink={<LearnerAuthSwitch target="sign-up" />}
           />
         </div>

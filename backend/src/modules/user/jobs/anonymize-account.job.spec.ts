@@ -220,7 +220,7 @@ describe('AnonymizeAccountJob', () => {
       mockTx.user.count.mockResolvedValue(1);
 
       await expect(job.process({ requestId: 10 })).resolves.toBe(true);
-      expect(mockTx.$executeRaw).toHaveBeenCalledTimes(11);
+      expect(mockTx.$executeRaw).toHaveBeenCalledTimes(13);
     });
   });
 
@@ -232,8 +232,17 @@ describe('AnonymizeAccountJob', () => {
       const result = await job.process({ requestId: 10 });
 
       expect(result).toBe(true);
-      // Admin-users advisory lock, user update, profile update, session delete, reset token delete, verification token delete, 4 AI chat deletes (M7.4c2: conversations, turns, usage days, access), request update = 11 executeRaw calls
-      expect(mockTx.$executeRaw).toHaveBeenCalledTimes(11);
+      // Admin-users advisory lock, user update, profile update, session delete, reset token delete, verification token delete, AuthIdentity and OAuthLoginState deletes (M2.1e), 4 AI chat deletes (M7.4c2: conversations, turns, usage days, access), request update = 13 executeRaw calls
+      expect(mockTx.$executeRaw).toHaveBeenCalledTimes(13);
+      const deletes = (
+        mockTx.$executeRaw.mock.calls as Array<[{ strings?: string[] }]>
+      ).map(([query]) => (query.strings ?? []).join('?'));
+      expect(
+        deletes.some((sql) => sql.includes('DELETE FROM "AuthIdentity"')),
+      ).toBe(true);
+      expect(
+        deletes.some((sql) => sql.includes('DELETE FROM "OAuthLoginState"')),
+      ).toBe(true);
       expect(mockTx.auditLog.create).toHaveBeenCalledWith({
         data: {
           actorId: 5,
@@ -254,7 +263,7 @@ describe('AnonymizeAccountJob', () => {
       expect(result).toBe(true);
       // The worker does not branch on `initiatedBy`: the deletion lifecycle is
       // identical once the request is due.
-      expect(mockTx.$executeRaw).toHaveBeenCalledTimes(11);
+      expect(mockTx.$executeRaw).toHaveBeenCalledTimes(13);
       expect(mockTx.auditLog.create).toHaveBeenCalledWith({
         data: {
           actorId: 5,

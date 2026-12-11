@@ -285,6 +285,8 @@ model User {
   dataExportJobs           DataExportJob[]
   accountDeletionRequests  AccountDeletionRequest[]
   studyReminderDispatches  StudyReminderDispatch[]
+  authIdentities           AuthIdentity[]
+  oauthLoginStates         OAuthLoginState[]
   progresses               Progress[]
   topicProgresses          UserTopicProgress[]
   results                  Result[]
@@ -404,6 +406,61 @@ model EmailVerificationToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
+}
+
+/// M2.1e (Q448): external identity providers. Apple comes after the defense.
+enum AuthProvider {
+  google
+  facebook
+}
+
+/// M2.1e (Q449): an account's identity at Google or Facebook, keyed by the
+/// provider's `sub`/id, never by email. One per provider and account.
+model AuthIdentity {
+  id                    Int          @id @default(autoincrement())
+  userId                Int
+  provider              AuthProvider
+  /// Provider subject (`sub` for Google, app-scoped id for Facebook).
+  subject               String       @db.VarChar(255)
+  /// The provider vouched for the account email when this identity was linked.
+  /// A password reset (mailbox proven) removes identities without it.
+  providerVerifiedEmail Boolean      @default(false)
+  createdAt             DateTime     @default(now())
+  lastUsedAt            DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
+}
+
+/// M2.1e: one sign-in attempt with a provider, alive 10 minutes and used once.
+/// Only hashes of state, binding and handoff code are stored.
+model OAuthLoginState {
+  id                Int          @id @default(autoincrement())
+  stateHash         String       @unique @db.Char(64)
+  provider          AuthProvider
+  /// `signin` or `signup` (Q451).
+  intent            String       @db.VarChar(10)
+  /// `web` or `mobile` (Q452).
+  client            String       @db.VarChar(10)
+  bindingHash       String       @db.Char(64)
+  codeVerifier      String       @db.VarChar(128)
+  nonce             String       @db.VarChar(64)
+  returnUrl         String?      @db.VarChar(200)
+  /// Legal documents shown and accepted on the sign-up screen (Q451).
+  acceptedDocuments Json?
+  expiresAt         DateTime
+  consumedAt        DateTime?
+  handoffHash       String?      @unique @db.Char(64)
+  handoffExpiresAt  DateTime?
+  handoffUsedAt     DateTime?
+  userId            Int?
+  createdAt         DateTime     @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
 }
 
 /// M2.B7 (Q462): channel of a study reminder; push comes with M7.3.

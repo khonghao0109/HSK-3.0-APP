@@ -29,7 +29,10 @@ type InvalidField = 'email' | 'password' | null;
 export function LearnerLoginForm({
   nextPath,
   switchLink,
+  oauthError,
 }: {
+  /** M2.1e: `?oauth=` code from a failed Google/Facebook sign-in. */
+  oauthError?: string;
   /** Only `/verify-email` (Q73): the sign-in page accepts no other `next`. */
   nextPath?: '/verify-email';
   /** `.wa-switch` slot of the web page (M2.10c); keep the switch in DOM order
@@ -190,7 +193,10 @@ export function LearnerLoginForm({
         </button>
       </form>
 
-      <LearnerAuthAlternatives switchLink={switchLink} />
+      <LearnerAuthAlternatives
+        switchLink={switchLink}
+        oauth={{ intent: 'signin', error: oauthError }}
+      />
     </>
   );
 }

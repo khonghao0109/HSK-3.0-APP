@@ -50,6 +50,7 @@ export const EXPORT_COVERAGE: ExportCoverage = {
     'UserTopicProgress',
     'CourseEnrollment',
     'StudyReminderDispatch',
+    'AuthIdentity',
     'LearningEvent',
     'UserWord',
     'UserWordProgress',
@@ -73,6 +74,16 @@ export const EXPORT_COVERAGE: ExportCoverage = {
     'AiUsageDay',
   ],
   excluded: [
+    {
+      model: 'OAuthLoginState',
+      reason:
+        'Bảo mật và kỹ thuật: lượt đăng nhập Google/Facebook sống tối đa 10 phút, chứa băm của mã dùng một lần và PKCE verifier (M2.1e)',
+    },
+    {
+      model: 'AuthIdentity.subject',
+      reason:
+        'Định danh nội bộ của nhà cung cấp; bản xuất ghi nhà cung cấp và các mốc thời gian, không ghi mã định danh để bản xuất bị lộ không dùng được để dò tài khoản (M2.1e)',
+    },
     {
       model: 'PasswordResetToken',
       reason:
@@ -643,6 +654,20 @@ export class DataExportJob implements OnApplicationBootstrap {
             ORDER BY "localDate" DESC
           `);
 
+          // M2.1e: Google/Facebook sign-ins linked to the account (no subject id)
+          const authIdentityRows = await tx.$queryRaw<
+            Array<{
+              provider: string;
+              createdAt: Date;
+              lastUsedAt: Date;
+            }>
+          >(Prisma.sql`
+            SELECT provider, "createdAt", "lastUsedAt"
+            FROM "AuthIdentity"
+            WHERE "userId" = ${userId}
+            ORDER BY "createdAt" DESC
+          `);
+
           // Read user words
           const userWordRows = await tx.$queryRaw<
             Array<{
@@ -1057,6 +1082,7 @@ export class DataExportJob implements OnApplicationBootstrap {
             topicProgresses: topicProgressRows,
             courseEnrollments: courseEnrollmentRows,
             studyReminders: studyReminderRows,
+            authIdentities: authIdentityRows,
             userWords: userWordRows,
             wordProgresses: wordProgressRows,
             reviewCards: enrichedReviewCards,

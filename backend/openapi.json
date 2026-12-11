@@ -495,6 +495,240 @@
         ]
       }
     },
+    "/api/v1/auth/oauth/providers": {
+      "get": {
+        "operationId": "OAuthController_providers",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OAuthProvidersResponseDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "tags": [
+          "OAuth"
+        ]
+      }
+    },
+    "/api/v1/auth/oauth/{provider}/authorize": {
+      "post": {
+        "operationId": "OAuthController_authorize",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthAuthorizeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OAuthAuthorizeResponseDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "tags": [
+          "OAuth"
+        ]
+      }
+    },
+    "/api/v1/auth/oauth/{provider}/callback": {
+      "post": {
+        "operationId": "OAuthController_callback",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthCallbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OAuthCallbackResponseDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "tags": [
+          "OAuth"
+        ]
+      }
+    },
+    "/api/v1/auth/oauth/mobile/exchange": {
+      "post": {
+        "operationId": "OAuthController_exchange",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthExchangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AuthTokenResponseDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "tags": [
+          "OAuth"
+        ]
+      }
+    },
     "/api/v1/legal/documents/current": {
       "get": {
         "operationId": "LegalController_getCurrentDocuments",
@@ -12227,6 +12461,143 @@
         "required": [
           "token",
           "newPassword"
+        ]
+      },
+      "OAuthProvidersResponseDto": {
+        "type": "object",
+        "properties": {
+          "google": {
+            "type": "boolean"
+          },
+          "facebook": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "google",
+          "facebook"
+        ]
+      },
+      "OAuthAuthorizeResponseDto": {
+        "type": "object",
+        "properties": {
+          "authorizationUrl": {
+            "type": "string"
+          },
+          "binding": {
+            "type": "string",
+            "description": "Keep it: the web BFF in a cookie, the app in memory; never in a URL."
+          }
+        },
+        "required": [
+          "authorizationUrl",
+          "binding"
+        ]
+      },
+      "OAuthAuthorizeDto": {
+        "type": "object",
+        "properties": {
+          "intent": {
+            "enum": [
+              "signin",
+              "signup"
+            ],
+            "type": "string"
+          },
+          "client": {
+            "enum": [
+              "web",
+              "mobile"
+            ],
+            "type": "string"
+          },
+          "acceptedDocuments": {
+            "description": "Sign-up only (Q451): the legal documents the learner ticked, as for /auth/register.",
+            "minItems": 0,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcceptedDocumentDto"
+            }
+          },
+          "returnUrl": {
+            "type": "string",
+            "description": "Mobile only: `hanlo://auth/oauth` (Expo Go URL outside production).",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "intent",
+          "client"
+        ]
+      },
+      "OAuthCallbackResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "web",
+              "mobile"
+            ],
+            "type": "string"
+          },
+          "session": {
+            "description": "Web: the session, same shape as /auth/login.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthTokenResponseDto"
+              }
+            ]
+          },
+          "returnUrl": {
+            "type": "string",
+            "description": "Mobile: where the BFF sends the browser, with `?code=<handoffCode>`."
+          },
+          "handoffCode": {
+            "type": "string"
+          },
+          "maskedEmail": {
+            "type": "string",
+            "description": "Mobile: the account email, partly hidden, for the \"back to the app\" page."
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "OAuthCallbackDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "state": {
+            "type": "string"
+          },
+          "binding": {
+            "type": "string",
+            "description": "Web only: the binding cookie set at authorize."
+          }
+        },
+        "required": [
+          "code",
+          "state"
+        ]
+      },
+      "OAuthExchangeDto": {
+        "type": "object",
+        "properties": {
+          "handoffCode": {
+            "type": "string"
+          },
+          "binding": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "handoffCode",
+          "binding"
         ]
       },
       "CurrentLegalDocumentDto": {

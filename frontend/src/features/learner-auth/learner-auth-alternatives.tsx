@@ -3,6 +3,14 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import {
+  OAUTH_CONSENT_FIRST,
+  OAUTH_START_FAILED,
+  oauthErrorMessage,
+} from './oauth-messages';
+
+const COMING_SOON = 'Tính năng sắp ra mắt.';
+
 /**
  * `switchLink` is a slot for the page's `.wa-switch` line: the web sample has
  * "Chưa có tài khoản? Tạo tài khoản" (and the sign-up mirror), the mobile
@@ -12,11 +20,22 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 export function LearnerAuthAlternatives({
   switchLink,
   terms,
+  oauth,
 }: {
   switchLink?: ReactNode;
   /** Replaces the passive legal line; sign-up passes its mandatory checkbox
    *  here so it keeps the line's place in the sample (Q188). */
   terms?: ReactNode;
+  /**
+   * M2.1e: Google/Facebook. `consented` is the sign-up checkbox (Q451: the
+   * buttons only run once it is ticked); `error` is the page's `?oauth=` code.
+   * Without it the buttons keep the "coming soon" toast.
+   */
+  oauth?: {
+    intent: 'signin' | 'signup';
+    consented?: boolean;
+    error?: string;
+  };
 } = {}) {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -40,14 +59,61 @@ export function LearnerAuthAlternatives({
     }, 2400);
   };
 
+  const [starting, setStarting] = useState(false);
+  const oauthError = oauthErrorMessage(oauth?.error);
+
+  const startOAuth = async (provider: 'google' | 'facebook') => {
+    if (!oauth) {
+      triggerToast(COMING_SOON);
+      return;
+    }
+    if (oauth.intent === 'signup' && !oauth.consented) {
+      triggerToast(OAUTH_CONSENT_FIRST);
+      return;
+    }
+    if (starting) return;
+    setStarting(true);
+    try {
+      const response = await fetch(`/api/auth/oauth/${provider}/start`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ intent: oauth.intent }),
+      });
+      const body = (await response.json().catch(() => null)) as {
+        authorizationUrl?: unknown;
+      } | null;
+      if (response.ok && typeof body?.authorizationUrl === 'string') {
+        // A navigation, not a form post: CSP form-action stays 'self'.
+        window.location.assign(body.authorizationUrl);
+        return;
+      }
+      triggerToast(response.status === 404 ? COMING_SOON : OAUTH_START_FAILED);
+    } catch {
+      triggerToast(OAUTH_START_FAILED);
+    }
+    setStarting(false);
+  };
+
   return (
     <>
+      {oauthError && (
+        <p className="alert alert--error" role="alert">
+          {oauthError}
+          {oauth?.error === 'OAUTH_ACCOUNT_NOT_FOUND' && (
+            <>
+              {' '}
+              <Link href="/sign-up">Tạo tài khoản</Link>
+            </>
+          )}
+        </p>
+      )}
       <p className="divider-text auth__divider">hoặc</p>
       <div className="auth__social">
         <button
           className="social-btn"
           type="button"
-          onClick={() => triggerToast('Tính năng sắp ra mắt.')}
+          aria-disabled={starting || undefined}
+          onClick={() => void startOAuth('google')}
         >
           <svg aria-hidden="true">
             <use href="#logo-google" />
@@ -57,7 +123,7 @@ export function LearnerAuthAlternatives({
         <button
           className="social-btn"
           type="button"
-          onClick={() => triggerToast('Tính năng sắp ra mắt.')}
+          onClick={() => triggerToast(COMING_SOON)}
         >
           <svg aria-hidden="true">
             <use href="#logo-apple" />
@@ -67,7 +133,8 @@ export function LearnerAuthAlternatives({
         <button
           className="social-btn"
           type="button"
-          onClick={() => triggerToast('Tính năng sắp ra mắt.')}
+          aria-disabled={starting || undefined}
+          onClick={() => void startOAuth('facebook')}
         >
           <svg aria-hidden="true">
             <use href="#logo-facebook" />
