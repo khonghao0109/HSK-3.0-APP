@@ -26,7 +26,10 @@ import { queryDisposableDb, sqlLiteral } from './support/disposable-db';
 const adminEmail = process.env.E2E_ADMIN_EMAIL ?? 'admin.frontend@example.test';
 const adminPassword =
   process.env.E2E_ADMIN_PASSWORD ?? 'FrontendTest-Admin-123';
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:3200';
+// Cùng cách tính với playwright.config.ts: stack e2e chỉ đặt PLAYWRIGHT_PORT.
+const baseURL =
+  process.env.PLAYWRIGHT_BASE_URL ??
+  `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT ?? '3200'}`;
 const origin = new URL(baseURL).origin;
 const DATA_SOURCE_CODE = 'FRONTEND_CONSOLE_V1';
 const MAIN_PROJECTS = new Set(['desktop-1440', 'mobile-390']);
@@ -291,7 +294,7 @@ test.describe('M5.1b2 — nhập bài tập JSON', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   });
 
-  test('(4) tệp 101 dòng và tệp > 90 KB bị chặn ở client, không gọi preview', async ({
+  test('(4) tệp 151 dòng và tệp > 90 KB bị chặn ở client, không gọi preview', async ({
     page,
   }, testInfo) => {
     skipUnlessMain(testInfo);
@@ -307,12 +310,13 @@ test.describe('M5.1b2 — nhập bài tập JSON', () => {
     });
 
     const lessonId = publishedLessonId();
-    const tooManyRows = Array.from({ length: 101 }, (_, index) =>
+    // PO 30/11/2026: tối đa 150 dòng (api.md, M2.13f `7f4f5c6`).
+    const tooManyRows = Array.from({ length: 151 }, (_, index) =>
       exerciseRow(index + 1, lessonId),
     );
     await uploadJson(page, `too-many-${suffix}.json`, tooManyRows);
     await expect(page.locator('#import-file-error')).toContainText(
-      'quá 100 dòng',
+      'quá 150 dòng',
     );
     await expect(previewButton(page)).toBeDisabled();
 

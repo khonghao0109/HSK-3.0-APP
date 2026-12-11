@@ -30,7 +30,10 @@ const PNG_32X32 = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAKklEQVR42mNQTX5NU8QwasGoBaMWjFowasGoBaMWjFowasGoBaMWDBULAMMtzEyPwvGEAAAAAElFTkSuQmCC',
   'base64',
 );
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:3200';
+// Cùng cách tính với playwright.config.ts: stack e2e chỉ đặt PLAYWRIGHT_PORT.
+const baseURL =
+  process.env.PLAYWRIGHT_BASE_URL ??
+  `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT ?? '3200'}`;
 const origin = new URL(baseURL).origin;
 const LICENSED_CODE = 'FRONTEND_CONSOLE_V1';
 const UNLICENSED_CODE = 'FRONTEND_CONSOLE_UNLICENSED';

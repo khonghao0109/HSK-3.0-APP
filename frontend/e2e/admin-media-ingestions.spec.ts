@@ -19,7 +19,10 @@ import { queryDisposableDb, sqlLiteral } from './support/disposable-db';
 const adminEmail = process.env.E2E_ADMIN_EMAIL ?? 'admin.frontend@example.test';
 const adminPassword =
   process.env.E2E_ADMIN_PASSWORD ?? 'FrontendTest-Admin-123';
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:3200';
+// Cùng cách tính với playwright.config.ts: stack e2e chỉ đặt PLAYWRIGHT_PORT.
+const baseURL =
+  process.env.PLAYWRIGHT_BASE_URL ??
+  `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT ?? '3200'}`;
 const origin = new URL(baseURL).origin;
 const SOURCE_CODE = 'FRONTEND_CONSOLE_V1';
 // = InMemoryObjectStorageAdapter.provider; cleanupAvailable so sánh provider.

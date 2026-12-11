@@ -180,7 +180,9 @@ Một lệnh cho cả chuỗi trên (DB disposable riêng, backend 3315, fronten
 không đụng stack dev 3100/3200): `npm run test:e2e:stack -- e2e/learner-path.spec.ts`.
 Script `scripts/e2e-stack.sh` xoá và dựng lại database của nó (tên phải có đuôi
 disposable), đổi qua `E2E_STACK_DATABASE_URL`, `E2E_STACK_BACKEND_PORT`,
-`E2E_STACK_FRONTEND_PORT`, `E2E_STACK_LOG_DIR`. CI chưa chạy Playwright frontend.
+`E2E_STACK_FRONTEND_PORT`, `E2E_STACK_LOG_DIR`. `E2E_STACK_AI=on` bật chat AI với fake
+rag-api `e2e/support/fake-rag.mjs` (không gọi provider), cần cho `learner-assistant` và
+`learner-matching`. CI chưa chạy Playwright frontend.
 
 `MEDIA_INGESTION_ENABLED=true` cho fixture câu nghe (M2.5c) tải một file WAV qua
 `POST /admin/cms/media/ingestions` vào storage memory của chính backend đang chạy.
