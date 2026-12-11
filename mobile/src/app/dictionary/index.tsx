@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { NO_VIETNAMESE, rowLabel, SEARCH_QUERY_MAX_LENGTH, type WordRow } from '../../dictionary/dictionary-model';
 import { useSearch } from '../../dictionary/use-search';
 import { TOAST_COMING_SOON } from '../../learn/format';
-import { openWord } from '../../learn/navigation';
+import { openOcr, openWord } from '../../learn/navigation';
 import { color, font, fontSize, hanText, MIN_TOUCH, semantic, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
@@ -20,9 +20,9 @@ import { useAnnounce } from '../../ui/use-announce';
 
 export const SLOW_DOWN = 'Bạn tra quá nhanh. Đợi một lát rồi thử lại.';
 
-const TOOLS: { icon: IconName; label: string }[] = [
+const TOOLS: { icon: IconName; label: string; open?: () => void }[] = [
   { icon: 'm03-pen', label: 'Tra bằng chữ viết tay' },
-  { icon: 'camera', label: 'Tra bằng ảnh chụp' },
+  { icon: 'camera', label: 'Tra bằng ảnh chụp', open: openOcr },
   { icon: 'm03-mic', label: 'Tra bằng giọng nói' },
 ];
 
@@ -113,7 +113,7 @@ export default function DictionaryScreen() {
           </View>
           <View testID="search-tools" style={[styles.tools, large && styles.toolsLarge]}>
             {TOOLS.map((tool) => (
-              <Pressable key={tool.label} accessibilityRole="button" accessibilityLabel={tool.label} onPress={soon} style={styles.tool}>
+              <Pressable key={tool.label} accessibilityRole="button" accessibilityLabel={tool.label} onPress={tool.open ?? soon} style={styles.tool}>
                 <Icon name={tool.icon} size={21} strokeWidth={1.9} color={color.jade700} />
               </Pressable>
             ))}

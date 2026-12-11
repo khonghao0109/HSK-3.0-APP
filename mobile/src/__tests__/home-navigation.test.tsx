@@ -62,6 +62,7 @@ const open = () =>
       'courses/index': () => <Text>Các khoá</Text>,
       'exam/index': () => <Text>Danh sách đề</Text>,
       'assistant/index': () => <Text>Danh sách hội thoại</Text>,
+      ocr: () => <Text>Nhận diện chữ viết</Text>,
     },
     { initialUrl: '/home' },
   );
@@ -87,6 +88,13 @@ describe('a quick double tap on Home', () => {
 });
 
 describe('the "Khám phá" tiles', () => {
+  it('"Nhận diện chữ" opens the camera lookup (M7.5b Pha B1), without the coming-soon toast', async () => {
+    await open();
+    await act(async () => void fireEvent.press(await screen.findByRole('button', { name: 'Nhận diện chữ' })));
+    expect(screen).toHavePathname('/ocr');
+    expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
+  });
+
   it('"Thi thử" opens the list of mock exams, without the coming-soon toast', async () => {
     await open();
     await act(async () => void fireEvent.press(await screen.findByRole('button', { name: 'Thi thử' })));

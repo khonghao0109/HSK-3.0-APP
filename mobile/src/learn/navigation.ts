@@ -40,6 +40,9 @@ export const openExamHistory = () => router.navigate('/exam/history');
 
 /** Trợ lý AI: the conversation list, then a new conversation or one of the list (chat-spec §1.3: only while the status says so). */
 export const openAssistant = () => router.navigate('/assistant');
+
+/** Tra từ bằng camera (M7.5b Pha B1): from "Nhận diện chữ" on Home and the camera of Tra từ. */
+export const openOcr = () => router.navigate('/ocr');
 export const openConversation = (id: number | 'new') => router.navigate(`/assistant/${id}`);
 /** "Hỏi AI" about one question of a finished mock exam: a new conversation that carries the ids only (chat-spec §6.1). */
 export const openAskAboutExam = (attemptId: number, questionKey: string, n: number) =>

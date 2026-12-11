@@ -12,7 +12,7 @@ import { useSession } from '../auth/session-context';
 import { homeDateLabel, levelLabel, percentOf, TOAST_COMING_SOON, TOAST_NOTIFICATIONS } from '../learn/format';
 import { onboardingRoute } from '../learn/onboarding-api';
 import { routeForOnboarding } from '../learn/onboarding-routing';
-import { openAssistant, openCourses, openExams, openLesson } from '../learn/navigation';
+import { openAssistant, openCourses, openExams, openLesson, openOcr } from '../learn/navigation';
 import { useResource } from '../learn/use-resource';
 import { useAiStatus } from '../ai/use-ai-status';
 import { color, font, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
@@ -37,7 +37,7 @@ const EXPLORE: { label: string; icon: IconName; bg: string; fg: string; open?: (
   { label: 'Tài liệu', icon: 'file-text', ...BLUE },
   { label: 'Trợ lý AI', icon: 'sparkles', ...VIOLET, open: openAssistant, ai: true },
   { label: 'Hội thoại', icon: 'message-circle', ...JADE },
-  { label: 'Nhận diện chữ', icon: 'file-stack', ...BLUE },
+  { label: 'Nhận diện chữ', icon: 'file-stack', ...BLUE, open: openOcr },
   { label: 'Hỗ trợ', icon: 'help-circle', ...AMBER },
 ];
 

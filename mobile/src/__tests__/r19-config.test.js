@@ -139,6 +139,12 @@ describe('R19 mobile security gate', () => {
     expect(release.ios.infoPlist).not.toHaveProperty('NSFaceIDUsageDescription');
   });
 
+  it('Android says why it wants the camera with the very sentence iOS shows (Q441, M7.5b Pha B1)', () => {
+    const source = fs.readFileSync(path.join(root, 'src/ocr/ocr-model.ts'), 'utf8');
+    const why = /export const CAMERA_WHY = '([^']+)';/.exec(source)?.[1];
+    expect(why).toBe(release.ios.infoPlist.NSCameraUsageDescription);
+  });
+
   it('Android says why with the very sentence iOS shows (Q412)', () => {
     const source = fs.readFileSync(path.join(root, 'src/audio/practice-recorder.ts'), 'utf8');
     const why = /export const MIC_WHY = '([^']+)';/.exec(source)?.[1];

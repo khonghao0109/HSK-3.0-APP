@@ -426,12 +426,45 @@ còn chữ Hán, giữ thứ tự đọc, dòng rỗng bị bỏ; `frame` là t�
 Lỗi luôn là `OcrError` với `code` ∈ `OCR_UNSUPPORTED` (máy không có module hoặc không đọc được `zh-Hans`;
 Expo Go), `OCR_BAD_IMAGE` (không phải ảnh trong cache), `OCR_FAILED`.
 
-**Câu giải thích camera trên Android (dự kiến cho Pha B).** Dùng lại đúng quy tắc của C1 trong
-`src/audio/practice-recorder.ts`: hỏi trạng thái quyền trước (`Camera.getCameraPermissionsAsync()` của
-`expo-camera`, cùng dạng `{ granted, canAskAgain, status }` như `expo-audio`); chưa cấp mà Android còn hỏi được
-(`!granted && canAskAgain`) thì hiện `Dialog` (`src/ui/dialog.tsx`) với câu `cameraPermission` của `app.json`,
-hai nút "Để sau" / "Tiếp tục"; bị từ chối hẳn thì không hỏi, hiện hướng dẫn mở Cài đặt. Pha B tách điều kiện
-và hộp hỏi đó thành một hook dùng chung cho micro và camera, thay vì chép lại.
+**Màn tra từ bằng camera (M7.5b Pha B1, `src/app/ocr.tsx`).** Mở từ ô "Nhận diện chữ" ở Trang chủ và nút
+"Tra bằng ảnh chụp" ở Tra từ. Hai thẻ theo mockup `ocr.html`: "Camera" và "Hình ảnh"; thẻ "Viết tay" là M7.5a
+(Q419), không hiện.
+
+- **Camera:** ảnh tĩnh (`CameraView.takePictureAsync`, Q418: không nhận chữ trên khung hình), đèn flash bật/tắt,
+  nút "Thư viện". Nút "Nhận diện tự động" của mockup được thay bằng nút "Chụp ảnh" vì Q418 chỉ cho ảnh tĩnh. Máy
+  không có ống kính nào (`getAvailableLensesAsync()` rỗng, như iOS Simulator) thì báo "Máy này không có camera",
+  không đọc ảnh trắng mà `expo-camera` tự tạo trên Simulator.
+- **Hình ảnh:** `launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, exif: false })`: Photo
+  Picker của Android, PHPicker của iOS, không xin quyền (Q421). Ảnh trên 10 MB bị từ chối.
+- **Kết quả:** mỗi chữ Hán một lần, theo thứ tự đọc (`ocrChoices`); chữ đầu được chọn sẵn như mockup, chạm một chữ
+  để chọn nó. "Tra cứu từ điển" gửi **đúng chữ đang chọn** tới `GET /dictionary?query=` như khi gõ tìm (prompt B1, theo Q417: chữ nhận
+  được ở lại máy, chỉ chữ người học chạm mới đi), rồi mở `dictionary/[id]` của mục **đúng chữ đó**; từ điển chỉ
+  có từ dài hơn chứa chữ ấy thì báo "Từ điển Hán Lộ chưa có chữ này", không mở từ khác. Rời màn khi đang tra thì
+  huỷ lượt tra. Mỗi lúc chỉ một lượt chụp, chọn ảnh hay tra; chạm thêm khi đang chạy không làm gì.
+- **Khác mockup, có lý do:** kết quả chỉ có chữ, không pinyin, nghĩa hay từ ghép, vì lấy những thứ đó phải gửi cả
+  đoạn chữ đi (trái quy tắc trên); không nút "Lưu" (Sổ từ mobile chưa có); nút "Nhận diện tự động" thành nút
+  "Chụp ảnh" (Q418); câu trống bỏ chữ "viết" ("Hãy chụp hoặc chọn ảnh để nhận diện.") và mẹo bỏ dòng Viết tay (thẻ
+  đó là M7.5a); mẹo thứ ba bỏ "hoặc lưu vào sổ từ"; "Thư viện" trên khung camera mở thẳng trình chọn ảnh thay vì
+  chuyển sang thẻ Hình ảnh; "Xóa" không hiện toast "Đã xóa kết quả nhận diện" vì ô kết quả đã đổi sang câu trống.
+- **Câu cho từng kết cục** (`OCR_TEXT` trong `src/ocr/ocr-model.ts`): mỗi mã `OCR_*`, không có chữ Hán, không có
+  camera, ảnh quá 10 MB, từ điển chưa có chữ; lỗi tra dùng câu chung Q436 (`STATE_TEXT`).
+- **Quyền camera** (`src/ocr/use-camera-access.ts`), đúng quy tắc C1 của micro: Android, khi chưa cấp mà còn hỏi
+  được (`!granted && canAskAgain`), app hiện hộp "Cho phép dùng camera" với câu Q441 (`CAMERA_WHY`, test R19 giữ nó
+  bằng câu `NSCameraUsageDescription`) rồi mới để hệ thống hỏi; bị từ chối hẳn thì hộp "Chưa có quyền dùng camera"
+  có "Mở Cài đặt" và "Chọn ảnh", và khi app quay lại sau Cài đặt mà quyền đã bật thì camera hiện ngay (chỉ trạng
+  thái "bị chặn" được kiểm lại, vì hộp quyền của Android cũng đẩy app ra nền rồi trở lại); iOS hỏi ngay bằng hộp
+  của hệ thống. Trình đọc màn hình nghe mọi câu báo, cả "Đang nhận diện…" / "Đang tra từ điển…" và "Nhận được N
+  chữ: …" khi thành công (iOS qua `useAnnounce`, Android qua live region); câu trạng thái chen giữa nên một kết cục
+  lặp lại vẫn được đọc lại. Giới hạn đo trên emulator Android (11/12/2026): quyền đã bị từ chối hẳn thì lần đầu mở
+  màn sau khi khởi động lại app vẫn hiện hộp giải thích, vì trước lần xin đầu tiên trong tiến trình Android báo
+  `canAskAgain: true`; bấm "Tiếp tục" thì hệ thống từ chối ngay, không hiện gì, và app chuyển sang hộp Cài đặt. Logic micro trong `practice-recorder.ts` giữ
+  nguyên: nó gắn với các pha của lượt ghi, tách ra sẽ đụng lại C3.
+- **Ảnh không ở lại máy:** mỗi ảnh bị xoá ngay sau khi đọc, kể cả khi lỗi (`deleteOcrPhoto`); hai thư mục
+  `<cache>/Camera` (`expo-camera`) và `<cache>/ImagePicker` (`expo-image-picker`) được quét khi mở và khi rời màn
+  (`sweepOcrPhotos`). Không ảnh nào được lưu ra thư viện hay gửi đi.
+- **Camera trên Android:** `getAvailableLensesAsync()` của `expo-camera` chỉ có trên iOS (`@platform ios`), nên
+  việc dò "máy không có camera" chỉ chạy trên iOS; trên Android lệnh đó lỗi và trước đây làm nút chụp luôn báo
+  không có camera.
 
 **Build.** Module nằm trong `modules/`, autolinking của Expo tự tìm (`nativeModulesDir` mặc định), nên
 `scripts/build-android.sh` và `scripts/build-ios-sim.sh` build kèm, không cần cấu hình thêm. Module không có
