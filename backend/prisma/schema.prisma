@@ -284,6 +284,7 @@ model User {
   consents                 Consent[]
   dataExportJobs           DataExportJob[]
   accountDeletionRequests  AccountDeletionRequest[]
+  studyReminderDispatches  StudyReminderDispatch[]
   progresses               Progress[]
   topicProgresses          UserTopicProgress[]
   results                  Result[]
@@ -403,6 +404,30 @@ model EmailVerificationToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
+}
+
+/// M2.B7 (Q462): channel of a study reminder; push comes with M7.3.
+enum StudyReminderChannel {
+  email
+}
+
+/// M2.B7 (Q462, Q463): at most one study reminder per user, local day and
+/// channel. The row is claimed before sending; a retryable failure deletes it
+/// so the next run (still inside the 60-minute window) tries again.
+model StudyReminderDispatch {
+  id        Int                  @id @default(autoincrement())
+  userId    Int
+  /// The learner's local day of the reminder (UserProfile.timezone).
+  localDate DateTime             @db.Date
+  channel   StudyReminderChannel
+  createdAt DateTime             @default(now())
+  /// Null while sending, or when the mail failed for good (never retried).
+  sentAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, localDate, channel])
+  @@index([localDate])
 }
 
 model UserGoal {

@@ -127,7 +127,8 @@ nên AD-01 đến AD-03 vẫn cần trang mẫu để làm chuẩn so pixel và 
 ## 6. Điểm cần chốt trong thiết kế hiện có
 
 1. Trang Điều khoản và Chính sách bảo mật mới có câu "Nội dung đang được cập nhật" (M2.1f).
-2. Kế hoạch học ghi "Nhắc nhở sẽ được gửi khi tính năng ra mắt"; đổi khi có M2.B7 và M7.3.
+2. Kế hoạch học ghi "Chúng tôi sẽ nhắc bạn học qua email lúc [giờ]." từ M2.B7 (Q464, web và mobile);
+   câu cũ "Nhắc nhở sẽ được gửi khi tính năng ra mắt" (Q7) đã thay. Thông báo đẩy: M7.3.
 3. FAQ trong trang Hỗ trợ có câu về thanh toán, trong khi thanh toán (M7.6) để sau beta;
    bỏ câu này hoặc thiết kế M7.6 khi tới GĐ12.
 4. Hình minh hoạ cắt từ ảnh mẫu độ phân giải thấp (M2.1g).

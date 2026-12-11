@@ -49,6 +49,7 @@ export const EXPORT_COVERAGE: ExportCoverage = {
     'Progress',
     'UserTopicProgress',
     'CourseEnrollment',
+    'StudyReminderDispatch',
     'LearningEvent',
     'UserWord',
     'UserWordProgress',
@@ -627,6 +628,21 @@ export class DataExportJob implements OnApplicationBootstrap {
             ORDER BY "enrolledAt" DESC
           `);
 
+          // M2.B7: study reminders sent (one row per local day and channel)
+          const studyReminderRows = await tx.$queryRaw<
+            Array<{
+              localDate: Date;
+              channel: string;
+              createdAt: Date;
+              sentAt: Date | null;
+            }>
+          >(Prisma.sql`
+            SELECT "localDate", channel, "createdAt", "sentAt"
+            FROM "StudyReminderDispatch"
+            WHERE "userId" = ${userId}
+            ORDER BY "localDate" DESC
+          `);
+
           // Read user words
           const userWordRows = await tx.$queryRaw<
             Array<{
@@ -1040,6 +1056,7 @@ export class DataExportJob implements OnApplicationBootstrap {
             progresses: progressRows,
             topicProgresses: topicProgressRows,
             courseEnrollments: courseEnrollmentRows,
+            studyReminders: studyReminderRows,
             userWords: userWordRows,
             wordProgresses: wordProgressRows,
             reviewCards: enrichedReviewCards,

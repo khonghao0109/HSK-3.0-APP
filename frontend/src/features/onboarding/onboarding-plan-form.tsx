@@ -315,8 +315,9 @@ export function OnboardingPlanForm({
               </svg>
               <div className="grow">
                 <strong id="remind-label">Nhận nhắc nhở học tập</strong>
+                {/* Q464 (M2.B7): the reminder email goes out at the chosen time. */}
                 <small id="remind-desc">
-                  Nhắc nhở sẽ được gửi khi tính năng ra mắt
+                  {`Chúng tôi sẽ nhắc bạn học qua email lúc ${reminderTime}.`}
                 </small>
               </div>
               <label className="switch">

@@ -1655,3 +1655,33 @@ Migration `20261211120000_course_contract`, chạy **sau** `npm run content:cour
   - DB nâng cấp: dừng trước C4 để chạy suite C1, C3b-1 và backfill, rồi chạy C4 và suite C4 trên dữ
     liệu đã backfill;
   - DB thứ ba: còn bài chưa có unit thì C4 dừng đúng thông báo preflight và cột vẫn nullable.
+
+## 45. Nhắc học qua email — `StudyReminderDispatch` (M2.B7, Q462–Q463)
+
+Migration `20261211150000_study_reminder_dispatch` (chỉ thêm): enum `StudyReminderChannel` (`email`;
+push thêm ở M7.3 bằng `ALTER TYPE … ADD VALUE`), bảng `StudyReminderDispatch(id, userId, localDate
+DATE, channel, createdAt, sentAt?)`, unique `(userId, localDate, channel)`, index `localDate`, FK
+`userId` → `User` `ON DELETE CASCADE`.
+
+- Mục đích: mỗi người tối đa một email nhắc học cho mỗi ngày địa phương. Job
+  `mail.study-reminders` (worker, pg-boss cron `*/5 * * * *`, queue policy `singleton`, không retry)
+  chọn người cần nhắc bằng `findDueReminders` (`backend/src/modules/reminders/study-reminder.reader.ts`),
+  giữ chỗ bằng `INSERT … ON CONFLICT DO NOTHING` rồi mới gửi; lỗi gửi `retryable` thì xoá dòng để
+  lượt 5 phút sau thử lại (vẫn trong cửa sổ 60 phút), lỗi khác giữ dòng với `sentAt` null (không gửi
+  lại). Mỗi lượt xoá dòng có `localDate` cũ hơn 35 ngày.
+- Luật chọn (Q463): goal đang dùng bật nhắc và có giờ; tài khoản `active`, chưa xoá, email đã xác
+  minh; giờ địa phương theo `UserProfile.timezone` (zone PostgreSQL không biết thì dùng
+  `Asia/Ho_Chi_Minh`) từ giờ hẹn tới trước giờ hẹn + 60 phút (gần nửa đêm tính cả ngày hôm trước);
+  ngày đó chưa có `LearningEvent` `lesson_completed`/`topic_completed`/`exercise_submitted` (Q13);
+  chưa có dòng dispatch cùng ngày và kênh. Không dùng consent marketing.
+- Rủi ro: bảng mới, rỗng; không khoá bảng đang dùng. Câu chọn quét `UserGoal` đang bật nhắc và
+  join `pg_timezone_names` một lần mỗi lượt (CTE `MATERIALIZED`); mỗi lượt tối đa 25 trang × 200
+  người, phần dư sang lượt sau.
+- Dữ liệu cá nhân: `userId` và ngày nhận nhắc; xoá theo tài khoản (cascade) và tự xoá sau 35 ngày
+  (`docs/legal/data-inventory.md`). Log của job chỉ ghi `userId`, không ghi email.
+- Rollback: forward-only. Tắt gửi bằng cách gỡ `SendStudyRemindersJob` khỏi `WorkerModule` ở bản
+  sau (bảng giữ nguyên); không drop bảng khi còn bản app đọc nó.
+- Kiểm sau chạy: `SELECT count(*) FROM "StudyReminderDispatch"` chạy được; `\d "StudyReminderDispatch"`
+  có unique `(userId, localDate, channel)`.
+- Kiểm tự động: `test/study-reminders.e2e-spec.ts` (mailer giả, không gửi email thật) và
+  `src/modules/reminders/study-reminder.mail.spec.ts`.

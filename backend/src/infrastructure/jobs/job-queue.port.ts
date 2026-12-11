@@ -9,6 +9,7 @@ export const JOB_NAMES = {
   DATA_EXPORT: 'privacy.data-export',
   PURGE_EXPIRED_EXPORTS: 'privacy.purge-expired-exports',
   PURGE_AI_QUOTA_LEDGER: 'ai.purge-quota-ledger',
+  SEND_STUDY_REMINDERS: 'mail.study-reminders',
 } as const;
 
 export interface JobDataMap {
@@ -20,6 +21,7 @@ export interface JobDataMap {
   [JOB_NAMES.DATA_EXPORT]: { exportId: number };
   [JOB_NAMES.PURGE_EXPIRED_EXPORTS]: Record<string, never> | null;
   [JOB_NAMES.PURGE_AI_QUOTA_LEDGER]: Record<string, never> | null;
+  [JOB_NAMES.SEND_STUDY_REMINDERS]: Record<string, never> | null;
 }
 
 export type JobName = keyof JobDataMap;

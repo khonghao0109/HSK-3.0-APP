@@ -316,6 +316,27 @@ describe('OnboardingPlanForm', () => {
     expect(sentBody.reminderTime).toBe('07:00');
   });
 
+  it('Q464: the reminder line says the email comes at the chosen time', async () => {
+    const user = userEvent.setup();
+    render(
+      <OnboardingPlanForm
+        purpose="communication"
+        band={3}
+        initialDailyMinutes={15}
+        initialReminderEnabled={true}
+        initialReminderTime="19:00"
+      />,
+    );
+    const line = () => document.getElementById('remind-desc')?.textContent;
+    expect(line()).toBe('Chúng tôi sẽ nhắc bạn học qua email lúc 19:00.');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Giờ học mỗi ngày' }),
+      '07:00',
+    );
+    expect(line()).toBe('Chúng tôi sẽ nhắc bạn học qua email lúc 07:00.');
+    expect(screen.queryByText(/khi tính năng ra mắt/)).toBeNull();
+  });
+
   it('posts JSON to the onboarding complete BFF route with the local startDate', async () => {
     // TZ is pinned to Asia/Ho_Chi_Minh (UTC+7) in vitest.config.ts, so local
     // 00:30 falls on the previous UTC day and a toISOString() regression fails.
