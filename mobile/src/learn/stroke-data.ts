@@ -43,6 +43,9 @@ function toWordStrokes(hanzi: string, data: CharacterStrokes): WordStrokes | nul
   return { characters, sources: data.sources.flatMap(toSource) };
 }
 
+export const NO_STROKES = 'Chưa có dữ liệu nét cho từ này.';
+export const STROKES_FAILED = 'Không tải được nét chữ. Vui lòng thử lại.';
+
 const HAN = /^\p{Script=Han}{1,16}$/u;
 /** api.md A.5 answers 400 above 8 distinct characters: such a word has no board. */
 const MAX_DISTINCT = 8;

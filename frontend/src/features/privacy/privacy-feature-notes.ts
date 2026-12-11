@@ -26,7 +26,7 @@ export const PRIVACY_AI_NOTES = {
   ],
 };
 
-// Q446 (PO 11/12/2026, M7.5b B2). Sentence 1 is Q441, the iPhone camera dialog:
+// Q446 (PO 11/12/2026, M7.5b B2), sentence 7 Q466 (M7.5a). Sentence 1 is Q441, the iPhone camera dialog:
 // the web has no constant of it, a test keeps it equal to mobile/app.json.
 export const PRIVACY_CAMERA_NOTES = {
   title: 'Tra từ bằng camera',
@@ -37,6 +37,8 @@ export const PRIVACY_CAMERA_NOTES = {
     'Trên Android, việc nhận chữ dùng Google ML Kit chạy trên máy. ML Kit gửi cho Google số liệu kỹ thuật (loại máy, phiên bản app, hiệu năng, mã lỗi) kèm một mã theo lượt cài app; không gửi ảnh hay chữ nhận được.',
     'Trên iPhone, việc nhận chữ dùng Apple Vision có sẵn trong máy.',
     'Trên Android, khi máy còn cho hỏi quyền camera, app giải thích bằng tiếng Việt trước khi hệ thống xin quyền; trên iPhone, hộp xin quyền của hệ thống hiện câu ở trên. Bạn tắt quyền camera trong cài đặt của máy bất cứ lúc nào.',
+    // Q466 (M7.5a): the handwriting tab of the same screen.
+    'Nét bạn viết chỉ được dùng trên máy để nhận chữ, không được lưu hay gửi đi.',
   ],
 };
 

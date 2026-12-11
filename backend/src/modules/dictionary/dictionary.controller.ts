@@ -2,23 +2,24 @@ import {
   Controller,
   Delete,
   Get,
-  Header,
   Headers,
   Param,
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiQuery } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Request } from 'express';
+import type { Request, Response } from 'express';
 
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { ApiEnvelope } from '../../common/openapi/api-envelope.decorator';
 import { OPENAPI_BEARER_AUTH } from '../../common/openapi/openapi.constants';
 import { ParsePositiveSafeIntegerPipe } from '../../common/pipes/parse-positive-safe-integer.pipe';
 import { DictionaryService } from './dictionary.service';
+import { strokesCacheControl } from './character-strokes';
 import { CharacterStrokesResponseDto } from './dto/character-strokes-response.dto';
 import {
   DictionaryWordFullDetailDto,
@@ -57,7 +58,6 @@ export class DictionaryController {
 
   @Get('characters/strokes')
   @Throttle({ default: { limit: dictionaryReadLimit, ttl: 60_000 } })
-  @Header('Cache-Control', 'public, max-age=86400')
   @ApiQuery({
     name: 'hanzi',
     required: true,
@@ -66,8 +66,13 @@ export class DictionaryController {
       'Han characters written together: at most 16, at most 8 distinct; duplicates are removed in order.',
   })
   @ApiEnvelope(CharacterStrokesResponseDto)
-  getCharacterStrokes(@Query('hanzi') hanzi: unknown) {
-    return this.dictionaryService.getCharacterStrokes(hanzi);
+  async getCharacterStrokes(
+    @Query('hanzi') hanzi: unknown,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const reply = await this.dictionaryService.getCharacterStrokes(hanzi);
+    response.setHeader('Cache-Control', strokesCacheControl(reply));
+    return reply;
   }
 
   @Get('words/:id')

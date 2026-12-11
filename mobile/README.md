@@ -432,8 +432,7 @@ Lỗi luôn là `OcrError` với `code` ∈ `OCR_UNSUPPORTED` (máy không có m
 Expo Go), `OCR_BAD_IMAGE` (không phải ảnh trong cache), `OCR_FAILED`.
 
 **Màn tra từ bằng camera (M7.5b Pha B1, `src/app/ocr.tsx`).** Mở từ ô "Nhận diện chữ" ở Trang chủ và nút
-"Tra bằng ảnh chụp" ở Tra từ. Hai thẻ theo mockup `ocr.html`: "Camera" và "Hình ảnh"; thẻ "Viết tay" là M7.5a
-(Q419), không hiện.
+"Tra bằng ảnh chụp" ở Tra từ. Ba thẻ theo mockup `ocr.html`: "Camera", "Viết tay" (M7.5a, xem dưới) và "Hình ảnh".
 
 - **Camera:** ảnh tĩnh (`CameraView.takePictureAsync`, Q418: không nhận chữ trên khung hình), đèn flash bật/tắt,
   nút "Thư viện". Nút "Nhận diện tự động" của mockup được thay bằng nút "Chụp ảnh" vì Q418 chỉ cho ảnh tĩnh. Máy
@@ -467,6 +466,20 @@ Expo Go), `OCR_BAD_IMAGE` (không phải ảnh trong cache), `OCR_FAILED`.
 - **Trình đọc màn hình (B2):** hàng thẻ có vai trò `tabbar` trên iOS và `tablist` trên Android. Ở RN 0.88
   chỉ `tabbar` gắn `UIAccessibilityTraitTabBar` trên iOS (VoiceOver đọc "thẻ"); `tablist` và `tab` không gắn
   trait nào. Các chữ kết quả là một `radiogroup`, mỗi chữ là `radio` có `checked`, vì chỉ chọn được một chữ.
+- **Tab "Viết tay" (M7.5a, Q419, Q465, Q466):** giữa Camera và Hình ảnh như mockup; nút "Tra bằng chữ viết tay" ở Tra
+  từ mở thẳng tab này (`/ocr?tab=viet-tay`). Khung vẽ tự do nhiều nét (`src/ui/handwriting-pad.tsx`), "Hoàn tác" bỏ nét
+  cuối, "Xóa" (nhãn đọc "Xóa nét đã viết", khác nút "Xóa" của khung kết quả) xoá hết; sau mỗi nét app so lại trên máy
+  và đưa tối đa 5 chữ vào cùng `radiogroup` "Chọn chữ đúng"; không khớp chữ nào thì "Chưa nhận ra chữ này. Hãy viết
+  lại rõ hơn, từng nét một."; "Không vẽ được? Gõ chữ để tra." mở Tra từ. Nét vẽ chỉ ở trong state của màn: không lưu,
+  không gửi, không có `fetch` khi vẽ hay nhận chữ (test bắt); chỉ chữ được chọn mới tới từ điển.
+- **Bộ so nét (`src/handwriting/`):** tự viết (ý của HanziLookup, không chép code LGPL). Chuẩn hoá khung, mỗi nét 6
+  điểm; lọc thô không theo thứ tự (điểm đầu và cuối, gần nhất hai chiều) giữ 150 chữ; so kỹ bằng căn chỉnh theo thứ tự
+  (khớp, bỏ nét, một nét cho hai nét nối) và ghép cặp không theo thứ tự, lấy cái rẻ hơn. Ứng viên là 2970 chữ HSK 3.0
+  cấp 1–9, đóng gói trong app: `medians-pack.ts` (base64, khoảng 0,47 MB chữ, 0,35 MB dữ liệu) sinh từ
+  `backend/content/hanzi/makemeahanzi/graphics-hsk1-9/` (các phần theo manifest, đọc qua `scripts/stroke-source.cjs`) bằng `node scripts/build-handwriting-pack.mjs`
+  (Node 24 chạy thẳng `pack.ts`); `handwriting-pack.test.js` đóng gói lại từ tệp nguồn và so. Chọn chuỗi base64 trong
+  module thay cho file nhị phân để đọc đồng bộ, không cần `expo-asset`, và Jest đọc được. Độ chính xác đo trên nét tổng
+  hợp từ medians: `handwriting-accuracy.test.js` (toàn bộ 2970 chữ, seed cố định, ngưỡng TL 11/12/2026).
 - **Ảnh không ở lại máy:** mỗi ảnh bị xoá ngay sau khi đọc, kể cả khi lỗi (`deleteOcrPhoto`); hai thư mục
   `<cache>/Camera` (`expo-camera`) và `<cache>/ImagePicker` (`expo-image-picker`) được quét khi mở và khi rời màn
   (`sweepOcrPhotos`). Không ảnh nào được lưu ra thư viện hay gửi đi.

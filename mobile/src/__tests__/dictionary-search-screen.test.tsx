@@ -277,7 +277,14 @@ describe('what comes later (Q67)', () => {
     expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
   });
 
-  it.each(['Lịch sử tra cứu', 'Tra bằng chữ viết tay', 'Tra bằng giọng nói', 'Xem thêm trong Từ điển Hán Lộ'])(
+  it('"Tra bằng chữ viết tay" opens the handwriting tab of Nhận diện chữ (M7.5a)', async () => {
+    await show();
+    await press('Tra bằng chữ viết tay');
+    expect(router.navigate).toHaveBeenCalledWith({ pathname: '/ocr', params: { tab: 'viet-tay' } });
+    expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
+  });
+
+  it.each(['Lịch sử tra cứu', 'Tra bằng giọng nói', 'Xem thêm trong Từ điển Hán Lộ'])(
     'says "%s" is coming',
     async (name) => {
       await show();

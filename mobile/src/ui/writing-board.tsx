@@ -196,6 +196,15 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
     return () => animation.stop();
   }, [misses, reduced, shake]);
 
+  /** A chip of the word (mockup README: "chip chọn chữ"): that character, from its first stroke. */
+  const pick = (index: number) => {
+    setCharIndex(index);
+    setDone(0);
+    setInk(null);
+    setRun((n) => n + 1);
+    setSay(mode === 'write' ? `Viết nét 1 trên ${characters[index]?.strokes.length ?? 0}` : '');
+  };
+
   const restart = (next: 'play' | 'write') => {
     setMode(next);
     setDone(0);
@@ -233,6 +242,22 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
               Viết <Text style={styles.hanzi}>{hanzi}</Text>
               {pinyin ? ` ${pinyin}` : ''}
             </Text>
+            {characters.length > 1 ? (
+              <View style={styles.chips} accessibilityLabel="Chọn chữ trong bài để luyện viết">
+                {characters.map((c, i) => (
+                  <Pressable
+                    key={`${c.hanzi}-${i}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={c.hanzi}
+                    accessibilityState={{ selected: i === charIndex }}
+                    onPress={() => pick(i)}
+                    style={[styles.chip, i === charIndex && styles.chipOn]}
+                  >
+                    <Text style={[styles.chipText, i === charIndex && styles.chipTextOn]}>{c.hanzi}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
             {/* The cap is on a wrapper: Yoga would size the square from the width before the cap. */}
             <View style={[styles.boardCap, { maxWidth: Math.min(340, height * 0.45) }]}>
               <Animated.View
@@ -354,7 +379,8 @@ function Link({ url, children }: { url: string; children: string }) {
   );
 }
 
-function Credit({ source }: { source: StrokeSource }) {
+/** Also on Luyện viết Hán tự (M7.5a). */
+export function Credit({ source }: { source: StrokeSource }) {
   const arphic = source.code === 'MAKEMEAHANZI_GRAPHICS' && source.license === 'Arphic Public License';
   return (
     <Text testID="write-credit" style={styles.credit}>
@@ -373,6 +399,11 @@ function Credit({ source }: { source: StrokeSource }) {
 }
 
 const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
+  chip: { minWidth: 52, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
+  chipOn: { backgroundColor: color.jade800, borderColor: color.jade800 },
+  chipText: { ...hanText, fontSize: fontSize.lg, color: semantic.textStrong },
+  chipTextOn: { color: '#ffffff' },
   scrim: { flex: 1, backgroundColor: color.scrim, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[4], paddingVertical: space[12] },
   dialog: { width: '100%', maxWidth: 420, maxHeight: '100%', backgroundColor: semantic.surfaceCard, borderRadius: radius.xl, overflow: 'hidden' },
   scroll: { flexGrow: 0 },

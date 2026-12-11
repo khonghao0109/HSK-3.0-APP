@@ -16,7 +16,9 @@ const mockLeaves: (() => void)[] = [];
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
+    Stack: { Screen: () => null },
     router: { navigate: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
+    useLocalSearchParams: () => ({}),
     useFocusEffect: (effect: () => (() => void) | undefined) =>
       useEffect(() => {
         const cleanup = effect();
@@ -89,12 +91,10 @@ const pickPhoto = async () => {
 };
 
 describe('the screen', () => {
-  it('has the tabs Camera and Hình ảnh, and no Viết tay (M7.5a), not even greyed out', async () => {
+  it('opens on the Camera tab; Viết tay (M7.5a) sits between Camera and Hình ảnh, ocr-handwriting.test', async () => {
     await show();
-    expect(screen.getByRole('tab', { name: 'Camera' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Hình ảnh' })).toBeTruthy();
-    expect(screen.queryByText('Viết tay')).toBeNull();
-    expect(screen.queryByLabelText('Viết tay')).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Camera', selected: true })).toBeTruthy();
+    expect(screen.getAllByRole('tab').map((tab) => tab.props.accessibilityLabel)).toEqual(['Camera', 'Viết tay', 'Hình ảnh']);
   });
 
   // RN 0.88: on iOS only the role "tabbar" gives UIAccessibilityTraitTabBar ("tab, 1 of 2"); "tablist" gives no trait.
@@ -114,12 +114,13 @@ describe('the screen', () => {
     expect(screen.queryByText('Lưu')).toBeNull();
   });
 
-  it('gives the tips of the mockup, without the handwriting one', async () => {
+  it('gives the three tips of the mockup, the third adjusted as no "Lưu" (B1)', async () => {
     await show();
     await press('Hướng dẫn nhận diện');
     expect(screen.getByText('Mẹo nhận diện chính xác')).toBeTruthy();
     expect(screen.getByText('Đặt chữ vào giữa khung xanh, đủ sáng và không bị nghiêng.')).toBeTruthy();
-    expect(screen.queryByText(/Viết tay/)).toBeNull();
+    expect(screen.getByText('Viết tay: viết từng chữ một, đúng thứ tự nét nếu có thể.')).toBeTruthy();
+    expect(screen.getByText('Chọn kết quả đúng nhất rồi tra từ điển.')).toBeTruthy();
   });
 });
 
@@ -435,6 +436,22 @@ describe('the camera permission', () => {
     await press('Tiếp tục');
     expect(screen.queryByText(CAMERA_WHY)).toBeNull();
     await act(async () => answer.settle(held(true, true)));
+    expect(Camera.requestCameraPermissionsAsync).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('camera-view')).toBeTruthy();
+  });
+
+  // M7.5a Z3 (TL review N2): the permission still reads "not yet, can ask" while the system's dialog is up.
+  it('Android: "Tiếp tục" does not bring the explanation back while the system asks, and asks once', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest.mocked(Camera.getCameraPermissionsAsync).mockResolvedValue(held(false, true) as never);
+    const answer = later<ReturnType<typeof held>>();
+    jest.mocked(Camera.requestCameraPermissionsAsync).mockReturnValueOnce(answer.promise as never);
+    await show();
+    await press('Tiếp tục');
+    expect(screen.queryByText(CAMERA_WHY)).toBeNull();
+    expect(Camera.requestCameraPermissionsAsync).toHaveBeenCalledTimes(1);
+    await act(async () => answer.settle(held(true, true)));
+    expect(screen.queryByText(CAMERA_WHY)).toBeNull();
     expect(Camera.requestCameraPermissionsAsync).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('camera-view')).toBeTruthy();
   });

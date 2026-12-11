@@ -1,6 +1,6 @@
 /** Chi tiết từ (mockups word.html + word-full.html, merged as the web page; Q62–Q70, Q196), M7.7c Pha C. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Dimensions, Linking, Platform, StyleSheet } from 'react-native';
+import { Dimensions, Linking, Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import WordScreen from '../app/dictionary/[id]';
@@ -341,118 +341,39 @@ const comeBack = async () => {
   await act(async () => mockFocused.forEach((page) => page.comeBack()));
   await settle();
 };
-function slowStrokes() {
-  let release!: (reply: Response) => void;
-  strokes = () => new Promise<Response>((resolve) => (release = resolve));
-  return async (reply: Response) => {
-    await act(async () => release(reply));
-    await settle();
-  };
-}
+describe('"Xem cách viết Hán tự" opens Luyện viết Hán tự (M7.5a, Q465)', () => {
+  const opened = () => router.navigate.mock.calls.filter(([to]) => typeof to === 'object' && to.pathname === '/hanzi-writing');
 
-describe('a read of the strokes that is not quick or does not succeed', () => {
-  const ask = askForStrokes;
-  beforeEach(() => void jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true));
-
-  it.each([
-    ['the server fails', () => fail(500, 'INTERNAL_ERROR')],
-    ['it is asked to slow down', () => fail(429, 'RATE_LIMITED')],
-    ['there is no network', (): Response => {
-      throw new NetworkError();
-    }],
-  ])('says it could not load them, not that there are none, when %s', async (_label, reply) => {
-    strokes = reply;
-    await show();
-    await ask();
-    expect(screen.getByText('Không tải được nét chữ. Vui lòng thử lại.')).toBeTruthy();
-    expect(screen.queryByText('Chưa có dữ liệu nét cho từ này.')).toBeNull();
-    strokes = () => ok(strokeData);
-    await ask();
-    expect(screen.getByTestId('write-status')).toBeTruthy();
-  });
-
-  it('says it is loading when it takes a while', async () => {
-    jest.useFakeTimers();
-    const answer = slowStrokes();
-    await show();
-    await ask();
-    expect(screen.queryByText('Đang tải nét chữ…')).toBeNull();
-    await act(() => jest.advanceTimersByTimeAsync(500));
-    expect(screen.getByText('Đang tải nét chữ…')).toBeTruthy();
-    await answer(ok(strokeData));
-    expect(screen.getByTestId('write-status')).toBeTruthy();
-    jest.useRealTimers();
-  });
-
-  it('does not open the board over the screen the learner went to, and can be asked again after', async () => {
-    const answer = slowStrokes();
-    await show();
-    await ask();
-    await leave();
-    await answer(ok(strokeData));
-    expect(screen.queryByTestId('write-status')).toBeNull();
-    await comeBack();
-    expect(screen.queryByTestId('write-status')).toBeNull();
-    strokes = () => ok(strokeData);
-    await ask();
-    expect(screen.getByTestId('write-status')).toBeTruthy();
-  });
-
-  it('opens the board only once the menu has left the screen (iOS shows one modal at a time)', async () => {
+  it('once the menu has left the screen (iOS shows one modal at a time), for the word, reading no strokes here', async () => {
     await show();
     await press('Tuỳ chọn khác');
     await press('Xem cách viết Hán tự');
-    expect(screen.queryByTestId('write-status')).toBeNull();
+    expect(opened()).toEqual([]);
     await menuGone();
-    expect(screen.getByTestId('write-status')).toBeTruthy();
+    expect(opened()).toEqual([[{ pathname: '/hanzi-writing', params: { hanzi: '学习' } }]]);
+    expect(calls.some((call) => call.path.startsWith('/dictionary/characters/strokes'))).toBe(false);
   });
 
-  it('keeps the board back while the menu is open again', async () => {
-    const answer = slowStrokes();
-    await show();
-    await ask();
-    await press('Tuỳ chọn khác');
-    await answer(ok(strokeData));
-    expect(screen.queryByTestId('write-status')).toBeNull();
-    await press('Đóng tuỳ chọn');
-    await menuGone();
-    expect(screen.getByTestId('write-status')).toBeTruthy();
-  });
-
-  it('does not wait for the menu on Android, which sends no such event', async () => {
+  it('at once on Android, which sends no such event', async () => {
     jest.useFakeTimers();
     jest.replaceProperty(Platform, 'OS', 'android');
     await show();
     await press('Tuỳ chọn khác');
     await press('Xem cách viết Hán tự');
-    expect(screen.getByTestId('write-status')).toBeTruthy();
+    expect(opened()).toHaveLength(1);
     // Android hands the screen reader its focus a moment later.
     await act(() => jest.advanceTimersByTimeAsync(1000));
     jest.restoreAllMocks();
     jest.useRealTimers();
   });
 
-  it('says nothing about loading once the learner has left', async () => {
-    jest.useFakeTimers();
-    const answer = slowStrokes();
-    await show();
-    await ask();
-    await leave();
-    await act(() => jest.advanceTimersByTimeAsync(500));
-    expect(screen.queryByText('Đang tải nét chữ…')).toBeNull();
-    await answer(ok(strokeData));
-    jest.useRealTimers();
-  });
-
-  it('stops a sound started while it was loading', async () => {
+  it('stops the sound of the word, which the practice screen covers', async () => {
     word = { ...page, audio: { mediaId: 9, mimeType: 'audio/mpeg', duration: 1 } };
-    const answer = slowStrokes();
     await show();
-    await ask();
     await press('Nghe phát âm 学习');
     expect(media.player.play).toHaveBeenCalled();
     media.player.pause.mockClear();
-    await answer(ok(strokeData));
+    await askForStrokes();
     expect(media.player.pause).toHaveBeenCalled();
   });
 });
@@ -519,24 +440,5 @@ describe('the app bar', () => {
     await menu();
     await press('Báo lỗi nội dung');
     expect(screen.getByText('Tính năng sắp ra mắt.')).toBeTruthy();
-  });
-
-  it('opens the stroke order board, credited (PO 04/12)', async () => {
-    // Reduced motion: the strokes stand at once, no animation left running after the test.
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    await show();
-    await askForStrokes();
-    expect(calls.map((call) => call.path)).toContain(`/dictionary/characters/strokes?hanzi=${encodeURIComponent('学习')}`);
-    expect(screen.getByTestId('write-status')).toBeTruthy();
-    expect(screen.getByText(/Dữ liệu nét chữ thử/)).toBeTruthy();
-  });
-
-  it('says when the word has no stroke data', async () => {
-    strokes = () => ok({ characters: [], sources: [] });
-    await show();
-    await menu();
-    await press('Xem cách viết Hán tự');
-    expect(screen.queryByTestId('write-status')).toBeNull();
-    expect(screen.getByText('Chưa có dữ liệu nét cho từ này.')).toBeTruthy();
   });
 });

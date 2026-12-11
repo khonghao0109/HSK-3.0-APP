@@ -569,8 +569,9 @@ trả `answer`/`explanation`. `speaking_repeat` không xuất hiện public.
 
 "Từ public" = Word `published`, chưa soft-delete, `isPure = true`, có ít nhất một meaning
 (`PUBLIC_WORD_WHERE` trong `modules/dictionary`, dùng chung cho 5 route từ). Chỉ
-`GET /dictionary/characters/strokes` đặt header cache (`Cache-Control: public, max-age=86400`,
-không `immutable`, không ETag); các route còn lại không đặt.
+`GET /dictionary/characters/strokes` đặt header cache: `Cache-Control: public, max-age=86400` (không `immutable`,
+không ETag) chỉ khi mọi chữ được hỏi đều có nét; còn thiếu chữ nào (`strokes: null`) thì `no-store`, để nét nạp sau
+không bị bản cache "chưa có nét" che mất một ngày (M7.5a Z2). Các route còn lại không đặt.
 
 **Search.** Query được chuẩn NFC rồi `trim`; hợp lệ khi dài 1–64 ký tự và:
 

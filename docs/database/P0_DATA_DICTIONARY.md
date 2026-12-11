@@ -93,8 +93,8 @@ lượng từ và đồng/trái nghĩa chờ file nguồn có giấy phép (khô
 
 Nét chữ (Q357): `Character.strokeData = { strokes[], medians[] }` và `strokeCount` nạp từ Make Me a Hanzi
 `graphics.txt` (Arphic Public License, DataSource `MAKEMEAHANZI_GRAPHICS`, migration
-`20261119130000_makemeahanzi_data_source`) bằng `npm run dictionary:import:strokes -- --file
-content/hanzi/makemeahanzi/graphics-hsk1.jsonl` — 300 chữ của từ vựng HSK1; không ghi đè chữ của nguồn khác,
+`20261119130000_makemeahanzi_data_source`) bằng `npm run dictionary:import:strokes -- --manifest
+content/hanzi/makemeahanzi/graphics-hsk1-9/manifest.json` (các phần tối đa 600 dòng, M7.5a Z2) — 2970 chữ của từ vựng HSK 3.0 cấp 1–9 (M7.5a, Q465); không ghi đè chữ của nguồn khác,
 không lấy pinyin/Hán Việt (`dictionary.txt` là LGPL, không dùng). `CharacterLevel` vẫn trống tới khi có 汉字表 chính thức.
 
 Provenance pinyin và chữ phồn thể (Q365, chỉ là luật, không đổi schema):

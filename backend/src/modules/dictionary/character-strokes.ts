@@ -85,3 +85,16 @@ export function toCharacterStrokesResponse(
   });
   return { characters, sources: [...sources.values()] };
 }
+
+/**
+ * Cache-Control of the strokes reply (M7.5a Z2): a day only when every character asked has its strokes. A reply
+ * missing one is not kept, or strokes imported later stay hidden for a day (seen on the Android emulator).
+ */
+export function strokesCacheControl(
+  reply: CharacterStrokesResponseDto,
+): string {
+  const whole =
+    reply.characters.length > 0 &&
+    reply.characters.every((character) => character.strokes !== null);
+  return whole ? 'public, max-age=86400' : 'no-store';
+}
