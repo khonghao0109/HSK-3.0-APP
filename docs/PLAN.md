@@ -855,7 +855,7 @@ Chỉ đưa vào mục 1 khi có lý do sản phẩm hoặc evidence; không tí
 
 ## 7. Việc cần làm ngay (cập nhật 11/12/2026)
 
-1. Video (GĐ6, PO bắt buộc trước bảo vệ): M3.8a Pha B ✅ → sửa 4 lỗi P3 review Pha B → M3.8b trình xem video web và mobile (Q472, Q473; `react-native-webview` đã duyệt).
+1. Video (GĐ6, PO bắt buộc trước bảo vệ): M3.8a Pha B ✅ → sửa 5 lỗi P3 review Pha B → M3.8b trình xem video web và mobile (Q472, Q473; `react-native-webview` đã duyệt).
 2. GĐ5-CLOSE (một session): M2.12c phần còn lại (feature flag), M2.12d C4, M2.B7 job nhắc học (chờ PO chọn kênh), M2.1e Google và Facebook (Q448–Q452); khép các dòng GĐ5 bị chặn bởi PO.
 3. GĐ6-CLOSE (session web): M3.6 sổ lỗi sai và M3.7 nghe chép chính tả, web trước, mobile sau M7.5b; M3.4d khi PO có nguồn.
 4. E2E-FIX ✅ 11/12/2026 (fake rag-api vào repo, `E2E_STACK_AI=on`); `learner-home` do UI-UP 2a1 sửa.
