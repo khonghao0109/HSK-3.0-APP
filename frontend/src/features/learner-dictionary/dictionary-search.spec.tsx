@@ -433,6 +433,22 @@ describe('DictionarySearch', () => {
     expect(rows()).toHaveLength(1);
   });
 
+  it('Q457: handwriting and photo lookup are app-only, voice is still coming', () => {
+    renderSearch();
+    for (const name of ['Tra bằng chữ viết tay', 'Tra bằng ảnh chụp']) {
+      const button = screen.getByRole('button', { name });
+      expect(button.querySelector('.w-tag')).toHaveTextContent('Trên app');
+      fireEvent.click(button);
+    }
+    expect(
+      screen.getAllByText('Tính năng này dùng trên app Hán Lộ.'),
+    ).toHaveLength(2);
+    const voice = screen.getByRole('button', { name: 'Tra bằng giọng nói' });
+    expect(voice.querySelector('.w-tag')).toHaveTextContent('Sắp có');
+    fireEvent.click(voice);
+    expect(screen.getAllByText('Tính năng sắp ra mắt.')).toHaveLength(1);
+  });
+
   it('the tools, history and "Xem thêm" only toast (Q67)', () => {
     const { container } = renderSearch();
     for (const name of [
@@ -454,7 +470,11 @@ describe('DictionarySearch', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Xem thêm trong Từ điển Hán Lộ' }),
     );
-    expect(screen.getAllByText('Tính năng sắp ra mắt.')).toHaveLength(5);
+    // Q457: two of the tools are app-only and toast that instead.
+    expect(screen.getAllByText('Tính năng sắp ra mắt.')).toHaveLength(3);
+    expect(
+      screen.getAllByText('Tính năng này dùng trên app Hán Lộ.'),
+    ).toHaveLength(2);
     expect(screen.getByRole('link', { name: 'Quay lại' })).toHaveAttribute(
       'href',
       '/learn',

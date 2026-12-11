@@ -88,7 +88,7 @@ function UnitFrame({
           {`${shown}/${total}`}
         </p>
       </header>
-      <main className="m02-sheet ex-body">
+      <main className="m02-sheet ex-body mo-page-in">
         {!mobileBack && (
           <div className="lu-progress m-only">
             {progress('progress')}

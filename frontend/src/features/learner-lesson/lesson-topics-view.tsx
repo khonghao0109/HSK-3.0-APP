@@ -71,7 +71,7 @@ export async function LessonTopicsView({
         <p className="m02-bar__title">{title}</p>
       </header>
 
-      <main className="m02-sheet lesson-topics">
+      <main className="m02-sheet lesson-topics mo-page-in">
         <nav className="w-crumbs w-only" aria-label="Vị trí">
           <Link href="/learn/path">Lộ trình học</Link>
           <Icon name="chevron-right" className="icon--sm" />

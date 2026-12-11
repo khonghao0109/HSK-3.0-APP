@@ -48,6 +48,21 @@ describe('UnitResult', () => {
     );
   });
 
+  it('Q430: a hidden burst of 12 dots sits right under the title; still no medal (N8)', async () => {
+    fetchMock.mockResolvedValue(ok());
+    let container: HTMLElement = document.body;
+    await act(async () => {
+      container = show().container;
+    });
+    const title = screen.getByRole('heading', { level: 1 });
+    const burst = title.nextElementSibling;
+    expect(burst).toHaveClass('done-burst');
+    expect(burst).toHaveAttribute('aria-hidden', 'true');
+    expect(burst?.querySelectorAll(':scope > i')).toHaveLength(12);
+    expect(title).toHaveAccessibleName('Ngữ pháp · Gia đình');
+    expect(container.querySelector('.done-medal, img')).toBeNull();
+  });
+
   // Pha C debt 3a: leaving before the topic is saved would show the unit
   // as not done on the units screen.
   it('keeps Về bài and Đơn vị tiếp closed while progress is saving', async () => {

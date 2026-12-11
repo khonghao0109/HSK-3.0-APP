@@ -21,6 +21,7 @@ import { getLearningHome } from '@/features/learner-home/learning-home-service';
 import { ToastButton } from '@/features/learner-shell/learner-toast';
 import { LearnerWebTopbar } from '@/features/learner-shell/learner-web-topbar';
 import {
+  TOAST_APP_ONLY,
   TOAST_COMING_SOON,
   TOAST_NOTIFICATIONS,
 } from '@/features/learner-shell/learner-toast-messages';
@@ -44,6 +45,8 @@ const EXPLORE: ReadonlyArray<{
   label: string;
   icon: string;
   href?: string;
+  /** Q457: only in the app, so its toast says so. */
+  appOnly?: true;
 }> = [
   { label: 'Thi thử', icon: 'trophy', href: '/learn/exam' },
   { label: 'Phát âm', icon: 'mic' },
@@ -51,7 +54,7 @@ const EXPLORE: ReadonlyArray<{
   { label: 'Tài liệu', icon: 'file-text' },
   { label: 'Trợ lý AI', icon: 'sparkles', href: '/learn/assistant' },
   { label: 'Hội thoại', icon: 'message-circle' },
-  { label: 'Nhận diện chữ', icon: 'file-stack' },
+  { label: 'Nhận diện chữ', icon: 'file-stack', appOnly: true },
   { label: 'Hỗ trợ', icon: 'help-circle' },
 ];
 
@@ -232,7 +235,9 @@ export default async function LearnerHomePage() {
           {explore.map((item) => (
             <li key={item.label}>
               {item.href === undefined ? (
-                <ToastButton message={TOAST_COMING_SOON}>
+                <ToastButton
+                  message={item.appOnly ? TOAST_APP_ONLY : TOAST_COMING_SOON}
+                >
                   <span className="home-explore__icon" aria-hidden="true">
                     <Icon name={item.icon} />
                   </span>

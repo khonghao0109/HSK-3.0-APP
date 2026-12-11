@@ -297,11 +297,29 @@ async function activeFocusRing(page: Page): Promise<FocusRing> {
 }
 
 /** M2.10d F3 (Q69/Q42): every visible `selector` target is at least 44x44. */
+/**
+ * UI-UP 2a2: wait for the finite entrance animations (Q423 page-in, feedback
+ * rise) as learner-a11y.spec.ts does: mid-rise boxes come back a sub-pixel
+ * short and mid-fade colours read as low contrast. Infinite ones never end.
+ */
+async function settleAnimations(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (animation) =>
+          animation.effect?.getComputedTiming().iterations === Infinity ||
+          animation.playState !== 'running',
+      ),
+  );
+}
+
 async function expectTouchTargets(
   page: Page,
   selector: string,
   label: string,
 ): Promise<void> {
+  await settleAnimations(page);
   const targets = page.locator(selector);
   const count = await targets.count();
   expect(count, `${label}: ${selector} rendered`).toBeGreaterThan(0);
@@ -1359,6 +1377,7 @@ test.describe('Learner web content (M2.10b) @web', () => {
   }) => {
     await registerReadyLearner(page, baseURL);
     const axe = async (label: string) => {
+      await settleAnimations(page);
       const { violations } = await new AxeBuilder({ page })
         .withTags(AXE_TAGS)
         .analyze();

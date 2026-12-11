@@ -11,6 +11,7 @@ import { loadLearnerLesson } from '@/features/learner-lesson/lesson-page-loader'
 import { getLearningPath } from '@/features/learner-path/learning-path-service';
 import { ToastButton } from '@/features/learner-shell/learner-toast';
 import { TOAST_COMING_SOON } from '@/features/learner-shell/learner-toast-messages';
+import { DoneBurst } from '@/features/learner-lesson/done-burst';
 import { Icon } from '@/components/ui/icon';
 
 export const metadata: Metadata = {
@@ -80,6 +81,8 @@ export default async function LessonCompletePage({
                 {scoreText}
               </p>
             </div>
+            {/* Q430: the dots fly sideways in the gap under the medal. */}
+            <DoneBurst />
           </div>
 
           <div className="done-actions">

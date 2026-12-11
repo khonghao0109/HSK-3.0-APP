@@ -98,7 +98,7 @@
 
 .learner-app .lu-badge.is-violet {
   background: var(--violet-100);
-  color: #5a43b8;
+  color: var(--violet-700);
 }
 
 .learner-app .lu-badge.is-amber {
@@ -166,13 +166,13 @@
   .learner-app .lu-flow .ex-bar .m02-bar__title {
     inset: 0 60px;
     font-size: var(--fs-lg);
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .learner-app .lu-flow .m02-bar__count {
     padding-right: var(--sp-2);
     font-size: var(--fs-sm);
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .learner-app .lu-flow .m02-sheet {
@@ -206,7 +206,7 @@
 
 .learner-app .lu-progress__count {
   font-size: var(--fs-sm);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-strong);
   white-space: nowrap;
 }
@@ -227,7 +227,7 @@
 .learner-app .lu-flow .uxa-h2 {
   margin: 0;
   font-size: var(--fs-lg);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
   color: var(--text-strong);
   overflow-wrap: anywhere;
@@ -283,7 +283,8 @@
 }
 
 .learner-app .done-stat h2 {
-  font-size: 0.71rem;
+  /* W-15: the mockup's 0.71rem (11,36px) was under 12px. */
+  font-size: var(--fs-xs);
   font-weight: 500;
   line-height: 1.2;
 }
@@ -309,7 +310,7 @@
 }
 
 .learner-app .lu-done .lu-h2 {
-  color: #fff;
+  color: var(--text-on-brand);
 }
 
 .learner-app .lu-words {
@@ -387,7 +388,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -441,7 +442,7 @@
 
   .learner-app .lu-flow .m02-feedback__title {
     font-size: var(--fs-base);
-    font-weight: 700;
+    font-weight: 600;
     color: var(--jade-800);
   }
 
@@ -498,7 +499,7 @@
   .learner-app .lu-done .done-stat__score {
     margin-top: var(--sp-1);
     font-size: var(--fs-3xl);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.1;
   }
 
@@ -532,7 +533,7 @@
 .learner-app .topic-card__block .uxa-h2 {
   margin: 0;
   font-size: var(--fs-lg);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
   color: var(--text-strong);
   overflow-wrap: anywhere;
@@ -694,7 +695,7 @@
 
 .learner-app .lu-line.is-b .lu-line__who {
   background: var(--violet-100);
-  color: #5a43b8;
+  color: var(--violet-700);
 }
 
 .learner-app .lu-line__body {
@@ -745,7 +746,7 @@
 .learner-app .lu-kt__title {
   margin: 0;
   font-size: var(--fs-md);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-strong);
 }
 
@@ -874,13 +875,13 @@
   font-size: var(--fs-lg);
 }
 
+/* Q435: kickers of the unit screens follow unslop (sentence case, 600), not
+   the mockup's capitals. */
 .learner-app .lu-flow .g-kicker {
   margin: 0;
   color: var(--jade-800);
   font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .learner-app .lu-flow :is(.g-hz, .g-ex, .g-q):focus {
@@ -920,7 +921,7 @@
 .learner-app .lu-flow .g-next {
   margin-left: var(--sp-3);
   color: var(--text-strong);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .learner-app .lu-flow .g-tool__dot {
@@ -1011,7 +1012,7 @@
   margin: 0;
   color: var(--text-strong);
   font-size: var(--fs-lg);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .learner-app .lu-flow .g-sheet__text {
@@ -1032,7 +1033,6 @@
   height: 12px;
   border-radius: 50%;
   background: var(--red-600);
-  animation: lu-pulse 1s ease-in-out infinite;
 }
 
 .learner-app .lu-flow .g-meter {
@@ -1044,41 +1044,42 @@
 
 .learner-app .lu-flow .g-meter i {
   flex: 1;
-  height: 30%;
+  height: 100%;
   border-radius: 2px;
   background: var(--red-600);
   opacity: 0.75;
-  animation: lu-meter 0.9s ease-in-out infinite alternate;
+  /* Q423: the bar scales (transform), its height stays; --meter per bar. */
+  transform: scaleY(var(--meter, 0.3));
 }
 
 /* G3c: decorative meter-bar heights live in CSS, not an inline `style` the CSP
-   blocks. Bar 1 keeps the 30% default above. */
+   blocks. Bar 1 keeps the 0.3 default above. */
 .learner-app .lu-flow .g-meter i:nth-child(2) {
-  height: 60%;
+  --meter: 0.6;
 }
 .learner-app .lu-flow .g-meter i:nth-child(3) {
-  height: 45%;
+  --meter: 0.45;
 }
 .learner-app .lu-flow .g-meter i:nth-child(4) {
-  height: 80%;
+  --meter: 0.8;
 }
 .learner-app .lu-flow .g-meter i:nth-child(5) {
-  height: 35%;
+  --meter: 0.35;
 }
 .learner-app .lu-flow .g-meter i:nth-child(6) {
-  height: 70%;
+  --meter: 0.7;
 }
 .learner-app .lu-flow .g-meter i:nth-child(7) {
-  height: 50%;
+  --meter: 0.5;
 }
 .learner-app .lu-flow .g-meter i:nth-child(8) {
-  height: 25%;
+  --meter: 0.25;
 }
 .learner-app .lu-flow .g-meter i:nth-child(9) {
-  height: 65%;
+  --meter: 0.65;
 }
 .learner-app .lu-flow .g-meter i:nth-child(10) {
-  height: 40%;
+  --meter: 0.4;
 }
 
 .learner-app .lu-flow .g-meter i:nth-child(3n) {
@@ -1092,7 +1093,7 @@
 .learner-app .lu-flow .g-time {
   color: var(--text-strong);
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 @keyframes lu-pulse {
@@ -1103,7 +1104,7 @@
 
 @keyframes lu-meter {
   to {
-    height: 90%;
+    transform: scaleY(0.9);
   }
 }
 
@@ -1209,7 +1210,7 @@
   margin: 0;
   color: var(--text-strong);
   font-size: var(--fs-xl);
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
 }
 
@@ -1302,7 +1303,7 @@
 .learner-app .lu-flow .g-fb__title {
   margin: 0;
   font-size: var(--fs-lg);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .learner-app .lu-flow .g-fb__text {
@@ -1331,7 +1332,7 @@
   background: var(--jade-800);
   color: var(--white);
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -1383,7 +1384,7 @@
     margin-top: 0;
     font-family: var(--font-sans);
     font-size: var(--fs-lg);
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .learner-app .lu-flow .g-media {
@@ -1568,7 +1569,7 @@
   color: var(--text-strong);
   font-family: var(--font-sans);
   font-size: var(--fs-lg);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -1617,11 +1618,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .learner-app .lu-flow .g-recdot,
-  .learner-app .lu-flow .g-meter i {
-    animation: none;
-  }
-
   .learner-app .lu-flow .g-tool__dot,
   .learner-app .lu-flow .g-tool:active .g-tool__dot {
     transform: none;
@@ -1686,7 +1682,7 @@
   max-width: 340px;
   aspect-ratio: 1;
   border: 1px solid var(--border-strong);
-  background: #fff;
+  background: var(--white);
   touch-action: none;
 }
 
@@ -1707,7 +1703,7 @@
 }
 
 .learner-app .lu-flow .g-board .ghost {
-  fill: #e4e1dc;
+  fill: var(--sand-350);
 }
 
 .learner-app .lu-flow .g-board.is-hidden .ghost {

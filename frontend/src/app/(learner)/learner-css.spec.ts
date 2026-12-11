@@ -9,13 +9,25 @@ const css = readFileSync(
 );
 
 describe('learner.css percent classes', () => {
-  it('defines .pct-0 … .pct-100, each setting --value to its own percent', () => {
+  it('defines .pct-0 … .pct-100, each setting --value and --value-ratio to its own share', () => {
     const rules = [
-      ...css.matchAll(/\.learner-app \.pct-(\d+) \{\s*--value: (\d+)%;\s*\}/gu),
-    ].map((match) => [Number(match[1]), Number(match[2])]);
+      ...css.matchAll(
+        /\.learner-app \.pct-(\d+) \{\s*--value: (\d+)%;\s*--value-ratio: ([\d.]+);\s*\}/gu,
+      ),
+    ].map((match) => [Number(match[1]), Number(match[2]), Number(match[3])]);
     expect(rules).toEqual(
-      Array.from({ length: 101 }, (_, index) => [index, index]),
+      Array.from({ length: 101 }, (_, index) => [index, index, index / 100]),
     );
+  });
+
+  it('UI-UP 2a2: a progress fill is full width and scales with transform, not width (Q423)', () => {
+    const fill =
+      /\.learner-app \.progress > span \{([^}]*)\}/u.exec(css)?.[1] ?? '';
+    expect(fill).toMatch(/width: 100%;/u);
+    expect(fill).toMatch(/transform: scaleX\(var\(--value-ratio, 0\)\);/u);
+    expect(fill).toMatch(/transform-origin: left;/u);
+    expect(fill).toMatch(/transition: transform /u);
+    expect(fill).not.toMatch(/var\(--value,|transition: width/u);
   });
 });
 
@@ -206,5 +218,65 @@ describe('learner-motion.css (Q423)', () => {
   it('is loaded by the learner layout', () => {
     const layout = readFileSync(resolve(learnerDir, 'layout.tsx'), 'utf8');
     expect(layout).toContain("import './learner-motion.css';");
+  });
+
+  const animationOf = (selector: string) =>
+    decls.find(
+      ({ selector: s, decl }) =>
+        s.replace(/\s+/gu, ' ') === selector && decl.startsWith('animation:'),
+    )?.decl ?? '';
+  /** `300ms` or `var(--dur-slow)` (a token of learner.css) in milliseconds. */
+  const ms = (value: string): number => {
+    const token = /^var\((--[\w-]+)\)$/u.exec(value)?.[1];
+    const raw = token ? (tokens[token] ?? '') : value;
+    return Number(/^(\d+)ms$/u.exec(raw)?.[1] ?? Number.NaN);
+  };
+
+  it('UI-UP 2a2: entrances keep only their first frame (fill-mode backwards)', () => {
+    for (const selector of [
+      '.learner-app .mo-page-in',
+      '.learner-app .mo-stagger > *',
+      '.learner-app .mo-feedback',
+      '.learner-app .mo-feedback-icon',
+      '.learner-app .done-medal:has(+ .done-burst)',
+      '.learner-app .done-burst > i',
+      '.learner-app .lu-done .done-stat__score',
+    ])
+      expect(animationOf(selector), selector).toMatch(/ backwards$/u);
+  });
+
+  it('Q430: medal pop and dots end within 900ms', () => {
+    const [, , medalDur] =
+      /^animation: (mo-medal)\s+(\S+)\s/u.exec(
+        animationOf('.learner-app .done-medal:has(+ .done-burst)'),
+      ) ?? [];
+    const [, , dotDur, dotDelay] =
+      /^animation: (mo-burst)\s+(\S+)\s+\S+\s+(\S+)\s+backwards$/u.exec(
+        animationOf('.learner-app .done-burst > i'),
+      ) ?? [];
+    expect(ms(medalDur ?? '')).toBe(300);
+    expect(ms(dotDur ?? '') + ms(dotDelay ?? '')).toBeLessThanOrEqual(900);
+  });
+
+  it('Q430: the dots are invisible unless animated (reduced motion: no dots)', () => {
+    const dot = declarations(css).filter(
+      ({ selector, atRules }) =>
+        selector.replace(/\s+/gu, ' ') === '.learner-app .done-burst > i' &&
+        atRules.length === 0,
+    );
+    expect(dot.map(({ decl }) => decl)).toContain('opacity: 0');
+    const burst = declarations(css).find(
+      ({ selector }) =>
+        selector.replace(/\s+/gu, ' ') === '.learner-app .done-burst',
+    );
+    expect(burst).toBeDefined();
+    expect(
+      declarations(css)
+        .filter(
+          ({ selector }) =>
+            selector.replace(/\s+/gu, ' ') === '.learner-app .done-burst',
+        )
+        .map(({ decl }) => decl),
+    ).toContain('pointer-events: none');
   });
 });

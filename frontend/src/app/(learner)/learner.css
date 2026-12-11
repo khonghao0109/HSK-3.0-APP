@@ -26,6 +26,7 @@
   --paper: #ffffff;
   --white: #ffffff;
 
+  --sand-350: #e4e1dc; /* g-board ghost stroke (vocab-unit mockup) */
   --sand-300: #e8e4de;
   --sand-400: #d9d3ca;
   --stone-500: #8a8079;
@@ -47,6 +48,7 @@
   --orange-100: #ffeedd;
   --blue-600: #1e64e0;
   --blue-100: #e5eefc;
+  --violet-700: #5a43b8; /* lesson-units mockup text on violet-100, Q69 */
   --violet-600: #7b61d9;
   --violet-100: #efebfd;
 
@@ -281,6 +283,13 @@
   --state-icon-warn-ring: var(--amber-500);
   --skeleton-bg: var(--surface-skeleton);
   --skeleton-band: var(--surface-canvas);
+  /* Q430: dots of the completion celebration (done-burst.tsx). */
+  --celebrate-dot-1: var(--jade-500);
+  --celebrate-dot-2: var(--jade-200);
+  --celebrate-dot-3: var(--cream-200);
+  --celebrate-dot-accent: var(--cinnabar-600);
+  --celebrate-dot-dur: 700ms;
+  --celebrate-dot-delay: 150ms;
   /* W-09 (TL 11/12): bar of a nav link whose page is loading. */
   --nav-pending-bar: var(--action-primary);
 
@@ -1670,419 +1679,524 @@ html:has(.learner-app) {
   overflow: hidden;
 }
 
+/* UI-UP 2a2 (Q423): the fill is full width and scales with `transform`, so a
+   change moves no layout; `--value-ratio` comes from `.pct-N`. */
 .learner-app .progress > span {
   display: block;
+  width: 100%;
   height: 100%;
   border-radius: inherit;
   background: var(--jade-600);
-  width: var(--value, 0%);
-  transition: width var(--dur);
+  transform: scaleX(var(--value-ratio, 0));
+  transform-origin: left;
+  transition: transform var(--dur-slow) var(--ease-decelerate);
 }
 
-/* `--value` for gauges and bars: static classes, since the CSP blocks inline
-   styles. */
+/* `--value` for gauges and bars, `--value-ratio` (N / 100) for scaleX: static
+   classes, since the CSP blocks inline styles. */
 .learner-app .pct-0 {
   --value: 0%;
+  --value-ratio: 0;
 }
 
 .learner-app .pct-1 {
   --value: 1%;
+  --value-ratio: 0.01;
 }
 
 .learner-app .pct-2 {
   --value: 2%;
+  --value-ratio: 0.02;
 }
 
 .learner-app .pct-3 {
   --value: 3%;
+  --value-ratio: 0.03;
 }
 
 .learner-app .pct-4 {
   --value: 4%;
+  --value-ratio: 0.04;
 }
 
 .learner-app .pct-5 {
   --value: 5%;
+  --value-ratio: 0.05;
 }
 
 .learner-app .pct-6 {
   --value: 6%;
+  --value-ratio: 0.06;
 }
 
 .learner-app .pct-7 {
   --value: 7%;
+  --value-ratio: 0.07;
 }
 
 .learner-app .pct-8 {
   --value: 8%;
+  --value-ratio: 0.08;
 }
 
 .learner-app .pct-9 {
   --value: 9%;
+  --value-ratio: 0.09;
 }
 
 .learner-app .pct-10 {
   --value: 10%;
+  --value-ratio: 0.1;
 }
 
 .learner-app .pct-11 {
   --value: 11%;
+  --value-ratio: 0.11;
 }
 
 .learner-app .pct-12 {
   --value: 12%;
+  --value-ratio: 0.12;
 }
 
 .learner-app .pct-13 {
   --value: 13%;
+  --value-ratio: 0.13;
 }
 
 .learner-app .pct-14 {
   --value: 14%;
+  --value-ratio: 0.14;
 }
 
 .learner-app .pct-15 {
   --value: 15%;
+  --value-ratio: 0.15;
 }
 
 .learner-app .pct-16 {
   --value: 16%;
+  --value-ratio: 0.16;
 }
 
 .learner-app .pct-17 {
   --value: 17%;
+  --value-ratio: 0.17;
 }
 
 .learner-app .pct-18 {
   --value: 18%;
+  --value-ratio: 0.18;
 }
 
 .learner-app .pct-19 {
   --value: 19%;
+  --value-ratio: 0.19;
 }
 
 .learner-app .pct-20 {
   --value: 20%;
+  --value-ratio: 0.2;
 }
 
 .learner-app .pct-21 {
   --value: 21%;
+  --value-ratio: 0.21;
 }
 
 .learner-app .pct-22 {
   --value: 22%;
+  --value-ratio: 0.22;
 }
 
 .learner-app .pct-23 {
   --value: 23%;
+  --value-ratio: 0.23;
 }
 
 .learner-app .pct-24 {
   --value: 24%;
+  --value-ratio: 0.24;
 }
 
 .learner-app .pct-25 {
   --value: 25%;
+  --value-ratio: 0.25;
 }
 
 .learner-app .pct-26 {
   --value: 26%;
+  --value-ratio: 0.26;
 }
 
 .learner-app .pct-27 {
   --value: 27%;
+  --value-ratio: 0.27;
 }
 
 .learner-app .pct-28 {
   --value: 28%;
+  --value-ratio: 0.28;
 }
 
 .learner-app .pct-29 {
   --value: 29%;
+  --value-ratio: 0.29;
 }
 
 .learner-app .pct-30 {
   --value: 30%;
+  --value-ratio: 0.3;
 }
 
 .learner-app .pct-31 {
   --value: 31%;
+  --value-ratio: 0.31;
 }
 
 .learner-app .pct-32 {
   --value: 32%;
+  --value-ratio: 0.32;
 }
 
 .learner-app .pct-33 {
   --value: 33%;
+  --value-ratio: 0.33;
 }
 
 .learner-app .pct-34 {
   --value: 34%;
+  --value-ratio: 0.34;
 }
 
 .learner-app .pct-35 {
   --value: 35%;
+  --value-ratio: 0.35;
 }
 
 .learner-app .pct-36 {
   --value: 36%;
+  --value-ratio: 0.36;
 }
 
 .learner-app .pct-37 {
   --value: 37%;
+  --value-ratio: 0.37;
 }
 
 .learner-app .pct-38 {
   --value: 38%;
+  --value-ratio: 0.38;
 }
 
 .learner-app .pct-39 {
   --value: 39%;
+  --value-ratio: 0.39;
 }
 
 .learner-app .pct-40 {
   --value: 40%;
+  --value-ratio: 0.4;
 }
 
 .learner-app .pct-41 {
   --value: 41%;
+  --value-ratio: 0.41;
 }
 
 .learner-app .pct-42 {
   --value: 42%;
+  --value-ratio: 0.42;
 }
 
 .learner-app .pct-43 {
   --value: 43%;
+  --value-ratio: 0.43;
 }
 
 .learner-app .pct-44 {
   --value: 44%;
+  --value-ratio: 0.44;
 }
 
 .learner-app .pct-45 {
   --value: 45%;
+  --value-ratio: 0.45;
 }
 
 .learner-app .pct-46 {
   --value: 46%;
+  --value-ratio: 0.46;
 }
 
 .learner-app .pct-47 {
   --value: 47%;
+  --value-ratio: 0.47;
 }
 
 .learner-app .pct-48 {
   --value: 48%;
+  --value-ratio: 0.48;
 }
 
 .learner-app .pct-49 {
   --value: 49%;
+  --value-ratio: 0.49;
 }
 
 .learner-app .pct-50 {
   --value: 50%;
+  --value-ratio: 0.5;
 }
 
 .learner-app .pct-51 {
   --value: 51%;
+  --value-ratio: 0.51;
 }
 
 .learner-app .pct-52 {
   --value: 52%;
+  --value-ratio: 0.52;
 }
 
 .learner-app .pct-53 {
   --value: 53%;
+  --value-ratio: 0.53;
 }
 
 .learner-app .pct-54 {
   --value: 54%;
+  --value-ratio: 0.54;
 }
 
 .learner-app .pct-55 {
   --value: 55%;
+  --value-ratio: 0.55;
 }
 
 .learner-app .pct-56 {
   --value: 56%;
+  --value-ratio: 0.56;
 }
 
 .learner-app .pct-57 {
   --value: 57%;
+  --value-ratio: 0.57;
 }
 
 .learner-app .pct-58 {
   --value: 58%;
+  --value-ratio: 0.58;
 }
 
 .learner-app .pct-59 {
   --value: 59%;
+  --value-ratio: 0.59;
 }
 
 .learner-app .pct-60 {
   --value: 60%;
+  --value-ratio: 0.6;
 }
 
 .learner-app .pct-61 {
   --value: 61%;
+  --value-ratio: 0.61;
 }
 
 .learner-app .pct-62 {
   --value: 62%;
+  --value-ratio: 0.62;
 }
 
 .learner-app .pct-63 {
   --value: 63%;
+  --value-ratio: 0.63;
 }
 
 .learner-app .pct-64 {
   --value: 64%;
+  --value-ratio: 0.64;
 }
 
 .learner-app .pct-65 {
   --value: 65%;
+  --value-ratio: 0.65;
 }
 
 .learner-app .pct-66 {
   --value: 66%;
+  --value-ratio: 0.66;
 }
 
 .learner-app .pct-67 {
   --value: 67%;
+  --value-ratio: 0.67;
 }
 
 .learner-app .pct-68 {
   --value: 68%;
+  --value-ratio: 0.68;
 }
 
 .learner-app .pct-69 {
   --value: 69%;
+  --value-ratio: 0.69;
 }
 
 .learner-app .pct-70 {
   --value: 70%;
+  --value-ratio: 0.7;
 }
 
 .learner-app .pct-71 {
   --value: 71%;
+  --value-ratio: 0.71;
 }
 
 .learner-app .pct-72 {
   --value: 72%;
+  --value-ratio: 0.72;
 }
 
 .learner-app .pct-73 {
   --value: 73%;
+  --value-ratio: 0.73;
 }
 
 .learner-app .pct-74 {
   --value: 74%;
+  --value-ratio: 0.74;
 }
 
 .learner-app .pct-75 {
   --value: 75%;
+  --value-ratio: 0.75;
 }
 
 .learner-app .pct-76 {
   --value: 76%;
+  --value-ratio: 0.76;
 }
 
 .learner-app .pct-77 {
   --value: 77%;
+  --value-ratio: 0.77;
 }
 
 .learner-app .pct-78 {
   --value: 78%;
+  --value-ratio: 0.78;
 }
 
 .learner-app .pct-79 {
   --value: 79%;
+  --value-ratio: 0.79;
 }
 
 .learner-app .pct-80 {
   --value: 80%;
+  --value-ratio: 0.8;
 }
 
 .learner-app .pct-81 {
   --value: 81%;
+  --value-ratio: 0.81;
 }
 
 .learner-app .pct-82 {
   --value: 82%;
+  --value-ratio: 0.82;
 }
 
 .learner-app .pct-83 {
   --value: 83%;
+  --value-ratio: 0.83;
 }
 
 .learner-app .pct-84 {
   --value: 84%;
+  --value-ratio: 0.84;
 }
 
 .learner-app .pct-85 {
   --value: 85%;
+  --value-ratio: 0.85;
 }
 
 .learner-app .pct-86 {
   --value: 86%;
+  --value-ratio: 0.86;
 }
 
 .learner-app .pct-87 {
   --value: 87%;
+  --value-ratio: 0.87;
 }
 
 .learner-app .pct-88 {
   --value: 88%;
+  --value-ratio: 0.88;
 }
 
 .learner-app .pct-89 {
   --value: 89%;
+  --value-ratio: 0.89;
 }
 
 .learner-app .pct-90 {
   --value: 90%;
+  --value-ratio: 0.9;
 }
 
 .learner-app .pct-91 {
   --value: 91%;
+  --value-ratio: 0.91;
 }
 
 .learner-app .pct-92 {
   --value: 92%;
+  --value-ratio: 0.92;
 }
 
 .learner-app .pct-93 {
   --value: 93%;
+  --value-ratio: 0.93;
 }
 
 .learner-app .pct-94 {
   --value: 94%;
+  --value-ratio: 0.94;
 }
 
 .learner-app .pct-95 {
   --value: 95%;
+  --value-ratio: 0.95;
 }
 
 .learner-app .pct-96 {
   --value: 96%;
+  --value-ratio: 0.96;
 }
 
 .learner-app .pct-97 {
   --value: 97%;
+  --value-ratio: 0.97;
 }
 
 .learner-app .pct-98 {
   --value: 98%;
+  --value-ratio: 0.98;
 }
 
 .learner-app .pct-99 {
   --value: 99%;
+  --value-ratio: 0.99;
 }
 
 .learner-app .pct-100 {
   --value: 100%;
+  --value-ratio: 1;
 }
 
 /* ---------- Tab bar ---------- */
@@ -3346,14 +3460,6 @@ html:has(.learner-app) {
   border: 1px solid var(--ex-feedback-border);
   border-radius: 10px;
   background: var(--ex-feedback-bg);
-  animation: ex-pop var(--dur) ease-out;
-}
-
-@keyframes ex-pop {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
 }
 
 .learner-app .m02-feedback .grow {
@@ -3467,7 +3573,7 @@ html:has(.learner-app) {
   margin: 0;
   padding: var(--sp-3) var(--sp-3);
   border: 1px solid var(--ex-wrong-border);
-  border-radius: 10px;
+  border-radius: var(--r-md); /* W-19 */
   background: var(--red-100);
   color: var(--ex-wrong-text);
   font-size: 0.8125rem;
@@ -4101,10 +4207,11 @@ html:has(.learner-app) {
 
 /* Lượt 9: below 1024px .done-card is display: contents, so the one entrance
    effect (done-rise, learner-web.css) runs on .done-main instead; from
-   1024px learner-web.css runs it on .done-card. Off for reduced motion. */
+   1024px learner-web.css runs it on .done-card. Off for reduced motion.
+   `backwards` (UI-UP 2a2): nothing stays applied once it has run. */
 @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
   .learner-app .done-main {
-    animation: done-rise 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: done-rise 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 }
 
@@ -4148,6 +4255,101 @@ html:has(.learner-app) {
   margin-left: 2px;
   font-size: 1.625rem;
   font-weight: 600;
+}
+
+/* Q430: 12 dots fly out sideways once (learner-motion.css), from a zero-size
+   anchor under the medal or the unit title, so they cross no text and move
+   no layout. At rest they are invisible (reduced motion shows none) and they
+   never take a click. */
+.learner-app .done-burst {
+  position: relative;
+  display: block;
+  width: 0;
+  height: 0;
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+.learner-app .done-burst > i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--celebrate-dot-1);
+  opacity: 0;
+}
+
+.learner-app .done-burst > i:nth-child(3n + 2) {
+  background: var(--celebrate-dot-2);
+}
+
+.learner-app .done-burst > i:nth-child(3n) {
+  background: var(--celebrate-dot-3);
+}
+
+.learner-app .done-burst > i:nth-child(7) {
+  background: var(--celebrate-dot-accent);
+}
+
+.learner-app .done-burst > i:nth-child(1) {
+  --burst-x: 176px;
+  --burst-y: 16px;
+}
+
+.learner-app .done-burst > i:nth-child(2) {
+  --burst-x: 148px;
+  --burst-y: 24px;
+}
+
+.learner-app .done-burst > i:nth-child(3) {
+  --burst-x: 124px;
+  --burst-y: 12px;
+}
+
+.learner-app .done-burst > i:nth-child(4) {
+  --burst-x: 100px;
+  --burst-y: 20px;
+}
+
+.learner-app .done-burst > i:nth-child(5) {
+  --burst-x: 76px;
+  --burst-y: 10px;
+}
+
+.learner-app .done-burst > i:nth-child(6) {
+  --burst-x: 52px;
+  --burst-y: 18px;
+}
+
+.learner-app .done-burst > i:nth-child(7) {
+  --burst-x: -176px;
+  --burst-y: 18px;
+}
+
+.learner-app .done-burst > i:nth-child(8) {
+  --burst-x: -148px;
+  --burst-y: 10px;
+}
+
+.learner-app .done-burst > i:nth-child(9) {
+  --burst-x: -124px;
+  --burst-y: 22px;
+}
+
+.learner-app .done-burst > i:nth-child(10) {
+  --burst-x: -100px;
+  --burst-y: 12px;
+}
+
+.learner-app .done-burst > i:nth-child(11) {
+  --burst-x: -76px;
+  --burst-y: 20px;
+}
+
+.learner-app .done-burst > i:nth-child(12) {
+  --burst-x: -52px;
+  --burst-y: 8px;
 }
 
 .learner-app .done-actions {
@@ -9161,7 +9363,7 @@ html:has(.learner-app) {
   gap: var(--sp-3);
   padding: var(--sp-4);
   border: 1px solid var(--path-hairline);
-  border-radius: 10px;
+  border-radius: var(--r-md); /* W-19 */
   background: var(--paper);
 }
 
@@ -9213,7 +9415,7 @@ html:has(.learner-app) {
   width: 100%;
   aspect-ratio: 1 / 1;
   margin-bottom: var(--sp-1);
-  border-radius: 6px;
+  border-radius: var(--r-sm); /* W-19 */
   background: var(--jade-50);
   color: var(--text-strong);
   container-type: inline-size;
@@ -9244,7 +9446,7 @@ html:has(.learner-app) {
 .learner-app .topic-word__img {
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 6px;
+  border-radius: var(--r-sm); /* W-19 */
   object-fit: cover;
   background: var(--jade-50);
 }

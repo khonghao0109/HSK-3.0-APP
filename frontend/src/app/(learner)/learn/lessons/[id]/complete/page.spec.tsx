@@ -190,6 +190,16 @@ describe('LessonCompletePage', () => {
     expect(container.querySelector('[style]')).toBeNull();
   });
 
+  it('Q430: one hidden burst of 12 dots sits right under the medal, no inline style', async () => {
+    const { container } = await renderComplete();
+    const burst = container.querySelector('.done-medal + .done-burst');
+    expect(burst).toHaveAttribute('aria-hidden', 'true');
+    expect(burst?.querySelectorAll(':scope > i')).toHaveLength(12);
+    expect(container.querySelectorAll('.done-burst')).toHaveLength(1);
+    // The score stays the medal's only text.
+    expect(container.querySelector('.done-medal')?.textContent).toBe('92%');
+  });
+
   it('links Bài tiếp theo to the next lesson of the Level by position (Q61)', async () => {
     await renderComplete();
     expect(screen.getByRole('link', { name: 'Bài tiếp theo' })).toHaveAttribute(

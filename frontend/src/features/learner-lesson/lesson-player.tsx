@@ -698,7 +698,7 @@ export function LessonPlayer({
         )}
       </header>
 
-      <main className="m02-sheet ex-body" ref={bodyRef}>
+      <main className="m02-sheet ex-body mo-page-in" ref={bodyRef}>
         {/* M2.10b: web kicker (mẫu practice-mcq/listening.html). Only the two
             mocked types carry the sample's own label; the others show the
             lesson title alone (no invented copy). */}
@@ -884,10 +884,10 @@ export function LessonPlayer({
                 <p className="pq-foot__hint w-only">Chọn một đáp án.</p>
               )}
             {result?.correct === true && (
-              <div className="m02-feedback">
+              <div className="m02-feedback mo-feedback">
                 <Icon
                   name="check-circle"
-                  className="m02-feedback__icon m02-feedback__icon--ok"
+                  className="m02-feedback__icon m02-feedback__icon--ok mo-feedback-icon"
                 />
                 <div className="grow">
                   <p className="m02-feedback__title">
@@ -909,8 +909,8 @@ export function LessonPlayer({
               <div
                 className={
                   current?.kind === 'matching'
-                    ? 'm02-feedback m02-feedback--neutral'
-                    : `m02-feedback m02-feedback--wrong${asking ? ' m02-feedback--ask' : ''}`
+                    ? 'm02-feedback m02-feedback--neutral mo-feedback'
+                    : `m02-feedback m02-feedback--wrong mo-feedback${asking ? ' m02-feedback--ask' : ''}`
                 }
               >
                 <Icon
@@ -919,7 +919,7 @@ export function LessonPlayer({
                       ? 'check-circle-line'
                       : 'x-circle'
                   }
-                  className="m02-feedback__icon"
+                  className="m02-feedback__icon mo-feedback-icon"
                 />
                 <div className="grow">
                   <p className="m02-feedback__title">{wrongTitle}</p>

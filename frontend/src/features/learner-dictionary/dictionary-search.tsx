@@ -11,7 +11,10 @@ import {
 } from 'react';
 
 import { ToastButton } from '@/features/learner-shell/learner-toast';
-import { TOAST_COMING_SOON } from '@/features/learner-shell/learner-toast-messages';
+import {
+  TOAST_APP_ONLY,
+  TOAST_COMING_SOON,
+} from '@/features/learner-shell/learner-toast-messages';
 import {
   goToConsent,
   isConsentRequiredResponse,
@@ -309,25 +312,26 @@ export function DictionarySearch({
                   Tra từ
                 </button>
               </div>
+              {/* Q457: handwriting and photo lookup live in the app. */}
               <div className="dict-search__tools">
                 <ToastButton
                   aria-label="Tra bằng chữ viết tay"
-                  message={TOAST_COMING_SOON}
+                  message={TOAST_APP_ONLY}
                 >
                   <Icon name="m03-pen" />
                   <span className="dict-tools__label w-only">
                     Viết tay
-                    <span className="w-tag w-tag--soon">Sắp có</span>
+                    <span className="w-tag w-tag--app">Trên app</span>
                   </span>
                 </ToastButton>
                 <ToastButton
                   aria-label="Tra bằng ảnh chụp"
-                  message={TOAST_COMING_SOON}
+                  message={TOAST_APP_ONLY}
                 >
                   <Icon name="camera" />
                   <span className="dict-tools__label w-only">
                     Ảnh chụp
-                    <span className="w-tag w-tag--soon">Sắp có</span>
+                    <span className="w-tag w-tag--app">Trên app</span>
                   </span>
                 </ToastButton>
                 <ToastButton
