@@ -99,6 +99,11 @@ export class JobsModule {
                 name: JOB_NAMES.PURGE_AI_QUOTA_LEDGER,
                 options: { retryLimit: 3, retryBackoff: true },
               },
+              {
+                // M2.B7: a missed run is not retried; the next one (5 min) covers it.
+                name: JOB_NAMES.SEND_STUDY_REMINDERS,
+                options: { policy: 'singleton', retryLimit: 0 },
+              },
             ];
 
             for (const queue of queuesToCreate) {

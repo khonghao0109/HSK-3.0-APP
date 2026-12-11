@@ -23,7 +23,11 @@ import type {
   LearningHomeCourseLessonDto,
   LearningHomeResponseDto,
 } from './dto/learning-home-response.dto';
-import { countStreak, type LearningDayRun } from './learning-home.policy';
+import {
+  countStreak,
+  keepCourseLessons,
+  type LearningDayRun,
+} from './learning-home.policy';
 
 @Injectable()
 export class LearningHomeService {
@@ -71,12 +75,25 @@ export class LearningHomeService {
       );
     }
 
+    // GĐ5 M2.12c: a topic course picks only its own lessons; with no course
+    // at all the per-level pick stays unchanged.
+    const levels =
+      current?.course.kind === 'topic'
+        ? keepCourseLessons(
+            pathLevels,
+            new Map(
+              current.units.flatMap((unit) =>
+                unit.lessons.map((lesson) => [lesson.id, lesson] as const),
+              ),
+            ),
+          )
+        : pathLevels;
     const next = selectNextLesson({
-      levels: pathLevels,
+      levels,
       targetLevelOrderIndex: goal?.targetLevel.orderIndex ?? null,
     });
     const continued = next
-      ? pathLevels
+      ? levels
           .find((level) => level.code === next.levelCode)
           ?.lessons.find((lesson) => lesson.id === next.lessonId)
       : undefined;

@@ -12,11 +12,20 @@ import { getOptionalConsents } from '@/features/legal/legal-documents-service';
 import { PlacementProfileSection } from '@/features/learner-placement/placement-profile-section';
 import type { PlacementResult } from '@/features/learner-placement/placement-result-model';
 import { getLatestPlacementResult } from '@/features/learner-placement/placement-service';
-import { getOnboardingStatus } from '@/features/onboarding/onboarding-service';
+import {
+  getCurrentGoal,
+  getOnboardingStatus,
+} from '@/features/onboarding/onboarding-service';
+import { StudyReminderSettings } from '@/features/onboarding/study-reminder-settings';
 import { OptionalConsentSwitches } from '@/features/privacy/optional-consent-switches';
 import { PrivacyRightsPanel } from '@/features/privacy/privacy-rights-panel';
 import { isAuthFailure } from '@/lib/api/api-error';
 import { redirectIfConsentRequired } from '@/lib/api/learner-session-failure';
+
+/** F3 (Q468): the reminder email's "Tắt nhắc nhở" link comes back here after sign-in. */
+const SIGN_IN = '/sign-in?next=/learn/profile';
+/** R7: the reminder email's link (`?anchor=nhac-hoc#nhac-hoc`) keeps its section. */
+const SIGN_IN_TO_REMINDER = `${SIGN_IN}&anchor=nhac-hoc`;
 
 export const metadata: Metadata = {
   title: 'Hồ sơ',
@@ -49,10 +58,16 @@ async function readPlacement(token: string): Promise<Placement> {
  * "Quyền riêng tư & dữ liệu" (M1.7b2 B3: optional consents, PO 24/11; data
  * export and deletion, Q195; mẫu web/account-settings.html #privacy).
  */
-export default async function LearnerProfilePage() {
+export default async function LearnerProfilePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ anchor?: string | string[] }>;
+} = {}) {
+  const signIn =
+    (await searchParams)?.anchor === 'nhac-hoc' ? SIGN_IN_TO_REMINDER : SIGN_IN;
   const session = await getServerLearnerSession();
   if (session.state !== 'learner' || !session.token) {
-    redirect('/sign-in');
+    redirect(signIn);
   }
 
   // Only the display name comes from /learning/home: any failure other than
@@ -68,6 +83,11 @@ export default async function LearnerProfilePage() {
   );
   const placementRead = readPlacement(session.token);
   const aiRead = readAiStatus();
+  // F3: no active goal (or a failed read) hides "Nhắc học"; nothing to switch.
+  const goalRead = getCurrentGoal(session.token).then(
+    (goal) => ({ goal, error: null }),
+    (error: unknown) => ({ goal: null, error }),
+  );
   try {
     const home = await getLearningHome(session.token);
     greetingName = home.greetingName;
@@ -88,8 +108,13 @@ export default async function LearnerProfilePage() {
     redirectIfConsentRequired(placement.error, '/learn/profile');
     if (isAuthFailure(placement.error)) authFailed = true;
   }
+  const reminder = await goalRead;
+  if (reminder.error !== null) {
+    redirectIfConsentRequired(reminder.error, '/learn/profile');
+    if (isAuthFailure(reminder.error)) authFailed = true;
+  }
   if (authFailed) {
-    redirect('/sign-in');
+    redirect(signIn);
   }
   // Q414, chat-spec §1.2: nothing about AI unless the chat is on; off with history shows only the clear row.
   const ai = await aiRead;
@@ -122,6 +147,28 @@ export default async function LearnerProfilePage() {
         <LearnerLogoutButton />
         {placement.section ? (
           <PlacementProfileSection latest={placement.section.latest} />
+        ) : null}
+        {reminder.goal ? (
+          <section
+            className="profile__privacy profile__reminder"
+            id="nhac-hoc"
+            aria-labelledby="profile-reminder-title"
+          >
+            {/* Mẫu web/notifications.html "Tuỳ chọn thông báo": only "Nhắc học" (M5.x for the rest). */}
+            <h2 className="profile__h2" id="profile-reminder-title">
+              Tuỳ chọn thông báo
+            </h2>
+            <p className="uxb-fine">
+              Chọn loại thông báo bạn muốn nhận. Thay đổi được lưu vào tài
+              khoản.
+            </p>
+            <StudyReminderSettings
+              initial={{
+                reminderEnabled: reminder.goal.reminderEnabled,
+                reminderTime: reminder.goal.reminderTime,
+              }}
+            />
+          </section>
         ) : null}
         <section
           className="profile__privacy"

@@ -14,11 +14,14 @@ export function AuthScreen({
   subtitle,
   children,
   terms,
+  onSocial,
 }: {
   subtitle: string;
   children: ReactNode;
   /** Replaces the passive legal line (sign-up puts its consent checkbox here, Q188). */
   terms?: ReactNode;
+  /** M2.1e: Google/Facebook sign-in; resolves to a sentence to show, or null. Apple stays "coming soon" (Q448). */
+  onSocial?: (provider: 'google' | 'facebook') => Promise<string | null>;
 }) {
   const [toast, setToast] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -26,10 +29,19 @@ export function AuthScreen({
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
-  const showComingSoon = () => {
+  const showToast = (message: string) => {
     if (timer.current) clearTimeout(timer.current);
-    setToast(COMING_SOON);
+    setToast(message);
     timer.current = setTimeout(() => setToast(null), 2400);
+  };
+  const showComingSoon = () => showToast(COMING_SOON);
+  const press = async (provider: 'Google' | 'Apple' | 'Facebook') => {
+    if (provider === 'Apple' || !onSocial) {
+      showComingSoon();
+      return;
+    }
+    const message = await onSocial(provider === 'Google' ? 'google' : 'facebook');
+    if (message) showToast(message);
   };
 
   return (
@@ -57,7 +69,7 @@ export function AuthScreen({
             <Text style={styles.dividerText}>hoặc</Text>
             <View style={styles.dividerRule} />
           </View>
-          {/* OAuth is M2.1e; the buttons only announce it for now. */}
+          {/* M2.1e: Google/Facebook open the system browser (Q452); Apple comes later (Q448). */}
           <View style={styles.social}>
             {(['Google', 'Apple', 'Facebook'] as const).map((provider) => (
               <Button
@@ -65,7 +77,7 @@ export function AuthScreen({
                 variant="social"
                 leading={<Logo name={provider === 'Google' ? 'google' : provider === 'Apple' ? 'apple' : 'facebook'} size={25.6} />}
                 label={`Tiếp tục với ${provider}`}
-                onPress={showComingSoon}
+                onPress={() => void press(provider)}
               />
             ))}
           </View>

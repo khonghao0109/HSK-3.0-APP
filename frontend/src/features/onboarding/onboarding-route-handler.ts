@@ -18,6 +18,7 @@ import {
   levelsResponseSchema,
   onboardingCompleteInputSchema,
   onboardingStatusResponseSchema,
+  studyReminderInputSchema,
   userGoalSchema,
   type LevelItem,
 } from './onboarding-contract';
@@ -41,7 +42,7 @@ export type OnboardingHandlerDependencies = {
     path: string,
     options?: {
       token?: string;
-      method?: 'GET' | 'POST';
+      method?: 'GET' | 'POST' | 'PUT';
       body?: unknown;
     },
   ) => Promise<T>;
@@ -94,6 +95,50 @@ function handleBackendError(
     return safeResponse(429);
   }
   return safeResponse(503);
+}
+
+/**
+ * F3 (Q468): `PUT /api/learner/study-reminder` → `PUT
+ * /onboarding/goals/current/reminder`. Changes only the reminder of the
+ * current goal; the plan stays as it is.
+ */
+export async function handleStudyReminderUpdate(
+  request: NextRequest,
+  deps: OnboardingHandlerDependencies,
+): Promise<NextResponse> {
+  if (!isSameOrigin(request, deps.appOrigin)) return safeResponse(403);
+  const token = request.cookies.get(deps.learnerCookieName)?.value;
+  if (!token) return safeResponse(401);
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return safeResponse(400);
+  }
+  const input = studyReminderInputSchema.safeParse(body);
+  if (!input.success) return safeResponse(400);
+
+  let raw: unknown;
+  try {
+    raw = await deps.requestBackend(
+      '/api/v1/onboarding/goals/current/reminder',
+      { token, method: 'PUT', body: input.data },
+    );
+  } catch (error) {
+    if (statusFromError(error) === 404) return safeResponse(404);
+    return handleBackendError(error, deps);
+  }
+  const goal = goalCreatedResponseSchema.safeParse(raw);
+  if (!goal.success) return safeResponse(503);
+  const response = NextResponse.json({
+    success: true,
+    data: {
+      reminderEnabled: goal.data.data.reminderEnabled,
+      reminderTime: goal.data.data.reminderTime,
+    },
+  });
+  response.headers.set('cache-control', 'no-store');
+  return response;
 }
 
 export async function handleOnboardingComplete(

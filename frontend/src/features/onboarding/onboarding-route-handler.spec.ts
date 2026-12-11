@@ -6,6 +6,7 @@ import { getRefreshCookieName } from '@/lib/auth/session-cookie';
 
 import {
   handleOnboardingComplete,
+  handleStudyReminderUpdate,
   type OnboardingHandlerDependencies,
 } from './onboarding-route-handler';
 
@@ -829,5 +830,150 @@ describe('handleOnboardingComplete', () => {
         token: 'my-token',
       });
     });
+  });
+});
+
+describe('handleStudyReminderUpdate (F3, Q468)', () => {
+  const cookies = { [learnerCookieName]: 'my-token' };
+
+  function goalWith(reminderEnabled: boolean, reminderTime: string | null) {
+    const goal = sampleGoalResponse();
+    return {
+      ...goal,
+      data: { ...goal.data, reminderEnabled, reminderTime },
+    };
+  }
+
+  it('changes only the reminder of the current goal and returns only the reminder', async () => {
+    const requestBackend = vi.fn().mockResolvedValue(goalWith(false, null));
+    const response = await handleStudyReminderUpdate(
+      createRequest({ cookies, body: { reminderEnabled: false } }),
+      createDeps({ requestBackend }),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({
+      success: true,
+      data: { reminderEnabled: false, reminderTime: null },
+    });
+    expect(requestBackend).toHaveBeenCalledTimes(1);
+    expect(requestBackend).toHaveBeenCalledWith(
+      '/api/v1/onboarding/goals/current/reminder',
+      { token: 'my-token', method: 'PUT', body: { reminderEnabled: false } },
+    );
+  });
+
+  it('sends the time only with the reminder on', async () => {
+    const requestBackend = vi.fn().mockResolvedValue(goalWith(true, '06:30'));
+    const response = await handleStudyReminderUpdate(
+      createRequest({
+        cookies,
+        body: { reminderEnabled: true, reminderTime: '06:30' },
+      }),
+      createDeps({ requestBackend }),
+    );
+    expect(response.status).toBe(200);
+    expect(requestBackend).toHaveBeenCalledWith(
+      '/api/v1/onboarding/goals/current/reminder',
+      {
+        token: 'my-token',
+        method: 'PUT',
+        body: { reminderEnabled: true, reminderTime: '06:30' },
+      },
+    );
+  });
+
+  it('refuses a foreign origin, no cookie and bodies that break the reminder rule, without calling the backend', async () => {
+    const requestBackend = vi.fn();
+    const deps = createDeps({ requestBackend });
+    expect(
+      (
+        await handleStudyReminderUpdate(
+          createRequest({
+            origin: 'http://malicious.example.test',
+            cookies,
+            body: { reminderEnabled: false },
+          }),
+          deps,
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await handleStudyReminderUpdate(
+          createRequest({ body: { reminderEnabled: false } }),
+          deps,
+        )
+      ).status,
+    ).toBe(401);
+    for (const body of [
+      { reminderEnabled: true },
+      { reminderEnabled: false, reminderTime: '07:00' },
+      { reminderEnabled: true, reminderTime: '7:00' },
+      { reminderEnabled: 'true', reminderTime: '07:00' },
+      { reminderEnabled: false, dailyMinutes: 30 },
+    ]) {
+      expect(
+        (
+          await handleStudyReminderUpdate(
+            createRequest({ cookies, body }),
+            deps,
+          )
+        ).status,
+      ).toBe(400);
+    }
+    expect(
+      (
+        await handleStudyReminderUpdate(
+          createRequest({ cookies, rawBody: '{' }),
+          deps,
+        )
+      ).status,
+    ).toBe(400);
+    expect(requestBackend).not.toHaveBeenCalled();
+  });
+
+  it('clears the session on 401, says 404 without a goal, and hides other failures', async () => {
+    const run = (error: unknown) =>
+      handleStudyReminderUpdate(
+        createRequest({ cookies, body: { reminderEnabled: false } }),
+        createDeps({ requestBackend: vi.fn().mockRejectedValue(error) }),
+      );
+    const lost = await run(backendError(401));
+    expect(lost.status).toBe(401);
+    expect(lost.cookies.get(learnerCookieName)?.value).toBe('');
+    expect((await run(backendError(404))).status).toBe(404);
+    expect((await run(backendError(429))).status).toBe(429);
+    expect((await run(backendError(500))).status).toBe(503);
+    expect((await run(timeoutError())).status).toBe(503);
+  });
+
+  it('keeps the cookies on a consent 403 and says consent is required (R8)', async () => {
+    const response = await handleStudyReminderUpdate(
+      createRequest({ cookies, body: { reminderEnabled: false } }),
+      createDeps({
+        requestBackend: vi.fn().mockRejectedValue(
+          new BackendRequestError(
+            normalizeApiFailure({
+              status: 403,
+              body: { error: { code: 'CONSENT_REQUIRED' } },
+            }),
+          ),
+        ),
+      }),
+    );
+    expect(response.status).toBe(403);
+    expect(response.headers.get('x-hsk-consent')).toBe('required');
+    expect(response.cookies.get(learnerCookieName)).toBeUndefined();
+  });
+
+  it('answers 503 when the backend reply is not a goal', async () => {
+    const response = await handleStudyReminderUpdate(
+      createRequest({ cookies, body: { reminderEnabled: false } }),
+      createDeps({
+        requestBackend: vi.fn().mockResolvedValue({ success: true, data: {} }),
+      }),
+    );
+    expect(response.status).toBe(503);
   });
 });

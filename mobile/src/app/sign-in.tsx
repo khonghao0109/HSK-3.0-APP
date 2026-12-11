@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Pressable, Text, View, type TextInputInstance } from 'react-native';
 
 import { AUTH_MESSAGES, isValidEmail, loginErrorMessage } from '../auth/auth-messages';
+import { startOAuth } from '../auth/oauth-start';
 import { resetTo } from '../auth/reset-stack';
 import { useSession } from '../auth/session-context';
 import { goAfterSignIn } from '../learn/onboarding-api';
@@ -50,7 +51,10 @@ export default function SignInScreen() {
   }
 
   return (
-    <AuthScreen subtitle="Đăng nhập để tiếp tục học">
+    <AuthScreen
+      subtitle="Đăng nhập để tiếp tục học"
+      onSocial={(provider) => startOAuth(session, provider, { intent: 'signin' })}
+    >
       <View style={authStyles.form}>
         <TextField
           label="Email"

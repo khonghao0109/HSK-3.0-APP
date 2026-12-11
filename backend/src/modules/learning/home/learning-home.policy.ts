@@ -1,3 +1,8 @@
+import type {
+  LearningPathLesson,
+  LearningPathLevel,
+} from '../path/learning-path.policy';
+
 /** Most recent run of consecutive local learning days, days as `YYYY-MM-DD`. */
 export type LearningDayRun = {
   lastDay: string;
@@ -24,4 +29,23 @@ export function countStreak(
     return run.runLength;
   }
   return 0;
+}
+
+/**
+ * GĐ5 M2.12c: Home of a topic course picks only among that course's lessons,
+ * with the states of the course path (each unit's own order), not those of
+ * the per-Level path: there a lesson of another course may hold the
+ * Level's `current` marker (final review).
+ */
+export function keepCourseLessons(
+  levels: readonly LearningPathLevel[],
+  courseLessons: ReadonlyMap<number, LearningPathLesson>,
+): LearningPathLevel[] {
+  return levels.map((level) => ({
+    ...level,
+    lessons: level.lessons.flatMap((lesson) => {
+      const own = courseLessons.get(lesson.id);
+      return own ? [own] : [];
+    }),
+  }));
 }

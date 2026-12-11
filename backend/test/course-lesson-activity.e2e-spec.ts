@@ -421,7 +421,8 @@ describe('Course lesson activity (ADR-009 C3b-3) E2E', () => {
   ) {
     const lesson = await prisma.lesson.create({
       data: {
-        courseUnitId,
+        // ADR-009 C4: no unit means the HSK3_TOPIC unit of the Level (trigger).
+        courseUnitId: courseUnitId ?? undefined,
         levelId: lessonLevelId,
         title: `C3b-3 lesson ${slug}`,
         orderIndex,

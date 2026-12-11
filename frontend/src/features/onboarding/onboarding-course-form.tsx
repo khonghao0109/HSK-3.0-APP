@@ -22,22 +22,32 @@ const ERROR_ID = 'course-error';
 /** ADR-009 Q-C4: the default course, preselected and tagged for newcomers. */
 const DEFAULT_COURSE_CODE = 'HSK3_TOPIC';
 
-/** Q362: a textbook course skips the goal screen with hidden hsk_exam/band 1. */
+/**
+ * Q362 + ADR-009 §4 (GĐ5 M2.12c): every course that is not a topic course
+ * (textbook, specialty) skips the goal screen with hidden hsk_exam/band 1.
+ */
+function skipsGoal(course: CourseSummary): boolean {
+  return course.kind !== 'topic';
+}
+
 function nextHref(course: CourseSummary): string {
-  return course.kind === 'textbook'
+  return skipsGoal(course)
     ? `/onboarding/plan?purpose=hsk_exam&band=1&course=${encodeURIComponent(course.code)}`
     : '/onboarding/goal';
 }
 
 function nextStepLabel(course: CourseSummary): string {
-  return course.kind === 'textbook'
+  return skipsGoal(course)
     ? 'Chọn thời gian học mỗi ngày'
     : 'Chọn cấp HSK mục tiêu';
 }
 
 function mobileNote(course: CourseSummary): string {
-  return course.kind === 'textbook'
-    ? 'Bước tiếp theo: chọn thời gian học mỗi ngày (khoá giáo trình không hỏi cấp HSK 3.0).'
+  if (course.kind === 'textbook') {
+    return 'Bước tiếp theo: chọn thời gian học mỗi ngày (khoá giáo trình không hỏi cấp HSK 3.0).';
+  }
+  return skipsGoal(course)
+    ? 'Bước tiếp theo: chọn thời gian học mỗi ngày (khoá chuyên ngành không hỏi cấp HSK 3.0).'
     : 'Bước tiếp theo: chọn cấp HSK mục tiêu.';
 }
 

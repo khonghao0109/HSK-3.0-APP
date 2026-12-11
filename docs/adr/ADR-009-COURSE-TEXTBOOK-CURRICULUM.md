@@ -168,6 +168,10 @@ nullable (forward-only).
   xong hoặc đã có `Progress`. Mặc định unit sau mở khi unit trước xong bài cuối; người học vẫn vào
   được bài đã có `Progress`. Luật nối tiếp xuyên unit chỉ áp cho khoá `textbook` (và tạm cho `specialty`); khoá `topic` mở bài đầu của mỗi unit như lộ trình theo Level (TL 23/11). `Progress` vẫn theo `(userId, lessonId)`, một bài chỉ thuộc một unit
   nên tiến độ tự tách theo khoá. Phần trăm hoàn thành khoá/unit tính từ `Progress`.
+- **Một khoá `topic` đang dùng (GĐ5-CLOSE F5, 11/12/2026):** chỉ có một khoá `kind = 'topic'` chưa
+  archive (`HSK3_TOPIC`); index một phần `Course_one_topic_key` và preflight của C4 giữ luật này, CMS
+  trả `400 COURSE_TOPIC_EXISTS`. Vì vậy trường hợp "hai khoá topic cùng một Level" mà Trang chủ từng
+  phải phân biệt (GĐ5 M2.12c) không còn xảy ra được.
 - **Bài dùng chung giữa hai khoá: không cho.** Mỗi bài thuộc đúng một unit; muốn dùng lại nội dung
   thì nhân bản bài. Nhờ vậy mở khoá và tiến độ không cần xét chéo khoá.
 - **Onboarding và goal:**
@@ -175,8 +179,12 @@ nullable (forward-only).
     chọn band → `UserGoal.targetLevelId` như hiện nay; `LearningPlan` (mỗi ngày một bài của Level
     mục tiêu) chỉ áp cho khoá này.
   - Khoá textbook và specialty: goal chỉ dùng `dailyMinutes` (mục tiêu phút/ngày và nhắc học áp cho
-    mọi khoá). Không tạo `LearningPlan` theo Level cho các khoá này. Kế hoạch theo khoá là việc sau
-    (`LearningPlan.courseId` nullable, forward-only).
+    mọi khoá). Kế hoạch theo khoá là việc sau (`LearningPlan.courseId` nullable, forward-only).
+    **Sửa 11/12/2026 (TL, GĐ5 M2.12c), theo Q362:** onboarding của hai loại khoá này bỏ màn Mục
+    tiêu và vẫn tạo `UserGoal` band 1 (`hsk_exam`) cùng `LearningPlan` HSK1 **ẩn**, để `getStatus`
+    và Trang chủ giữ một luồng; người học không thấy kế hoạch theo Level đó. Câu "không tạo
+    `LearningPlan` theo Level cho các khoá này" trước đây được thay bằng đoạn này. Specialty đi như
+    textbook (`kind !== 'topic'`).
   - `UserGoal.targetLevelId` và `LearningPlan.targetLevelId` hiện bắt buộc; người chỉ học khoá
     textbook vẫn có goal band HSK 3.0 từ onboarding cũ. Khuyến nghị: giữ bắt buộc ở pha này (không
     đổi schema goal), onboarding cho khoá textbook đặt band mặc định ẩn hoặc giữ band người học chọn;
@@ -188,7 +196,8 @@ nullable (forward-only).
   lọc được theo khoá, không theo cấp 2.0.
 - **Đề thi thử:** vẫn theo Level HSK 3.0, không đổi. Chưa có đề HSK 2.0 (PO 20/11).
 
-**Endpoint mới hoặc đổi (chưa viết contract vào `docs/api/api.md`):**
+**Endpoint mới hoặc đổi** (contract ở `docs/api/api.md` A.7c và phần CMS course; câu "chưa viết
+contract" cũ đã hết đúng):
 
 | Endpoint | Loại | Ghi chú |
 | --- | --- | --- |
@@ -197,12 +206,12 @@ nullable (forward-only).
 | `POST /learning/courses/:code/enrollment` | mới | Theo khoá (idempotent) |
 | `DELETE /learning/courses/:code/enrollment` | mới | Bỏ theo dõi: `status = left`, giữ tiến độ |
 | `PUT /learning/current-course` | mới | Chọn khoá đang học |
-| `GET /learning/path` | đổi | Thêm tham số `course`; mặc định khoá đang học. Response gom theo unit thay vì Level; khoá topic vẫn có `levelCode` trên unit |
-| `GET /learning/home` | đổi | Bài tiếp theo lấy từ khoá đang học; thêm tóm tắt khoá |
+| `GET /learning/path` | giữ | **Sửa 11/12/2026 (TL, GĐ5 M2.12c):** không thêm tham số `course`. Lộ trình theo Level giữ nguyên; danh sách gom theo unit của một khoá là `GET /learning/courses/:code` (thay cho ý "`?course=`, gom theo unit" ban đầu) |
+| `GET /learning/home` | đổi | Bài tiếp theo lấy từ khoá đang học; thêm tóm tắt khoá. Khoá topic chỉ chọn trong bài của chính khoá đó (GĐ5 M2.12c) |
 | `GET /learning/lessons`, `GET /lessons`, `GET /lessons/:id` | giữ | Chỉ trả bài có Level; bài không Level → `404` ở `GET /lessons/:id` (api.md A.7c, test N2). Bài không Level chỉ phục vụ qua `GET /learning/lessons/:id` và `GET /learning/courses/:code`. TL 30/11/2026 (M2.13g): giữ như hiện trạng, không thêm `course`/`unit` |
 | `POST /learning/lessons/:id/start` (activity) | đổi | Luật mở khoá theo khoá thay cho theo Level |
-| `GET/PUT onboarding goal` | đổi | Thêm chọn khoá; band chỉ bắt buộc với khoá topic |
-| `GET/POST/PATCH /admin/cms/courses`, `/admin/cms/course-units` | mới | CRUD, publish, archive, công tắc bài khoá |
+| `GET/PUT onboarding goal` | đổi | Thêm chọn khoá; band chỉ hỏi ở khoá topic. Backend goal không đổi: khoá textbook/specialty gửi band 1 ẩn (Q362, sửa 11/12/2026) |
+| `GET/POST/PATCH /admin/cms/courses`, `/admin/cms/course-units` | mới | CRUD, publish, archive, công tắc bài khoá. Unit khoá topic bắt buộc `levelId`; unit khoá khác không được có (`400 COURSE_UNIT_LEVEL_NOT_ALLOWED`, GĐ5 M2.12c), nên bài có Level luôn thuộc khoá topic |
 | `POST /admin/cms/course-units/:id/lessons` | mới | Tạo bài trong unit; `levelId` suy từ unit hoặc null. TL 23/11: route riêng để không đổi `CreateLessonDto` |
 | `GET /admin/cms/lessons` | đổi | Lọc theo `courseId`, `courseUnitId` |
 
@@ -255,8 +264,8 @@ Theo `docs/database/P0_SCHEMA_MIGRATION_RUNBOOK.md`: forward-only, không down m
 | --- | --- | --- | --- |
 | C1 expand | Tạo `Course`, `CourseUnit`, `CourseEnrollment` (kèm partial unique `isCurrent` vì bảng mới còn rỗng); thêm `Lesson.courseUnitId` nullable; unique `(courseUnitId, orderIndex)`. **Giữ** NOT NULL của `Lesson.levelId` (dời sang C3, khi app đã hiểu bài không Level) | Ứng dụng cũ bỏ qua bảng/cột mới; không drop | Không đổi kiểu cột đang dùng nên không ảnh hưởng code hiện có |
 | C2 backfill | Tạo khoá `HSK3_TOPIC` (kind topic, HSK_3_0), mỗi Level hiện có (cả Level chưa có bài) thành một unit (`levelId` = Level đó; TL 23/11: để Level có bài về sau không cần chạy lại mới có unit); gán `courseUnitId` cho bài hiện có (24 bài HSK1 và mọi bài khác); tạo `CourseEnrollment` `isCurrent` cho người có `UserGoal` hoặc `Progress` | Script idempotent `content:course:backfill` (không phải migration SQL, để chạy lại sau mỗi lần nạp bài tới khi C3 xong), chạy lại an toàn; sai thì forward-fix gán lại, không xoá | Không đụng `Progress`, attempt, `LearningEvent` (khoá theo `lessonId`). Kiểm: số bài có `courseUnitId` = tổng bài; số enrollment = số user có goal hoặc progress |
-| C3 app | Bỏ NOT NULL của `Lesson.levelId` (migration riêng đầu C3, tách thành C3b-1 `course_lesson_level_optional`: thêm CHECK bài phải có Level hoặc unit; endpoint cũ chỉ thấy bài có Level; runbook §35); đọc theo khoá sau feature flag: lộ trình, home, activity, CMS, onboarding; công tắc bài khoá | Tắt flag về đường cũ theo Level (dữ liệu hai đường cùng đúng cho khoá topic) | Bài textbook tạo sau C3 không có Level: đường cũ không thấy chúng (chấp nhận khi rollback) |
-| C4 contract | `Lesson.courseUnitId` NOT NULL; CHECK/validation "unit thuộc khoá topic thì bài có `levelId`" | Forward-fix; chạy sau khi log chứng minh mọi bài có unit | Fail nếu còn bài chưa gán unit: preflight đếm trước |
+| C3 app | Bỏ NOT NULL của `Lesson.levelId` (migration riêng đầu C3, tách thành C3b-1 `course_lesson_level_optional`: thêm CHECK bài phải có Level hoặc unit; endpoint cũ chỉ thấy bài có Level; runbook §35); đọc theo khoá: lộ trình, home, activity, CMS, onboarding; công tắc bài khoá. **Không có feature flag** (TL 11/12/2026, GĐ5 M2.12c): C3 đã lên macdev cùng migration C3b-1, enrollment, unit và bài không Level; tắt một flag lúc này không đưa dữ liệu về trạng thái sạch | App rollback về bản tương thích hoặc forward-fix (§12 runbook) | Bài textbook tạo sau C3 không có Level: app cũ không thấy chúng (chấp nhận khi rollback) |
+| C4 contract | `Lesson.courseUnitId` NOT NULL; CHECK/validation "unit thuộc khoá topic thì bài có `levelId`". **Đã làm 11/12/2026 (GĐ5 M2.12d, migration `course_contract`, runbook §44):** trigger gán bài chỉ có `levelId` vào unit `HSK3_TOPIC` của Level (luật C2, nên `POST /admin/cms/lessons` và seed không đổi); constraint trigger giữ `Lesson.levelId` = Level của unit, unit khoá topic có Level, unit khoá khác không | Forward-fix; chạy sau khi log chứng minh mọi bài có unit | Fail nếu còn bài chưa gán unit: preflight trong migration dừng với thông báo đọc được; preflight GĐ5 trên DB `_verify` (giáo trình cấp 1–5): 0 bài thiếu unit sau backfill |
 
 Không hard-delete gì ở mọi pha (ADR-001). Bỏ dùng `@@unique([levelId, orderIndex])` chỉ ở release
 riêng sau C4 nếu cần, không trong chuỗi này.

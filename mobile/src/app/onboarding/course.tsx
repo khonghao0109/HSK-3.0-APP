@@ -36,7 +36,8 @@ export default function OnboardingCourse() {
   const courses = data ?? [];
   const selected = picked ?? defaultCourse(courses);
   const selectedCourse = courses.find((c) => c.code === selected);
-  const textbook = selectedCourse?.kind === 'textbook';
+  // F6 (Q362, ADR-009 §4), like the web: every course but a topic course skips the goal screen.
+  const skipsGoal = selectedCourse !== undefined && selectedCourse.kind !== 'topic';
 
   const next = async () => {
     if (!selectedCourse) return;
@@ -48,7 +49,7 @@ export default function OnboardingCourse() {
         body: { courseCode: selectedCourse.code },
       });
       router.replace(
-        textbook
+        skipsGoal
           ? `/onboarding/plan?purpose=hsk_exam&band=1&course=${encodeURIComponent(selectedCourse.code)}`
           : '/onboarding/goal',
       );
@@ -103,9 +104,11 @@ export default function OnboardingCourse() {
           <View testID="ob-note" style={obStyles.note} accessibilityLiveRegion="polite">
             <Icon name="info" size={18} color={color.jade800} />
             <Text style={obStyles.noteText}>
-              {textbook
+              {selectedCourse?.kind === 'textbook'
                 ? 'Bước tiếp theo: chọn thời gian học mỗi ngày (khoá giáo trình không hỏi cấp HSK 3.0).'
-                : 'Bước tiếp theo: chọn cấp HSK mục tiêu.'}
+                : skipsGoal
+                  ? 'Bước tiếp theo: chọn thời gian học mỗi ngày (khoá chuyên ngành không hỏi cấp HSK 3.0).'
+                  : 'Bước tiếp theo: chọn cấp HSK mục tiêu.'}
             </Text>
           </View>
           {error ? <ErrorAlert message={error} /> : null}

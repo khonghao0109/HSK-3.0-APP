@@ -168,6 +168,28 @@ export const envValidationSchema = Joi.object({
     .uri({ scheme: ['http', 'https'] })
     .optional(),
   AI_RAG_SHARED_SECRET: Joi.string().min(32).optional(),
+  // M2.1e (Q448): a provider is on only when both its id and secret are set.
+  GOOGLE_OAUTH_CLIENT_ID: Joi.string().max(200).optional(),
+  GOOGLE_OAUTH_CLIENT_SECRET: Joi.string().max(200).optional(),
+  FACEBOOK_APP_ID: Joi.string()
+    .pattern(/^\d{5,32}$/)
+    .optional(),
+  FACEBOOK_APP_SECRET: Joi.string().max(200).optional(),
+  // Exact Expo Go return URLs (comma-separated) for local mobile testing;
+  // refused in production (security review 5a).
+  OAUTH_MOBILE_DEV_RETURN_URLS: Joi.when('NODE_ENV', {
+    is: 'production',
+    then: Joi.forbidden(),
+    otherwise: Joi.string().max(1000).optional(),
+  }),
+  // Fake provider base URL for e2e only; refused outside NODE_ENV=test.
+  OAUTH_TEST_PROVIDER_BASE_URL: Joi.when('NODE_ENV', {
+    is: 'test',
+    then: Joi.string()
+      .uri({ scheme: ['http'] })
+      .optional(),
+    otherwise: Joi.forbidden(),
+  }),
   MEDIA_INGESTION_MAX_CONCURRENCY: Joi.number()
     .integer()
     .min(1)

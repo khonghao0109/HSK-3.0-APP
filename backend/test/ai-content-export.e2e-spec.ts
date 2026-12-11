@@ -7,6 +7,7 @@ import {
   exportAiContent,
 } from '../src/modules/ai-export/ai-content-export';
 import { assertDisposableTestDatabase } from './utils/assert-disposable-database';
+import { deleteTestLevel } from './utils/level-cleanup';
 
 /**
  * M7.4b2 (chat-spec §3.1): the JSONL handed to `rag-api` holds only content a
@@ -406,7 +407,7 @@ describe('AI content export (M7.4b2)', () => {
       });
       // Borrowed levels go back exactly as found; ones this suite made are removed.
       for (const { id, created, status, deletedAt } of borrowed) {
-        if (created) await prisma.level.delete({ where: { id } });
+        if (created) await deleteTestLevel(prisma, { id });
         else
           await prisma.level.update({
             where: { id },
@@ -529,9 +530,13 @@ describe('AI content export (M7.4b2)', () => {
 
   it('leaves out textbook courses unless asked, and names the course on its rows', () => {
     // Other suites leave course lessons in the shared database: own rows only.
+    // Since ADR-009 C4 every levelled lesson sits in HSK3_TOPIC, so this
+    // suite's own topic-course rows are told apart by their course code.
     const courseRows = rows.filter(
       (found) =>
-        found.course !== null && JSON.stringify(found).includes(`AIX${run}`),
+        found.course !== null &&
+        found.course !== 'HSK3_TOPIC' &&
+        JSON.stringify(found).includes(`AIX${run}`),
     );
     expect(courseRows.map((found) => found.type).sort()).toEqual([
       'lesson',

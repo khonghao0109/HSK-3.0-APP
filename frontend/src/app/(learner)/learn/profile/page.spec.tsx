@@ -11,7 +11,10 @@ import { getOptionalConsents } from '@/features/legal/legal-documents-service';
 import type { PlacementResult } from '@/features/learner-placement/placement-result-model';
 import { getLatestPlacementResult } from '@/features/learner-placement/placement-service';
 import type { OnboardingStatus } from '@/features/onboarding/onboarding-contract';
-import { getOnboardingStatus } from '@/features/onboarding/onboarding-service';
+import {
+  getCurrentGoal,
+  getOnboardingStatus,
+} from '@/features/onboarding/onboarding-service';
 
 import { readAiStatus } from '@/features/learner-ai/ai-status-server';
 
@@ -33,6 +36,7 @@ vi.mock('@/features/legal/legal-documents-service', () => ({
   getOptionalConsents: vi.fn(),
 }));
 vi.mock('@/features/onboarding/onboarding-service', () => ({
+  getCurrentGoal: vi.fn(),
   getOnboardingStatus: vi.fn(),
 }));
 vi.mock('@/features/learner-placement/placement-service', () => ({
@@ -93,23 +97,102 @@ describe('LearnerProfilePage', () => {
       marketing: false,
     });
     vi.mocked(getOnboardingStatus).mockResolvedValue(status(false));
+    vi.mocked(getCurrentGoal).mockResolvedValue(null);
     vi.mocked(getLatestPlacementResult).mockResolvedValue(null);
     vi.mocked(readAiStatus).mockResolvedValue(null);
+  });
+
+  it('has a "Nhắc học" section, anchor #nhac-hoc, with the saved reminder (F3, Q468)', async () => {
+    vi.mocked(getLearningHome).mockResolvedValue(home);
+    vi.mocked(getCurrentGoal).mockResolvedValue({
+      id: 7,
+      targetLevelId: 1,
+      targetBand: 1,
+      dailyMinutes: 15,
+      learningPurpose: 'hsk_exam',
+      reminderEnabled: true,
+      reminderTime: '20:00',
+      startDate: '2026-12-01',
+      isActive: true,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      targetLevel: {
+        id: 1,
+        code: 'HSK1',
+        name: 'HSK 1',
+        minBand: 1,
+        maxBand: 1,
+      },
+    });
+    const { container } = render(
+      <LearnerToastProvider>{await LearnerProfilePage()}</LearnerToastProvider>,
+    );
+    const section = container.querySelector('section#nhac-hoc');
+    expect(section).not.toBeNull();
+    const scope = within(section as HTMLElement);
+    expect(scope.getByText('Nhắc học')).toBeInTheDocument();
+    expect(
+      scope.getByText('Nhắc bạn học đúng giờ đã chọn'),
+    ).toBeInTheDocument();
+    expect(scope.getByRole('switch', { name: 'Nhắc học' })).toBeChecked();
+    expect(scope.getByRole('combobox', { name: 'Giờ nhắc học' })).toHaveValue(
+      '20:00',
+    );
+  });
+
+  it('has no "Nhắc học" section without an active goal', async () => {
+    vi.mocked(getLearningHome).mockResolvedValue(home);
+    const { container } = render(
+      <LearnerToastProvider>{await LearnerProfilePage()}</LearnerToastProvider>,
+    );
+    expect(container.querySelector('#nhac-hoc')).toBeNull();
   });
 
   it('sets the page title', () => {
     expect(metadata.title).toBe('Hồ sơ');
   });
 
-  it('redirects to /sign-in without a learner session', async () => {
+  it('redirects to /sign-in?next=/learn/profile without a learner session (F3, Q468)', async () => {
     vi.mocked(getServerLearnerSession).mockResolvedValue({
       state: 'unauthenticated',
       token: null,
     });
     await expect(LearnerProfilePage()).rejects.toThrow(
-      'NEXT_REDIRECT:/sign-in',
+      /^NEXT_REDIRECT:\/sign-in\?next=\/learn\/profile$/,
     );
     expect(getLearningHome).not.toHaveBeenCalled();
+  });
+
+  it('keeps the reminder section through sign-in for the email link (R7, Q468)', async () => {
+    vi.mocked(getServerLearnerSession).mockResolvedValue({
+      state: 'unauthenticated',
+      token: null,
+    });
+    await expect(
+      LearnerProfilePage({
+        searchParams: Promise.resolve({ anchor: 'nhac-hoc' }),
+      }),
+    ).rejects.toThrow(
+      /^NEXT_REDIRECT:\/sign-in\?next=\/learn\/profile&anchor=nhac-hoc$/,
+    );
+    await expect(
+      LearnerProfilePage({
+        searchParams: Promise.resolve({ anchor: '//evil.example' }),
+      }),
+    ).rejects.toThrow(/^NEXT_REDIRECT:\/sign-in\?next=\/learn\/profile$/);
+  });
+
+  it('keeps the reminder section when a backend read finds the session gone (R7 review)', async () => {
+    vi.mocked(getLearningHome).mockRejectedValue(
+      new BackendRequestError(normalizeApiFailure({ status: 401 })),
+    );
+    await expect(
+      LearnerProfilePage({
+        searchParams: Promise.resolve({ anchor: 'nhac-hoc' }),
+      }),
+    ).rejects.toThrow(
+      /^NEXT_REDIRECT:\/sign-in\?next=\/learn\/profile&anchor=nhac-hoc$/,
+    );
   });
 
   it.each([401, 403])(

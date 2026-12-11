@@ -12,6 +12,7 @@ import {
 
 import {
   PURPOSE_LABELS,
+  TIME_OPTIONS,
   localDateString,
   type LearningPurpose,
 } from './onboarding-values';
@@ -36,17 +37,6 @@ export const PLAN_TIPS: Record<DailyMinutes, [string, string]> = {
   30: ['Học 30 phút mỗi ngày giúp bạn tăng tốc', 'và lên cấp nhanh hơn.'],
 };
 
-const TIME_OPTIONS = [
-  '06:30',
-  '07:00',
-  '12:00',
-  '18:00',
-  '19:00',
-  '20:00',
-  '21:00',
-  '22:00',
-];
-
 export function OnboardingPlanForm({
   purpose,
   band,
@@ -58,7 +48,7 @@ export function OnboardingPlanForm({
 }: {
   purpose: LearningPurpose;
   band: number;
-  /** Q362: set when a textbook course came straight from the course step. */
+  /** Q362: set when a textbook or specialty course came straight from the course step. */
   course?: string;
   initialDailyMinutes: DailyMinutes;
   initialReminderEnabled: boolean;
@@ -163,7 +153,7 @@ export function OnboardingPlanForm({
   };
 
   const tip = PLAN_TIPS[dailyMinutes];
-  // Q362: a textbook course skipped the goal screen, so back is the course step.
+  // Q362: a textbook or specialty course skipped the goal screen, so back is the course step.
   const backHref = course
     ? '/onboarding/course'
     : `/onboarding/goal?purpose=${purpose}&band=${band}`;
@@ -315,8 +305,9 @@ export function OnboardingPlanForm({
               </svg>
               <div className="grow">
                 <strong id="remind-label">Nhận nhắc nhở học tập</strong>
+                {/* Q464 (M2.B7): the reminder email goes out at the chosen time. */}
                 <small id="remind-desc">
-                  Nhắc nhở sẽ được gửi khi tính năng ra mắt
+                  {`Chúng tôi sẽ nhắc bạn học qua email lúc ${reminderTime}.`}
                 </small>
               </div>
               <label className="switch">

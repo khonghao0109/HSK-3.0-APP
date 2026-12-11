@@ -126,6 +126,18 @@ export class CourseAuthoringService {
     return this.executeMutation(() =>
       this.prisma.$transaction(async (tx) => {
         await lockActiveCmsActor(tx, actor.id);
+        // GĐ5-CLOSE F5: one live topic course (DB index Course_one_topic_key).
+        if (
+          dto.kind === 'topic' &&
+          (await tx.course.count({
+            where: { kind: 'topic', deletedAt: null },
+          })) > 0
+        ) {
+          throw new BadRequestException({
+            code: 'COURSE_TOPIC_EXISTS',
+            message: 'Only one live topic course is allowed.',
+          });
+        }
         const course = await tx.course.create({
           data: {
             code: dto.code,
@@ -344,6 +356,18 @@ export class CourseAuthoringService {
     return this.executeMutation(() =>
       this.prisma.$transaction(async (tx) => {
         const course = await this.lockCourse(tx, actor.id, courseId);
+        // R10: Level-only lessons join HSK3_TOPIC (C4 trigger); archiving it
+        // would refuse every such lesson (F9), so the CMS keeps it live.
+        if (
+          status === 'archived' &&
+          course.code === 'HSK3_TOPIC' &&
+          !isArchived(course)
+        ) {
+          throw new BadRequestException({
+            code: 'COURSE_TOPIC_REQUIRED',
+            message: 'The HSK3_TOPIC course cannot be archived.',
+          });
+        }
         if (isArchived(course) || course.status === status) {
           if (status === 'published' && isArchived(course)) {
             assertNotArchived(course, 'Course');
@@ -415,7 +439,11 @@ export class CourseAuthoringService {
     );
   }
 
-  /** CHECKs of CourseUnit plus the topic-course Level rule. */
+  /**
+   * CHECKs of CourseUnit plus the Level rule: a topic unit has a Level, a unit
+   * of any other kind has none (GĐ5 M2.12c), so a lesson with a Level always
+   * belongs to a topic course and follows the per-Level unlock rule.
+   */
   private async assertUnitShape(
     tx: Prisma.TransactionClient,
     kind: CourseRow['kind'],
@@ -431,6 +459,12 @@ export class CourseAuthoringService {
       throw new BadRequestException({
         code: 'COURSE_UNIT_LEVEL_REQUIRED',
         message: 'A unit of a topic course requires a Level.',
+      });
+    }
+    if (kind !== 'topic' && shape.levelId !== null) {
+      throw new BadRequestException({
+        code: 'COURSE_UNIT_LEVEL_NOT_ALLOWED',
+        message: 'Only a unit of a topic course has a Level.',
       });
     }
     if (shape.levelId !== null) {

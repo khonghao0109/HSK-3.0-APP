@@ -284,6 +284,9 @@ model User {
   consents                 Consent[]
   dataExportJobs           DataExportJob[]
   accountDeletionRequests  AccountDeletionRequest[]
+  studyReminderDispatches  StudyReminderDispatch[]
+  authIdentities           AuthIdentity[]
+  oauthLoginStates         OAuthLoginState[]
   progresses               Progress[]
   topicProgresses          UserTopicProgress[]
   results                  Result[]
@@ -403,6 +406,92 @@ model EmailVerificationToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
+}
+
+/// M2.1e (Q448): external identity providers. Apple comes after the defense.
+enum AuthProvider {
+  google
+  facebook
+}
+
+/// M2.1e (Q449): an account's identity at Google or Facebook, keyed by the
+/// provider's `sub`/id, never by email. One per provider and account.
+model AuthIdentity {
+  id                    Int          @id @default(autoincrement())
+  userId                Int
+  provider              AuthProvider
+  /// Provider subject (`sub` for Google, app-scoped id for Facebook).
+  subject               String       @db.VarChar(255)
+  /// The provider vouched for the account email when this identity was linked.
+  /// A password reset (mailbox proven) removes identities without it.
+  providerVerifiedEmail Boolean      @default(false)
+  createdAt             DateTime     @default(now())
+  lastUsedAt            DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
+}
+
+/// M2.1e: one sign-in attempt with a provider, alive 10 minutes and used once.
+/// Only hashes of state, binding and handoff code are stored.
+model OAuthLoginState {
+  id                Int          @id @default(autoincrement())
+  stateHash         String       @unique @db.Char(64)
+  provider          AuthProvider
+  /// `signin` or `signup` (Q451).
+  intent            String       @db.VarChar(10)
+  /// `web` or `mobile` (Q452).
+  client            String       @db.VarChar(10)
+  bindingHash       String       @db.Char(64)
+  codeVerifier      String       @db.VarChar(128)
+  nonce             String       @db.VarChar(64)
+  returnUrl         String?      @db.VarChar(200)
+  /// Legal documents shown and accepted on the sign-up screen (Q451).
+  acceptedDocuments Json?
+  expiresAt         DateTime
+  consumedAt        DateTime?
+  handoffHash       String?      @unique @db.Char(64)
+  handoffExpiresAt  DateTime?
+  /// Mobile (F1): the identity the provider proved, kept until the app trades
+  /// the handoff code with its binding; every write happens only then.
+  identitySubject   String?      @db.VarChar(255)
+  identityEmail     String?      @db.VarChar(320)
+  identityVerified  Boolean?
+  identityTrusted   Boolean?
+  userId            Int?
+  createdAt         DateTime     @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  /// R4: an expired handoff, and the identity it holds, goes at the next authorize/exchange.
+  @@index([handoffExpiresAt])
+}
+
+/// M2.B7 (Q462): channel of a study reminder; push comes with M7.3.
+enum StudyReminderChannel {
+  email
+}
+
+/// M2.B7 (Q462, Q463): at most one study reminder per user, local day and
+/// channel. The row is claimed before sending; a retryable failure deletes it
+/// so the next run (still inside the 60-minute window) tries again.
+model StudyReminderDispatch {
+  id        Int                  @id @default(autoincrement())
+  userId    Int
+  /// The learner's local day of the reminder (UserProfile.timezone).
+  localDate DateTime             @db.Date
+  channel   StudyReminderChannel
+  createdAt DateTime             @default(now())
+  /// Null while sending, or when the mail failed for good (never retried).
+  sentAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, localDate, channel])
+  @@index([localDate])
 }
 
 model UserGoal {
@@ -795,8 +884,10 @@ model Level {
 model Lesson {
   id            Int           @id @default(autoincrement())
   levelId       Int?
-  /// ADR-009 C1 expand: nullable until the C4 contract migration.
-  courseUnitId  Int?
+  /// ADR-009 C4 (GĐ5 M2.12d): every lesson has a unit. A lesson created with
+  /// only a Level gets the HSK3_TOPIC unit of that Level from the
+  /// `Lesson_assign_topic_unit` trigger; the default only marks it pending.
+  courseUnitId  Int           @default(dbgenerated("lesson_pending_course_unit()"))
   title         String
   description   String?
   orderIndex    Int
@@ -813,7 +904,7 @@ model Lesson {
   updatedAt     DateTime      @updatedAt
 
   level                  Level?                  @relation(fields: [levelId], references: [id], onDelete: Restrict)
-  courseUnit             CourseUnit?             @relation(fields: [courseUnitId], references: [id], onDelete: Restrict)
+  courseUnit             CourseUnit              @relation(fields: [courseUnitId], references: [id], onDelete: Restrict)
   coverImage             Media?                  @relation("LessonCoverImage", fields: [coverImageId], references: [id])
   dataSource             DataSource?             @relation(fields: [dataSourceId], references: [id], onDelete: SetNull)
   createdBy              User?                   @relation("LessonCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
@@ -843,6 +934,8 @@ model Lesson {
 /// SQL-only checks: Course_code_format_check (A–Z, 0–9, `_`, 3–40 chars),
 /// Course_curriculumVersion_check (HSK_2_0 | HSK_3_0 | null),
 /// Course_orderIndex_check (>= 1).
+/// SQL-only partial unique index Course_one_topic_key: at most one live
+/// (deletedAt null) course of kind `topic` (GĐ5-CLOSE F5, runbook §44).
 model Course {
   id                Int           @id @default(autoincrement())
   code              String        @unique

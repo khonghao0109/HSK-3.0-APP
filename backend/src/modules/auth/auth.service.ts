@@ -564,6 +564,19 @@ export class AuthService implements OnModuleInit {
     };
   }
 
+  /**
+   * M2.1e: a session for an account another flow has authenticated (Google or
+   * Facebook sign-in), same tokens as login.
+   */
+  issueSession(user: {
+    id: number;
+    email: string;
+    role: Role;
+    name: string | null;
+  }) {
+    return this.createSessionAndSignToken(user);
+  }
+
   private async createSessionAndSignToken(user: {
     id: number;
     email: string;
@@ -781,6 +794,14 @@ export class AuthService implements OnModuleInit {
       await tx.$executeRawUnsafe(
         `DELETE FROM "PasswordResetToken"
          WHERE "userId" = $1 AND "usedAt" IS NULL`,
+        userId,
+      );
+
+      // 5. M2.1e: the mailbox owner just proved control; a Google/Facebook
+      // identity linked without a provider-verified email may be a squatter's.
+      await tx.$executeRawUnsafe(
+        `DELETE FROM "AuthIdentity"
+         WHERE "userId" = $1 AND NOT "providerVerifiedEmail"`,
         userId,
       );
     });

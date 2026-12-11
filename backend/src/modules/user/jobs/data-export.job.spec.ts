@@ -151,8 +151,8 @@ describe('DataExportJob', () => {
         },
       ]);
 
-      // User profile through Audit logs (including ReviewPreference and child tables: LearningPlanItem, ReviewEvent batch, ExamAttemptEvent, ExamAnswer batch, ResultSkillScore), then the 5 AI chat queries (M7.4c2)
-      for (let i = 0; i < 31; i++) {
+      // User profile through Audit logs (StudyReminderDispatch from M2.B7, including ReviewPreference and child tables: LearningPlanItem, ReviewEvent batch, ExamAttemptEvent, ExamAnswer batch, ResultSkillScore), then the 5 AI chat queries (M7.4c2)
+      for (let i = 0; i < 33; i++) {
         mockTx.$queryRaw.mockResolvedValueOnce([]);
       }
 
@@ -197,8 +197,8 @@ describe('DataExportJob', () => {
         },
       ]);
 
-      // Profile through Audit logs (26 queries, CourseEnrollment included), then the 5 AI chat queries (M7.4c2)
-      for (let i = 0; i < 31; i++) {
+      // Profile through Audit logs (27 queries, CourseEnrollment and StudyReminderDispatch included), then the 5 AI chat queries (M7.4c2)
+      for (let i = 0; i < 33; i++) {
         mockTx.$queryRaw.mockResolvedValueOnce([]);
       }
       // LearningEvent batch 1 empty
@@ -254,8 +254,8 @@ describe('DataExportJob', () => {
         },
       ]);
 
-      // Remaining queries before batches (23 queries: PlacementAttempt through AuditLog, ReviewPreference and CourseEnrollment included), then the 5 AI chat queries (M7.4c2)
-      for (let i = 0; i < 28; i++) {
+      // Remaining queries before batches (24 queries: PlacementAttempt through AuditLog, ReviewPreference, CourseEnrollment and StudyReminderDispatch included), then the 5 AI chat queries (M7.4c2)
+      for (let i = 0; i < 30; i++) {
         mockTx.$queryRaw.mockResolvedValueOnce([]);
       }
       // LearningEvent batch 1 empty
@@ -354,6 +354,26 @@ describe('DataExportJob', () => {
         routeQueries({ 11: [{ ...enrollmentOf10, id: 8 }] });
         const payload = await exportPayload();
         expect(payload.courseEnrollments).toEqual([]);
+      });
+
+      it('exports the study reminders sent to the exporting user (M2.B7)', async () => {
+        const reminder = {
+          localDate: '2026-12-11T00:00:00.000Z',
+          channel: 'email',
+          createdAt: '2026-12-11T12:05:00.000Z',
+          sentAt: '2026-12-11T12:05:01.000Z',
+        };
+        routeQueries({});
+        const base = mockTx.$queryRaw.getMockImplementation() as (
+          q: Sql,
+        ) => Promise<unknown[]>;
+        mockTx.$queryRaw.mockImplementation((q: Sql) =>
+          sqlText(q).includes('"StudyReminderDispatch"')
+            ? Promise.resolve(q.values?.[0] === 10 ? [reminder] : [])
+            : base(q),
+        );
+        const payload = await exportPayload();
+        expect(payload.studyReminders).toEqual([reminder]);
       });
     });
   });

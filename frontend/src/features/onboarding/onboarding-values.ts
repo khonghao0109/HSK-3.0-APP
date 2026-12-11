@@ -80,3 +80,15 @@ export function localDateString(date: Date): string {
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
+
+/** Reminder times of the plan screen, reused by Hồ sơ "Nhắc học" (F3). */
+export const TIME_OPTIONS = [
+  '06:30',
+  '07:00',
+  '12:00',
+  '18:00',
+  '19:00',
+  '20:00',
+  '21:00',
+  '22:00',
+] as const;

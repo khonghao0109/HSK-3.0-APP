@@ -192,6 +192,18 @@ export class AnonymizeAccountJob implements OnApplicationBootstrap {
         WHERE "userId" = ${request.userId}
       `);
 
+      // M2.1e: a Google/Facebook identity must not sign in to (or re-link)
+      // the anonymized row; pending sign-in attempts go too.
+      await tx.$executeRaw(Prisma.sql`
+        DELETE FROM "AuthIdentity"
+        WHERE "userId" = ${request.userId}
+      `);
+
+      await tx.$executeRaw(Prisma.sql`
+        DELETE FROM "OAuthLoginState"
+        WHERE "userId" = ${request.userId}
+      `);
+
       // M7.4c2 (Q391): the AI chat is learner-written content, not an
       // immutable learning fact (ADR-001), so it is hard-deleted here.
       // Messages and feedback go with their conversation (FK cascade).

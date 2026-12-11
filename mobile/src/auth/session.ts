@@ -78,7 +78,22 @@ export interface AuthSession {
   /** Authenticated request to `/api/v1<path>`; 401 → one refresh, one retry. */
   request(path: string, init?: RequestInit): Promise<Response>;
   logout(): Promise<void>;
+  /**
+   * M2.1e (Q452): asks the server for a Google/Facebook sign-in page to open
+   * in the system browser. The binding secret stays in memory (never in a URL).
+   * Optional so test doubles need not implement it.
+   */
+  beginOAuth?(input: {
+    provider: OAuthProvider;
+    intent: 'signin' | 'signup';
+    returnUrl: string;
+    acceptedDocuments?: AcceptedDocument[];
+  }): Promise<string>;
+  /** Trades the one-time code from the deep link, plus the binding, for a session. */
+  completeOAuth?(handoffCode: string): Promise<void>;
 }
+
+export type OAuthProvider = 'google' | 'facebook';
 
 /** `exp` of a JWT in ms. The signature is not verified: only the server trusts it. */
 function readJwtExpiryMs(token: string): number | null {
@@ -109,6 +124,8 @@ export function createAuthSession({
   let refreshInFlight: Promise<string> | null = null;
   // Bumped by sign-in and logout: a refresh started before it must not write its tokens.
   let generation = 0;
+  // M2.1e: the secret of the pending Google/Facebook sign-in, memory only.
+  let oauthBinding: string | null = null;
   const listeners = new Set<() => void>();
 
   function setStatus(next: SessionStatus) {
@@ -280,6 +297,34 @@ export function createAuthSession({
 
     login: ({ email, password }) =>
       signIn('/auth/login', { email: normalizeEmail(email), password }),
+
+    async beginOAuth({ provider, intent, returnUrl, acceptedDocuments }) {
+      const response = await postJson(`/auth/oauth/${provider}/authorize`, {
+        intent,
+        client: 'mobile',
+        returnUrl,
+        ...(intent === 'signup' ? { acceptedDocuments: acceptedDocuments ?? [] } : {}),
+      });
+      if (response.status !== 200) throw await toApiError(response);
+      const body = (await response.json().catch(() => null)) as {
+        data?: { authorizationUrl?: unknown; binding?: unknown };
+      } | null;
+      const url = body?.data?.authorizationUrl;
+      const binding = body?.data?.binding;
+      if (typeof url !== 'string' || typeof binding !== 'string' || !/^https?:\/\//.test(url)) {
+        throw new ApiError(response.status, 'OAUTH_PROVIDER_ERROR');
+      }
+      oauthBinding = binding;
+      return url;
+    },
+
+    async completeOAuth(handoffCode) {
+      const binding = oauthBinding;
+      // One try per sign-in: a second deep link (or one the app did not start) is refused.
+      oauthBinding = null;
+      if (!binding) throw new ApiError(400, 'OAUTH_HANDOFF_INVALID');
+      await signIn('/auth/oauth/mobile/exchange', { handoffCode, binding });
+    },
 
     register: ({ email, password, acceptedDocuments }) =>
       signIn('/auth/register', {

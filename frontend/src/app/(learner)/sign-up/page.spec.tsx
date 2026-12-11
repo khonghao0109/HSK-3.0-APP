@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { redirect, session, legalDocuments } = vi.hoisted(() => ({
@@ -25,7 +25,7 @@ import LearnerSignUpPage from './page';
 async function renderPage() {
   session.mockResolvedValue({ state: 'unauthenticated', token: null });
   legalDocuments.mockResolvedValue([]);
-  return render(await LearnerSignUpPage());
+  return render(await LearnerSignUpPage({ searchParams: Promise.resolve({}) }));
 }
 
 describe('sign-up page — khung công khai bản web (M2.10c, Q81)', () => {
@@ -104,12 +104,33 @@ describe('sign-up page — khung công khai bản web (M2.10c, Q81)', () => {
   it('still renders the unticked mandatory checkbox when the read fails', async () => {
     session.mockResolvedValue({ state: 'unauthenticated', token: null });
     legalDocuments.mockRejectedValue(new Error('backend down'));
-    const { container } = render(await LearnerSignUpPage());
+    const { container } = render(
+      await LearnerSignUpPage({ searchParams: Promise.resolve({}) }),
+    );
     const checkbox =
       container.querySelector<HTMLInputElement>('input#accept-legal');
     expect(checkbox).not.toBeNull();
     expect(checkbox?.checked).toBe(false);
     expect(checkbox?.required).toBe(true);
+  });
+
+  it('does not start Google/Facebook sign-up with documents it could not read (R3)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    session.mockResolvedValue({ state: 'unauthenticated', token: null });
+    legalDocuments.mockRejectedValue(new Error('backend down'));
+    render(await LearnerSignUpPage({ searchParams: Promise.resolve({}) }));
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Tiếp tục với Google' }),
+    );
+    expect(
+      await screen.findByText(
+        'Không mở được trang đăng nhập. Vui lòng thử lại.',
+      ),
+    ).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 
   it('logs a failed legal read on the server without the error text (M1.7b2 B2a)', async () => {
@@ -118,7 +139,7 @@ describe('sign-up page — khung công khai bản web (M2.10c, Q81)', () => {
     legalDocuments.mockRejectedValue(
       Object.assign(new Error('secret@example.test'), { status: 503 }),
     );
-    render(await LearnerSignUpPage());
+    render(await LearnerSignUpPage({ searchParams: Promise.resolve({}) }));
     expect(log).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledWith(
       '[sign-up] current legal versions read failed',
@@ -126,5 +147,18 @@ describe('sign-up page — khung công khai bản web (M2.10c, Q81)', () => {
     );
     expect(JSON.stringify(log.mock.calls)).not.toContain('secret@');
     log.mockRestore();
+  });
+
+  it('passes a ?oauth= code from a failed Google/Facebook sign-up to the form (M2.1e)', async () => {
+    session.mockResolvedValue({ state: 'unauthenticated', token: null });
+    legalDocuments.mockResolvedValue([]);
+    render(
+      await LearnerSignUpPage({
+        searchParams: Promise.resolve({ oauth: 'OAUTH_EMAIL_REQUIRED' }),
+      }),
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Facebook chưa cho Hán Lộ xem email của bạn.',
+    );
   });
 });

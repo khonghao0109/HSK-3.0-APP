@@ -157,5 +157,6 @@ export const config = {
     '/api/learner/consents/:path*',
     '/api/learner/data-exports/:path*',
     '/api/learner/account-deletion',
+    '/api/learner/study-reminder',
   ],
 };

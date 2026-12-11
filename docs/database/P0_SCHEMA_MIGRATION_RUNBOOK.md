@@ -1594,3 +1594,146 @@ Hai migration, chỉ thêm:
   Khi `Word` chưa có thống kê, planner ước tập Word công khai là 1 dòng (thực tế 120 540) và một phép join
   thường tốn 19 s (241 triệu dòng bị lọc; plan ở `~/hsk-evidence/m38a-a/a3/plans/old-join-fresh-seed.txt`).
   Chi tiết video người học đã tra `Word` theo khoá chính (`LATERAL`) nên không phụ thuộc việc này.
+
+## 44. Mọi bài thuộc một unit — `Lesson.courseUnitId` NOT NULL (ADR-009 C4, GĐ5 M2.12d)
+
+Migration `20261211120000_course_contract`, chạy **sau** `npm run content:course:backfill` (§34).
+
+- Nội dung:
+  - **Preflight trong migration** dừng với thông báo đọc được khi còn bài chưa có unit
+    (`C4 preflight: N lesson(s) without a course unit; run npm run content:course:backfill first`),
+    khi Level của bài khác Level của unit, hoặc khi có unit trái luật "unit khoá topic có Level,
+    unit khoá khác không có". Dừng thì cả migration rollback, cột vẫn nullable.
+  - Hàm `lesson_pending_course_unit()` (trả `NULL`) làm default của cột, Prisma ghi là
+    `@default(dbgenerated("lesson_pending_course_unit()"))`: code và seed tạo bài chỉ với `levelId`
+    (`POST /admin/cms/lessons`, `seed:learning`, importer pilot, fixture) không phải truyền unit.
+  - Trigger `Lesson_assign_topic_unit` (BEFORE INSERT): bài có `levelId` mà chưa có unit được gán
+    unit `HSK3_TOPIC` của Level đó, đúng luật backfill C2. Chưa có khoá `HSK3_TOPIC` thì tạo
+    (published, `orderIndex` 1 hoặc cuối danh sách); chưa có unit của Level thì tạo (status theo
+    Level, `orderIndex` = `Level.orderIndex`, bị chiếm thì xếp cuối). Việc tạo chạy sau
+    `pg_advisory_xact_lock` và **đọc lại unit sau khi có khoá** (GĐ5-CLOSE F4), nên hai bài đầu của
+    cùng một Level thêm cùng lúc chỉ tạo một unit. `HSK3_TOPIC` đã archive → trigger báo
+    `check_violation` mang tên `Lesson_topic_course_live` (F9; CMS trả `409
+    LESSON_TOPIC_COURSE_ARCHIVED`), không còn rơi xuống lỗi `NOT NULL` trần.
+  - Index một phần `Course_one_topic_key` (`kind` khi `kind = 'topic' AND "deletedAt" IS NULL`):
+    tối đa một khoá `topic` đang dùng (F5; CMS trả `400 COURSE_TOPIC_EXISTS`). Preflight dừng khi
+    có hơn một khoá như vậy (`C4 preflight: N live topic course(s), at most 1 allowed; …`): archive
+    khoá thừa rồi chạy lại. Prisma 5 không biểu diễn được predicate, index chỉ nằm trong SQL và
+    được ghi chú cạnh model `Course`; `migrate diff` vẫn rỗng.
+  - Constraint trigger `Lesson_level_matches_unit` (DEFERRABLE INITIALLY IMMEDIATE): `Lesson.levelId`
+    luôn bằng `CourseUnit.levelId` của unit. Cùng với `CourseUnit_level_matches_kind` (unit khoá
+    `topic` có Level, khoá khác không; unit đã có bài không đổi Level) và `Course_kind_matches_units`
+    (đổi `kind` phải giữ luật unit), DB đảm bảo "bài của khoá topic có `levelId`" (ADR-009 §7 C4).
+    Lỗi là `check_violation` (`23514`) mang tên constraint ở trên; CMS đã chặn trước bằng
+    `COURSE_UNIT_LEVEL_REQUIRED`, `COURSE_UNIT_LEVEL_NOT_ALLOWED`, `COURSE_UNIT_HAS_LESSONS`.
+  - `ALTER COLUMN "courseUnitId" SET NOT NULL`. `Lesson_level_or_unit_check` (§35) giữ nguyên, giờ
+    luôn đúng.
+- Preflight trước khi chạy trên DB có dữ liệu (chỉ đọc; số dùng ở GĐ5 Pha 0 trên DB `_verify` có
+  giáo trình cấp 1–5: sau backfill cả bốn dòng đều `0`):
+
+  ```sql
+  SELECT count(*) FROM "Lesson" WHERE "courseUnitId" IS NULL;
+  SELECT count(*) FROM "Lesson" l JOIN "CourseUnit" u ON u.id = l."courseUnitId"
+   WHERE l."levelId" IS DISTINCT FROM u."levelId";
+  SELECT count(*) FROM "CourseUnit" u JOIN "Course" c ON c.id = u."courseId"
+   WHERE (c.kind = 'topic') <> (u."levelId" IS NOT NULL);
+  SELECT count(*) FROM "Lesson" l JOIN "CourseUnit" u ON u.id = l."courseUnitId"
+    JOIN "Course" c ON c.id = u."courseId" WHERE c.kind = 'topic' AND l."levelId" IS NULL;
+  SELECT count(*) FROM "Course" WHERE kind = 'topic' AND "deletedAt" IS NULL;
+  ```
+
+  Dòng 1 khác 0 → chạy `npm run content:course:backfill` rồi đếm lại. Dòng 2–4 khác 0 → dừng, sửa
+  dữ liệu bằng forward-fix (đổi unit hoặc archive bài), không xoá dòng. Dòng 5 lớn hơn 1 → archive
+  khoá topic thừa (đã chuyển bài sang `HSK3_TOPIC`), không xoá dòng; **không bao giờ archive
+  `HSK3_TOPIC`**: bài chỉ có `levelId` cần khoá này (F9), và CMS cũng từ chối (`400
+  COURSE_TOPIC_REQUIRED`, R10).
+
+  Nếu migration đã chạy và dừng ở preflight (`P3018` kèm thông báo `C4 preflight: …`), Prisma ghi nó
+  là failed và từ chối deploy tiếp: sửa dữ liệu như trên, đếm lại tới khi dòng 1–4 ra `0` và dòng 5
+  ra tối đa `1` (khoá còn lại là `HSK3_TOPIC`, chưa archive), rồi
+  `npm run migrate:resolve:rolled-back:production -- --target-migration 20261211120000_course_contract`
+  và `npm run migrate:deploy:production` (GĐ5-CLOSE F14, như các mục preflight khác).
+- Rủi ro:
+  - `SET NOT NULL` quét bảng `Lesson` và giữ khoá `ACCESS EXCLUSIVE` trong lúc quét; bảng nhỏ (hàng
+    trăm bài) nên ngắn. Chạy ngoài giờ nạp nội dung.
+  - Trigger thêm vài truy vấn nhỏ cho mỗi `INSERT` bài chỉ có `levelId`; luồng nạp giáo trình đi
+    qua route unit nên không chạm nhánh tạo khoá/unit.
+  - Hai lệnh tạo bài đồng thời cho một Level chưa có unit (F4): trigger chỉ tạo unit sau
+    `pg_advisory_xact_lock(hashtext('lesson_assign_topic_unit'))`, một khoá chung cho mọi Level, giữ
+    tới hết transaction. Lệnh sau chờ khoá; khi lệnh trước commit, nó **đọc lại** unit `HSK3_TOPIC`
+    của Level (mức cô lập `READ COMMITTED` mặc định: câu đọc trong trigger thấy dữ liệu vừa commit)
+    và dùng unit đó, nên chỉ có một unit. `ON CONFLICT DO NOTHING` trên `(courseId, orderIndex)` chỉ
+    còn là lưới an toàn khi unit được tạo ngoài trigger (CMS) cùng lúc. Chạy migration hay nạp bài
+    trong transaction `REPEATABLE READ`/`SERIALIZABLE` thì câu đọc lại không thấy unit mới: không
+    làm vậy. Đổi lại, các lệnh tạo bài đầu tiên của các Level khác nhau cũng xếp hàng qua khoá này
+    (vài mili giây mỗi lệnh).
+- Ứng dụng: `content:course:backfill` sau C4 chỉ còn tạo unit cho Level chưa có bài và enrollment;
+  bước "chạy lại backfill sau mỗi lần nạp qua `POST /admin/cms/lessons`" (content-pipeline §3
+  bước 7) không còn cần cho unit. Trang chủ khoá topic chọn bài theo unit của khoá (api.md).
+- Rollback: forward-only. Bỏ NOT NULL bằng một migration mới chỉ khi có lý do; không xoá trigger
+  khi còn code tạo bài chỉ với `levelId`. Ứng dụng bản trước C4 vẫn chạy được trên schema này
+  (nó luôn ghi `courseUnitId` hoặc để trigger gán).
+- Kiểm sau chạy: `SELECT is_nullable FROM information_schema.columns WHERE table_name = 'Lesson'
+  AND column_name = 'courseUnitId'` ra `NO`; bốn câu preflight đầu ra `0`, câu thứ năm ra tối đa `1`.
+- Kiểm tự động: `npm run test:db:course`:
+  - DB mới: chạy hết migration, không lệch schema, rồi `test/database/course-contract.integration.sql`;
+  - DB nâng cấp: dừng trước C4 để chạy suite C1, C3b-1 và backfill, rồi chạy C4 và suite C4 trên dữ
+    liệu đã backfill;
+  - DB thứ ba: còn bài chưa có unit thì C4 dừng đúng thông báo preflight và cột vẫn nullable.
+
+## 45. Nhắc học qua email — `StudyReminderDispatch` (M2.B7, Q462–Q463)
+
+Migration `20261211150000_study_reminder_dispatch` (chỉ thêm): enum `StudyReminderChannel` (`email`;
+push thêm ở M7.3 bằng `ALTER TYPE … ADD VALUE`), bảng `StudyReminderDispatch(id, userId, localDate
+DATE, channel, createdAt, sentAt?)`, unique `(userId, localDate, channel)`, index `localDate`, FK
+`userId` → `User` `ON DELETE CASCADE`.
+
+- Mục đích: mỗi người tối đa một email nhắc học cho mỗi ngày địa phương. Job
+  `mail.study-reminders` (worker, pg-boss cron `*/5 * * * *`, queue policy `singleton`, không retry)
+  chọn người cần nhắc bằng `findDueReminders` (`backend/src/modules/reminders/study-reminder.reader.ts`),
+  giữ chỗ bằng `INSERT … ON CONFLICT DO NOTHING` rồi mới gửi; lỗi gửi `retryable` thì xoá dòng để
+  lượt 5 phút sau thử lại (vẫn trong cửa sổ 60 phút), lỗi khác giữ dòng với `sentAt` null (không gửi
+  lại). Mỗi lượt xoá dòng có `localDate` cũ hơn 35 ngày.
+- Luật chọn (Q463): goal đang dùng bật nhắc và có giờ; tài khoản `active`, chưa xoá, email đã xác
+  minh; giờ địa phương theo `UserProfile.timezone` (zone PostgreSQL không biết thì dùng
+  `Asia/Ho_Chi_Minh`) từ giờ hẹn tới trước giờ hẹn + 60 phút (gần nửa đêm tính cả ngày hôm trước);
+  ngày đó chưa có `LearningEvent` `lesson_completed`/`topic_completed`/`exercise_submitted` (Q13);
+  chưa có dòng dispatch cùng ngày và kênh. Không dùng consent marketing.
+- Rủi ro: bảng mới, rỗng; không khoá bảng đang dùng. Câu chọn quét `UserGoal` đang bật nhắc và
+  join `pg_timezone_names` một lần mỗi lượt (CTE `MATERIALIZED`); mỗi lượt tối đa 25 trang × 200
+  người, phần dư sang lượt sau.
+- Dữ liệu cá nhân: `userId` và ngày nhận nhắc, không có email hay nội dung thư. Job tự xoá dòng có
+  `localDate` cũ hơn 35 ngày (`DISPATCH_RETENTION_DAYS` trong `send-study-reminders.job.ts`). Ẩn danh
+  tài khoản **không** xoá các dòng này: chúng còn tới lượt xoá theo lịch, chỉ gắn với `userId` (GĐ5-CLOSE
+  F13); chỉ xoá cứng `User` mới cascade (`docs/legal/data-inventory.md`). Log của job chỉ ghi `userId`,
+  không ghi email. Link "Tắt nhắc nhở" mở Hồ sơ `#nhac-hoc` (F3); job đọc lại giờ cho mỗi trang và kiểm
+  lại người học ngay trước mỗi lần gửi (F12).
+- Rollback: forward-only. Tắt gửi bằng cách gỡ `SendStudyRemindersJob` khỏi `WorkerModule` ở bản
+  sau (bảng giữ nguyên); không drop bảng khi còn bản app đọc nó.
+- Kiểm sau chạy: `SELECT count(*) FROM "StudyReminderDispatch"` chạy được; `\d "StudyReminderDispatch"`
+  có unique `(userId, localDate, channel)`.
+- Kiểm tự động: `test/study-reminders.e2e-spec.ts` (mailer giả, không gửi email thật) và
+  `src/modules/reminders/study-reminder.mail.spec.ts`.
+
+## 46. Đăng nhập Google/Facebook — `AuthIdentity`, `OAuthLoginState` (M2.1e, Q448–Q452)
+
+Migration `20261211170000_oauth_identity` (chỉ thêm): enum `AuthProvider` (`google`, `facebook`);
+bảng `AuthIdentity(id, userId, provider, subject VARCHAR(255), providerVerifiedEmail, createdAt,
+lastUsedAt)` với unique `(provider, subject)` và `(userId, provider)`, FK `userId` → `User` `ON DELETE
+CASCADE`; bảng `OAuthLoginState(…)` với unique `stateHash`, `handoffHash`, index `expiresAt` và
+`handoffExpiresAt` (GĐ5-CLOSE R4; không có cột "mã trao tay đã dùng": exchange xoá hàng, R6), CHECK
+`intent IN ('signin','signup')`, `client IN ('web','mobile')`, FK `userId` (nullable) cascade.
+
+- Mục đích: định danh theo `sub` của nhà cung cấp, không theo email (Q449); lượt đăng nhập dùng một
+  lần, sống 10 phút, chỉ lưu băm của state, binding và mã trao tay (`docs/auth/social-sign-in.md`).
+- Rủi ro: hai bảng mới, rỗng; không đổi `User`. Mỗi lần `authorize` hoặc `exchange` xoá tối đa 500
+  dòng `OAuthLoginState` hết hạn quá một ngày, và mọi dòng có mã trao tay quá 60 giây (cùng danh tính
+  nhà cung cấp luồng mobile giữ trên đó, R4).
+- Dữ liệu cá nhân: `AuthIdentity` xuất trong bản xuất dữ liệu (nhà cung cấp và mốc thời gian, không
+  xuất `subject`); `OAuthLoginState` loại khỏi bản xuất (kỹ thuật, chứa băm bí mật). Ẩn danh hoá xoá
+  cả hai bảng của tài khoản. Đặt lại mật khẩu xoá danh tính có `providerVerifiedEmail = false`.
+- Rollback: forward-only. Tắt tính năng bằng cách bỏ biến `GOOGLE_OAUTH_*`/`FACEBOOK_APP_*` (nút
+  về "Tính năng sắp ra mắt."); không drop bảng.
+- Kiểm sau chạy: `\d "AuthIdentity"` có hai unique; `SELECT count(*) FROM "OAuthLoginState"` chạy được.
+- Kiểm tự động: `test/oauth-sign-in.e2e-spec.ts` (nhà cung cấp giả trên 127.0.0.1, không gọi
+  Google/Facebook thật), `src/modules/auth/oauth/google-id-token.spec.ts`.

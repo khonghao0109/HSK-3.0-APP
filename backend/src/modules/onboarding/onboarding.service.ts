@@ -17,6 +17,7 @@ import {
 } from '../placement/placement-availability';
 
 import { CreateGoalDto } from './dto/create-goal.dto';
+import type { UpdateReminderDto } from './dto/update-reminder.dto';
 import {
   LearningPlanView,
   OnboardingNextStep,
@@ -198,6 +199,36 @@ export class OnboardingService {
       success: true,
       data: goal ? serializeGoal(goal) : null,
     };
+  }
+
+  /**
+   * F3 (Q468): changes only `reminderEnabled`/`reminderTime` of the active
+   * goal, on the same row. No new goal and no re-planning: a LearningPlan
+   * follows the goal's Level, band and start date, which stay as they are.
+   */
+  async updateReminder(
+    userId: number,
+    dto: UpdateReminderDto,
+  ): Promise<ApiSuccessResponse<UserGoalView>> {
+    const reminderTime = resolveReminderTime(
+      dto.reminderEnabled,
+      dto.reminderTime,
+    );
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockActiveUser(tx, userId);
+      const goal = await tx.userGoal.findFirst({
+        where: { userId, isActive: true },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: { id: true },
+      });
+      if (!goal) throw new NotFoundException('No active goal.');
+      const updated = await tx.userGoal.update({
+        where: { id: goal.id },
+        data: { reminderEnabled: dto.reminderEnabled, reminderTime },
+        select: GOAL_SELECT,
+      });
+      return { success: true as const, data: serializeGoal(updated) };
+    });
   }
 
   async setGoal(

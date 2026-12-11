@@ -137,7 +137,8 @@ export default function OnboardingPlan() {
             <Icon name="bell" size={25.6} color={color.navy900} />
             <View style={styles.remindBody}>
               <Text style={styles.remindTitle}>Nhận nhắc nhở học tập</Text>
-              <Text style={styles.remindSub}>Nhắc nhở sẽ được gửi khi tính năng ra mắt</Text>
+              {/* Q464 (M2.B7): the reminder email goes out at the chosen time. */}
+              <Text style={styles.remindSub}>{`Chúng tôi sẽ nhắc bạn học qua email lúc ${chosenTime}.`}</Text>
             </View>
             <Switch
               accessibilityLabel="Nhận nhắc nhở học tập"

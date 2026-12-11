@@ -52,6 +52,25 @@ describe('safe API error normalization', () => {
     expect(new BackendRequestError(failure).code).toBe('INVALID_RESET_TOKEN');
   });
 
+  it('keeps details.client only as web or mobile (GĐ5-CLOSE F10: OAuth callback errors)', () => {
+    const withClient = (client: unknown) =>
+      normalizeApiFailure({
+        status: 404,
+        body: {
+          success: false,
+          error: {
+            code: 'OAUTH_ACCOUNT_NOT_FOUND',
+            message: 'x',
+            details: { client },
+          },
+        },
+      }).details;
+    expect(withClient('mobile')).toEqual({ client: 'mobile' });
+    expect(withClient('web')).toEqual({ client: 'web' });
+    expect(withClient('admin')).toBeUndefined();
+    expect(withClient(1)).toBeUndefined();
+  });
+
   it('keeps details.field and details.reason for structure save errors (M4.1b R2, C1)', () => {
     const failure = normalizeApiFailure({
       status: 409,

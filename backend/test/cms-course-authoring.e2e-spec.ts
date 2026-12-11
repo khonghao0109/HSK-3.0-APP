@@ -21,7 +21,10 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
   let adminToken: string;
   let learnerToken: string;
   let levelId: number;
+  let otherLevelId: number;
   const createdCourseIds: number[] = [];
+  /** Units this suite adds to the one live topic course (GĐ5-CLOSE F5). */
+  const createdTopicUnitIds: number[] = [];
 
   const suffix = `${Date.now()}${Math.floor(Math.random() * 1_000_000)}`;
   const password = 'StrongPassword123!';
@@ -81,6 +84,27 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
         select: { id: true },
       }))
     ).id;
+    // A second Level for K8, never created here: another existing one, else
+    // HSK7_9 upserted like the other suites do (C4 units keep Levels alive).
+    otherLevelId = (
+      (await prisma.level.findFirst({
+        where: { id: { not: levelId }, deletedAt: null },
+        orderBy: { orderIndex: 'asc' },
+        select: { id: true },
+      })) ??
+      (await prisma.level.upsert({
+        where: { code: 'HSK7_9' },
+        update: {},
+        create: {
+          code: 'HSK7_9',
+          name: 'HSK 7-9',
+          orderIndex: 7,
+          minBand: 7,
+          maxBand: 9,
+        },
+        select: { id: true },
+      }))
+    ).id;
   });
 
   afterAll(async () => {
@@ -88,7 +112,16 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
       if (prisma) {
         const now = new Date();
         await prisma.lesson.updateMany({
-          where: { courseUnit: { courseId: { in: createdCourseIds } } },
+          where: {
+            OR: [
+              { courseUnit: { courseId: { in: createdCourseIds } } },
+              { courseUnitId: { in: createdTopicUnitIds } },
+            ],
+          },
+          data: { status: 'archived', deletedAt: now },
+        });
+        await prisma.courseUnit.updateMany({
+          where: { id: { in: createdTopicUnitIds } },
           data: { status: 'archived', deletedAt: now },
         });
         await prisma.courseUnit.updateMany({
@@ -280,15 +313,12 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
   });
 
   it('[K7] validates units: topic Level, grade, volume, order and duplicates', async () => {
-    const topic = await createCourse({
-      kind: 'topic',
-      curriculumVersion: 'HSK_3_0',
-    });
+    const topic = await topicCourse();
     const noLevel = await admin('post', '/admin/cms/course-units')
-      .send(unitPayload(topic.id, { orderIndex: 1 }))
+      .send(unitPayload(topic.id, { orderIndex: nextOrder() }))
       .expect(400);
     expect(noLevel.body.error.code).toBe('COURSE_UNIT_LEVEL_REQUIRED');
-    await createUnit(topic.id, { orderIndex: 1, levelId });
+    await createUnit(topic.id, { orderIndex: nextOrder(), levelId });
 
     const textbook = await createCourse({ kind: 'textbook' });
     for (const bad of [
@@ -320,18 +350,46 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
       .expect(404);
   });
 
-  it('[K8] keeps the Level of a unit that has lessons', async () => {
-    const course = await createCourse({ kind: 'textbook' });
-    const empty = await createUnit(course.id, { orderIndex: 1 });
-    const moved = await admin('patch', `/admin/cms/course-units/${empty.id}`)
-      .send({ expectedUpdatedAt: empty.updatedAt, levelId })
-      .expect(200);
-    expect(moved.body.data.levelId).toBe(levelId);
+  it('[K7b] refuses a Level on a unit of a textbook or specialty course (GĐ5 M2.12c)', async () => {
+    for (const kind of ['textbook', 'specialty'] as const) {
+      const course = await createCourse({ kind });
+      const created = await admin('post', '/admin/cms/course-units')
+        .send(unitPayload(course.id, { orderIndex: 1, levelId }))
+        .expect(400);
+      expect(created.body.error.code).toBe('COURSE_UNIT_LEVEL_NOT_ALLOWED');
 
-    const used = await createUnit(course.id, { orderIndex: 2 });
-    await createUnitLesson(used.id, 1);
+      const unit = await createUnit(course.id, { orderIndex: 2 });
+      const patched = await admin('patch', `/admin/cms/course-units/${unit.id}`)
+        .send({ expectedUpdatedAt: unit.updatedAt, levelId })
+        .expect(400);
+      expect(patched.body.error.code).toBe('COURSE_UNIT_LEVEL_NOT_ALLOWED');
+      const after = await prisma.courseUnit.findUniqueOrThrow({
+        where: { id: unit.id },
+        select: { levelId: true },
+      });
+      expect(after.levelId).toBeNull();
+    }
+  });
+
+  it('[K8] keeps the Level of a unit that has lessons', async () => {
+    // GĐ5 M2.12c: only a topic unit carries a Level, so the rule is shown on one.
+    const course = await topicCourse();
+    const empty = await createUnit(course.id, {
+      orderIndex: nextOrder(),
+      levelId,
+    });
+    const moved = await admin('patch', `/admin/cms/course-units/${empty.id}`)
+      .send({ expectedUpdatedAt: empty.updatedAt, levelId: otherLevelId })
+      .expect(200);
+    expect(moved.body.data.levelId).toBe(otherLevelId);
+
+    const used = await createUnit(course.id, {
+      orderIndex: nextOrder(),
+      levelId,
+    });
+    await createUnitLesson(used.id, freeLevelOrder());
     const refused = await admin('patch', `/admin/cms/course-units/${used.id}`)
-      .send({ expectedUpdatedAt: used.updatedAt, levelId })
+      .send({ expectedUpdatedAt: used.updatedAt, levelId: otherLevelId })
       .expect(409);
     expect(refused.body.error.code).toBe('COURSE_UNIT_HAS_LESSONS');
 
@@ -351,17 +409,15 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
       status: 'draft',
     });
 
-    const withLevel = await createUnit(course.id, {
-      orderIndex: 2,
+    // GĐ5 M2.12c: a lesson takes the Level of its unit, which only a topic
+    // course has.
+    const topic = await topicCourse();
+    const withLevel = await createUnit(topic.id, {
+      orderIndex: nextOrder(),
       levelId,
     });
     expect(
-      await createUnitLesson(
-        withLevel.id,
-        // Lesson (levelId, orderIndex) is unique per Level: keep clear of
-        // the small HSK4 orders other suites seed.
-        500_000 + Math.floor(Math.random() * 400_000),
-      ),
+      await createUnitLesson(withLevel.id, freeLevelOrder()),
     ).toMatchObject({
       levelId,
       courseUnitId: withLevel.id,
@@ -401,7 +457,7 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
       'get',
       `/admin/cms/lessons?courseId=${course.id}&limit=100`,
     ).expect(200);
-    expect(byCourse.body.data).toHaveLength(2);
+    expect(byCourse.body.data).toHaveLength(1);
 
     await admin('post', `/admin/cms/courses/${course.id}/archive`).expect(201);
     const archived = await admin(
@@ -411,6 +467,52 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
       .send(lessonPayload(5))
       .expect(409);
     expect(archived.body.error.code).toBe('COURSE_ARCHIVED');
+  });
+
+  it('[K12] refuses a second live topic course with its own code (GĐ5-CLOSE F5)', async () => {
+    await topicCourse();
+    const refused = await admin('post', '/admin/cms/courses')
+      .send(coursePayload({ kind: 'topic', curriculumVersion: 'HSK_3_0' }))
+      .expect(400);
+    expect(refused.body.error.code).toBe('COURSE_TOPIC_EXISTS');
+    expect(
+      await prisma.course.count({ where: { kind: 'topic', deletedAt: null } }),
+    ).toBe(1);
+  });
+
+  it('[K14] refuses to archive HSK3_TOPIC with its own code, the course stays live (R10)', async () => {
+    const topic = await topicCourse();
+    const refused = await admin(
+      'post',
+      `/admin/cms/courses/${topic.id}/archive`,
+    ).expect(400);
+    expect(refused.body.error.code).toBe('COURSE_TOPIC_REQUIRED');
+    expect(
+      await prisma.course.findUniqueOrThrow({
+        where: { id: topic.id },
+        select: { deletedAt: true },
+      }),
+    ).toEqual({ deletedAt: null });
+  });
+
+  it('[K13] answers 409 with its own code, not 500, for a Level-only lesson while HSK3_TOPIC is archived (GĐ5-CLOSE F9)', async () => {
+    const topic = await topicCourse();
+    const before = await prisma.course.findUniqueOrThrow({
+      where: { id: topic.id },
+      select: { status: true, deletedAt: true },
+    });
+    await prisma.course.update({
+      where: { id: topic.id },
+      data: { status: 'archived', deletedAt: new Date() },
+    });
+    try {
+      const refused = await admin('post', '/admin/cms/lessons')
+        .send({ ...lessonPayload(freeLevelOrder()), levelId })
+        .expect(409);
+      expect(refused.body.error.code).toBe('LESSON_TOPIC_COURSE_ARCHIVED');
+    } finally {
+      await prisma.course.update({ where: { id: topic.id }, data: before });
+    }
   });
 
   it('[K10] publishes a lesson without a Level only under a public unit and course', async () => {
@@ -544,6 +646,24 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
     };
   }
 
+  /** The one live topic course (GĐ5-CLOSE F5): HSK3_TOPIC, kept after the suite. */
+  async function topicCourse() {
+    return prisma.course.upsert({
+      where: { code: 'HSK3_TOPIC' },
+      update: {},
+      create: {
+        code: 'HSK3_TOPIC',
+        kind: 'topic',
+        curriculumVersion: 'HSK_3_0',
+        title: 'Chủ đề HSK 3.0',
+        orderIndex: nextOrder(),
+        status: 'published',
+        publishedAt: new Date(),
+      },
+      select: { id: true, updatedAt: true },
+    });
+  }
+
   function unitPayload(courseId: number, overrides: Record<string, unknown>) {
     return { courseId, title: 'C3b-2 unit', ...overrides };
   }
@@ -555,7 +675,15 @@ describe('CMS course authoring (ADR-009 C3b-2) E2E', () => {
     const response = await admin('post', '/admin/cms/course-units')
       .send(unitPayload(courseId, overrides))
       .expect(201);
+    if (!createdCourseIds.includes(courseId)) {
+      createdTopicUnitIds.push(response.body.data.id as number);
+    }
     return response.body.data as { id: number; updatedAt: string };
+  }
+
+  /** Lesson (levelId, orderIndex) is unique per Level: keep clear of the small HSK4 orders other suites seed. */
+  function freeLevelOrder() {
+    return 500_000 + Math.floor(Math.random() * 400_000);
   }
 
   function lessonPayload(orderIndex: number) {

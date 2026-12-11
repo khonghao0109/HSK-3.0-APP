@@ -16,7 +16,12 @@ export const metadata: Metadata = {
   title: 'Tạo tài khoản',
 };
 
-export default async function LearnerSignUpPage() {
+export default async function LearnerSignUpPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ oauth?: string | string[] }>;
+}) {
+  const { oauth } = await searchParams;
   const session = await getServerLearnerSession();
   if (session.state === 'learner') {
     redirect('/learn');
@@ -26,9 +31,11 @@ export default async function LearnerSignUpPage() {
   // checkbox still shows; the backend then answers LEGAL_CONSENT_REQUIRED
   // and the form asks to reload. B2a: the failure is logged (status only).
   let legalDocuments: CurrentLegalDocument[] = [];
+  let legalReadFailed = false;
   try {
     legalDocuments = await getCurrentLegalDocuments();
   } catch (error: unknown) {
+    legalReadFailed = true;
     const status =
       typeof error === 'object' && error !== null && 'status' in error
         ? (error as { status?: unknown }).status
@@ -62,6 +69,8 @@ export default async function LearnerSignUpPage() {
 
           <LearnerRegisterForm
             legalDocuments={legalDocuments}
+            legalReadFailed={legalReadFailed}
+            oauthError={typeof oauth === 'string' ? oauth : undefined}
             switchLink={<LearnerAuthSwitch target="sign-in" />}
           />
         </div>

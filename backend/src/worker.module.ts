@@ -16,6 +16,7 @@ import { AnonymizeAccountJob } from './modules/user/jobs/anonymize-account.job';
 import { SendAccountDeletionScheduledJob } from './modules/user/jobs/send-account-deletion-scheduled.job';
 import { DataExportJob } from './modules/user/jobs/data-export.job';
 import { PurgeExpiredExportsJob } from './modules/user/jobs/purge-expired-exports.job';
+import { SendStudyRemindersJob } from './modules/reminders/send-study-reminders.job';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { PurgeExpiredExportsJob } from './modules/user/jobs/purge-expired-export
     DataExportJob,
     PurgeExpiredExportsJob,
     PurgeAiQuotaLedgerJob,
+    SendStudyRemindersJob,
   ],
 })
 export class WorkerModule {}

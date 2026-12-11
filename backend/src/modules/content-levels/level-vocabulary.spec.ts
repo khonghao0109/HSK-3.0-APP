@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 
 import {
   buildLevelLexicon,
+  checkFilesLevel,
   checkJsonLevel,
   checkTextLevel,
   loadLevelLexicon,
@@ -98,6 +99,48 @@ describe('level vocabulary (Q356)', () => {
     expect(
       checkJsonLevel({ a: '我漂亮' }, 'HSK1', lexicon, { allowed: ['漂亮'] }),
     ).toEqual([]);
+  });
+
+  it('checks a set of files at one level, file name first in each path (M2.9b)', () => {
+    const issues = checkFilesLevel(
+      [
+        {
+          path: 'lesson-01.json',
+          value: {
+            properNames: [{ hanzi: '小明' }],
+            items: [{ hanzi: '小明是学生' }],
+          },
+        },
+        {
+          path: 'lesson-02.json',
+          value: { items: [{ hanzi: '小明是学生' }] },
+        },
+      ],
+      'HSK1',
+      lexicon,
+    );
+    // properNames of one file do not cover another file.
+    expect(issues.map((i) => `${i.path} ${i.word}`)).toEqual([
+      'lesson-02.json $.items[0].hanzi 小明',
+    ]);
+  });
+
+  it('skips extra keys on top of the metadata ones (grammar formula labels, M2.9b)', () => {
+    const files = [
+      {
+        path: 'lesson-01.json',
+        value: {
+          notes: ['漂亮'],
+          formula: [{ zh: '漂亮' }],
+          items: [{ hanzi: '我漂亮' }],
+        },
+      },
+    ];
+    expect(
+      checkFilesLevel(files, 'HSK1', lexicon, {
+        extraIgnoredKeys: ['formula'],
+      }).map((i) => `${i.path} ${i.word}`),
+    ).toEqual(['lesson-01.json $.items[0].hanzi 漂亮']);
   });
 
   it('loads the GF0025 lists cumulatively', () => {

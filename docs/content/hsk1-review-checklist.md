@@ -66,7 +66,7 @@ lấy nguyên từ lô nghĩa đã duyệt (batch-01 cho bài 1–5, batch-02 ch
 | Giải thích | Mỗi bài tập có giải thích tiếng Việt đúng |
 
 Ghi nhận xét vào `review.notes` của file bài (hoặc comment PR). Máy kiểm: `npm run content:check:pilot`
-(trong `backend/`, không cần DB).
+(trong `backend/`, không cần DB); từ M2.9b nó kiểm luôn cấp từ (chỉ từ ≤ HSK1, Q356).
 
 ### Nạp và xuất bản
 
