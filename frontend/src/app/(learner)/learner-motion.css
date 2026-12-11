@@ -56,13 +56,15 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* Vào trang: main content only, never the sidebar or top bar. */
+  /* `backwards`: the from-frame holds through the delay; once done nothing
+     stays applied, so long lists keep no composited layer (2a1 review). */
   .learner-app .mo-page-in {
-    animation: mo-rise var(--dur) var(--ease-decelerate) both;
+    animation: mo-rise var(--dur) var(--ease-decelerate) backwards;
   }
 
   /* Thẻ xuất hiện: 20ms apart, at most six steps (≤ 300ms in all). */
   .learner-app .mo-stagger > * {
-    animation: mo-rise var(--dur) var(--ease-decelerate) both;
+    animation: mo-rise var(--dur) var(--ease-decelerate) backwards;
   }
   .learner-app .mo-stagger > :nth-child(2) {
     animation-delay: var(--stagger-step);
@@ -111,7 +113,11 @@
   }
 
   /* Skeleton: a light band across, only while loading. */
-  .learner-app .skeleton::after {
+  .learner-app :is(.skeleton, .nav-pending.is-pending)::after {
     animation: mo-shimmer 1200ms linear infinite;
+  }
+  /* W-09: the nav bar fades in after 100ms (no flash on fast pages). */
+  .learner-app .nav-pending.is-pending {
+    animation: mo-fade-in var(--dur) var(--ease-standard) 100ms both;
   }
 }

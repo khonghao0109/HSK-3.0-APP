@@ -100,7 +100,7 @@ export default async function LearnerPathPage() {
         </Link>
       </header>
 
-      <main className="m02-sheet path-body">
+      <main className="m02-sheet path-body mo-page-in">
         {courseCode && (
           <p className="crs-path-link">
             <Link className="crs-link" href={`/learn/courses/${courseCode}`}>

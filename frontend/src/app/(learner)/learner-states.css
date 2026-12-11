@@ -83,7 +83,7 @@
   background: var(--skeleton-bg);
 }
 
-.learner-app .skeleton::after {
+.learner-app :is(.skeleton, .nav-pending.is-pending)::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -105,8 +105,45 @@
   width: 40%;
 }
 
+/* W-10: /learn/error.tsx fills the content area under the top bar. */
+.learner-app .learn-state {
+  padding: var(--sp-8) var(--sp-4);
+}
+
+/* W-09 (TL 11/12/2026): a sidebar or tab-bar link waiting for its page
+   (nav-pending.tsx, useLinkStatus) shows a thin bar; still when motion is
+   reduced, a moving band otherwise (learner-motion.css). */
+.learner-app :is(.w-nav, .tabbar) > a,
+.learner-app .w-side__me {
+  position: relative;
+}
+
+.learner-app .nav-pending {
+  position: absolute;
+  right: var(--sp-3);
+  bottom: var(--sp-1);
+  left: var(--sp-3);
+  height: 2px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  pointer-events: none;
+}
+
+.learner-app .tabbar .nav-pending {
+  top: 0;
+  bottom: auto;
+}
+
+.learner-app .nav-pending.is-pending {
+  background: var(--nav-pending-bar);
+}
+
 @media (forced-colors: active) {
   .learner-app .skeleton {
     border: 1px solid CanvasText;
+  }
+
+  .learner-app .nav-pending.is-pending {
+    background: Highlight;
   }
 }

@@ -139,6 +139,15 @@ describe('LearnerPathLevels', () => {
     expect(container.querySelector('ol')).toBeNull();
   });
 
+  it('a level without lessons uses the shared empty state (UI-UP 2a1)', () => {
+    renderLevels('HSK2', [hsk2Empty, hsk3]);
+    const title = screen.getByText('HSK 2 chưa mở.', { selector: 'p' });
+    expect(title).toHaveClass('state__title');
+    const state = title.closest('.state');
+    expect(state?.querySelector('.state__icon svg')).not.toBeNull();
+    expect(screen.getByRole('tabpanel')).toContainElement(title);
+  });
+
   it('lists lessons in position order with the lesson count', () => {
     const { container } = renderLevels('HSK3');
     expect(

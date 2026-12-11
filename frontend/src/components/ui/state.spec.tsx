@@ -83,24 +83,23 @@ describe('ErrorState (Q436)', () => {
 });
 
 describe('LoadingState', () => {
-  it('is one busy status region named for screen readers, with skeleton lines hidden from them', () => {
+  it('announces its label as text inside the status region, with skeleton lines hidden', () => {
     const { container } = render(
       <LoadingState label="Đang tải chi tiết bài học" />,
     );
-    const region = screen.getByRole('status', {
-      name: 'Đang tải chi tiết bài học',
-    });
-    expect(region).toHaveAttribute('aria-busy', 'true');
+    const region = screen.getByRole('status');
+    // A screen reader reads the live region's text, not its aria-label.
+    expect(region).toHaveTextContent('Đang tải chi tiết bài học');
+    // aria-busy="true" that never turns false keeps the region silent.
+    expect(region).not.toHaveAttribute('aria-busy');
     const lines = container.querySelectorAll('.skeleton');
     expect(lines.length).toBe(3);
     for (const line of lines)
       expect(line).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('defaults the name to Đang tải nội dung', () => {
+  it('defaults the text to Đang tải nội dung', () => {
     render(<LoadingState />);
-    expect(
-      screen.getByRole('status', { name: 'Đang tải nội dung' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải nội dung');
   });
 });

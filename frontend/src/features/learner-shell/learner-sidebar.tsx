@@ -8,6 +8,8 @@ import { ToastButton } from './learner-toast';
 import { TOAST_COMING_SOON } from './learner-toast-messages';
 import { Icon } from '@/components/ui/icon';
 
+import { NavPending } from './nav-pending';
+
 function SoonButton({ icon, label }: { icon: string; label: string }) {
   return (
     <ToastButton message={TOAST_COMING_SOON}>
@@ -105,10 +107,12 @@ export function LearnerSidebar({ ai }: { ai: boolean }) {
         <Link href="/learn" aria-current={onHome ? 'page' : undefined}>
           <Icon name="home" />
           Trang chủ
+          <NavPending />
         </Link>
         <Link href="/learn/path" aria-current={onPath ? 'page' : undefined}>
           <Icon name="book-open" />
           Lộ trình học
+          <NavPending />
         </Link>
         <Link
           href="/learn/courses"
@@ -116,6 +120,7 @@ export function LearnerSidebar({ ai }: { ai: boolean }) {
         >
           <Icon name="list" />
           Khoá học
+          <NavPending />
         </Link>
         <Link
           href="/learn/dictionary"
@@ -123,10 +128,12 @@ export function LearnerSidebar({ ai }: { ai: boolean }) {
         >
           <Icon name="search" />
           Tra từ
+          <NavPending />
         </Link>
         <Link href="/learn/review" aria-current={onReview ? 'page' : undefined}>
           <Icon name="layers" />
           Ôn tập
+          <NavPending />
         </Link>
       </nav>
       <p className="w-side__group" id="w-side-more">
@@ -136,6 +143,7 @@ export function LearnerSidebar({ ai }: { ai: boolean }) {
         <Link href="/learn/exam" aria-current={onExam ? 'page' : undefined}>
           <Icon name="trophy" />
           Thi thử HSK
+          <NavPending />
         </Link>
         <SoonButton icon="mic" label="Phát âm" />
         <SoonButton icon="book-marked" label="Đọc hiểu" />
@@ -147,6 +155,7 @@ export function LearnerSidebar({ ai }: { ai: boolean }) {
           >
             <Icon name="sparkles" />
             Trợ lý AI
+            <NavPending />
           </Link>
         )}
       </nav>
@@ -166,6 +175,7 @@ export function LearnerSidebar({ ai }: { ai: boolean }) {
           <Icon name="user" />
         </span>
         <span className="w-side__who">Hồ sơ</span>
+        <NavPending />
       </Link>
     </aside>
   );

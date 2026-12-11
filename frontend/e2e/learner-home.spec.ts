@@ -104,6 +104,67 @@ test.describe('Learner Home (M2.4a)', () => {
     );
   });
 
+  // UI-UP 2a1 (Q423): the blocks of the home body rise in 20ms apart (one
+  // rise each, no page-in on top); reduced motion attaches no animation.
+  test('home blocks rise in 20ms apart, and not at all with reduced motion', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn');
+    const blocks = page.locator('main.home-body > *');
+    await expect(page.locator('main.home-body')).toHaveCSS(
+      'animation-name',
+      'none',
+    );
+    await expect(blocks.nth(0)).toHaveCSS('animation-name', 'mo-rise');
+    await expect(blocks.nth(0)).toHaveCSS('animation-delay', '0s');
+    await expect(blocks.nth(1)).toHaveCSS('animation-delay', '0.02s');
+    // Each block rises once: nothing inside it is staggered again.
+    await expect(page.locator('.home-explore > li').first()).toHaveCSS(
+      'animation-name',
+      'none',
+    );
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await expect(blocks.nth(0)).toHaveCSS('animation-name', 'none');
+    await expect(blocks.nth(1)).toHaveCSS('animation-name', 'none');
+  });
+
+  // W-09 (TL 11/12/2026): no learn/loading.tsx; the clicked sidebar or tab
+  // link shows a bar while its page loads, and the URL keeps real redirects.
+  test('the clicked navigation link shows a bar while its page loads', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hôm nay');
+    await page.waitForLoadState('networkidle');
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      (url) => url.pathname === '/learn/path',
+      async (route) => {
+        if (route.request().headers()['rsc']) await held;
+        await route.continue();
+      },
+    );
+    const link = page
+      .locator(':is(.w-nav, .tabbar) > a[href="/learn/path"]:visible')
+      .first();
+    await link.click();
+    const bar = link.locator('.nav-pending');
+    await expect(bar).toHaveClass(/\bis-pending\b/u);
+    await expect(bar).toHaveAttribute('aria-hidden', 'true');
+    release();
+    await expect(page).toHaveURL(/\/learn\/path$/u);
+    await expect(page.locator('.nav-pending.is-pending')).toHaveCount(0);
+  });
+
   test('heads an unnamed learner\'s home with "Hôm nay"', async ({
     page,
     baseURL,
@@ -425,15 +486,28 @@ test.describe('Learner Home (M2.4a)', () => {
         lessonRight:
           document.querySelector('.crs-home')?.getBoundingClientRect().right ??
           Number.POSITIVE_INFINITY,
-        exploreWidths: [
+        explore: [
           ...document.querySelectorAll('.home-explore :is(a, button)'),
-        ].map((node) => node.getBoundingClientRect().width),
+        ].map((node) => ({
+          label: node.textContent?.trim() ?? '',
+          width: node.getBoundingClientRect().width,
+        })),
       }));
       expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
       expect(layout.lessonRight).toBeLessThanOrEqual(width);
-      expect(layout.exploreWidths).toHaveLength(8);
-      for (const exploreWidth of layout.exploreWidths) {
-        expect(exploreWidth).toBeGreaterThanOrEqual(44);
+      // chat-spec §1.3 (M7.4d2 A2): a new learner has no AI grant, so the
+      // "Trợ lý AI" tile is not rendered and the grid holds the other seven.
+      expect(layout.explore.map((tile) => tile.label)).toEqual([
+        'Thi thử',
+        'Phát âm',
+        'Đọc hiểu',
+        'Tài liệu',
+        'Hội thoại',
+        'Nhận diện chữ',
+        'Hỗ trợ',
+      ]);
+      for (const tile of layout.explore) {
+        expect(tile.width, tile.label).toBeGreaterThanOrEqual(44);
       }
     });
   }

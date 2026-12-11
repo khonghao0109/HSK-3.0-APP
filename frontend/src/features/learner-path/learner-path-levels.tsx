@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { EmptyState } from '@/components/ui/state';
 import { levelLabel } from '@/features/learner-home/level-label';
 import { percentClass } from '@/features/learner-home/percent';
 
@@ -150,7 +151,7 @@ export function LearnerPathLevels({
             />
           </>
         ) : (
-          <p className="path-sub">{`${label} chưa mở.`}</p>
+          <EmptyState icon="lock" title={`${label} chưa mở.`} />
         )}
       </section>
       {level && lessons.length > 0 && (

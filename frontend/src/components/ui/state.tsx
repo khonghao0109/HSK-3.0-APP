@@ -89,7 +89,12 @@ export function ErrorState({
   );
 }
 
-/** A busy status region; the skeleton lines are decoration only. */
+/**
+ * A status region whose label is real text (sr-only), so it is in the
+ * accessibility tree and read when reached; the skeleton lines are decoration
+ * only. No aria-busy: the region is unmounted when the content arrives, so it
+ * would never turn false and would keep the region silent.
+ */
 export function LoadingState({
   label = 'Đang tải nội dung',
   children,
@@ -98,12 +103,8 @@ export function LoadingState({
   children?: ReactNode;
 }) {
   return (
-    <div
-      className="state-loading"
-      role="status"
-      aria-busy="true"
-      aria-label={label}
-    >
+    <div className="state-loading" role="status">
+      <span className="sr-only">{label}</span>
       {children ?? (
         <>
           <span className="skeleton skeleton--title" aria-hidden="true" />
