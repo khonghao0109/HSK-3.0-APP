@@ -41,6 +41,15 @@ const AI_FINE =
   'Khi AI tạm tắt hoặc hết hạn mức, các phần khác của app (học bài, tra từ, ôn tập) vẫn hoạt động bình thường.';
 
 type Learner = { cookies: Cookie[]; token: string; id: number };
+/** Learner spec này tạo; afterAll xoá hội thoại AI của họ (AiMessage, AiFeedback xoá theo). */
+const createdLearnerIds: number[] = [];
+// Phản hồi "Hữu ích" ở lại DB dùng chung làm admin-ai A3 ("Chưa có phản hồi nào.") đỏ ở project sau.
+test.afterAll(() => {
+  if (createdLearnerIds.length === 0) return;
+  queryDisposableDb(
+    `DELETE FROM "AiConversation" WHERE "userId" IN (${createdLearnerIds.join(',')});`,
+  );
+});
 
 /** Learner mới đã xong onboarding (cookie BFF + token backend), có thể cấp quyền AI. */
 async function newLearner(
@@ -66,6 +75,7 @@ async function newLearner(
       confirmAdultTestAccount: true,
     });
   }
+  createdLearnerIds.push(user.id);
   return { cookies, token: accessToken, id: user.id };
 }
 
@@ -272,7 +282,7 @@ test.describe('Trợ lý AI web: không có quyền', () => {
 test.describe('Trợ lý AI web: có quyền', () => {
   test.skip(
     process.env.LEARNER_AI_E2E !== 'on',
-    'stack không bật AI (chạy bằng /tmp/hsk-m74d2-a2/stack.sh)',
+    'stack không bật AI (E2E_STACK_AI=on npm run test:e2e:stack)',
   );
   test.describe.configure({ timeout: 240_000 });
 

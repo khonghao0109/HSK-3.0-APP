@@ -451,7 +451,11 @@ test.describe('Admin AI (M7.4d1)', () => {
       `/api/admin/users/${userId}/ai-access`,
     ];
     const puts: [string, object][] = [
-      ['/api/admin/ai/runtime', { enabled: false }],
+      // Q409: tắt phải có lý do, thiếu thì BFF trả 400 trước khi tới backend kiểm quyền.
+      [
+        '/api/admin/ai/runtime',
+        { enabled: false, reason: 'A4: phiên không còn là quản trị' },
+      ],
       [
         `/api/admin/users/${userId}/ai-access`,
         { granted: true, kind: 'internal_test', confirmAdultTestAccount: true },

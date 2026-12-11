@@ -159,10 +159,11 @@ test.describe('Learner activity player (M2.5b)', () => {
     const wrong = page.locator('.m02-feedback--wrong');
     await expect(wrong).toBeVisible();
     await expect(wrong.locator('.m02-feedback__title')).toHaveText('Chưa đúng');
-    await expect(wrong.locator('.m02-feedback__text')).toHaveText(
+    // Q50 giữ "chỉ Tiếp tục"; vế "không hiện đáp án" hết hiệu lực từ Q-G9 (G3 `fbc8c05`).
+    await expect(wrong.locator('.m02-feedback__text')).toHaveText([
       MCQ_EXPLANATION,
-    );
-    await expect(wrong).not.toContainText('Đáp án');
+      'Đáp án đúng: Hello',
+    ]);
     await expect(wrong.getByRole('button')).toHaveText(['Tiếp tục']);
     await expect(wrong.getByRole('button')).toBeFocused();
     await expect(page.getByRole('radio', { name: 'Thank you' })).toHaveClass(
@@ -260,7 +261,7 @@ test.describe('Learner activity player (M2.5b)', () => {
     await check(page).click();
     await expect(
       page.locator('.m02-feedback--wrong .m02-feedback__text'),
-    ).toHaveText(FILL_EXPLANATION);
+    ).toHaveText([FILL_EXPLANATION, 'Đáp án đúng: 买']);
   });
 
   test('X goes straight back; reopening resumes at the first unanswered (Q49)', async ({
