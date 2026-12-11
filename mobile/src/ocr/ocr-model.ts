@@ -9,6 +9,10 @@ import type { OcrErrorCode, OcrResult } from './hanzi-ocr';
 /** Q441: the sentence iOS shows in its camera dialog (app.json, a test keeps the two equal); Android says it first. */
 export const CAMERA_WHY = 'Hán Lộ dùng camera để chụp chữ Hán rồi nhận chữ ngay trên máy. Ảnh không được gửi đi.';
 
+/** Handwriting is read once the writer stops this long: reading takes 100-250 ms on a phone and held up the touches of
+ * the next stroke when it ran at each lift (iOS Simulator, M7.5a Pha 5). */
+export const HANDWRITING_PAUSE_MS = 300;
+
 export const OCR_TEXT = {
   OCR_UNSUPPORTED: 'Máy này chưa nhận được chữ Hán trong ảnh. Bạn vẫn tra được bằng cách gõ chữ.',
   OCR_BAD_IMAGE: 'Không đọc được ảnh này. Hãy chụp hoặc chọn ảnh khác.',
@@ -17,7 +21,9 @@ export const OCR_TEXT = {
   noCamera: 'Máy này không có camera. Hãy chọn ảnh có sẵn ở thẻ Hình ảnh.',
   tooLarge: 'Ảnh lớn hơn 10 MB. Hãy chọn ảnh khác.',
   notFound: 'Từ điển Hán Lộ chưa có chữ này.',
-  idle: 'Chưa có kết quả. Hãy chụp hoặc chọn ảnh để nhận diện.',
+  // Q466 (M7.5a): the handwriting tab, and the empty text that now names writing again (replaces Q447's).
+  unrecognized: 'Chưa nhận ra chữ này. Hãy viết lại rõ hơn, từng nét một.',
+  idle: 'Chưa có kết quả. Hãy chụp, viết hoặc chọn ảnh để nhận diện.',
 } as const;
 
 export const ocrMessage = (code: OcrErrorCode): string => OCR_TEXT[code];

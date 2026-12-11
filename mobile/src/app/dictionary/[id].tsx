@@ -1,19 +1,16 @@
 /** Chi tiết từ — mockups word.html and word-full.html, merged as the web page does (M7.7c Pha C). */
 import * as Clipboard from 'expo-clipboard';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AudioButton, LessonAudioProvider, useLessonAudio } from '../../audio/lesson-audio';
-import { askConsentIfRequired } from '../../auth/app-session';
-import { useSession } from '../../auth/session-context';
 import { loadWord } from '../../dictionary/dictionary-api';
 import { NO_VIETNAMESE, parseWordId, wordView, type WordView } from '../../dictionary/dictionary-model';
 import { useSaveWord } from '../../dictionary/use-save-word';
 import { TOAST_COMING_SOON } from '../../learn/format';
-import { readWordStrokes, type WordStrokes } from '../../learn/stroke-data';
 import { useResource } from '../../learn/use-resource';
 import { color, font, hanText, MIN_TOUCH, semantic, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
@@ -25,14 +22,8 @@ import { useToast } from '../../ui/toast';
 import { useAnnounce } from '../../ui/use-announce';
 import { WordMenu } from '../../ui/word-menu';
 import { WordSections } from '../../ui/word-sections';
-import { WritingBoard } from '../../ui/writing-board';
 
 export const COPY_FAILED = 'Không sao chép được.';
-export const NO_STROKES = 'Chưa có dữ liệu nét cho từ này.';
-export const STROKES_FAILED = 'Không tải được nét chữ. Vui lòng thử lại.';
-export const STROKES_LOADING = 'Đang tải nét chữ…';
-/** A read quicker than this says nothing. */
-const STROKES_SLOW_MS = 400;
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/dictionary'));
 
@@ -85,7 +76,6 @@ function Word({ id }: { id: number }) {
 }
 
 function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean }) {
-  const session = useSession();
   const { stop } = useLessonAudio();
   const { show, toast } = useToast({ tabbed: false });
   const [message, setMessage] = useState<string | null>(null);
@@ -100,31 +90,14 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
   const save = useSaveWord(word, initialSaved, announce);
   const [traditional, setTraditional] = useState(false);
   const [menu, setMenu] = useState(false);
-  // iOS shows one modal at a time and drops one presented while another is still leaving.
-  const [menuLeaving, setMenuLeaving] = useState(false);
-  const [board, setBoard] = useState<WordStrokes | null>(null);
   const more = useRef<ComponentRef<typeof View>>(null);
-  const reading = useRef(false);
-  /** The read the board may still open for. */
-  const asked = useRef(0);
-  const slow = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // iOS: the practice screen opens once the menu has left (it drops what comes while a modal is still leaving).
+  const writeNext = useRef(false);
   const large = useLargeText();
-  // Covered by another screen: a read still on its way opens nothing over it.
-  useFocusEffect(
-    useCallback(
-      () => () => {
-        clearTimeout(slow.current);
-        asked.current += 1;
-        reading.current = false;
-      },
-      [],
-    ),
-  );
   const headword = traditional && word.traditional ? word.traditional : word.hanzi;
 
   const closeMenu = () => {
     setMenu(false);
-    if (Platform.OS === 'ios') setMenuLeaving(true);
     focusForScreenReader(more.current);
   };
   const copy = async () => {
@@ -133,27 +106,14 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
     const done = await Clipboard.setStringAsync(text).catch(() => false);
     announce(done ? `Đã sao chép ${text}` : COPY_FAILED);
   };
-  const strokes = async () => {
+  /** Luyện viết Hán tự (M7.5a, Q465): its own screen, which reads the strokes. */
+  const write = () => router.navigate({ pathname: '/hanzi-writing', params: { hanzi: word.hanzi } });
+  const strokes = () => {
     closeMenu();
-    if (reading.current) return;
-    reading.current = true;
-    const mine = (asked.current += 1);
-    slow.current = setTimeout(() => announce(STROKES_LOADING), STROKES_SLOW_MS);
-    let data: WordStrokes | null = null;
-    let failed = false;
-    try {
-      data = await readWordStrokes(session, word.hanzi);
-    } catch (error) {
-      failed = true;
-      askConsentIfRequired(error);
-    }
-    if (mine !== asked.current) return;
-    clearTimeout(slow.current);
-    reading.current = false;
-    if (!data) return announce(failed ? STROKES_FAILED : NO_STROKES);
-    // The board covers the page: its sound stops with it.
+    // The practice screen covers the page: its sound stops with it.
     stop();
-    setBoard(data);
+    if (Platform.OS === 'ios') writeNext.current = true;
+    else write();
   };
   const soon = () => announce(TOAST_COMING_SOON);
 
@@ -208,9 +168,13 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
       <WordMenu
         open={menu}
         onClose={closeMenu}
-        onGone={() => setMenuLeaving(false)}
+        onGone={() => {
+          if (!writeNext.current) return;
+          writeNext.current = false;
+          write();
+        }}
         items={[
-          { icon: 'pen-line', label: 'Xem cách viết Hán tự', onPress: () => void strokes() },
+          { icon: 'pen-line', label: 'Xem cách viết Hán tự', onPress: strokes },
           { icon: 'copy', label: 'Sao chép từ', onPress: () => void copy() },
           {
             icon: 'flag',
@@ -222,17 +186,6 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
           },
         ]}
       />
-      {board && !menu && !menuLeaving ? (
-        <WritingBoard
-          hanzi={word.hanzi}
-          pinyin={word.pinyin}
-          data={board}
-          onClose={() => {
-            setBoard(null);
-            focusForScreenReader(more.current);
-          }}
-        />
-      ) : null}
       {toast}
     </Frame>
   );

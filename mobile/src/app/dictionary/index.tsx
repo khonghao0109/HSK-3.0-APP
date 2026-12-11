@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { NO_VIETNAMESE, rowLabel, SEARCH_QUERY_MAX_LENGTH, type WordRow } from '../../dictionary/dictionary-model';
 import { useSearch } from '../../dictionary/use-search';
 import { TOAST_COMING_SOON } from '../../learn/format';
-import { openOcr, openWord } from '../../learn/navigation';
+import { openHandwriting, openOcr, openWord } from '../../learn/navigation';
 import { color, font, fontSize, hanText, MIN_TOUCH, semantic, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
@@ -21,7 +21,7 @@ import { useAnnounce } from '../../ui/use-announce';
 export const SLOW_DOWN = 'Bạn tra quá nhanh. Đợi một lát rồi thử lại.';
 
 const TOOLS: { icon: IconName; label: string; open?: () => void }[] = [
-  { icon: 'm03-pen', label: 'Tra bằng chữ viết tay' },
+  { icon: 'm03-pen', label: 'Tra bằng chữ viết tay', open: openHandwriting },
   { icon: 'camera', label: 'Tra bằng ảnh chụp', open: openOcr },
   { icon: 'm03-mic', label: 'Tra bằng giọng nói' },
 ];

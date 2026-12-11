@@ -185,6 +185,11 @@ describe('R19 mobile security gate', () => {
     expect(properties['expo.camera.document-scanner-enabled']).toBe('false');
   });
 
+  it('keeps the handwriting measuring screen out of the release too (M7.5a Pha 5)', () => {
+    const bench = fs.readFileSync(path.join(root, 'src/app/dev-handwriting.tsx'), 'utf8');
+    expect(bench).toMatch(/export default function DevHandwritingBench\(\) \{\n  if \(!isDevelopmentVariant\(\)\) return <Redirect href="\/" \/>;\n  return <Bench \/>;\n\}/);
+  });
+
   it('keeps the OCR measuring screen out of the release: the route sends it home unless the build is the development variant', () => {
     // Rendered in dev-ocr-bench.test.tsx; here, the guard and the variant test it relies on, as source.
     const bench = fs.readFileSync(path.join(root, 'src/app/dev-ocr.tsx'), 'utf8');

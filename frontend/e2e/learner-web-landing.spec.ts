@@ -222,7 +222,7 @@ test.describe('Learner web public frame (M2.10c) @web', () => {
       '/terms',
     );
     // Q444: mục "Trợ lý AI" hiện cho mọi người, kể cả khách; sau nó là mục
-    // "Tra từ bằng camera" (Q446, M7.5b B2): 12 rồi 6 câu.
+    // "Tra từ bằng camera" (Q446, M7.5b B2; câu 7 Q466, M7.5a): 12 rồi 7 câu.
     await expect(
       page.locator('.static-page > section.m-only'),
       'cây mobile ẩn từ 1024px',
@@ -238,7 +238,7 @@ test.describe('Learner web public frame (M2.10c) @web', () => {
     ).toHaveCount(12);
     await expect(
       notes.getByRole('list').nth(1).getByRole('listitem'),
-    ).toHaveCount(6);
+    ).toHaveCount(7);
     await expect(page.locator('.legal__doc')).not.toContainText(
       'Nội dung đang được cập nhật.',
     );

@@ -43,6 +43,9 @@ export const openAssistant = () => router.navigate('/assistant');
 
 /** Tra từ bằng camera (M7.5b Pha B1): from "Nhận diện chữ" on Home and the camera of Tra từ. */
 export const openOcr = () => router.navigate('/ocr');
+
+/** Tra bằng chữ viết tay (M7.5a): the Viết tay tab of Nhận diện chữ, the mockup's #viet-tay. */
+export const openHandwriting = () => router.navigate({ pathname: '/ocr', params: { tab: 'viet-tay' } });
 export const openConversation = (id: number | 'new') => router.navigate(`/assistant/${id}`);
 /** "Hỏi AI" about one question of a finished mock exam: a new conversation that carries the ids only (chat-spec §6.1). */
 export const openAskAboutExam = (attemptId: number, questionKey: string, n: number) =>

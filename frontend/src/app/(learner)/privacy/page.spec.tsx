@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({
 const LEAD =
   'Chính sách bảo mật đầy đủ đang được hoàn thiện. Dưới đây là cách một số tính năng xử lý dữ liệu của bạn.';
 
-// Q446, word for word (PO 11/12/2026); sentence 1 is Q441.
+// Q446, word for word (PO 11/12/2026); sentence 1 is Q441; sentence 7 is Q466 (M7.5a).
 const CAMERA = [
   'Hán Lộ dùng camera để chụp chữ Hán rồi nhận chữ ngay trên máy. Ảnh không được gửi đi.',
   'Bạn cũng có thể chọn một ảnh có sẵn bằng trình chọn ảnh của máy; app không xin quyền vào thư viện ảnh và chỉ đọc đúng ảnh bạn chọn.',
@@ -27,6 +27,7 @@ const CAMERA = [
   'Trên Android, việc nhận chữ dùng Google ML Kit chạy trên máy. ML Kit gửi cho Google số liệu kỹ thuật (loại máy, phiên bản app, hiệu năng, mã lỗi) kèm một mã theo lượt cài app; không gửi ảnh hay chữ nhận được.',
   'Trên iPhone, việc nhận chữ dùng Apple Vision có sẵn trong máy.',
   'Trên Android, khi máy còn cho hỏi quyền camera, app giải thích bằng tiếng Việt trước khi hệ thống xin quyền; trên iPhone, hộp xin quyền của hệ thống hiện câu ở trên. Bạn tắt quyền camera trong cài đặt của máy bất cứ lúc nào.',
+  'Nét bạn viết chỉ được dùng trên máy để nhận chữ, không được lưu hay gửi đi.',
 ];
 
 describe('/privacy (M7.4d4, Q442-Q445)', () => {
@@ -42,7 +43,7 @@ describe('/privacy (M7.4d4, Q442-Q445)', () => {
     );
   });
 
-  it('pins the six camera sentences of Q446 (M7.5b B2)', () => {
+  it('pins the camera sentences: the six of Q446 (M7.5b B2) and the handwriting one of Q466 (M7.5a)', () => {
     expect(PRIVACY_CAMERA_NOTES.title).toBe('Tra từ bằng camera');
     expect(PRIVACY_CAMERA_NOTES.items).toEqual(CAMERA);
   });

@@ -1,14 +1,15 @@
 /**
- * Nhận diện chữ viết / OCR — mockup ocr.html, tabs Camera and Hình ảnh (Viết tay is M7.5a, Q419: not shown). A still
- * photo (Q418: no recognition on the live frame) or a picked one is read on the phone by `hanzi-ocr`, then deleted; only
+ * Nhận diện chữ viết / OCR — mockup ocr.html, tabs Camera, Viết tay (M7.5a, Q419, Q466) and Hình ảnh. A still
+ * photo (Q418: no recognition on the live frame) or a picked one is read on the phone by `hanzi-ocr`, then deleted; the
+ * strokes drawn are read on the phone by the handwriting matcher and never leave it. Only
  * the character the learner taps goes to the dictionary, as a typed search (B1, after Q417). No "Lưu": the mobile word book does
  * not exist yet. Camera: https://docs.expo.dev/versions/v58.0.0/sdk/camera/ Picker: .../sdk/imagepicker/
  */
 import { CameraView } from 'expo-camera';
 import { launchImageLibraryAsync } from 'expo-image-picker';
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,12 +18,17 @@ import { ApiError, NetworkError } from '../auth/session';
 import { useSession } from '../auth/session-context';
 import { searchDictionary } from '../dictionary/dictionary-api';
 import { openWord } from '../learn/navigation';
+import type { Point } from '../learn/strokes';
+import { MEDIANS_SOURCE } from '../handwriting/medians-source';
+import { handwritingRecognizer } from '../handwriting/recognize';
 import { OcrError, recognizeHanzi } from '../ocr/hanzi-ocr';
-import { CAMERA_WHY, deleteOcrPhoto, MAX_PHOTO_BYTES, OCR_TEXT, ocrChoices, ocrMessage, sweepOcrPhotos } from '../ocr/ocr-model';
+import { CAMERA_WHY, deleteOcrPhoto, HANDWRITING_PAUSE_MS, MAX_PHOTO_BYTES, OCR_TEXT, ocrChoices, ocrMessage, sweepOcrPhotos } from '../ocr/ocr-model';
 import { useCameraAccess } from '../ocr/use-camera-access';
 import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
+import { HandwritingPad } from '../ui/handwriting-pad';
+import { Credit } from '../ui/writing-board';
 import { BarButton, DictionaryBar } from '../ui/dictionary-bar';
 import { Icon } from '../ui/icon';
 import { STATE_TEXT } from '../ui/screen-state';
@@ -31,6 +37,7 @@ import { SLOW_DOWN } from './dictionary';
 
 const TABS = [
   { key: 'camera', label: 'Camera' },
+  { key: 'handwriting', label: 'Viết tay' },
   { key: 'image', label: 'Hình ảnh' },
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
@@ -39,13 +46,21 @@ type Tab = (typeof TABS)[number]['key'];
 type Doing = 'picking' | 'reading' | 'looking';
 const DOING_TEXT: Record<Doing, string> = { picking: '', reading: 'Đang nhận diện…', looking: 'Đang tra từ điển…' };
 
-const TIPS = ['Đặt chữ vào giữa khung xanh, đủ sáng và không bị nghiêng.', 'Chọn kết quả đúng nhất rồi tra từ điển.'];
+const TIPS = [
+  'Đặt chữ vào giữa khung xanh, đủ sáng và không bị nghiêng.',
+  'Viết tay: viết từng chữ một, đúng thứ tự nét nếu có thể.',
+  'Chọn kết quả đúng nhất rồi tra từ điển.',
+];
 
 export default function OcrScreen() {
   const session = useSession();
   const camera = useRef<CameraView>(null);
-  const { access, ask, explained } = useCameraAccess();
-  const [tab, setTab] = useState<Tab>('camera');
+  // "Tra bằng chữ viết tay" of Tra từ opens here with ?tab=viet-tay (the mockup's hash).
+  const { tab: asked } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(asked === 'viet-tay' ? 'handwriting' : 'camera');
+  const { access, ask, explained } = useCameraAccess(tab === 'camera');
+  const [strokes, setStrokes] = useState<Point[][]>([]);
+  const [drawing, setDrawing] = useState(false);
   const [flash, setFlash] = useState(false);
   const [doing, setDoing] = useState<Doing | null>(null);
   const [choices, setChoices] = useState<string[]>([]);
@@ -89,6 +104,30 @@ export default function OcrScreen() {
     setChoices(found);
     setPicked(found[0] ?? null);
     setMessage(text);
+  };
+
+  // The strokes are read on the phone once the writer pauses (Q419: nothing is sent); a finger down puts it off.
+  const reading = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const drawn = useRef<Point[][]>([]);
+  useEffect(() => () => clearTimeout(reading.current), []);
+  const readLater = (next: Point[][]) => {
+    clearTimeout(reading.current);
+    if (next.length === 0) return;
+    reading.current = setTimeout(() => {
+      const found = handwritingRecognizer().recognize(next);
+      show(found, found.length ? '' : OCR_TEXT.unrecognized);
+    }, HANDWRITING_PAUSE_MS);
+  };
+  const draw = (next: Point[][]) => {
+    drawn.current = next;
+    setStrokes(next);
+    if (next.length === 0) show([], OCR_TEXT.idle);
+    readLater(next);
+  };
+  const touching = (on: boolean) => {
+    setDrawing(on);
+    if (on) clearTimeout(reading.current);
+    else readLater(drawn.current);
   };
 
   /** Reads one photo, then deletes it whatever happens. */
@@ -143,6 +182,8 @@ export default function OcrScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      {/* iOS swipe-back starts at the left edge and took a left-to-right stroke on the pad as "go back" (Simulator). */}
+      <Stack.Screen options={{ gestureEnabled: tab !== 'handwriting' }} />
       <StatusBar style="light" />
       <DictionaryBar
         title="Nhận diện chữ viết / OCR"
@@ -164,7 +205,9 @@ export default function OcrScreen() {
           </Pressable>
         ))}
       </View>
-      <ScrollView style={styles.body} contentContainerStyle={styles.main}>
+      {/* A stroke dragged the page along (iOS bounce), and a finger landing while it bounced back only stopped it: the
+          next stroke was lost (Simulator, M7.5a Pha 5). The page holds still while a finger draws, as the writing board. */}
+      <ScrollView testID="ocr-scroll" style={styles.body} contentContainerStyle={styles.main} scrollEnabled={!drawing}>
         {tab === 'camera' ? (
           access === 'granted' ? (
             <View style={styles.cam}>
@@ -195,6 +238,28 @@ export default function OcrScreen() {
               <Button label="Cho phép camera" size="md" onPress={() => void ask()} />
             </View>
           )
+        ) : tab === 'handwriting' ? (
+          <View style={styles.draw}>
+            <HandwritingPad strokes={strokes} onStroke={(stroke) => draw([...strokes, stroke])} onDrawing={touching} />
+            <View style={styles.drawTools}>
+              <Button label="Hoàn tác" size="md" variant="outline" leading={<Icon name="rotate-ccw" size={18} color={semantic.textStrong} />} disabled={strokes.length === 0} style={styles.action} onPress={() => draw(strokes.slice(0, -1))} />
+              <Button
+                label="Xóa"
+                accessibilityLabel="Xóa nét đã viết"
+                size="md"
+                variant="outline"
+                leading={<Icon name="trash" size={18} color={semantic.textStrong} />}
+                disabled={strokes.length === 0}
+                style={styles.action}
+                onPress={() => draw([])}
+              />
+            </View>
+            {/* Q466: for whoever cannot draw. */}
+            <Pressable accessibilityRole="link" accessibilityLabel="Không vẽ được? Gõ chữ để tra." onPress={() => router.navigate('/dictionary')} style={styles.typeInstead}>
+              <Text style={styles.typeInsteadText}>Không vẽ được? Gõ chữ để tra.</Text>
+            </Pressable>
+            <Credit source={MEDIANS_SOURCE} />
+          </View>
         ) : (
           <View style={styles.box}>
             <Icon name="upload-cloud" size={32} color={color.jade700} />
@@ -230,7 +295,7 @@ export default function OcrScreen() {
             </Text>
           ) : null}
           <View style={styles.actions}>
-            <Button label="Xóa" size="md" variant="outline" disabled={busy} style={styles.action} onPress={() => show([], OCR_TEXT.idle)} />
+            <Button label="Xóa" size="md" variant="outline" disabled={busy} style={styles.action} onPress={() => draw([])} />
             <Button label="Tra cứu từ điển" size="md" disabled={!picked || busy} style={styles.action} onPress={() => void lookUp()} />
           </View>
         </View>
@@ -321,6 +386,10 @@ const styles = StyleSheet.create({
   note: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   action: { flexGrow: 1 },
+  draw: { gap: space[3] },
+  drawTools: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  typeInstead: { minHeight: MIN_TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },
+  typeInsteadText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textBrand, textDecorationLine: 'underline' },
   dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
   tip: { flexDirection: 'row', gap: space[2] },
   tipText: { flex: 1 },

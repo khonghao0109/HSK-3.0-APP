@@ -48,8 +48,8 @@ describe('the privacy notes are the web ones, word for word', () => {
     expect(notes.PRIVACY_AI_NOTES.items[5]).toBe(CHAT.note);
   });
 
-  it('"Tra từ bằng camera": the 6 sentences of Q446, the first is the camera dialog sentence (Q441)', () => {
-    expect(webNotes('PRIVACY_CAMERA_NOTES').items).toHaveLength(6);
+  it('"Tra từ bằng camera": the 6 sentences of Q446 and the handwriting one of Q466, the first is Q441', () => {
+    expect(webNotes('PRIVACY_CAMERA_NOTES').items).toHaveLength(7);
     expect(notes.PRIVACY_CAMERA_NOTES).toEqual(webNotes('PRIVACY_CAMERA_NOTES'));
     expect(notes.PRIVACY_CAMERA_NOTES.items[0]).toBe(CAMERA_WHY);
   });

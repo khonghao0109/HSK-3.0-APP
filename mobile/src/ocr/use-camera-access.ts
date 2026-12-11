@@ -5,7 +5,7 @@
  * https://docs.expo.dev/versions/v58.0.0/sdk/camera/
  */
 import { Camera } from 'expo-camera';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
 /** `why`: the app's own explanation is up. `later`: not now. `blocked`: only the Settings can turn it on. */
@@ -20,7 +20,8 @@ function nextStep(now: Held): CameraAccess | 'request' {
   return Platform.OS === 'android' ? 'why' : 'request';
 }
 
-export function useCameraAccess() {
+/** `active`: the Camera tab is shown; nothing is asked before, so opening Viết tay asks for no camera (M7.5a Pha 5). */
+export function useCameraAccess(active: boolean) {
   const [access, setAccess] = useState<CameraAccess>('checking');
 
   const request = useCallback(async () => {
@@ -40,9 +41,14 @@ export function useCameraAccess() {
     [request],
   );
 
+  // Asked once, the first time the Camera tab shows: "Tiếp tục" also sets 'checking' while the system asks, and
+  // asking again then brought the explanation back on Android (TL review N2).
+  const asked = useRef(false);
   useEffect(() => {
+    if (!active || asked.current) return;
+    asked.current = true;
     void ask();
-  }, [ask]);
+  }, [active, ask]);
 
   // Back from the Settings: a camera allowed there shows at once. A return only ever turns it on, since the system's
   // own dialog also sends Android to the background and back, and must not bring the explanation back.

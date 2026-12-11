@@ -228,6 +228,23 @@ describe('WritingBoard (G2d)', () => {
     expect(status()).toBe('Chữ 2/2 · Xong 2/2 nét');
   });
 
+  it('picks a character of the word with the chips (mockup README: chip chọn chữ), from its first stroke', async () => {
+    await openBoard('十人');
+    expect(screen.getByLabelText('Chọn chữ trong bài để luyện viết')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '十', selected: true })).toBeTruthy();
+    await press('Tự viết');
+    await draw(H);
+    await act(async () => void fireEvent.press(screen.getByRole('button', { name: '人' })));
+    expect(status()).toBe('Chữ 2/2 · Nét 1/2');
+    expect(screen.getByRole('button', { name: '人', selected: true })).toBeTruthy();
+    expect(screen.getByLabelText('Lưới chữ điền và chữ 人, 2 nét')).toBeTruthy();
+  });
+
+  it('has no chips for a word of one character', async () => {
+    await openBoard('十');
+    expect(screen.queryByLabelText('Chọn chữ trong bài để luyện viết')).toBeNull();
+  });
+
   it('Tự viết starts the character over; Ẩn mẫu hides the faint glyph', async () => {
     await openBoard();
     await press('Tự viết');
