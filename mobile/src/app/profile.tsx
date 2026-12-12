@@ -54,6 +54,9 @@ export default function ProfileTab() {
           </View>
           <Button label={signingOut ? PROFILE.signingOut : PROFILE.signOut} variant="outline-navy" disabled={signingOut} onPress={() => void signOut()} />
         </View>
+        <View style={[styles.column, styles.card]}>
+          <Row icon="bookmark" title={PROFILE.savedWords} detail={PROFILE.savedWordsHelper} onPress={() => router.push('/dictionary/saved')} />
+        </View>
         <PlacementProfileSection />
         <View style={styles.column}>
           <Text accessibilityRole="header" style={styles.heading}>

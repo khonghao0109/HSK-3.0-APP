@@ -8,7 +8,7 @@ import { Icon, type IconName } from './icon';
 import { focusForScreenReader } from './screen-reader-focus';
 
 export const MIC_DENIED = 'Mở Cài đặt, bật quyền Micro cho ứng dụng, rồi quay lại bấm Thử lại. Bạn vẫn học tiếp được mà không cần ghi âm.';
-const MIC_FAILED = 'Đóng ứng dụng khác đang dùng micro rồi thử lại. Bạn vẫn học tiếp được mà không cần ghi âm.';
+export const MIC_FAILED = 'Đóng ứng dụng khác đang dùng micro rồi thử lại. Bạn vẫn học tiếp được mà không cần ghi âm.';
 const BARS = [0.35, 0.7, 0.5, 0.9, 0.6, 0.8, 0.45, 1, 0.55, 0.75];
 
 type ButtonProps = { label: string; icon?: IconName; solid?: boolean; hint?: string; buttonRef?: Ref<ComponentRef<typeof View>>; onPress: () => void };
