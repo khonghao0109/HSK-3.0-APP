@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import { Icon } from '@/components/ui/icon';
+import { EmptyState } from '@/components/ui/state';
 import { useLearnerToast } from '@/features/learner-shell/learner-toast';
 
 import { CourseMeta, CourseProgress } from './course-badges';
@@ -161,19 +162,16 @@ export function CourseList({
 
   if (items.length === 0) {
     return (
-      <section className="crs-state" aria-labelledby={`${ids}-empty`}>
-        <span className="crs-state__art" aria-hidden="true">
-          <Icon name="book" />
-        </span>
-        <h2 id={`${ids}-empty`}>Chưa có khoá học nào</h2>
-        <p>
-          Khoá học sẽ hiện ở đây khi được mở. Bạn vẫn học được bài theo lộ trình
-          hiện có.
-        </p>
+      <EmptyState
+        icon="book"
+        heading="h2"
+        title="Chưa có khoá học nào"
+        text="Khoá học sẽ hiện ở đây khi được mở. Bạn vẫn học được bài theo lộ trình hiện có."
+      >
         <Link className="btn btn--primary" href="/learn">
           Về Trang chủ
         </Link>
-      </section>
+      </EmptyState>
     );
   }
 

@@ -46,7 +46,8 @@ type SearchState =
   /** `q`: the query these items answer. */
   | { kind: 'results'; q: string; items: DictionarySearchItem[] }
   /** Q436 sentence, chosen when the search failed (the server render says 'load'). */
-  | { kind: 'error'; error: 'offline' | 'load' };
+  // `at` keys the alert: a repeated failure mounts a new one, read again.
+  | { kind: 'error'; error: 'offline' | 'load'; at?: number };
 
 function syncUrl(q: string | null): void {
   window.history.replaceState(
@@ -153,6 +154,8 @@ export function DictionarySearch({
   const inFlight = useRef<AbortController | null>(null);
   const [searching, setSearching] = useState(false);
 
+  const failures = useRef(0);
+
   const cancel = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -192,7 +195,12 @@ export function DictionarySearch({
       setSearching(false);
       if (outcome === 'sign-in') router.replace('/sign-in');
       else if (outcome === 'consent') goToConsent();
-      else setState(outcome);
+      else
+        setState(
+          outcome.kind === 'error'
+            ? { ...outcome, at: (failures.current += 1) }
+            : outcome,
+        );
     });
   };
 
@@ -239,6 +247,8 @@ export function DictionarySearch({
   const retry = () => {
     const q = normalizeSearchQuery(query);
     if (q === null) return;
+    // The alert and its button are replaced by the next outcome.
+    inputRef.current?.focus();
     setSearching(true);
     search(q);
   };
@@ -392,7 +402,7 @@ export function DictionarySearch({
                     />
                   </li>
                 ) : state.kind === 'error' ? (
-                  <li className="dict-state">
+                  <li className="dict-state" key={state.at ?? 0}>
                     <ErrorState kind={state.error} onRetry={retry} />
                   </li>
                 ) : state.kind === 'loading' ? (

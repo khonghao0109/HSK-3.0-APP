@@ -9,7 +9,6 @@ import type { ExamResultViewParsed } from '@/features/learner-exam/exam-contract
 import {
   EXAM_RESULT_NO_WEAK_AREAS,
   EXAM_RESULT_NO_XP,
-  EXAM_RESULT_RETRY_TEXT,
 } from '@/features/learner-exam/exam-result-model';
 import type { ExamReviewViewParsed } from '@/features/learner-exam/exam-contract';
 import { getExamResult } from '@/features/learner-exam/exam-result-service';
@@ -303,7 +302,11 @@ describe('LearnerExamResultPage (M4.3, TL-172)', () => {
     await renderPage();
 
     const alert = screen.getByRole('alert');
-    expect(alert.textContent).toContain(EXAM_RESULT_RETRY_TEXT);
+    // UI-UP 2b2: the shared ErrorState. Not graded yet (409) is no server
+    // fault: the Q436 load sentence.
+    expect(alert).toHaveTextContent(
+      'Không tải được nội dung. Vui lòng thử lại.',
+    );
     expect(
       screen.getByRole('link', { name: 'Thử lại' }).getAttribute('href'),
     ).toBe('/learn/exam/attempts/41/result');
@@ -318,6 +321,11 @@ describe('LearnerExamResultPage (M4.3, TL-172)', () => {
     expect(
       screen.getByText('Bài thi đã bị huỷ, không có kết quả.'),
     ).toBeDefined();
+    // UI-UP 2b2: a closed attempt is an EmptyState (h2), not an error.
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Không có kết quả' }),
+    ).toHaveClass('state__title');
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(
       screen
         .getByRole('link', { name: 'Về màn giới thiệu đề' })

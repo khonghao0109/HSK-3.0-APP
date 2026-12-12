@@ -57,12 +57,6 @@ export const EXAM_LIST_EMPTY_TEXT =
   'Cấp đã chọn chưa có bộ đề đã xuất bản. Chọn cấp khác hoặc quay lại sau.';
 export const EXAM_LIST_EMPTY_ACTION = 'Xem tất cả đề';
 
-/** Inline error state: same retry pattern as the result page (Q167). */
-export const EXAM_LIST_ERROR_TITLE = 'Chưa tải được danh sách đề';
-export const EXAM_LIST_ERROR_TEXT =
-  'Không kết nối được máy chủ. Kiểm tra kết nối rồi thử lại.';
-export const EXAM_LIST_RETRY = 'Thử lại';
-
 /** The three rules the intro shows (PO 27/10/2026, Q120/Q122). */
 export const EXAM_INTRO_RULES = [
   'Bài làm được lưu tự động sau mỗi câu.',

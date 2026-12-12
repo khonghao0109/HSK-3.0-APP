@@ -19,10 +19,13 @@ export const AI_TEXT = {
   outOfCurriculum: 'Ngoài giáo trình',
   incomplete: 'Câu trả lời bị ngắt giữa chừng. Lượt này vẫn được tính.',
   sources: 'Nguồn bài học',
-  // The web learner's generic load error (`app/(learner)/error.tsx`).
-  loadError:
-    'Không thể kết nối hoặc máy chủ đang gặp sự cố. Vui lòng thử lại sau.',
   retry: 'Thử lại',
+  loadingList: 'Đang tải hội thoại',
+  loadingChat: 'Đang tải tin nhắn',
+  // Q437: under every finished answer; said in the chat's polite region.
+  copy: 'Sao chép',
+  copied: 'Đã sao chép',
+  copyFailed: 'Không sao chép được',
 } as const;
 
 const KINDS = ['assistant', 'roleplay', 'explain', 'coach'] as const;

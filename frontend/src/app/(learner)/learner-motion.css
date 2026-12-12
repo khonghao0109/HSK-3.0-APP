@@ -65,6 +65,19 @@
     transform: translate(var(--burst-x), var(--burst-y)) scale(1);
   }
 }
+/* Trợ lý đang trả lời (assistant.css .ast-typing). */
+@keyframes ast-dots {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
 @keyframes mo-shimmer {
   from {
     transform: translateX(-100%);
@@ -131,6 +144,22 @@
   .learner-app .done-burst > i {
     animation: mo-burst var(--celebrate-dot-dur) var(--ease-decelerate)
       var(--celebrate-dot-delay) backwards;
+  }
+
+  /* Trợ lý đang trả lời: three dots (UI-UP 2b2, from assistant.css). */
+  .learner-app .ast-typing i {
+    animation: ast-dots 1.2s infinite ease-in-out;
+  }
+  .learner-app .ast-typing i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .learner-app .ast-typing i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  /* Khoá học: the unit chevron turns (rotate(180deg) in courses.css). */
+  .learner-app .crs-unit__chev {
+    transition: transform var(--dur-fast);
   }
 
   /* Q431: the flashcard turns over (rotateY in learner.css). */

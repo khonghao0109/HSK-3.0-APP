@@ -15,16 +15,19 @@ import {
   getExamHistory,
   type ExamHistoryPage,
 } from '@/features/learner-exam/exam-history-service';
-import { EXAM_LIST_RETRY } from '@/features/learner-exam/exam-labels';
 import { levelLabel } from '@/features/learner-home/level-label';
 import { LearnerWebTopbar } from '@/features/learner-shell/learner-web-topbar';
 import { getPublicLevels } from '@/features/onboarding/onboarding-service';
-import { isAuthFailure } from '@/lib/api/api-error';
+import { BackendRequestError, isAuthFailure } from '@/lib/api/api-error';
 import { redirectIfConsentRequired } from '@/lib/api/learner-session-failure';
 
 import '../exam-list.css';
 import './exam-history.css';
 import { Icon } from '@/components/ui/icon';
+import {
+  EmptyState as SharedEmptyState,
+  ErrorState as SharedErrorState,
+} from '@/components/ui/state';
 
 export const metadata: Metadata = {
   title: 'Lịch sử thi',
@@ -135,52 +138,53 @@ function HistoryCards({ rows }: { rows: readonly ExamHistoryRow[] }) {
 
 function EmptyState({ filtered }: { filtered: boolean }) {
   return (
-    <div className="ehs-empty" data-testid="exam-history-empty" role="status">
-      <Icon name="history" />
+    <div className="exl-state" data-testid="exam-history-empty" role="status">
       {filtered ? (
-        <>
-          <strong>Chưa có lần thi nào ở cấp này</strong>
-          <span>Xem tất cả các lần thi của bạn ở mọi cấp HSK.</span>
+        <SharedEmptyState
+          icon="history"
+          title="Chưa có lần thi nào ở cấp này"
+          text="Xem tất cả các lần thi của bạn ở mọi cấp HSK."
+        >
           <Link
             className="btn btn--primary"
             href={examHistoryHref({ levelCode: null, page: 1 })}
           >
             Xem tất cả
           </Link>
-        </>
+        </SharedEmptyState>
       ) : (
-        <>
-          <strong>Chưa có lần thi nào</strong>
-          <span>
-            Các lần thi thử của bạn sẽ được lưu tại đây kèm điểm từng phần.
-          </span>
+        <SharedEmptyState
+          icon="history"
+          title="Chưa có lần thi nào"
+          text="Các lần thi thử của bạn sẽ được lưu tại đây kèm điểm từng phần."
+        >
           <Link className="btn btn--primary" href="/learn/exam">
             Chọn đề thi
           </Link>
-        </>
+        </SharedEmptyState>
       )}
     </div>
   );
 }
 
-function ErrorState({ retryHref }: { retryHref: string }) {
+function ErrorState({
+  retryHref,
+  error,
+}: {
+  retryHref: string;
+  error: unknown;
+}) {
   return (
-    <section
-      className="exl-error"
-      data-testid="exam-history-error"
-      role="alert"
-      aria-labelledby="exam-history-error-title"
-    >
-      <h2 className="exl-error__title" id="exam-history-error-title">
-        Chưa tải được lịch sử thi
-      </h2>
-      <p className="exl-error__text">
-        Không kết nối được máy chủ. Kiểm tra kết nối rồi thử lại.
-      </p>
-      <Link className="btn btn--primary exl-error__cta" href={retryHref}>
-        {EXAM_LIST_RETRY}
-      </Link>
-    </section>
+    <div className="exl-state" data-testid="exam-history-error">
+      <SharedErrorState
+        kind={
+          error instanceof BackendRequestError && error.status >= 500
+            ? 'server'
+            : 'load'
+        }
+        retryHref={retryHref}
+      />
+    </div>
   );
 }
 
@@ -283,7 +287,7 @@ export default async function LearnerExamHistoryPage({
     if (isAuthFailure(error)) redirect('/sign-in');
     return (
       <HistoryShell>
-        <ErrorState retryHref={examHistoryHref(raw)} />
+        <ErrorState retryHref={examHistoryHref(raw)} error={error} />
       </HistoryShell>
     );
   }
@@ -303,7 +307,7 @@ export default async function LearnerExamHistoryPage({
     if (isAuthFailure(error)) redirect('/sign-in');
     return (
       <HistoryShell>
-        <ErrorState retryHref={examHistoryHref(state)} />
+        <ErrorState retryHref={examHistoryHref(state)} error={error} />
       </HistoryShell>
     );
   }

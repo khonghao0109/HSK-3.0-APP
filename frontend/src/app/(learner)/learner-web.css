@@ -3881,10 +3881,6 @@
     line-height: 18.85px;
     color: var(--stone-600);
   }
-
-  .learner-app .exr-notice {
-    padding: var(--sp-6);
-  }
 }
 
 /* M4.2b Pha B — exam take, two columns ≥1024 (TL-143). */
@@ -4403,8 +4399,6 @@
     width: 100%;
     min-height: 48px;
     margin-top: 0;
-    background: var(--jade-800);
-    border-color: var(--jade-800);
     font-size: 1rem;
   }
 

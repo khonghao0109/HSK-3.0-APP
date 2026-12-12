@@ -369,7 +369,10 @@ describe('LearnerExamListPage', () => {
     mockList([]);
     await renderPage({ levelCode: 'HSK3' });
     const empty = screen.getByTestId('exam-list-empty');
-    expect(empty).toHaveTextContent('Chưa có đề ở cấp này');
+    // UI-UP 2b2: the shared EmptyState (title + text + action).
+    expect(empty.querySelector('.state__title')).toHaveTextContent(
+      'Chưa có đề ở cấp này',
+    );
     expect(
       within(empty).getByRole('link', { name: 'Xem tất cả đề' }),
     ).toHaveAttribute('href', '/learn/exam');
@@ -386,12 +389,24 @@ describe('LearnerExamListPage', () => {
       page: '2',
     });
     const error = screen.getByRole('alert');
-    expect(error).toHaveTextContent('Chưa tải được danh sách đề');
+    // UI-UP 2b2: the shared ErrorState, Q436 server sentence for a 5xx.
+    expect(error).toHaveTextContent(
+      'Máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút.',
+    );
+    expect(screen.getByTestId('exam-list-error')).toContainElement(error);
     expect(
       within(error).getByRole('link', { name: 'Thử lại' }),
     ).toHaveAttribute(
       'href',
       '/learn/exam?levelCode=HSK2&skill=reading&sort=oldest&page=2',
+    );
+  });
+
+  it('UI-UP 2b2: a failure that is not a backend 5xx shows the load sentence', async () => {
+    vi.mocked(getExamTestList).mockRejectedValue(new Error('bad payload'));
+    await renderPage({ levelCode: 'HSK2' });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Không tải được nội dung. Vui lòng thử lại.',
     );
   });
 

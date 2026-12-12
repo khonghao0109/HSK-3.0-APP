@@ -236,8 +236,16 @@ describe('CourseList (C3b-UI)', () => {
 
   it('shows the empty state without a list', () => {
     renderList(fakeTransport(), []);
+    const title = screen.getByRole('heading', {
+      level: 2,
+      name: 'Chưa có khoá học nào',
+    });
+    // UI-UP 2b2: the shared empty state (state.tsx).
+    expect(title).toHaveClass('state__title');
     expect(
-      screen.getByRole('heading', { name: 'Chưa có khoá học nào' }),
+      screen.getByText(
+        'Khoá học sẽ hiện ở đây khi được mở. Bạn vẫn học được bài theo lộ trình hiện có.',
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Về Trang chủ' })).toHaveAttribute(
       'href',

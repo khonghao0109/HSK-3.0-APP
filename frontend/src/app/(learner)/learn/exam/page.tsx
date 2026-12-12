@@ -7,11 +7,8 @@ import {
   EXAM_LIST_EMPTY_ACTION,
   EXAM_LIST_EMPTY_TEXT,
   EXAM_LIST_EMPTY_TITLE,
-  EXAM_LIST_ERROR_TEXT,
-  EXAM_LIST_ERROR_TITLE,
   EXAM_LIST_NO_SCORE,
   EXAM_LIST_NO_SCORE_HISTORY,
-  EXAM_LIST_RETRY,
   EXAM_LIST_SORT_LABELS,
   EXAM_LIST_STATUS_HINTS,
   EXAM_LIST_STATUS_LABELS,
@@ -40,11 +37,15 @@ import {
   getCurrentGoal,
   getPublicLevels,
 } from '@/features/onboarding/onboarding-service';
-import { isAuthFailure } from '@/lib/api/api-error';
+import { BackendRequestError, isAuthFailure } from '@/lib/api/api-error';
 import { redirectIfConsentRequired } from '@/lib/api/learner-session-failure';
 
 import './exam-list.css';
 import { Icon } from '@/components/ui/icon';
+import {
+  EmptyState as SharedEmptyState,
+  ErrorState as SharedErrorState,
+} from '@/components/ui/state';
 
 export const metadata: Metadata = {
   title: 'Thi thử HSK',
@@ -265,45 +266,48 @@ function SortMenu({ state }: { state: ExamListQueryState }) {
 
 function EmptyState({ state }: { state: ExamListQueryState }) {
   return (
-    <div className="exl-empty" data-testid="exam-list-empty" role="status">
-      <span className="exl-empty__icon" aria-hidden="true">
-        <Icon name="trophy" />
-      </span>
-      <strong>{EXAM_LIST_EMPTY_TITLE}</strong>
-      <span>{EXAM_LIST_EMPTY_TEXT}</span>
-      <Link
-        className="btn btn--primary exl-empty__cta"
-        href={examListHref({
-          ...state,
-          levelCode: null,
-          skill: null,
-          page: 1,
-        })}
+    <div className="exl-state" data-testid="exam-list-empty" role="status">
+      <SharedEmptyState
+        icon="trophy"
+        title={EXAM_LIST_EMPTY_TITLE}
+        text={EXAM_LIST_EMPTY_TEXT}
       >
-        {EXAM_LIST_EMPTY_ACTION}
-      </Link>
+        <Link
+          className="btn btn--primary"
+          href={examListHref({
+            ...state,
+            levelCode: null,
+            skill: null,
+            page: 1,
+          })}
+        >
+          {EXAM_LIST_EMPTY_ACTION}
+        </Link>
+      </SharedEmptyState>
     </div>
   );
 }
 
-function ErrorState({ retryHref }: { retryHref: string }) {
+/** The link re-runs the server component (and so the failing backend read);
+    a client `reset` would not refetch it. */
+function ErrorState({
+  retryHref,
+  error,
+}: {
+  retryHref: string;
+  error: unknown;
+}) {
   return (
-    <section
-      className="exl-error"
-      data-testid="exam-list-error"
-      role="alert"
-      aria-labelledby="exam-list-error-title"
-    >
-      <h2 className="exl-error__title" id="exam-list-error-title">
-        {EXAM_LIST_ERROR_TITLE}
-      </h2>
-      <p className="exl-error__text">{EXAM_LIST_ERROR_TEXT}</p>
-      {/* Link re-runs the server component (and therefore the failing backend
-          read); a client `reset` would not refetch it. */}
-      <Link className="btn btn--primary exl-error__cta" href={retryHref}>
-        {EXAM_LIST_RETRY}
-      </Link>
-    </section>
+    <div className="exl-state" data-testid="exam-list-error">
+      <SharedErrorState
+        kind={
+          error instanceof BackendRequestError && error.status >= 500
+            ? 'server'
+            : 'load'
+        }
+        retryHref={retryHref}
+      />
+    </div>
   );
 }
 
@@ -384,7 +388,7 @@ export default async function LearnerExamListPage({
     if (isAuthFailure(error)) redirect('/sign-in');
     return (
       <ExamListShell trophyMessage={EXAM_LIST_NO_SCORE_HISTORY}>
-        <ErrorState retryHref={retryHref} />
+        <ErrorState retryHref={retryHref} error={error} />
       </ExamListShell>
     );
   }
@@ -431,7 +435,7 @@ export default async function LearnerExamListPage({
     if (isAuthFailure(error)) redirect('/sign-in');
     return (
       <ExamListShell trophyMessage={EXAM_LIST_NO_SCORE_HISTORY}>
-        <ErrorState retryHref={retryHref} />
+        <ErrorState retryHref={retryHref} error={error} />
       </ExamListShell>
     );
   }

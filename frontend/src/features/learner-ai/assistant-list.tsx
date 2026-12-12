@@ -5,6 +5,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { Icon } from '@/components/ui/icon';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  loadErrorKind,
+} from '@/components/ui/state';
 import { PrivacyDialog } from '@/features/privacy/privacy-rights-panel';
 
 import {
@@ -15,7 +21,7 @@ import {
   KIND_LABELS,
   readConversationsPage,
 } from './ai-values';
-import { AiLoadError, useAiPages } from './use-ai-pages';
+import { useAiPages } from './use-ai-pages';
 
 const LIST_URL = '/api/learner/ai/conversations?limit=20';
 const NEW = '/learn/assistant/new';
@@ -75,7 +81,6 @@ export function AssistantList() {
     <aside
       className={`ast-list${pathname === '/learn/assistant' ? '' : ' is-secondary'}`}
       aria-labelledby="ast-list-title"
-      aria-busy={state.phase === 'loading'}
     >
       <h2 id="ast-list-title" className="ast-h2">
         {AI_TEXT.list}
@@ -84,14 +89,19 @@ export function AssistantList() {
         <Icon name="plus" />
         {AI_TEXT.fresh}
       </Link>
+      {state.phase === 'loading' && state.items.length === 0 && (
+        <LoadingState label={AI_TEXT.loadingList} />
+      )}
       {state.phase === 'ready' && groups.length === 0 && (
-        <div className="ast-empty">
-          <p className="ast-empty__title">{AI_TEXT.emptyTitle}</p>
-          <p>{AI_TEXT.emptyText}</p>
+        <EmptyState
+          icon="message-circle"
+          title={AI_TEXT.emptyTitle}
+          text={AI_TEXT.emptyText}
+        >
           <Link className="btn btn--primary" href={NEW}>
             {AI_TEXT.first}
           </Link>
-        </div>
+        </EmptyState>
       )}
       {groups.map((group) => (
         <div key={group.label} className="ast-group">
@@ -139,9 +149,11 @@ export function AssistantList() {
         </p>
       )}
       {(state.phase === 'error' || state.phase === 'gone') && (
-        <AiLoadError onRetry={() => void load()} />
+        <ErrorState kind={loadErrorKind()} onRetry={() => void load()} />
       )}
-      {state.more === 'error' && <AiLoadError onRetry={() => void more()} />}
+      {state.more === 'error' && (
+        <ErrorState kind={loadErrorKind()} onRetry={() => void more()} />
+      )}
       {state.next !== null && state.more !== 'error' && (
         <button
           className="ast-more"

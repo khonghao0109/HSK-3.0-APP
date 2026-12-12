@@ -3,6 +3,7 @@ import {
   fireEvent,
   render as mount,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react';
 import type { ReactElement } from 'react';
@@ -277,7 +278,7 @@ describe('AssistantPanel', () => {
       await screen.findByRole('button', { name: 'Xem tin nhắn cũ hơn' }),
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Không thể kết nối hoặc máy chủ đang gặp sự cố. Vui lòng thử lại sau.',
+      'Không tải được nội dung. Vui lòng thử lại.',
     );
     expect(texts()).toEqual(['Tin 4']);
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
@@ -884,5 +885,147 @@ describe('AssistantPanel start cards (B3, mobile Starts)', () => {
       within(notice).getByRole('link', { name: 'Mở Hồ sơ' }),
     ).toHaveAttribute('href', '/learn/profile');
     expect(input()).toHaveValue('');
+  });
+});
+
+describe('AssistantPanel UI-UP 2b2', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(window.navigator, 'clipboard');
+  });
+  const clipboard = (writeText: unknown) =>
+    Object.defineProperty(window.navigator, 'clipboard', {
+      configurable: true,
+      value: writeText === undefined ? undefined : { writeText },
+    });
+  const copyOf = (text: string) =>
+    within(bubbleOf(text) as HTMLElement).queryByRole('button', {
+      name: 'Sao chép',
+    });
+
+  it('shows a loading status in a focusable, named log while the history is read (W-29)', async () => {
+    let finish: (r: Response) => void = () => undefined;
+    fetchMock.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    render(<AssistantPanel conversationId={5} />);
+    const log = screen.getByRole('log', { name: 'Cuộc trò chuyện với trợ lý' });
+    expect(log).toHaveAttribute('tabindex', '0');
+    // A busy ancestor would keep the status silent.
+    expect(log).not.toHaveAttribute('aria-busy', 'true');
+    expect(within(log).getByRole('status')).toHaveTextContent(
+      'Đang tải tin nhắn',
+    );
+    await act(async () => finish(page([message(1)])));
+    await screen.findByText('Tin 1');
+    expect(within(log).queryByRole('status')).toBeNull();
+  });
+
+  it('shows the shared load error when the history cannot be read and reads again', async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json({}, { status: 503 }))
+      .mockResolvedValueOnce(page([message(1)]));
+    render(<AssistantPanel conversationId={5} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Không tải được nội dung. Vui lòng thử lại.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByText('Tin 1')).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('puts "Sao chép" under every finished answer, outside the rating group (Q437)', async () => {
+    fetchMock.mockResolvedValueOnce(
+      page([message(3), message(2, { role: 'user', text: 'Hỏi' }), message(1)]),
+    );
+    render(<AssistantPanel conversationId={5} />);
+    await screen.findByText('Tin 3');
+    expect(copyOf('Tin 1')).not.toBeNull();
+    expect(copyOf('Tin 3')).not.toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Sao chép' })).toHaveLength(2);
+    const [rate] = group();
+    expect(rate).toBeDefined();
+    expect(
+      within(rate as HTMLElement).queryByRole('button', { name: 'Sao chép' }),
+    ).toBeNull();
+  });
+
+  // Q479: the outcome is a toast, read once through the toast region only.
+  const toasts = (text: string) =>
+    [...document.querySelectorAll('.toast-region .toast')].filter(
+      (toast) => toast.textContent === text,
+    );
+  const readOnce = (text: string) =>
+    expect(
+      screen
+        .getAllByRole('status')
+        .filter((region) => region.textContent?.includes(text)),
+    ).toEqual([document.querySelector('.toast-region')]);
+
+  it('copies the answer text without its sources and shows a toast, every time (Q479)', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    clipboard(writeText);
+    fetchMock.mockResolvedValueOnce(
+      page([
+        message(1, {
+          citations: [{ type: 'grammar', label: 'Câu chữ 把', code: 'G/1' }],
+        }),
+      ]),
+    );
+    render(<AssistantPanel conversationId={5} />);
+    await screen.findByText('Tin 1');
+    fireEvent.click(copyOf('Tin 1') as HTMLElement);
+    await waitFor(() => expect(toasts('Đã sao chép')).toHaveLength(1));
+    expect(writeText).toHaveBeenCalledWith('Tin 1');
+    expect(toasts('Đã sao chép')[0]).not.toHaveAttribute('role');
+    readOnce('Đã sao chép');
+    fireEvent.click(copyOf('Tin 1') as HTMLElement);
+    await waitFor(() => expect(toasts('Đã sao chép')).toHaveLength(2));
+    expect(writeText).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['the clipboard refuses', vi.fn().mockRejectedValue(new Error('denied'))],
+    ['there is no clipboard', undefined],
+  ])(
+    'shows the "Không sao chép được" alert toast when %s (Q479)',
+    async (_why, writeText) => {
+      clipboard(writeText);
+      fetchMock.mockResolvedValueOnce(page([message(1)]));
+      render(<AssistantPanel conversationId={5} />);
+      await screen.findByText('Tin 1');
+      fireEvent.click(copyOf('Tin 1') as HTMLElement);
+      await waitFor(() =>
+        expect(toasts('Không sao chép được')).toHaveLength(1),
+      );
+      expect(toasts('Không sao chép được')[0]).toHaveAttribute('role', 'alert');
+      readOnce('Không sao chép được');
+    },
+  );
+
+  it('offers no copy for an answer cut off before any text', async () => {
+    const stream = live();
+    fetchMock.mockResolvedValueOnce(stream.response);
+    render(<AssistantPanel conversationId="new" />);
+    ask('Hỏi');
+    await stream.send('meta', { conversationId: 41, messageId: 9 });
+    await stream.send('delta', { text: '  ' });
+    await stream.close();
+    expect(
+      await screen.findByText(
+        'Câu trả lời bị ngắt giữa chừng. Lượt này vẫn được tính.',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Sao chép' })).toBeNull();
+  });
+
+  it('offers no copy while the answer is written', async () => {
+    const stream = live();
+    fetchMock.mockResolvedValueOnce(stream.response);
+    render(<AssistantPanel conversationId="new" />);
+    ask('Hỏi');
+    await stream.send('meta', { conversationId: 41, messageId: 9 });
+    await stream.send('delta', { text: 'Đáp' });
+    expect(copyOf('Đáp')).toBeNull();
+    await stream.send('done', { outOfCurriculum: false, refused: false });
+    await stream.close();
+    expect(copyOf('Đáp')).not.toBeNull();
   });
 });

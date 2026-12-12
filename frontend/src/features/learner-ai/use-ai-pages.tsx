@@ -8,7 +8,7 @@ import {
   isConsentRequiredResponse,
 } from '@/lib/api/learner-session-failure';
 
-import { AI_TEXT, type Page } from './ai-values';
+import type { Page } from './ai-values';
 
 type Phase = 'loading' | 'ready' | 'error' | 'gone';
 export type AiPages<T> = {
@@ -122,15 +122,4 @@ export function useAiPages<T extends { id: number }>(
   }, [load]);
 
   return { state, load, more, top };
-}
-
-export function AiLoadError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="ast-error" role="alert">
-      <p>{AI_TEXT.loadError}</p>
-      <button className="btn btn--primary" type="button" onClick={onRetry}>
-        {AI_TEXT.retry}
-      </button>
-    </div>
-  );
 }

@@ -9,7 +9,6 @@ import {
   EXAM_RESULT_CANCELLED,
   EXAM_RESULT_NO_WEAK_AREAS,
   EXAM_RESULT_NO_XP,
-  EXAM_RESULT_RETRY_TEXT,
   formatExamDate,
   formatExamDuration,
   passBadgeLabel,
@@ -32,6 +31,7 @@ import { getExamReview } from '@/features/learner-exam/exam-review-service';
 import { BackendRequestError, isAuthFailure } from '@/lib/api/api-error';
 import { redirectIfConsentRequired } from '@/lib/api/learner-session-failure';
 import { Icon } from '@/components/ui/icon';
+import { EmptyState, ErrorState } from '@/components/ui/state';
 
 export const metadata: Metadata = {
   title: 'Kết quả bài thi',
@@ -86,15 +86,16 @@ function ClosedResult({
 }): React.ReactElement {
   return (
     <ResultShell backHref={introHref}>
-      <section className="exr-card exr-notice" aria-labelledby="closed-title">
-        <h2 className="exr-h2" id="closed-title">
-          Không có kết quả
-        </h2>
-        <p className="exr-text">{EXAM_RESULT_CANCELLED}</p>
-        <Link className="btn btn--outline exr-notice__cta" href={introHref}>
+      <EmptyState
+        icon="file-question"
+        heading="h2"
+        title="Không có kết quả"
+        text={EXAM_RESULT_CANCELLED}
+      >
+        <Link className="btn btn--outline" href={introHref}>
           Về màn giới thiệu đề
         </Link>
-      </section>
+      </EmptyState>
     </ResultShell>
   );
 }
@@ -107,13 +108,8 @@ function UnavailableResult({
 }): React.ReactElement {
   return (
     <ResultShell backHref="/learn">
-      <section className="exr-card exr-notice" role="alert">
-        <h2 className="exr-h2">Chưa tải được kết quả</h2>
-        <p className="exr-text">{EXAM_RESULT_RETRY_TEXT}</p>
-        <a className="btn btn--primary exr-notice__cta" href={retryHref}>
-          Thử lại
-        </a>
-      </section>
+      {/* Not graded yet (409): no server fault, the Q436 load sentence. */}
+      <ErrorState kind="load" retryHref={retryHref} />
     </ResultShell>
   );
 }

@@ -111,10 +111,10 @@ describe('cssMetrics', () => {
  * New CSS may only lower them; lower a number here when a later pha cleans up.
  */
 const CEILING: Metrics = {
-  spacing: 61,
-  hex: 16, // 2a2: unit-screen hex to tokens (W-18); 2b1: the .fc-say #fff
-  weight: 52, // 2a1: path trail; 2a2: 17 unit-screen 700s on Latin text (W-13)
-  upper: 5, // UI-UP 2a2: the unit kicker (Q435)
+  spacing: 59, // 2b2 pha 2: the course .crs-state card went to the shared state
+  hex: 15, // 2a2: unit-screen hex to tokens (W-18); 2b1: the .fc-say #fff; 2b2: .crs-state #b3261e
+  weight: 45, // 2a1: path trail; 2a2: 17 unit-screen 700s on Latin text (W-13); 2b2: placement kickers + picked label (Q435); assistant + course kickers, .crs-state h2
+  upper: 1, // UI-UP 2a2: the unit kicker; 2b2: placement kickers, then the two assistant ones (Q435)
   fontSize: 3, // UI-UP 2a2: .done-stat h2 0.71rem (W-15)
   transitionAll: 0,
 };

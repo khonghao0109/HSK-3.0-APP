@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { Icon } from '@/components/ui/icon';
+import { ErrorState, LoadingState, loadErrorKind } from '@/components/ui/state';
 import { isLetterOnlyOption } from '@/features/learner-exam/option-label';
 import {
   ArrangeSentence,
@@ -361,22 +362,26 @@ export function PlacementTest() {
     </div>
   ) : null;
 
-  const problemBlock = problem ? (
-    <div className="alert alert--error pt-alert" role="alert">
-      <Icon name="alert-triangle" size={16} />
-      <span>{problem.message}</span>
-      {problem.retry ? (
-        <button
-          className="btn btn--outline pt-retry"
-          type="button"
-          aria-disabled={sending ? 'true' : undefined}
-          onClick={() => void retry()}
-        >
-          Thử lại
-        </button>
-      ) : null}
-    </div>
-  ) : null;
+  // A failed first load is a page state (Q436); a rate limit keeps its alert.
+  const startFailed =
+    !attempt && problem?.retry === 'start' && problem.message === START_FAILED;
+  const problemBlock =
+    problem && !startFailed ? (
+      <div className="alert alert--error pt-alert" role="alert">
+        <Icon name="alert-triangle" size={16} />
+        <span>{problem.message}</span>
+        {problem.retry ? (
+          <button
+            className="btn btn--outline pt-retry"
+            type="button"
+            aria-disabled={sending ? 'true' : undefined}
+            onClick={() => void retry()}
+          >
+            Thử lại
+          </button>
+        ) : null}
+      </div>
+    ) : null;
 
   return (
     <div className="app pt">
@@ -450,10 +455,10 @@ export function PlacementTest() {
               }}
               onSubmit={() => void submit()}
             />
+          ) : startFailed ? (
+            <ErrorState kind={loadErrorKind()} onRetry={() => void retry()} />
           ) : problem ? null : (
-            <p className="pt-loading" role="status">
-              Đang tải câu hỏi…
-            </p>
+            <LoadingState label="Đang tải câu hỏi" />
           )}
           {problemBlock}
         </section>

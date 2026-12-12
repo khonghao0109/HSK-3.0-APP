@@ -415,6 +415,32 @@ describe('DictionarySearch', () => {
     expect(rows()).toHaveLength(1);
   });
 
+  it('reads a repeated failure again and keeps focus in the search box (UI-UP 2b2)', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(() =>
+        Promise.resolve(new Response(null, { status: 503 })),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    renderSearch();
+    await type('学习');
+    await settle();
+    const first = screen.getByRole('alert');
+    const retry = within(first).getByRole('button', { name: 'Thử lại' });
+    retry.focus();
+    fireEvent.click(retry);
+    await flush();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // A new alert node is announced again; the same node with the same text
+    // would stay silent.
+    const second = screen.getByRole('alert');
+    expect(second).not.toBe(first);
+    expect(second).toHaveTextContent(
+      'Không tải được nội dung. Vui lòng thử lại.',
+    );
+    expect(document.activeElement).toBe(input());
+  });
+
   it('shows the retry alert when the server search failed', () => {
     renderSearch('学习', null);
     expect(screen.getByRole('alert')).toHaveTextContent(

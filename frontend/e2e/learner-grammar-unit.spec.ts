@@ -188,7 +188,24 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
+/**
+ * Wait for the finite Q423 animations: the unit's main rises in (mo-rise,
+ * translateY), and a box measured mid-rise comes back 43.99997px (UI-UP 2b2).
+ */
+async function settleAnimations(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (animation) =>
+          animation.effect?.getComputedTiming().iterations === Infinity ||
+          animation.playState !== 'running',
+      ),
+  );
+}
+
 async function expectTargets44(page: Page, selector: string) {
+  await settleAnimations(page);
   for (const control of await page.locator(selector).all()) {
     if (!(await control.isVisible())) continue;
     const box = await control.boundingBox();

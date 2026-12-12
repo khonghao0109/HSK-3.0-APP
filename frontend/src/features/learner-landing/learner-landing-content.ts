@@ -158,7 +158,7 @@ export const LANDING_FAQ: readonly LandingFaqItem[] = [
   {
     question: 'Khi nào có Phát âm và Trợ lý AI?',
     answer:
-      'Các tính năng gắn nhãn "Sắp có" đang được phát triển và sẽ mở trong ứng dụng khi sẵn sàng.',
+      'Phát âm đang được phát triển và sẽ mở khi sẵn sàng. Trợ lý AI đang mở dần cho tài khoản được cấp quyền.',
   },
 ];
 
