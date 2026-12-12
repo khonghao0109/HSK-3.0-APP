@@ -62,7 +62,7 @@ describe('safeReturnTo', () => {
     ['learn', '/learn'],
     ['/consent?returnTo=/learn', '/learn'],
     ['/learn\nx', '/learn'],
-    [`/${'a'.repeat(600)}`, '/learn'],
+    [`/${'a'.repeat(1024)}`, '/learn'],
   ])('%j → %s', (raw, expected) => {
     expect(safeReturnTo(raw)).toBe(expected);
   });

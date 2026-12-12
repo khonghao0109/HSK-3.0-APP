@@ -13,7 +13,7 @@ export const SAVE_FAILED = 'Chưa lưu được. Vui lòng thử lại.';
 export async function sendWordSaved(session: AuthSession, word: { id: number; hanzi: string }, wanted: boolean, announce: (message: string) => void) {
   try {
     const now = await setWordSaved(session, word.id, wanted);
-    announce(now ? `Đã lưu ${word.hanzi} vào danh sách ôn tập` : `Đã bỏ ${word.hanzi} khỏi danh sách ôn tập`);
+    announce(now ? `Đã lưu ${word.hanzi} vào sổ từ` : `Đã bỏ ${word.hanzi} khỏi sổ từ`);
     return now;
   } catch (error) {
     askConsentIfRequired(error);

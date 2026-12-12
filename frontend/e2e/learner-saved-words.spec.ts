@@ -186,8 +186,9 @@ test.describe('Learner Sổ từ (Q481)', () => {
       .first()
       .getByRole('link', { name: new RegExp(WORDS[0].hanzi, 'u') })
       .click();
+    const q = encodeURIComponent(WORDS[0].hanzi);
     await expect(page).toHaveURL(
-      `/learn/dictionary/${ids[WORDS[0].hanzi]}?from=saved`,
+      `/learn/dictionary/${ids[WORDS[0].hanzi]}?from=saved&q=${q}`,
     );
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(
       WORDS[0].hanzi,
@@ -196,15 +197,36 @@ test.describe('Learner Sổ từ (Q481)', () => {
       const crumbs = page.getByRole('navigation', { name: 'Đường dẫn' });
       await expect(crumbs.getByRole('link', { name: 'Tra từ' })).toBeVisible();
       await crumbs.getByRole('link', { name: 'Sổ từ' }).click();
-      await expect(page).toHaveURL(/\/learn\/dictionary\/saved$/u);
     } else {
       await page.locator('a[aria-label="Về sổ từ"]:visible').click();
-      // router.back(): the search the word was opened from.
-      await expect(page).toHaveURL(/\/learn\/dictionary\/saved\?q=/u);
     }
+    // The search the word was opened from.
+    await expect(page).toHaveURL(`/learn/dictionary/saved?q=${q}`);
     await expect(rows(page).first()).toBeVisible();
     expect(csp).toEqual([]);
     expect(await readCspViolations(page)).toEqual([]);
+  });
+
+  test('after an unsave "Về sổ từ" leads to the same filter, without the word', async ({
+    page,
+    baseURL,
+  }) => {
+    const email = await registerReadyLearner(page, baseURL);
+    await saveBoth(email, ids);
+    await page.goto('/learn/dictionary/saved?level=HSK2');
+    await expect(rows(page)).toHaveCount(1);
+    await rows(page).first().getByRole('link').click();
+    await expect(page).toHaveURL(
+      `/learn/dictionary/${ids[WORDS[1].hanzi]}?from=saved&level=HSK2`,
+    );
+    await page.getByRole('button', { name: 'Đã lưu' }).click();
+    await expect(
+      page.getByText(`Đã bỏ ${WORDS[1].hanzi} khỏi sổ từ`),
+    ).toBeVisible();
+    await page.locator('a[aria-label="Về sổ từ"]:visible').click();
+    await expect(page).toHaveURL('/learn/dictionary/saved?level=HSK2');
+    await expect(page.getByText('Không tìm thấy kết quả')).toBeVisible();
+    await expect(rows(page)).toHaveCount(0);
   });
 
   test('a learner without saved words sees the empty Sổ từ', async ({

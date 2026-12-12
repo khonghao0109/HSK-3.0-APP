@@ -1,7 +1,7 @@
 /** Sổ từ (Q481; mockup mobile/saved-words.html MB-07, without "Lọc nâng cao"): the learner's saved words, newest first. */
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -38,33 +38,54 @@ function SavedWords() {
   const session = useSession();
   const { bottom } = useSafeAreaInsets();
   const filter = useRef(EVERYTHING);
-  /** Counts the reads of the first page: a next page asked for before the latest one is dropped. */
+  /** Counts the reads of the list: a next page asked for before the latest one is dropped. */
   const reads = useRef(0);
+  /** How many pages the next read of the list covers. */
+  const pages = useRef(1);
   const first = useResource(async (s) => {
     const read = reads.current;
     const wanted = filter.current;
-    return { read, ...wanted, ...(await requestJson(s, savedWordsPath({ page: 1, ...wanted }), parseSavedWordsPage)) };
+    const page = (number: number) => requestJson(s, savedWordsPath({ page: number, ...wanted }), parseSavedWordsPage);
+    const [head, ...others] = await Promise.all([page(1), ...Array.from({ length: pages.current - 1 }, (_, n) => page(n + 2))]);
+    return { ...head, read, ...wanted, items: [head, ...others].flatMap((one) => one.items), page: 1 + others.length };
   });
-  // The pages after the first; dropped when the first is read again.
-  const [tail, setTail] = useState<{ items: SavedWord[]; page: number } | null>(null);
-  const loadingMore = useRef(false);
+  // The pages scrolled to since that read; they count only with it.
+  const [tail, setTail] = useState<{ read: number; items: SavedWord[]; page: number } | null>(null);
+  /** The read whose next page is on its way; an older one's is dropped, so it holds nothing back. */
+  const loadingMore = useRef<number | null>(null);
+  /** The end was reached while the list was being read: FlatList does not tell it again for rows of the same height. */
+  const endMissed = useRef(false);
   const [more, setMore] = useState(false);
   // How the last next page went: a failure is shown under the list with "Thử lại".
   const [moreStatus, setMoreStatus] = useState<ResourceStatus>('ready');
   const [text, setText] = useState('');
   // What was last asked for: the chips follow it at once, before its words arrive.
-  const [asked, setAsked] = useState({ read: 0, ...EVERYTHING });
+  const [asked, setAsked] = useState(EVERYTHING);
 
-  const reload = (next: Filter = filter.current) => {
-    filter.current = next;
+  const data = first.data;
+  const rest = tail?.read === data?.read ? tail : null;
+  const loaded = rest?.page ?? data?.page ?? 1;
+
+  const readAgain = () => {
     reads.current += 1;
-    setAsked({ read: reads.current, ...next });
-    setTail(null);
+    setMore(false);
     setMoreStatus('ready');
     first.retry();
   };
-  // Back from a word page: a word unsaved there is gone (Q481).
-  useRefocus(reload);
+  const reload = (next: Filter) => {
+    filter.current = next;
+    pages.current = 1;
+    endMissed.current = false;
+    setAsked(next);
+    readAgain();
+  };
+  // Back from a word page: a word unsaved there is gone (Q481). Every page already read is read again, the one on its
+  // way or just failed included, and the rows stay until the new ones arrive: the learner keeps their place.
+  // shortcut: one request a page and the API allows 120 a minute; a larger `limit` for this read if books grow past that.
+  useRefocus(() => {
+    if (data && data.read === reads.current) pages.current = loaded + (loadingMore.current === data.read || moreStatus !== 'ready' ? 1 : 0);
+    readAgain();
+  });
   const choose = (levelCode: SavedWordsLevel | null) => reload({ ...filter.current, levelCode });
   const submit = (value: string) => reload({ ...filter.current, q: normalizeSearchQuery(value) });
   const clearSearch = () => {
@@ -76,38 +97,56 @@ function SavedWords() {
     reload(EVERYTHING);
   };
 
-  const data = first.data;
   // A word saved while paging moves the later pages by one: it is shown once.
   const items = useMemo(() => {
     const seen = new Set<number>();
-    return [...(data?.items ?? []), ...(tail?.items ?? [])].filter((word) => !seen.has(word.wordId) && seen.add(word.wordId));
-  }, [data, tail]);
+    return [...(data?.items ?? []), ...(rest?.items ?? [])].filter((word) => !seen.has(word.wordId) && seen.add(word.wordId));
+  }, [data, rest]);
 
   const loadMore = async () => {
-    if (!data || loadingMore.current || data.read !== reads.current) return;
-    const page = (tail?.page ?? 1) + 1;
+    if (!data) return;
+    if (data.read !== reads.current) {
+      endMissed.current = true;
+      return;
+    }
+    if (loadingMore.current === data.read) return;
+    const page = loaded + 1;
     if (page > data.totalPages) return;
-    loadingMore.current = true;
+    loadingMore.current = data.read;
     setMore(true);
     setMoreStatus('ready');
     try {
       const next = await requestJson(session, savedWordsPath({ page, levelCode: data.levelCode, q: data.q }), parseSavedWordsPage);
-      if (data.read === reads.current) setTail((now) => ({ items: [...(now?.items ?? []), ...next.items], page }));
+      if (data.read === reads.current) setTail({ read: data.read, items: [...(rest?.items ?? []), ...next.items], page });
     } catch (error) {
       if (data.read === reads.current) setMoreStatus(error instanceof NetworkError ? 'offline' : 'error');
     } finally {
-      loadingMore.current = false;
-      setMore(false);
+      if (loadingMore.current === data.read) {
+        loadingMore.current = null;
+        setMore(false);
+      }
     }
   };
 
+  useEffect(() => {
+    if (!endMissed.current || data?.read !== reads.current) return;
+    endMissed.current = false;
+    void loadMore();
+  });
+
   const filtered = data !== null && (data.levelCode !== null || data.q !== null);
   // A failed read is told by the banner instead.
-  const waiting = data !== null && data.read !== asked.read && first.status === 'ready';
+  const waiting = data !== null && (data.levelCode !== asked.levelCode || data.q !== asked.q) && first.status === 'ready';
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <StatusBar style="light" />
       <DictionaryBar title="Sổ từ" backLabel="Quay lại Hồ sơ" onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
+      {/* Above the list: in its header a learner kept far down would not see it. */}
+      {data && first.status !== 'ready' ? (
+        <View style={styles.banner}>
+          <StaleBanner status={first.status} onRetry={first.retry} />
+        </View>
+      ) : null}
       <FlatList
         testID="saved-list"
         style={styles.body}
@@ -148,7 +187,6 @@ function SavedWords() {
             </View>
             {data ? (
               <>
-                <StaleBanner status={first.status} onRetry={first.retry} />
                 <View style={styles.head}>
                   <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.count}>{`${data.total} từ`}</Text>
                   <Text style={styles.note}>Đã lưu gần đây</Text>
@@ -224,6 +262,7 @@ function Row({ word }: { word: SavedWord }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.navy900 },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
+  banner: { backgroundColor: semantic.surfaceCanvas },
   content: { flexGrow: 1, width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingTop: space[4], paddingHorizontal: space[4], gap: space[2] },
   header: { gap: space[3], marginBottom: space[1] },
   search: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: semantic.surfaceCard },

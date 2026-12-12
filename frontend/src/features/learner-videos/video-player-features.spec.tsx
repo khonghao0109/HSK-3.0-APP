@@ -1,14 +1,15 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { replace, goToConsent, recorderLimits } = vi.hoisted(() => ({
+const { replace, goToConsent, recorderLimits, toast } = vi.hoisted(() => ({
   replace: vi.fn(),
+  toast: vi.fn(),
   goToConsent: vi.fn(),
   recorderLimits: [] as number[],
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 vi.mock('@/features/learner-shell/learner-toast', () => ({
-  useLearnerToast: () => vi.fn(),
+  useLearnerToast: () => toast,
 }));
 vi.mock('@/lib/api/learner-session-failure', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -405,6 +406,7 @@ describe('VideoPlayer (M3.8b C3)', () => {
     expect(save).toHaveTextContent('Đã lưu');
     // The name follows the visible text (WCAG 2.5.3), with the word added.
     expect(save).toHaveAccessibleName('Đã lưu 你好');
+    expect(toast).toHaveBeenLastCalledWith('Đã lưu 你好 vào sổ từ');
     await act(async () =>
       fireEvent.click(
         within(words).getByRole('button', { name: 'Đã lưu 谢谢' }),
@@ -414,6 +416,7 @@ describe('VideoPlayer (M3.8b C3)', () => {
       '/api/learner/dictionary/words/12/save',
       { method: 'DELETE' },
     );
+    expect(toast).toHaveBeenLastCalledWith('Đã bỏ 谢谢 khỏi sổ từ');
     fireEvent.click(within(words).getByRole('button', { name: 'HSK 2' }));
     expect(within(words).queryByText('你好')).toBeNull();
   });

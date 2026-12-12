@@ -238,7 +238,7 @@ test.describe('Learner dictionary (M2.6b)', () => {
     await expect(save).toHaveAttribute('aria-pressed', 'true');
     await expect(save).toHaveText('Đã lưu');
     await expect(page.locator('.toast')).toHaveText(
-      `Đã lưu ${WORD.hanzi} vào danh sách ôn tập`,
+      `Đã lưu ${WORD.hanzi} vào sổ từ`,
     );
     await page.reload();
     await expect(save).toHaveAttribute('aria-pressed', 'true');

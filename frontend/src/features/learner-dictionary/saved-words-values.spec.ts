@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  savedWordHref,
   savedWordLevel,
+  savedWordsFilter,
   savedWordsHref,
   savedWordsPage,
 } from './saved-words-values';
@@ -45,6 +47,42 @@ describe('Sổ từ values (Q481)', () => {
     );
     expect(savedWordsHref({ level: null, q: 'xue', page: 3 })).toBe(
       '/learn/dictionary/saved?q=xue&page=3',
+    );
+  });
+
+  const PLAIN = { level: null, q: null, page: 1 };
+  it.each([
+    [
+      { level: 'HSK2', q: ' xue ', page: '3' },
+      { level: 'HSK2', q: 'xue', page: 3 },
+    ],
+    [{}, PLAIN],
+    // Each bad value drops its own key only.
+    [
+      { level: 'HSK9', q: 'xue', page: '2' },
+      { ...PLAIN, q: 'xue', page: 2 },
+    ],
+    [
+      { level: 'HSK1', q: 'x'.repeat(65), page: '0' },
+      { ...PLAIN, level: 'HSK1' },
+    ],
+    [{ level: 'https://evil.test', q: '', page: '//evil.test' }, PLAIN],
+    [
+      { level: ['HSK1', 'HSK2'], q: ['a', 'b'], page: ['2', '9'] },
+      { level: 'HSK1', q: 'a', page: 2 },
+    ],
+  ])('reads the query %j of the list as %j', (search, filter) => {
+    expect(savedWordsFilter(search)).toEqual(filter);
+  });
+
+  it('links a word with the list it was opened from, key by key', () => {
+    expect(savedWordHref(12, { level: null, q: null, page: 1 })).toBe(
+      '/learn/dictionary/12?from=saved',
+    );
+    expect(
+      savedWordHref(12, { level: 'HSK2', q: 'a&from=x 学', page: 3 }),
+    ).toBe(
+      '/learn/dictionary/12?from=saved&level=HSK2&q=a%26from%3Dx+%E5%AD%A6&page=3',
     );
   });
 });

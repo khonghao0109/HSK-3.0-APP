@@ -17,7 +17,6 @@ import {
 } from '@/lib/api/learner-session-failure';
 
 import { NO_VIETNAMESE } from './dictionary-display';
-import { SAVED_WORDS_PATH } from './saved-words-values';
 import { type CreditSource, SourceCredit } from './source-credit';
 import { Icon } from '@/components/ui/icon';
 import { HanziCells } from '@/components/ui/hanzi-cells';
@@ -62,12 +61,12 @@ export type WordView = {
 export function WordDetail({
   word,
   initialSaved,
-  fromSaved = false,
+  savedListHref = null,
 }: {
   word: WordView;
   initialSaved: boolean;
-  /** Q481: opened from Sổ từ (`?from=saved`), so the way back leads there. */
-  fromSaved?: boolean;
+  /** Q481: the Sổ từ list the word was opened from (`?from=saved`), where the way back leads. */
+  savedListHref?: string | null;
 }) {
   const router = useRouter();
   const showToast = useLearnerToast();
@@ -161,8 +160,8 @@ export function WordDetail({
       setSavedChanged(true);
       showToast(
         body.data.saved
-          ? `Đã lưu ${word.hanzi} vào danh sách ôn tập`
-          : `Đã bỏ ${word.hanzi} khỏi danh sách ôn tập`,
+          ? `Đã lưu ${word.hanzi} vào sổ từ`
+          : `Đã bỏ ${word.hanzi} khỏi sổ từ`,
       );
     } catch {
       showToast(SAVE_FAILED, 'alert');
@@ -213,9 +212,9 @@ export function WordDetail({
   return (
     <>
       <header className="appbar appbar--wide word-bar m-only">
-        {fromSaved ? (
+        {savedListHref ? (
           <LearnerBackButton
-            fallbackHref={SAVED_WORDS_PATH}
+            fallbackHref={savedListHref}
             ariaLabel="Về sổ từ"
             icon="chevron-left"
             pushFallback={savedChanged}
@@ -270,9 +269,9 @@ export function WordDetail({
           <svg className="icon icon--sm" aria-hidden="true">
             <use href="#i-chevron-right" />
           </svg>
-          {fromSaved ? (
+          {savedListHref ? (
             <>
-              <Link href={SAVED_WORDS_PATH}>Sổ từ</Link>
+              <Link href={savedListHref}>Sổ từ</Link>
               <svg className="icon icon--sm" aria-hidden="true">
                 <use href="#i-chevron-right" />
               </svg>
@@ -578,11 +577,11 @@ export function WordDetail({
                 <Icon name="pen-line" />
                 Xem chi tiết Hán tự
               </ToastButton>
-              {fromSaved ? (
+              {savedListHref ? (
                 <LearnerBackButton
                   className="word-web__back w-only"
                   ariaLabel="Về sổ từ"
-                  fallbackHref={SAVED_WORDS_PATH}
+                  fallbackHref={savedListHref}
                   pushFallback={savedChanged}
                 >
                   Về sổ từ

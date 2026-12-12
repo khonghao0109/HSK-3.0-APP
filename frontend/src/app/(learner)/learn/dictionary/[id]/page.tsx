@@ -14,6 +14,11 @@ import {
   getWord,
 } from '@/features/learner-dictionary/dictionary-service';
 import {
+  savedWordHref,
+  savedWordsFilter,
+  savedWordsHref,
+} from '@/features/learner-dictionary/saved-words-values';
+import {
   WordDetail,
   type WordSource,
   type WordView,
@@ -68,10 +73,12 @@ export default async function WordPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ from?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const id = parseLessonId((await params).id);
-  const fromSaved = (await searchParams).from === 'saved';
+  const search = await searchParams;
+  // Q481: opened from Sổ từ, so the way back leads to the same list.
+  const list = search.from === 'saved' ? savedWordsFilter(search) : null;
   if (id === null) notFound();
 
   const session = await readSession();
@@ -130,7 +137,7 @@ export default async function WordPage({
   } catch (error) {
     redirectIfConsentRequired(
       error,
-      `/learn/dictionary/${id}${fromSaved ? '?from=saved' : ''}`,
+      list ? savedWordHref(id, list) : `/learn/dictionary/${id}`,
     );
     if (isAuthFailure(error)) authFailed = true;
     else if (!(error instanceof BackendRequestError && error.status === 404)) {
@@ -143,7 +150,11 @@ export default async function WordPage({
   return (
     <>
       <LearnerWebTopbar />
-      <WordDetail word={view} initialSaved={saved} fromSaved={fromSaved} />
+      <WordDetail
+        word={view}
+        initialSaved={saved}
+        savedListHref={list && savedWordsHref(list)}
+      />
     </>
   );
 }

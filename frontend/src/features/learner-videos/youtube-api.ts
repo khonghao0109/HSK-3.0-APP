@@ -9,14 +9,13 @@
 export const IFRAME_API_SRC = 'https://www.youtube.com/iframe_api';
 export const PLAYER_HOST = 'https://www.youtube-nocookie.com';
 
-/** YouTube `onError` codes: 101/150 = the owner does not allow embedding. */
 /** Network or unknown failure: the one case where "Thử lại" can help. */
 export const PLAYER_FAILED =
   'Không tải được trình phát YouTube. Kiểm tra kết nối mạng rồi thử lại.';
 
 /**
  * Q483: what each onError code means for the learner (codes from the IFrame API
- * reference, onError). Proposed copy for 2, 5 and 100, waiting for PO review.
+ * reference, onError). Copy approved by PO (Q488).
  */
 export const PLAYER_ERROR_TEXT: Readonly<Record<number, string>> = {
   2: 'Video này có thông tin không hợp lệ nên không phát được. Hán Lộ sẽ sửa sớm.',

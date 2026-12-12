@@ -399,7 +399,7 @@ describe('the video player', () => {
     expect(openURL).toHaveBeenCalledWith('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
   });
 
-  // Q483 (proposed copy for 2, 5 and 100, waiting for PO review), the same sentences as the web.
+  // Q483, copy approved by PO (Q488), the same sentences as the web.
   it.each([
     [2, 'Video này có thông tin không hợp lệ nên không phát được. Hán Lộ sẽ sửa sớm.'],
     [5, 'Trình phát không phát được video này trên thiết bị của bạn. Hãy mở trên YouTube.'],
