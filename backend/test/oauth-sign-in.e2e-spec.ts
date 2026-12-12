@@ -1267,4 +1267,52 @@ describe('Google/Facebook sign-in (M2.1e) E2E', () => {
     );
     expect(plain.body.data.returnUrl).toBeUndefined();
   });
+
+  it('[O25] a rotated refresh token replayed after a takeover gets 401 and leaves the owner signed in (GĐ5-TAIL A3)', async () => {
+    const workspace = email('a3-replay', 'a3.example');
+    const squat = await googleWeb(
+      'signup',
+      { sub: nextSub(), email: workspace, email_verified: true },
+      200,
+    );
+    const userId = squat.body.data.session.user.id as number;
+    const stale = squat.body.data.session.refreshToken as string;
+    await api()
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: stale })
+      .expect(200);
+    const staleHash = createHash('sha256').update(stale).digest('hex');
+    await prisma.$executeRaw`
+      UPDATE "UserSession"
+      SET "createdAt" = CURRENT_TIMESTAMP - INTERVAL '1 hour',
+          "revokedAt" = CURRENT_TIMESTAMP - INTERVAL '11 seconds'
+      WHERE "tokenHash" = ${staleHash}
+    `;
+    // The mailbox owner signs in with a trusted Google: the squatter's
+    // identity and sessions go (R1).
+    const owner = await googleWeb(
+      'signin',
+      {
+        sub: nextSub(),
+        email: workspace,
+        email_verified: true,
+        hd: 'a3.example',
+      },
+      200,
+    );
+    expect(owner.body.data.session.user.id).toBe(userId);
+    await api()
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: stale })
+      .expect(401);
+    await api()
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: owner.body.data.session.refreshToken })
+      .expect(200);
+    expect(
+      await prisma.userSession.count({
+        where: { userId, revocationReason: 'refresh_reuse' },
+      }),
+    ).toBe(0);
+  });
 });

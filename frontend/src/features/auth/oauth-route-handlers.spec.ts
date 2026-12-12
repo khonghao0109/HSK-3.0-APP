@@ -3,10 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { BackendRequestError } from '@/lib/api/api-error';
 
+import { signInTarget } from '@/features/learner-auth/sign-in-next';
+
 import {
   handleOAuthCallback,
   handleOAuthStart,
   OAUTH_BINDING_COOKIE,
+  OAUTH_NEXT_COOKIE,
   type OAuthHandlerDependencies,
 } from './oauth-route-handlers';
 
@@ -194,6 +197,156 @@ describe('handleOAuthStart (M2.1e, review 5a)', () => {
     expect(
       (await handleOAuthStart(start({ intent: 'admin' }), 'google', d)).status,
     ).toBe(400);
+  });
+});
+
+describe('a failed sign-in keeps the checked next (GĐ5-TAIL A1)', () => {
+  function callbackWith(query: string, cookies: Record<string, string>) {
+    return new NextRequest(
+      `${ORIGIN}/api/auth/oauth/google/callback?${query}`,
+      {
+        headers: {
+          cookie: Object.entries(cookies)
+            .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+            .join('; '),
+        },
+      },
+    );
+  }
+
+  it('cancelled at Google, then tried again from the error page, lands on the reminder section', async () => {
+    // 1. Sign-in page /sign-in?next=/learn/profile&anchor=nhac-hoc starts Google.
+    const d = deps({
+      callback: vi.fn().mockResolvedValue({
+        ...session(),
+        returnUrl: '/learn/profile#nhac-hoc',
+      }),
+    });
+    const started = await handleOAuthStart(
+      start({ intent: 'signin', next: '/learn/profile#nhac-hoc' }),
+      'google',
+      d,
+    );
+    const nextCookie = started.cookies.get(OAUTH_NEXT_COOKIE);
+    expect(nextCookie).toMatchObject({
+      value: '/learn/profile#nhac-hoc',
+      httpOnly: true,
+      path: '/api/auth/oauth',
+    });
+    // 2. The learner cancels at Google.
+    const cancelled = await handleOAuthCallback(
+      callbackWith('error=access_denied', {
+        [OAUTH_BINDING_COOKIE]: BINDING,
+        [OAUTH_NEXT_COOKIE]: nextCookie!.value,
+      }),
+      'google',
+      d,
+    );
+    const errorPage = new URL(cancelled.headers.get('location')!);
+    expect(errorPage.pathname).toBe('/sign-in');
+    expect(Object.fromEntries(errorPage.searchParams)).toEqual({
+      oauth: 'OAUTH_PROVIDER_DENIED',
+      next: '/learn/profile',
+      anchor: 'nhac-hoc',
+    });
+    expect(cancelled.headers.getSetCookie().join('\n')).toMatch(
+      new RegExp(`${OAUTH_NEXT_COOKIE}=;.*Max-Age=0`, 'i'),
+    );
+    // 3. The error page reads next/anchor like any sign-in page, tries again.
+    const target = signInTarget(
+      errorPage.searchParams.get('next'),
+      errorPage.searchParams.get('anchor'),
+    );
+    expect(target).toBe('/learn/profile#nhac-hoc');
+    await handleOAuthStart(
+      start({ intent: 'signin', next: target }),
+      'google',
+      d,
+    );
+    const done = await handleOAuthCallback(
+      callbackWith('code=c2&state=s2', { [OAUTH_BINDING_COOKIE]: BINDING }),
+      'google',
+      d,
+    );
+    expect(done.headers.get('location')).toBe(
+      `${ORIGIN}/learn/profile#nhac-hoc`,
+    );
+  });
+
+  it('keeps next on a backend error page too, /verify-email as next=verify-email', async () => {
+    const d = deps({
+      callback: vi.fn().mockRejectedValue(
+        new BackendRequestError({
+          status: 404,
+          kind: 'not_found',
+          retryable: false,
+          message: 'x',
+          code: 'OAUTH_ACCOUNT_NOT_FOUND',
+          details: { client: 'web' },
+        }),
+      ),
+    });
+    const res = await handleOAuthCallback(
+      callbackWith('code=c1&state=s1', {
+        [OAUTH_BINDING_COOKIE]: BINDING,
+        [OAUTH_NEXT_COOKIE]: '/verify-email',
+      }),
+      'google',
+      d,
+    );
+    expect(res.headers.get('location')).toBe(
+      `${ORIGIN}/sign-in?oauth=OAUTH_ACCOUNT_NOT_FOUND&next=verify-email`,
+    );
+  });
+
+  it.each([
+    '//evil.example',
+    'https://evil.example/learn/profile',
+    '/learn/profile#evil',
+    '/%2F%2Fevil.example',
+    '/\\evil.example',
+    '/learn/profile?x=1',
+    '/learn',
+  ])(
+    'drops a next cookie of %s: plain error page, no other parameter',
+    async (value) => {
+      const res = await handleOAuthCallback(
+        callbackWith('error=access_denied', {
+          [OAUTH_BINDING_COOKIE]: BINDING,
+          [OAUTH_NEXT_COOKIE]: value,
+        }),
+        'google',
+        deps(),
+      );
+      expect(res.headers.get('location')).toBe(
+        `${ORIGIN}/sign-in?oauth=OAUTH_PROVIDER_DENIED`,
+      );
+    },
+  );
+
+  it('clears a next cookie left by an abandoned attempt when the new start has none (review)', async () => {
+    const d = deps();
+    const startFrom = (body: unknown) =>
+      new NextRequest(`${ORIGIN}/api/auth/oauth/google/start`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: ORIGIN,
+          cookie: `${OAUTH_NEXT_COOKIE}=${encodeURIComponent('/learn/profile#nhac-hoc')}`,
+        },
+        body: JSON.stringify(body),
+      });
+    for (const body of [
+      { intent: 'signin' },
+      { intent: 'signup', acceptedDocuments: [] },
+    ]) {
+      const res = await handleOAuthStart(startFrom(body), 'google', d);
+      expect(res.cookies.get(OAUTH_NEXT_COOKIE)).toMatchObject({
+        value: '',
+        maxAge: 0,
+        path: '/api/auth/oauth',
+      });
+    }
   });
 });
 

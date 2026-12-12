@@ -34,6 +34,15 @@ const LOCKOUT_MINUTES = 15;
 export const LOGIN_EMAIL_FAILURE_LIMIT = 5;
 const LOGIN_EMAIL_WINDOW_MS = 15 * 60_000;
 export const REFRESH_REUSE_GRACE_SECONDS = 10;
+/**
+ * GĐ5-TAIL A3: revocations that end every open session of an account at once
+ * (OAuth takeover in oauth.service.ts, password reset below). A rotated token
+ * replayed after one of them needs no reuse response.
+ */
+export const SESSION_CUT_REASONS = [
+  'oauth_takeover',
+  'password_reset',
+] as const;
 export const PASSWORD_RESET_EMAIL_LIMIT = 3;
 export const PASSWORD_RESET_EMAIL_WINDOW_MS = 60 * 60_000;
 
@@ -473,17 +482,40 @@ export class AuthService implements OnModuleInit {
         id: number;
         userId: number;
         isWithinGrace: boolean;
+        chainCut: boolean;
       }>
     >`
-      SELECT "id",
-             "userId",
-             ("revokedAt" > CURRENT_TIMESTAMP - (${REFRESH_REUSE_GRACE_SECONDS} * INTERVAL '1 second')) AS "isWithinGrace"
-      FROM "UserSession"
-      WHERE "tokenHash" = ${tokenHash}
-        AND "revocationReason" = 'rotated'
+      SELECT s."id",
+             s."userId",
+             (s."revokedAt" > CURRENT_TIMESTAMP - (${REFRESH_REUSE_GRACE_SECONDS} * INTERVAL '1 second')) AS "isWithinGrace",
+             EXISTS (
+               SELECT 1 FROM "UserSession" cut
+               WHERE cut."userId" = s."userId"
+                 AND cut."revocationReason" IN (${SESSION_CUT_REASONS[0]}, ${SESSION_CUT_REASONS[1]})
+                 AND cut."revokedAt" >= s."revokedAt"
+                 -- A session made from the rotation up to the cut and still
+                 -- alive escaped it (a refresh racing the cut): not cut.
+                 AND NOT EXISTS (
+                   SELECT 1 FROM "UserSession" live
+                   WHERE live."userId" = s."userId"
+                     AND live."revokedAt" IS NULL
+                     AND live."createdAt" >= s."revokedAt"
+                     AND live."createdAt" <= cut."revokedAt"
+                 )
+             ) AS "chainCut"
+      FROM "UserSession" s
+      WHERE s."tokenHash" = ${tokenHash}
+        AND s."revocationReason" = 'rotated'
     `;
 
-    if (rotatedSessions.length > 0 && !rotatedSessions[0].isWithinGrace) {
+    // GĐ5-TAIL A3: a takeover or password reset after this token was rotated
+    // already ended every session descended from it, so a replay is only a
+    // stale token: refuse it without signing the owner out of new sessions.
+    if (
+      rotatedSessions.length > 0 &&
+      !rotatedSessions[0].isWithinGrace &&
+      !rotatedSessions[0].chainCut
+    ) {
       await this.prisma.$executeRaw`
         UPDATE "UserSession"
         SET "revokedAt" = CURRENT_TIMESTAMP,
@@ -782,10 +814,11 @@ export class AuthService implements OnModuleInit {
         });
       }
 
-      // 3. revoke all active sessions
+      // 3. revoke all active sessions; the reason marks the cut (GĐ5-TAIL A3)
       await tx.$executeRawUnsafe(
         `UPDATE "UserSession"
-         SET "revokedAt" = CURRENT_TIMESTAMP
+         SET "revokedAt" = CURRENT_TIMESTAMP,
+             "revocationReason" = 'password_reset'
          WHERE "userId" = $1 AND "revokedAt" IS NULL`,
         userId,
       );

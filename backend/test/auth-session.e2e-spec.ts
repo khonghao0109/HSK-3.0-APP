@@ -242,6 +242,53 @@ describe('Auth Session & Refresh Token E2E', () => {
       .expect(401);
   });
 
+  // GĐ5-TAIL A3 review: a cut that missed a child of the rotated token (a
+  // refresh racing the reset) must not switch reuse detection off.
+  it('still runs reuse detection when a session cut left a child of the rotated token alive', async () => {
+    const email = `session_cut_race_${Date.now()}@example.com`;
+    const reg = await request(app.getHttpServer())
+      .post('/api/v1/auth/register')
+      .send({ email, password, name: 'Cut Race' })
+      .expect(201);
+    const stale = reg.body.data.refreshToken as string;
+    const child = await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: stale })
+      .expect(200);
+    const childToken = child.body.data.refreshToken as string;
+    const staleHash = createHash('sha256').update(stale).digest('hex');
+    await prisma.$executeRaw`
+      UPDATE "UserSession"
+      SET "createdAt" = CURRENT_TIMESTAMP - INTERVAL '1 hour',
+          "revokedAt" = CURRENT_TIMESTAMP - INTERVAL '11 seconds'
+      WHERE "tokenHash" = ${staleHash}
+    `;
+    // A password reset cut another session but not the child (the race).
+    const other = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email, password })
+      .expect(201);
+    const otherHash = createHash('sha256')
+      .update(other.body.data.refreshToken as string)
+      .digest('hex');
+    await prisma.$executeRaw`
+      UPDATE "UserSession"
+      SET "revokedAt" = CURRENT_TIMESTAMP, "revocationReason" = 'password_reset'
+      WHERE "tokenHash" = ${otherHash}
+    `;
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: stale })
+      .expect(401);
+    const childHash = createHash('sha256').update(childToken).digest('hex');
+    expect(
+      await prisma.userSession.findUniqueOrThrow({
+        where: { tokenHash: childHash },
+        select: { revocationReason: true },
+      }),
+    ).toEqual({ revocationReason: 'refresh_reuse' });
+  });
+
   // T2: Reusing rotated token within grace period returns 401, leaving successor session active
   it('reusing rotated token within grace period returns 401, leaving successor session active', async () => {
     const email = `session_t2_${Date.now()}@example.com`;

@@ -26,3 +26,12 @@ export function signInTarget(
   }
   return undefined;
 }
+
+/** The `next`/`anchor` parameters that give `target` back through `signInTarget`. */
+export function signInParams(target: SignInTarget): Record<string, string> {
+  if (target === '/verify-email') return { next: 'verify-email' };
+  if (target === '/learn/profile#nhac-hoc') {
+    return { next: '/learn/profile', anchor: 'nhac-hoc' };
+  }
+  return { next: '/learn/profile' };
+}

@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import type { CurrentLegalDocument } from '@/features/legal/legal-documents';
-import { isSignInTarget } from '@/features/learner-auth/sign-in-next';
+import {
+  isSignInTarget,
+  signInParams,
+  type SignInTarget,
+} from '@/features/learner-auth/sign-in-next';
 import { BackendRequestError } from '@/lib/api/api-error';
 
 import { setLearnerSessionCookies } from './learner-session-route-handlers';
@@ -16,6 +20,12 @@ import { isSameOrigin, noStore, safeResponse } from './session-route-handlers';
 
 /** M2.1e (docs/auth/social-sign-in.md §2.1): the cookie that binds a sign-in to this browser. */
 export const OAUTH_BINDING_COOKIE = 'hsk_oauth_binding';
+/**
+ * GĐ5-TAIL A1: sign-in's checked `next`, kept beside the binding so a failed
+ * or cancelled sign-in returns to a sign-in page that still has it. Checked
+ * again against the allowlist when read; never a URL taken from the request.
+ */
+export const OAUTH_NEXT_COOKIE = 'hsk_oauth_next';
 const BINDING_PATH = '/api/auth/oauth';
 const BINDING_MAX_AGE_SECONDS = 600;
 
@@ -70,8 +80,9 @@ function setBindingCookie(
   value: string,
   production: boolean,
   maxAge = BINDING_MAX_AGE_SECONDS,
+  name = OAUTH_BINDING_COOKIE,
 ) {
-  response.cookies.set(OAUTH_BINDING_COOKIE, value, {
+  response.cookies.set(name, value, {
     httpOnly: true,
     sameSite: 'lax',
     secure: production,
@@ -120,6 +131,14 @@ export async function handleOAuthStart(
       authorizationUrl: result.authorizationUrl,
     });
     setBindingCookie(response, result.binding, deps.production);
+    // A start without next also drops one left by an abandoned attempt.
+    setBindingCookie(
+      response,
+      returnUrl ?? '',
+      deps.production,
+      returnUrl ? BINDING_MAX_AGE_SECONDS : 0,
+      OAUTH_NEXT_COOKIE,
+    );
     return noStore(response);
   } catch (error) {
     if (error instanceof BackendRequestError && error.status === 404) {
@@ -148,13 +167,23 @@ export async function handleOAuthStart(
 function redirectTo(path: string, deps: OAuthHandlerDependencies) {
   const response = NextResponse.redirect(new URL(path, deps.appOrigin), 303);
   setBindingCookie(response, '', deps.production, 0);
+  setBindingCookie(response, '', deps.production, 0, OAUTH_NEXT_COOKIE);
   return noStore(response);
 }
 
-function errorRedirect(code: string, deps: OAuthHandlerDependencies) {
+function errorRedirect(
+  code: string,
+  deps: OAuthHandlerDependencies,
+  next?: SignInTarget,
+) {
   const known = KNOWN_ERRORS.has(code) ? code : 'OAUTH_STATE_INVALID';
-  const page = SIGN_UP_ERRORS.has(known) ? '/sign-up' : '/sign-in';
-  return redirectTo(`${page}?oauth=${known}`, deps);
+  if (SIGN_UP_ERRORS.has(known))
+    return redirectTo(`/sign-up?oauth=${known}`, deps);
+  const query = new URLSearchParams({
+    oauth: known,
+    ...(next ? signInParams(next) : {}),
+  });
+  return redirectTo(`/sign-in?${query.toString()}`, deps);
 }
 
 const escapeHtml = (value: string) =>
@@ -218,12 +247,14 @@ export async function handleOAuthCallback(
   deps: OAuthHandlerDependencies,
 ): Promise<NextResponse> {
   const binding = request.cookies.get(OAUTH_BINDING_COOKIE)?.value;
+  const storedNext = request.cookies.get(OAUTH_NEXT_COOKIE)?.value;
+  const next = isSignInTarget(storedNext) ? storedNext : undefined;
   // F10: once the backend has read the state it says whose sign-in it was
   // (`details.client`). Before that, or when the state is broken, the cookie
   // decides: mobile sign-ins carry none (the app holds its secret).
   const fail = (failure: string, client?: 'web' | 'mobile') =>
     (client ?? (binding ? 'web' : 'mobile')) === 'web'
-      ? errorRedirect(failure, deps)
+      ? errorRedirect(failure, deps, next)
       : mobileErrorPage(failure);
   if (!isOAuthWebProvider(provider)) return fail('OAUTH_STATE_INVALID');
   const params = request.nextUrl.searchParams;

@@ -195,6 +195,31 @@ describe('LearnerProfilePage', () => {
     );
   });
 
+  it('sends a consent 403 to /consent and back to the reminder section when it was asked for (GĐ5-TAIL A2)', async () => {
+    const consentRequired = () =>
+      new BackendRequestError(
+        normalizeApiFailure({
+          status: 403,
+          body: { error: { code: 'CONSENT_REQUIRED' } },
+        }),
+      );
+    vi.mocked(getLearningHome).mockRejectedValue(consentRequired());
+    await expect(
+      LearnerProfilePage({
+        searchParams: Promise.resolve({ anchor: 'nhac-hoc' }),
+      }),
+    ).rejects.toThrow(
+      `NEXT_REDIRECT:/consent?returnTo=${encodeURIComponent('/learn/profile?anchor=nhac-hoc#nhac-hoc')}`,
+    );
+    await expect(
+      LearnerProfilePage({
+        searchParams: Promise.resolve({ anchor: '//evil.example' }),
+      }),
+    ).rejects.toThrow(
+      new RegExp(`^NEXT_REDIRECT:/consent\\?returnTo=%2Flearn%2Fprofile$`),
+    );
+  });
+
   it.each([401, 403])(
     'redirects to /sign-in when the home fetch returns %i',
     async (status) => {

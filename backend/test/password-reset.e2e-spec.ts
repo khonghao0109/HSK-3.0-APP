@@ -222,6 +222,63 @@ describe('Password Reset E2E', () => {
       .expect(HttpStatus.UNAUTHORIZED);
   });
 
+  it('P9: a rotated refresh token replayed after the reset gets 401 and leaves the new sessions alone (GĐ5-TAIL A3)', async () => {
+    const email = `reset_replay_${Date.now()}@example.com`;
+    const reg = await request(app.getHttpServer())
+      .post('/api/v1/auth/register')
+      .send({ email, password: initialPassword, name: 'Replay User' })
+      .expect(HttpStatus.CREATED);
+    const userId = reg.body.data.user.id as number;
+    const stale = reg.body.data.refreshToken as string;
+    // Whoever held the token rotated it once; the old one is now `rotated`.
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: stale })
+      .expect(HttpStatus.OK);
+    const staleHash = createHash('sha256').update(stale).digest('hex');
+    await prisma.$executeRaw`
+      UPDATE "UserSession"
+      SET "createdAt" = CURRENT_TIMESTAMP - INTERVAL '1 hour',
+          "revokedAt" = CURRENT_TIMESTAMP - INTERVAL '11 seconds'
+      WHERE "tokenHash" = ${staleHash}
+    `;
+    // The owner resets the password, then signs in again.
+    const raw = 'r'.repeat(10) + Date.now().toString(36).padStart(33, 'x');
+    await prisma.passwordResetToken.create({
+      data: {
+        userId,
+        tokenHash: createHash('sha256').update(raw).digest('hex'),
+        expiresAt: new Date(Date.now() + 600_000),
+      },
+    });
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/password-reset/confirm')
+      .send({ token: raw, newPassword: updatedPassword })
+      .expect(HttpStatus.NO_CONTENT);
+    const owner = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email, password: updatedPassword })
+      .expect(HttpStatus.CREATED);
+    // The stale token comes back: refused, and the owner stays signed in.
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: stale })
+      .expect(HttpStatus.UNAUTHORIZED);
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${owner.body.data.accessToken}`)
+      .expect(HttpStatus.OK);
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: owner.body.data.refreshToken })
+      .expect(HttpStatus.OK);
+    expect(
+      await prisma.userSession.count({
+        where: { userId, revocationReason: 'refresh_reuse' },
+      }),
+    ).toBe(0);
+  });
+
   it('P6: token is one-time use; concurrent confirms result in exactly [204, 400]', async () => {
     const email = `race_reset_${Date.now()}@example.com`;
     const regRes = await request(app.getHttpServer())
