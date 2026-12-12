@@ -131,6 +131,22 @@ describe('/learn/dictionary/saved (Q481)', () => {
     expect(screen.queryByRole('button', { name: /bỏ lưu|xoá/iu })).toBeNull();
   });
 
+  it('opens a word with the level, the search and the page of the list, so it can lead back there', async () => {
+    vi.mocked(getSavedWords).mockResolvedValue(
+      page([xuexi], { page: 2, limit: 20, total: 21, totalPages: 2 }),
+    );
+    await renderPage({
+      level: 'HSK1',
+      q: '学',
+      page: '2',
+      next: '//evil.test',
+    });
+    expect(screen.getByRole('link', { name: /^学习 / })).toHaveAttribute(
+      'href',
+      '/learn/dictionary/12?from=saved&level=HSK1&q=%E5%AD%A6&page=2',
+    );
+  });
+
   it('level chips are links with aria-current, keeping the search', async () => {
     await renderPage({ level: 'HSK7_9', q: 'xue' });
     expect(getSavedWords).toHaveBeenCalledWith('token', {

@@ -53,10 +53,18 @@ const nihao: WordView = {
   related: [],
 };
 
-function renderWord(word: WordView = xuexi, saved = false, fromSaved = false) {
+function renderWord(
+  word: WordView = xuexi,
+  saved = false,
+  savedListHref: string | null = null,
+) {
   return render(
     <LearnerToastProvider>
-      <WordDetail word={word} initialSaved={saved} fromSaved={fromSaved} />
+      <WordDetail
+        word={word}
+        initialSaved={saved}
+        savedListHref={savedListHref}
+      />
     </LearnerToastProvider>,
   );
 }
@@ -97,9 +105,11 @@ async function flush() {
   });
 }
 
+const SAVED_LIST = '/learn/dictionary/saved?level=HSK1&q=xue&page=2';
+
 describe('WordDetail', () => {
-  it('opened from Sổ từ: breadcrumb "Tra từ › Sổ từ" and "Về sổ từ" (Q481)', () => {
-    renderWord(xuexi, true, true);
+  it('opened from Sổ từ: breadcrumb "Tra từ › Sổ từ" and "Về sổ từ" to the list it came from (Q481)', () => {
+    renderWord(xuexi, true, SAVED_LIST);
     const crumbs = screen.getByRole('navigation', { name: 'Đường dẫn' });
     expect(
       within(crumbs)
@@ -107,13 +117,13 @@ describe('WordDetail', () => {
         .map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
       ['Tra từ', '/learn/dictionary'],
-      ['Sổ từ', '/learn/dictionary/saved'],
+      ['Sổ từ', SAVED_LIST],
     ]);
     const back = screen.getAllByRole('link', { name: 'Về sổ từ' });
     // Mobile app bar and web card.
     expect(back).toHaveLength(2);
     for (const link of back) {
-      expect(link).toHaveAttribute('href', '/learn/dictionary/saved');
+      expect(link).toHaveAttribute('href', SAVED_LIST);
     }
     expect(screen.queryByRole('link', { name: /Quay lại/u })).toBeNull();
   });
@@ -130,7 +140,7 @@ describe('WordDetail', () => {
         Response.json({ success: true, data: { saved: false } }),
       ),
     );
-    renderWord(xuexi, true, true);
+    renderWord(xuexi, true, SAVED_LIST);
     // Mobile app bar and web card.
     const backLinks = screen.getAllByRole('link', { name: 'Về sổ từ' });
     for (const link of backLinks) fireEvent.click(link);
@@ -142,10 +152,7 @@ describe('WordDetail', () => {
     // Back/forward reuses the cached Sổ từ page (Next 16), which still lists the word.
     for (const link of backLinks) fireEvent.click(link);
     expect(back).toHaveBeenCalledTimes(2);
-    expect(push.mock.calls).toEqual([
-      ['/learn/dictionary/saved'],
-      ['/learn/dictionary/saved'],
-    ]);
+    expect(push.mock.calls).toEqual([[SAVED_LIST], [SAVED_LIST]]);
   });
 
   it('opened elsewhere: no Sổ từ crumb, back goes to Tra từ', () => {
@@ -610,7 +617,7 @@ describe('WordDetail', () => {
       'href',
       '#i-check',
     );
-    expect(toasts()).toEqual(['Đã lưu 学习 vào danh sách ôn tập']);
+    expect(toasts()).toEqual(['Đã lưu 学习 vào sổ từ']);
 
     fireEvent.click(saveButton());
     await flush();
@@ -620,7 +627,7 @@ describe('WordDetail', () => {
     );
     expect(saveButton()).toHaveAttribute('aria-pressed', 'false');
     expect(saveButton()).toHaveTextContent('Lưu để ôn');
-    expect(toasts()).toContain('Đã bỏ 学习 khỏi danh sách ôn tập');
+    expect(toasts()).toContain('Đã bỏ 学习 khỏi sổ từ');
   });
 
   it('starts saved and ignores a second click while the first is in flight', async () => {

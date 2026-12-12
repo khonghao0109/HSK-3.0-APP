@@ -7,7 +7,6 @@ import { EmptyState } from '@/components/ui/state';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import {
   displayPinyin,
-  normalizeSearchQuery,
   NO_VIETNAMESE,
   SEARCH_QUERY_MAX_LENGTH,
 } from '@/features/learner-dictionary/dictionary-display';
@@ -16,10 +15,11 @@ import { SavedWordsLoadError } from '@/features/learner-dictionary/saved-words-l
 import {
   SAVED_WORD_LEVELS,
   SAVED_WORDS_PATH,
-  savedWordLevel,
+  savedWordHref,
+  savedWordsFilter,
   savedWordsHref,
-  savedWordsPage,
   type SavedWord,
+  type SavedWordsFilter,
 } from '@/features/learner-dictionary/saved-words-values';
 import { levelLabel } from '@/features/learner-home/level-label';
 import { WordAudioButton } from '@/features/learner-lesson/word-audio-button';
@@ -33,7 +33,13 @@ export const metadata: Metadata = { title: 'Sổ từ' };
 
 type Search = Record<string, string | string[] | undefined>;
 
-function SavedRow({ word }: { word: SavedWord }) {
+function SavedRow({
+  word,
+  filter,
+}: {
+  word: SavedWord;
+  filter: SavedWordsFilter;
+}) {
   const pinyin = displayPinyin({ pinyin: word.pinyin, pinyinTone: null });
   const level = word.levelCode ? levelLabel(word.levelCode) : null;
   const label = `${word.hanzi} ${pinyin}: ${word.meaningVi ?? NO_VIETNAMESE}`;
@@ -41,7 +47,7 @@ function SavedRow({ word }: { word: SavedWord }) {
     <li className="sw-row">
       <Link
         className="sw-row__link"
-        href={`/learn/dictionary/${word.wordId}?from=saved`}
+        href={savedWordHref(word.wordId, filter)}
         prefetch={false}
         aria-label={level ? `${label}, ${level}` : label}
       />
@@ -128,18 +134,14 @@ export default async function SavedWordsPage({
 }) {
   const session = await getServerLearnerSession();
   if (session.state !== 'learner' || !session.token) redirect('/sign-in');
-  const search = await searchParams;
-  const level = savedWordLevel(search.level);
-  const q = normalizeSearchQuery(
-    Array.isArray(search.q) ? search.q[0] : search.q,
-  );
-  const page = savedWordsPage(search.page);
+  const filter = savedWordsFilter(await searchParams);
+  const { level, q, page } = filter;
 
   let list;
   try {
-    list = await getSavedWords(session.token, { page, level, q });
+    list = await getSavedWords(session.token, filter);
   } catch (error: unknown) {
-    redirectIfConsentRequired(error, savedWordsHref({ level, q, page }));
+    redirectIfConsentRequired(error, savedWordsHref(filter));
     if (isAuthFailure(error)) redirect('/sign-in');
     return (
       <Shell>
@@ -240,7 +242,7 @@ export default async function SavedWordsPage({
             </div>
             <ul className="sw-rows" aria-label="Danh sách từ đã lưu">
               {list.data.map((word) => (
-                <SavedRow key={word.wordId} word={word} />
+                <SavedRow key={word.wordId} word={word} filter={filter} />
               ))}
             </ul>
           </>

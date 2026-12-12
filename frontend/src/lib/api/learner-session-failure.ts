@@ -10,7 +10,8 @@ export const CONSENT_RESPONSE_HEADER = 'x-hsk-consent';
 export const CONSENT_DEADLINE_HEADER = 'x-hsk-consent-deadline';
 
 const DEFAULT_RETURN_TO = '/learn';
-const RETURN_TO_MAX_LENGTH = 512;
+// A 64-character Hán search of Sổ từ is 576 characters once encoded.
+const RETURN_TO_MAX_LENGTH = 1024;
 
 function field(error: unknown, key: 'status' | 'code'): unknown {
   return typeof error === 'object' && error !== null && key in error

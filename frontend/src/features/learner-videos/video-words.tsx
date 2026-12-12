@@ -44,8 +44,8 @@ function SaveButton({
       onSaved(word.wordId, body.data.saved);
       showToast(
         body.data.saved
-          ? `Đã lưu ${word.hanzi} vào danh sách ôn tập`
-          : `Đã bỏ ${word.hanzi} khỏi danh sách ôn tập`,
+          ? `Đã lưu ${word.hanzi} vào sổ từ`
+          : `Đã bỏ ${word.hanzi} khỏi sổ từ`,
       );
     } catch {
       showToast(SAVE_FAILED, 'alert');

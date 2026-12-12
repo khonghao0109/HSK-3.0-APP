@@ -145,7 +145,10 @@ function backendError(status: number, code?: string) {
   );
 }
 
-async function page(id: string, search: { from?: string } = {}) {
+async function page(
+  id: string,
+  search: Record<string, string | string[] | undefined> = {},
+) {
   return WordPage({
     params: Promise.resolve({ id }),
     searchParams: Promise.resolve(search),
@@ -196,6 +199,30 @@ describe('Chi tiết từ page', () => {
     );
     await expect(page('11', { from: 'saved' })).rejects.toThrow(
       'NEXT_REDIRECT:/consent?returnTo=%2Flearn%2Fdictionary%2F11%3Ffrom%3Dsaved',
+    );
+  });
+
+  it('comes back from /consent with the list the word was opened from, checked values only', async () => {
+    vi.mocked(getWord).mockRejectedValue(backendError(403, 'CONSENT_REQUIRED'));
+    await expect(
+      page('11', { from: 'saved', level: 'HSK1', q: 'a&b', page: '2' }),
+    ).rejects.toThrow(
+      `NEXT_REDIRECT:/consent?returnTo=${encodeURIComponent('/learn/dictionary/11?from=saved&level=HSK1&q=a%26b&page=2')}`,
+    );
+    await expect(
+      page('11', { from: 'saved', level: '//evil.test', page: '1e9' }),
+    ).rejects.toThrow(
+      `NEXT_REDIRECT:/consent?returnTo=${encodeURIComponent('/learn/dictionary/11?from=saved')}`,
+    );
+  });
+
+  it('keeps the longest search the list accepts through /consent', async () => {
+    vi.mocked(getWord).mockRejectedValue(backendError(403, 'CONSENT_REQUIRED'));
+    const q = '学'.repeat(64);
+    await expect(
+      page('11', { from: 'saved', level: 'HSK7_9', q, page: '999999' }),
+    ).rejects.toThrow(
+      `NEXT_REDIRECT:/consent?returnTo=${encodeURIComponent(`/learn/dictionary/11?from=saved&level=HSK7_9&q=${encodeURIComponent(q)}&page=999999`)}`,
     );
   });
 
@@ -390,15 +417,54 @@ describe('Chi tiết từ page', () => {
     );
   });
 
-  it.each([{}, { from: 'review' }])(
-    'without ?from=saved (%o) the way back stays Tra từ',
-    async (search) => {
+  it.each([
+    [
+      { level: 'HSK7_9', q: ' học ', page: '3' },
+      '/learn/dictionary/saved?level=HSK7_9&q=h%E1%BB%8Dc&page=3',
+    ],
+    [{ level: 'HSK99', q: 'xue', page: '-1' }, '/learn/dictionary/saved?q=xue'],
+    [
+      { level: 'HSK1', q: 'x'.repeat(65) },
+      '/learn/dictionary/saved?level=HSK1',
+    ],
+    // A URL is only ever text to search for; it never becomes the target.
+    [
+      {
+        level: 'https://evil.test',
+        q: 'https://evil.test/?page=9',
+        page: '//evil.test',
+        back: 'https://evil.test',
+        returnTo: '//evil.test',
+      },
+      '/learn/dictionary/saved?q=https%3A%2F%2Fevil.test%2F%3Fpage%3D9',
+    ],
+  ])(
+    'leads back to the list it was opened from, checked key by key: %j',
+    async (search, href) => {
       render(
-        <LearnerToastProvider>{await page('11', search)}</LearnerToastProvider>,
+        <LearnerToastProvider>
+          {await page('11', { from: 'saved', ...search })}
+        </LearnerToastProvider>,
       );
-      expect(screen.queryByRole('link', { name: 'Về sổ từ' })).toBeNull();
+      const links = [
+        ...screen.getAllByRole('link', { name: 'Về sổ từ' }),
+        screen.getByRole('link', { name: 'Sổ từ' }),
+      ];
+      expect(links).toHaveLength(3);
+      for (const link of links) expect(link).toHaveAttribute('href', href);
     },
   );
+
+  it.each([
+    {},
+    { from: 'review' },
+    { from: 'review', level: 'HSK1', q: 'xue' },
+  ])('without ?from=saved (%o) the way back stays Tra từ', async (search) => {
+    render(
+      <LearnerToastProvider>{await page('11', search)}</LearnerToastProvider>,
+    );
+    expect(screen.queryByRole('link', { name: 'Về sổ từ' })).toBeNull();
+  });
 
   it('not-found page links back to Tra từ', () => {
     render(
