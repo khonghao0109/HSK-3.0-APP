@@ -593,6 +593,7 @@ test.describe('M5.1b1 — soạn bài tập bằng form từng loại', () => {
 
   test('(9) id route sai → not-found, BFF trả 400 trước backend', async ({
     page,
+    baseURL,
   }) => {
     await loginAsAdmin(page);
     for (const url of [
@@ -613,7 +614,8 @@ test.describe('M5.1b1 — soạn bài tập bằng form từng loại', () => {
       '/api/admin/exercises/1/revisions/abc/reviews',
     ]) {
       const response = await page.request.post(path, {
-        headers: { origin: 'http://127.0.0.1:3200' },
+        // GĐ5-TAIL B3: the stack's own origin, whatever port it runs on.
+        headers: { origin: new URL(baseURL!).origin },
         data: {},
       });
       expect(response.status(), path).toBe(400);

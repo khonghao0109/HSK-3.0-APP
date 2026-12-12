@@ -22,6 +22,37 @@ import { assertDisposableTestDatabase } from './utils/assert-disposable-database
  * and lessons of this suite only (no Level is created or changed except the
  * HSK4 status flip in [N6], restored at once), archived in `afterAll`.
  */
+/**
+ * Lesson ids a learner route shows: entries of a `lessons` array, any
+ * `lessonId` field (`nextLesson`, home entries) and the entries of a `data`
+ * list (`/lessons`, `/learning/lessons`). GĐ5-TAIL B5: never a bare `id`
+ * elsewhere, which may be a Level's (HSK7_9 has id 2).
+ */
+function lessonIdsIn(body: unknown): unknown[] {
+  const ids: unknown[] = [];
+  const walk = (value: unknown) => {
+    if (Array.isArray(value)) return value.forEach(walk);
+    if (!value || typeof value !== 'object') return;
+    for (const [key, child] of Object.entries(value)) {
+      if (key === 'lessonId') ids.push(child);
+      if (key === 'lessons' && Array.isArray(child)) {
+        for (const lesson of child) ids.push((lesson as { id?: unknown }).id);
+      }
+      walk(child);
+    }
+  };
+  const data = (body as { data?: unknown } | null)?.data;
+  if (Array.isArray(data)) {
+    for (const lesson of data) ids.push((lesson as { id?: unknown }).id);
+  }
+  walk(body);
+  return ids;
+}
+
+function expectLessonAbsent(body: unknown, lessonId: number) {
+  expect(lessonIdsIn(body)).not.toContain(lessonId);
+}
+
 describe('Course lesson without a Level (ADR-009 C3b-1) E2E', () => {
   let app: INestApplication;
   let prisma: PrismaService;
@@ -105,10 +136,7 @@ describe('Course lesson without a Level (ADR-009 C3b-1) E2E', () => {
     await prisma.progress.create({
       data: { userId: learner.userId, lessonId, status: 'learning' },
     });
-    const absent = (body: unknown) =>
-      expect(JSON.stringify(body)).not.toMatch(
-        new RegExp(`"(id|lessonId)":${lessonId}[,}]`),
-      );
+    const absent = (body: unknown) => expectLessonAbsent(body, lessonId);
 
     absent((await get(learner.token, '/learning/path').expect(200)).body);
     absent((await get(learner.token, '/learning/home').expect(200)).body);
@@ -124,6 +152,25 @@ describe('Course lesson without a Level (ADR-009 C3b-1) E2E', () => {
       }
     }
     await get(learner.token, `/lessons/${lessonId}`).expect(404);
+  });
+
+  it('[N2b] finds the lesson only where lessons are, never in a Level with the same id (GĐ5-TAIL B5)', () => {
+    const levelOnly = {
+      success: true,
+      data: {
+        levels: [{ id: 2, code: 'HSK7_9', lessonCount: 0, lessons: [] }],
+        nextLesson: null,
+      },
+    };
+    expect(() => expectLessonAbsent(levelOnly, 2)).not.toThrow();
+    // Still red wherever a lesson does show.
+    for (const shown of [
+      { data: { levels: [{ id: 9, lessons: [{ id: 2, title: 'x' }] }] } },
+      { data: { nextLesson: { lessonId: 2, title: 'x' } } },
+      { data: [{ id: 2, title: 'x' }], meta: { page: 1 } },
+    ]) {
+      expect(() => expectLessonAbsent(shown, 2)).toThrow();
+    }
   });
 
   it('[N3] starts the lesson through its course (C3b-3)', async () => {
