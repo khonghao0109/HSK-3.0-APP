@@ -222,6 +222,10 @@ describe('Data Export E2E', () => {
 
   it('P3, P4: completed export download returns 200 with 4 security headers, valid schemaVersion, user.email, session userAgent, and zero password/tokenHash', async () => {
     const { token, userId, email } = await registerUser('p3_p4');
+    const seenAt = new Date('2026-12-12T08:00:00.000Z');
+    await prisma.userProfile.create({
+      data: { userId, reminderDeviceSeenAt: seenAt },
+    });
 
     // Request export
     const reqRes = await http()
@@ -266,6 +270,10 @@ describe('Data Export E2E', () => {
     const userData = exportContent.user as Record<string, unknown>;
     expect(userData.email).toBe(email);
     expect(userData.id).toBe(userId);
+
+    // M7.3 (Q485): the "app reminds" stamp is the learner's data too.
+    const profile = exportContent.profile as Record<string, unknown>;
+    expect(profile.reminderDeviceSeenAt).toBe(seenAt.toISOString());
 
     // Verify sessions contain userAgent
     const sessions = exportContent.sessions as Array<Record<string, unknown>>;

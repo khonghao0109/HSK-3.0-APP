@@ -23,6 +23,8 @@ PERMISSIONS_COMMON=(
   android.permission.MODIFY_AUDIO_SETTINGS
   android.permission.RECORD_AUDIO
   android.permission.CAMERA
+  android.permission.POST_NOTIFICATIONS
+  android.permission.RECEIVE_BOOT_COMPLETED
 )
 
 expected_for() {

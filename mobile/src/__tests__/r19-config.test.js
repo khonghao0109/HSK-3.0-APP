@@ -96,15 +96,21 @@ describe('R19 mobile security gate', () => {
 
   // The exceptions: the two audio permissions (README, "Gate bảo mật R19").
   // Not checked: manifests of Maven artifacts that only a Gradle build resolves (no merged manifest here).
-  it('adds no Android permission beyond the Expo template except the two audio ones and CAMERA', () => {
+  it('adds no Android permission beyond the Expo template except the two audio ones, CAMERA and the two of expo-notifications', () => {
     const app = release._internal.modResults.android.manifest.manifest['uses-permission']
       .filter((permission) => permission.$['tools:node'] !== 'remove')
       .map((permission) => permission.$['android:name']);
     // Of the template, only INTERNET is left: the rest is blocked (M7.7d, `BLOCKED` below).
     expect(app.sort()).toEqual([...APP_PERMISSIONS].sort());
     const added = libraryPermissions(path.join(root, 'node_modules')).filter((name) => !TEMPLATE_PERMISSIONS.includes(name));
-    // CAMERA: expo-camera and expo-image-picker (Q418, Q421).
-    expect([...new Set(added)].sort()).toEqual(['android.permission.CAMERA', 'android.permission.MODIFY_AUDIO_SETTINGS']);
+    // CAMERA: expo-camera and expo-image-picker (Q418, Q421). POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED:
+    // expo-notifications (Q484, M7.3), to show the study reminders and schedule them again after a reboot.
+    expect([...new Set(added)].sort()).toEqual([
+      'android.permission.CAMERA',
+      'android.permission.MODIFY_AUDIO_SETTINGS',
+      'android.permission.POST_NOTIFICATIONS',
+      'android.permission.RECEIVE_BOOT_COMPLETED',
+    ]);
   });
 
   // M7.7d Pha A, read on the APK (aapt2) and the Gradle manifest merger report; README "Build APK Android".
@@ -122,6 +128,26 @@ describe('R19 mobile security gate', () => {
     'android.permission.READ_MEDIA_IMAGES',
     'android.permission.READ_MEDIA_VIDEO',
     'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+    // M7.3, read on the APK: expo-notifications brings ShortcutBadger (launcher badges), Firebase Messaging (push) and
+    // the install referrer. Study reminders are local notifications without badges (Q484): none of these is used.
+    'android.permission.READ_APP_BADGE',
+    'com.anddoes.launcher.permission.UPDATE_COUNT',
+    'com.google.android.c2dm.permission.RECEIVE',
+    'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE',
+    'com.htc.launcher.permission.READ_SETTINGS',
+    'com.htc.launcher.permission.UPDATE_SHORTCUT',
+    'com.huawei.android.launcher.permission.CHANGE_BADGE',
+    'com.huawei.android.launcher.permission.READ_SETTINGS',
+    'com.huawei.android.launcher.permission.WRITE_SETTINGS',
+    'com.majeur.launcher.permission.UPDATE_BADGE',
+    'com.oppo.launcher.permission.READ_SETTINGS',
+    'com.oppo.launcher.permission.WRITE_SETTINGS',
+    'com.sec.android.provider.badge.permission.READ',
+    'com.sec.android.provider.badge.permission.WRITE',
+    'com.sonyericsson.home.permission.BROADCAST_BADGE',
+    'com.sonymobile.home.permission.PROVIDER_INSERT_BADGE',
+    'me.everything.badger.permission.BADGE_COUNT_READ',
+    'me.everything.badger.permission.BADGE_COUNT_WRITE',
   ];
 
   it('takes out every permission the app does not use (APK of M7.7d)', () => {

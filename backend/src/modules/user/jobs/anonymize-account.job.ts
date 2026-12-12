@@ -173,6 +173,7 @@ export class AnonymizeAccountJob implements OnApplicationBootstrap {
         UPDATE "UserProfile"
         SET "displayName" = NULL,
             "avatarUrl" = NULL,
+            "reminderDeviceSeenAt" = NULL,
             "updatedAt" = CURRENT_TIMESTAMP
         WHERE "userId" = ${request.userId}
       `);

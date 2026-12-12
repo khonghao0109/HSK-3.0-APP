@@ -12,6 +12,11 @@ import { NetworkError, REFRESH_STORAGE_KEY, type AuthSession } from '../auth/ses
 import { SessionProvider } from '../auth/session-context';
 import { CONSENTS, consentPath, DELETION, EMAIL, exportItem, EXPORTS, fail, fakeSession, HOME, ME, ok, PASSWORD, profileServer, signedInSession } from '../../test-support/profile-fixtures';
 
+jest.mock('expo-notifications', () => ({
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  dismissAllNotificationsAsync: jest.fn(async () => undefined),
+  getPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
+}));
 const mockFocusEffects: (() => void)[] = [];
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
@@ -62,6 +67,29 @@ const placeOf = (...texts: string[]) => {
   return texts.map((text) => tree.indexOf(JSON.stringify(text)));
 };
 const ascending = (places: number[]) => places.every((place, index) => place >= 0 && (index === 0 || place > places[index - 1]));
+
+// M7.3 (Q487): the row of mobile/profile.html, opening "Nhắc học"; hidden without a goal, as the web's F3.
+describe('Hồ sơ: Tùy chọn thông báo', () => {
+  it('opens the notification options, after Xếp trình độ and before Quyền riêng tư & dữ liệu', async () => {
+    await showServer();
+    expect(ascending(placeOf('Xếp trình độ', 'Tùy chọn thông báo', 'Quyền riêng tư & dữ liệu'))).toBe(true);
+    await press('Tùy chọn thông báo. Chọn loại thông báo');
+    expect(router.push).toHaveBeenCalledWith('/notifications');
+  });
+
+  it('is not there without a goal', async () => {
+    await showServer(undefined, { goal: null });
+    expect(screen.queryByText('Tùy chọn thông báo')).toBeNull();
+  });
+
+  it('Đăng xuất tells the server the app stopped reminding, before the session ends (Q485)', async () => {
+    const { server, session } = await showServer();
+    await press('Đăng xuất');
+    const told = server.request.mock.calls.findIndex(([path]) => path === '/users/me/reminder-device');
+    expect(server.calls[told]?.body).toEqual({ active: false });
+    expect(server.request.mock.invocationCallOrder[told]).toBeLessThan(jest.mocked(session.logout).mock.invocationCallOrder[0]);
+  });
+});
 
 describe('Hồ sơ: account', () => {
   it('shows the name and the email, then Đăng xuất, then Xếp trình độ, then Quyền riêng tư & dữ liệu', async () => {

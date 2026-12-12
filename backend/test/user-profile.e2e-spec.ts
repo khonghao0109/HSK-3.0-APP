@@ -423,4 +423,59 @@ describe('User Profile E2E', () => {
       ).toBe(true);
     });
   });
+
+  // M7.3 (Q485): the app says it schedules reminders on a device; no device id is stored.
+  describe('PUT /users/me/reminder-device', () => {
+    const put = (token: string | null, body: unknown) => {
+      const req = http().put('/api/v1/users/me/reminder-device');
+      if (token) req.set('Authorization', `Bearer ${token}`);
+      return req.send(body as object);
+    };
+    const seenAt = async (userId: number) =>
+      (
+        await prisma.userProfile.findMany({
+          where: { userId },
+          select: { reminderDeviceSeenAt: true },
+        })
+      ).map((row) => row.reminderDeviceSeenAt);
+
+    it('returns 401 without a token', async () => {
+      await put(null, { active: true }).expect(HttpStatus.UNAUTHORIZED);
+    });
+
+    it('true stamps the time, also for a learner without a profile row, and stays one row when repeated', async () => {
+      const { token, userId } = await registerUser('reminder_on');
+      const before = Date.now();
+      const res = await put(token, { active: true }).expect(HttpStatus.OK);
+      expect((res.body as EnvelopeResponse<{ active: boolean }>).data).toEqual({
+        active: true,
+      });
+      const [first] = await seenAt(userId);
+      expect(first).toBeInstanceOf(Date);
+      expect(first!.getTime()).toBeGreaterThanOrEqual(before - 1000);
+      await put(token, { active: true }).expect(HttpStatus.OK);
+      expect(await seenAt(userId)).toHaveLength(1);
+    });
+
+    it('false clears the time, and again is fine', async () => {
+      const { token, userId } = await registerUser('reminder_off');
+      await put(token, { active: true }).expect(HttpStatus.OK);
+      const res = await put(token, { active: false }).expect(HttpStatus.OK);
+      expect((res.body as EnvelopeResponse<{ active: boolean }>).data).toEqual({
+        active: false,
+      });
+      expect(await seenAt(userId)).toEqual([null]);
+      await put(token, { active: false }).expect(HttpStatus.OK);
+      expect(await seenAt(userId)).toEqual([null]);
+    });
+
+    it('returns 400 when active is missing or not a real boolean', async () => {
+      const { token } = await registerUser('reminder_bad');
+      await put(token, {}).expect(HttpStatus.BAD_REQUEST);
+      await put(token, { active: 'true' }).expect(HttpStatus.BAD_REQUEST);
+      await put(token, { active: true, deviceId: 'x' }).expect(
+        HttpStatus.BAD_REQUEST,
+      );
+    });
+  });
 });

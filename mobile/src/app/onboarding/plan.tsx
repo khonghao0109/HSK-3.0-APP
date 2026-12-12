@@ -12,6 +12,9 @@ import { OnboardingFrame, obStyles } from '../../onboarding/frame';
 import { isPurpose } from '../../onboarding/goal-model';
 import { RadioCard } from '../../onboarding/option';
 import { savePlan, todayInVietnam } from '../../onboarding/plan-api';
+import { REMINDER_COPY, REMINDER_TIMES } from '../../reminders/reminder-plan';
+import { syncReminders } from '../../reminders/reminders';
+import { useNotificationAccess } from '../../reminders/use-notification-access';
 import { color, font, fontSize, MIN_TOUCH, semantic } from '../../theme/tokens';
 import { ErrorAlert } from '../../ui/alert';
 import { Button } from '../../ui/button';
@@ -23,7 +26,7 @@ const MINUTES = [
   { value: 15, label: 'Cân bằng', tip: 'Học 15 phút mỗi ngày giúp bạn nhớ lâu hơn và tiến bộ bền vững.' },
   { value: 30, label: 'Tăng tốc', tip: 'Học 30 phút mỗi ngày giúp bạn tăng tốc và lên cấp nhanh hơn.' },
 ];
-const TIMES = ['06:30', '07:00', '12:00', '18:00', '19:00', '20:00', '21:00', '22:00'];
+const TIMES = REMINDER_TIMES;
 const MESSAGES = {
   content_unavailable: 'Đã lưu mục tiêu nhưng cấp độ này chưa có bài học. Hãy chọn cấp độ khác.',
   level_unavailable: 'Cấp độ này chưa mở. Hãy chọn cấp độ khác.',
@@ -48,6 +51,7 @@ export default function OnboardingPlan() {
   const [time, setTime] = useState<string | null>(null);
   const [reminder, setReminder] = useState<boolean | null>(null);
   const [pending, setPending] = useState(false);
+  const { ask, explanation } = useNotificationAccess();
   const [message, setMessage] = useState<keyof typeof MESSAGES | null>(null);
 
   const saved = data ?? null;
@@ -71,6 +75,9 @@ export default function OnboardingPlan() {
         today: todayInVietnam(),
       });
       if (result === 'ok') {
+        // Q486: the permission is asked once the reminder is saved on; refused, the email goes on (Q485).
+        if (chosenReminder) await ask(chosenTime);
+        await syncReminders(session).catch(() => undefined);
         router.replace(await routeAfterPlan(session));
         return;
       }
@@ -137,8 +144,8 @@ export default function OnboardingPlan() {
             <Icon name="bell" size={25.6} color={color.navy900} />
             <View style={styles.remindBody}>
               <Text style={styles.remindTitle}>Nhận nhắc nhở học tập</Text>
-              {/* Q464 (M2.B7): the reminder email goes out at the chosen time. */}
-              <Text style={styles.remindSub}>{`Chúng tôi sẽ nhắc bạn học qua email lúc ${chosenTime}.`}</Text>
+              {/* Q491 (M7.3): the phone reminds, not an email. */}
+              <Text style={styles.remindSub}>{REMINDER_COPY.plan(chosenTime)}</Text>
             </View>
             <Switch
               accessibilityLabel="Nhận nhắc nhở học tập"
@@ -155,6 +162,7 @@ export default function OnboardingPlan() {
             <Text style={styles.tipText}>{MINUTES.find((m) => m.value === chosenMinutes)?.tip}</Text>
           </View>
           {message ? <ErrorAlert message={MESSAGES[message]} /> : null}
+          {explanation}
           {message === 'content_unavailable' || message === 'level_unavailable' ? (
             <Button
               variant="outline-navy"

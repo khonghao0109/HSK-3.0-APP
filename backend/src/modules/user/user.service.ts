@@ -22,6 +22,7 @@ import {
 import { verifyPasswordWithPepper } from '../auth/utils/password-hasher';
 
 import { AccountDeletionResponseDto } from './dto/account-deletion-response.dto';
+import { ReminderDeviceResponseDto } from './dto/reminder-device.dto';
 import { RequestAccountDeletionDto } from './dto/request-account-deletion.dto';
 import { UpdateUserProfileDto } from './dto/update-user-profile.dto';
 import { UserProfileResponseDto } from './dto/user-profile-response.dto';
@@ -152,6 +153,33 @@ export class UserService {
       locale: result.locale,
       timezone: result.timezone,
     };
+  }
+
+  /**
+   * M7.3 (Q485): `active` stamps the server time, otherwise clears it. One
+   * atomic upsert, so repeats and races leave one row; nothing about the device.
+   */
+  async setReminderDevice(
+    userId: number,
+    active: boolean,
+  ): Promise<ReminderDeviceResponseDto> {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, status: 'active', deletedAt: null },
+      select: { id: true },
+    });
+    if (!user) throw new NotFoundException('User not found.');
+    await this.prisma.$executeRaw(Prisma.sql`
+      INSERT INTO "UserProfile" ("userId", "reminderDeviceSeenAt", "updatedAt")
+      VALUES (
+        ${userId},
+        CASE WHEN ${active} THEN CURRENT_TIMESTAMP ELSE NULL END,
+        CURRENT_TIMESTAMP
+      )
+      ON CONFLICT ("userId") DO UPDATE SET
+        "reminderDeviceSeenAt" = EXCLUDED."reminderDeviceSeenAt",
+        "updatedAt" = CURRENT_TIMESTAMP
+    `);
+    return { active };
   }
 
   async requestAccountDeletion(

@@ -42,5 +42,17 @@ export const PRIVACY_CAMERA_NOTES = {
   ],
 };
 
-/** The sections of the page, in order (Q445: the camera follows the AI). */
-export const PRIVACY_FEATURE_NOTES = [PRIVACY_AI_NOTES, PRIVACY_CAMERA_NOTES];
+// Q487 (PO 11/12/2026, M7.3): the study reminder is scheduled on the phone.
+export const PRIVACY_REMINDER_NOTES = {
+  title: 'Nhắc học',
+  items: [
+    'Nhắc học được đặt lịch ngay trên máy bạn; Hán Lộ không gửi mã thiết bị lên máy chủ.',
+  ],
+};
+
+/** The sections of the page, in order (Q445: the camera follows the AI; M7.3: then the reminder). */
+export const PRIVACY_FEATURE_NOTES = [
+  PRIVACY_AI_NOTES,
+  PRIVACY_CAMERA_NOTES,
+  PRIVACY_REMINDER_NOTES,
+];

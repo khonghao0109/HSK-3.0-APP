@@ -7,11 +7,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { parseMeResponse } from '../api/auth-contract';
 import { requestJson } from '../api/client';
 import { parseLearningHome } from '../api/learning-contract';
+import { parseCurrentGoal } from '../api/onboarding-contract';
 import { resetTo } from '../auth/reset-stack';
 import { useSession } from '../auth/session-context';
 import { useRefocus } from '../learn/use-refocus';
 import { useResource } from '../learn/use-resource';
 import { LEGAL, PROFILE } from '../profile/profile-model';
+import { REMINDER_COPY } from '../reminders/reminder-plan';
+import { stopReminders } from '../reminders/reminders';
 import { color, font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../theme/tokens';
 import { Button } from '../ui/button';
 import { PlacementProfileSection, Row } from '../ui/placement-profile-section';
@@ -31,6 +34,8 @@ export default function ProfileTab() {
 
   const signOut = async () => {
     setSigningOut(true);
+    // Q485: while the token still works, so the reminder email comes back; the schedule goes too.
+    await stopReminders(session).catch(() => undefined);
     await session.logout();
     resetTo('/welcome');
   };
@@ -58,6 +63,7 @@ export default function ProfileTab() {
           <Row icon="bookmark" title={PROFILE.savedWords} detail={PROFILE.savedWordsHelper} onPress={() => router.push('/dictionary/saved')} />
         </View>
         <PlacementProfileSection />
+        <NotificationOptions />
         <View style={styles.column}>
           <Text accessibilityRole="header" style={styles.heading}>
             {PROFILE.privacyTitle}
@@ -73,6 +79,19 @@ export default function ProfileTab() {
       </ScrollView>
       <TabBar current="profile" />
     </SafeAreaView>
+  );
+}
+
+/** M7.3 (Q487): mobile/profile.html's row, opening "Nhắc học"; none without a goal, as the web's F3. */
+function NotificationOptions() {
+  const { data } = useResource((session) => requestJson(session, '/onboarding/goals/current', parseCurrentGoal));
+  if (!data) return null;
+  return (
+    <View style={styles.column}>
+      <View style={styles.card}>
+        <Row icon="bell" title={REMINDER_COPY.row} detail={REMINDER_COPY.rowHint} onPress={() => router.push('/notifications')} />
+      </View>
+    </View>
   );
 }
 

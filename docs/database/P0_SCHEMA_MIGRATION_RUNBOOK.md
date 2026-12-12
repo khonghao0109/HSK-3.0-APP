@@ -1773,3 +1773,28 @@ ALTER TYPE "ExerciseType" ADD VALUE 'dictation';
   `test:db:exercise-integrity`, `test:db:p0`, `test:db:activity-integrity` trên DB disposable ở
   hai đường: (1) dựng mới đủ migration; (2) DB ở migration trước rồi `migrate deploy` chỉ áp hai
   migration này. Cả sáu lượt exit 0.
+
+## 48. App đang nhắc học — `UserProfile.reminderDeviceSeenAt` (M7.3, Q484–Q485)
+
+Migration `20261213090000_user_profile_reminder_device` (chỉ thêm): cột
+`"UserProfile"."reminderDeviceSeenAt" TIMESTAMP(3) NULL`, không default, không index.
+
+- Mục đích: app mobile tự đặt lịch nhắc học bằng thông báo cục bộ (Q484) và báo server bằng
+  `PUT /users/me/reminder-device { active }`: `true` ghi giờ server, `false` ghi `NULL`. Job email
+  `mail.study-reminders` (§45) bỏ qua người có mốc trong `APP_REMINDER_DAYS` = 8 ngày gần nhất
+  (`backend/src/modules/reminders/study-reminder.reader.ts`): app đặt 9 lịch (`REMINDER_DAYS`), để
+  lịch cuối cùng trên máy luôn muộn hơn mốc + 8 ngày, không có ngày nào thiếu cả hai (ngày chồng nhau
+  có thể nhận cả thông báo lẫn email). Gỡ app, thu hồi quyền hay tắt nhắc thì app thôi báo (hoặc gửi
+  `false`), email chạy lại sau tối đa 8 ngày (Q485). Đặt ở `UserProfile` chứ không ở `UserGoal` để giữ khi người học đổi mục tiêu.
+- Giới hạn đã biết: mốc là một giá trị cho mỗi tài khoản, máy nào báo sau thắng. Máy không có quyền
+  thông báo hoặc vừa đăng xuất sẽ gửi `false`, làm email chạy lại dù máy khác vẫn đang nhắc (có thể
+  nhận trùng, không mất nhắc).
+- Rủi ro: thêm một cột nullable, Postgres chỉ sửa catalog; không khoá bảng lâu. Câu chọn của job đã
+  join `UserProfile`, chỉ thêm một điều kiện.
+- Dữ liệu cá nhân: một mốc thời gian, không có mã thiết bị, token push hay tên máy. Nằm trong bản
+  xuất dữ liệu (`profile.reminderDeviceSeenAt`); ẩn danh tài khoản đặt về `NULL` (ADR-001).
+- Rollback: forward-only. Tắt bằng cách bỏ điều kiện khỏi `findDueReminders` ở bản sau (email chạy
+  lại cho mọi người bật nhắc); không drop cột khi còn bản app gọi route.
+- Kiểm sau chạy: `\d "UserProfile"` có cột `reminderDeviceSeenAt`.
+- Kiểm tự động: `test/user-profile.e2e-spec.ts` (route), `test/study-reminders.e2e-spec.ts` `[R8]`,
+  `test/account-deletion.e2e-spec.ts` P7, `test/data-export.e2e-spec.ts` P3.

@@ -54,7 +54,12 @@ describe('the privacy notes are the web ones, word for word', () => {
     expect(notes.PRIVACY_CAMERA_NOTES.items[0]).toBe(CAMERA_WHY);
   });
 
-  it('in the order of the web page: AI, then camera (Q445)', () => {
-    expect(notes.PRIVACY_FEATURE_NOTES.map((section) => section.title)).toEqual(['Trợ lý AI', 'Tra từ bằng camera']);
+  it('"Nhắc học": the sentence of Q487 (M7.3)', () => {
+    expect(webNotes('PRIVACY_REMINDER_NOTES').items).toEqual(['Nhắc học được đặt lịch ngay trên máy bạn; Hán Lộ không gửi mã thiết bị lên máy chủ.']);
+    expect(notes.PRIVACY_REMINDER_NOTES).toEqual(webNotes('PRIVACY_REMINDER_NOTES'));
+  });
+
+  it('in the order of the web page: AI, camera (Q445), then the study reminder (M7.3)', () => {
+    expect(notes.PRIVACY_FEATURE_NOTES.map((section) => section.title)).toEqual(['Trợ lý AI', 'Tra từ bằng camera', 'Nhắc học']);
   });
 });

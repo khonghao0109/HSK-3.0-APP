@@ -5,6 +5,14 @@ import { DEFAULT_USER_PROFILE } from '../user/validation/user-profile.validator'
 /** Q463: a reminder later than this after its time is skipped for that day. */
 export const STUDY_REMINDER_WINDOW_MINUTES = 60;
 
+/**
+ * M7.3 (Q485): no reminder email while the app said, this recently, that it
+ * schedules reminders on a device. The last reminder the app schedules must be
+ * later than that stamp plus these days, or a day passes with neither: its
+ * REMINDER_DAYS (mobile/src/reminders/reminder-plan.ts) is 9.
+ */
+export const APP_REMINDER_DAYS = 8;
+
 /** Learning-day events of Q13, same list as the Home streak. */
 const LEARNING_EVENT_TYPES = [
   'lesson_completed',
@@ -34,7 +42,8 @@ type Reader = Pick<Prisma.TransactionClient, '$queryRaw'>;
  *   back to Asia/Ho_Chi_Minh) is at or after the reminder time of a day and
  *   less than 60 minutes after it (the day before counts near midnight);
  * - no learning event (Q13) on that local day up to `now`;
- * - no reminder of `channel` for that local day yet.
+ * - no reminder of `channel` for that local day yet;
+ * - email only (Q485): the app has not said it reminds within APP_REMINDER_DAYS.
  * Keyset by `userId` (`afterUserId`) so a run can page without repeats.
  */
 export async function findDueReminders(
@@ -44,6 +53,7 @@ export async function findDueReminders(
 ): Promise<DueStudyReminder[]> {
   const nowUtc = now.toISOString();
   const window = `${STUDY_REMINDER_WINDOW_MINUTES} minutes`;
+  const appWindow = `${APP_REMINDER_DAYS} days`;
   return db.$queryRaw<DueStudyReminder[]>`
     WITH zones AS MATERIALIZED (SELECT name FROM pg_timezone_names),
     goals AS (
@@ -58,6 +68,11 @@ export async function findDueReminders(
       WHERE g."isActive" AND g."reminderEnabled" AND g."reminderTime" IS NOT NULL
         AND u.status = 'active' AND u."deletedAt" IS NULL AND u."emailVerifiedAt" IS NOT NULL
         AND g."userId" > ${options.afterUserId ?? 0}
+        AND NOT (
+          ${options.channel}::text = 'email'
+          AND p."reminderDeviceSeenAt" IS NOT NULL
+          AND p."reminderDeviceSeenAt" > (${nowUtc}::timestamptz AT TIME ZONE 'UTC') - ${appWindow}::interval
+        )
       ORDER BY g."userId", g."updatedAt" DESC, g.id DESC
     ),
     due AS (

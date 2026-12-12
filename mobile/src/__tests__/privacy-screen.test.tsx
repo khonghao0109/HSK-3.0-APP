@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import PrivacyScreen from '../app/privacy';
-import { PRIVACY_AI_NOTES, PRIVACY_CAMERA_NOTES, PRIVACY_FEATURES_LEAD } from '../privacy/privacy-notes';
+import { PRIVACY_AI_NOTES, PRIVACY_CAMERA_NOTES, PRIVACY_FEATURE_NOTES, PRIVACY_FEATURES_LEAD } from '../privacy/privacy-notes';
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() } }));
 
@@ -28,9 +28,12 @@ describe('the screen', () => {
       'Các tính năng xử lý dữ liệu',
       'Trợ lý AI',
       'Tra từ bằng camera',
+      'Nhắc học',
     ]);
     expect(screen.getByText(PRIVACY_FEATURES_LEAD)).toBeTruthy();
     for (const sentence of [...PRIVACY_AI_NOTES.items, ...PRIVACY_CAMERA_NOTES.items]) expect(screen.getByText(sentence)).toBeTruthy();
+    // Q487 (M7.3)
+    expect(screen.getByText('Nhắc học được đặt lịch ngay trên máy bạn; Hán Lộ không gửi mã thiết bị lên máy chủ.')).toBeTruthy();
     expect(screen.queryByText('Nội dung đang được cập nhật.')).toBeNull();
     expect(fetched).not.toHaveBeenCalled();
   });
@@ -42,7 +45,7 @@ describe('the screen', () => {
     // Hidden from screen readers, so only found with includeHiddenElements; without it the list is empty.
     expect(screen.queryAllByText('•')).toHaveLength(0);
     const bullets = screen.getAllByText('•', { includeHiddenElements: true });
-    expect(bullets).toHaveLength(PRIVACY_AI_NOTES.items.length + PRIVACY_CAMERA_NOTES.items.length);
+    expect(bullets).toHaveLength(PRIVACY_FEATURE_NOTES.reduce((sum, section) => sum + section.items.length, 0));
     for (const bullet of bullets) {
       expect(bullet.props.accessibilityElementsHidden).toBe(true); // iOS
       expect(bullet.props.importantForAccessibility).toBe('no'); // Android

@@ -35,7 +35,7 @@
 | Bảng | Mục đích | Trường nghiệp vụ chính | Khóa và bất biến |
 | --- | --- | --- | --- |
 | `User` | Tài khoản và vòng đời đăng nhập. | `email`, `password` (hash), `role`, `status`, `failedLoginAttempts`, `lockUntil`, `emailVerifiedAt`, `lastLoginAt`, `deletedAt`. | PK `id`; unique email Prisma và unique functional `lower(btrim(email))`; số lần lỗi không âm; user bị khóa/suspend không được login. |
-| `UserProfile` | Hồ sơ hiển thị và locale. | `displayName`, `avatarUrl`, `locale`, `timezone`. | `userId` unique, FK cascade; quan hệ 1–1 với `User`. |
+| `UserProfile` | Hồ sơ hiển thị và locale. | `displayName`, `avatarUrl`, `locale`, `timezone`, `reminderDeviceSeenAt` (M7.3, Q485: lần cuối app báo đang nhắc học trên một máy; không có mã thiết bị). | `userId` unique, FK cascade; quan hệ 1–1 với `User`. |
 | `UserSession` | Refresh/device session có thể thu hồi. | `tokenHash`, `deviceId`, `userAgent`, `ipAddress`, `lastSeenAt`, `expiresAt`, `revokedAt`, `revocationReason`. | `tokenHash` unique; index active session theo `userId`; chỉ lưu hash. |
 | `PasswordResetToken` | Một lần reset mật khẩu. | `tokenHash`, `expiresAt`, `usedAt`. | `tokenHash` unique; FK user cascade; chỉ lưu hash. |
 | `EmailVerificationToken` | Một lần xác minh email. | `tokenHash`, `expiresAt`, `usedAt`. | `tokenHash` unique; FK user cascade; chỉ lưu hash. |
