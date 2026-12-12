@@ -242,6 +242,47 @@ describe('ReviewSession (M3.3a)', () => {
     await waitFor(() => expect(t.current).toHaveBeenCalledTimes(2));
   });
 
+  it('keeps focus in the session while Thử lại reloads it (UI-UP 2b2)', async () => {
+    const t = fake();
+    t.current
+      .mockResolvedValueOnce(fail(500))
+      .mockResolvedValueOnce(
+        ok({ session: session(), items: [item(1, '学习')] }),
+      );
+    renderSession(t);
+    const retry = await screen.findByRole('button', { name: 'Thử lại' });
+    retry.focus();
+    fireEvent.click(retry);
+    const main = screen.getByRole('main');
+    expect(document.activeElement).toBe(main);
+    await screen.findByRole('button', { name: /Lật thẻ/ });
+    expect(document.activeElement).toBe(main);
+  });
+
+  it('moves focus to the summary title when Thử lại finishes the session (UI-UP 2b2)', async () => {
+    const t = fake();
+    t.current.mockResolvedValue(
+      ok({ session: session(2), items: [item(3, '工作')] }),
+    );
+    gradeOk(t);
+    t.complete
+      .mockResolvedValueOnce(fail(503))
+      .mockResolvedValueOnce(
+        ok({ session: { ...session(3), status: 'completed' }, summary }),
+      );
+    renderSession(t);
+    fireEvent.click(await screen.findByRole('button', { name: /Lật thẻ/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Chưa nhớ/ }));
+    const alert = await screen.findByRole('alert');
+    const retry = within(alert).getByRole('button', { name: 'Thử lại' });
+    retry.focus();
+    fireEvent.click(retry);
+    const title = await screen.findByRole('heading', {
+      name: 'Ôn tập hôm nay',
+    });
+    await waitFor(() => expect(document.activeElement).toBe(title));
+  });
+
   it('flips with a click and shows the back face (Q260)', async () => {
     const t = fake();
     t.current.mockResolvedValue(

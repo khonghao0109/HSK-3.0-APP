@@ -14,6 +14,8 @@ import {
 } from 'react';
 
 import { Icon } from '@/components/ui/icon';
+import { useLearnerToast } from '@/features/learner-shell/learner-toast';
+import { ErrorState, LoadingState, loadErrorKind } from '@/components/ui/state';
 
 import {
   AI_CHAT,
@@ -31,7 +33,7 @@ import {
 } from './ai-values';
 import { useAiChat } from './use-ai-chat';
 import { useLiveAnnouncer } from './live-announcer';
-import { AiLoadError, type AiPages, useAiPages } from './use-ai-pages';
+import { type AiPages, useAiPages } from './use-ai-pages';
 import { AiFeedback } from './ai-feedback';
 import type { AiAsk, AiChatContext } from './ai-ask';
 
@@ -161,7 +163,7 @@ function Saved({ id, ...props }: ChatProps & { id: number }) {
   );
   if (state.phase === 'gone') return <Gone />;
   if (state.phase === 'error')
-    return <AiLoadError onRetry={() => void load()} />;
+    return <ErrorState kind={loadErrorKind()} onRetry={() => void load()} />;
   return <Chat id={id} history={{ state, more }} {...props} />;
 }
 
@@ -265,6 +267,8 @@ function Chat({
     message === newest && messageId && !newest.incomplete ? (
       <AiFeedback key={messageId} messageId={messageId} saved={saved} />
     ) : null;
+  // Q437: the answer being written gets no "Sao chép" yet.
+  const writing = chat.busy ? chat.turns.at(-1) : undefined;
   const block =
     notice?.kind === 'quota' || notice?.kind === 'off'
       ? notice
@@ -280,9 +284,15 @@ function Chat({
         role="log"
         aria-live="off"
         aria-label={AI_TEXT.log}
-        aria-busy={history?.state.phase === 'loading'}
+        // W-29: keyboard users scroll the history (ring in assistant.css).
+        tabIndex={0}
       >
-        {history?.state.more === 'error' && <AiLoadError onRetry={older} />}
+        {history?.state.phase === 'loading' && (
+          <LoadingState label={AI_TEXT.loadingChat} />
+        )}
+        {history?.state.more === 'error' && (
+          <ErrorState kind={loadErrorKind()} onRetry={older} />
+        )}
         {history &&
           history.state.next !== null &&
           history.state.more !== 'error' && (
@@ -345,7 +355,7 @@ function Chat({
               at={message.createdAt}
             />
           ) : (
-            <Answer key={message.id} message={message}>
+            <Answer key={message.id} message={message} finished>
               {feedback(message, message.id, message.rating)}
             </Answer>
           ),
@@ -366,7 +376,7 @@ function Chat({
               </span>
             </Bot>
           ) : (
-            <Answer key={turn.key} message={turn}>
+            <Answer key={turn.key} message={turn} finished={turn !== writing}>
               {feedback(turn, turn.messageId, null)}
             </Answer>
           ),
@@ -595,15 +605,28 @@ function Bot({ typing, children }: { typing?: boolean; children: ReactNode }) {
 
 function Answer({
   message,
+  finished,
   children,
 }: {
   message: Pick<
     Message,
     'text' | 'sources' | 'incomplete' | 'outOfCurriculum'
   > & { actions?: NextAction[] };
+  /** Finished answers get "Sao chép" (Q437); its outcome is a toast (Q479). */
+  finished?: boolean;
   children: ReactNode;
 }) {
   const title = useId();
+  const toast = useLearnerToast();
+  const copy = async () => {
+    try {
+      // The answer as shown, without its sources; no clipboard throws too.
+      await navigator.clipboard.writeText(message.text);
+      toast(AI_TEXT.copied);
+    } catch {
+      toast(AI_TEXT.copyFailed, 'alert');
+    }
+  };
   return (
     <Bot>
       {message.outOfCurriculum && (
@@ -644,7 +667,21 @@ function Answer({
           ))}
         </div>
       )}
-      {children}
+      {finished && message.text.trim() !== '' ? (
+        <div className="ast-tools">
+          <button
+            className="ast-rate__btn"
+            type="button"
+            onClick={() => void copy()}
+          >
+            <Icon name="copy" size={16} />
+            {AI_TEXT.copy}
+          </button>
+          {children}
+        </div>
+      ) : (
+        children
+      )}
     </Bot>
   );
 }

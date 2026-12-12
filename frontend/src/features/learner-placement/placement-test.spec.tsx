@@ -155,6 +155,37 @@ describe('PlacementTest: start and resume', () => {
     expect(new Set(keys).size).toBe(1);
   });
 
+  it('UI-UP 2b2: shows the shared loading state until the first question', async () => {
+    let release: (response: Response) => void = () => undefined;
+    bff(
+      new Promise<Response>((resolve) => {
+        release = resolve;
+      }),
+    );
+    render(<PlacementTest />);
+    const status = screen.getByRole('status');
+    expect(status).toHaveClass('state-loading');
+    expect(status).toHaveTextContent(/^Đang tải câu hỏi$/u);
+    release(ok(view(1)));
+    await content(1);
+    expect(document.querySelector('.state-loading')).toBeNull();
+  });
+
+  it('UI-UP 2b2: a failed first load is the shared error state (Q436)', async () => {
+    const user = userEvent.setup();
+    bff('offline', ok(view(1)));
+    render(<PlacementTest />);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveClass('state');
+    expect(alert).toHaveTextContent(
+      'Không tải được nội dung. Vui lòng thử lại.',
+    );
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    await user.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    await content(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('says when placement is unavailable or the bank is too small', async () => {
     for (const [reply, message] of [
       [fail(404), /chưa mở/],

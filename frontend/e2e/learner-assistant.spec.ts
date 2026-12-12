@@ -599,6 +599,27 @@ test.describe('Trợ lý AI web: có quyền', () => {
         sourcesOf(page).locator(`a[href="/learn/${href}"]`),
       ).toBeVisible();
     await shot(page, testInfo, 'sources');
+    // Q437: "Sao chép" copies the answer as shown, without its sources.
+    await page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write']);
+    const bubble = log(page)
+      .locator('.ast-bubble')
+      .filter({ has: page.getByRole('list', { name: 'Nguồn bài học' }) });
+    const copy = bubble.getByRole('button', { name: 'Sao chép' });
+    await expect(copy).toBeVisible();
+    const answer = await bubble.locator('.ast-msg__text').textContent();
+    await copy.click();
+    // Q479: a toast shows the outcome; only the toast region reads it.
+    await expect(
+      page.locator('.toast-region .toast', { hasText: 'Đã sao chép' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Đã sao chép' }),
+    ).toHaveCount(1);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      answer,
+    );
   });
 
   test('hết hạn mức: khối thay ô nhập', async ({ page }, testInfo) => {

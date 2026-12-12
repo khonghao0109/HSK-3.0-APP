@@ -319,16 +319,6 @@
   gap: 8px;
 }
 
-.learner-app .exv-empty {
-  margin: 0;
-  padding: 24px 16px;
-  background: var(--white);
-  border: 1px dashed var(--sand-300);
-  border-radius: 12px;
-  color: var(--stone-700);
-  text-align: center;
-}
-
 /* Thẻ câu hỏi */
 .learner-app .exv-q {
   display: grid;
@@ -635,35 +625,6 @@
 .learner-app .exv-media__unavailable {
   background: var(--amber-100);
   color: var(--text-on-amber);
-}
-
-/* Trạng thái đóng / lỗi */
-.learner-app .exv-notice {
-  display: grid;
-  gap: var(--sp-3);
-  padding: 20px 16px;
-  background: var(--white);
-  border: 1px solid var(--sand-300);
-  border-radius: 12px;
-}
-
-.learner-app .exv-notice__title {
-  margin: 0;
-  color: var(--ink-900);
-  font-family: var(--font-sans);
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.learner-app .exv-notice__text {
-  margin: 0;
-  color: var(--stone-700);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.learner-app .exv-notice__cta {
-  justify-self: start;
 }
 
 /* 390: giữ nhịp thẻ, không tràn ngang */

@@ -88,6 +88,7 @@ export function ReviewSession({
   const inFlight = useRef(false);
   const createKey = useRef<string | null>(null);
   const flipRef = useRef<HTMLButtonElement>(null);
+  const bodyRef = useRef<HTMLElement>(null);
   const started = useRef(false);
 
   const signIn = useCallback(() => router.replace('/sign-in'), [router]);
@@ -336,7 +337,13 @@ export function ReviewSession({
         />
       )}
 
-      <main className="rv-body" aria-busy={pending || undefined}>
+      {/* tabIndex -1: Thử lại moves focus here before its button unmounts. */}
+      <main
+        className="rv-body"
+        aria-busy={pending || undefined}
+        ref={bodyRef}
+        tabIndex={-1}
+      >
         {phase.kind === 'loading' && <LoadingState label="Đang tải phiên ôn" />}
 
         {phase.kind === 'empty' && (
@@ -378,11 +385,12 @@ export function ReviewSession({
         {phase.kind === 'error' && (
           <ErrorState
             kind={loadErrorKind()}
-            onRetry={() =>
-              phase.retry === 'finish' && session
-                ? void finish(session.sessionId)
-                : void load()
-            }
+            onRetry={() => {
+              bodyRef.current?.focus();
+              if (phase.retry === 'finish' && session) {
+                void finish(session.sessionId);
+              } else void load();
+            }}
           />
         )}
 
@@ -567,6 +575,9 @@ function ReviewComplete({
     { title: 'Nhớ', value: summary.remembered },
     { title: 'Chưa nhớ', value: summary.forgot },
   ];
+  // The session view (and the button that finished it) is gone: start here.
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => titleRef.current?.focus(), []);
   return (
     <>
       <header className="done-brand w-only">
@@ -581,7 +592,12 @@ function ReviewComplete({
         <section className="done-card" aria-labelledby="done-title">
           <div className="done-hero">
             <p className="done-kicker">Đã hoàn thành phiên ôn tập</p>
-            <h1 className="done-title" id="done-title">
+            <h1
+              className="done-title"
+              id="done-title"
+              ref={titleRef}
+              tabIndex={-1}
+            >
               Ôn tập hôm nay
             </h1>
             <div className="done-medal w-only">

@@ -29,6 +29,7 @@ import {
   type ReviewStatus,
 } from './exam-review-model';
 import { Icon } from '@/components/ui/icon';
+import { EmptyState } from '@/components/ui/state';
 import { askExamHref } from '@/features/learner-ai/ai-ask';
 import { AI_CHAT } from '@/features/learner-ai/ai-values';
 import { isLetterOnlyOption } from './option-label';
@@ -475,7 +476,10 @@ export function ExamReviewView({
           </aside>
           <div className="exv-main">
             {visible.length === 0 ? (
-              <p className="exv-empty">{REVIEW_EMPTY_FILTER_TEXT[filter]}</p>
+              <EmptyState
+                icon="file-question"
+                title={REVIEW_EMPTY_FILTER_TEXT[filter]}
+              />
             ) : (
               sections.map((section) => (
                 <section

@@ -16,9 +16,6 @@ export const EXAM_RESULT_NO_WEAK_AREAS =
 /** Q167: closed (invalidated) attempts have no result to show. */
 export const EXAM_RESULT_CANCELLED = 'Bài thi đã bị huỷ, không có kết quả.';
 
-/** Q167: a retryable internal result failure (the heading names the state). */
-export const EXAM_RESULT_RETRY_TEXT = 'Vui lòng thử lại sau ít phút.';
-
 const EXAM_DATE = new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Ho_Chi_Minh',
   day: '2-digit',

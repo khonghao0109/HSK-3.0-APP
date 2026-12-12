@@ -61,9 +61,7 @@
 .learner-app .ast-group__label {
   margin-top: var(--sp-2);
   font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--stone-600);
 }
 
@@ -111,6 +109,32 @@
   box-shadow: var(--focus-ring);
 }
 
+/* W-29: .ast-panel clips an outer ring, so the log draws it inside, as an
+   outline: an inset shadow would sit under the scrolled bubbles (Q12 colour). */
+.learner-app .ast-log:focus-visible {
+  outline: 3px solid var(--jade-700);
+  outline-offset: -3px;
+}
+
+/* W-04: the rings above are box-shadows, which forced colours drop. */
+@media (forced-colors: active) {
+  .learner-app .ast-conv:focus-visible,
+  .learner-app .ast-conv__del:focus-visible,
+  .learner-app .ast-rate__btn:focus-visible,
+  .learner-app .ast-more:focus-visible,
+  .learner-app .ast-back:focus-visible,
+  .learner-app .ast-start:focus-visible,
+  .learner-app .ast-src__list a:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+
+  .learner-app .ast-log:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: -3px;
+  }
+}
+
 .learner-app .ast-conv__top {
   display: flex;
   align-items: baseline;
@@ -151,18 +175,6 @@
   font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--stone-700);
-}
-
-.learner-app .ast-empty {
-  display: grid;
-  gap: var(--sp-1);
-  font-size: var(--fs-md);
-  color: var(--text-muted);
-}
-
-.learner-app .ast-empty__title {
-  font-weight: 600;
-  color: var(--text-strong);
 }
 
 .learner-app .ast-error {
@@ -358,9 +370,7 @@
 
 .learner-app .ast-src__title {
   font-size: var(--fs-sm);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--stone-600);
 }
 
@@ -401,11 +411,6 @@
 }
 
 /* ---------- A3: gõ, hạn mức, ô soạn, thông báo (ux-b.css .uxb-typing, .uxb-limit, .uxb-compose) ---------- */
-.learner-app .ast-empty .btn {
-  justify-self: start;
-  margin-top: var(--sp-2);
-}
-
 .learner-app .ast-bubble--typing {
   padding: var(--sp-4) var(--sp-5);
 }
@@ -420,35 +425,8 @@
   height: 8px;
   border-radius: 50%;
   background: var(--stone-500);
-  animation: ast-dots 1.2s infinite ease-in-out;
-}
-
-.learner-app .ast-typing i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.learner-app .ast-typing i:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-@keyframes ast-dots {
-  0%,
-  80%,
-  100% {
-    opacity: 0.35;
-    transform: translateY(0);
-  }
-  40% {
-    opacity: 1;
-    transform: translateY(-2px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .learner-app .ast-typing i {
-    animation: none;
-    opacity: 0.6;
-  }
+  /* Still dots when motion is reduced; learner-motion.css animates them. */
+  opacity: 0.6;
 }
 
 .learner-app .ast-limit,
@@ -587,7 +565,15 @@
 .learner-app .ast-rate__btn[aria-pressed='true'] {
   border-color: var(--jade-700);
   background: var(--jade-50);
-  color: var(--jade-700);
+  /* W-06: 4,97:1 on jade-50 (jade-700 was 3,87:1). */
+  color: var(--jade-800);
+}
+
+/* Q437: "Sao chép" before the rating group, same tool buttons. */
+.learner-app .ast-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
 }
 
 .learner-app .ast-reasons {

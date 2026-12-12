@@ -210,6 +210,20 @@ describe('ReviewOverviewView (M3.3b, Q270)', () => {
     online.mockRestore();
   });
 
+  it('keeps focus in the page while Thử lại reloads it (UI-UP 2b2)', async () => {
+    const t = transport({ ok: false, status: 503, code: null });
+    t.overview.mockResolvedValueOnce({ ok: false, status: 503, code: null });
+    t.overview.mockResolvedValueOnce({ ok: true, data: overview });
+    view(t);
+    const retry = await screen.findByRole('button', { name: 'Thử lại' });
+    retry.focus();
+    fireEvent.click(retry);
+    const main = screen.getByRole('main');
+    expect(document.activeElement).toBe(main);
+    await screen.findByLabelText('Tỷ lệ ghi nhớ 87 phần trăm');
+    expect(document.activeElement).toBe(main);
+  });
+
   it('retries after a failure and sends an unauthorised learner to sign-in', async () => {
     const t = transport({ ok: false, status: 503, code: null });
     view(t);

@@ -177,7 +177,24 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
+/**
+ * Wait for the finite Q423 animations (page-in rise, feedback rise): a box
+ * measured mid-rise comes back a sub-pixel short of 44 (UI-UP 2b2).
+ */
+async function settleAnimations(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (animation) =>
+          animation.effect?.getComputedTiming().iterations === Infinity ||
+          animation.playState !== 'running',
+      ),
+  );
+}
+
 async function expectTargets44(page: Page, selector: string) {
+  await settleAnimations(page);
   for (const control of await page.locator(selector).all()) {
     if (!(await control.isVisible())) continue;
     const box = await control.boundingBox();

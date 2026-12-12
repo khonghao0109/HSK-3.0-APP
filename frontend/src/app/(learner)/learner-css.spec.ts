@@ -142,8 +142,10 @@ describe('UI-UP Pha 1 tokens', () => {
       declarations(source)
         .filter(
           ({ selector, decl }) =>
-            /\.btn--primary\b/u.test(selector) &&
-            /^background(-color)?:/u.test(decl),
+            // W-01 (2b2): the exam submits are .btn--primary in markup.
+            /\.btn--primary\b|\.(ext-qnav|uxb-takefoot)__submit\b|\.uxa-submit\b/u.test(
+              selector,
+            ) && /^(background(-color)?|border-color):/u.test(decl),
         )
         .map(({ selector }) => `${file}: ${selector.replace(/\s+/gu, ' ')}`),
     );
@@ -243,14 +245,29 @@ describe('UI-UP 2b1: flashcard flip (Q431)', () => {
         declarations(source)
           .filter(
             ({ selector, decl }) =>
-              /\.fc-(card|turn|face)\b/u.test(selector) &&
-              decl.startsWith('transition'),
+              (/\.fc-(card|turn|face)\b/u.test(selector) &&
+                decl.startsWith('transition')) ||
+              // UI-UP 2b2: assistant and courses files move nothing at all.
+              (/^learn\/(assistant|courses)\//u.test(file) &&
+                /^(transition|animation)/u.test(decl)),
           )
           .map(({ selector }) => `${file}: ${selector}`),
       );
     expect(outside).toEqual([]);
+    for (const file of [
+      'learn/assistant/assistant.css',
+      'learn/courses/courses.css',
+    ])
+      expect(
+        allLearnerCss.find((one) => one.file === file)?.source,
+        file,
+      ).not.toMatch(/@keyframes|prefers-reduced-motion/u);
   });
 });
+
+/** UI-UP 2b2: where Thử lại parks focus (tabIndex -1), not a control. */
+const PARKED =
+  ".learner-app :is(.rv-body, .rvo, .done-title)[tabindex='-1']:focus";
 
 describe('UI-UP 2b1: review and dictionary W-xx', () => {
   const files = [
@@ -352,6 +369,252 @@ describe('UI-UP 2b1: review and dictionary W-xx', () => {
     expect(pad).toHaveLength(1);
     expect(pad[0]?.atRules).toEqual(['@media (max-width: 1023px)']);
   });
+
+  it('2b2: the containers Thử lại parks focus on draw no ring (not controls)', () => {
+    // The learner ring is a box-shadow (.learner-app :focus-visible): both go.
+    const parked = files
+      .flatMap(({ decls }) => decls)
+      .filter(
+        ({ selector, atRules }) =>
+          selector === PARKED &&
+          !atRules.some((rule) => rule.includes('forced-colors')),
+      )
+      .map(({ decl }) => decl);
+    expect(parked).toEqual(['outline: none', 'box-shadow: none']);
+  });
+});
+
+describe('UI-UP 2b2: mock exam and placement W-xx', () => {
+  const files = [
+    'learner.css',
+    'learner-web.css',
+    'learn/exam/exam-list.css',
+    'learn/exam/history/exam-history.css',
+    'learn/exam/attempts/[attemptId]/review/exam-review.css',
+  ].map((file) => ({
+    file,
+    decls: declarations(readFileSync(resolve(learnerDir, file), 'utf8')),
+  }));
+  const all = files.flatMap(({ decls }) => decls);
+  const area = /\.(ex[a-z]+-|ehs-|uxb-|pt-|prx-|prv-|obc-)/u;
+  const split = (selector: string) =>
+    selector
+      .split(/,(?![^(]*\))/u)
+      .map((one) => one.replace(/\s+/gu, ' ').trim());
+  const top = (file: string, selector: string) =>
+    (files.find((one) => one.file === file)?.decls ?? [])
+      .filter(
+        (d) => d.atRules.length === 0 && split(d.selector).includes(selector),
+      )
+      .map(({ decl }) => decl);
+
+  it('W-04: every exam or placement focus rule that drops the outline has a forced-colors outline', () => {
+    const forced = new Set(
+      all
+        .filter(
+          ({ atRules, decl }) =>
+            atRules.some((rule) => rule.includes('forced-colors: active')) &&
+            decl === 'outline: 2px solid CanvasText',
+        )
+        .flatMap(({ selector }) => split(selector)),
+    );
+    const dropped = all
+      .filter(
+        ({ selector, decl, atRules }) =>
+          decl === 'outline: none' &&
+          !atRules.some((rule) => rule.includes('forced-colors')) &&
+          /:focus/u.test(selector),
+      )
+      .flatMap(({ selector }) => split(selector))
+      .filter((one) => area.test(one) && /:focus/u.test(one));
+    expect(dropped.length).toBeGreaterThan(0);
+    expect(dropped.filter((one) => !forced.has(one))).toEqual([]);
+  });
+
+  it('W-05: the exam list and history rings are the jade-700 focus ring (Q12)', () => {
+    expect(
+      all
+        .filter(({ decl }) => decl.includes('rgb(73 196 108'))
+        .map(({ selector }) => selector),
+    ).toEqual([]);
+    expect(
+      top(
+        'learn/exam/exam-list.css',
+        '.learner-app .exl-sort__summary:focus-visible',
+      ),
+    ).toContain('box-shadow: var(--focus-ring)');
+    for (const one of ['.ehs-card', '.ehs-link', '.ehs-tablewrap'])
+      expect(
+        top(
+          'learn/exam/history/exam-history.css',
+          `.learner-app ${one}:focus-visible`,
+        ),
+      ).toContain('box-shadow: var(--focus-ring)');
+  });
+
+  it('W-07: exam-take error text is cinnabar-700 (5,18:1, Q79)', () => {
+    expect(tokens['--cinnabar-700']).toBe('#c2410c');
+    expect(ruleDecls('.learner-app .ext-error')).toContain(
+      'color: var(--cinnabar-700)',
+    );
+  });
+
+  it('W-21: the exam list chips and the sort pill have a 44px touch target', () => {
+    const list = 'learn/exam/exam-list.css';
+    const px = (decl: string) => {
+      const value = decl.split(':')[1]?.trim() ?? '';
+      return value.endsWith('rem') ? parseFloat(value) * 16 : parseFloat(value);
+    };
+    for (const selector of [
+      '.learner-app .exl-chip',
+      ".learner-app .exl-chip[aria-current='true']",
+      '.learner-app .exl-chips--skills .exl-chip',
+    ]) {
+      const heights = top(list, selector).filter((d) =>
+        d.startsWith('min-height'),
+      );
+      expect(heights, selector).toHaveLength(1);
+      expect(px(heights[0] ?? ''), selector).toBeGreaterThanOrEqual(44);
+    }
+    // The 25px pill keeps its drawing; its ::after is the 44px hit area.
+    expect(top(list, '.learner-app .exl-sort__summary')).toContain(
+      'position: relative',
+    );
+    expect(top(list, '.learner-app .exl-sort__summary::after')).toEqual(
+      expect.arrayContaining([
+        "content: ''",
+        'position: absolute',
+        'height: 44px',
+      ]),
+    );
+  });
+
+  it('Q435: exam and placement kickers are sentence case at 500–600', () => {
+    expect(
+      all
+        .filter(
+          ({ selector, decl }) =>
+            area.test(selector) && decl === 'text-transform: uppercase',
+        )
+        .map(({ selector }) => selector),
+    ).toEqual([]);
+    for (const selector of [
+      '.learner-app .pt-kicker',
+      '.learner-app .prx-kicker',
+      '.learner-app .obc-picked__label',
+    ]) {
+      const decls = ruleDecls(selector);
+      expect(decls, selector).toContain('font-weight: 600');
+      expect(
+        decls.filter((d) => d.startsWith('letter-spacing')),
+        selector,
+      ).toEqual([]);
+    }
+  });
+});
+
+describe('UI-UP 2b2: assistant and courses W-xx', () => {
+  const files = [
+    'learn/assistant/assistant.css',
+    'learn/courses/courses.css',
+  ].map((file) => ({
+    file,
+    decls: declarations(readFileSync(resolve(learnerDir, file), 'utf8')),
+  }));
+  const all = files.flatMap(({ decls }) => decls);
+  const split = (selector: string) =>
+    selector
+      .split(/,(?![^(]*\))/u)
+      .map((one) => one.replace(/\s+/gu, ' ').trim());
+  const top = (selector: string) =>
+    all
+      .filter(
+        (d) => d.atRules.length === 0 && split(d.selector).includes(selector),
+      )
+      .map(({ decl }) => decl);
+  const forced = (selector: string) =>
+    all
+      .filter(
+        (d) =>
+          d.atRules.some((rule) => rule.includes('forced-colors: active')) &&
+          split(d.selector).includes(selector),
+      )
+      .map(({ decl }) => decl);
+
+  it('W-04: every assistant or course focus rule that drops the outline has a forced-colors outline', () => {
+    const dropped = all
+      .filter(
+        ({ selector, decl, atRules }) =>
+          decl === 'outline: none' &&
+          !atRules.some((rule) => rule.includes('forced-colors')) &&
+          /:focus/u.test(selector),
+      )
+      .flatMap(({ selector }) => split(selector));
+    expect(dropped.length).toBeGreaterThan(0);
+    for (const one of dropped)
+      expect(forced(one), one).toContain('outline: 2px solid CanvasText');
+  });
+
+  it('W-05: the focus rings are the jade-700 token (Q12)', () => {
+    const rings = all.filter(
+      ({ selector, decl, atRules }) =>
+        /:focus/u.test(selector) &&
+        decl.startsWith('box-shadow') &&
+        atRules.length === 0,
+    );
+    expect(rings.length).toBeGreaterThan(0);
+    for (const { selector, decl } of rings)
+      expect(decl, selector).toMatch(/^box-shadow: var\(--focus-ring\)$/u);
+  });
+
+  it('W-06: the pressed rating reads jade-800 on jade-50 (4,97:1)', () => {
+    expect(tokens['--jade-800']).toBe('#067a60');
+    const pressed = top(".learner-app .ast-rate__btn[aria-pressed='true']");
+    expect(pressed).toContain('color: var(--jade-800)');
+    expect(pressed).toContain('background: var(--jade-50)');
+  });
+
+  it('W-29: the chat log draws an inset ring the panel does not clip', () => {
+    expect(top('.learner-app .ast-panel')).toContain('overflow: hidden');
+    // An outline paints above the scrolled bubbles; an inset shadow would not.
+    expect(top('.learner-app .ast-log:focus-visible')).toEqual([
+      'outline: 3px solid var(--jade-700)',
+      'outline-offset: -3px',
+    ]);
+    expect(forced('.learner-app .ast-log:focus-visible')).toEqual(
+      expect.arrayContaining([
+        'outline: 2px solid CanvasText',
+        'outline-offset: -3px',
+      ]),
+    );
+  });
+
+  it('Q437: "Sao chép" sits with the rating buttons and keeps a 44px target', () => {
+    expect(top('.learner-app .ast-tools')).toEqual(
+      expect.arrayContaining(['display: flex', 'flex-wrap: wrap']),
+    );
+    expect(top('.learner-app .ast-rate__btn')).toContain('min-height: 2.75rem');
+  });
+
+  it('Q435: assistant and course kickers are sentence case at 500–600', () => {
+    expect(
+      all
+        .filter(({ decl }) => decl === 'text-transform: uppercase')
+        .map(({ selector }) => selector),
+    ).toEqual([]);
+    for (const selector of [
+      '.learner-app .ast-group__label',
+      '.learner-app .ast-src__title',
+      '.learner-app .crs-home__tag',
+    ]) {
+      const decls = top(selector);
+      expect(decls, selector).toContain('font-weight: 600');
+      expect(
+        decls.filter((d) => d.startsWith('letter-spacing')),
+        selector,
+      ).toEqual([]);
+    }
+  });
 });
 
 describe('learner-motion.css (Q423)', () => {
@@ -366,6 +629,27 @@ describe('learner-motion.css (Q423)', () => {
     expect(attached.length).toBeGreaterThan(0);
     for (const { selector, atRules } of attached)
       expect(atRules, selector).toEqual([
+        '@media (prefers-reduced-motion: no-preference)',
+      ]);
+  });
+
+  it('UI-UP 2b2: the typing dots and the unit chevron move only here', () => {
+    const typing = decls.filter(({ selector }) =>
+      selector.replace(/\s+/gu, ' ').startsWith('.learner-app .ast-typing i'),
+    );
+    expect(typing.map(({ decl }) => decl)).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^animation: ast-dots /u)]),
+    );
+    const chevron = decls.filter(
+      ({ selector, decl }) =>
+        selector === '.learner-app .crs-unit__chev' &&
+        decl.startsWith('transition'),
+    );
+    expect(chevron.map(({ decl }) => decl)).toEqual([
+      'transition: transform var(--dur-fast)',
+    ]);
+    for (const { atRules } of [...typing, ...chevron])
+      expect(atRules).toEqual([
         '@media (prefers-reduced-motion: no-preference)',
       ]);
   });

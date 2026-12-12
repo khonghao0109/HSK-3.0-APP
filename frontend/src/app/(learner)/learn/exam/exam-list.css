@@ -199,7 +199,7 @@
   justify-content: center;
   gap: var(--sp-2);
   min-width: max-content;
-  min-height: 2rem;
+  min-height: 44px;
   padding: 0 8px;
   border: 1px solid var(--sand-300);
   border-radius: 0.5rem;
@@ -220,7 +220,7 @@
 
 .learner-app .exl-chip[aria-current='true'] {
   flex-grow: 1.12;
-  min-height: 2.125rem;
+  min-height: 46px;
   margin: -1px 0;
   border-color: var(--jade-800);
   background: var(--jade-800);
@@ -233,7 +233,7 @@
 }
 
 .learner-app .exl-chips--skills .exl-chip {
-  min-height: 2.25rem;
+  min-height: 44px;
   padding: 0 var(--sp-3);
   font-size: var(--fs-md);
 }
@@ -255,6 +255,7 @@
 }
 
 .learner-app .exl-sort__summary {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -272,6 +273,17 @@
   white-space: nowrap;
 }
 
+/* W-21: the 25px pill keeps its drawing; the hit area is 44px. */
+.learner-app .exl-sort__summary::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
 .learner-app .exl-sort__summary::-webkit-details-marker {
   display: none;
 }
@@ -287,7 +299,7 @@
 
 .learner-app .exl-sort__summary:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgb(73 196 108 / 70%);
+  box-shadow: var(--focus-ring);
 }
 
 .learner-app .exl-sort__menu {
@@ -504,65 +516,10 @@
 }
 
 /* ---------- Empty, error, phân trang ---------- */
-.learner-app .exl-empty {
+/* UI-UP 2b2: wraps the shared state (learner-states.css) and keeps its
+   place in the ordered panel. */
+.learner-app .exl-state {
   order: 3;
-  display: grid;
-  justify-items: center;
-  gap: var(--sp-2);
-  margin-top: var(--sp-2);
-  padding: 24px 0;
-  text-align: center;
-  color: var(--text-muted);
-}
-
-.learner-app .exl-empty__icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  color: var(--jade-700);
-}
-
-.learner-app .exl-empty__icon .icon {
-  width: 44px;
-  height: 44px;
-}
-
-.learner-app .exl-empty strong {
-  font-size: var(--fs-lg);
-  color: var(--text-strong);
-}
-
-.learner-app .exl-empty__cta {
-  margin-top: var(--sp-2);
-}
-
-.learner-app .exl-error {
-  order: 3;
-  display: grid;
-  justify-items: center;
-  gap: var(--sp-2);
-  margin-top: var(--sp-2);
-  padding: 24px 16px;
-  border: 1px solid var(--sand-300);
-  border-radius: var(--r-lg);
-  background: var(--surface-card);
-  text-align: center;
-}
-
-.learner-app .exl-error__title {
-  margin: 0;
-  font-size: var(--fs-lg);
-  color: var(--text-strong);
-}
-
-.learner-app .exl-error__text {
-  margin: 0;
-  font-size: var(--fs-md);
-  color: var(--text-muted);
-}
-
-.learner-app .exl-error__cta {
   margin-top: var(--sp-2);
 }
 
@@ -854,21 +811,12 @@
     color: var(--stone-600);
   }
 
-  .learner-app .exl-empty {
-    order: 3;
+  .learner-app .exl-state {
     margin-top: 0;
-    padding: var(--sp-12) var(--sp-6);
+    padding: var(--sp-6);
     border: 1px dashed var(--border-strong);
     border-radius: var(--r-lg);
     background: var(--surface-card);
-  }
-
-  .learner-app .exl-error {
-    order: 3;
-    margin-top: 0;
-    padding: var(--sp-8) var(--sp-6);
-    border-style: dashed;
-    border-color: var(--border-strong);
   }
 
   .learner-app .exl-pager {
@@ -891,4 +839,14 @@
 .learner-app .exl-count,
 .learner-app .exl-count b {
   font-variant-numeric: tabular-nums;
+}
+
+/* W-04: the focus rings above are box-shadows, which forced colours drop. */
+@media (forced-colors: active) {
+  .learner-app .exl-chip:focus-visible,
+  .learner-app .exl-sort__summary:focus-visible,
+  .learner-app .exl-item:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
 }

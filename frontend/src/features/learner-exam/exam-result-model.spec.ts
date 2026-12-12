@@ -4,7 +4,6 @@ import {
   EXAM_RESULT_CANCELLED,
   EXAM_RESULT_NO_WEAK_AREAS,
   EXAM_RESULT_NO_XP,
-  EXAM_RESULT_RETRY_TEXT,
   formatExamDate,
   formatExamDuration,
   passBadgeLabel,

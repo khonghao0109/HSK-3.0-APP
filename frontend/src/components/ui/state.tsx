@@ -66,17 +66,20 @@ export function loadErrorKind(): 'offline' | 'load' {
 
 export function ErrorState({
   kind,
-  onRetry,
   code,
   homeHref,
+  ...retry
 }: {
   kind: keyof typeof ERRORS;
-  onRetry: () => void;
   /** Shown as "Mã lỗi: …" (server errors). */
   code?: string;
   /** Adds "Về trang chủ" next to Thử lại. */
   homeHref?: string;
-}) {
+} & (
+  | { onRetry: () => void }
+  /** A server page re-reads on navigation: Thử lại is a link (UI-UP 2b2). */
+  | { retryHref: string }
+)) {
   const error = ERRORS[kind];
   return (
     <div className="state" role="alert">
@@ -86,10 +89,21 @@ export function ErrorState({
       <p className="state__text">{error.text}</p>
       {code ? <p className="state__code">Mã lỗi: {code}</p> : null}
       <div className="state__actions">
-        <button className="btn btn--primary" type="button" onClick={onRetry}>
-          <Icon name="refresh" />
-          Thử lại
-        </button>
+        {'retryHref' in retry ? (
+          <Link className="btn btn--primary" href={retry.retryHref}>
+            <Icon name="refresh" />
+            Thử lại
+          </Link>
+        ) : (
+          <button
+            className="btn btn--primary"
+            type="button"
+            onClick={retry.onRetry}
+          >
+            <Icon name="refresh" />
+            Thử lại
+          </button>
+        )}
         {homeHref ? (
           <Link className="btn btn--outline" href={homeHref}>
             Về trang chủ

@@ -43,6 +43,7 @@ export function ReviewOverviewView({
   const transport = useMemo(() => given ?? createReviewTransport(), [given]);
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const started = useRef(false);
+  const mainRef = useRef<HTMLElement>(null);
 
   const load = useCallback(async () => {
     setPhase({ kind: 'loading' });
@@ -74,7 +75,8 @@ export function ReviewOverviewView({
         <span className="appbar__end" aria-hidden="true" />
       </header>
 
-      <main className="rvo m03-tabbed">
+      {/* tabIndex -1: Thử lại moves focus here before its button unmounts. */}
+      <main className="rvo m03-tabbed" ref={mainRef} tabIndex={-1}>
         <div className="w-pagehead w-only">
           <div>
             <h1 className="w-h1">Ôn tập</h1>
@@ -100,7 +102,13 @@ export function ReviewOverviewView({
         )}
 
         {phase.kind === 'error' && (
-          <ErrorState kind={loadErrorKind()} onRetry={() => void load()} />
+          <ErrorState
+            kind={loadErrorKind()}
+            onRetry={() => {
+              mainRef.current?.focus();
+              void load();
+            }}
+          />
         )}
 
         {data && <OverviewBody data={data} />}

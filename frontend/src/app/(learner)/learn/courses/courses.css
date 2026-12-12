@@ -224,6 +224,15 @@
   box-shadow: var(--focus-ring);
 }
 
+/* W-04: forced colours drop the box-shadow ring (here and .crs-home__next). */
+@media (forced-colors: active) {
+  .learner-app :is(.crs-link, .crs-ghost, .crs-unit__head):focus-visible,
+  .learner-app .crs-home__next:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+}
+
 /* Hộp thoại bỏ theo dõi: đỏ #b3261e cho chữ trắng ≥ 4,5:1 (PO 24/11). */
 .learner-app .crs-dialog .crs-danger {
   padding: 0 var(--sp-5);
@@ -232,56 +241,6 @@
 
 .learner-app .crs-dialog .btn--outline {
   min-height: 44px;
-}
-
-/* ---------- Rỗng / lỗi ---------- */
-.learner-app .crs-state {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 32px 20px;
-  border: 1px solid var(--border-default);
-  border-radius: 14px;
-  background: var(--surface-card);
-  text-align: center;
-}
-
-.learner-app .crs-state__art {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
-  background: var(--cream-100);
-  color: var(--stone-600);
-}
-
-.learner-app .crs-state__art .icon {
-  width: 30px;
-  height: 30px;
-}
-
-.learner-app .crs-state.is-error .crs-state__art {
-  background: var(--red-100);
-  color: #b3261e;
-}
-
-.learner-app .crs-state h2 {
-  margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  color: var(--navy-900);
-}
-
-.learner-app .crs-state p {
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--stone-700);
-}
-
-.learner-app .crs-state .btn {
-  margin-top: 6px;
-  gap: 6px;
 }
 
 /* ---------- Chi tiết khoá ---------- */
@@ -400,7 +359,6 @@
   width: 20px;
   height: 20px;
   color: var(--stone-600);
-  transition: transform var(--dur-fast);
 }
 
 .learner-app .crs-unit__head[aria-expanded='true'] .crs-unit__chev {
@@ -480,7 +438,7 @@
 .learner-app .crs-home__tag {
   margin: 0;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--navy-900);
 }
 
@@ -537,12 +495,6 @@
   justify-content: flex-end;
   margin: 0;
   padding: var(--sp-2) var(--sp-4) 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .learner-app .crs-unit__chev {
-    transition: none;
-  }
 }
 
 /* ---------- Web từ 1024px (web/css/course.css) ---------- */
@@ -680,36 +632,6 @@
     min-height: 48px;
     padding: 0 var(--sp-3);
     font-size: var(--fs-base);
-  }
-
-  .learner-app .crs-state {
-    gap: var(--sp-3);
-    width: 100%;
-    max-width: 560px;
-    margin: var(--sp-8) auto 0;
-    padding: var(--sp-12) var(--sp-10);
-    border-radius: var(--r-lg);
-  }
-
-  .learner-app .crs-state__art {
-    width: 80px;
-    height: 80px;
-    border-radius: 20px;
-  }
-
-  .learner-app .crs-state__art .icon {
-    width: 36px;
-    height: 36px;
-  }
-
-  .learner-app .crs-state h2 {
-    font-size: var(--fs-xl);
-    color: var(--text-strong);
-  }
-
-  .learner-app .crs-state p {
-    font-size: var(--fs-base);
-    color: var(--text-muted);
   }
 
   /* Chi tiết */

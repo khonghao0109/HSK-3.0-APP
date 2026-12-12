@@ -55,7 +55,7 @@
 .learner-app .ehs-link:focus-visible,
 .learner-app .ehs-tablewrap:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgb(73 196 108 / 70%);
+  box-shadow: var(--focus-ring);
 }
 
 .learner-app .ehs-card__top,
@@ -140,27 +140,6 @@
 .learner-app .ehs-badge--pending {
   background: var(--amber-100);
   color: var(--text-on-amber);
-}
-
-.learner-app .ehs-empty {
-  display: grid;
-  justify-items: center;
-  gap: var(--sp-2);
-  padding: var(--sp-6) var(--sp-3);
-  color: var(--text-muted);
-  text-align: center;
-}
-
-.learner-app .ehs-empty .icon {
-  width: 2.25rem;
-  height: 2.25rem;
-  color: var(--text-subtle);
-}
-
-.learner-app .ehs-empty strong {
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--text-strong);
 }
 
 .learner-app .ehs-note {
@@ -325,23 +304,6 @@
     text-decoration: underline;
   }
 
-  .learner-app .ehs-empty {
-    padding: var(--sp-12) var(--sp-6);
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--r-lg);
-    background: var(--surface-card);
-  }
-
-  .learner-app .ehs-empty .icon {
-    width: 44px;
-    height: 44px;
-    color: var(--jade-700);
-  }
-
-  .learner-app .ehs-empty strong {
-    font-size: var(--fs-lg);
-  }
-
   .learner-app .ehs-note {
     display: flex;
     align-items: flex-start;
@@ -366,4 +328,14 @@
 .learner-app .ehs-card__total,
 .learner-app .ehs-count {
   font-variant-numeric: tabular-nums;
+}
+
+/* W-04: the focus rings above are box-shadows, which forced colours drop. */
+@media (forced-colors: active) {
+  .learner-app .ehs-card:focus-visible,
+  .learner-app .ehs-link:focus-visible,
+  .learner-app .ehs-tablewrap:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
 }

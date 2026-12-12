@@ -113,7 +113,7 @@ describe('AssistantList', () => {
       await screen.findByRole('button', { name: 'Xem thêm cuộc trò chuyện' }),
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Không thể kết nối hoặc máy chủ đang gặp sự cố. Vui lòng thử lại sau.',
+      'Không tải được nội dung. Vui lòng thử lại.',
     );
     expect(screen.getByText('Hỏi 9')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
@@ -124,9 +124,10 @@ describe('AssistantList', () => {
   it('shows the empty state with a first-question link', async () => {
     fetchMock.mockResolvedValueOnce(page([]));
     render(<AssistantList />);
-    expect(
-      await screen.findByText('Chưa có cuộc trò chuyện nào'),
-    ).toBeVisible();
+    const title = await screen.findByText('Chưa có cuộc trò chuyện nào');
+    expect(title).toBeVisible();
+    // UI-UP 2b2: the shared empty state (state.tsx).
+    expect(title.closest('.state')).not.toBeNull();
     expect(
       screen.getByText(
         'Hỏi trợ lý về từ vựng, ngữ pháp hoặc cách dùng từ trong bài học.',
@@ -173,6 +174,20 @@ describe('AssistantList', () => {
       '/learn/assistant/2',
       '/learn/assistant/1',
     ]);
+  });
+
+  it('shows a loading status, with no busy ancestor, while the first page is read', async () => {
+    let finish: (r: Response) => void = () => undefined;
+    fetchMock.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    render(<AssistantList />);
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải hội thoại');
+    expect(screen.getByRole('complementary')).not.toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+    await act(async () => finish(page([row(4)])));
+    expect(await screen.findByText('Hỏi 4')).toBeVisible();
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('shows the load error for a failed first read and reads again on Thử lại', async () => {

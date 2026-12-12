@@ -6565,19 +6565,6 @@ html:has(.learner-app) {
   color: var(--stone-600);
 }
 
-.learner-app .exr-notice {
-  justify-items: start;
-  gap: var(--sp-3);
-  padding: var(--sp-4);
-  background: var(--surface-card);
-  border: 1px solid var(--border-default);
-  border-radius: var(--r-lg);
-}
-
-.learner-app .exr-notice__cta {
-  width: 100%;
-}
-
 /* Tablet/mobile rộng: 2 cột như mẫu ở 768 (trái 1fr, phải 143px, gap 11).
    Mẫu MB-11 là app 402px căn giữa ở 768, nên thân trang cũng cap 402 để cột
    trái/phải đúng 229/143 như số đo mockup. */
@@ -6966,7 +6953,7 @@ html:has(.learner-app) {
 
 .learner-app .ext-error {
   margin: 4px 0;
-  color: var(--cinnabar-600);
+  color: var(--cinnabar-700); /* W-07: 5,18:1 trên trắng (Q79) */
   font-size: 0.875rem;
 }
 
@@ -7704,13 +7691,6 @@ html:has(.learner-app) {
   pointer-events: auto;
 }
 
-/* F3 (M4.2c): jade-600/white chỉ 3,22:1 < 4,5:1 nên mobile submit đổi sang jade-800 có sẵn (5,30:1), như tiền lệ A1 (cinnabar-700). */
-.learner-app .ex.ext .ext-qnav__submit,
-.learner-app .ex.ext .ext-panel .uxb-takefoot__submit {
-  background: var(--jade-800);
-  border-color: var(--jade-800);
-}
-
 /* AA contrast (Q42) for the play button and the selected speed on mobile too. */
 .learner-app .ex.ext .uxb-play {
   background: var(--jade-800);
@@ -8021,10 +8001,6 @@ html:has(.learner-app) {
 .learner-app .ex.ext .ext-locked p {
   margin: 0;
   font-weight: 600;
-}
-
-.learner-app .ex.ext .ext-offline .btn--primary {
-  min-height: 44px;
 }
 
 /* m04 04-02: dot "Chưa làm" mobile nền xám ấm + viền trong (dùng token
@@ -8462,6 +8438,14 @@ html:has(.learner-app) {
 
 .learner-app .extr-heading:focus {
   outline: none;
+}
+
+/* W-04: forced colours still show where the heading took focus. */
+@media (forced-colors: active) {
+  .learner-app .extr-heading:focus {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
 }
 
 .learner-app .extr-legend {
@@ -9046,6 +9030,20 @@ html:has(.learner-app) {
   }
 }
 
+/* UI-UP 2b2: Thử lại parks focus on the page body or the summary title
+   (tabIndex -1) so it never falls to <body>; they are not controls. */
+.learner-app :is(.rv-body, .rvo, .done-title)[tabindex='-1']:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* W-04: forced colors drop box-shadow, so keep a system outline there. */
+@media (forced-colors: active) {
+  .learner-app :is(.rv-body, .rvo, .done-title)[tabindex='-1']:focus {
+    outline: 2px solid CanvasText;
+  }
+}
+
 .learner-app .rv-error {
   display: grid;
   justify-items: center;
@@ -9610,7 +9608,7 @@ html:has(.learner-app) {
 
 .learner-app .obc-picked__label {
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
@@ -9728,9 +9726,7 @@ html:has(.learner-app) {
   display: none;
   margin: 26px 0 0;
   font-size: var(--fs-sm);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--jade-800);
 }
 
@@ -9839,8 +9835,7 @@ html:has(.learner-app) {
   margin-left: auto;
 }
 
-.learner-app .pt-info,
-.learner-app .pt-loading {
+.learner-app .pt-info {
   margin: var(--sp-5) 0 0;
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-md);
@@ -9979,9 +9974,7 @@ html:has(.learner-app) {
 .learner-app .prx-kicker {
   margin: 0;
   font-size: var(--fs-sm);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--jade-800);
 }
 

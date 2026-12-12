@@ -9,7 +9,7 @@ import { getCourse, getCourses } from './course-service';
 
 export type CoursesLoad =
   | { kind: 'auth' }
-  | { kind: 'error' }
+  | { kind: 'error'; error: unknown }
   | { kind: 'ok'; courses: CourseSummary[]; continueHref: string | null };
 
 /**
@@ -21,7 +21,7 @@ export async function loadCourses(token: string): Promise<CoursesLoad> {
   try {
     courses = await getCourses(token);
   } catch (error) {
-    return isAuthFailure(error) ? { kind: 'auth' } : { kind: 'error' };
+    return isAuthFailure(error) ? { kind: 'auth' } : { kind: 'error', error };
   }
   const current = courses.find((course) => course.isCurrent);
   if (!current) return { kind: 'ok', courses, continueHref: null };

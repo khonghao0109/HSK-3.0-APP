@@ -156,6 +156,10 @@ describe('LearnerExamHistoryPage', () => {
     await show();
     expect(screen.getByText('Chưa có lần thi nào')).toBeInTheDocument();
     const empty = screen.getByTestId('exam-history-empty');
+    // UI-UP 2b2: the shared EmptyState.
+    expect(empty.querySelector('.state__title')).toHaveTextContent(
+      'Chưa có lần thi nào',
+    );
     expect(
       within(empty).getByRole('link', { name: 'Chọn đề thi' }),
     ).toHaveAttribute('href', '/learn/exam');
@@ -180,10 +184,26 @@ describe('LearnerExamHistoryPage', () => {
   it('shows a retry that keeps the filter on a backend failure', async () => {
     vi.mocked(getExamHistory).mockRejectedValue(new Error('boom'));
     await show({ levelCode: 'HSK3' });
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    // UI-UP 2b2: the shared ErrorState; not a backend 5xx: the load sentence.
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Không tải được nội dung. Vui lòng thử lại.',
+    );
+    expect(screen.getByTestId('exam-history-error')).toContainElement(
+      screen.getByRole('alert'),
+    );
     expect(screen.getByRole('link', { name: 'Thử lại' })).toHaveAttribute(
       'href',
       '/learn/exam/history?levelCode=HSK3',
+    );
+  });
+
+  it('UI-UP 2b2: a backend 5xx shows the Q436 server sentence', async () => {
+    vi.mocked(getExamHistory).mockRejectedValue(
+      new BackendRequestError(normalizeApiFailure({ status: 500 })),
+    );
+    await show({});
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút.',
     );
   });
 

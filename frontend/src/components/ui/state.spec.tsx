@@ -93,6 +93,21 @@ describe('ErrorState (Q436)', () => {
   });
 });
 
+describe('ErrorState retry link (UI-UP 2b2)', () => {
+  it('retries with a link when a server page re-reads on navigation', () => {
+    render(<ErrorState kind="server" retryHref="/learn/exam?page=2" />);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(
+      'Máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút.',
+    );
+    expect(screen.getByRole('link', { name: 'Thử lại' })).toHaveAttribute(
+      'href',
+      '/learn/exam?page=2',
+    );
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+  });
+});
+
 describe('LoadingState', () => {
   it('announces its label as text inside the status region, with skeleton lines hidden', () => {
     const { container } = render(

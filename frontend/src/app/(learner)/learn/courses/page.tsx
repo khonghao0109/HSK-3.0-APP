@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { Icon } from '@/components/ui/icon';
+import { ErrorState } from '@/components/ui/state';
 import { LearnerBackButton } from '@/features/learner-auth/learner-back-button';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import { CourseList } from '@/features/learner-course/course-list';
 import { loadCourses } from '@/features/learner-course/course-page-data';
 import { LearnerWebTopbar } from '@/features/learner-shell/learner-web-topbar';
+import { BackendRequestError } from '@/lib/api/api-error';
 
 import './courses.css';
 
@@ -54,24 +55,16 @@ export default async function LearnerCoursesPage() {
         </div>
 
         {load.kind === 'error' ? (
-          <section
-            className="crs-state is-error"
-            role="alert"
-            aria-labelledby="courses-error-title"
-          >
-            <span className="crs-state__art" aria-hidden="true">
-              <Icon name="alert-triangle" />
-            </span>
-            <h2 id="courses-error-title">Không tải được danh sách khoá</h2>
-            <p>
-              Kiểm tra kết nối mạng rồi thử lại. Tiến độ học
-              <span className="w-only"> của bạn</span> không bị ảnh hưởng.
-            </p>
-            <Link className="btn btn--primary" href="/learn/courses">
-              <Icon name="refresh" />
-              Thử lại
-            </Link>
-          </section>
+          // The link re-runs this server read (UI-UP 2b2, as exam/page.tsx).
+          <ErrorState
+            kind={
+              load.error instanceof BackendRequestError &&
+              load.error.status >= 500
+                ? 'server'
+                : 'load'
+            }
+            retryHref="/learn/courses"
+          />
         ) : (
           <>
             {load.courses.length > 0 && (

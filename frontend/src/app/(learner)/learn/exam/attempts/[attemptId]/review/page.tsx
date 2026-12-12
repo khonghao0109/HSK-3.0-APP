@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
+import { EmptyState, ErrorState } from '@/components/ui/state';
 import { readAiAvailable } from '@/features/learner-ai/ai-status-server';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import { pageActionFor } from '@/features/learner-exam/exam-409-matrix';
@@ -61,17 +62,16 @@ function ReviewShell({ children }: { children: React.ReactNode }) {
 function ClosedReview({ introHref }: { introHref: string }) {
   return (
     <ReviewShell>
-      <section className="exv-notice" aria-labelledby="review-closed-title">
-        <h2 className="exv-notice__title" id="review-closed-title">
-          Không xem lại được bài thi
-        </h2>
-        <p className="exv-notice__text">
-          Bài thi đã bị huỷ nên không có nội dung xem lại.
-        </p>
-        <Link className="btn btn--outline exv-notice__cta" href={introHref}>
+      <EmptyState
+        icon="file-question"
+        heading="h2"
+        title="Không xem lại được bài thi"
+        text="Bài thi đã bị huỷ nên không có nội dung xem lại."
+      >
+        <Link className="btn btn--outline" href={introHref}>
           Về màn giới thiệu đề
         </Link>
-      </section>
+      </EmptyState>
     </ReviewShell>
   );
 }
@@ -80,13 +80,8 @@ function ClosedReview({ introHref }: { introHref: string }) {
 function UnavailableReview({ retryHref }: { retryHref: string }) {
   return (
     <ReviewShell>
-      <section className="exv-notice" role="alert">
-        <h2 className="exv-notice__title">Chưa tải được bài xem lại</h2>
-        <p className="exv-notice__text">Vui lòng thử lại sau ít phút.</p>
-        <a className="btn btn--primary exv-notice__cta" href={retryHref}>
-          Thử lại
-        </a>
-      </section>
+      {/* Not graded yet (409): no server fault, the Q436 load sentence. */}
+      <ErrorState kind="load" retryHref={retryHref} />
     </ReviewShell>
   );
 }

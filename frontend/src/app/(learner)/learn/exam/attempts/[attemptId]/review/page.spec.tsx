@@ -314,6 +314,10 @@ describe('LearnerExamReviewPage (M4.5 B2b)', () => {
     const { container } = await renderPage('41', 'wrong');
     expect(container.querySelectorAll('.exv-q')).toHaveLength(0);
     expect(container.textContent).toContain('Không có câu sai');
+    // UI-UP 2b2: the shared EmptyState.
+    expect(container.querySelector('.state__title')).toHaveTextContent(
+      'Không có câu sai',
+    );
   });
 
   it('redirects a non-terminal attempt to the taking page (Q167/TL-188)', async () => {
@@ -332,6 +336,14 @@ describe('LearnerExamReviewPage (M4.5 B2b)', () => {
     );
     const { container } = await renderPage();
     expect(container.textContent).toContain('Không xem lại được bài thi');
+    // UI-UP 2b2: a closed attempt is an EmptyState (h2), not an error.
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Không xem lại được bài thi',
+      }),
+    ).toHaveClass('state__title');
+    expect(screen.queryByRole('alert')).toBeNull();
     const link = screen.getByRole('link', { name: 'Về màn giới thiệu đề' });
     expect(link.getAttribute('href')).toBe('/learn/exam/7');
   });
@@ -341,8 +353,10 @@ describe('LearnerExamReviewPage (M4.5 B2b)', () => {
       backendFailure(409, 'EXAM_RESULT_UNAVAILABLE'),
     );
     const first = await renderPage();
-    expect(screen.getByRole('alert').textContent).toContain(
-      'Chưa tải được bài xem lại',
+    // UI-UP 2b2: the shared ErrorState; not graded yet (409) is no server
+    // fault: the Q436 load sentence.
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Không tải được nội dung. Vui lòng thử lại.',
     );
     expect(
       screen.getByRole('link', { name: 'Thử lại' }).getAttribute('href'),
