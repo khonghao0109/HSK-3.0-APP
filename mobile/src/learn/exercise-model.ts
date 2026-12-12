@@ -17,6 +17,8 @@ export type PlayerExercise = { id: number; topicId: number | null; prompt: strin
   | { kind: 'arrange_sentence'; tokens: Choice[] }
   | { kind: 'fill_blank' }
   | { kind: 'matching'; pairs: MatchingPair[]; rightOrder: string[] }
+  // Listen and type (M3.7, Q455): the sentence in Hán characters or in pinyin.
+  | { kind: 'dictation'; inputMode: 'hanzi' | 'pinyin'; mediaId: number; duration: number | null }
   // A shape the player cannot read, or listening without audio (Q48).
   | { kind: 'unsupported' }
 );
@@ -25,6 +27,7 @@ const uniqueIds = (list: { id: string }[]) => new Set(list.map((item) => item.id
 const choices = z.array(z.object({ id: z.string().min(1), text: z.string() })).min(2).refine(uniqueIds);
 const optionContent = z.object({ options: choices });
 const tokenContent = z.object({ tokens: choices });
+const dictationContent = z.object({ inputMode: z.enum(['hanzi', 'pinyin']) });
 const matchingContent = z.object({
   pairs: z
     .array(z.object({ id: z.string().min(1), left: z.string(), leftReading: z.string().optional(), right: z.string() }))
@@ -95,6 +98,9 @@ function toPlayerExercise(raw: ActivityExercise, topicId: number | null): Player
   } else if (raw.type === 'listening_choice') {
     const content = optionContent.safeParse(raw.content);
     if (content.success && raw.media?.type === 'audio') return { ...base, kind: 'listening', options: content.data.options, mediaId: raw.media.id, duration: raw.media.duration };
+  } else if (raw.type === 'dictation') {
+    const content = dictationContent.safeParse(raw.content);
+    if (content.success && raw.media?.type === 'audio') return { ...base, kind: 'dictation', inputMode: content.data.inputMode, mediaId: raw.media.id, duration: raw.media.duration };
   } else if (raw.type === 'arrange_sentence') {
     const content = tokenContent.safeParse(raw.content);
     if (content.success) return { ...base, kind: 'arrange_sentence', tokens: content.data.tokens };
@@ -138,6 +144,8 @@ export const EMPTY_INPUT: PlayerInput = { optionId: null, tokenIds: [], text: ''
 export type PlayerAnswer = { optionId: string } | { tokenIds: string[] } | { text: string } | { moves: MatchingMove[] };
 /** Longest accepted text an author can save, so a longer answer can never be right. */
 export const FILL_BLANK_MAX_LENGTH = 4096;
+/** Longest dictation text the server takes (A.7). */
+export const DICTATION_MAX_LENGTH = 512;
 
 /** The attempt `answer` for the type, or null while it is incomplete. */
 export function buildAnswer(exercise: PlayerExercise, input: PlayerInput): PlayerAnswer | null {
@@ -147,9 +155,13 @@ export function buildAnswer(exercise: PlayerExercise, input: PlayerInput): Playe
       return exercise.options.some((o) => o.id === input.optionId) && input.optionId !== null ? { optionId: input.optionId } : null;
     case 'arrange_sentence':
       return input.tokenIds.length === exercise.tokens.length ? { tokenIds: [...input.tokenIds] } : null;
-    case 'fill_blank': {
+    case 'fill_blank':
+    case 'dictation': {
       const text = input.text.trim();
-      return text.length > 0 && text.length <= FILL_BLANK_MAX_LENGTH ? { text } : null;
+      const max = exercise.kind === 'dictation' ? DICTATION_MAX_LENGTH : FILL_BLANK_MAX_LENGTH;
+      // G7: pinyin mode never sends Hán characters (the server answers 400), as the web.
+      if (exercise.kind === 'dictation' && exercise.inputMode === 'pinyin' && /\p{Script=Han}/u.test(text)) return null;
+      return text.length > 0 && text.length <= max ? { text } : null;
     }
     case 'matching':
       return matchingProgress(input.moves).locked.size === exercise.pairs.length ? { moves: [...input.moves] } : null;
@@ -165,7 +177,7 @@ export function splitBlank(prompt: string): [string, string] {
   return [prompt.slice(0, match.index), prompt.slice(match.index + match[0].length)];
 }
 
-export type CorrectAnswer = { optionId: string } | { acceptedTexts: string[] } | { tokenIds: string[] };
+export type CorrectAnswer = { optionId: string } | { acceptedTexts: string[]; pinyin?: string | null } | { tokenIds: string[] };
 
 /** The revealed answer as text (G3); null when it cannot be resolved against this exercise. */
 export function correctAnswerText(exercise: PlayerExercise, answer: CorrectAnswer): string | null {
@@ -173,7 +185,10 @@ export function correctAnswerText(exercise: PlayerExercise, answer: CorrectAnswe
     if (exercise.kind !== 'mcq' && exercise.kind !== 'listening') return null;
     return exercise.options.find((o) => o.id === answer.optionId)?.text ?? null;
   }
-  if ('acceptedTexts' in answer) return answer.acceptedTexts[0] ?? null;
+  if ('acceptedTexts' in answer) {
+    const text = answer.acceptedTexts[0] ?? null;
+    return text && answer.pinyin ? `${text} (${answer.pinyin})` : text;
+  }
   if (exercise.kind !== 'arrange_sentence') return null;
   const parts = answer.tokenIds.map((id) => exercise.tokens.find((t) => t.id === id)?.text);
   return parts.some((part) => part === undefined) ? null : parts.join('');

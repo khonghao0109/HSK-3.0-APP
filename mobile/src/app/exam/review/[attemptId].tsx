@@ -79,7 +79,7 @@ function Notice({ title, text, action, alert, onPress }: { title: string; text: 
   );
 }
 
-function Review({ review, attemptId, scrollTo }: { review: ExamReview; attemptId: number; scrollTo: (y: number) => void }) {
+function Review({ review, attemptId, scrollTo, jumpTo }: { review: ExamReview; attemptId: number; scrollTo: (y: number) => void; jumpTo?: string }) {
   const [filter, setFilter] = useState<ReviewFilter>('all');
   const media = useReviewMedia(attemptId, reviewHasMedia(review.questions));
   // "Hỏi AI" exists only while the status says the account has the chat (chat-spec §1.3).
@@ -97,6 +97,18 @@ function Review({ review, attemptId, scrollTo }: { review: ExamReview; attemptId
     scrollTo(listY.current + (cardY.current.get(orderIndex) ?? 0));
     focusing.current?.();
     focusing.current = focusForScreenReader(headings.current.get(orderIndex));
+  };
+  // Q476: opened from Sổ lỗi on one question (`q`), as the web's `?q=`: go there once, when both the
+  // list and that card have their place. The filter stays "Tất cả", so the card is in the list.
+  // shortcut: a picture or clip above it that loads after this moves the card without a second scroll;
+  // scroll again on later layouts until the learner scrolls if that shows up on devices.
+  const listLaid = useRef(false);
+  const jumped = useRef(false);
+  const target = jumpTo === undefined ? undefined : review.questions.find((question) => question.key === jumpTo);
+  const jump = () => {
+    if (jumped.current || !target || !listLaid.current || !cardY.current.has(target.orderIndex)) return;
+    jumped.current = true;
+    open(target.orderIndex);
   };
 
   return (
@@ -148,7 +160,15 @@ function Review({ review, attemptId, scrollTo }: { review: ExamReview; attemptId
         </Text>
       ) : (
         // One flat list: a card's `y` is then its place in this list.
-        <View testID="review-list" onLayout={(event) => void (listY.current = event.nativeEvent.layout.y)} style={styles.list}>
+        <View
+          testID="review-list"
+          onLayout={(event) => {
+            listY.current = event.nativeEvent.layout.y;
+            listLaid.current = true;
+            jump();
+          }}
+          style={styles.list}
+        >
           {groupReviewQuestions(visible).map((section) => (
             <Fragment key={section.key}>
               <Text accessibilityRole="header" style={styles.section}>
@@ -170,7 +190,10 @@ function Review({ review, attemptId, scrollTo }: { review: ExamReview; attemptId
                         if (node) headings.current.set(question.orderIndex, node);
                         else headings.current.delete(question.orderIndex);
                       }}
-                      onLayout={(event) => void cardY.current.set(question.orderIndex, event.nativeEvent.layout.y)}
+                      onLayout={(event) => {
+                        cardY.current.set(question.orderIndex, event.nativeEvent.layout.y);
+                        jump();
+                      }}
                       onAsk={ai?.available ? () => openAskAboutExam(attemptId, question.key, question.orderIndex) : undefined}
                     />
                   ))}
@@ -185,7 +208,9 @@ function Review({ review, attemptId, scrollTo }: { review: ExamReview; attemptId
 }
 
 export default function ExamReviewScreen() {
-  const attemptId = Number(useLocalSearchParams<{ attemptId: string }>().attemptId);
+  const params = useLocalSearchParams<{ attemptId: string; q?: string }>();
+  const attemptId = Number(params.attemptId);
+  const jumpTo = typeof params.q === 'string' ? params.q : undefined;
   const { data, status, retry } = useResource<Loaded>(async (session) => {
     if (!Number.isInteger(attemptId) || attemptId <= 0) return { kind: 'missing' };
     try {
@@ -240,7 +265,7 @@ export default function ExamReviewScreen() {
               <StaleBanner status={status} onRetry={retry} />
               {data.kind === 'review' ? (
                 // The column starts at the top padding of the page.
-                <Review review={data.review} attemptId={attemptId} scrollTo={(y) => scroller.current?.scrollTo({ y: space[4] + y, animated: true })} />
+                <Review review={data.review} attemptId={attemptId} jumpTo={jumpTo} scrollTo={(y) => scroller.current?.scrollTo({ y: space[4] + y, animated: true })} />
               ) : data.kind === 'closed' ? (
                 <Notice title={EXAM_REVIEW.closedTitle} text={EXAM_REVIEW.closedText} action={EXAM_REVIEW.toIntro} onPress={() => router.dismissTo(data.intro)} />
               ) : data.kind === 'unavailable' ? (
