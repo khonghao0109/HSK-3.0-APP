@@ -5,6 +5,10 @@ import {
 import { ExerciseType } from '@prisma/client';
 
 import {
+  comparePinyin,
+  DICTATION_MAX_INPUT_LENGTH,
+} from '../../../common/utils/dictation-pinyin';
+import {
   LessonExerciseAuthoringValidationError,
   lessonExerciseTextMatchKey,
   normalizeLessonExerciseIdentifier,
@@ -18,6 +22,8 @@ export type LessonActivityScore = {
   isCorrect: boolean;
   /** matching only: wrong moves the server counted while replaying the log. */
   mistakes?: number;
+  /** dictation pinyin mode only (Q455): right syllables, a wrong tone; still wrong. */
+  toneMismatch?: true;
   feedbackVersion: typeof LESSON_ACTIVITY_SCORING_VERSION;
 };
 
@@ -63,6 +69,21 @@ export function scoreLessonExercise(input: {
       score: mistakes === 0 ? 100 : 0,
       isCorrect: mistakes === 0,
       mistakes,
+      feedbackVersion: LESSON_ACTIVITY_SCORING_VERSION,
+    };
+  }
+
+  if (authored.type === ExerciseType.dictation) {
+    const verdict = scoreDictation(
+      authored.content,
+      authored.answer,
+      input.submittedAnswer,
+    );
+    const isCorrect = verdict === 'exact';
+    return {
+      score: isCorrect ? 100 : 0,
+      isCorrect,
+      ...(verdict === 'tone_mismatch' ? { toneMismatch: true as const } : {}),
       feedbackVersion: LESSON_ACTIVITY_SCORING_VERSION,
     };
   }
@@ -129,6 +150,46 @@ function scoreFillBlank(
     caseSensitive,
   );
   return normalizedAccepted.includes(normalizedSubmitted);
+}
+
+/**
+ * Hanzi mode: the typed sentence equals an accepted text once NFKC, case,
+ * whitespace and punctuation are ignored. Pinyin mode: R9 comparison against
+ * the authored pinyin of the first accepted text.
+ */
+function scoreDictation(
+  content: Record<string, unknown>,
+  authoritativeAnswer: Record<string, unknown>,
+  submittedAnswer: unknown,
+): 'exact' | 'tone_mismatch' | 'wrong' {
+  const submitted = requireClientRecord(submittedAnswer);
+  if (!hasExactKeys(submitted, ['text'])) throw invalidClientAnswer();
+  const text = requireClientText(submitted.text);
+  if ([...text].length > DICTATION_MAX_INPUT_LENGTH) {
+    throw invalidClientAnswer();
+  }
+  const acceptedTexts = authoritativeAnswer.acceptedTexts as string[];
+  if (content.inputMode === 'pinyin') {
+    if (/\p{Script=Han}/u.test(text)) throw invalidClientAnswer();
+    return comparePinyin(
+      {
+        hanzi: acceptedTexts[0],
+        pinyin: authoritativeAnswer.pinyin as string,
+      },
+      text,
+    );
+  }
+  const key = dictationHanziKey(text);
+  return acceptedTexts.some((accepted) => dictationHanziKey(accepted) === key)
+    ? 'exact'
+    : 'wrong';
+}
+
+function dictationHanziKey(value: string): string {
+  return value
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s\p{P}]/gu, '');
 }
 
 function scoreArrangeSentence(

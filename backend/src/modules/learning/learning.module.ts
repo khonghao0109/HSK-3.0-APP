@@ -15,6 +15,8 @@ import { LearningPathController } from './path/learning-path.controller';
 import { LearningPathService } from './path/learning-path.service';
 import { LearningHomeController } from './home/learning-home.controller';
 import { LearningHomeService } from './home/learning-home.service';
+import { MistakesController } from './mistakes/mistakes.controller';
+import { MistakesService } from './mistakes/mistakes.service';
 import { ReviewController } from './review/review.controller';
 import { ReviewSessionService } from './review/review-session.service';
 import { ReviewService } from './review/review.service';
@@ -34,6 +36,7 @@ import { OnboardingModule } from '../onboarding/onboarding.module';
     LearningCourseController,
     LearningHomeController,
     ReviewController,
+    MistakesController,
   ],
   providers: [
     LearningService,
@@ -44,6 +47,7 @@ import { OnboardingModule } from '../onboarding/onboarding.module';
     LearningHomeService,
     ReviewService,
     ReviewSessionService,
+    MistakesService,
   ],
   exports: [LessonActivityService],
 })

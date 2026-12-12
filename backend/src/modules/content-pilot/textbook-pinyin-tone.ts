@@ -8,7 +8,7 @@
  * the `r` joined to the syllable before it (CC-CEDICT `r5`); `n`, `m` and `ng`
  * are syllables only with a tone mark on the n or m (嗯 `ńg`).
  */
-const SYLLABLES: ReadonlySet<string> = new Set([
+export const SYLLABLES: ReadonlySet<string> = new Set([
   'a',
   'ai',
   'an',
@@ -425,6 +425,23 @@ const PURE_HAN = /^\p{Script=Han}+$/u;
 const NOT_COUNTED = /[•《》]/gu;
 const TONED_NASALS: ReadonlySet<string> = new Set(['n', 'm', 'ng']);
 
+/**
+ * What a run of letters can stand for as one hanzi: a listed syllable, the
+ * erhua `r` joined to the syllable before it (no written boundary, no tone; it
+ * must stand for 儿), or `n`/`m`/`ng` with a tone. Shared with the M3.7
+ * dictation grader so both read 哪儿 `nǎr` and 嗯 `ńg` the same way.
+ */
+export function syllableKind(
+  syllable: string,
+  toned: boolean,
+  joined: boolean,
+): 'syllable' | 'erhua' | 'nasal' | null {
+  if (SYLLABLES.has(syllable)) return 'syllable';
+  if (syllable === 'r' && joined && !toned) return 'erhua';
+  if (TONED_NASALS.has(syllable) && toned) return 'nasal';
+  return null;
+}
+
 export function textbookPinyinTone(
   pinyin: string,
   rawHanzi: string,
@@ -501,17 +518,13 @@ function uniqueCut(
   for (let end = 1; end <= n; end += 1) {
     for (let start = Math.max(0, end - 6); start < end; start += 1) {
       const syllable = letters.slice(start, end).join('');
-      const toned = tones[start] !== undefined;
-      // A joined erhua `r`: no written boundary before it, no tone.
-      const erhua =
-        syllable === 'r' && start > 0 && !boundary.has(start) && !toned;
-      if (
-        !SYLLABLES.has(syllable) &&
-        !erhua &&
-        !(TONED_NASALS.has(syllable) && toned)
-      ) {
-        continue;
-      }
+      const kind = syllableKind(
+        syllable,
+        tones[start] !== undefined,
+        start > 0 && !boundary.has(start),
+      );
+      if (kind === null) continue;
+      const erhua = kind === 'erhua';
       if (
         apostropheRule &&
         start > 0 &&
