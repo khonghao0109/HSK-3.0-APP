@@ -4774,6 +4774,11 @@ html:has(.learner-app) {
 .learner-app .app:has(> .dict, > .word) .appbar--wide {
   grid-template-columns: 48px 1fr auto;
 }
+/* Q481: Tra từ has two end icons (Sổ từ, Lịch sử); equal side columns keep
+   the title centred as in mobile/dictionary.html. */
+.learner-app .app:has(> .dict) .appbar--wide {
+  grid-template-columns: 1fr auto 1fr;
+}
 .learner-app .app:has(> .dict, > .word) .appbar__title {
   /* The global h1 rule (src/app/styles.css) is serif; the demo bar is Inter. */
   font-family: var(--font-sans);

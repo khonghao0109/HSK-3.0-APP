@@ -11,9 +11,15 @@ export function isValidCspNonce(value: string): boolean {
   return CSP_NONCE_PATTERN.test(value);
 }
 
+/** Pages that embed the YouTube player (M3.8b): `/learn/videos/<id>` only. */
+export function embedsYoutube(pathname: string): boolean {
+  return /^\/learn\/videos\/[^/]+\/?$/u.test(pathname);
+}
+
 export function buildContentSecurityPolicy(
   nonce: string,
   development: boolean,
+  options: { youtubeEmbed?: boolean } = {},
 ): string {
   if (!isValidCspNonce(nonce)) {
     throw new Error('A valid per-request CSP nonce is required.');
@@ -34,5 +40,10 @@ export function buildContentSecurityPolicy(
     // wildcard và origin storage.
     "media-src 'self' blob:",
     "connect-src 'self'",
+    // M3.8b: the player iframe of youtube-nocookie, on the player page only. Its
+    // iframe_api script is inserted by a nonce-trusted script ('strict-dynamic').
+    ...(options.youtubeEmbed
+      ? ['frame-src https://www.youtube-nocookie.com']
+      : []),
   ].join('; ');
 }

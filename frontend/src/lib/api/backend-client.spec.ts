@@ -867,6 +867,33 @@ describe('server-only backend client', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 
+  it('allowlists the Sổ từ list with its query, rejecting path variants (Q481)', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async () => Response.json({ success: true }));
+    const client = createBackendClient({
+      baseUrl: 'http://backend.example.test',
+      timeoutMs: 100,
+      fetchImpl,
+    });
+
+    await client.request('/api/v1/dictionary/saved-words', { token: 't' });
+    await client.request(
+      '/api/v1/dictionary/saved-words?page=2&limit=20&levelCode=HSK1&q=xue',
+      { token: 't' },
+    );
+    for (const path of [
+      '/api/v1/dictionary/saved-words/1',
+      '/api/v1/dictionary/saved-wordsx',
+      '/api/v1/dictionary/saved-words?q=a#top',
+    ]) {
+      await expect(client.request(path, { token: 't' })).rejects.toMatchObject({
+        kind: 'invalid_request',
+      });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it('allowlists character strokes with exactly one hanzi parameter', async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()

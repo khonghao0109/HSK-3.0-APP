@@ -53,10 +53,10 @@ const nihao: WordView = {
   related: [],
 };
 
-function renderWord(word: WordView = xuexi, saved = false) {
+function renderWord(word: WordView = xuexi, saved = false, fromSaved = false) {
   return render(
     <LearnerToastProvider>
-      <WordDetail word={word} initialSaved={saved} />
+      <WordDetail word={word} initialSaved={saved} fromSaved={fromSaved} />
     </LearnerToastProvider>,
   );
 }
@@ -98,6 +98,66 @@ async function flush() {
 }
 
 describe('WordDetail', () => {
+  it('opened from Sổ từ: breadcrumb "Tra từ › Sổ từ" and "Về sổ từ" (Q481)', () => {
+    renderWord(xuexi, true, true);
+    const crumbs = screen.getByRole('navigation', { name: 'Đường dẫn' });
+    expect(
+      within(crumbs)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['Tra từ', '/learn/dictionary'],
+      ['Sổ từ', '/learn/dictionary/saved'],
+    ]);
+    const back = screen.getAllByRole('link', { name: 'Về sổ từ' });
+    // Mobile app bar and web card.
+    expect(back).toHaveLength(2);
+    for (const link of back) {
+      expect(link).toHaveAttribute('href', '/learn/dictionary/saved');
+    }
+    expect(screen.queryByRole('link', { name: /Quay lại/u })).toBeNull();
+  });
+
+  it('opened from Sổ từ: back returns to the cached list until the save changes, then loads Sổ từ fresh', async () => {
+    const router = vi.mocked(useRouter)();
+    const back = vi.mocked(router.back);
+    const push = vi.mocked(router.push);
+    // jsdom starts with one entry; Sổ từ → word makes two.
+    window.history.pushState({}, '', '/learn/dictionary/11?from=saved');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({ success: true, data: { saved: false } }),
+      ),
+    );
+    renderWord(xuexi, true, true);
+    // Mobile app bar and web card.
+    const backLinks = screen.getAllByRole('link', { name: 'Về sổ từ' });
+    for (const link of backLinks) fireEvent.click(link);
+    expect(back).toHaveBeenCalledTimes(2);
+    expect(push).not.toHaveBeenCalled();
+
+    fireEvent.click(saveButton());
+    await flush();
+    // Back/forward reuses the cached Sổ từ page (Next 16), which still lists the word.
+    for (const link of backLinks) fireEvent.click(link);
+    expect(back).toHaveBeenCalledTimes(2);
+    expect(push.mock.calls).toEqual([
+      ['/learn/dictionary/saved'],
+      ['/learn/dictionary/saved'],
+    ]);
+  });
+
+  it('opened elsewhere: no Sổ từ crumb, back goes to Tra từ', () => {
+    renderWord();
+    const crumbs = screen.getByRole('navigation', { name: 'Đường dẫn' });
+    expect(within(crumbs).queryByRole('link', { name: 'Sổ từ' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Về sổ từ' })).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Quay lại Tra từ' }),
+    ).toHaveAttribute('href', '/learn/dictionary');
+  });
+
   beforeEach(() => {
     vi.mocked(useRouter).mockReturnValue({
       replace,

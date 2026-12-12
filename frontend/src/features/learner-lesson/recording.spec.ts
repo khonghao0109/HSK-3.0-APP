@@ -142,6 +142,35 @@ describe('useRecorder', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('a second start while the permission is pending asks nothing more, and says it is requesting', async () => {
+    let grant: (value: unknown) => void = () => undefined;
+    getUserMedia.mockReturnValue(new Promise((resolve) => (grant = resolve)));
+    const { result } = renderHook(() => useRecorder(RECORD_LIMIT_MS.word));
+    expect(result.current.requesting).toBe(false);
+    let started: Promise<void> = Promise.resolve();
+    act(() => {
+      started = result.current.start();
+    });
+    expect(result.current.requesting).toBe(true);
+    await act(() => result.current.start());
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      grant({ getTracks: () => [{ stop: stopTrack }] });
+      await started;
+    });
+    expect(result.current.requesting).toBe(false);
+    expect(result.current.state).toBe('recording');
+    expect(FakeRecorder.made).toHaveLength(1);
+  });
+
+  it('a refused permission ends the request too', async () => {
+    getUserMedia.mockRejectedValue(new Error('NotAllowedError'));
+    const { result } = renderHook(() => useRecorder(RECORD_LIMIT_MS.word));
+    await act(() => result.current.start());
+    expect(result.current.requesting).toBe(false);
+    expect(result.current.state).toBe('denied');
+  });
+
   it('a permission answer after leaving frees the mic at once', async () => {
     let grant: (value: unknown) => void = () => undefined;
     getUserMedia.mockReturnValue(new Promise((resolve) => (grant = resolve)));

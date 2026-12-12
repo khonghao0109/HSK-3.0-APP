@@ -15,6 +15,7 @@ import {
   backendExerciseListSchema,
 } from '@/features/exercises/exercise-contract';
 import { backendVideoListSchema } from '@/features/admin-videos/video-contract';
+import { backendSavedWordsSchema } from '@/features/learner-dictionary/dictionary-contract';
 import { backendLearningHomeSchema } from '@/features/learner-home/learning-home-contract';
 import { backendLessonActivitySchema } from '@/features/learner-lesson/lesson-activity-contract';
 import { backendLessonPlayerActivitySchema } from '@/features/learner-lesson/lesson-player-contract';
@@ -182,6 +183,12 @@ describe('backend OpenAPI contract', () => {
     expectTypeOf<LearningPath>().not.toBeNever();
     expectTypeOf<LearningPath>().toExtend<
       z.input<typeof backendLearningPathSchema>
+    >();
+
+    type SavedWords = BackendBody<'/api/v1/dictionary/saved-words', 'get', 200>;
+    expectTypeOf<SavedWords>().not.toBeNever();
+    expectTypeOf<SavedWords>().toExtend<
+      z.input<typeof backendSavedWordsSchema>
     >();
 
     type LessonActivity = BackendBody<

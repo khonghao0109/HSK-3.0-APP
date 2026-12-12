@@ -159,6 +159,34 @@ describe('PracticeBar (Pha G2b)', () => {
     expect(screen.getByRole('button', { name: 'Bạn đọc' })).toBeInTheDocument();
   });
 
+  it('Nói is aria-disabled, keeping focus, while the browser asks for the microphone', async () => {
+    getUserMedia.mockReturnValue(new Promise(() => undefined));
+    renderBar();
+    const say = screen.getByRole('button', { name: 'Nói' });
+    say.focus();
+    await act(async () => fireEvent.click(say));
+    expect(say).toHaveAttribute('aria-disabled', 'true');
+    expect(say).not.toBeDisabled();
+    expect(document.activeElement).toBe(say);
+    await act(async () => fireEvent.click(say));
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it('Thử lại keeps focus, aria-disabled, while the browser asks again', async () => {
+    getUserMedia.mockRejectedValueOnce(new Error('NotAllowedError'));
+    getUserMedia.mockReturnValueOnce(new Promise(() => undefined));
+    renderBar();
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Nói' })),
+    );
+    const retry = screen.getByRole('button', { name: 'Thử lại' });
+    retry.focus();
+    await act(async () => fireEvent.click(retry));
+    expect(retry).toHaveAttribute('aria-disabled', 'true');
+    expect(retry).not.toBeDisabled();
+    expect(document.activeElement).toBe(retry);
+  });
+
   it('a refused microphone says so and the flow goes on', async () => {
     getUserMedia.mockRejectedValue(new Error('NotAllowedError'));
     const { onNext } = renderBar();

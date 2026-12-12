@@ -38,6 +38,28 @@ describe('production content security policy', () => {
     expect(policy).toContain("form-action 'self'");
   });
 
+  it('opens frame-src to youtube-nocookie only when asked (M3.8b, the video player)', () => {
+    const nonce = generateCspNonce();
+    const plain = buildContentSecurityPolicy(nonce, false);
+    expect(plain).not.toContain('frame-src');
+
+    const player = buildContentSecurityPolicy(nonce, false, {
+      youtubeEmbed: true,
+    });
+    const directives = player.split(';').map((part) => part.trim());
+    const frameSrc = directives.filter((part) => part.startsWith('frame-src'));
+    expect(frameSrc).toEqual(['frame-src https://www.youtube-nocookie.com']);
+    expect(frameSrc[0]).not.toMatch(
+      /https:(?!\/\/www\.youtube-nocookie\.com)|\*/u,
+    );
+    // script-src stays nonce + strict-dynamic: the player script is inserted by a trusted script.
+    expect(player).toContain(
+      `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    );
+    expect(player.match(/script-src[^;]*/u)?.[0]).not.toContain('youtube');
+    expect(player).toContain("frame-ancestors 'none'");
+  });
+
   it('limits unsafe-eval to development without allowing inline scripts', () => {
     const policy = buildContentSecurityPolicy(generateCspNonce(), true);
 

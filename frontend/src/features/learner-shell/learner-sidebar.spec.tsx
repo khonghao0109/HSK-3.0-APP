@@ -86,6 +86,18 @@ describe('LearnerSidebar', () => {
     },
   );
 
+  it.each([['/learn/videos'], ['/learn/videos/12']])(
+    'marks "Video" in "Luyện thêm" active under %s (M3.8b, Q473)',
+    (pathname) => {
+      renderAt(pathname);
+      const nav = screen.getByRole('navigation', { name: 'Luyện thêm' });
+      const link = within(nav).getByRole('link', { name: 'Video' });
+      expect(link).toHaveAttribute('href', '/learn/videos');
+      expect(link).toHaveAttribute('aria-current', 'page');
+      expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
+    },
+  );
+
   it('renders on the player screens too; CSS frames them (M2.10d F5)', () => {
     // URL-based hiding could not tell a real player page from the not-found
     // page of the same /practice URL, so the frame switch lives in

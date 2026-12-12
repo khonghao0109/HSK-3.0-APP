@@ -313,7 +313,7 @@ describe('LearnerHomePage', () => {
       within(list)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Thi thử']);
+    ).toEqual(['Thi thử', 'Video']);
     expect(
       within(list)
         .getAllByRole('button')
@@ -330,6 +330,11 @@ describe('LearnerHomePage', () => {
     expect(within(list).getByRole('link', { name: 'Thi thử' })).toHaveAttribute(
       'href',
       '/learn/exam',
+    );
+    // M3.8b: the web home reaches the videos at every breakpoint, like the app tile.
+    expect(within(list).getByRole('link', { name: 'Video' })).toHaveAttribute(
+      'href',
+      '/learn/videos',
     );
 
     fireEvent.click(within(list).getByRole('button', { name: 'Đọc hiểu' }));
@@ -358,6 +363,7 @@ describe('LearnerHomePage', () => {
         .map((item) => item.textContent),
     ).toEqual([
       'Thi thử',
+      'Video',
       'Phát âm',
       'Đọc hiểu',
       'Tài liệu',

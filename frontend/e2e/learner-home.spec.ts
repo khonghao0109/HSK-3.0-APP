@@ -231,6 +231,23 @@ test.describe('Learner Home (M2.4a)', () => {
     ).toHaveAttribute('href', /^\/learn\/lessons\/\d+$/u);
   });
 
+  test('reaches the video list from the "Video" tile of Khám phá (M3.8b)', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn');
+    const tile = page
+      .locator('.home-explore')
+      .getByRole('link', { name: 'Video', exact: true });
+    await expect(tile).toBeVisible();
+    await tile.click();
+    await expect(page).toHaveURL(/\/learn\/videos$/u);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Video học tiếng Trung' }),
+    ).toBeVisible();
+  });
+
   test('marks the active tab with aria-current="page"', async ({
     page,
     baseURL,
@@ -496,9 +513,10 @@ test.describe('Learner Home (M2.4a)', () => {
       expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
       expect(layout.lessonRight).toBeLessThanOrEqual(width);
       // chat-spec §1.3 (M7.4d2 A2): a new learner has no AI grant, so the
-      // "Trợ lý AI" tile is not rendered and the grid holds the other seven.
+      // "Trợ lý AI" tile is not rendered and the grid holds the other eight.
       expect(layout.explore.map((tile) => tile.label)).toEqual([
         'Thi thử',
+        'Video',
         'Phát âm',
         'Đọc hiểu',
         'Tài liệu',

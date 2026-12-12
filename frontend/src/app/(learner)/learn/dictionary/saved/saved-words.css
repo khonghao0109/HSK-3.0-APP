@@ -1,0 +1,345 @@
+/* Hán Lộ — Sổ từ (Q481): mobile/saved-words.html dưới 1024px (.uxa-wordrow,
+   docs/ui_reference/mobile/css/ux-a.css) và web/saved-words.html từ 1024px
+   (.uxb-table--words, web/css/ux-b.css); màu dùng token của learner.css. */
+
+.learner-app .sw-page {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4) calc(var(--tabbar-height) + var(--sp-5));
+  background: var(--cream-50);
+}
+.learner-app .sw-list {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.learner-app .sw-mhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.learner-app .sw-mcount {
+  font-size: var(--fs-lg);
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.learner-app .sw-note {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+/* ---------- Tìm và chip cấp ---------- */
+.learner-app .sw-toolbar {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.learner-app .sw-search {
+  position: relative;
+  min-width: 0;
+}
+.learner-app .sw-search > .icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--stone-600);
+  pointer-events: none;
+}
+.learner-app .sw-search__input {
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--sp-4) 0 44px;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--surface-card);
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--text-strong);
+}
+.learner-app .sw-search__input::placeholder {
+  color: var(--stone-600);
+}
+.learner-app .sw-search__input:focus {
+  border-color: var(--jade-700);
+}
+/* Mockup .uxa-chips: the chip strip scrolls edge to edge of the page. */
+.learner-app .sw-chips {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+  margin: 0 calc(var(--sp-4) * -1);
+  padding: var(--sp-1) var(--sp-4);
+}
+.learner-app .sw-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--text-strong);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.learner-app .sw-chip[aria-current='true'] {
+  background: var(--jade-800);
+  border-color: var(--jade-800);
+  color: var(--white);
+  font-weight: 600;
+}
+
+/* ---------- Dòng từ (mobile: thẻ; cả dòng là link, loa nằm trên link) ---------- */
+.learner-app .sw-rows {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.learner-app .sw-row {
+  position: relative;
+  display: grid;
+  /* The speaker column keeps its width when a word has no audio. */
+  grid-template-columns: auto minmax(0, 1fr) auto 44px;
+  grid-template-areas:
+    'hz py lv say'
+    'vi vi lv say';
+  align-items: center;
+  /* No row gap: the empty status line must not change the row height. */
+  gap: 0 var(--sp-2);
+  min-height: 64px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+}
+.learner-app .sw-row__link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+.learner-app .sw-row__hz {
+  grid-area: hz;
+  font-family: var(--font-cn-serif);
+  font-size: 1.25rem;
+  letter-spacing: 0.06em;
+  color: var(--text-strong);
+}
+.learner-app .sw-row__py {
+  grid-area: py;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.learner-app .sw-row__vi {
+  grid-area: vi;
+  margin-top: 1px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--jade-800);
+  overflow-wrap: anywhere;
+}
+.learner-app .sw-row__vi--none {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.learner-app .sw-row__lv {
+  grid-area: lv;
+  /* Mockup .uxa-row: 12px between the badge and the speaker. */
+  margin-inline-end: var(--sp-1);
+}
+/* Mockup mobile badge--hsk inside .uxa-app. */
+.learner-app .sw-row__badge {
+  background: var(--jade-800);
+  color: var(--white);
+}
+/* The speaker and its failure text (WordAudioButton's role=status) become
+   row items: the text takes a full-width line under the row instead of
+   squeezing into the speaker column. */
+.learner-app .sw-row__say {
+  display: contents;
+}
+.learner-app .sw-row__say .icon-btn {
+  grid-area: say;
+  position: relative;
+  z-index: 2;
+  color: var(--blue-600);
+}
+.learner-app .sw-row__say .icon-btn:hover {
+  background: var(--blue-100);
+}
+.learner-app .sw-row__say [role='status'] {
+  grid-column: 1 / -1;
+}
+.learner-app .sw-row__say .ex-error {
+  display: block;
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-xs);
+}
+.learner-app .sw-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+
+@media (min-width: 1024px) {
+  /* Page CSS comes after learner-web.css: the mobile head's own display
+     would beat `.m-only`, and `.w-h3` has no web display of its own. */
+  .learner-app .sw-mhead {
+    display: none;
+  }
+  .learner-app .sw-list > .w-h3 {
+    display: block;
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+  .learner-app .sw-page {
+    display: block;
+    width: 100%;
+    max-width: calc(var(--w-max) + 2 * var(--w-pad));
+    margin-inline: auto;
+    padding: var(--sp-8) var(--w-pad) var(--sp-12);
+    background: none;
+  }
+  .learner-app .sw-headcount {
+    font-size: var(--fs-md);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .learner-app .sw-headcount b {
+    font-size: var(--fs-xl);
+    color: var(--text-strong);
+  }
+  .learner-app .sw-list {
+    gap: var(--sp-5);
+    padding: var(--sp-6);
+  }
+  .learner-app .sw-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3) var(--sp-4);
+  }
+  .learner-app .sw-search {
+    flex: 1 1 280px;
+    max-width: 440px;
+  }
+  /* Mockup WB-07a: the chips take the row under the search box. */
+  .learner-app .sw-search + .sw-chips {
+    flex: 1 1 100%;
+  }
+  .learner-app .sw-chips {
+    flex-wrap: wrap;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+  .learner-app .sw-chip {
+    border-radius: var(--r-pill);
+    color: var(--stone-700);
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
+  .learner-app .sw-chip:hover {
+    border-color: var(--jade-600);
+    color: var(--text-strong);
+  }
+  .learner-app .sw-chip[aria-current='true'] {
+    color: var(--white);
+  }
+
+  /* Bảng từ (mẫu .uxb-table--words): một lưới chung cho đầu cột và dòng. */
+  .learner-app .sw-cols,
+  .learner-app .sw-row {
+    display: grid;
+    /* Column shares of the mockup's auto table at 1440px. */
+    grid-template-columns:
+      minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1.65fr)
+      minmax(72px, 1fr) minmax(48px, 0.85fr);
+    grid-template-areas: 'hz py vi lv say';
+    align-items: center;
+    gap: 0 var(--sp-4);
+    padding: 0 var(--sp-4);
+  }
+  /* Mockup thead sits on the first row, outside the card's gap. */
+  .learner-app .sw-cols {
+    min-height: 44px;
+    margin-bottom: calc(var(--sp-5) * -1);
+    border-bottom: 1px solid var(--border-default);
+    background: var(--cream-100);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--stone-600);
+  }
+  .learner-app .sw-rows {
+    gap: 0;
+  }
+  .learner-app .sw-row {
+    /* Mockup td padding 16px around the 48px speaker, with or without audio. */
+    min-height: 81px;
+    padding-block: var(--sp-4);
+    border: 0;
+    border-bottom: 1px solid var(--border-default);
+    border-radius: 0;
+    background: none;
+  }
+  .learner-app .sw-row:last-child {
+    border-bottom: 0;
+  }
+  .learner-app .sw-row:hover {
+    background: var(--jade-50);
+  }
+  .learner-app .sw-row__hz {
+    font-family: var(--font-cn);
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--jade-800);
+  }
+  .learner-app .sw-row__py {
+    font-size: var(--fs-md);
+    color: var(--stone-700);
+  }
+  .learner-app .sw-row__vi {
+    margin-top: 0;
+    font-size: var(--fs-md);
+    font-weight: 400;
+    color: var(--text-body);
+  }
+  .learner-app .sw-row__lv {
+    margin-inline-end: 0;
+  }
+  .learner-app .sw-row__badge {
+    background: var(--jade-100);
+    color: var(--jade-800);
+  }
+  /* Mockup .uxb-say. */
+  .learner-app .sw-row__say .icon-btn {
+    justify-self: end;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--border-default);
+    background: var(--surface-card);
+    color: var(--text-strong);
+  }
+  .learner-app .sw-row__say .icon-btn:hover {
+    border-color: var(--jade-600);
+    background: var(--jade-50);
+  }
+  .learner-app .sw-row__say [role='status'] {
+    justify-self: end;
+  }
+}

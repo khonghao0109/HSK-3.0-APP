@@ -136,12 +136,20 @@ function exampleTexts(container: HTMLElement): string[] {
   );
 }
 
-function backendError(status: number) {
-  return new BackendRequestError(normalizeApiFailure({ status }));
+function backendError(status: number, code?: string) {
+  return new BackendRequestError(
+    normalizeApiFailure({
+      status,
+      body: code === undefined ? null : { error: { code } },
+    }),
+  );
 }
 
-async function page(id: string) {
-  return WordPage({ params: Promise.resolve({ id }) });
+async function page(id: string, search: { from?: string } = {}) {
+  return WordPage({
+    params: Promise.resolve({ id }),
+    searchParams: Promise.resolve(search),
+  });
 }
 
 describe('Chi tiết từ page', () => {
@@ -179,6 +187,16 @@ describe('Chi tiết từ page', () => {
   it('redirects to sign-in on 401', async () => {
     vi.mocked(getWord).mockRejectedValue(backendError(401));
     await expect(page('11')).rejects.toThrow('NEXT_REDIRECT:/sign-in');
+  });
+
+  it('sends a consent 403 to /consent and comes back to the same word, keeping ?from=saved', async () => {
+    vi.mocked(getWord).mockRejectedValue(backendError(403, 'CONSENT_REQUIRED'));
+    await expect(page('11')).rejects.toThrow(
+      'NEXT_REDIRECT:/consent?returnTo=%2Flearn%2Fdictionary%2F11',
+    );
+    await expect(page('11', { from: 'saved' })).rejects.toThrow(
+      'NEXT_REDIRECT:/consent?returnTo=%2Flearn%2Fdictionary%2F11%3Ffrom%3Dsaved',
+    );
   });
 
   it('rethrows other backend failures to the error boundary', async () => {
@@ -360,6 +378,27 @@ describe('Chi tiết từ page', () => {
     expect(container.querySelector('.word-rel')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Từ liên quan' })).toBeNull();
   });
+
+  it('?from=saved gives the word page its way back to Sổ từ (Q481)', async () => {
+    render(
+      <LearnerToastProvider>
+        {await page('11', { from: 'saved' })}
+      </LearnerToastProvider>,
+    );
+    expect(screen.getAllByRole('link', { name: 'Về sổ từ' })).not.toHaveLength(
+      0,
+    );
+  });
+
+  it.each([{}, { from: 'review' }])(
+    'without ?from=saved (%o) the way back stays Tra từ',
+    async (search) => {
+      render(
+        <LearnerToastProvider>{await page('11', search)}</LearnerToastProvider>,
+      );
+      expect(screen.queryByRole('link', { name: 'Về sổ từ' })).toBeNull();
+    },
+  );
 
   it('not-found page links back to Tra từ', () => {
     render(

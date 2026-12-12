@@ -92,6 +92,9 @@ export function LearnerSidebar({ ai }: { ai: boolean }) {
   // M4.5 B1: the exam list and every screen below it keep "Thi thử HSK" active.
   const onExam =
     pathname === '/learn/exam' || pathname.startsWith('/learn/exam/');
+  // M3.8b (Q473): the video list and each player keep "Video" active.
+  const onVideos =
+    pathname === '/learn/videos' || pathname.startsWith('/learn/videos/');
   const onAssistant =
     pathname === '/learn/assistant' || pathname.startsWith('/learn/assistant/');
 
@@ -143,6 +146,11 @@ export function LearnerSidebar({ ai }: { ai: boolean }) {
         <Link href="/learn/exam" aria-current={onExam ? 'page' : undefined}>
           <Icon name="trophy" />
           Thi thử HSK
+          <NavPending />
+        </Link>
+        <Link href="/learn/videos" aria-current={onVideos ? 'page' : undefined}>
+          <Icon name="video" />
+          Video
           <NavPending />
         </Link>
         <SoonButton icon="mic" label="Phát âm" />

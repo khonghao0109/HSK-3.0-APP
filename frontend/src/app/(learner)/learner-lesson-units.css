@@ -1611,7 +1611,8 @@
   font-size: var(--fs-sm);
 }
 
-.learner-app .lu-flow .g-btn[disabled] {
+.learner-app .lu-flow .g-btn[disabled],
+.learner-app .lu-flow .g-btn[aria-disabled='true'] {
   background: var(--sand-300);
   color: var(--stone-700);
   cursor: not-allowed;

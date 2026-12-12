@@ -8,6 +8,7 @@ export function LearnerBackButton({
   className = 'icon-btn',
   ariaLabel = 'Quay lại',
   icon = 'arrow-left',
+  pushFallback = false,
   children,
 }: {
   fallbackHref?: string;
@@ -15,6 +16,8 @@ export function LearnerBackButton({
   ariaLabel?: string;
   /** Sprite symbol without the `i-` prefix (module 03 bars draw a chevron). */
   icon?: string;
+  /** Push `fallbackHref` instead of going back, so the page renders fresh (back/forward reuses the cached one). */
+  pushFallback?: boolean;
   /** M2.10b: web variants show a label next to the icon (mẫu word.html). */
   children?: ReactNode;
 }) {
@@ -22,7 +25,11 @@ export function LearnerBackButton({
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
-    if (typeof window !== 'undefined' && window.history.length > 1) {
+    if (
+      !pushFallback &&
+      typeof window !== 'undefined' &&
+      window.history.length > 1
+    ) {
       router.back();
     } else {
       router.push(fallbackHref);

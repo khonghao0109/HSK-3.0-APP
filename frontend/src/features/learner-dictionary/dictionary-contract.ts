@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { backendEnvelope } from '@/lib/api/backend-envelope';
+import { backendEnvelope, backendPage } from '@/lib/api/backend-envelope';
 
 // Server-only (Zod): the client components import types from here, never values.
 
@@ -81,6 +81,19 @@ export const backendDictionaryWordSchema = backendEnvelope(
 export const backendDictionarySavedSchema = backendEnvelope(
   dictionarySavedSchema,
 );
+
+/** One row of `GET /dictionary/saved-words` (Q481, A.5). */
+const savedWordSchema = z.object({
+  wordId: z.number().int().positive(),
+  hanzi: z.string(),
+  pinyin: z.string(),
+  meaningVi: z.string().nullable(),
+  levelCode: z.string().nullable(),
+  audio: wordAudioSchema,
+  savedAt: z.string(),
+});
+
+export const backendSavedWordsSchema = backendPage(savedWordSchema);
 
 export type DictionarySearchItem = z.output<typeof dictionarySearchItemSchema>;
 export type DictionaryWordDetail = z.output<typeof dictionaryWordDetailSchema>;

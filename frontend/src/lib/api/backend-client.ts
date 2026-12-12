@@ -93,6 +93,9 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/learning\/courses\/[A-Z0-9_]{3,40}\/enrollment$/,
   /^\/api\/v1\/learning\/current-course$/,
   /^\/api\/v1\/learning\/lessons\/\d+$/,
+  // M3.8b: learner video list and player.
+  /^\/api\/v1\/learning\/videos(?:\?[^#]*)?$/,
+  /^\/api\/v1\/learning\/videos\/\d+$/,
   /^\/api\/v1\/learning\/lessons\/\d+\/activity$/,
   /^\/api\/v1\/learning\/lessons\/\d+\/(?:start|complete)$/,
   /^\/api\/v1\/learning\/topics\/\d+\/(?:start|complete)$/,
@@ -103,6 +106,8 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/dictionary\?query=[^&#]+$/,
   /^\/api\/v1\/dictionary\/words\/\d+$/,
   /^\/api\/v1\/dictionary\/words\/\d+\/save$/,
+  // Q481: Sổ từ, with page, limit, levelCode and q.
+  /^\/api\/v1\/dictionary\/saved-words(?:\?[^#]*)?$/,
   /^\/api\/v1\/dictionary\/characters\/strokes\?hanzi=[^&#]+$/,
   // M4.2a (TL-118): exam intro + start. M4.2b Pha B (TL-134) adds the four
   // attempt routes; the question key is the snapshot key `q<number>` only.

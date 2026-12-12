@@ -27,9 +27,12 @@ import { videoLineSchema, videoWordSchema } from './video-contract';
  * editor reads; backend error codes go through for the Vietnamese messages.
  */
 
-/** Q425 SRT bytes; whole JSON bodies stay under the backend's 100 KB limit. */
+/** Q425 SRT bytes (DTO rule); whole JSON bodies follow the backend's 100 KB limit. */
 const SRT_MAX_BYTES = 90_000;
-const BODY_MAX_BYTES = 100_000;
+const SRT_TOO_LARGE = 'SRT_TOO_LARGE';
+export const VIDEO_BODY_MAX_BYTES = 102_400;
+
+class PayloadTooLarge extends Error {}
 
 const id = z.number().int().positive().max(2_147_483_647);
 const ms = z.number().int().min(0).max(359_999_999);
@@ -59,7 +62,9 @@ const INPUT = {
     srt: z
       .string()
       .min(1)
-      .refine((srt) => Buffer.byteLength(srt, 'utf8') <= SRT_MAX_BYTES),
+      .refine((srt) => Buffer.byteLength(srt, 'utf8') <= SRT_MAX_BYTES, {
+        error: SRT_TOO_LARGE,
+      }),
   }),
   preview: z.strictObject({ lines }),
   revision: z.strictObject({
@@ -180,9 +185,11 @@ function route(action: VideoAction) {
 }
 
 async function readJson(request: NextRequest): Promise<unknown> {
+  const declared = Number(request.headers.get('content-length') ?? 0);
+  if (declared > VIDEO_BODY_MAX_BYTES) throw new PayloadTooLarge();
   const text = await request.text();
-  if (Buffer.byteLength(text, 'utf8') > BODY_MAX_BYTES)
-    throw new SyntaxError('body too large');
+  if (Buffer.byteLength(text, 'utf8') > VIDEO_BODY_MAX_BYTES)
+    throw new PayloadTooLarge();
   return JSON.parse(text) as unknown;
 }
 
@@ -211,10 +218,17 @@ export async function handleVideoMutation(
   if (target.input) {
     try {
       const parsed = target.input.safeParse(await readJson(request));
-      if (!parsed.success) return failure(400);
+      if (!parsed.success)
+        return parsed.error.issues.every(
+          (issue) => issue.message === SRT_TOO_LARGE,
+        )
+          ? failure(413, SRT_TOO_LARGE)
+          : failure(400);
       body = parsed.data;
-    } catch {
-      return failure(400);
+    } catch (error) {
+      return error instanceof PayloadTooLarge
+        ? failure(413, 'PAYLOAD_TOO_LARGE')
+        : failure(400);
     }
   }
   let payload: unknown;

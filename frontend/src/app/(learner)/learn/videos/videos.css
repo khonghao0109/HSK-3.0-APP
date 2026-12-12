@@ -1,0 +1,548 @@
+/* Hán Lộ — M3.8b: danh sách video và trình xem (web/videos.html,
+   web/video-player.html dưới 1024px theo mobile/videos.html,
+   mobile/video-player.html). Số đo lấy từ docs/ui_reference/mobile/css/ux-a.css
+   (.uxa-v*, .uxa-sub, .uxa-tools…) và web/css/ux-b.css (.uxb-v*, .uxb-subs…);
+   màu dùng token của learner.css. Không ảnh i.ytimg.com (Q473). */
+
+/* ---------- Thanh tiêu đề mobile ---------- */
+.learner-app .vid-mbar,
+.learner-app .vidp-bar {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 56px;
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) 0;
+  background: var(--navy-900);
+  color: var(--white);
+}
+.learner-app .vid-mbar .icon-btn,
+.learner-app .vidp-bar .icon-btn {
+  color: var(--white);
+}
+.learner-app .vid-mbar__title,
+.learner-app .vidp-bar__title {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Danh sách ---------- */
+.learner-app .vid-page {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4) calc(var(--tabbar-height) + var(--sp-5));
+  background: var(--cream-50);
+}
+.learner-app .vid-list {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+.learner-app .vid-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+}
+.learner-app .vid-chips {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.learner-app .vid-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--surface-card);
+  color: var(--text-body);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.learner-app .vid-chip[aria-current='true'] {
+  background: var(--jade-800);
+  border-color: var(--jade-800);
+  color: var(--white);
+}
+.learner-app .vid-count {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.learner-app .vid-count b {
+  color: var(--text-strong);
+}
+.learner-app .vid-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.learner-app .vid-card {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+.learner-app .vid-card__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+.learner-app .vid-card__meta,
+.learner-app .vid-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.learner-app .vid-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+
+/* Ô chữ Hán thay ảnh đại diện (Q473). */
+.learner-app .vid-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: linear-gradient(135deg, var(--navy-900), var(--navy-700));
+}
+.learner-app .vid-thumb--v2 {
+  background: linear-gradient(135deg, var(--jade-800), var(--jade-600));
+}
+.learner-app .vid-thumb--v3 {
+  background: linear-gradient(135deg, var(--cinnabar-700), var(--cinnabar-600));
+}
+.learner-app .vid-thumb--v4 {
+  background: linear-gradient(135deg, var(--navy-800), var(--blue-600));
+}
+.learner-app .vid-thumb--v5 {
+  background: linear-gradient(135deg, var(--violet-700), var(--violet-600));
+}
+.learner-app .vid-thumb--v6 {
+  background: linear-gradient(135deg, var(--jade-900), var(--jade-600));
+}
+.learner-app .vid-thumb__char,
+.learner-app .vid-stage__char {
+  position: absolute;
+  right: -6px;
+  bottom: -18px;
+  font-family: var(--font-cn-serif);
+  font-size: 5rem;
+  line-height: 1;
+  color: rgb(255 255 255 / 18%);
+  pointer-events: none;
+}
+.learner-app .vid-thumb__play {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 92%);
+  color: var(--navy-900);
+}
+.learner-app .vid-thumb__time,
+.learner-app .vid-stage__time,
+.learner-app .vid-stage__label {
+  position: absolute;
+  padding: 2px var(--sp-2);
+  border-radius: 6px;
+  background: rgb(7 20 48 / 82%);
+  color: var(--white);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.learner-app .vid-thumb__time,
+.learner-app .vid-stage__time {
+  right: 8px;
+  bottom: 8px;
+}
+.learner-app .vid-stage__label {
+  left: 12px;
+  top: 12px;
+  font-weight: 600;
+}
+
+/* ---------- Trình xem ---------- */
+.learner-app .vidp {
+  display: grid;
+  min-height: 100dvh;
+  align-content: start;
+  background: var(--cream-50);
+}
+.learner-app .vidp-body {
+  display: grid;
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-6);
+  min-width: 0;
+}
+.learner-app .vidp-left,
+.learner-app .vidp-right {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+  align-content: start;
+}
+.learner-app .vidp-right {
+  padding: 0 var(--sp-4);
+}
+.learner-app .vid-stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--navy-950), var(--navy-700));
+}
+.learner-app .vid-stage__frame,
+.learner-app .vid-stage__frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.learner-app .vid-stage__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: auto;
+  width: 72px;
+  height: 72px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 94%);
+  color: var(--navy-900);
+  cursor: pointer;
+}
+.learner-app .vid-stage__play:focus-visible {
+  outline: 3px solid var(--jade-200);
+  outline-offset: 3px;
+}
+.learner-app .vid-stage__error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  background: rgb(7 20 48 / 92%);
+  color: var(--white);
+  text-align: center;
+}
+.learner-app .vid-title {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Phụ đề, công cụ, câu, từ vựng (ux-a .uxa-sub/.uxa-tools, ux-b .uxb-subs/.uxb-vrow) ---------- */
+.learner-app .vid-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.learner-app .vid-fine {
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.learner-app .vid-subs,
+.learner-app .vid-lines,
+.learner-app .vid-card-section {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0 var(--sp-4);
+  padding: var(--sp-4);
+}
+.learner-app .vid-subline {
+  padding: var(--sp-2) var(--sp-3);
+  border-left: 3px solid transparent;
+  border-radius: var(--r-md);
+}
+.learner-app .vid-subline.is-on {
+  background: var(--jade-50);
+  border-left-color: var(--jade-700);
+}
+.learner-app .vid-subline__cn {
+  font-family: var(--font-cn);
+  font-size: var(--fs-xl);
+  color: var(--text-strong);
+}
+.learner-app .vid-subline__py {
+  font-size: var(--fs-md);
+  color: var(--stone-700);
+}
+.learner-app .vid-subline__vi {
+  font-size: var(--fs-md);
+  color: var(--text-body);
+}
+.learner-app .vid-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--cream-100);
+}
+.learner-app .vid-seg button {
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-body);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.learner-app .vid-seg button[aria-pressed='true'] {
+  background: var(--surface-card);
+  color: var(--jade-800);
+  box-shadow:
+    var(--shadow-card),
+    inset 0 0 0 1px var(--jade-200);
+}
+.learner-app .vid-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0 var(--sp-4);
+}
+.learner-app .vid-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--surface-card);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.learner-app .vid-tool[aria-pressed='true'] {
+  background: var(--jade-50);
+  border-color: var(--jade-700);
+  color: var(--jade-800);
+}
+.learner-app .vid-tool:disabled,
+.learner-app .vid-tool[aria-disabled='true'],
+.learner-app .vid-seg button:disabled,
+.learner-app .vid-lines__item:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.learner-app button.vid-chip {
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.learner-app button.vid-chip[aria-pressed='true'] {
+  background: var(--jade-800);
+  border-color: var(--jade-800);
+  color: var(--white);
+}
+.learner-app .vid-shadow {
+  display: grid;
+  gap: var(--sp-2);
+}
+.learner-app .vid-shadow .vid-fine {
+  margin: 0 var(--sp-4);
+}
+.learner-app .vid-shadow__take {
+  max-width: 100%;
+}
+.learner-app .vid-lines__list,
+.learner-app .vid-words {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.learner-app .vid-lines__item {
+  display: flex;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-body);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.learner-app .vid-lines__item[aria-current='true'] {
+  background: var(--jade-50);
+  color: var(--jade-800);
+}
+.learner-app .vid-word {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 56px;
+}
+.learner-app .vid-word + .vid-word {
+  border-top: 1px solid var(--border-default);
+}
+.learner-app .vid-word__main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.learner-app .vid-word__main b {
+  font-family: var(--font-cn);
+  font-size: var(--fs-lg);
+  color: var(--text-strong);
+}
+.learner-app .vid-word__main span {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 359px) {
+  .learner-app .vid-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  /* :has() vì trình xem là khung tập trung như .ex/.done-main mà không sửa learner-web.css dùng chung. */
+  .learner-app
+    .w-app:has(> .w-side):has(.app > .vidp):not(:has(.app > .ex)):not(
+      :has(.app > .done-main)
+    ) {
+    display: block;
+    background: none;
+  }
+  .learner-app .w-app:has(.app > .vidp) > .w-side {
+    display: none;
+  }
+  .learner-app .app:has(> .vidp) {
+    max-width: none;
+    box-shadow: none;
+    background: var(--cream-50);
+  }
+  /* Page CSS comes after learner-web.css, so the mobile bar's own display beats `.m-only` (as exam-list.css). */
+  .learner-app .vid-mbar {
+    display: none;
+  }
+  .learner-app .vid-page {
+    width: 100%;
+    max-width: calc(var(--w-max) + 2 * var(--w-pad));
+    margin-inline: auto;
+    padding: var(--sp-8) var(--w-pad) var(--sp-12);
+    background: none;
+  }
+  .learner-app .w-pagehead.w-only {
+    display: flex;
+  }
+  .learner-app .vid-list {
+    gap: var(--sp-5);
+    padding: var(--sp-6);
+  }
+  .learner-app .vid-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+  .learner-app .vid-card {
+    gap: var(--sp-2);
+  }
+  .learner-app .vid-card__title {
+    font-size: var(--fs-md);
+  }
+  .learner-app .vid-card__meta,
+  .learner-app .vid-meta {
+    font-size: var(--fs-sm);
+  }
+  .learner-app .vid-thumb__char {
+    font-size: 7rem;
+  }
+  .learner-app .vid-thumb__play {
+    width: 52px;
+    height: 52px;
+  }
+  .learner-app .vid-count {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .learner-app .vidp-bar {
+    background: var(--surface-card);
+    color: var(--text-strong);
+    border-bottom: 1px solid var(--border-default);
+    padding-left: var(--sp-4);
+  }
+  .learner-app .vidp-bar .icon-btn {
+    color: var(--text-strong);
+  }
+  .learner-app .vidp-body {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: var(--sp-6);
+    align-items: start;
+    width: min(100%, 1200px);
+    margin: 0 auto;
+    padding: var(--sp-6) var(--sp-6) var(--sp-10);
+  }
+  .learner-app .vidp-right {
+    padding: 0;
+  }
+  .learner-app .vid-stage {
+    border-radius: var(--r-lg);
+  }
+  .learner-app .vid-stage__char {
+    right: 4%;
+    bottom: -14%;
+    font-size: 12rem;
+    color: rgb(255 255 255 / 14%);
+  }
+  .learner-app .vid-title {
+    font-size: var(--fs-xl);
+  }
+  .learner-app .vid-subs,
+  .learner-app .vid-lines,
+  .learner-app .vid-card-section,
+  .learner-app .vid-tools,
+  .learner-app .vid-shadow .vid-fine {
+    margin: 0;
+  }
+}

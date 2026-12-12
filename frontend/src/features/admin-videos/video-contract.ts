@@ -88,6 +88,9 @@ export const videoWordTagSchema = z.object({
   hanzi: z.string(),
   wordId: id,
   levelId: id,
+  levelCode: z.string().nullable(),
+  pinyin: z.string().nullable(),
+  meaningVi: z.string().nullable(),
 });
 
 export const backendVideoDetailSchema = backendEnvelope(
@@ -145,10 +148,7 @@ export function videoEditorInitial(detail: VideoDetail) {
       meaningVi: line.meaningVi,
     })),
     tags: Object.fromEntries(
-      detail.wordTags.map(({ hanzi, wordId, levelId }) => [
-        hanzi,
-        { wordId, levelId },
-      ]),
+      detail.wordTags.map(({ hanzi, ...tag }) => [hanzi, tag]),
     ),
   };
 }
