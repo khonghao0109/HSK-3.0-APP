@@ -35,7 +35,8 @@ về BFF web: `${APP_PUBLIC_URL}/api/auth/oauth/{google|facebook}/callback`.
    trên state). Backend tạo `OAuthLoginState`, trả `{ authorizationUrl, binding }`.
    `binding` là chuỗi ngẫu nhiên 32 byte; backend chỉ lưu SHA-256.
 3. BFF đặt cookie `hsk_oauth_binding` (httpOnly, `SameSite=Lax`, `Secure` ở production,
-   `Path=/api/auth/oauth`, 10 phút) và trả `{ authorizationUrl }`; trang chuyển bằng
+   `Path=/api/auth/oauth`, 10 phút) và trả `{ authorizationUrl }`. Đăng nhập có `next` thì BFF đặt
+   thêm cookie `hsk_oauth_next` cùng thuộc tính, chứa đích đã kiểm (GĐ5-TAIL A1). Trang chuyển bằng
    `window.location.assign` (điều hướng, không phải submit form, nên CSP `form-action` không chặn).
 4. Nhà cung cấp `302` về `GET /api/auth/oauth/{p}/callback?code&state` (hoặc `?error`). BFF gửi
    `POST /api/v1/auth/oauth/{p}/callback { code, state, binding }` (binding lấy từ cookie, rồi xoá cookie).
@@ -47,7 +48,9 @@ về BFF web: `${APP_PUBLIC_URL}/api/auth/oauth/{google|facebook}/callback`.
 6. BFF giữ kiểm `role === 'user'` như login, đặt cookie phiên như hiện có, `303` tới `returnUrl`
    backend trả về nếu nó nằm trong allowlist ở bước 1, còn lại `/learn` (tài khoản mới đi tiếp
    onboarding qua guard sẵn có). Lỗi → `303` tới `/sign-in?oauth=<mã>` hoặc `/sign-up?oauth=<mã>`
-   với mã trong danh sách cố định (§6). **Không nhận đường dẫn tự do từ người dùng**: chỉ ba giá trị
+   với mã trong danh sách cố định (§6). Lỗi về trang Đăng nhập (kể cả huỷ ở nhà cung cấp) mang lại
+   `next`/`anchor` dựng từ cookie `hsk_oauth_next` sau khi kiểm lại allowlist, để thử lại vẫn tới
+   đúng trang (A1); giá trị lạ trong cookie bị bỏ. Mọi chuyển hướng của callback xoá cả hai cookie. **Không nhận đường dẫn tự do từ người dùng**: chỉ ba giá trị
    khớp tuyệt đối, kiểm ở trang, BFF và backend (chống open redirect, R7).
 
 Route callback không đi qua kiểm Origin của BFF (điều hướng từ nhà cung cấp không mang Origin cùng

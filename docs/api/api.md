@@ -209,7 +209,12 @@ Cơ chế xoay vòng (rotation), khoảng ân hạn (grace period) và phát hi�
     KHÔNG thu hồi thêm session nào của user; session kế tiếp (successor) của bên thắng cuộc vẫn giữ nguyên hiệu lực.
   - Nếu session mang lý do `rotated` và `revokedAt <= CURRENT_TIMESTAMP - 10s` (ngoài khoảng ân hạn 10 giây): coi là
     dùng lại token đã bị xoay vòng (refresh reuse). Server thu hồi TOÀN BỘ session còn lại của user với lý do
-    `refresh_reuse`, rồi trả 401.
+    `refresh_reuse`, rồi trả 401. Ngoại lệ (GĐ5-TAIL A3): nếu từ lúc token được xoay vòng đã có một lần thu hồi
+    mọi session của user do đặt lại mật khẩu (`password_reset`) hoặc do Google chứng minh email lấy lại tài khoản
+    (`oauth_takeover`), mọi session nối tiếp token đó đã bị cắt: server chỉ trả 401, không thu hồi các session mới
+    của chủ tài khoản. Lần thu hồi đó không có session nào đang mở (nên không để lại dấu) thì vẫn xử lý như dùng lại;
+    còn một session tạo trong khoảng từ lúc xoay vòng tới lần thu hồi mà vẫn sống (một refresh chạy đua với lần thu hồi)
+    thì cũng xử lý như dùng lại. Hai mốc đều lấy theo đồng hồ DB.
   - Đánh đổi an toàn: khoảng ân hạn 10 giây giúp loại bỏ race condition làm huỷ nhầm session hợp lệ của người dùng khi
     nhiều tab hoặc luồng cùng refresh một lúc; đổi lại, nếu token bị kẻ tấn công đánh cắp và dùng lại đúng trong 10 giây
     đầu sau khi xoay vòng thì các session còn lại của nạn nhân chưa bị revoke ngay lập tức (request của kẻ tấn công vẫn

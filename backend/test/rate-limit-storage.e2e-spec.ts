@@ -22,6 +22,20 @@ import { assertDisposableTestDatabase } from './utils/assert-disposable-database
 const TTL_MS = 60_000;
 const LIMIT = 20;
 const CONCURRENT_HITS = 50;
+/**
+ * GĐ5-TAIL B2: each replica's pool. Prisma's default (2 × CPUs + 1, 21 here)
+ * made 50 concurrent requests open up to 42 connections to a PostgreSQL that
+ * other sessions share (max_connections 100); when they did not fit, the
+ * storage threw P2037 and the request was a 500, not a 429. Five per replica
+ * still races two pools on one counter.
+ */
+const REPLICA_POOL_SIZE = 5;
+
+function replicaDatabaseUrl(): string {
+  const url = new URL(process.env.DATABASE_URL ?? '');
+  url.searchParams.set('connection_limit', String(REPLICA_POOL_SIZE));
+  return url.toString();
+}
 
 @Controller()
 class ProbeController {
@@ -56,7 +70,15 @@ async function createReplica(): Promise<INestApplication> {
     ],
     controllers: [ProbeController],
     providers: [{ provide: APP_GUARD, useClass: CustomThrottlerGuard }],
-  }).compile();
+  })
+    .overrideProvider(PrismaService)
+    .useFactory({
+      factory: () =>
+        new PrismaService({
+          datasources: { db: { url: replicaDatabaseUrl() } },
+        }),
+    })
+    .compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>();
   configureTrustProxy(app, app.get(ConfigService));
   await app.listen(0, '127.0.0.1');
@@ -118,6 +140,10 @@ describe('PostgreSQL rate limit storage (e2e)', () => {
     );
 
     const statuses = responses.map((response) => response.status);
+    // A storage or connection failure is a 500, never counted as a 429.
+    expect(
+      statuses.filter((status) => status !== 200 && status !== 429),
+    ).toEqual([]);
     expect(statuses.filter((status) => status === 200)).toHaveLength(LIMIT);
     expect(statuses.filter((status) => status === 429)).toHaveLength(
       CONCURRENT_HITS - LIMIT,

@@ -63,8 +63,12 @@ export default async function LearnerProfilePage({
 }: {
   searchParams?: Promise<{ anchor?: string | string[] }>;
 } = {}) {
-  const signIn =
-    (await searchParams)?.anchor === 'nhac-hoc' ? SIGN_IN_TO_REMINDER : SIGN_IN;
+  const toReminder = (await searchParams)?.anchor === 'nhac-hoc';
+  const signIn = toReminder ? SIGN_IN_TO_REMINDER : SIGN_IN;
+  // GĐ5-TAIL A2: /consent brings the learner back to the same section.
+  const here = toReminder
+    ? '/learn/profile?anchor=nhac-hoc#nhac-hoc'
+    : '/learn/profile';
   const session = await getServerLearnerSession();
   if (session.state !== 'learner' || !session.token) {
     redirect(signIn);
@@ -93,24 +97,24 @@ export default async function LearnerProfilePage({
     greetingName = home.greetingName;
     streakDays = home.streakDays;
   } catch (error) {
-    redirectIfConsentRequired(error, '/learn/profile');
+    redirectIfConsentRequired(error, here);
     if (isAuthFailure(error)) authFailed = true;
     else nameUnavailable = true;
   }
 
   const consents = await optionalRead;
   if (consents.error !== null) {
-    redirectIfConsentRequired(consents.error, '/learn/profile');
+    redirectIfConsentRequired(consents.error, here);
     if (isAuthFailure(consents.error)) authFailed = true;
   }
   const placement = await placementRead;
   if (placement.error !== null) {
-    redirectIfConsentRequired(placement.error, '/learn/profile');
+    redirectIfConsentRequired(placement.error, here);
     if (isAuthFailure(placement.error)) authFailed = true;
   }
   const reminder = await goalRead;
   if (reminder.error !== null) {
-    redirectIfConsentRequired(reminder.error, '/learn/profile');
+    redirectIfConsentRequired(reminder.error, here);
     if (isAuthFailure(reminder.error)) authFailed = true;
   }
   if (authFailed) {

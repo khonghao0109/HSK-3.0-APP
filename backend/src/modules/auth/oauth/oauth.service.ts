@@ -22,7 +22,7 @@ import {
 import { PrismaService } from '../../../prisma/prisma.service';
 import type { AcceptedDocumentDto } from '../../legal/dto/consent.dto';
 import { ConsentService } from '../../legal/consent.service';
-import { AuthService } from '../auth.service';
+import { AuthService, SESSION_CUT_REASONS } from '../auth.service';
 import { IdTokenError } from './google-id-token';
 import {
   OAuthProviders,
@@ -140,15 +140,15 @@ async function markLogin(
 }
 
 /** Ends every open session of the account (squatter evicted, R1). */
-async function revokeSessions(
-  db: Prisma.TransactionClient,
-  userId: number,
-  now: Date,
-) {
-  await db.userSession.updateMany({
-    where: { userId, revokedAt: null },
-    data: { revokedAt: now, revocationReason: 'oauth_takeover' },
-  });
+async function revokeSessions(db: Prisma.TransactionClient, userId: number) {
+  // DB clock, like rotation's "revokedAt": the refresh reuse check compares
+  // the two (GĐ5-TAIL A3).
+  await db.$executeRaw`
+    UPDATE "UserSession"
+    SET "revokedAt" = CURRENT_TIMESTAMP,
+        "revocationReason" = ${SESSION_CUT_REASONS[0]}
+    WHERE "userId" = ${userId} AND "revokedAt" IS NULL
+  `;
 }
 
 /** F10: a callback error names the client of the consumed attempt. */
@@ -528,7 +528,7 @@ export class OAuthService {
               where: { userId: existing.id, providerVerifiedEmail: false },
             });
             if (dropped.count > 0) {
-              await revokeSessions(db, existing.id, now);
+              await revokeSessions(db, existing.id);
             }
             await this.link(existing.id, identity, now, true, db);
             await markLogin(db, existing.id, now);
@@ -612,7 +612,7 @@ export class OAuthService {
     password: string,
   ) {
     await tx.user.update({ where: { id: userId }, data: { password } });
-    await revokeSessions(tx, userId, new Date());
+    await revokeSessions(tx, userId);
     await tx.authIdentity.deleteMany({
       where: { userId, providerVerifiedEmail: false },
     });

@@ -804,16 +804,16 @@ describe('Question Authoring V1 E2E (M4.1a)', () => {
       { slug: 'audit', name: 'Audit', questionCount: 0 },
     ]);
 
-    // name ASC, id ASC, and the limit cap.
+    // name ASC, id ASC, and the limit cap. The order follows the DB collation
+    // and other suites add tags (`gen-*`) to the same DB, so only this suite's
+    // own tags are compared; they sort the same in every collation.
     const all = await adminGet('/admin/cms/tags', { limit: 100 });
     expect(Array.isArray(all.body.data)).toBe(true);
-    expect(all.body.data.length).toBeGreaterThanOrEqual(2);
+    const own = ['Audit', 'Gia đình', 'Lưu trữ', 'Truy vấn nhãn', 'Từ vựng'];
     const names = all.body.data.map((tag: { name: string }) => tag.name);
-    expect(names).toEqual(
-      [...names].sort((left, right) =>
-        left < right ? -1 : left > right ? 1 : 0,
-      ),
-    );
+    const seen = names.filter((name: string) => own.includes(name));
+    expect(seen.length).toBeGreaterThanOrEqual(2);
+    expect(seen).toEqual(own.filter((name) => seen.includes(name)));
     const badQuery = await adminGet('/admin/cms/tags', { q: 'x'.repeat(41) });
     expect(badQuery.status).toBe(400);
   });

@@ -293,6 +293,10 @@ metrics token giả),
 dựng lại database mặc định `hsk_e2e_test`, sinh Prisma Client (vì
 `npm ci --ignore-scripts` bỏ qua postinstall) rồi chạy `prisma migrate deploy`.
 
+Mỗi test e2e backend có hạn 30 giây (`testTimeout` trong `backend/test/jest-e2e.json`, GĐ5-TAIL
+B1) thay vì 5 giây mặc định của Jest: test chạy với PostgreSQL thật trên máy dùng chung, máy tải
+cao làm một request kèm vài lượt DB vượt 5 giây mà code không sai. Không assertion nào đổi theo.
+
 Muốn dùng Postgres sẵn có thì set `DATABASE_URL` (và `TEST_DATABASE_URL` nếu URL mang
 `?schema=public`) tới database có tên kết thúc bằng `test`, `e2e`, `verify`,
 `disposable` hoặc `hardening`. Khi người gọi tự chỉ định database như vậy — CI cũng đi

@@ -696,7 +696,10 @@ describe('AdminUsersTable — AI chat access (M7.4d1)', () => {
     expect(
       within(dialog).queryByRole('button', { name: 'Xác nhận thu hồi' }),
     ).toBeNull();
-    expect(within(dialog).getByLabelText('Loại tài khoản')).toHaveFocus();
+    // B4: the focus moves in an effect after the commit findBy saw.
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText('Loại tài khoản')).toHaveFocus(),
+    );
   });
 
   it('returns to the granted view when that re-read still says granted', async () => {
@@ -710,9 +713,12 @@ describe('AdminUsersTable — AI chat access (M7.4d1)', () => {
       within(dialog).queryByRole('button', { name: 'Xác nhận thu hồi' }),
     ).toBeNull();
     expect(within(dialog).queryByLabelText('Loại tài khoản')).toBeNull();
-    expect(
-      within(dialog).getByRole('button', { name: 'Thu hồi quyền' }),
-    ).toHaveFocus();
+    // B4: the focus moves in an effect after the commit findBy saw.
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole('button', { name: 'Thu hồi quyền' }),
+      ).toHaveFocus(),
+    );
   });
 
   it('moves focus to "Thu hồi quyền" when a lost grant is re-read as granted', async () => {
@@ -726,9 +732,12 @@ describe('AdminUsersTable — AI chat access (M7.4d1)', () => {
     const grant = within(dialog).getByRole('button', { name: 'Cấp quyền' });
     grant.focus();
     fireEvent.click(grant);
-    expect(
-      await within(dialog).findByRole('button', { name: 'Thu hồi quyền' }),
-    ).toHaveFocus();
+    const revoke = await within(dialog).findByRole('button', {
+      name: 'Thu hồi quyền',
+    });
+    // GĐ5-TAIL B4: findBy resolves on the DOM commit; the focus is moved by
+    // an effect that runs after it, later still on a loaded machine.
+    await waitFor(() => expect(revoke).toHaveFocus());
     expect(within(dialog).getByRole('alert')).toHaveTextContent(
       'Không thực hiện được thao tác. Thử lại sau.',
     );
@@ -765,7 +774,15 @@ describe('AdminUsersTable — AI chat access (M7.4d1)', () => {
 
   it('closes on Escape and returns focus to the opener', async () => {
     serve(ok(NO_ACCESS));
-    const { opener } = await openFor(activeUser, 'Chưa được cấp quyền.');
+    const { opener, dialog } = await openFor(
+      activeUser,
+      'Chưa được cấp quyền.',
+    );
+    // GĐ5-TAIL B4: Esc once the dialog has settled (its first focus, an
+    // effect after the commit, has run), as a person would press it.
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText('Loại tài khoản')).toHaveFocus(),
+    );
     fireEvent(dialogElement(), new Event('cancel', { cancelable: true }));
     await waitFor(() => expect(dialogElement().open).toBe(false));
     await waitFor(() => expect(opener).toHaveFocus());
