@@ -11,6 +11,7 @@ import {
 export type LessonCorrectAnswer =
   | { optionId: string }
   | { acceptedTexts: string[]; caseSensitive: boolean }
+  | { acceptedTexts: string[]; caseSensitive: false; pinyin: string | null }
   | { tokenIds: string[] };
 
 export type LessonAttemptSummary = {
@@ -27,6 +28,8 @@ export type LessonAttemptSummary = {
   submittedAt: Date | null;
   /** Present only on a wrong attempt; omitted (no key) otherwise. */
   correctAnswer?: LessonCorrectAnswer;
+  /** Dictation pinyin mode (Q455): right syllables, wrong tone; key omitted otherwise. */
+  toneMismatch?: true;
 };
 
 export function serializeLessonAttempt(attempt: {
@@ -62,6 +65,7 @@ export function serializeLessonAttempt(attempt: {
     submittedAt: attempt.submittedAt,
     // Omit the key entirely when there is nothing safe to reveal.
     ...(correctAnswer === undefined ? {} : { correctAnswer }),
+    ...(readToneMismatch(attempt.detailJson) ? { toneMismatch: true } : {}),
   };
 }
 
@@ -103,6 +107,15 @@ function readSnapshotCorrectAnswer(
             caseSensitive: value.caseSensitive === true,
           }
         : undefined;
+    case 'dictation':
+      // `caseSensitive` keeps the fill_blank shape that clients already read.
+      return isStringArray(value.acceptedTexts)
+        ? {
+            acceptedTexts: value.acceptedTexts,
+            caseSensitive: false,
+            pinyin: typeof value.pinyin === 'string' ? value.pinyin : null,
+          }
+        : undefined;
     case 'arrange_sentence':
       return isStringArray(value.tokenIds)
         ? { tokenIds: value.tokenIds }
@@ -111,6 +124,15 @@ function readSnapshotCorrectAnswer(
     default:
       return undefined;
   }
+}
+
+function readToneMismatch(detail: unknown): boolean {
+  return (
+    detail !== null &&
+    typeof detail === 'object' &&
+    !Array.isArray(detail) &&
+    (detail as Record<string, unknown>).toneMismatch === true
+  );
 }
 
 function isStringArray(value: unknown): value is string[] {

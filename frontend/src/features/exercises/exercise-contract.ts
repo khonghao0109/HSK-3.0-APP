@@ -13,6 +13,7 @@ export const exerciseTypes = [
   'arrange_sentence',
   'speaking_repeat',
   'matching',
+  'dictation',
 ] as const;
 export const exerciseStatuses = ['draft', 'published', 'archived'] as const;
 

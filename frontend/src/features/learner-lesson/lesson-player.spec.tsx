@@ -1297,4 +1297,185 @@ describe('LessonPlayer', () => {
     ).toBe('false');
     expect(screen.getByText('Tốc độ 1×')).toBeInTheDocument();
   });
+
+  // M3.7 (Q455, Q456): listen, type the sentence, Xác nhận; a miss shows the
+  // explanation, the authored sentence (+ pinyin) and only Tiếp tục (Q50).
+  describe('dictation', () => {
+    const hanzi: PlayerExercise = {
+      id: 31,
+      topicId: null,
+      prompt: 'Nghe và chép lại câu bạn nghe được.',
+      answered: false,
+      kind: 'dictation',
+      inputMode: 'hanzi',
+      media: { id: 9, duration: 5 },
+    };
+    const pinyin: PlayerExercise = { ...hanzi, id: 32, inputMode: 'pinyin' };
+
+    function answerWith(response: Response) {
+      fetchSpy.mockImplementation((input) =>
+        Promise.resolve(
+          String(input).includes('/attempts')
+            ? response
+            : ok({ success: true, data: {} }),
+        ),
+      );
+    }
+
+    it('shows the hanzi field with its label, the hint and the play button', () => {
+      answerWith(attempt(true));
+      render(
+        <LessonPlayer
+          lessonId={5}
+          lessonTitle="Mua sắm"
+          exercises={[hanzi]}
+          startIndex={0}
+          needsStart={false}
+          lessonDone={false}
+        />,
+      );
+      expect(screen.getByText('Mua sắm · Nghe chép')).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', {
+          level: 2,
+          name: 'Nghe và chép lại câu bạn nghe được.',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Chạm nút phát để nghe. Bạn có thể nghe lại nhiều lần trước khi kiểm tra.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Phát câu cần chép' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /Nghe lại/ }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/tối đa 3 lần/)).toBeNull();
+      const field = screen.getByLabelText('Câu bạn nghe được');
+      expect(field.tagName).toBe('TEXTAREA');
+      expect(field).toHaveAttribute('placeholder', 'Nhập câu chữ Hán…');
+      expect(field).toHaveAttribute('lang', 'zh-Hans');
+      expect(field).toHaveAttribute('maxLength', '512');
+      expect(field).toHaveClass('cn');
+      expect(checkButton()).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('uses the pinyin placeholder and a Latin pinyin field in pinyin mode', () => {
+      answerWith(attempt(true));
+      renderPlayer([pinyin]);
+      const field = screen.getByLabelText('Câu bạn nghe được');
+      expect(field).toHaveAttribute(
+        'placeholder',
+        'Nhập pinyin, ví dụ: nǐ hǎo hoặc ni3 hao3…',
+      );
+      expect(field).toHaveAttribute('lang', 'zh-Latn-pinyin');
+      expect(field).toHaveAttribute('autoCapitalize', 'off');
+      expect(field).toHaveAttribute('autoCorrect', 'off');
+      expect(field).not.toHaveClass('cn');
+    });
+
+    it('sends the trimmed text and shows Chính xác', async () => {
+      answerWith(attempt(true));
+      renderPlayer([hanzi]);
+      const field = screen.getByLabelText('Câu bạn nghe được');
+      fireEvent.change(field, { target: { value: '  你好。 ' } });
+      expect(checkButton()).not.toHaveAttribute('aria-disabled');
+      fireEvent.click(checkButton());
+      await screen.findByText('Chính xác');
+      const [, init] = attemptCalls()[0] ?? [];
+      expect(JSON.parse(String(init?.body))).toMatchObject({
+        answer: { text: '你好。' },
+      });
+      expect(field).toHaveAttribute('readOnly');
+      expect(screen.getByRole('button', { name: 'Tiếp tục' })).toHaveFocus();
+    });
+
+    it('keeps the Enter that commits an IME candidate from sending (WebKit keyCode 229)', () => {
+      answerWith(attempt(true));
+      renderPlayer([hanzi]);
+      const field = screen.getByLabelText('Câu bạn nghe được');
+      fireEvent.change(field, { target: { value: '这家商店' } });
+      fireEvent.keyDown(field, { key: 'Enter', keyCode: 229 });
+      expect(attemptCalls()).toHaveLength(0);
+    });
+
+    it('says why Hán characters cannot be sent in pinyin mode', () => {
+      answerWith(attempt(true));
+      renderPlayer([pinyin]);
+      const field = screen.getByLabelText('Câu bạn nghe được');
+      fireEvent.change(field, { target: { value: '你好' } });
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Bài này chép pinyin. Hãy tắt bộ gõ chữ Hán.',
+      );
+      expect(field).toHaveAttribute('aria-describedby', 'dc-pinyin-only');
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(attemptCalls()).toHaveLength(0);
+    });
+
+    it('sends nothing for blank text on Enter', () => {
+      answerWith(attempt(true));
+      renderPlayer([hanzi]);
+      const field = screen.getByLabelText('Câu bạn nghe được');
+      fireEvent.change(field, { target: { value: '   ' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(attemptCalls()).toHaveLength(0);
+    });
+
+    it('shows the explanation and the sentence on a hanzi miss, then only Tiếp tục', async () => {
+      answerWith(
+        attempt(false, 'Chú ý chữ 便宜.', {
+          acceptedTexts: ['这家商店的衣服很便宜。'],
+          caseSensitive: false,
+          pinyin: null,
+        }),
+      );
+      const { container } = renderPlayer([hanzi]);
+      const field = screen.getByLabelText('Câu bạn nghe được');
+      fireEvent.change(field, { target: { value: '这家商店的衣服很贵。' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      await screen.findByText('Chưa đúng', {
+        selector: '.m02-feedback__title',
+      });
+      const bar = container.querySelector('.m02-feedback--wrong');
+      expect(bar?.textContent).toContain('Chú ý chữ 便宜.');
+      expect(bar?.textContent).toContain('Đáp án đúng: 这家商店的衣服很便宜。');
+      expect(bar?.textContent).not.toContain('(');
+      expect(bar?.textContent).not.toContain('Đúng âm, sai thanh.');
+      expect(
+        within(bar as HTMLElement)
+          .getAllByRole('button')
+          .map((b) => b.textContent),
+      ).toEqual(['Tiếp tục']);
+    });
+
+    it('adds the pinyin and "Đúng âm, sai thanh." on a pinyin tone miss, and speaks them', async () => {
+      answerWith(
+        ok({
+          success: true,
+          data: {
+            isCorrect: false,
+            explanation: null,
+            toneMismatch: true,
+            correctAnswer: {
+              acceptedTexts: ['你好。'],
+              caseSensitive: false,
+              pinyin: 'nǐ hǎo',
+            },
+          },
+        }),
+      );
+      const { container } = renderPlayer([pinyin]);
+      const field = screen.getByLabelText('Câu bạn nghe được');
+      fireEvent.change(field, { target: { value: 'ni3 hao2' } });
+      fireEvent.click(checkButton());
+      await screen.findByText('Đúng âm, sai thanh.');
+      const bar = container.querySelector('.m02-feedback--wrong');
+      expect(bar?.textContent).toContain('Đáp án đúng: 你好。 (nǐ hǎo)');
+      expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe(
+        'Chưa đúng. Đúng âm, sai thanh. Đáp án đúng: 你好。 (nǐ hǎo)',
+      );
+    });
+  });
 });

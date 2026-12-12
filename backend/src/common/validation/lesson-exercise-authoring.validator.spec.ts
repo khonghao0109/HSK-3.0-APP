@@ -4,6 +4,7 @@ import {
   lessonExerciseTextMatchKey,
   normalizeLessonExerciseIdentifier,
   normalizeLessonExerciseText,
+  isLessonExerciseTypePublishable,
   validateLessonExerciseAuthoring,
 } from './lesson-exercise-authoring.validator';
 
@@ -595,6 +596,178 @@ describe('LessonExercise authoring validator', () => {
         { code: 'string_required', path: 'content.pairs[0].right' },
       );
     });
+  });
+});
+
+describe('dictation (M3.7, Q455)', () => {
+  const dictation = {
+    type: 'dictation' as const,
+    prompt: 'Nghe và chép lại câu bạn nghe được.',
+    content: { inputMode: 'hanzi' },
+    answer: { acceptedTexts: ['我想买这件衣服。'] },
+    mediaId: 42,
+  };
+  const pinyinMode = {
+    ...dictation,
+    content: { inputMode: 'pinyin' },
+    answer: { acceptedTexts: ['你好'], pinyin: 'nǐ hǎo' },
+  };
+
+  it.each(['draft', 'publish'] as const)('accepts both modes in %s', (mode) => {
+    expect(validateLessonExerciseAuthoring(dictation, mode)).toEqual(dictation);
+    expect(validateLessonExerciseAuthoring(pinyinMode, mode)).toEqual(
+      pinyinMode,
+    );
+  });
+
+  it('is publishable', () => {
+    expect(isLessonExerciseTypePublishable('dictation')).toBe(true);
+  });
+
+  it('requires audio to publish but not to save a draft', () => {
+    const noMedia = {
+      type: dictation.type,
+      prompt: dictation.prompt,
+      content: dictation.content,
+      answer: dictation.answer,
+    };
+    expect(validateLessonExerciseAuthoring(noMedia, 'draft')).toEqual(noMedia);
+    expectValidationError(noMedia, 'publish', {
+      code: 'media_required',
+      path: 'mediaId',
+    });
+  });
+
+  it('rejects an empty or missing answer', () => {
+    expectValidationError(
+      { ...dictation, answer: { acceptedTexts: [] } },
+      'draft',
+      {
+        code: 'accepted_texts_required',
+        path: 'answer.acceptedTexts',
+      },
+    );
+    expectValidationError({ ...dictation, answer: {} }, 'draft', {
+      code: 'accepted_texts_required',
+      path: 'answer.acceptedTexts',
+    });
+    expectValidationError(
+      { ...dictation, answer: { acceptedTexts: ['   '] } },
+      'draft',
+      { code: 'non_empty_string_required', path: 'answer.acceptedTexts[0]' },
+    );
+  });
+
+  it('requires hanzi in every accepted text', () => {
+    expectValidationError(
+      { ...dictation, answer: { acceptedTexts: ['wo xiang mai'] } },
+      'draft',
+      { code: 'hanzi_required', path: 'answer.acceptedTexts[0]' },
+    );
+  });
+
+  it('requires a known input mode and nothing else in content', () => {
+    expectValidationError({ ...dictation, content: {} }, 'draft', {
+      code: 'dictation_input_mode_required',
+      path: 'content.inputMode',
+    });
+    expectValidationError(
+      { ...dictation, content: { inputMode: 'hanzi', transcript: '我' } },
+      'draft',
+      { code: 'unknown_field', path: 'content.$unknown' },
+    );
+  });
+
+  it('requires parseable pinyin, one syllable per hanzi, in pinyin mode', () => {
+    expectValidationError(
+      { ...pinyinMode, answer: { acceptedTexts: ['你好'] } },
+      'draft',
+      { code: 'dictation_pinyin_required', path: 'answer.pinyin' },
+    );
+    for (const pinyin of ['nǐ', 'fāngàn', '你好']) {
+      expectValidationError(
+        { ...pinyinMode, answer: { acceptedTexts: ['你好'], pinyin } },
+        'draft',
+        { code: 'dictation_pinyin_invalid', path: 'answer.pinyin' },
+      );
+    }
+  });
+
+  it('accepts optional pinyin in hanzi mode only if it parses', () => {
+    const withPinyin = {
+      ...dictation,
+      answer: { acceptedTexts: ['你好'], pinyin: 'ni3 hao3' },
+    };
+    expect(validateLessonExerciseAuthoring(withPinyin, 'draft')).toEqual(
+      withPinyin,
+    );
+    expectValidationError(
+      { ...dictation, answer: { acceptedTexts: ['你好'], pinyin: 'ni3' } },
+      'draft',
+      { code: 'dictation_pinyin_invalid', path: 'answer.pinyin' },
+    );
+  });
+
+  it.each([
+    ['哪儿', 'nǎr'],
+    ['一点儿', 'yìdiǎnr'],
+    ['一会儿', 'yíhuìr'],
+    ['这儿', 'zhè er'],
+    ['嗯', 'ńg'],
+  ])('accepts erhua and toned-nasal pinyin: %s %s (G1)', (hanzi, pinyin) => {
+    const value = {
+      ...pinyinMode,
+      answer: { acceptedTexts: [hanzi], pinyin },
+    };
+    expect(validateLessonExerciseAuthoring(value, 'publish')).toEqual(value);
+  });
+
+  it('rejects an answer the learner cannot type within 512 characters (G9)', () => {
+    const fits = '我'.repeat(512);
+    expect(
+      validateLessonExerciseAuthoring(
+        { ...dictation, answer: { acceptedTexts: [fits] } },
+        'draft',
+      ),
+    ).toEqual({ ...dictation, answer: { acceptedTexts: [fits] } });
+    expectValidationError(
+      { ...dictation, answer: { acceptedTexts: ['好', `${fits}我`] } },
+      'draft',
+      { code: 'dictation_answer_too_long', path: 'answer.acceptedTexts[1]' },
+    );
+    // 102 × "ni3" + 101 spaces = 407 typed characters: fits.
+    const ok = { acceptedTexts: ['你'.repeat(102)], pinyin: 'nǐ'.repeat(102) };
+    expect(
+      validateLessonExerciseAuthoring({ ...pinyinMode, answer: ok }, 'draft'),
+    ).toEqual({ ...pinyinMode, answer: ok });
+    // 129 × "ni3" + 128 spaces = 515 typed characters, though 258 as written.
+    const long = {
+      acceptedTexts: ['你'.repeat(129)],
+      pinyin: 'nǐ'.repeat(129),
+    };
+    expectValidationError({ ...pinyinMode, answer: long }, 'draft', {
+      code: 'dictation_answer_too_long',
+      path: 'answer.pinyin',
+    });
+  });
+
+  it('still rejects media on other types', () => {
+    expectValidationError(
+      {
+        type: 'mcq',
+        prompt: 'P',
+        content: {
+          options: [
+            { id: 'a', text: 'A' },
+            { id: 'b', text: 'B' },
+          ],
+        },
+        answer: { optionId: 'a' },
+        mediaId: 42,
+      },
+      'draft',
+      { code: 'media_not_allowed', path: 'mediaId' },
+    );
   });
 });
 

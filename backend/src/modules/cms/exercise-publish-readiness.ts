@@ -24,7 +24,9 @@ export function assertExerciseMediaPublishReady(
   mediaId: number | null | undefined,
   media: ExerciseMediaRecord | null,
 ): PublicExerciseMedia | null {
-  if (type !== ExerciseType.listening_choice) return null;
+  // M3.7: dictation needs the same ready audio; the error code stays as is.
+  if (type !== ExerciseType.listening_choice && type !== ExerciseType.dictation)
+    return null;
   if (
     mediaId === null ||
     mediaId === undefined ||

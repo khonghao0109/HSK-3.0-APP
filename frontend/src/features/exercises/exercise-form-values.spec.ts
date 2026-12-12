@@ -320,6 +320,8 @@ describe('exercisePrefillFromSnapshot (TL-15)', () => {
       tokenDisplayOrder: [],
       pairs: [],
       referenceText: '',
+      dictationInputMode: '',
+      dictationPinyin: '',
       mediaId: null,
     });
   });
@@ -573,6 +575,99 @@ describe('matching — ghép cặp (Pha E)', () => {
         ...matchingSnapshot,
         content: { pairs: [...pairs.slice(0, 2), { ...pairs[2], right: 3 }] },
       },
+    ];
+    for (const snapshot of broken) {
+      expect(exercisePrefillFromSnapshot(snapshot, mcqSnapshot)).toMatchObject({
+        type: 'mcq',
+      });
+    }
+  });
+});
+
+describe('dictation — nghe chép (M3.7)', () => {
+  const dictationSnapshot = {
+    type: 'dictation',
+    prompt: 'Nghe rồi chép lại',
+    content: { inputMode: 'pinyin' },
+    answer: { acceptedTexts: ['你好。', '你好'], pinyin: 'nǐ hǎo' },
+    explanation: null,
+    mediaId: 42,
+    orderIndex: 5,
+  };
+
+  it('maps dictation: content { inputMode }, acceptedTexts trim, pinyin trim, giữ mediaId', () => {
+    expect(
+      exerciseFormToPayload(
+        formValue({
+          type: 'dictation',
+          dictationInputMode: 'pinyin',
+          acceptedTexts: [' 你好。 ', '你好'],
+          dictationPinyin: '  nǐ hǎo ',
+          caseSensitive: true,
+          mediaId: 42,
+        }),
+      ),
+    ).toEqual({
+      type: 'dictation',
+      prompt: 'Đề bài',
+      content: { inputMode: 'pinyin' },
+      answer: { acceptedTexts: ['你好。', '你好'], pinyin: 'nǐ hǎo' },
+      explanation: null,
+      orderIndex: 3,
+      mediaId: 42,
+    });
+  });
+
+  it('maps dictation chế độ chữ Hán: pinyin rỗng thì không gửi', () => {
+    const payload = exerciseFormToPayload(
+      formValue({
+        type: 'dictation',
+        dictationInputMode: 'hanzi',
+        acceptedTexts: ['我是学生。'],
+        dictationPinyin: '   ',
+        mediaId: 7,
+      }),
+    );
+    expect(payload.content).toEqual({ inputMode: 'hanzi' });
+    expect(payload.answer).toEqual({ acceptedTexts: ['我是学生。'] });
+    expect(payload.mediaId).toBe(7);
+  });
+
+  it('đọc snapshot dictation rồi dựng lại đúng payload (round trip)', () => {
+    const value = exercisePrefillFromSnapshot(dictationSnapshot, null);
+    expect(value).toMatchObject({
+      type: 'dictation',
+      dictationInputMode: 'pinyin',
+      acceptedTexts: ['你好。', '你好'],
+      dictationPinyin: 'nǐ hǎo',
+      mediaId: 42,
+    });
+    const { orderIndex, explanation, ...rest } = dictationSnapshot;
+    expect(exerciseFormToPayload(value)).toEqual({
+      ...rest,
+      orderIndex,
+      explanation,
+    });
+  });
+
+  it('snapshot chữ Hán không có pinyin → ô pinyin rỗng', () => {
+    expect(
+      exercisePrefillFromSnapshot(
+        {
+          ...dictationSnapshot,
+          content: { inputMode: 'hanzi' },
+          answer: { acceptedTexts: ['你好'] },
+        },
+        null,
+      ),
+    ).toMatchObject({ dictationInputMode: 'hanzi', dictationPinyin: '' });
+  });
+
+  it('snapshot dictation sai shape (mode lạ, thiếu acceptedTexts, pinyin không phải chuỗi) → fallback live', () => {
+    const broken = [
+      { ...dictationSnapshot, content: { inputMode: 'audio' } },
+      { ...dictationSnapshot, answer: { pinyin: 'nǐ hǎo' } },
+      { ...dictationSnapshot, answer: { acceptedTexts: ['你好'], pinyin: 1 } },
     ];
     for (const snapshot of broken) {
       expect(exercisePrefillFromSnapshot(snapshot, mcqSnapshot)).toMatchObject({

@@ -17,11 +17,14 @@ const attempt = z.object({
   correctAnswer: z
     .union([
       z.object({ optionId: z.string() }),
-      z.object({ acceptedTexts: z.array(z.string()).min(1) }),
+      // dictation adds the authored `pinyin` (A.7, M3.7).
+      z.object({ acceptedTexts: z.array(z.string()).min(1), pinyin: z.string().nullable().optional().catch(undefined) }),
       z.object({ tokenIds: z.array(z.string()).min(1) }),
     ])
     .optional()
     .catch(undefined),
+  /** dictation in pinyin mode: right syllables, wrong tone (still wrong, Q455). */
+  toneMismatch: z.literal(true).optional().catch(undefined),
 });
 export type Attempt = z.infer<typeof attempt>;
 

@@ -26,6 +26,8 @@ DECLARE
   listening_attempt_id INTEGER;
   imported_exercise_id INTEGER;
   matching_exercise_id INTEGER;
+  dictation_audio_id INTEGER;
+  dictation_exercise_id INTEGER;
   rejected BOOLEAN;
   persisted_version INTEGER;
   persisted_prompt TEXT;
@@ -1025,11 +1027,17 @@ BEGIN
     RAISE EXCEPTION 'exercise authoring history/provenance disappeared';
   END IF;
 
-  -- Pha E: `matching` is the last ExerciseType value and a draft row accepts it.
+  -- Pha E: `matching` is an ExerciseType value and a draft row accepts it.
+  -- M3.7: `dictation` comes after it and is now the last value.
+  IF (
+    SELECT (enum_range(NULL::"ExerciseType"))[array_length(enum_range(NULL::"ExerciseType"), 1) - 1]::text
+  ) IS DISTINCT FROM 'matching' THEN
+    RAISE EXCEPTION 'ExerciseType must have matching before dictation';
+  END IF;
   IF (
     SELECT (enum_range(NULL::"ExerciseType"))[array_length(enum_range(NULL::"ExerciseType"), 1)]::text
-  ) IS DISTINCT FROM 'matching' THEN
-    RAISE EXCEPTION 'ExerciseType must end with matching';
+  ) IS DISTINCT FROM 'dictation' THEN
+    RAISE EXCEPTION 'ExerciseType must end with dictation';
   END IF;
   INSERT INTO "LessonExercise" (
     "lessonId", type, prompt, content, answer, "orderIndex", status, "updatedAt"
@@ -1048,6 +1056,72 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'matching draft exercise was not stored';
   END IF;
+
+  -- M3.7: dictation may carry audio (media scope CHECK) and, like listening,
+  -- publishes only with ready live audio (publish-readiness trigger).
+  INSERT INTO "Media" (
+    url, type, "mimeType", duration, "processingStatus", "storageProvider", "storageKey",
+    checksum, metadata, "updatedAt"
+  ) VALUES (
+    'https://cdn.example.test/dictation-ready.mp3', 'audio', 'audio/mpeg', 4, 'ready',
+    'exercise-authoring-test', 'dictation-ready-audio', 'sha256:dictation-ready',
+    '{}'::jsonb, CURRENT_TIMESTAMP
+  ) RETURNING id INTO dictation_audio_id;
+
+  INSERT INTO "LessonExercise" (
+    "lessonId", "mediaId", type, prompt, content, answer, "orderIndex", status,
+    "publishedAt", "publishedById", "createdById", "updatedById", "updatedAt"
+  ) VALUES (
+    lesson_id, dictation_audio_id, 'dictation', 'Nghe chép',
+    '{"inputMode":"hanzi"}'::jsonb, '{"acceptedTexts":["你好"]}'::jsonb, 900002,
+    'published', CURRENT_TIMESTAMP, author_id, author_id, author_id, CURRENT_TIMESTAMP
+  ) RETURNING id INTO dictation_exercise_id;
+  IF NOT EXISTS (
+    SELECT 1 FROM "LessonExercise"
+    WHERE id = dictation_exercise_id AND type = 'dictation' AND status = 'published'
+  ) THEN
+    RAISE EXCEPTION 'dictation with ready audio was not published';
+  END IF;
+
+  rejected := false;
+  BEGIN
+    INSERT INTO "LessonExercise" (
+      "lessonId", type, prompt, content, answer, "orderIndex", status,
+      "publishedAt", "publishedById", "createdById", "updatedById", "updatedAt"
+    ) VALUES (
+      lesson_id, 'dictation', 'No audio', '{"inputMode":"hanzi"}'::jsonb,
+      '{"acceptedTexts":["你好"]}'::jsonb, 900003, 'published', CURRENT_TIMESTAMP,
+      author_id, author_id, author_id, CURRENT_TIMESTAMP
+    );
+  EXCEPTION WHEN check_violation THEN rejected := true;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'dictation without audio was published'; END IF;
+
+  rejected := false;
+  BEGIN
+    INSERT INTO "LessonExercise" (
+      "lessonId", "mediaId", type, prompt, content, answer, "orderIndex", status,
+      "publishedAt", "publishedById", "createdById", "updatedById", "updatedAt"
+    ) VALUES (
+      lesson_id, pending_audio_id, 'dictation', 'Pending audio', '{"inputMode":"hanzi"}'::jsonb,
+      '{"acceptedTexts":["你好"]}'::jsonb, 900004, 'published', CURRENT_TIMESTAMP,
+      author_id, author_id, author_id, CURRENT_TIMESTAMP
+    );
+  EXCEPTION WHEN check_violation THEN rejected := true;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'dictation accepted pending audio'; END IF;
+
+  rejected := false;
+  BEGIN
+    INSERT INTO "LessonExercise" (
+      "lessonId", "mediaId", type, prompt, content, answer, "orderIndex", status, "updatedAt"
+    ) VALUES (
+      lesson_id, dictation_audio_id, 'fill_blank', 'Audio on fill_blank', '{}'::jsonb,
+      '{"acceptedTexts":["你好"]}'::jsonb, 900005, 'draft', CURRENT_TIMESTAMP
+    );
+  EXCEPTION WHEN check_violation THEN rejected := true;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'fill_blank accepted media'; END IF;
 END
 $test$;
 

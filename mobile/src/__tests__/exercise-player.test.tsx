@@ -282,6 +282,70 @@ describe('fill_blank', () => {
   });
 });
 
+describe('dictation (M3.7, Q455, Q456)', () => {
+  const hanzi = ex(8, 'dictation', { inputMode: 'hanzi' }, { media: clipMedia, prompt: 'Nghe và chép lại câu bạn nghe được.' });
+  const pinyin = ex(8, 'dictation', { inputMode: 'pinyin' }, { media: clipMedia });
+  const field = () => screen.getByLabelText('Câu bạn nghe được');
+
+  it('plays only on request, sends the typed sentence on "Xác nhận" and shows the sentence with its pinyin after a miss', async () => {
+    const api = backend({ exercises: [hanzi], results: [{ isCorrect: false, explanation: null, correctAnswer: { acceptedTexts: ['你好。'], caseSensitive: false, pinyin: 'nǐ hǎo' } }] });
+    await show(api.request);
+    expect(await screen.findByText('Nghe và chép lại câu bạn nghe được.')).toBeTruthy();
+    expect(field().props.placeholder).toBe('Nhập câu chữ Hán…');
+    expect(api.request.mock.calls.some(([path]) => String(path).startsWith('/media/'))).toBe(false);
+    await press('Phát câu cần chép');
+    expect(mockPlayer.replace).toHaveBeenCalled();
+    expect(screen.queryByText(/tối đa/)).toBeNull();
+    expect(disabled('Xác nhận')).toBe(true);
+    await act(async () => fireEvent.changeText(field(), ' 你号 '));
+    await press('Xác nhận');
+    expect(api.attempts()[0]?.body).toMatchObject({ answer: { text: '你号' } });
+    expect(screen.getByText('Chưa đúng')).toBeTruthy();
+    expect(screen.getByText('Đáp án đúng: 你好。 (nǐ hǎo)')).toBeTruthy();
+    expect(screen.queryByText(/sai thanh/)).toBeNull();
+    expect(field().props.editable).toBe(false);
+  });
+
+  it('in pinyin mode says "Đúng âm, sai thanh" with the miss, and announces it', async () => {
+    const api = backend({ exercises: [pinyin], results: [{ isCorrect: false, toneMismatch: true, explanation: 'Thanh 3.', correctAnswer: { acceptedTexts: ['你好'], caseSensitive: false, pinyin: 'nǐ hǎo' } }] });
+    await show(api.request);
+    await screen.findByText('Câu hỏi 8');
+    expect(field().props.placeholder).toMatch(/^Nhập pinyin/);
+    await act(async () => fireEvent.changeText(field(), 'ni1 hao1'));
+    await act(async () => fireEvent(field(), 'submitEditing', { nativeEvent: { text: 'ni1 hao1' } }));
+    expect(api.attempts()[0]?.body).toMatchObject({ answer: { text: 'ni1 hao1' } });
+    expect(screen.getByText('Đúng âm, sai thanh.\nThanh 3.')).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith('Chưa đúng. Đúng âm, sai thanh. Thanh 3. Đáp án đúng: 你好 (nǐ hǎo)');
+  });
+
+  it('in pinyin mode will not send Hán characters and says why; the keyboard is ASCII (G7)', async () => {
+    const api = backend({ exercises: [pinyin], results: [] });
+    await show(api.request);
+    await screen.findByText('Câu hỏi 8');
+    expect(field().props).toMatchObject({ autoCorrect: false, autoCapitalize: 'none' });
+    expect(['ascii-capable', 'visible-password']).toContain(field().props.keyboardType);
+    expect(screen.queryByText('Bài này chép pinyin. Hãy tắt bộ gõ chữ Hán.')).toBeNull();
+    await act(async () => fireEvent.changeText(field(), '你好'));
+    expect(screen.getByText('Bài này chép pinyin. Hãy tắt bộ gõ chữ Hán.')).toBeTruthy();
+    expect(field().props.accessibilityHint).toBe('Bài này chép pinyin. Hãy tắt bộ gõ chữ Hán.');
+    // VoiceOver: a live region alone is not read on iOS (use-announce.ts).
+    expect(announce).toHaveBeenCalledWith('Bài này chép pinyin. Hãy tắt bộ gõ chữ Hán.');
+    expect(disabled('Xác nhận')).toBe(true);
+    await act(async () => fireEvent(field(), 'submitEditing', { nativeEvent: { text: '你好' } }));
+    expect(api.attempts()).toHaveLength(0);
+  });
+
+  it('a right sentence reads "Chính xác"', async () => {
+    const api = backend({ exercises: [hanzi], results: [{ isCorrect: true, explanation: null }] });
+    await show(api.request);
+    await screen.findByLabelText('Câu bạn nghe được');
+    await act(async () => fireEvent.changeText(field(), '你好'));
+    await press('Xác nhận');
+    expect(screen.getByText('Chính xác')).toBeTruthy();
+    expect(screen.getByText('Câu của bạn hoàn toàn đúng.')).toBeTruthy();
+  });
+});
+
 describe('arrange_sentence', () => {
   it('is built by tapping words in and out, and sends every token in the placed order', async () => {
     const api = backend({ exercises: [arrange], results: [{ isCorrect: false, explanation: null, correctAnswer: { tokenIds: ['t2', 't1'] } }] });

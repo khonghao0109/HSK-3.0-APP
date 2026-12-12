@@ -43,7 +43,7 @@ jest.mock('expo-router', () => ({
     }, [effect]),
 }));
 jest.mock('../config', () => ({ getApiBaseUrl: () => 'https://api.test/api/v1' }));
-const mockParams = { attemptId: '41' };
+const mockParams: { attemptId: string; q?: string } = { attemptId: '41' };
 const { router } = jest.requireMock<{ router: { navigate: jest.Mock; replace: jest.Mock; dismissTo: jest.Mock; back: jest.Mock } }>('expo-router');
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
@@ -79,6 +79,7 @@ const explained = () => reviewQuestions(sections(), answers()).map((item) => (it
 
 beforeEach(() => {
   mockParams.attemptId = '41';
+  delete mockParams.q;
   mockBlur.cleanup = null;
   mockBlur.focus.length = 0;
   media.reset();
@@ -184,6 +185,33 @@ describe('the review: summary, filters and the grid', () => {
     expect(scrollTo).toHaveBeenCalledWith({ y: 1316, animated: true });
     expect(screen.queryByRole('button', { name: 'Câu trước' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Câu sau' })).toBeNull();
+  });
+
+  it('opens on the question named by q once its card and the list are laid out, then stays put (Q476)', async () => {
+    mockParams.q = 'q4';
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    await show();
+    scrollTo.mockClear();
+    await act(async () => void fireEvent(screen.getByTestId('review-question-4'), 'layout', { nativeEvent: { layout: { x: 0, y: 900, width: 358, height: 300 } } }));
+    // The list has no place yet: nothing moves.
+    expect(scrollTo).not.toHaveBeenCalled();
+    await act(async () => void fireEvent(screen.getByTestId('review-list'), 'layout', { nativeEvent: { layout: { x: 0, y: 400, width: 358, height: 2000 } } }));
+    expect(scrollTo).toHaveBeenCalledWith({ y: 1316, animated: true });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    // A later layout (a picture or a clip loaded) does not pull the page back.
+    await act(async () => void fireEvent(screen.getByTestId('review-question-4'), 'layout', { nativeEvent: { layout: { x: 0, y: 950, width: 358, height: 300 } } }));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('radio', { name: /^Tất cả/ }).props.accessibilityState).toMatchObject({ checked: true });
+  });
+
+  it('does not scroll for a q that is not a question of the attempt (Q476)', async () => {
+    mockParams.q = 'q999';
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    await show();
+    scrollTo.mockClear();
+    await act(async () => void fireEvent(screen.getByTestId('review-list'), 'layout', { nativeEvent: { layout: { x: 0, y: 400, width: 358, height: 2000 } } }));
+    await act(async () => void fireEvent(screen.getByTestId('review-question-4'), 'layout', { nativeEvent: { layout: { x: 0, y: 900, width: 358, height: 300 } } }));
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it('rings a flagged cell in solid amber over the colour of its status, as the web', async () => {

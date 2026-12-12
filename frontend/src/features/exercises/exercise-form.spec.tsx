@@ -114,6 +114,8 @@ const editInitial: ExerciseFormValue = {
   tokenDisplayOrder: [],
   pairs: [],
   referenceText: '',
+  dictationInputMode: '',
+  dictationPinyin: '',
   mediaId: null,
 };
 
@@ -1213,5 +1215,193 @@ describe('ExerciseForm — ghép cặp (matching, Pha E)', () => {
       },
       answer: {},
     });
+  });
+});
+
+describe('ExerciseForm — nghe chép (dictation, M3.7)', () => {
+  function startDictation() {
+    renderCreate(7);
+    fireEvent.change(screen.getByLabelText('Loại bài tập *'), {
+      target: { value: 'dictation' },
+    });
+    fireEvent.change(screen.getByLabelText('Đề bài *'), {
+      target: { value: 'Nghe rồi chép lại' },
+    });
+    fireEvent.change(screen.getByLabelText('Thứ tự *'), {
+      target: { value: '4' },
+    });
+  }
+
+  it('đổi sang Nghe chép: hiện Audio, nhóm chế độ có legend, một ô đáp án, ô pinyin; không có ô phân biệt hoa/thường', () => {
+    startDictation();
+    expect(screen.getByLabelText('Audio *')).toBeInTheDocument();
+    const group = screen.getByRole('group', { name: 'Chế độ chép *' });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByLabelText('Chép chữ Hán')).not.toBeChecked();
+    expect(screen.getByLabelText('Chép pinyin')).not.toBeChecked();
+    expect(screen.getByLabelText('Đáp án chấp nhận 1')).toHaveValue('');
+    expect(screen.getByLabelText('Pinyin (tuỳ chọn)')).toHaveValue('');
+    expect(
+      screen.queryByLabelText('Phân biệt chữ hoa/thường'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      EXERCISE_FORM_MESSAGE.audioRequired,
+    );
+  });
+
+  it('G9: ô đáp án và ô pinyin của Nghe chép giới hạn 512 ký tự người học gõ được', () => {
+    startDictation();
+    expect(screen.getByLabelText('Đáp án chấp nhận 1')).toHaveAttribute(
+      'maxLength',
+      '512',
+    );
+    expect(screen.getByLabelText('Pinyin (tuỳ chọn)')).toHaveAttribute(
+      'maxLength',
+      '512',
+    );
+  });
+
+  it('chế độ pinyin đánh dấu ô Pinyin bắt buộc, gợi ý gắn aria-describedby', () => {
+    startDictation();
+    fireEvent.click(screen.getByLabelText('Chép pinyin'));
+    const pinyin = screen.getByLabelText('Pinyin *');
+    expect(pinyin).toHaveAttribute(
+      'aria-describedby',
+      'exercise-form-pinyin-hint',
+    );
+    fireEvent.click(screen.getByLabelText('Chép chữ Hán'));
+    expect(screen.getByLabelText('Pinyin (tuỳ chọn)')).toBe(pinyin);
+  });
+
+  it('kiểm client: thiếu audio, chế độ, chữ Hán, pinyin → lỗi cạnh ô, focus ô Audio trước', () => {
+    const fetchMock = stubFetch(200);
+    startDictation();
+    submitCreate();
+    expect(screen.getByLabelText('Audio *')).toHaveFocus();
+    expect(
+      document.getElementById('exercise-form-input-mode-error'),
+    ).toHaveTextContent(EXERCISE_FORM_MESSAGE.dictationInputModeRequired);
+    expect(
+      screen.getByRole('group', { name: 'Chế độ chép *' }),
+    ).toHaveAttribute('aria-describedby', 'exercise-form-input-mode-error');
+    expect(
+      document.getElementById('exercise-form-accepted-0-error'),
+    ).toHaveTextContent(EXERCISE_FORM_MESSAGE.acceptedTextRequired);
+
+    fireEvent.change(screen.getByLabelText('Audio *'), {
+      target: { value: '5' },
+    });
+    fireEvent.click(screen.getByLabelText('Chép pinyin'));
+    fireEvent.change(screen.getByLabelText('Đáp án chấp nhận 1'), {
+      target: { value: 'ni hao' },
+    });
+    submitCreate();
+    const accepted = screen.getByLabelText('Đáp án chấp nhận 1');
+    expect(accepted).toHaveFocus();
+    expect(
+      document.getElementById('exercise-form-accepted-0-error'),
+    ).toHaveTextContent(EXERCISE_FORM_MESSAGE.hanziRequired);
+    const pinyin = screen.getByLabelText('Pinyin *');
+    expect(pinyin).toHaveAttribute('aria-invalid', 'true');
+    expect(pinyin).toHaveAttribute(
+      'aria-describedby',
+      'exercise-form-pinyin-hint exercise-form-pinyin-error',
+    );
+    expect(
+      document.getElementById('exercise-form-pinyin-error'),
+    ).toHaveTextContent(EXERCISE_FORM_MESSAGE.dictationPinyinRequired);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('gửi payload: content { inputMode }, acceptedTexts + pinyin trim, mediaId', async () => {
+    const fetchMock = stubFetch(200, {
+      success: true,
+      data: { exercise: { id: 104 } },
+    });
+    startDictation();
+    fireEvent.change(screen.getByLabelText('Audio *'), {
+      target: { value: '5' },
+    });
+    fireEvent.click(screen.getByLabelText('Chép pinyin'));
+    fireEvent.change(screen.getByLabelText('Đáp án chấp nhận 1'), {
+      target: { value: ' 你好。 ' },
+    });
+    fireEvent.change(screen.getByLabelText('Pinyin *'), {
+      target: { value: ' nǐ hǎo ' },
+    });
+    submitCreate();
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const [, init] = fetchMock.mock.calls[0] ?? [];
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      type: 'dictation',
+      content: { inputMode: 'pinyin' },
+      answer: { acceptedTexts: ['你好。'], pinyin: 'nǐ hǎo' },
+      mediaId: 5,
+      lessonId: 7,
+    });
+  });
+
+  it.each([
+    ['dictation_pinyin_invalid', 'answer.pinyin', 'exercise-form-pinyin'],
+    [
+      'dictation_input_mode_required',
+      'content.inputMode',
+      'exercise-form-input-mode-hanzi',
+    ],
+    ['hanzi_required', 'answer.acceptedTexts[0]', 'exercise-form-accepted-0'],
+    ['dictation_answer_too_long', 'answer.pinyin', 'exercise-form-pinyin'],
+    [
+      'dictation_answer_too_long',
+      'answer.acceptedTexts[0]',
+      'exercise-form-accepted-0',
+    ],
+  ])('422 %s (%s) gắn lỗi đúng ô và focus', async (code, path, focusId) => {
+    stubFetch(422, {
+      success: false,
+      error: { status: 422, code, details: { path } },
+    });
+    renderEdit({
+      initial: {
+        ...editInitial,
+        type: 'dictation',
+        options: [],
+        correctOptionId: '',
+        dictationInputMode: 'pinyin',
+        acceptedTexts: ['方案'],
+        dictationPinyin: 'fangan',
+        mediaId: 5,
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu bản sửa' }));
+    const focusTarget = document.getElementById(focusId);
+    await waitFor(() => expect(focusTarget).toHaveFocus());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(document.querySelector('.adm-field__error')).toHaveTextContent(
+      /\S/u,
+    );
+  });
+
+  it('sửa: đổ chế độ, đáp án, pinyin, audio đã lưu vào form', () => {
+    renderEdit({
+      initial: {
+        ...editInitial,
+        type: 'dictation',
+        options: [],
+        correctOptionId: '',
+        dictationInputMode: 'hanzi',
+        acceptedTexts: ['我是学生。'],
+        dictationPinyin: 'wǒ shì xuésheng',
+        mediaId: 6,
+      },
+    });
+    expect(screen.getByLabelText('Chép chữ Hán')).toBeChecked();
+    expect(screen.getByLabelText('Đáp án chấp nhận 1')).toHaveValue(
+      '我是学生。',
+    );
+    expect(screen.getByLabelText('Pinyin (tuỳ chọn)')).toHaveValue(
+      'wǒ shì xuésheng',
+    );
+    expect(screen.getByLabelText('Audio *')).toHaveValue('6');
   });
 });

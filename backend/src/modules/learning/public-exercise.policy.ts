@@ -23,15 +23,21 @@ export const PUBLIC_EXERCISE_MEDIA_SELECT = {
   duration: true,
 } satisfies Prisma.MediaSelect;
 
+/** Types that play one audio Media; they are public only while it is ready. */
+const AUDIO_EXERCISE_TYPES: ExerciseType[] = [
+  ExerciseType.listening_choice,
+  ExerciseType.dictation,
+];
+
 export const PUBLIC_LESSON_EXERCISE_WHERE = {
   AND: [
     PUBLIC_CONTENT_WHERE,
     { type: { in: PUBLIC_LESSON_EXERCISE_TYPES } },
     {
       OR: [
-        { type: { not: ExerciseType.listening_choice } },
+        { type: { notIn: AUDIO_EXERCISE_TYPES } },
         {
-          type: ExerciseType.listening_choice,
+          type: { in: AUDIO_EXERCISE_TYPES },
           media: {
             is: {
               type: MediaType.audio,
@@ -62,7 +68,7 @@ export function projectPublicExerciseMedia(
   media: unknown,
 ): PublicExerciseMedia | null {
   if (
-    exerciseType !== ExerciseType.listening_choice ||
+    !(AUDIO_EXERCISE_TYPES as string[]).includes(exerciseType) ||
     media === null ||
     typeof media !== 'object' ||
     Array.isArray(media)

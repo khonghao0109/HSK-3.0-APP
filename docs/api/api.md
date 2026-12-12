@@ -2,7 +2,7 @@
 
 ## 0. Trạng thái tài liệu
 
-Cập nhật 09/12/2026 (M7.4d1): thêm `GET /admin/ai/runtime` (A.14, đọc kill switch, không ghi `AuditLog`); `AiRuntime.updatedAt` có thể `null` khi chưa từng ghi; mỗi lượt bị trần project từ chối ghi một dòng log `AI turn refused code=project_cap window=day|minute`; không migration; `openapi.json` và type sinh của frontend, mobile đổi theo. Trước đó, 08/12/2026 (M7.4c6): mỗi phần tử của `GET /ai/conversations` có thêm `title` và `preview` **luôn có trong phản hồi, có thể `null`; trong OpenAPI là tuỳ chọn cho tới khi contract của mobile khai báo** (một dòng, tối đa 80 và 120 đơn vị UTF-16); `GET /ai/conversations/:id/messages` nhận `order=asc|desc` (mặc định `asc`); A.14; không migration; `openapi.json` và type sinh của frontend, mobile đổi theo. Trước đó, 07/12/2026 (M7.4c5b): mỗi nguồn trong `citations` của `POST /ai/chat` (JSON và sự kiện SSE `citations`) và của `GET /ai/conversations/:id/messages` có thêm `label` **bắt buộc** (tối đa 120 ký tự) và được lọc lại theo policy công khai ở ba chỗ (lúc trả lời, lúc phát lại, lúc đọc lịch sử); `outOfCurriculum` tính sau khi lọc; backend gửi `extraSources` (từ điển khớp đúng) cho `rag-api` ở lượt `assistant` và `explain`; A.14; không migration; `openapi.json` và type sinh của frontend, mobile đổi theo (bốn schema `Ai…CitationDto`, `citations` của `AiChatAnswerDto` và `AiMessageDto` thành union). Trước đó, cùng ngày (M7.4c5 pha 5): `level` gửi AI đổi sang cấp của bài **vừa học gần nhất** trong khoá hiện tại (Q398; thay luật "vị trí lộ trình" của M7.4c4); backend không còn gửi `question.passage` lấy từ `content` của nhóm câu (chưa client nào hiển thị `content`); hỏi tiếp về một câu sai thì client gửi lại đúng `context` đó; `rag-api` có route nội bộ `POST /internal/v1/chat` (chat-spec §6.2); A.14; không migration, `openapi.json` không đổi. Trước đó, cùng ngày (M7.4c4 phần B): `POST /ai/chat` (A.14) nhận `exam_question`, `exercise_attempt` (backend tự đọc câu từ bản chụp của bài đã kết thúc; `404 AI_CONTEXT_NOT_FOUND`, `422 AI_CONTEXT_NOT_ALLOWED`) và `coach_review` cùng mọi lượt trong hội thoại `coach` (kèm số liệu khử định danh, chat-spec §7); `done` và câu trả lời JSON thêm `nextActions?`; `level` gửi AI là cấp của bài đang học trong khoá hiện tại (PO 07/12); không migration; `openapi.json` và type sinh của frontend, mobile đổi theo (`AiChatAnswerDto.nextActions` và hai schema mới). Trước đó, cùng ngày (M7.4c4 phần A): `GET /ai/status` trả `{ available: false }` (kèm `hasHistory` nếu còn lịch sử) cả khi kill switch trong database tắt; hai route `DELETE /ai/conversations…` vào allowlist consent (A.3b, 15 route); `scenario` của lượt mở nhập vai được lưu và gửi lại ở mọi lượt sau (Q397), không route nào trả nó; lượt đã gọi `rag-api` không bao giờ được hoàn bởi lần quét 2 phút (`AiTurn.ragCalledAt`); job `ai.purge-quota-ledger` dọn sổ hạn mức sau 30 ngày; migration `20261207150000_ai_scenario_and_rag_marker`; `openapi.json` không đổi. Trước đó, cùng ngày (M7.4c3 pha b): thêm `POST /ai/chat` vào A.14 (gửi một tin, trả SSE hoặc JSON; thứ tự kiểm chat-spec §1.2; hạn mức, hoàn lượt, trần project; gọi `rag-api` nội bộ); `GET /ai/status` hoàn lượt giữ chỗ quá 2 phút trước khi đọc; không migration; `openapi.json` và type sinh của frontend, mobile đổi theo (thêm một path và sáu schema; enum `PlacementViewDto.status` chỉ đổi thứ tự, nay ghim theo schema). Trước đó, cùng ngày (M7.4c3 pha a): thêm A.14, cổng chat AI trừ `POST /ai/chat` (pha b): `GET /ai/status`, xem và xoá lịch sử, phản hồi, công tắc giảng viên AI, và ba nhóm route admin (cấp quyền, kill switch, danh sách phản hồi); feature flag `AI_CHAT_ENABLED` (mặc định tắt); migration `20261207120000_ai_runtime_state`; `openapi.json` và type sinh của frontend, mobile đổi theo. Trước đó, 03/12/2026 (M2.3b-F1): `POST /onboarding/placements/:id/apply` (A.6b) trả `409 PLACEMENT_NOT_APPLICABLE` khi người học đang theo khoá `textbook` đang xuất bản (§1.3, Q374, Q384); replay của lần áp dụng đã thành công vẫn trả kết quả cũ. Không migration, `openapi.json` không đổi. Trước đó, cùng ngày (M2.3b Pha B): `GET /onboarding/status` thêm `placementEnabled` (A.6): flag bật và ngân hàng placement dùng được, không xét loại khoá, cho lối vào ở Hồ sơ (§1.1, Q374). Chỉ thêm field; `openapi.json` không đổi vì route này chưa khai schema response. Trước đó, cùng ngày (M2.3a Pha B): A.6b thêm `latest-result`, `:id/result`, `:id/review` (xem lại từng câu kèm đáp án, chỉ bài `completed`, Q378) và `:id/apply` (tạo goal và lộ trình mới từ kết quả, Q379, Q381); mã lỗi `PLACEMENT_NOT_COMPLETED`, `PLACEMENT_ALREADY_APPLIED`, `PLACEMENT_GOAL_CHANGED`, `PLACEMENT_GOAL_REQUIRED`; `GET /onboarding/status` thêm `placementAvailable` (A.6); `GET /media/:mediaId/access` cấp grant cho ảnh câu placement của chính người học (A.11). Không migration. Trước đó, cùng ngày (M2.3a Pha A): thêm A.6b, 4 route placement sau feature flag `PLACEMENT_ENABLED` (mặc định tắt): bắt đầu, bài đang làm, trả lời, bỏ bài; không trả đáp án hay đúng/sai khi bài chưa xong (R1); route `…/complete` dự kiến bị bỏ vì server tự kết thúc bài; `result`, `latest-result`, xem lại và `apply` để Pha B. Trước đó: cập nhật 01/12/2026 (M2.13g, Q366): block `text` của topic `key_text` nhận `audioMediaId` tuỳ chọn trong CMS (block đầu của một đoạn văn bài khoá; topic loại khác từ chối key này); 4 route learner trả `audio` thay cho id thô ở block `text` đó (A.7, A.8), block `text` không có audio giữ nguyên dạng; `GET /media/:mediaId/access` cấp grant cho audio đó (A.11). Trước đó, cùng ngày (Q364): `word` của hàng đợi và phiên ôn (A.7b) thêm `audio` (audio ready của Word hoặc `null`, cùng shape với A.5), phát qua `GET /media/:mediaId/access`. Trước đó, cùng ngày (M2.12c, Q363): khi `Course.keyTextVisible = false`, topic `key_text` của bài thuộc khoá đó bị ẩn ở mọi route learner (A.4, A.7, A.7c), kể cả readiness, bài tập gắn topic đó và grant audio bài khoá (A.11); shape response không đổi. Trước đó, 25/11/2026 (M2.13d): block `dialogue` của `Topic.content` nhận `audioMediaId` tuỳ chọn trong CMS; 4 route learner trả `audio` thay cho id thô (A.7, A.8) và `GET /media/:mediaId/access` cấp grant cho audio đó. Trước đó, 16/11/2026 (M3.4b, Q303–Q311): `GET /dictionary/words/:id` thêm `audio` (khi đó luôn `null`; M2.13c2, 24/11/2026, bật audio ready của Word cho trường này và thêm `words[].audio` ở lesson detail), `examples[]`, `related[]` (A.5); `word` của A.7b là tập con. Trước đó (M3.4a, Q293): `GET /dictionary` nhận pinyin có dấu thanh, số thanh, viết liền hoặc cách, `v` = `ü`; xếp khớp trọn > tiền tố > trigram (A.5, R6); 18/11/2026: thêm tiêu chí đúng thanh điệu đã gõ ngay sau khớp trọn. Response không đổi. Trước đó, 12/11/2026 (M3.3 Pha C): thêm `GET`/`PUT /review/preferences` (Q279–Q280), lọc cấp và trần thẻ mỗi ngày cho hàng đợi và phiên ôn (Q281/Q282, `dailyLimitReached`, `409 REVIEW_DAILY_LIMIT_REACHED`), `retrySessionId` cho `POST /review/sessions` (Q278), `timezone` trong `GET /review/overview` (Q276); tất cả ở A.7b. M3.3 Pha B: thêm `GET /review/overview` (A.7b, Q268). Trước đó (M3.2 Pha B): thêm 4 route phiên ôn `/review/sessions…` (A.7b, Q253/Q254), hàng đợi lọc bằng `PUBLIC_WORD_WHERE` (Q255). Pha A: thêm `GET /review/queue` (A.7b, Q252, R4); lưu từ lần đầu tạo `ReviewCard` (A.5, Q251). Trước đó, 02/11/2026 (M4.3 Pha A3, trên baseline A2 `0fc94a6`): thêm `GET /exam/attempts/:attemptId/result` và `GET /exam/attempts/:attemptId/review` (Q147/Q148/Q151), mã lỗi `EXAM_ATTEMPT_NOT_TERMINAL` và `EXAM_RESULT_UNAVAILABLE` (Q156/Q157), chấm lười ở lần đọc đầu. Tài liệu chia hai phần:
+Cập nhật 11/12/2026 (M3.7 Pha 3a): dạng bài `dictation` (nghe chép chính tả, R9, Q455): `content.inputMode` `hanzi|pinyin`, answer `{ acceptedTexts, pinyin? }`, audio bắt buộc khi publish như `listening_choice` (A.7, A.9, A.11); attempt nhận `{ text }`, `correctAnswer` dạng `{ acceptedTexts, caseSensitive: false, pinyin }`, thêm `toneMismatch?: true` khi đúng âm sai thanh (vẫn sai); migration `20261211090000_exercise_type_dictation`, `20261211090100_dictation_audio_scope`; `openapi.json` và type sinh của frontend, mobile đổi theo. Cùng ngày (M3.6 Pha 1a, 1b): thêm `GET /learning/mistakes` và `GET /learning/mistakes/summary` (A.7d, sổ lỗi sai, R8, Q453, Q454): chỉ đọc; câu sai của bài tập bài học và câu thi đã chấm (đọc từ bản chụp đề); không migration; `openapi.json` và type sinh của frontend, mobile đổi theo. Trước đó, 09/12/2026 (M7.4d1): thêm `GET /admin/ai/runtime` (A.14, đọc kill switch, không ghi `AuditLog`); `AiRuntime.updatedAt` có thể `null` khi chưa từng ghi; mỗi lượt bị trần project từ chối ghi một dòng log `AI turn refused code=project_cap window=day|minute`; không migration; `openapi.json` và type sinh của frontend, mobile đổi theo. Trước đó, 08/12/2026 (M7.4c6): mỗi phần tử của `GET /ai/conversations` có thêm `title` và `preview` **luôn có trong phản hồi, có thể `null`; trong OpenAPI là tuỳ chọn cho tới khi contract của mobile khai báo** (một dòng, tối đa 80 và 120 đơn vị UTF-16); `GET /ai/conversations/:id/messages` nhận `order=asc|desc` (mặc định `asc`); A.14; không migration; `openapi.json` và type sinh của frontend, mobile đổi theo. Trước đó, 07/12/2026 (M7.4c5b): mỗi nguồn trong `citations` của `POST /ai/chat` (JSON và sự kiện SSE `citations`) và của `GET /ai/conversations/:id/messages` có thêm `label` **bắt buộc** (tối đa 120 ký tự) và được lọc lại theo policy công khai ở ba chỗ (lúc trả lời, lúc phát lại, lúc đọc lịch sử); `outOfCurriculum` tính sau khi lọc; backend gửi `extraSources` (từ điển khớp đúng) cho `rag-api` ở lượt `assistant` và `explain`; A.14; không migration; `openapi.json` và type sinh của frontend, mobile đổi theo (bốn schema `Ai…CitationDto`, `citations` của `AiChatAnswerDto` và `AiMessageDto` thành union). Trước đó, cùng ngày (M7.4c5 pha 5): `level` gửi AI đổi sang cấp của bài **vừa học gần nhất** trong khoá hiện tại (Q398; thay luật "vị trí lộ trình" của M7.4c4); backend không còn gửi `question.passage` lấy từ `content` của nhóm câu (chưa client nào hiển thị `content`); hỏi tiếp về một câu sai thì client gửi lại đúng `context` đó; `rag-api` có route nội bộ `POST /internal/v1/chat` (chat-spec §6.2); A.14; không migration, `openapi.json` không đổi. Trước đó, cùng ngày (M7.4c4 phần B): `POST /ai/chat` (A.14) nhận `exam_question`, `exercise_attempt` (backend tự đọc câu từ bản chụp của bài đã kết thúc; `404 AI_CONTEXT_NOT_FOUND`, `422 AI_CONTEXT_NOT_ALLOWED`) và `coach_review` cùng mọi lượt trong hội thoại `coach` (kèm số liệu khử định danh, chat-spec §7); `done` và câu trả lời JSON thêm `nextActions?`; `level` gửi AI là cấp của bài đang học trong khoá hiện tại (PO 07/12); không migration; `openapi.json` và type sinh của frontend, mobile đổi theo (`AiChatAnswerDto.nextActions` và hai schema mới). Trước đó, cùng ngày (M7.4c4 phần A): `GET /ai/status` trả `{ available: false }` (kèm `hasHistory` nếu còn lịch sử) cả khi kill switch trong database tắt; hai route `DELETE /ai/conversations…` vào allowlist consent (A.3b, 15 route); `scenario` của lượt mở nhập vai được lưu và gửi lại ở mọi lượt sau (Q397), không route nào trả nó; lượt đã gọi `rag-api` không bao giờ được hoàn bởi lần quét 2 phút (`AiTurn.ragCalledAt`); job `ai.purge-quota-ledger` dọn sổ hạn mức sau 30 ngày; migration `20261207150000_ai_scenario_and_rag_marker`; `openapi.json` không đổi. Trước đó, cùng ngày (M7.4c3 pha b): thêm `POST /ai/chat` vào A.14 (gửi một tin, trả SSE hoặc JSON; thứ tự kiểm chat-spec §1.2; hạn mức, hoàn lượt, trần project; gọi `rag-api` nội bộ); `GET /ai/status` hoàn lượt giữ chỗ quá 2 phút trước khi đọc; không migration; `openapi.json` và type sinh của frontend, mobile đổi theo (thêm một path và sáu schema; enum `PlacementViewDto.status` chỉ đổi thứ tự, nay ghim theo schema). Trước đó, cùng ngày (M7.4c3 pha a): thêm A.14, cổng chat AI trừ `POST /ai/chat` (pha b): `GET /ai/status`, xem và xoá lịch sử, phản hồi, công tắc giảng viên AI, và ba nhóm route admin (cấp quyền, kill switch, danh sách phản hồi); feature flag `AI_CHAT_ENABLED` (mặc định tắt); migration `20261207120000_ai_runtime_state`; `openapi.json` và type sinh của frontend, mobile đổi theo. Trước đó, 03/12/2026 (M2.3b-F1): `POST /onboarding/placements/:id/apply` (A.6b) trả `409 PLACEMENT_NOT_APPLICABLE` khi người học đang theo khoá `textbook` đang xuất bản (§1.3, Q374, Q384); replay của lần áp dụng đã thành công vẫn trả kết quả cũ. Không migration, `openapi.json` không đổi. Trước đó, cùng ngày (M2.3b Pha B): `GET /onboarding/status` thêm `placementEnabled` (A.6): flag bật và ngân hàng placement dùng được, không xét loại khoá, cho lối vào ở Hồ sơ (§1.1, Q374). Chỉ thêm field; `openapi.json` không đổi vì route này chưa khai schema response. Trước đó, cùng ngày (M2.3a Pha B): A.6b thêm `latest-result`, `:id/result`, `:id/review` (xem lại từng câu kèm đáp án, chỉ bài `completed`, Q378) và `:id/apply` (tạo goal và lộ trình mới từ kết quả, Q379, Q381); mã lỗi `PLACEMENT_NOT_COMPLETED`, `PLACEMENT_ALREADY_APPLIED`, `PLACEMENT_GOAL_CHANGED`, `PLACEMENT_GOAL_REQUIRED`; `GET /onboarding/status` thêm `placementAvailable` (A.6); `GET /media/:mediaId/access` cấp grant cho ảnh câu placement của chính người học (A.11). Không migration. Trước đó, cùng ngày (M2.3a Pha A): thêm A.6b, 4 route placement sau feature flag `PLACEMENT_ENABLED` (mặc định tắt): bắt đầu, bài đang làm, trả lời, bỏ bài; không trả đáp án hay đúng/sai khi bài chưa xong (R1); route `…/complete` dự kiến bị bỏ vì server tự kết thúc bài; `result`, `latest-result`, xem lại và `apply` để Pha B. Trước đó: cập nhật 01/12/2026 (M2.13g, Q366): block `text` của topic `key_text` nhận `audioMediaId` tuỳ chọn trong CMS (block đầu của một đoạn văn bài khoá; topic loại khác từ chối key này); 4 route learner trả `audio` thay cho id thô ở block `text` đó (A.7, A.8), block `text` không có audio giữ nguyên dạng; `GET /media/:mediaId/access` cấp grant cho audio đó (A.11). Trước đó, cùng ngày (Q364): `word` của hàng đợi và phiên ôn (A.7b) thêm `audio` (audio ready của Word hoặc `null`, cùng shape với A.5), phát qua `GET /media/:mediaId/access`. Trước đó, cùng ngày (M2.12c, Q363): khi `Course.keyTextVisible = false`, topic `key_text` của bài thuộc khoá đó bị ẩn ở mọi route learner (A.4, A.7, A.7c), kể cả readiness, bài tập gắn topic đó và grant audio bài khoá (A.11); shape response không đổi. Trước đó, 25/11/2026 (M2.13d): block `dialogue` của `Topic.content` nhận `audioMediaId` tuỳ chọn trong CMS; 4 route learner trả `audio` thay cho id thô (A.7, A.8) và `GET /media/:mediaId/access` cấp grant cho audio đó. Trước đó, 16/11/2026 (M3.4b, Q303–Q311): `GET /dictionary/words/:id` thêm `audio` (khi đó luôn `null`; M2.13c2, 24/11/2026, bật audio ready của Word cho trường này và thêm `words[].audio` ở lesson detail), `examples[]`, `related[]` (A.5); `word` của A.7b là tập con. Trước đó (M3.4a, Q293): `GET /dictionary` nhận pinyin có dấu thanh, số thanh, viết liền hoặc cách, `v` = `ü`; xếp khớp trọn > tiền tố > trigram (A.5, R6); 18/11/2026: thêm tiêu chí đúng thanh điệu đã gõ ngay sau khớp trọn. Response không đổi. Trước đó, 12/11/2026 (M3.3 Pha C): thêm `GET`/`PUT /review/preferences` (Q279–Q280), lọc cấp và trần thẻ mỗi ngày cho hàng đợi và phiên ôn (Q281/Q282, `dailyLimitReached`, `409 REVIEW_DAILY_LIMIT_REACHED`), `retrySessionId` cho `POST /review/sessions` (Q278), `timezone` trong `GET /review/overview` (Q276); tất cả ở A.7b. M3.3 Pha B: thêm `GET /review/overview` (A.7b, Q268). Trước đó (M3.2 Pha B): thêm 4 route phiên ôn `/review/sessions…` (A.7b, Q253/Q254), hàng đợi lọc bằng `PUBLIC_WORD_WHERE` (Q255). Pha A: thêm `GET /review/queue` (A.7b, Q252, R4); lưu từ lần đầu tạo `ReviewCard` (A.5, Q251). Trước đó, 02/11/2026 (M4.3 Pha A3, trên baseline A2 `0fc94a6`): thêm `GET /exam/attempts/:attemptId/result` và `GET /exam/attempts/:attemptId/review` (Q147/Q148/Q151), mã lỗi `EXAM_ATTEMPT_NOT_TERMINAL` và `EXAM_RESULT_UNAVAILABLE` (Q156/Q157), chấm lười ở lần đọc đầu. Tài liệu chia hai phần:
 
 - **Part A — Đã triển khai**: chỉ gồm endpoint có controller trong `backend/src/modules`,
   mô tả đúng request/response như code hiện tại (kể cả chỗ chưa đẹp).
@@ -89,7 +89,8 @@ DTO, envelope §1, lỗi `default`, security `JWT`. Tài liệu này giữ phầ
   5/15 phút/IP, `POST /auth/password-reset/confirm` 10/phút/IP,
   `POST /users/me/deletion-request` 5/15 phút, `POST /exam/tests/:testId/attempts`,
   `GET /exam/attempts`, `GET /exam/attempts/:attemptId`, `GET /exam/attempts/:attemptId/result` và
-  `GET /exam/attempts/:attemptId/review` 60/phút/user, `PUT /exam/attempts/:attemptId/answers/:questionKey`
+  `GET /exam/attempts/:attemptId/review` 60/phút/user, `GET /learning/mistakes` và
+  `GET /learning/mistakes/summary` 60/phút/user ở mọi môi trường (mục A.7d), `PUT /exam/attempts/:attemptId/answers/:questionKey`
   240/phút/user, `PUT /exam/attempts/:attemptId/answers` 60/phút/user,
   `GET /exam/attempts/:attemptId/media-grants` 30/phút/user,
   `POST /exam/attempts/:attemptId/submit` 10/phút/user (mục A.9d). Khi `NODE_ENV=test`,
@@ -558,8 +559,8 @@ Lesson detail `data`:
 }
 ```
 
-`exercises[].media` chỉ khác `null` với `listening_choice` có audio ready. Không bao giờ
-trả `answer`/`explanation`. `speaking_repeat` không xuất hiện public.
+`exercises[].media` chỉ khác `null` với `listening_choice` và `dictation` có audio ready. Không bao giờ
+trả `answer`/`explanation`; `content` của `dictation` chỉ có `inputMode`. `speaking_repeat` không xuất hiện public.
 
 ### A.5 Dictionary
 
@@ -912,7 +913,9 @@ exerciseVersion, feedbackVersion, explanation, media, submittedAt, correctAnswer
 `correctAnswer` (Q-G9): đáp án đúng, **chỉ xuất hiện khi `isCorrect === false`**; khi đúng thì
 bỏ hẳn key (không trả `null`). Lấy từ `contentSnapshot.authoritativeAnswer` của chính lượt đó,
 shape theo loại câu: `mcq`/`listening_choice` → `{ optionId }`; `fill_blank` →
-`{ acceptedTexts: string[], caseSensitive }`; `arrange_sentence` → `{ tokenIds: string[] }`
+`{ acceptedTexts: string[], caseSensitive }`; `dictation` → `{ acceptedTexts: string[],
+caseSensitive: false, pinyin: string | null }` (cùng dạng `fill_blank` để client cũ vẫn hiện
+câu đúng; `pinyin` là pinyin tác giả soạn); `arrange_sentence` → `{ tokenIds: string[] }`
 (đúng thứ tự). `matching` không có answer key (đúng/sai theo cấu trúc) nên **không** trả
 `correctAnswer`. Snapshot thiếu/hỏng → bỏ key, không lỗi. Áp dụng ở serializer dùng chung nên
 mọi chỗ trả `Attempt` (nộp, lịch sử, `latestAttempt`) cùng một quy tắc. Exam M4 dùng mã chấm
@@ -1030,10 +1033,28 @@ cho bài đang khoá. Topic start, attempt
 và complete trên bài chưa start vẫn trả `409` `Lesson must be started first.`.
 
 Answer theo type: `mcq`/`listening_choice` `{ optionId }`; `fill_blank` `{ text }`;
+`dictation` `{ text }` (≤ 512 ký tự, xem dưới);
 `arrange_sentence` `{ tokenIds: [] }`; `matching` `{ moves: [{ leftId, rightId }] }` (1–50 lượt,
 xem dưới); `speaking_repeat` → `422`. Lỗi: `404` content không
 public; `409` cùng key khác request; `409 lesson_locked` start bài đang khoá; `422` shape sai;
 `503` timeout.
+
+`dictation` (M3.7, R9, Q455): học viên nghe audio rồi gõ lại.
+- `inputMode = hanzi`: đúng khi câu gõ trùng một `acceptedTexts` sau NFKC, chữ thường, bỏ mọi
+  khoảng trắng và dấu câu (`。！？，` và ASCII). Sai một chữ, thừa hay thiếu chữ là sai.
+- `inputMode = pinyin`: so với `answer.pinyin` (một âm tiết cho mỗi chữ Hán của
+  `acceptedTexts[0]`). Chấp nhận dấu thanh hoặc số (`0`/`5` là thanh nhẹ, không ghi thanh cũng
+  là thanh nhẹ), `v`/`ü`/`u:`, chữ hoa, `'`, khoảng trắng, gạch nối và dấu câu giữa âm tiết;
+  chấp nhận biến điệu: 一 thanh 1/2/4 khi đáp án là 1/2/4, 不 thanh 2/4 khi đáp án là 2/4,
+  thanh 2 thay cho thanh 3 đứng trước thanh 3. Chữ và số toàn khổ (`ｎｉ３`, `：`) được chuẩn hoá
+  NFKC trước. Chữ 儿 ở vị trí 儿化 (đáp án ghi `r` dính liền hoặc `er` thanh nhẹ sau một âm
+  tiết): chấp nhận `r` dính liền (`nǎr`, `nar3`, `hui4r`), `r` sau khoảng trắng hoặc `'`
+  (`na3 r`, `nǎ'r`, `na r3`) và `er` tách rời (`nǎ er`), bỏ qua thanh của 儿; biến điệu 3-3 nhìn
+  qua 儿 tới âm tiết kế tiếp (哪儿有 `na2r you3`). `:` chỉ là ü khi đứng ngay sau chữ `u` (`lu:4`), ở chỗ
+  khác là dấu câu, kể cả sau âm tiết đã có thanh (`qu4：`, `bù：`, pinyin tác giả `tā shuō： nǐ hǎo`); `n`/`m`/`ng` có thanh là âm tiết (嗯 `ńg`, `ng2`). Đúng âm mà sai thanh vẫn **sai** (`isCorrect:
+  false`, `score: 0`) và response có thêm `toneMismatch: true` (lưu ở `detailJson`, lịch sử và
+  replay trả lại); sai âm thì không có key này. Gõ chữ Hán ở chế độ pinyin → `400`.
+- `text` rỗng sau trim, khác kiểu, thừa key hoặc dài hơn 512 ký tự → `400`.
 
 `matching` (Pha E): `content.pairs` gửi nguyên cho học viên, để client báo đúng/sai từng cặp
 ngay khi ghép (Kiểm tra là luyện tập, không phải thi). `moves` là toàn bộ các lượt ghép theo
@@ -1299,6 +1320,88 @@ Mã lỗi:
 | `409` | `REVIEW_CARD_ALREADY_REVIEWED` | reviews |
 | `409` | `REVIEW_CARD_UNAVAILABLE` | reviews |
 | `429` | `TOO_MANY_REQUESTS` | mọi route, theo bảng throttle |
+
+### A.7d Sổ lỗi sai — học viên (M3.6)
+
+Envelope §1, `JwtAuthGuard`, `Cache-Control: no-store`. Hai route **chỉ đọc**: không ghi
+dòng nào, không sửa hay xoá attempt (R8, ADR-001); "đã sửa" được suy ra mỗi lần đọc. Chỉ
+đọc attempt của chính người gọi. Không nằm trong allowlist consent (A.3b): người học
+`blocked` nhận `403 CONSENT_REQUIRED` như các route học khác.
+
+| Method | Path | Query | `data` | Thành công | Throttle (cố định ở mọi môi trường) |
+| --- | --- | --- | --- | --- | --- |
+| `GET` | `/learning/mistakes` | `page?` (mặc định 1), `limit?` 1–50 (mặc định 20), `source?` `lesson\|exam`, `status?` `open\|fixed\|all` (mặc định `open`), `lessonId?` số nguyên 1–2147483647, `levelCode?` `HSK1`…`HSK6`, `HSK7_9` | `MistakeItem[]`, `meta.pagination` | `200` | 60/phút/user (`mistakesReadLimit`) |
+| `GET` | `/learning/mistakes/summary` | `source?`, `status?` như trên | `MistakeSummary` | `200` | 60/phút/user (`mistakesReadLimit`) |
+
+**Câu sai của bài tập bài học (Pha 1a).** Một mục là một `LessonExercise`: mỗi
+`LessonExerciseAttempt` chấm cả bài tập, không có id cho từng ý. Mục vào sổ khi người gọi
+có ít nhất một attempt đã nộp với `isCorrect = false` (Q453). Chỉ hiện bài tập còn công
+khai: `PUBLIC_LESSON_EXERCISE_WHERE` và bài học sẵn sàng theo `buildAnyLessonReadyWhere()`
+(có hoặc không có Level); bài tập hay bài học bị bỏ xuất bản, lưu trữ hoặc xoá mềm thì mục
+biến mất, lịch sử attempt giữ nguyên.
+
+- `wrongCount`: số attempt sai. `lastWrongAt`: `submittedAt` của attempt sai mới nhất (theo
+  `attemptNumber`).
+- `fixed` (R8, Q454): attempt đúng mới nhất có `attemptNumber` lớn hơn attempt sai mới nhất.
+  Đúng rồi sai lại thì mục mở lại. Lần làm lại chấm theo phiên bản bài tập hiện tại, nên sai
+  ở bản cũ rồi đúng ở bản đã sửa vẫn tính là đã sửa.
+- `status=open` (mặc định) chỉ trả mục chưa sửa, `fixed` chỉ mục đã sửa, `all` cả hai.
+- `levelCode`: `Level.code` của bài học, nếu bài không có Level thì của đơn vị khoá học
+  (`CourseUnit.levelId`); không có cả hai thì `null`. Lọc `levelCode` bỏ qua mục `null`.
+- `lessonId` không tồn tại hoặc không công khai → danh sách rỗng, không `404`.
+- `preview` là `prompt` công khai của bài tập. Không trả `content`, `answer` hay bất kỳ phần
+  nào của đáp án (thứ tự token của `arrange_sentence`, cặp của `matching` cũng không).
+- `ai.attemptId` là attempt sai mới nhất, dùng làm `context: { type: "exercise_attempt",
+  attemptId }` của `POST /ai/chat` (A.14).
+- Thứ tự: `wrongCount` giảm dần, `lastWrongAt` giảm dần, `source`, rồi `id` tăng dần. Thứ tự
+  không phụ thuộc trang nên phân trang ổn định khi dữ liệu không đổi.
+
+**Câu sai của đề thi (Pha 1b, Q453, Q454).** Một mục là một câu hỏi theo `questionId` trong
+bản chụp đề (`ExamAttemptSnapshot.payload`), gộp qua mọi lượt thi **đã chấm** của người gọi
+(lượt có `Result`: `submitted`, hoặc `timed_out` đã mở trang kết quả; route không chấm lười
+và không ghi). Lần trả lời sai = `Result.detailJson.questions[].isCorrect = false` **và** có
+`ExamAnswer` với `answer` khác `null`; câu bỏ trống không vào sổ và không tính là đã sửa
+(Q453). Thứ tự các lần trả lời theo `ExamAttempt.submittedAt` rồi id lượt thi.
+
+- `fixed` (phương án A): lần trả lời đúng mới nhất của cùng `questionId` ở một lượt thi sau
+  lần sai mới nhất. Không xét `questionVersion`: câu được sửa sau đó vẫn là cùng một câu.
+- `type`, `skill`, `preview` (= `content` của câu), `levelCode`, `test` (`{ id, title }`)
+  lấy từ bản chụp của lần sai mới nhất, không bao giờ từ `Question` hiện tại; không trả
+  `answers`, `correctAnswer` hay `explanation`. Câu thi không có `lesson` (`null`), và lọc
+  `lessonId` bỏ qua mọi câu thi.
+- `ai` = `{ attemptId: <ExamAttempt.id>, questionKey }` của lần sai mới nhất, dùng làm
+  `context: { type: "exam_question", attemptId, questionKey }` của `POST /ai/chat` và để mở
+  `GET /exam/attempts/:attemptId/review` (A.9d). Câu thi chỉ xem lại, không làm lại (Q454).
+
+```json
+{ "source": "lesson", "id": 42, "type": "fill_blank", "skill": null,
+  "preview": "我昨天在＿＿买了一件衣服。", "wrongCount": 3,
+  "lastWrongAt": "2026-10-18T08:00:00.000Z", "fixed": false, "levelCode": "HSK3",
+  "lesson": { "id": 7, "title": "Mua sắm", "orderIndex": 4 }, "test": null,
+  "ai": { "attemptId": 913, "questionKey": null } }
+```
+
+`MistakeSummary` đếm đúng tập mà `GET /learning/mistakes` trả với cùng `source` và `status`
+(cho chip lọc và bộ đếm):
+
+```json
+{ "total": 5,
+  "lessons": [{ "id": 7, "title": "Mua sắm", "orderIndex": 4, "count": 3 }],
+  "levels": [{ "levelCode": "HSK3", "count": 5 }] }
+```
+
+`lessons` sắp theo `orderIndex` rồi `id`; `levels` theo thứ tự cấp. Mục không có cấp có
+trong `total` và `lessons` nhưng không có trong `levels`; câu thi có trong `total` và
+`levels`, không có trong `lessons`.
+
+Mã lỗi:
+
+| HTTP | `error.code` | Khi nào |
+| --- | --- | --- |
+| `400` | `REQUEST_VALIDATION_FAILED` | query sai (`limit` > 50, `status`/`source`/`levelCode` lạ, `page`/`lessonId` không phải số nguyên dương) hoặc query không khai báo |
+| `401` | `UNAUTHORIZED` | thiếu/sai token |
+| `403` | `CONSENT_REQUIRED` | người học `blocked` (A.3b) |
+| `429` | `TOO_MANY_REQUESTS` | quá 60/phút/user |
 
 ### A.8 Admin CMS — Lesson / Topic (admin)
 
@@ -1671,10 +1774,10 @@ có nghĩa); từ "Chờ gắn" hoặc Word không công khai chỉ trả `hanzi
 | `POST` | `/admin/cms/exercise-imports` | `ImportBody` + `previewHash`; header `Idempotency-Key` 8–128 (thiếu → `422`) | `{ importJob, exercises, importedRows, idempotent }` (all-or-nothing) |
 
 `ExerciseRevision`: `type` ∈ `mcq | fill_blank | listening_choice | arrange_sentence |
-speaking_repeat | matching` · `prompt` 1–4096 · `content`, `answer` JSON ≤100 000 byte/depth 20 ·
+speaking_repeat | matching | dictation` · `prompt` 1–4096 · `content`, `answer` JSON ≤100 000 byte/depth 20 ·
 `explanation?` ≤4096 · `orderIndex` · `mediaId?`. Shared validator sau DTO áp thêm giới hạn
 canonical 65 536 byte/depth 8/string 4096/array 100 và exact-key theo type. `speaking_repeat`
-chỉ lưu draft, không publish. `listening_choice` publish cần audio `ready`.
+chỉ lưu draft, không publish. `listening_choice` và `dictation` publish cần audio `ready`.
 `CreateExercise` = + `lessonId`, `topicId?`. `ImportBody`: `dataSourceId`, `fileName` 1–255,
 `rows` 1–150 (`LESSON_EXERCISE_IMPORT_MAX_ROWS`, PO 30/11/2026; trước đó 1–100).
 
@@ -1724,9 +1827,10 @@ tự, không khoảng trắng; `text` 1–4096; `prompt` 1–4096; `explanation`
 | `fill_blank` | `{}` | `{ acceptedTexts: string[] }` 1–100 phần tử + `caseSensitive?` boolean |
 | `arrange_sentence` | `{ tokens: [{ id, text }] }`, 2–100 phần tử, `id` không trùng | `{ tokenIds: string[] }` đủ mọi token, không trùng, **thứ tự = đáp án đúng** |
 | `speaking_repeat` | `{ referenceText? }` | `{}`; chỉ lưu draft, không publish được |
+| `dictation` | `{ inputMode: "hanzi" \| "pinyin" }` (thiếu hoặc lạ → `dictation_input_mode_required`; không key nào khác, bản ghi âm không bao giờ nằm ở `content`) | `{ acceptedTexts: string[] }` 1–100 câu, mỗi câu có chữ Hán (`hanzi_required`) + `pinyin?`: bắt buộc khi `inputMode = pinyin` (`dictation_pinyin_required`); khi có thì phải tách được đúng một cách thành đúng một âm tiết cho mỗi chữ Hán của `acceptedTexts[0]`, không thì `dictation_pinyin_invalid` (thêm khoảng trắng hoặc `'` để tách rõ, ví dụ `fāng'àn`). Nên ghi thanh gốc (`yī gè`, `bù shì`, `nǐ hǎo`). Pinyin đọc được 儿化 dính liền (`nǎr`) và `n`/`m`/`ng` có thanh (`ńg`), như importer giáo trình. Đáp án người học không gõ vừa 512 ký tự → `dictation_answer_too_long`: một câu `acceptedTexts[i]` dài hơn 512 ký tự (path `answer.acceptedTexts[i]`), hoặc pinyin viết bằng số thanh có dấu cách (`ni3 hao3`) dài hơn 512 ký tự (path `answer.pinyin`) |
 | `matching` | `{ pairs: [{ id, left, leftReading?, right }] }`, 3–5 cặp (`invalid_pair_count`); `left` ≤ 32 ký tự, `leftReading` ≤ 64, `right` ≤ 80 (`string_too_long`); `left` không trùng nhau, `right` không trùng nhau sau NFKC/trim/không phân biệt hoa thường (`duplicate_pair_text`) | `{}`: cặp chính là nội dung |
 
-Canonical payload ≤ 65 536 byte, depth ≤ 8. `mediaId` chỉ dùng cho `listening_choice`; publish
+Canonical payload ≤ 65 536 byte, depth ≤ 8. `mediaId` chỉ dùng cho `listening_choice` và `dictation`; publish
 cần Media `audio`, `processingStatus = ready`, chưa xoá.
 
 Lỗi `409` (mã máy trong `error.code`; message tiếng Anh giữ nguyên từng chữ):
@@ -1747,7 +1851,7 @@ Lỗi `422` (mã máy trong `error.code`; `details.path` là vị trí lỗi đ�
 | `error.code` | `error.message` / `details` | Khi nào |
 | --- | --- | --- |
 | `EXERCISE_TYPE_NOT_PUBLISHABLE` | `speaking_repeat is unsupported for publishing in Lesson Activity V1.` | Publish bản sửa `speaking_repeat` |
-| `listening_media_not_ready` | `Listening audio media must be ready and live.`, `details.path = "mediaId"` | Publish `listening_choice` khi audio thiếu/chưa ready/đã xoá |
+| `listening_media_not_ready` | `Listening audio media must be ready and live.`, `details.path = "mediaId"` | Publish `listening_choice` hoặc `dictation` khi audio thiếu/chưa ready/đã xoá (giữ tên mã cũ) |
 | mã validator bảng dưới | `LessonExercise validation failed at <path>.`, `details.path` = đường dẫn | Payload sai shape/giới hạn theo từng loại |
 
 Mã validator của `lesson-exercise-authoring.validator.ts` (422, kèm `details.path`): `required_field`,
@@ -2461,7 +2565,7 @@ finalize. Chi tiết ADR-005 và runbook.
 
 Learner chỉ nhận grant khi có ít nhất một `LessonExercise` dùng media thoả đúng predicate
 của route attempts (`PUBLIC_LESSON_EXERCISE_WHERE` + `buildAnyLessonReadyWhere()`): exercise
-published, chưa soft-delete, loại public (listening_choice thì media audio ready), topic
+published, chưa soft-delete, loại public (listening_choice, dictation thì media audio ready), topic
 (nếu có) published; lesson published, chưa soft-delete, có ít nhất một topic hoặc story
 published, và có Level published chưa xoá, hoặc không có Level mà unit và course đều
 published, chưa xoá (ADR-009). Ảnh bìa, ảnh của Word, audio của Word thuộc bài và audio

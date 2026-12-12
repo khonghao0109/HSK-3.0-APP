@@ -394,6 +394,38 @@ describe('server-only backend client', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(9);
   });
 
+  it('allowlists only the mistake book reads with known query keys (M3.6)', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ success: true }));
+    const client = createBackendClient({
+      baseUrl: 'http://backend.example.test',
+      timeoutMs: 100,
+      fetchImpl,
+    });
+    for (const path of [
+      '/api/v1/learning/mistakes',
+      '/api/v1/learning/mistakes?page=1&limit=20&status=open&levelCode=HSK3',
+      '/api/v1/learning/mistakes?page=1&limit=50&source=lesson&status=open&lessonId=7',
+      '/api/v1/learning/mistakes/summary',
+      '/api/v1/learning/mistakes/summary?status=open&source=lesson',
+    ])
+      await client.request(path);
+    expect(fetchImpl).toHaveBeenCalledTimes(5);
+    for (const path of [
+      '/api/v1/learning/mistakes?userId=2',
+      '/api/v1/learning/mistakes/summary?lessonId=7',
+      '/api/v1/learning/mistakes/42',
+      '/api/v1/learning/mistakes?status=open&next=/x',
+      '/api/v1/learning/mistakes/../x',
+    ]) {
+      await expect(client.request(path)).rejects.toMatchObject({
+        kind: 'invalid_request',
+      });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(5);
+  });
+
   it('allowlists only the explicit question bank endpoints (M4.1a, TL-88)', async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()

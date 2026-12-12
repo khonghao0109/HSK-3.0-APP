@@ -214,3 +214,73 @@ describe('Lesson Activity serializer — correctAnswer reveal (Q-G9)', () => {
     expect(response).not.toHaveProperty('correctAnswer');
   });
 });
+
+describe('Lesson Activity serializer — dictation (M3.7, Q455)', () => {
+  function serialize(input: {
+    authoritativeAnswer: unknown;
+    isCorrect: boolean;
+    detailJson?: unknown;
+  }) {
+    return serializeLessonAttempt({
+      id: 1,
+      exerciseId: 2,
+      attemptNumber: 1,
+      isCorrect: input.isCorrect,
+      score: input.isCorrect ? 100 : 0,
+      durationSeconds: 5,
+      exerciseVersion: 1,
+      feedbackVersion: 'lesson-activity-v1',
+      submittedAt: new Date('2026-12-11T00:00:00Z'),
+      contentSnapshot: {
+        type: 'dictation',
+        content: { inputMode: 'pinyin' },
+        authoritativeAnswer: input.authoritativeAnswer,
+        explanation: null,
+      },
+      detailJson: input.detailJson,
+    });
+  }
+
+  it('reveals the sentence and its pinyin on a wrong attempt, in the fill_blank shape', () => {
+    expect(
+      serialize({
+        authoritativeAnswer: { acceptedTexts: ['你好'], pinyin: 'nǐ hǎo' },
+        isCorrect: false,
+      }).correctAnswer,
+    ).toEqual({
+      acceptedTexts: ['你好'],
+      caseSensitive: false,
+      pinyin: 'nǐ hǎo',
+    });
+    expect(
+      serialize({
+        authoritativeAnswer: { acceptedTexts: ['你好'] },
+        isCorrect: false,
+      }).correctAnswer,
+    ).toEqual({ acceptedTexts: ['你好'], caseSensitive: false, pinyin: null });
+  });
+
+  it('reveals nothing on a right attempt', () => {
+    expect(
+      serialize({
+        authoritativeAnswer: { acceptedTexts: ['你好'], pinyin: 'nǐ hǎo' },
+        isCorrect: true,
+      }),
+    ).not.toHaveProperty('correctAnswer');
+  });
+
+  it('replays the tone mismatch flag only when it was stored', () => {
+    const flagged = serialize({
+      authoritativeAnswer: { acceptedTexts: ['你好'], pinyin: 'nǐ hǎo' },
+      isCorrect: false,
+      detailJson: { requestHash: 'h', toneMismatch: true },
+    });
+    expect(flagged.toneMismatch).toBe(true);
+    const plain = serialize({
+      authoritativeAnswer: { acceptedTexts: ['你好'], pinyin: 'nǐ hǎo' },
+      isCorrect: false,
+      detailJson: { requestHash: 'h' },
+    });
+    expect(plain).not.toHaveProperty('toneMismatch');
+  });
+});

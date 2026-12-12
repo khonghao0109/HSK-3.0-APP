@@ -3,10 +3,11 @@
  * mockups; behaviour of the web lesson player). Everything is done by tapping.
  */
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AudioButton, useLessonAudio, type PlaybackRate } from '../audio/lesson-audio';
 import {
+  DICTATION_MAX_LENGTH,
   FILL_BLANK_MAX_LENGTH,
   matchingProgress,
   matchingRows,
@@ -14,11 +15,13 @@ import {
   type Choice,
   type MatchingMove,
   type MatchingPair,
+  type PlayerExercise,
 } from '../learn/exercise-model';
 import { formatClock } from '../learn/format';
 import { color, font, fontSize, MIN_TOUCH, radius, semantic, space, hanText } from '../theme/tokens';
 import { Icon } from './icon';
 import { focusForScreenReader } from './screen-reader-focus';
+import { useAnnounce } from './use-announce';
 
 const HAN = /\p{Script=Han}/u;
 const choiceFont = (text: string) => (HAN.test(text) ? styles.cn : styles.vi);
@@ -90,7 +93,7 @@ const RATES: { rate: PlaybackRate; label: string }[] = [
  * The play button is the 2a AudioButton, so unlike the web a second press stops (no pause and resume),
  * and the wave goes back to the start when the sound stops or ends.
  */
-export function ListeningAudio({ mediaId, duration }: { mediaId: number; duration: number | null }) {
+export function ListeningAudio({ mediaId, duration, playLabel = 'Phát âm thanh' }: { mediaId: number; duration: number | null; playLabel?: string }) {
   const { current, clip, rate, setRate } = useLessonAudio();
   const mine = current?.mediaId === mediaId ? clip : null;
   // The file's own length once it plays; until then the one the activity gave (Q55).
@@ -99,7 +102,7 @@ export function ListeningAudio({ mediaId, duration }: { mediaId: number; duratio
   return (
     <View style={styles.listening}>
       <View style={styles.audio}>
-        <AudioButton mediaId={mediaId} label="Phát âm thanh" />
+        <AudioButton mediaId={mediaId} label={playLabel} />
         <View style={styles.track}>
           <View style={styles.wave} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             {WAVE.map((height, i) => (
@@ -233,6 +236,71 @@ export function FillBlank({
         returnKeyType="done"
         style={styles.input}
       />
+    </View>
+  );
+}
+
+const DICTATION_PLACEHOLDER = { hanzi: 'Nhập câu chữ Hán…', pinyin: 'Nhập pinyin, ví dụ: nǐ hǎo hoặc ni3 hao3…' } as const;
+/** Q475: pinyin mode cannot send Hán characters; say why. */
+const PINYIN_ONLY = 'Bài này chép pinyin. Hãy tắt bộ gõ chữ Hán.';
+// G7: an ASCII keyboard in pinyin mode (iOS keeps long-press tone marks; Android has no ascii-capable).
+const PINYIN_KEYBOARD = Platform.OS === 'ios' ? 'ascii-capable' : 'visible-password';
+
+/**
+ * practice-dictation.html (M3.7, Q455): the listening card, then the sentence typed in Hán characters or
+ * pinyin. No limit on listening again (Q456); "Xác nhận" or Return sends it.
+ */
+export function Dictation({
+  exercise,
+  value,
+  locked,
+  onChange,
+  onSubmit,
+}: {
+  exercise: Extract<PlayerExercise, { kind: 'dictation' }>;
+  value: string;
+  locked: boolean;
+  onChange: (text: string) => void;
+  onSubmit: (text: string) => void;
+}) {
+  const pinyin = exercise.inputMode === 'pinyin';
+  const hanTyped = pinyin && HAN.test(value);
+  // iOS VoiceOver does not read the live region below (use-announce.ts).
+  useAnnounce(hanTyped ? PINYIN_ONLY : null);
+  return (
+    <View style={styles.dictation}>
+      <View style={styles.dictationHint}>
+        <Icon name="volume" size={16} color={semantic.textMuted} />
+        <Text style={[styles.hint, styles.flex]}>Chạm nút phát để nghe. Bạn có thể nghe lại nhiều lần trước khi kiểm tra.</Text>
+      </View>
+      <ListeningAudio mediaId={exercise.mediaId} duration={exercise.duration} playLabel="Phát câu cần chép" />
+      <Text style={styles.label} importantForAccessibility="no" accessibilityElementsHidden>
+        Câu bạn nghe được
+      </Text>
+      <TextInput
+        accessibilityLabel="Câu bạn nghe được"
+        placeholder={DICTATION_PLACEHOLDER[exercise.inputMode]}
+        placeholderTextColor={semantic.textMuted}
+        value={value}
+        onChangeText={onChange}
+        onSubmitEditing={(event) => onSubmit(event.nativeEvent.text)}
+        editable={!locked}
+        maxLength={DICTATION_MAX_LENGTH}
+        multiline
+        submitBehavior="blurAndSubmit"
+        autoCapitalize="none"
+        autoCorrect={false}
+        spellCheck={false}
+        returnKeyType="done"
+        keyboardType={pinyin ? PINYIN_KEYBOARD : 'default'}
+        accessibilityHint={hanTyped ? PINYIN_ONLY : undefined}
+        style={[styles.input, styles.textarea, exercise.inputMode === 'hanzi' && styles.cnInput]}
+      />
+      {hanTyped && (
+        <Text style={styles.dictationWarn} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          {PINYIN_ONLY}
+        </Text>
+      )}
     </View>
   );
 }
@@ -391,6 +459,7 @@ const styles = StyleSheet.create({
   speedNote: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
   arrange: { gap: space[3] },
   hint: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
+  dictationWarn: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: fontSize.sm * 1.5, color: color.red700 },
   answerRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH },
   empty: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
   bank: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: space[3], borderBottomWidth: 1, borderColor: '#efe9e2' },
@@ -399,6 +468,12 @@ const styles = StyleSheet.create({
   chipUsed: { backgroundColor: color.sand300, borderColor: color.sand300, opacity: 0.6 },
   hidden: { opacity: 0 },
   fill: { gap: space[4] },
+  flex: { flex: 1 },
+  dictation: { gap: space[3] },
+  dictationHint: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
+  label: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textStrong },
+  textarea: { minHeight: 96, paddingVertical: space[3], textAlignVertical: 'top' },
+  cnInput: { ...hanText },
   sentence: { ...hanText, fontSize: 22, lineHeight: 36, color: semantic.textStrong },
   blank: { textDecorationLine: 'underline', color: color.jade800 },
   input: { minHeight: 48, paddingHorizontal: space[3], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: color.paper, fontSize: fontSize.lg, color: semantic.textStrong },

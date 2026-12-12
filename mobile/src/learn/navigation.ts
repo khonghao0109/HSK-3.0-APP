@@ -35,7 +35,9 @@ export const openExam = (testId: number) => router.navigate(`/exam/${testId}`);
 export const openExamRoom = (attemptId: number) => router.navigate(`/exam/attempt/${attemptId}`);
 /** `from`: the history, so that back on the result returns to it instead of the intro of the test. */
 export const openExamResult = (attemptId: number, from?: 'history') => router.navigate(`/exam/result/${attemptId}${from ? `?from=${from}` : ''}`);
-export const openExamReview = (attemptId: number) => router.navigate(`/exam/review/${attemptId}`);
+/** `questionKey` (Q476): the review opens on that question, as the web's `?q=`. */
+export const openExamReview = (attemptId: number, questionKey?: string) =>
+  router.navigate(`/exam/review/${attemptId}${questionKey ? `?q=${encodeURIComponent(questionKey)}` : ''}`);
 export const openExamHistory = () => router.navigate('/exam/history');
 
 /** Trợ lý AI: the conversation list, then a new conversation or one of the list (chat-spec §1.3: only while the status says so). */

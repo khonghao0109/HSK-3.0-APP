@@ -14,11 +14,15 @@ export type PlayerExercise = {
   | { kind: 'arrange_sentence'; tokens: PlayerChoice[] }
   | { kind: 'fill_blank' }
   | { kind: 'listening'; options: PlayerChoice[]; media: PlayerMedia }
+  // M3.7 (Q455): listen, then type the sentence in Hán characters or pinyin.
+  | { kind: 'dictation'; inputMode: DictationMode; media: PlayerMedia }
   // Pha E: rightOrder is the meaning column, shuffled apart from the left.
   | { kind: 'matching'; pairs: MatchingPair[]; rightOrder: string[] }
   // listening_choice without media, and any shape the player cannot read (Q48).
   | { kind: 'unsupported' }
 );
+
+export type DictationMode = 'hanzi' | 'pinyin';
 
 /** Audio of a listening_choice; `duration` (seconds) until metadata loads. */
 export type PlayerMedia = { id: number; duration: number | null };
@@ -50,6 +54,9 @@ export const MATCHING_MAX_MOVES = 50;
  * longer answer can never be right.
  */
 export const FILL_BLANK_MAX_LENGTH = 4096;
+
+/** Longest dictation text the backend takes (docs/api/api.md A.7). */
+export const DICTATION_MAX_LENGTH = 512;
 
 /** Backend `IDEMPOTENCY_KEY_PATTERN` (docs/api/api.md §A.7). */
 export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/;
@@ -226,6 +233,15 @@ function toPlayerExercise(
     const options = readChoices(raw.content, 'options');
     const media = readMedia(raw.media);
     if (options && media) return { ...base, kind: 'listening', options, media };
+  } else if (raw.type === 'dictation') {
+    const inputMode: unknown =
+      typeof raw.content === 'object' && raw.content !== null
+        ? Reflect.get(raw.content, 'inputMode')
+        : null;
+    const media = readMedia(raw.media);
+    if ((inputMode === 'hanzi' || inputMode === 'pinyin') && media) {
+      return { ...base, kind: 'dictation', inputMode, media };
+    }
   }
   return { ...base, kind: 'unsupported' };
 }
@@ -304,11 +320,21 @@ export function buildAnswer(
         ? { tokenIds: [...tokenIds] }
         : null;
     }
-    case 'fill_blank': {
+    case 'fill_blank':
+    case 'dictation': {
       const text = input.text.trim();
-      return text.length > 0 && text.length <= FILL_BLANK_MAX_LENGTH
-        ? { text }
-        : null;
+      const max =
+        exercise.kind === 'dictation'
+          ? DICTATION_MAX_LENGTH
+          : FILL_BLANK_MAX_LENGTH;
+      // Pinyin mode never sends Hán characters: the server answers 400 (api.md A.7).
+      if (
+        exercise.kind === 'dictation' &&
+        exercise.inputMode === 'pinyin' &&
+        hasHan(text)
+      )
+        return null;
+      return text.length > 0 && text.length <= max ? { text } : null;
     }
     case 'matching': {
       const moves = input.moves ?? [];
@@ -319,6 +345,34 @@ export function buildAnswer(
     case 'unsupported':
       return null;
   }
+}
+
+/** What a dictation miss adds to the result (A.7): authored pinyin, tone flag. */
+export type DictationMiss = { pinyin: string | null; toneMismatch: boolean };
+
+/** Reads {@link DictationMiss} from an attempt body; anything odd is dropped. */
+export function readDictationMiss(body: unknown): DictationMiss {
+  const data: unknown =
+    typeof body === 'object' && body !== null
+      ? Reflect.get(body, 'data')
+      : null;
+  if (typeof data !== 'object' || data === null) {
+    return { pinyin: null, toneMismatch: false };
+  }
+  const answer: unknown = Reflect.get(data, 'correctAnswer');
+  const pinyin: unknown =
+    typeof answer === 'object' && answer !== null
+      ? Reflect.get(answer, 'pinyin')
+      : null;
+  return {
+    pinyin: typeof pinyin === 'string' && pinyin.trim() ? pinyin.trim() : null,
+    toneMismatch: Reflect.get(data, 'toneMismatch') === true,
+  };
+}
+
+/** "Đáp án đúng" text of a dictation: the sentence, then "(pinyin)" if any. */
+export function withPinyin(text: string, pinyin: string | null): string {
+  return pinyin?.trim() ? `${text} (${pinyin.trim()})` : text;
 }
 
 /**

@@ -104,6 +104,13 @@ export class LessonCorrectFillBlankAnswerDto {
   caseSensitive!: boolean;
 }
 
+/** M3.7: `caseSensitive` is always false; `pinyin` is the authored pinyin or null. */
+export class LessonCorrectDictationAnswerDto {
+  acceptedTexts!: string[];
+  caseSensitive!: boolean;
+  pinyin!: string | null;
+}
+
 export class LessonCorrectArrangeAnswerDto {
   tokenIds!: string[];
 }
@@ -111,6 +118,7 @@ export class LessonCorrectArrangeAnswerDto {
 @ApiExtraModels(
   LessonCorrectChoiceAnswerDto,
   LessonCorrectFillBlankAnswerDto,
+  LessonCorrectDictationAnswerDto,
   LessonCorrectArrangeAnswerDto,
 )
 export class LessonActivityAttemptDto {
@@ -131,13 +139,19 @@ export class LessonActivityAttemptDto {
     oneOf: [
       { $ref: getSchemaPath(LessonCorrectChoiceAnswerDto) },
       { $ref: getSchemaPath(LessonCorrectFillBlankAnswerDto) },
+      { $ref: getSchemaPath(LessonCorrectDictationAnswerDto) },
       { $ref: getSchemaPath(LessonCorrectArrangeAnswerDto) },
     ],
   })
   correctAnswer?:
     | LessonCorrectChoiceAnswerDto
     | LessonCorrectFillBlankAnswerDto
+    | LessonCorrectDictationAnswerDto
     | LessonCorrectArrangeAnswerDto;
+
+  /** Q455: dictation pinyin answer with right syllables but a wrong tone. */
+  @ApiPropertyOptional({ type: Boolean, enum: [true] })
+  toneMismatch?: true;
 }
 
 @PinSwaggerEnumOrder('type', PUBLIC_LESSON_EXERCISE_TYPES)

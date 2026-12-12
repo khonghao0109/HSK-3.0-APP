@@ -335,6 +335,68 @@ describe('handleExerciseAttempt', () => {
     });
   });
 
+  it('forwards a dictation miss with its pinyin and toneMismatch (M3.7)', async () => {
+    const body = attemptResponse(false, 'Thanh 3.', {
+      acceptedTexts: ['你好。'],
+      caseSensitive: false,
+      pinyin: 'nǐ hǎo',
+    });
+    const requestBackend = vi.fn().mockResolvedValue({
+      ...body,
+      data: { ...body.data, toneMismatch: true },
+    });
+    const response = await handleExerciseAttempt(
+      request(attemptPath, { body: { answer: { text: 'ni3 hao2' } } }),
+      '34',
+      deps(requestBackend),
+    );
+    expect(await response.json()).toEqual({
+      success: true,
+      data: {
+        isCorrect: false,
+        explanation: 'Thanh 3.',
+        attemptId: 7,
+        toneMismatch: true,
+        correctAnswer: {
+          acceptedTexts: ['你好。'],
+          caseSensitive: false,
+          pinyin: 'nǐ hǎo',
+        },
+      },
+    });
+  });
+
+  it('keeps a hanzi dictation miss (pinyin null) and drops an odd toneMismatch', async () => {
+    const body = attemptResponse(false, null, {
+      acceptedTexts: ['你好。'],
+      caseSensitive: false,
+      pinyin: null,
+    });
+    const requestBackend = vi.fn().mockResolvedValue({
+      ...body,
+      data: { ...body.data, toneMismatch: 'yes' },
+    });
+    const response = await handleExerciseAttempt(
+      request(attemptPath, { body: { answer: { text: '你们好' } } }),
+      '34',
+      deps(requestBackend),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      success: true,
+      data: {
+        isCorrect: false,
+        explanation: null,
+        attemptId: 7,
+        correctAnswer: {
+          acceptedTexts: ['你好。'],
+          caseSensitive: false,
+          pinyin: null,
+        },
+      },
+    });
+  });
+
   it('omits correctAnswer when the backend did not send one', async () => {
     const requestBackend = vi
       .fn()

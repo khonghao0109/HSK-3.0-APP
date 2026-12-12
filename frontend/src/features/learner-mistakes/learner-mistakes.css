@@ -1,0 +1,496 @@
+/* Hán Lộ — M3.6: Sổ lỗi và Ôn câu sai. Web đo từ
+   `docs/ui_reference/web/css/ux-b.css` (.uxb-headactions/.uxb-chip/.uxb-mrow/
+   .uxb-result--bad/.uxb-callout), mobile từ `mobile/css/ux-a.css`
+   (.uxa-mistake/.uxa-chips/.uxa-opt-mark). Khung phiên ôn dùng lại `.ex` của
+   trình làm bài (learner.css, learner-web.css). Màu chỉ qua token. */
+
+/* ---------- Sổ lỗi: khung (mobile trước) ---------- */
+.learner-app .mk {
+  display: grid;
+  gap: var(--sp-4);
+  align-content: start;
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-4)
+    calc(var(--tabbar-height) + 24px + env(safe-area-inset-bottom));
+}
+
+.learner-app .mk-card {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.learner-app .mk-mcount {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.learner-app .mk-start {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+}
+
+.learner-app .mk-mobile:empty {
+  display: none;
+}
+
+/* Chip lọc: một hàng cuộn ngang trên mobile (.uxa-chips). */
+/* A grid item defaults to min-width: auto and grew to the chip row's width at 390 px. */
+.learner-app .mk-toolbar {
+  min-width: 0;
+}
+
+.learner-app .mk-chips {
+  display: flex;
+  gap: var(--sp-2);
+  min-width: 0;
+  max-width: 100%;
+  /* Scrolls inside its own box; a negative bleed margin widened the page at 390 px. */
+  padding: 2px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.learner-app .mk-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.learner-app .mk-chipgroup {
+  display: flex;
+  flex: none;
+  gap: var(--sp-2);
+}
+
+.learner-app .mk-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 2.75rem;
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.learner-app .mk-chip .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.learner-app .mk-chip:hover {
+  border-color: var(--jade-600);
+}
+
+.learner-app .mk-chip[aria-pressed='true'] {
+  border-color: var(--jade-800);
+  background: var(--jade-800);
+  color: var(--white);
+  font-weight: 600;
+}
+
+.learner-app .mk-chip:focus-visible,
+.learner-app .mk-row:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.learner-app .mk-fine {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* Hàng câu sai (.uxa-mistake): viền trái đỏ, câu, rồi bài và ngày. */
+.learner-app .mk-list {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learner-app .mk-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'q q'
+    'meta end';
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border-default);
+  border-left: 4px solid var(--red-600);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: inherit;
+  text-decoration: none;
+}
+
+.learner-app .mk-row--static {
+  border-left-color: var(--border-strong);
+}
+
+.learner-app .mk-row__q {
+  grid-area: q;
+  min-width: 0;
+  font-family: var(--font-cn);
+  font-size: var(--fs-md);
+  line-height: 1.6;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+.learner-app .mk-row__meta {
+  display: flex;
+  grid-area: meta;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.learner-app .mk-row__end {
+  display: flex;
+  grid-area: end;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+}
+
+.learner-app .mk-row__chev {
+  display: none;
+}
+
+/* `base.css` .badge--danger / --neutral. */
+.learner-app .mk-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.learner-app .mk-badge--danger {
+  background: var(--red-100);
+  color: var(--ex-wrong-text);
+}
+
+.learner-app .mk-badge--neutral {
+  background: var(--slate-100);
+  color: var(--slate-700);
+}
+
+.learner-app .mk-more {
+  justify-self: center;
+  min-height: 44px;
+}
+
+.learner-app .mk-error {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--ex-wrong-text);
+}
+
+.learner-app .mk-note {
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.learner-app .mk-note .icon {
+  display: none;
+}
+
+/* ---------- Ôn câu sai (mobile trước) ---------- */
+/* .uxa-opt-mark: the label is read, the icon shows it. */
+.learner-app .mk-opt__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* .uxa-result--bad */
+.learner-app .mk-result {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--ex-wrong-border);
+  border-radius: var(--r-md);
+  background: var(--red-100);
+  color: var(--ex-wrong-text);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.learner-app .mk-result p,
+.learner-app .mk-callout p {
+  margin: 0;
+}
+
+.learner-app .mk-result .icon {
+  flex: none;
+}
+
+.learner-app .mk-result__answer {
+  display: block;
+  margin-top: var(--sp-1);
+}
+
+/* .uxa-card--tint / .uxb-callout */
+.learner-app .mk-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--cream-100);
+  color: var(--stone-700);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.learner-app .mk-callout .icon {
+  flex: none;
+}
+
+/* Mobile foot (.uxa-exfoot): Tiếp tục on top, Về sổ lỗi under it. */
+.learner-app .mk-actions {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.learner-app .mk-actions .btn {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+}
+
+.learner-app .mk-done__text {
+  margin: 0;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Web từ 1024px ---------- */
+@media (min-width: 1024px) {
+  /* .w-content of web.css */
+  .learner-app .mk {
+    display: block;
+    width: 100%;
+    max-width: calc(var(--w-max) + 2 * var(--w-pad));
+    margin-inline: auto;
+    padding: var(--sp-8) var(--w-pad) var(--sp-12);
+  }
+
+  .learner-app .mk-headactions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--sp-3);
+  }
+
+  .learner-app .mk-headcount {
+    margin: 0;
+    font-size: var(--fs-md);
+    color: var(--text-muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .learner-app .mk-headcount b {
+    font-size: var(--fs-xl);
+    color: var(--text-strong);
+  }
+
+  .learner-app .mk-start {
+    display: inline-flex;
+    width: auto;
+  }
+
+  .learner-app .mk-mobile,
+  .learner-app .mk-mcount {
+    display: none;
+  }
+
+  /* .w-card.uxb-listcard */
+  .learner-app .mk-card {
+    gap: var(--sp-5);
+    margin-top: var(--sp-6);
+    padding: var(--sp-6);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-lg);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .learner-app .mk-title {
+    margin: 0;
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text-strong);
+  }
+
+  .learner-app .mk-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3) var(--sp-4);
+  }
+
+  .learner-app .mk-chips {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .learner-app .mk-chipgroup {
+    flex: initial;
+    flex-wrap: wrap;
+  }
+
+  .learner-app .mk-chip {
+    min-height: 44px;
+    border-radius: var(--r-pill);
+    color: var(--stone-700);
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
+
+  .learner-app .mk-chip[aria-pressed='true'] {
+    color: var(--white);
+  }
+
+  /* .uxb-mrow: câu | bài · ngày | số lần sai | mũi tên. */
+  .learner-app .mk-list {
+    gap: var(--sp-3);
+  }
+
+  .learner-app .mk-row {
+    grid-template-columns: minmax(0, 1fr) auto auto 20px;
+    grid-template-areas: 'q meta end chev';
+    gap: var(--sp-2) var(--sp-4);
+    padding: var(--sp-4) var(--sp-5);
+    border-left-width: 1px;
+    border-left-color: var(--border-default);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-card);
+  }
+
+  .learner-app .mk-row--static {
+    grid-template-areas: 'q meta end .';
+    box-shadow: none;
+  }
+
+  .learner-app a.mk-row:hover {
+    border-color: var(--jade-600);
+    box-shadow: var(--shadow-float);
+  }
+
+  .learner-app .mk-row__q {
+    font-size: var(--fs-xl);
+  }
+
+  .learner-app .mk-row__meta {
+    gap: var(--sp-2) var(--sp-4);
+    font-size: var(--fs-sm);
+  }
+
+  .learner-app .mk-row__chev {
+    display: block;
+    grid-area: chev;
+    color: var(--stone-600);
+  }
+
+  .learner-app .mk-note {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-2);
+    margin-top: var(--sp-4);
+    font-size: var(--fs-md);
+    line-height: 1.5;
+  }
+
+  .learner-app .mk-note .icon {
+    display: block;
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 2px;
+  }
+
+  /* Phiên ôn: nhãn "Bạn đã chọn, sai" / "Đáp án đúng" hiện trên ô đáp án. */
+  .learner-app .mk-opt__label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    margin-top: var(--sp-2);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+
+  .learner-app .mk-result {
+    margin-top: var(--sp-6);
+    padding: var(--sp-4) var(--sp-5);
+    font-size: var(--fs-base);
+  }
+
+  .learner-app .mk-result .icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .learner-app .mk-callout {
+    margin-top: var(--sp-4);
+    padding: var(--sp-4) var(--sp-5);
+    font-size: var(--fs-md);
+  }
+
+  /* .w-focus__foot > div: Về sổ lỗi rồi Tiếp tục, căn phải. */
+  .learner-app .mk-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: var(--sp-3);
+  }
+
+  .learner-app .mk-actions .btn {
+    display: inline-flex;
+    width: auto;
+    padding: 0 var(--sp-6);
+  }
+}

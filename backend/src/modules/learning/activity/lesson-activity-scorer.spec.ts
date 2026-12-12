@@ -280,3 +280,87 @@ describe('Lesson Activity scorer V1', () => {
     });
   });
 });
+
+describe('dictation scorer (M3.7, R9, Q455)', () => {
+  const hanzi = {
+    type: 'dictation' as const,
+    content: { inputMode: 'hanzi' },
+    authoritativeAnswer: {
+      acceptedTexts: ['我想买这件衣服。', '我想買這件衣服。'],
+    },
+  };
+  const pinyin = {
+    type: 'dictation' as const,
+    content: { inputMode: 'pinyin' },
+    authoritativeAnswer: { acceptedTexts: ['你好'], pinyin: 'nǐ hǎo' },
+  };
+  const score = (base: typeof hanzi | typeof pinyin, text: unknown) =>
+    scoreLessonExercise({ ...base, submittedAnswer: { text } });
+
+  it.each([
+    ['我想买这件衣服。', true],
+    ['我想买这件衣服', true], // missing full stop
+    [' 我 想买 这件 衣服 . ', true], // spaces and ASCII punctuation
+    ['我想買這件衣服', true], // second accepted spelling
+    ['我想买这件衣服！', true],
+    ['我想买那件衣服。', false], // one wrong character
+    ['我想买这件衣服了', false], // one extra character
+    ['我想买件衣服', false], // one missing character
+  ])('hanzi mode: %j → %p', (text, isCorrect) => {
+    expect(score(hanzi, text)).toEqual({
+      score: isCorrect ? 100 : 0,
+      isCorrect,
+      feedbackVersion: LESSON_ACTIVITY_SCORING_VERSION,
+    });
+  });
+
+  it('pinyin mode: exact is correct', () => {
+    expect(score(pinyin, 'ni3 hao3')).toEqual({
+      score: 100,
+      isCorrect: true,
+      feedbackVersion: LESSON_ACTIVITY_SCORING_VERSION,
+    });
+  });
+
+  it('pinyin mode: right syllables with a wrong tone is wrong, flagged (Q455)', () => {
+    expect(score(pinyin, 'ni1 hao1')).toEqual({
+      score: 0,
+      isCorrect: false,
+      toneMismatch: true,
+      feedbackVersion: LESSON_ACTIVITY_SCORING_VERSION,
+    });
+  });
+
+  it('pinyin mode: wrong syllables are wrong, not flagged', () => {
+    expect(score(pinyin, 'ni3 hai3')).toEqual({
+      score: 0,
+      isCorrect: false,
+      feedbackVersion: LESSON_ACTIVITY_SCORING_VERSION,
+    });
+  });
+
+  it.each([
+    ['empty text', { text: '   ' }],
+    ['a number', { text: 3 }],
+    ['an extra key', { text: '你好', extra: true }],
+    ['too long text', { text: 'a'.repeat(513) }],
+  ])('rejects %s with 400', (_label, submittedAnswer) => {
+    expect(() => scoreLessonExercise({ ...hanzi, submittedAnswer })).toThrow(
+      BadRequestException,
+    );
+  });
+
+  it('rejects hanzi typed in pinyin mode with 400', () => {
+    expect(() => score(pinyin, '你好')).toThrow(BadRequestException);
+  });
+
+  it('answers 422 when the stored answer no longer validates', () => {
+    expect(() =>
+      scoreLessonExercise({
+        ...pinyin,
+        authoritativeAnswer: { acceptedTexts: ['你好'], pinyin: 'ni3' },
+        submittedAnswer: { text: 'ni3' },
+      }),
+    ).toThrow(UnprocessableEntityException);
+  });
+});

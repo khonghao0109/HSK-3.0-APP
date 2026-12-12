@@ -26,9 +26,9 @@ import {
 import { freshKey, LessonLockedError, startLesson, submitAttempt } from '../learn/lesson-progress';
 import { openAskAboutExercise } from '../learn/navigation';
 import { useRefocus } from '../learn/use-refocus';
-import { color, font, fontSize, semantic, space } from '../theme/tokens';
+import { color, font, fontSize, radius, semantic, space } from '../theme/tokens';
 import { Button } from './button';
-import { ArrangeSentence, Choices, FillBlank, ListeningAudio, Matching } from './exercise-bodies';
+import { ArrangeSentence, Choices, Dictation, FillBlank, ListeningAudio, Matching } from './exercise-bodies';
 import { FeedbackCard } from './feedback-card';
 import { FlowHeader } from './flow-header';
 import { Icon } from './icon';
@@ -43,7 +43,9 @@ const joinSpoken = (parts: (string | null)[]) =>
   parts.reduce<string>((all, part) => (!part ? all : !all ? part : `${all}${SENTENCE_END.test(all) ? ' ' : '. '}${part}`), '');
 
 
-type Sent = { answer: PlayerAnswer; key: string; durationSeconds: number };
+export type Sent = { answer: PlayerAnswer; key: string; durationSeconds: number };
+/** Q455: said under a dictation answered with the right syllables in the wrong tones (still wrong). */
+export const TONE_MISMATCH = 'Đúng âm, sai thanh.';
 
 export function ExercisePlayer({
   lessonId,
@@ -125,25 +127,38 @@ export function ExercisePlayer({
   );
 }
 
-function Question({
+/** One question of a run; the mistakes review (M3.6) reuses it with its own title, labels and note. */
+export function Question({
   moved,
   exercise,
   index,
+  askNumber,
   total,
   askAi,
   send,
   onNext,
   onExit,
+  title = 'Luyện tập',
+  exitLabel = 'Thoát bài luyện tập',
+  progressLabel = 'Tiến độ luyện tập',
+  wrongNote,
 }: {
   /** Reached with "Tiếp tục": the button that had the screen reader's focus is gone. */
   moved: boolean;
   exercise: PlayerExercise;
   index: number;
+  /** "Câu N" for Hỏi AI when it differs from the run position (mistakes review: the place in the lesson). */
+  askNumber?: number;
   total: number;
   askAi: boolean;
   send: (sent: Sent) => Promise<Attempt>;
   onNext: () => void;
   onExit: () => void;
+  title?: string;
+  exitLabel?: string;
+  progressLabel?: string;
+  /** Shown under the verdict of a wrong answer. */
+  wrongNote?: string;
 }) {
   const [input, setInput] = useState<PlayerInput>(EMPTY_INPUT);
   const [result, setResult] = useState<Attempt | null>(null);
@@ -208,11 +223,12 @@ function Question({
     const text = result.correctAnswer ? correctAnswerText(exercise, result.correctAnswer) : null;
     feedback = {
       title: matching ? `Hoàn thành · Sai ${matchingProgress(input.moves).mistakes} lần` : 'Chưa đúng',
-      text: result.explanation?.trim() || null,
+      text: [result.toneMismatch && exercise.kind === 'dictation' ? TONE_MISMATCH : null, result.explanation?.trim() || null].filter(Boolean).join('\n') || null,
       answer: text ? `${exercise.kind === 'arrange_sentence' ? 'Câu đúng' : 'Đáp án đúng'}: ${text}` : null,
     };
   }
-  const spoken = feedback ? joinSpoken([feedback.title, feedback.text, feedback.answer]) : failed ? SUBMIT_FAILED : null;
+  const note = result && !result.isCorrect && wrongNote ? wrongNote : null;
+  const spoken = feedback ? joinSpoken([feedback.title, feedback.text?.replace(/\n/gu, ' ') ?? null, feedback.answer, note]) : failed ? SUBMIT_FAILED : null;
   useAnnounce(spoken);
 
   const choiceResult =
@@ -225,13 +241,13 @@ function Question({
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <FlowHeader
-        title="Luyện tập"
-        exitLabel="Thoát bài luyện tập"
+        title={title}
+        exitLabel={exitLabel}
         onExit={onExit}
         shown={shown}
         total={total}
         countLabel={`Câu ${shown} trên ${total}`}
-        progressLabel="Tiến độ luyện tập"
+        progressLabel={progressLabel}
         value={Math.round(((index + (result ? 1 : 0)) / total) * 100)}
       />
       <ScrollView contentContainerStyle={styles.main} keyboardShouldPersistTaps="handled">
@@ -254,6 +270,15 @@ function Question({
               {exercise.prompt}
             </Text>
             {exercise.kind === 'listening' ? <ListeningAudio mediaId={exercise.mediaId} duration={exercise.duration} /> : null}
+            {exercise.kind === 'dictation' ? (
+              <Dictation
+                exercise={exercise}
+                value={input.text}
+                locked={locked}
+                onChange={(text) => setInput({ ...input, text })}
+                onSubmit={(text) => void submit(buildAnswer(exercise, { ...input, text }))}
+              />
+            ) : null}
             {exercise.kind === 'mcq' || exercise.kind === 'listening' ? (
               <Choices options={exercise.options} chosen={input.optionId} result={choiceResult} locked={locked} onChoose={choose} />
             ) : null}
@@ -292,16 +317,22 @@ function Question({
             <Text style={styles.error}>{SUBMIT_FAILED}</Text>
           ) : null}
         </View>
+        {note ? (
+          <View style={styles.later}>
+            <Icon name="lightbulb" size={18} color={color.jade800} />
+            <Text style={styles.laterText}>{note}</Text>
+          </View>
+        ) : null}
         {/* Q388: under a wrong answer only. The chat opens on top of this run, which stays as it is underneath.
             Not for matching (PO 09/12/2026): finished with wrong moves is no miss, and the assistant is not told the moves. */}
         {askAi && result && !result.isCorrect && !matching && result.attemptId !== undefined ? (
           <Button
             label={EXAM_REVIEW.askAi}
-            accessibilityLabel={`${EXAM_REVIEW.askAi} về Câu ${shown}`}
+            accessibilityLabel={`${EXAM_REVIEW.askAi} về Câu ${askNumber ?? shown}`}
             size="md"
             variant="outline"
             leading={<Icon name="sparkles" size={18} color={color.navy900} />}
-            onPress={() => openAskAboutExercise(result.attemptId as number, shown)}
+            onPress={() => openAskAboutExercise(result.attemptId as number, askNumber ?? shown)}
           />
         ) : null}
         {result || exercise.kind === 'unsupported' ? (
@@ -327,6 +358,8 @@ const styles = StyleSheet.create({
   main: { padding: space[4], paddingBottom: space[6], gap: space[4] },
   prompt: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textStrong },
   foot: { paddingHorizontal: space[4], paddingVertical: space[3], gap: space[2] },
+  later: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: color.jade50 },
+  laterText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textStrong },
   note: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted, textAlign: 'center' },
   error: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.alertErrorText, textAlign: 'center' },
 });

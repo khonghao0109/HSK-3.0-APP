@@ -83,6 +83,12 @@ describe('the overview', () => {
     expect(router.navigate).toHaveBeenCalledWith('/review/session');
   });
 
+  it('opens Sổ lỗi (M3.6)', async () => {
+    await show(server());
+    await press('Sổ lỗi');
+    expect(router.navigate).toHaveBeenCalledWith('/review/mistakes');
+  });
+
   it('shows the retention, what is coming, the month and the latest sessions in the learner’s timezone (Q268, Q276)', async () => {
     await show(server());
     expect(screen.getByLabelText('Tỷ lệ ghi nhớ 87 phần trăm')).toBeTruthy();
