@@ -548,6 +548,8 @@ test('provisional result at the ceiling → apply → /learn with the new plan',
   await expectNoSidewaysScroll(page, 'provisional result');
 
   const apply = page.getByRole('button', { name: 'Bắt đầu học HSK 3' });
+  // At 390 the last "Tiếp tục" tap leaves the pointer here: read the resting colour, not :hover.
+  await page.mouse.move(0, 0);
   await expect(apply).toHaveCSS('background-color', 'rgb(6, 122, 96)');
   await apply.click();
   await expect(page).toHaveURL(/\/learn$/);
