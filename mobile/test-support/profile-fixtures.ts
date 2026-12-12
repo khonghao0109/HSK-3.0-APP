@@ -26,7 +26,19 @@ export const exportItem = (id: number, over: object = {}) => ({
 
 export type ProfileCall = { method: string; path: string; body: unknown };
 type Reply = Response | Error | Promise<Response> | undefined;
-type Seed = { name?: string | null; analytics?: boolean; marketing?: boolean; exports?: ReturnType<typeof exportItem>[]; placement?: boolean };
+type Goal = { reminderEnabled: boolean; reminderTime: string | null; dailyMinutes: number };
+type Seed = { name?: string | null; analytics?: boolean; marketing?: boolean; exports?: ReturnType<typeof exportItem>[]; placement?: boolean; goal?: Goal | null };
+
+/** GET /onboarding/goals/current (UserGoalView). */
+export const goalView = (goal: Goal) => ({
+  id: 1,
+  targetLevelId: 3,
+  targetBand: 3,
+  learningPurpose: 'hsk_exam',
+  startDate: '2026-12-01',
+  targetLevel: { id: 3, code: 'HSK3', name: 'HSK 3', minBand: 3, maxBand: 3 },
+  ...goal,
+});
 
 /**
  * `route` answers a call or leaves it to the default: an account that keeps what is written to it.
@@ -34,7 +46,13 @@ type Seed = { name?: string | null; analytics?: boolean; marketing?: boolean; ex
  */
 export function profileServer(route: (call: ProfileCall) => Reply = () => undefined, seed: Seed = {}) {
   const calls: ProfileCall[] = [];
-  const state = { analytics: seed.analytics ?? false, marketing: seed.marketing ?? false, exports: seed.exports ?? [], revoked: false };
+  const state = {
+    analytics: seed.analytics ?? false,
+    marketing: seed.marketing ?? false,
+    exports: seed.exports ?? [],
+    revoked: false,
+    goal: seed.goal === undefined ? { reminderEnabled: true, reminderTime: '19:00', dailyMinutes: 15 } : seed.goal,
+  };
   const request = jest.fn(async (path: string, init?: RequestInit): Promise<Response> => {
     const call: ProfileCall = {
       method: init?.method ?? 'GET',
@@ -67,6 +85,14 @@ export function profileServer(route: (call: ProfileCall) => Reply = () => undefi
       state[type] = (call.body as { granted: boolean }).granted;
       return ok({ type, granted: state[type] });
     }
+    // M7.3: the goal's reminder (F3, Q468) and the "app reminds" stamp (Q485).
+    if (at === 'GET /onboarding/goals/current') return ok(state.goal && goalView(state.goal));
+    if (at === 'PUT /onboarding/goals/current/reminder' && state.goal) {
+      const sent = call.body as { reminderEnabled: boolean; reminderTime?: string | null };
+      state.goal = { ...state.goal, reminderEnabled: sent.reminderEnabled, reminderTime: sent.reminderEnabled ? (sent.reminderTime ?? null) : null };
+      return ok(goalView(state.goal));
+    }
+    if (at === 'PUT /users/me/reminder-device') return ok({ active: (call.body as { active: boolean }).active });
     // An account without the AI chat, as almost every account is (chat-spec §1.3).
     if (at === 'GET /ai/status') return ok({ available: false });
     if (at === `GET ${EXPORTS}`) return ok(state.exports);

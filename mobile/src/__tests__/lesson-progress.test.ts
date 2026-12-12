@@ -1,5 +1,8 @@
-import { completeTopic, LessonLockedError, startLesson } from '../learn/lesson-progress';
+import { completeTopic, LessonLockedError, ProgressNotSavedError, startLesson } from '../learn/lesson-progress';
 import type { AuthSession } from '../auth/session';
+
+const mockMarkStudied = jest.fn(async () => undefined);
+jest.mock('../reminders/studied', () => ({ markStudied: () => mockMarkStudied() }));
 
 const meta = { requestId: 'r', timestamp: '2026-12-03T00:00:00.000Z' };
 const ok = (data: unknown, status = 200) => new Response(JSON.stringify({ success: true, data, meta }), { status });
@@ -49,6 +52,28 @@ function backend(state: { lesson: Status; topic: Status; locked?: boolean }) {
 }
 
 const writes = (calls: Call[]) => calls.filter((c) => c.method === 'POST').map((c) => c.path);
+
+// M7.3: a finished topic or lesson is a learning day on this phone; that day's reminder is skipped.
+describe('lesson progress and the study reminder', () => {
+  beforeEach(() => mockMarkStudied.mockClear());
+
+  it('marks the day studied once a topic is completed', async () => {
+    const { session } = backend({ lesson: 'learning', topic: 'learning' });
+    await completeTopic(session, 1, 5);
+    expect(mockMarkStudied).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks nothing when the progress was not saved', async () => {
+    const stuck = backend({ lesson: 'learning', topic: 'learning' });
+    const request = stuck.session.request as jest.Mock;
+    const real = request.getMockImplementation();
+    request.mockImplementation(async (path: string, init?: RequestInit) =>
+      path === '/learning/topics/5/complete' ? conflict() : real?.(path, init),
+    );
+    await expect(completeTopic(stuck.session, 1, 5)).rejects.toBeInstanceOf(ProgressNotSavedError);
+    expect(mockMarkStudied).not.toHaveBeenCalled();
+  });
+});
 
 describe('lesson progress writes (A.7, like the web BFF)', () => {
   it('starts the lesson with a key derived from its id, so a second start replays instead of failing', async () => {

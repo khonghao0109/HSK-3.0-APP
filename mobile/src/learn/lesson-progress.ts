@@ -2,6 +2,7 @@ import { parseAttempt } from '../api/attempt-contract';
 import { requestJson } from '../api/client';
 import { parseLessonActivity, parseLessonProgress, parseLessonWords, parseWriteAck, type LessonActivity } from '../api/lesson-content-contract';
 import { ApiError, type AuthSession } from '../auth/session';
+import { markStudied } from '../reminders/studied';
 import type { PlayerAnswer } from './exercise-model';
 
 type Requester = Pick<AuthSession, 'request'>;
@@ -59,6 +60,12 @@ export async function startLesson(session: Requester, lessonId: number, known?: 
  * A 409 counts as success only when the topic reads done afterwards.
  */
 export async function completeTopic(session: Requester, lessonId: number, topicId: number, known?: LessonActivity): Promise<void> {
+  await closeTopic(session, lessonId, topicId, known);
+  // M7.3: a learning day on this phone; its reminder is skipped.
+  void markStudied();
+}
+
+async function closeTopic(session: Requester, lessonId: number, topicId: number, known?: LessonActivity): Promise<void> {
   const activity = known ?? (await readActivity(session, lessonId));
   const topic = activity.topics.find((item) => item.id === topicId);
   if (!topic) throw new ApiError(404, null, null);
@@ -87,13 +94,18 @@ export const submitAttempt = (session: Requester, exerciseId: number, sent: { an
  * without exercises), then complete the lesson. A 409 counts as success only when progress reads done.
  */
 export async function finishLesson(session: Requester, lessonId: number): Promise<void> {
+  await closeLesson(session, lessonId);
+  void markStudied();
+}
+
+async function closeLesson(session: Requester, lessonId: number): Promise<void> {
   const activity = await readActivity(session, lessonId);
   // Closing a topic starts the lesson; one that has only a story has none (the web starts it on opening).
   if (activity.progress.status === 'not_started' && activity.topics.length === 0) await startLesson(session, lessonId, activity);
   for (const topic of activity.topics) {
     if (topic.progress.status === 'done' || topic.exercises.some((exercise) => exercise.latestAttempt === null)) continue;
     // The activity read once serves every topic (the read is limited to 20/min).
-    await completeTopic(session, lessonId, topic.id, activity);
+    await closeTopic(session, lessonId, topic.id, activity);
   }
   // A done lesson may still gain topics to close, but is not completed again.
   if (activity.progress.status === 'done') return;

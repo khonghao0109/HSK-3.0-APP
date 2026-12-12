@@ -81,7 +81,7 @@ describe('/privacy (M7.4d4, Q442-Q445)', () => {
         within(section)
           .getAllByRole('heading', { level: 3 })
           .map((heading) => heading.textContent),
-      ).toEqual(['Trợ lý AI', 'Tra từ bằng camera']);
+      ).toEqual(['Trợ lý AI', 'Tra từ bằng camera', 'Nhắc học']);
       expect(
         within(section)
           .getAllByRole('list')
@@ -90,7 +90,14 @@ describe('/privacy (M7.4d4, Q442-Q445)', () => {
               .getAllByRole('listitem')
               .map((item) => item.textContent),
           ),
-      ).toEqual([PRIVACY_AI_NOTES.items, CAMERA]);
+      ).toEqual([
+        PRIVACY_AI_NOTES.items,
+        CAMERA,
+        // Q487 (M7.3)
+        [
+          'Nhắc học được đặt lịch ngay trên máy bạn; Hán Lộ không gửi mã thiết bị lên máy chủ.',
+        ],
+      ]);
     }
   });
 });

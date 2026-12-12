@@ -1,0 +1,153 @@
+/**
+ * Hồ sơ › "Tùy chọn thông báo" (M7.3, Q485-Q487; mockup mobile/notifications.html, only "Nhắc học" as
+ * the web's Hồ sơ F3): one switch and the time of the current goal's reminder (PUT …/reminder), the
+ * permission asked when it is turned on (Q486), and "notifications are off" with the Settings.
+ * No quiet hours, no weekdays (PO 11/12).
+ */
+import * as Notifications from 'expo-notifications';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { requestJson } from '../api/client';
+import { parseCurrentGoal } from '../api/onboarding-contract';
+import { useSession } from '../auth/session-context';
+import { useResource } from '../learn/use-resource';
+import { LEGAL } from '../profile/profile-model';
+import { REMINDER_COPY, REMINDER_DENIED, REMINDER_TIMES } from '../reminders/reminder-plan';
+import { syncReminders } from '../reminders/reminders';
+import { useNotificationAccess } from '../reminders/use-notification-access';
+import { color, font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../theme/tokens';
+import { ErrorAlert } from '../ui/alert';
+import { AppBar } from '../ui/app-bar';
+import { Button } from '../ui/button';
+import { Icon } from '../ui/icon';
+import { ScreenState, STATE_TEXT } from '../ui/screen-state';
+
+export default function NotificationsScreen() {
+  const session = useSession();
+  const { data: goal, status, retry } = useResource((s) => requestJson(s, '/onboarding/goals/current', parseCurrentGoal));
+  const { ask, explanation } = useNotificationAccess();
+  const [chosen, setChosen] = useState<{ on: boolean; time: string } | null>(null);
+  // Only a refusal by the system is "off in the settings"; never asked ("Để sau") is not.
+  const [refused, setRefused] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // While the learner is being asked, nothing is "off" yet.
+  const [asking, setAsking] = useState(false);
+  const saving = useRef(false);
+
+  const readPermission = useCallback(
+    () => Notifications.getPermissionsAsync().then((now) => setRefused(!now.granted && now.status === 'denied')).catch(() => undefined),
+    [],
+  );
+  // Back from the Settings, the permission may have changed.
+  useEffect(() => {
+    void readPermission();
+    const subscription = AppState.addEventListener('change', (next) => next === 'active' && void readPermission());
+    return () => subscription.remove();
+  }, [readPermission]);
+
+  const on = chosen?.on ?? goal?.reminderEnabled ?? false;
+  const time = chosen?.time ?? goal?.reminderTime ?? '19:00';
+
+  /** Saves the switch and time even when notifications are refused: the email then goes on (Q485). */
+  const save = async (nextOn: boolean, nextTime: string) => {
+    if (saving.current) return;
+    saving.current = true;
+    const before = { on, time };
+    setChosen({ on: nextOn, time: nextTime });
+    setFailed(false);
+    try {
+      // Q486: asked when it is turned on, not on another time.
+      if (nextOn && !on) {
+        setAsking(true);
+        await ask(nextTime).finally(() => setAsking(false));
+      }
+      await requestJson(session, '/onboarding/goals/current/reminder', () => null, {
+        method: 'PUT',
+        body: nextOn ? { reminderEnabled: true, reminderTime: nextTime } : { reminderEnabled: false },
+      });
+      await syncReminders(session).catch(() => undefined);
+    } catch {
+      setChosen(before);
+      setFailed(true);
+    } finally {
+      await readPermission();
+      saving.current = false;
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <StatusBar style="light" />
+      <AppBar title={REMINDER_COPY.row} backLabel={LEGAL.back} fallback="/profile" />
+      <ScrollView style={styles.body} contentContainerStyle={styles.content}>
+        {status !== 'ready' ? (
+          <ScreenState status={status} onRetry={retry} />
+        ) : goal ? (
+          <View style={styles.card}>
+            <View style={styles.row}>
+              <Icon name="bell" size={22} color={color.jade800} />
+              <View style={styles.text}>
+                <Text style={styles.name}>{REMINDER_COPY.name}</Text>
+                <Text style={styles.hint}>{REMINDER_COPY.hint}</Text>
+              </View>
+              <Switch
+                accessibilityLabel={REMINDER_COPY.name}
+                value={on}
+                onValueChange={(next) => void save(next, time)}
+                trackColor={{ true: color.jade600, false: color.sand400 }}
+                thumbColor="#ffffff"
+                ios_backgroundColor={color.sand400}
+              />
+            </View>
+            {on ? (
+              <View style={styles.times} accessibilityRole="radiogroup" accessibilityLabel="Giờ học mỗi ngày">
+                {REMINDER_TIMES.map((t) => (
+                  <Pressable
+                    key={t}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: t === time }}
+                    onPress={() => t !== time && void save(true, t)}
+                    style={[styles.time, t === time && styles.timeOn]}
+                  >
+                    <Text style={[styles.timeText, t === time && styles.timeTextOn]}>{t}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            {on && refused && !asking ? (
+              <View style={styles.denied} accessibilityLiveRegion="polite">
+                <Text style={styles.deniedText}>{REMINDER_DENIED}</Text>
+                <Button label={REMINDER_COPY.openSettings} size="md" variant="outline" onPress={() => void Linking.openSettings().catch(() => undefined)} />
+              </View>
+            ) : null}
+            {failed ? <ErrorAlert message={STATE_TEXT.error} /> : null}
+          </View>
+        ) : null}
+      </ScrollView>
+      {explanation}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Navy behind the status bar, as every screen with the app bar (privacy.tsx, profile.tsx).
+  safe: { flex: 1, backgroundColor: color.navy900 },
+  body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
+  content: { padding: space[4], alignItems: 'center' },
+  card: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, gap: space[3], padding: space[4], borderRadius: radius.lg, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  text: { flex: 1, gap: 2 },
+  name: { fontFamily: font.sansSemiBold, fontSize: fontSize.base, color: semantic.textStrong },
+  hint: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
+  // As the onboarding plan's time chips.
+  times: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  time: { minHeight: 44, minWidth: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
+  timeOn: { backgroundColor: color.jade800, borderColor: color.jade800 },
+  timeText: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong },
+  timeTextOn: { color: '#ffffff' },
+  denied: { gap: space[2] },
+  deniedText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
+});

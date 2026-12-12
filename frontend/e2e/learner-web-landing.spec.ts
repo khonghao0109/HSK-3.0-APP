@@ -222,7 +222,8 @@ test.describe('Learner web public frame (M2.10c) @web', () => {
       '/terms',
     );
     // Q444: mục "Trợ lý AI" hiện cho mọi người, kể cả khách; sau nó là mục
-    // "Tra từ bằng camera" (Q446, M7.5b B2; câu 7 Q466, M7.5a): 12 rồi 7 câu.
+    // "Tra từ bằng camera" (Q446, M7.5b B2; câu 7 Q466, M7.5a), rồi "Nhắc học"
+    // (Q487, M7.3): 12, 7 rồi 1 câu.
     await expect(
       page.locator('.static-page > section.m-only'),
       'cây mobile ẩn từ 1024px',
@@ -231,14 +232,18 @@ test.describe('Learner web public frame (M2.10c) @web', () => {
     await expect(notes.getByRole('heading', { level: 3 })).toHaveText([
       'Trợ lý AI',
       'Tra từ bằng camera',
+      'Nhắc học',
     ]);
-    await expect(notes.getByRole('list')).toHaveCount(2);
+    await expect(notes.getByRole('list')).toHaveCount(3);
     await expect(
       notes.getByRole('list').nth(0).getByRole('listitem'),
     ).toHaveCount(12);
     await expect(
       notes.getByRole('list').nth(1).getByRole('listitem'),
     ).toHaveCount(7);
+    await expect(
+      notes.getByRole('list').nth(2).getByRole('listitem'),
+    ).toHaveCount(1);
     await expect(page.locator('.legal__doc')).not.toContainText(
       'Nội dung đang được cập nhật.',
     );

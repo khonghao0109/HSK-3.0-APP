@@ -8,6 +8,7 @@ import { useSweepLeftoverTakes } from '../audio/practice-recorder';
 import { getAppSession } from '../auth/app-session';
 import { resetTo } from '../auth/reset-stack';
 import { SessionProvider, useSessionStatus } from '../auth/session-context';
+import { ReminderSync } from '../reminders/reminder-sync';
 import { FONT_ASSETS } from '../theme/fonts';
 import { semantic } from '../theme/tokens';
 
@@ -39,6 +40,7 @@ export default function RootLayout() {
     <SessionProvider session={getAppSession()}>
       <StatusBar style="dark" />
       <ExpiredSessionRedirect />
+      <ReminderSync />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: semantic.surfaceCanvas } }}>
         {/* Leaving the test asks first: no swipe back out of it. */}
         <Stack.Screen name="onboarding/placement/test/index" options={{ gestureEnabled: false }} />

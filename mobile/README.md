@@ -79,9 +79,24 @@ npm run export:check   # job nặng: bundle ios + android ra thư mục tạm, c
 | `CAMERA` | Android | Tra từ bằng camera: chụp ảnh chữ Hán (Q418, M7.5b) | Khi mở camera lần đầu (màn tra từ, Pha B) |
 | `NSCameraUsageDescription` (tiếng Việt, PO duyệt nguyên văn ở Q441) | iOS | như trên | như trên |
 | (không quyền nào) | cả hai | Chọn ảnh có sẵn (Q421): Android dùng Photo Picker của hệ thống, iOS dùng `PHPickerViewController`, cả hai không cần quyền đọc thư viện ảnh | Không hỏi |
+| `POST_NOTIFICATIONS` (Android 13+), quyền thông báo (iOS) | cả hai | Nhắc học bằng thông báo cục bộ (M7.3, Q484); `expo-notifications` kéo vào | Khi người học bật "Nhắc học" (lưu ở màn Kế hoạch hoặc gạt ở Hồ sơ › Tùy chọn thông báo), sau câu giải thích Q487 "Để sau / Tiếp tục" trên cả hai nền tảng (Q486) |
+| `RECEIVE_BOOT_COMPLETED` | Android | `expo-notifications` đặt lại lịch đã hẹn sau khi máy khởi động lại | Mức normal, cấp khi cài |
 
 Trong Expo Go, hộp xin quyền và mục trong Cài đặt mang tên "Expo Go" và câu của Expo Go; câu tiếng Việt
 chỉ hiện ở bản build riêng.
+
+## Nhắc học (M7.3, Q484–Q487)
+
+`src/reminders/`: thông báo cục bộ của `expo-notifications`, không push, không EAS, không Firebase, không lấy
+token push. Mỗi lần đồng bộ, app đọc `GET /onboarding/goals/current`, xoá mọi lịch đã hẹn (app chỉ dùng thông
+báo cho nhắc học) rồi, nếu bật nhắc và có quyền, hẹn 9 thông báo `DATE` (`delivery: 'bestEffort'`, không xin báo
+thức chính xác) vào giờ nhắc theo đồng hồ của máy, bỏ hôm nay nếu đã qua giờ hoặc đã học xong bài trên máy hôm
+nay; cuối cùng báo `PUT /users/me/reminder-device { active }` để server thôi gửi email nhắc học (Q485, 8 ngày;
+lịch cuối phải muộn hơn khoảng này).
+Đồng bộ khi mở app, khi app quay lại (tối đa mỗi giờ một lần), sau khi lưu ở màn Kế hoạch hay Hồ sơ và ngay khi
+học xong bài; đăng xuất thì báo `false` trước khi bỏ token; phiên hết hạn hay đăng xuất thì xoá lịch và thông báo còn
+trong khay. Chạm thông báo mở trang chủ học, chưa đăng nhập thì về màn đầu. Channel Android "Nhắc học" (`study-reminders`). Trong Jest,
+`__mocks__/expo-notifications.ts` thay module (bản giả native của jest-expo không có `remove`).
 
 ## Nghe và Nói (M7.7b Pha 2d)
 
@@ -332,6 +347,8 @@ riêng trước khi phát cho người dùng thật.
 | `RECORD_AUDIO` | `expo-audio` (app.json) | Có: Nói |
 | `MODIFY_AUDIO_SETTINGS` | `expo-audio` | Có: `setAudioModeAsync` |
 | `CAMERA` | `expo-camera`, `expo-image-picker` | Có: tra từ bằng camera (M7.5b) |
+| `POST_NOTIFICATIONS` | `expo-notifications` | Có: nhắc học (M7.3, Q484); hỏi khi bật "Nhắc học" |
+| `RECEIVE_BOOT_COMPLETED` | `expo-notifications` | Có: đặt lại lịch nhắc sau khi máy khởi động lại |
 | `ACCESS_NETWORK_STATE` | `androidx.media3` (qua `expo-audio`) | Giữ: quyền normal, ExoPlayer đọc loại mạng |
 | `<application id>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core` | Giữ: quyền signature của chính app, `ContextCompat.registerReceiver` cần |
 
@@ -340,7 +357,12 @@ Chặn bằng `blockedPermissions` (app không dùng): `READ_EXTERNAL_STORAGE`, 
 (mẫu; app không rung), `USE_BIOMETRIC`, `USE_FINGERPRINT` (`androidx.biometric` qua `expo-secure-store`;
 app không bật `requireAuthentication`), `WAKE_LOCK` (`androidx.media3`; không đặt wake mode, không phát
 nền), `com.google.android.gms.permission.AD_ID` và `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`,
-`READ_MEDIA_VISUAL_USER_SELECTED` (M7.5b: không gói nào thêm, chặn để không gói nào thêm được). Trên Android,
+`READ_MEDIA_VISUAL_USER_SELECTED` (M7.5b: không gói nào thêm, chặn để không gói nào thêm được); M7.3: những
+quyền `expo-notifications` kéo theo mà nhắc học cục bộ không dùng: quyền huy hiệu của các launcher (ShortcutBadger:
+`READ_APP_BADGE`, `me.everything.badger…`, `com.sec.android.provider.badge…`, Huawei, Oppo, HTC, Sony, Nova,
+Majeur), `com.google.android.c2dm.permission.RECEIVE` (Firebase Messaging, push từ server) và
+`com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE`; danh sách đầy đủ ở `app.json` và
+`src/__tests__/r19-config.test.js`. Trên Android,
 hộp xin micro là hộp của hệ thống, chỉ mang tên app; vì vậy khi bấm Nói mà quyền chưa được cấp và Android còn
 hỏi được (lần đầu, hoặc sau một lần từ chối; C1 M7.5b), app tự hiện hộp "Cho phép dùng micro" với
 đúng câu `microphonePermission` của `app.json` và hai nút "Để sau" / "Tiếp tục" (Q412, PO 09/12/2026),
