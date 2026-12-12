@@ -21,6 +21,30 @@ describe('ai-ask (M7.4d2 B2)', () => {
     });
   });
 
+  it('goes back to an allowed page only, never a free URL (G5)', () => {
+    expect(
+      parseAsk(query(askExerciseHref(9, 3, 15, '/learn/review/mistakes'))),
+    ).toEqual({
+      kind: 'exercise',
+      n: 3,
+      context: { type: 'exercise_attempt', attemptId: 9 },
+      back: '/learn/review/mistakes',
+    });
+    for (const back of [
+      '//evil.example/learn/review/mistakes',
+      'https://evil.example/',
+      '/learn/review/mistakes/../../x',
+      '/learn/review/mistakes?x=1',
+      '',
+    ]) {
+      expect(
+        parseAsk({ exerciseAttemptId: '9', n: '3', lessonId: '15', back })
+          ?.back,
+        back,
+      ).toBe('/learn/lessons/15/practice');
+    }
+  });
+
   it('takes every int4 id and nothing above it', () => {
     const at = (attemptId: string) =>
       parseAsk({ attemptId, questionKey: 'q1', n: '1' });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildAnswer,
+  DICTATION_MAX_LENGTH,
   firstPendingIndex,
   formatClock,
   hasHan,
@@ -13,9 +14,11 @@ import {
   newAttemptKey,
   orderPlayerExercises,
   progressClass,
+  readDictationMiss,
   splitBlank,
   topicToClose,
   WAVE_BARS,
+  withPinyin,
   type PlayerExercise,
 } from './lesson-player-model';
 
@@ -499,5 +502,133 @@ describe('matching rows (PO 20/11: a matched pair shares one row)', () => {
       ...['p3', 'p1', 'p4', 'p2'].map((id) => right(id, id)),
     ]);
     expect(order).toEqual(left);
+  });
+});
+
+describe('dictation (M3.7, Q455)', () => {
+  const audio = { id: 9, url: 'x', type: 'audio', duration: 4 };
+
+  it.each(['hanzi', 'pinyin'] as const)(
+    'reads a %s dictation with its audio',
+    (inputMode) => {
+      const [exercise] = orderPlayerExercises(
+        [],
+        [
+          {
+            ...raw(1, 1, 'dictation', null, { inputMode }),
+            media: audio,
+          },
+        ],
+      );
+      expect(exercise).toEqual({
+        id: 1,
+        topicId: null,
+        prompt: 'Câu 1',
+        answered: false,
+        kind: 'dictation',
+        inputMode,
+        media: { id: 9, duration: 4 },
+      });
+    },
+  );
+
+  it.each([
+    [{ inputMode: 'hanzi' }, null],
+    [{ inputMode: 'hanzi' }, undefined],
+    [{ inputMode: 'zhuyin' }, audio],
+    [{}, audio],
+    [null, audio],
+  ])(
+    'keeps a dictation with content %j and media %j a coming-soon card',
+    (content, media) => {
+      const [exercise] = orderPlayerExercises(
+        [],
+        [{ ...raw(1, 1, 'dictation', null, content), media }],
+      );
+      expect(exercise?.kind).toBe('unsupported');
+    },
+  );
+
+  it('never sends Hán characters in pinyin mode (review 11/12)', () => {
+    const pinyin: PlayerExercise = {
+      id: 6,
+      topicId: null,
+      prompt: 'p',
+      answered: false,
+      kind: 'dictation',
+      inputMode: 'pinyin',
+      media: { id: 9, duration: null },
+    };
+    expect(buildAnswer(pinyin, { ...EMPTY, text: '你好' })).toBeNull();
+    expect(buildAnswer(pinyin, { ...EMPTY, text: 'ni3 好' })).toBeNull();
+    expect(
+      buildAnswer(
+        { ...pinyin, inputMode: 'hanzi' },
+        { ...EMPTY, text: '你好' },
+      ),
+    ).toEqual({ text: '你好' });
+  });
+
+  it('sends trimmed { text } of 1 to 512 characters', () => {
+    const dictation: PlayerExercise = {
+      id: 5,
+      topicId: null,
+      prompt: 'p',
+      answered: false,
+      kind: 'dictation',
+      inputMode: 'pinyin',
+      media: { id: 9, duration: null },
+    };
+    expect(DICTATION_MAX_LENGTH).toBe(512);
+    expect(buildAnswer(dictation, { ...EMPTY, text: ' nǐ hǎo \n' })).toEqual({
+      text: 'nǐ hǎo',
+    });
+    expect(buildAnswer(dictation, { ...EMPTY, text: ' \n ' })).toBeNull();
+    expect(buildAnswer(dictation, { ...EMPTY, text: 'a'.repeat(512) })).toEqual(
+      { text: 'a'.repeat(512) },
+    );
+    expect(
+      buildAnswer(dictation, { ...EMPTY, text: 'a'.repeat(513) }),
+    ).toBeNull();
+  });
+
+  it('reads the authored pinyin and the tone flag of a miss', () => {
+    const body = (data: object) => ({ success: true, data });
+    expect(
+      readDictationMiss(
+        body({
+          isCorrect: false,
+          toneMismatch: true,
+          correctAnswer: {
+            acceptedTexts: ['你好'],
+            caseSensitive: false,
+            pinyin: 'nǐ hǎo',
+          },
+        }),
+      ),
+    ).toEqual({ pinyin: 'nǐ hǎo', toneMismatch: true });
+    expect(
+      readDictationMiss(
+        body({
+          isCorrect: false,
+          toneMismatch: 'yes',
+          correctAnswer: { acceptedTexts: ['你好'], pinyin: null },
+        }),
+      ),
+    ).toEqual({ pinyin: null, toneMismatch: false });
+    expect(readDictationMiss(body({ isCorrect: true }))).toEqual({
+      pinyin: null,
+      toneMismatch: false,
+    });
+    expect(readDictationMiss(null)).toEqual({
+      pinyin: null,
+      toneMismatch: false,
+    });
+  });
+
+  it('adds the pinyin after the sentence when there is one', () => {
+    expect(withPinyin('你好。', 'nǐ hǎo')).toBe('你好。 (nǐ hǎo)');
+    expect(withPinyin('你好。', null)).toBe('你好。');
+    expect(withPinyin('你好。', '  ')).toBe('你好。');
   });
 });

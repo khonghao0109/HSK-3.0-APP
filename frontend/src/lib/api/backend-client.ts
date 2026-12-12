@@ -97,6 +97,9 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/learning\/lessons\/\d+\/(?:start|complete)$/,
   /^\/api\/v1\/learning\/topics\/\d+\/(?:start|complete)$/,
   /^\/api\/v1\/progress\/lessons\/\d+$/,
+  // M3.6 (A.7d): the mistake book reads; the BFF rebuilds the query from known keys.
+  /^\/api\/v1\/learning\/mistakes(?:\?(?:page|limit|source|status|lessonId|levelCode)=\w+(?:&(?:page|limit|source|status|lessonId|levelCode)=\w+)*)?$/,
+  /^\/api\/v1\/learning\/mistakes\/summary(?:\?(?:source|status)=\w+(?:&(?:source|status)=\w+)*)?$/,
   /^\/api\/v1\/learning\/exercises\/\d+\/attempts$/,
   /^\/api\/v1\/media\/\d+\/access$/,
   /^\/api\/v1\/media\/\d+\/content$/,

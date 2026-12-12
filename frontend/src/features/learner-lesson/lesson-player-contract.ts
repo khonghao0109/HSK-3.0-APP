@@ -69,7 +69,12 @@ export const topicCompleteInputSchema = z.strictObject({
  */
 export const correctAnswerSchema = z.union([
   z.object({ optionId: z.string() }),
-  z.object({ acceptedTexts: z.array(z.string()), caseSensitive: z.boolean() }),
+  // fill_blank, and dictation (M3.7) with the authored pinyin (null in hanzi mode).
+  z.object({
+    acceptedTexts: z.array(z.string()),
+    caseSensitive: z.boolean(),
+    pinyin: z.string().nullable().optional(),
+  }),
   z.object({ tokenIds: z.array(z.string()) }),
 ]);
 
@@ -79,6 +84,8 @@ export const backendAttemptSchema = backendEnvelope(
     isCorrect: z.boolean().nullable(),
     explanation: z.string().nullable(),
     correctAnswer: correctAnswerSchema.optional().catch(undefined),
+    // M3.7 dictation: right syllables, wrong tone (still wrong); only `true` is kept.
+    toneMismatch: z.literal(true).optional().catch(undefined),
     // M7.4d2 B2 "Hỏi AI": only that link needs it, so a bad id never fails the submit.
     attemptId: z
       .number()

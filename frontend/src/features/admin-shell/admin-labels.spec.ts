@@ -143,6 +143,33 @@ describe('admin-labels', () => {
     });
   });
 
+  it('maps dictation (nghe chép, M3.7) type labels and its four 422 codes', () => {
+    expect(exerciseTypeLabel('dictation')).toBe('Nghe chép');
+    expect(exerciseValidationMessage('dictation_input_mode_required')).toBe(
+      'Chọn chế độ chép: chữ Hán hoặc pinyin.',
+    );
+    expect(exerciseValidationMessage('hanzi_required')).toBe(
+      'Đáp án phải có chữ Hán.',
+    );
+    expect(exerciseValidationMessage('dictation_pinyin_required')).toBe(
+      'Nhập pinyin cho bài chép pinyin.',
+    );
+    expect(exerciseValidationMessage('dictation_pinyin_invalid')).toBe(
+      'Pinyin phải có đúng một âm tiết cho mỗi chữ Hán của đáp án đầu tiên.',
+    );
+    // G6 (TL duyệt theo Q475): nghe chép cũng có audio.
+    expect(exerciseValidationMessage('media_required')).toBe(
+      'Câu nghe chọn và nghe chép cần audio.',
+    );
+    expect(exerciseValidationMessage('media_not_allowed')).toBe(
+      'Chỉ câu nghe chọn và nghe chép mới có audio.',
+    );
+    // G9 (TL duyệt).
+    expect(exerciseValidationMessage('dictation_answer_too_long')).toBe(
+      'Đáp án dài quá 512 ký tự người học gõ được. Hãy chia thành nhiều câu.',
+    );
+  });
+
   it('maps matching 422 codes and form labels/messages', () => {
     expect(exerciseValidationMessage('invalid_pair_count')).toBe(
       'Cần từ 3 đến 5 cặp.',
@@ -372,6 +399,7 @@ describe('admin-labels', () => {
         { value: 'fill_blank', label: 'Điền từ' },
         { value: 'arrange_sentence', label: 'Sắp xếp câu' },
         { value: 'matching', label: 'Ghép cặp' },
+        { value: 'dictation', label: 'Nghe chép' },
         { value: 'speaking_repeat', label: 'Luyện nói' },
       ]);
       expect(EXERCISE_FORM).toMatchObject({

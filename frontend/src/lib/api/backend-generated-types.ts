@@ -2030,6 +2030,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/mistakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MistakesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/mistakes/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MistakesController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/onboarding/status": {
         parameters: {
             query?: never;
@@ -3112,7 +3144,7 @@ export interface components {
             topicId: number | null;
             mediaId: number | null;
             /** @enum {string} */
-            type: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "speaking_repeat" | "matching";
+            type: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "speaking_repeat" | "matching" | "dictation";
             prompt: string;
             explanation: string | null;
             version: number;
@@ -3151,7 +3183,7 @@ export interface components {
             topicId: number | null;
             mediaId: number | null;
             /** @enum {string} */
-            type: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "speaking_repeat" | "matching";
+            type: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "speaking_repeat" | "matching" | "dictation";
             prompt: string;
             explanation: string | null;
             version: number;
@@ -3186,7 +3218,7 @@ export interface components {
             lessonId: number;
             topicId?: number | null;
             /** @enum {string} */
-            type: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "speaking_repeat" | "matching";
+            type: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "speaking_repeat" | "matching" | "dictation";
             prompt: string;
             explanation?: string | null;
             orderIndex: number;
@@ -3200,7 +3232,7 @@ export interface components {
                 [key: string]: unknown;
             };
             /** @enum {string} */
-            type: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "speaking_repeat" | "matching";
+            type: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "speaking_repeat" | "matching" | "dictation";
             prompt: string;
             explanation?: string | null;
             orderIndex: number;
@@ -4229,12 +4261,22 @@ export interface components {
             acceptedTexts: string[];
             caseSensitive: boolean;
         };
+        LessonCorrectDictationAnswerDto: {
+            acceptedTexts: string[];
+            caseSensitive: boolean;
+            pinyin: string | null;
+        };
         LessonCorrectArrangeAnswerDto: {
             tokenIds: string[];
         };
         LessonActivityAttemptDto: {
             /** @description Q-G9: present only when `isCorrect === false`; the key is omitted otherwise. */
-            correctAnswer?: components["schemas"]["LessonCorrectChoiceAnswerDto"] | components["schemas"]["LessonCorrectFillBlankAnswerDto"] | components["schemas"]["LessonCorrectArrangeAnswerDto"];
+            correctAnswer?: components["schemas"]["LessonCorrectChoiceAnswerDto"] | components["schemas"]["LessonCorrectFillBlankAnswerDto"] | components["schemas"]["LessonCorrectDictationAnswerDto"] | components["schemas"]["LessonCorrectArrangeAnswerDto"];
+            /**
+             * @description Q455: dictation pinyin answer with right syllables but a wrong tone.
+             * @enum {boolean}
+             */
+            toneMismatch?: true;
             attemptId: number;
             exerciseId: number;
             attemptNumber: number;
@@ -4253,7 +4295,7 @@ export interface components {
              * @description Only publishable types reach learners; `speaking_repeat` never does.
              * @enum {string}
              */
-            type: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "matching";
+            type: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "matching" | "dictation";
             content: {
                 [key: string]: unknown;
             } | unknown[];
@@ -4635,6 +4677,62 @@ export interface components {
         CompleteReviewSessionResponseDto: {
             session: components["schemas"]["ReviewSessionDto"];
             summary: components["schemas"]["ReviewSessionSummaryDto"];
+        };
+        MistakeLessonDto: {
+            id: number;
+            title: string;
+            /** @description "Bài {orderIndex}" in the mockup chips. */
+            orderIndex: number;
+        };
+        MistakeTestDto: {
+            id: number;
+            title: string;
+        };
+        MistakeAiContextDto: {
+            /** @description Lesson: the latest wrong `LessonExerciseAttempt`; exam: the `ExamAttempt`. */
+            attemptId: number;
+            /** @description Exam only (snapshot key of the latest wrong answer); null for lessons. */
+            questionKey: string | null;
+        };
+        MistakeItemDto: {
+            /** @enum {string} */
+            source: "lesson" | "exam";
+            /** @description `LessonExercise.id` for lessons, `Question.id` for exams. */
+            id: number;
+            /** @description `ExerciseType` for lessons, `QuestionType` for exams. */
+            type: string;
+            /** @description Exam questions only; lesson exercises carry no skill. */
+            skill: string | null;
+            /** @description The public prompt the learner saw; never any part of the answer key. */
+            preview: string;
+            wrongCount: number;
+            /** Format: date-time */
+            lastWrongAt: string;
+            /** @description R8: a correct answer came after the latest wrong one. */
+            fixed: boolean;
+            levelCode: string | null;
+            lesson: components["schemas"]["MistakeLessonDto"] | null;
+            /** @description Exam only; null for lessons. */
+            test: components["schemas"]["MistakeTestDto"] | null;
+            ai: components["schemas"]["MistakeAiContextDto"];
+        };
+        MistakeSummaryLessonDto: {
+            id: number;
+            title: string;
+            /** @description "Bài {orderIndex}" in the mockup chips. */
+            orderIndex: number;
+            count: number;
+        };
+        MistakeSummaryLevelDto: {
+            levelCode: string;
+            count: number;
+        };
+        MistakeSummaryDto: {
+            total: number;
+            /** @description Lessons with at least one mistake, by `orderIndex` then id. */
+            lessons: components["schemas"]["MistakeSummaryLessonDto"][];
+            /** @description Levels with at least one mistake, by curriculum order. */
+            levels: components["schemas"]["MistakeSummaryLevelDto"][];
         };
         CreateGoalDto: {
             targetLevelId: number;
@@ -6554,7 +6652,7 @@ export interface operations {
                 limit?: number;
                 lessonId?: number;
                 topicId?: number;
-                type?: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "speaking_repeat" | "matching";
+                type?: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "speaking_repeat" | "matching" | "dictation";
                 status?: "published" | "draft" | "archived";
             };
             header?: {
@@ -10084,6 +10182,76 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["CompleteReviewSessionResponseDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    MistakesController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                source?: "lesson" | "exam";
+                status?: "open" | "fixed" | "all";
+                /** @description Lesson mistakes of this lesson only; unknown ids give []. */
+                lessonId?: number;
+                /** @description Lesson level, else its course unit level. Lessons with neither never match. */
+                levelCode?: "HSK1" | "HSK2" | "HSK3" | "HSK4" | "HSK5" | "HSK6" | "HSK7_9";
+            };
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["MistakeItemDto"][];
+                        meta: components["schemas"]["ApiPageResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    MistakesController_summary: {
+        parameters: {
+            query?: {
+                /** @description Omit for every source. */
+                source?: "lesson" | "exam";
+                /** @description Q454: `open` (default) hides fixed mistakes. */
+                status?: "open" | "fixed" | "all";
+            };
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["MistakeSummaryDto"];
                         meta: components["schemas"]["ApiResponseMetaDto"];
                     };
                 };

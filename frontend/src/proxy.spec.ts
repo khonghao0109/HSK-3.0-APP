@@ -88,6 +88,7 @@ describe('CSP nonce proxy and session refresh router', () => {
         '/api/learner/data-exports/:path*',
         '/api/learner/account-deletion',
         '/api/learner/study-reminder',
+        '/api/learner/mistakes/:path*',
       ]),
     );
   });

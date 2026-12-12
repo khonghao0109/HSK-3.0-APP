@@ -20,6 +20,7 @@ import {
 import {
   emptyExerciseFormValue,
   exerciseFormToPayload,
+  hasExerciseAudio,
   isExerciseFormType,
   payloadTokenDisplayIds,
   type ExerciseFormProps,
@@ -48,6 +49,8 @@ const GENERIC_ERROR = 'Thao tác tạm thời không khả dụng. Hãy thử l�
 const LESSON_REQUIRED = 'Chọn bài học.';
 const TYPE_RESET_NOTICE = 'Phần riêng của loại trước đã được đặt lại.';
 const MAX_TEXT = 4_096;
+/** G9: người học gửi tối đa 512 ký tự cho một câu nghe chép (backend kiểm đúng độ dài gõ). */
+const MAX_DICTATION_TEXT = 512;
 const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 100;
 const MIN_ACCEPTED = 1;
@@ -159,6 +162,8 @@ type SpecificFields = Pick<
   | 'tokenOrder'
   | 'pairs'
   | 'referenceText'
+  | 'dictationInputMode'
+  | 'dictationPinyin'
   | 'mediaId'
 >;
 
@@ -172,15 +177,24 @@ function typeSpecificDefaults(
   return {
     options: isChoice ? blankOptions(allocate) : [],
     correctOptionId: '',
-    acceptedTexts: type === 'fill_blank' ? [''] : [],
+    acceptedTexts: hasAcceptedTexts(type) ? [''] : [],
     caseSensitive: false,
     tokens,
     tokenOrder: tokens.map((token) => token.id),
     pairs: type === 'matching' ? blankPairs(allocate) : [],
     referenceText: '',
+    dictationInputMode: '',
+    dictationPinyin: '',
     mediaId: null,
   };
 }
+
+/** fill_blank và dictation cùng dùng danh sách "Đáp án chấp nhận". */
+function hasAcceptedTexts(type: ExerciseFormType): boolean {
+  return type === 'fill_blank' || type === 'dictation';
+}
+
+const HAN_PATTERN = /\p{Script=Han}/u;
 
 function createInitialValue(): ExerciseFormValue {
   return {
@@ -239,6 +253,11 @@ function pairsTarget(value: ExerciseFormValue) {
   };
 }
 
+const INPUT_MODE_TARGET = {
+  errorId: 'exercise-form-input-mode-error',
+  focusId: 'exercise-form-input-mode-hanzi',
+};
+
 function correctTarget(value: ExerciseFormValue) {
   const first = value.options[0];
   return {
@@ -268,6 +287,7 @@ function elementIdForError(
   if (errorId === 'exercise-form-pairs-error') {
     return pairsTarget(value).focusId;
   }
+  if (errorId === INPUT_MODE_TARGET.errorId) return INPUT_MODE_TARGET.focusId;
   const suffix = '-error';
   return errorId.endsWith(suffix) ? errorId.slice(0, -suffix.length) : null;
 }
@@ -305,7 +325,7 @@ function serverErrorTarget(
         focusId: 'exercise-form-order',
       };
     case 'mediaId':
-      return value.type === 'listening_choice'
+      return hasExerciseAudio(value.type)
         ? {
             errorId: 'exercise-form-audio-error',
             focusId: 'exercise-form-audio',
@@ -332,7 +352,16 @@ function serverErrorTarget(
       return isChoiceType(value.type) ? optionsTarget(value) : null;
     case 'answer.acceptedTexts':
     case 'answer.acceptedTexts.$':
-      return value.type === 'fill_blank' ? acceptedTarget(value) : null;
+      return hasAcceptedTexts(value.type) ? acceptedTarget(value) : null;
+    case 'content.inputMode':
+      return value.type === 'dictation' ? INPUT_MODE_TARGET : null;
+    case 'answer.pinyin':
+      return value.type === 'dictation'
+        ? {
+            errorId: 'exercise-form-pinyin-error',
+            focusId: 'exercise-form-pinyin',
+          }
+        : null;
     case 'content.tokens':
     case 'content.tokens.$':
     case 'answer.tokenIds':
@@ -360,7 +389,7 @@ function serverErrorTarget(
   }
   const acceptedMatch = /^answer\.acceptedTexts\[(\d+)\]$/u.exec(clean);
   if (acceptedMatch !== null) {
-    if (value.type !== 'fill_blank') return null;
+    if (!hasAcceptedTexts(value.type)) return null;
     const index = Number(acceptedMatch[1]);
     if (value.acceptedTexts[index] !== undefined) {
       return {
@@ -511,7 +540,7 @@ export function ExerciseForm(props: ExerciseFormProps) {
           },
     );
     setStatusMessage(
-      next === 'listening_choice'
+      hasExerciseAudio(next)
         ? `${TYPE_RESET_NOTICE} ${EXERCISE_FORM_MESSAGE.audioRequired}`
         : TYPE_RESET_NOTICE,
     );
@@ -777,7 +806,17 @@ export function ExerciseForm(props: ExerciseFormProps) {
           EXERCISE_FORM_MESSAGE.correctAnswerRequired,
         );
       }
-    } else if (current.type === 'fill_blank') {
+    } else if (hasAcceptedTexts(current.type)) {
+      const isDictation = current.type === 'dictation';
+      if (isDictation && current.mediaId === null) {
+        add('exercise-form-audio-error', EXERCISE_FORM_MESSAGE.audioRequired);
+      }
+      if (isDictation && current.dictationInputMode === '') {
+        add(
+          INPUT_MODE_TARGET.errorId,
+          EXERCISE_FORM_MESSAGE.dictationInputModeRequired,
+        );
+      }
       if (
         current.acceptedTexts.length < MIN_ACCEPTED ||
         current.acceptedTexts.length > MAX_ACCEPTED
@@ -793,8 +832,23 @@ export function ExerciseForm(props: ExerciseFormProps) {
             `exercise-form-accepted-${index}-error`,
             EXERCISE_FORM_MESSAGE.acceptedTextRequired,
           );
+        } else if (isDictation && !HAN_PATTERN.test(text)) {
+          add(
+            `exercise-form-accepted-${index}-error`,
+            EXERCISE_FORM_MESSAGE.hanziRequired,
+          );
         }
       });
+      // Tách âm tiết theo chữ Hán do backend kiểm (`dictation_pinyin_invalid`).
+      if (
+        current.dictationInputMode === 'pinyin' &&
+        current.dictationPinyin.trim() === ''
+      ) {
+        add(
+          'exercise-form-pinyin-error',
+          EXERCISE_FORM_MESSAGE.dictationPinyinRequired,
+        );
+      }
     } else if (current.type === 'arrange_sentence') {
       if (
         current.tokens.length < MIN_TOKENS ||
@@ -1234,7 +1288,7 @@ export function ExerciseForm(props: ExerciseFormProps) {
         )}
       </div>
 
-      {value.type === 'listening_choice' ? (
+      {hasExerciseAudio(value.type) ? (
         <div className="adm-field">
           <label className="adm-field__label" htmlFor="exercise-form-audio">
             {EXERCISE_FORM.audio} *
@@ -1363,7 +1417,53 @@ export function ExerciseForm(props: ExerciseFormProps) {
         </fieldset>
       ) : null}
 
-      {value.type === 'fill_blank' ? (
+      {value.type === 'dictation' ? (
+        <fieldset
+          className="adm-exercise-form__group"
+          aria-describedby={
+            fieldErrors[INPUT_MODE_TARGET.errorId] === undefined
+              ? undefined
+              : INPUT_MODE_TARGET.errorId
+          }
+        >
+          <legend className="adm-exercise-form__legend">
+            {EXERCISE_FORM.dictationInputMode} *
+          </legend>
+          {(['hanzi', 'pinyin'] as const).map((mode) => (
+            <label
+              className="adm-exercise-form__check"
+              htmlFor={`exercise-form-input-mode-${mode}`}
+              key={mode}
+            >
+              <input
+                id={`exercise-form-input-mode-${mode}`}
+                type="radio"
+                name="exercise-form-input-mode"
+                value={mode}
+                checked={value.dictationInputMode === mode}
+                disabled={disabled}
+                onChange={() => {
+                  setValue((current) => ({
+                    ...current,
+                    dictationInputMode: mode,
+                  }));
+                  clearFieldError(INPUT_MODE_TARGET.errorId);
+                  clearFieldError('exercise-form-pinyin-error');
+                }}
+              />
+              {mode === 'hanzi'
+                ? EXERCISE_FORM.dictationHanzi
+                : EXERCISE_FORM.dictationPinyin}
+            </label>
+          ))}
+          <FieldError
+            id={INPUT_MODE_TARGET.errorId}
+            message={fieldErrors[INPUT_MODE_TARGET.errorId]}
+          />
+        </fieldset>
+      ) : null}
+
+      {hasAcceptedTexts(value.type) ? (
         <fieldset
           className="adm-exercise-form__group"
           aria-describedby={
@@ -1375,6 +1475,11 @@ export function ExerciseForm(props: ExerciseFormProps) {
           <legend className="adm-exercise-form__legend">
             {EXERCISE_FORM.acceptedTexts} (1–100) *
           </legend>
+          {value.type === 'dictation' ? (
+            <p className="adm-exercise-form__hint">
+              {EXERCISE_FORM.dictationAcceptedHint}
+            </p>
+          ) : null}
           <ol className="adm-exercise-form__list">
             {value.acceptedTexts.map((text, index) => {
               const errorId = `exercise-form-accepted-${index}-error`;
@@ -1389,7 +1494,11 @@ export function ExerciseForm(props: ExerciseFormProps) {
                       type="text"
                       id={`exercise-form-accepted-${index}`}
                       value={text}
-                      maxLength={MAX_TEXT}
+                      maxLength={
+                        value.type === 'dictation'
+                          ? MAX_DICTATION_TEXT
+                          : MAX_TEXT
+                      }
                       aria-label={`${EXERCISE_FORM.acceptedTexts} ${index + 1}`}
                       disabled={disabled}
                       onChange={(event) =>
@@ -1425,35 +1534,82 @@ export function ExerciseForm(props: ExerciseFormProps) {
           >
             Thêm đáp án
           </button>
-          <label
-            className="adm-exercise-form__check"
-            htmlFor="exercise-form-case"
-          >
-            <input
-              id="exercise-form-case"
-              type="checkbox"
-              checked={value.caseSensitive}
-              disabled={disabled}
-              onChange={(event) => {
-                setValue((current) => ({
-                  ...current,
-                  caseSensitive: event.target.checked,
-                }));
-                clearFieldError('exercise-form-case-error');
-              }}
-              aria-describedby={
-                fieldErrors['exercise-form-case-error'] === undefined
-                  ? undefined
-                  : 'exercise-form-case-error'
-              }
-            />
-            {EXERCISE_FORM.caseSensitive}
-          </label>
-          <FieldError
-            id="exercise-form-case-error"
-            message={fieldErrors['exercise-form-case-error']}
-          />
+          {value.type === 'fill_blank' ? (
+            <>
+              <label
+                className="adm-exercise-form__check"
+                htmlFor="exercise-form-case"
+              >
+                <input
+                  id="exercise-form-case"
+                  type="checkbox"
+                  checked={value.caseSensitive}
+                  disabled={disabled}
+                  onChange={(event) => {
+                    setValue((current) => ({
+                      ...current,
+                      caseSensitive: event.target.checked,
+                    }));
+                    clearFieldError('exercise-form-case-error');
+                  }}
+                  aria-describedby={
+                    fieldErrors['exercise-form-case-error'] === undefined
+                      ? undefined
+                      : 'exercise-form-case-error'
+                  }
+                />
+                {EXERCISE_FORM.caseSensitive}
+              </label>
+              <FieldError
+                id="exercise-form-case-error"
+                message={fieldErrors['exercise-form-case-error']}
+              />
+            </>
+          ) : null}
         </fieldset>
+      ) : null}
+
+      {value.type === 'dictation' ? (
+        <div className="adm-field">
+          <label className="adm-field__label" htmlFor="exercise-form-pinyin">
+            {value.dictationInputMode === 'pinyin'
+              ? `${EXERCISE_FORM.pinyin} *`
+              : EXERCISE_FORM.pinyinOptional}
+          </label>
+          <input
+            className="adm-input"
+            type="text"
+            id="exercise-form-pinyin"
+            name="pinyin"
+            lang="zh-Latn-pinyin"
+            value={value.dictationPinyin}
+            maxLength={MAX_DICTATION_TEXT}
+            required={value.dictationInputMode === 'pinyin'}
+            disabled={disabled}
+            onChange={(event) => {
+              const next = event.target.value;
+              setValue((current) => ({ ...current, dictationPinyin: next }));
+              clearFieldError('exercise-form-pinyin-error');
+            }}
+            aria-invalid={
+              fieldErrors['exercise-form-pinyin-error'] === undefined
+                ? undefined
+                : true
+            }
+            aria-describedby={
+              fieldErrors['exercise-form-pinyin-error'] === undefined
+                ? 'exercise-form-pinyin-hint'
+                : 'exercise-form-pinyin-hint exercise-form-pinyin-error'
+            }
+          />
+          <p className="adm-exercise-form__hint" id="exercise-form-pinyin-hint">
+            {EXERCISE_FORM.pinyinHint}
+          </p>
+          <FieldError
+            id="exercise-form-pinyin-error"
+            message={fieldErrors['exercise-form-pinyin-error']}
+          />
+        </div>
       ) : null}
 
       {value.type === 'arrange_sentence' ? (
