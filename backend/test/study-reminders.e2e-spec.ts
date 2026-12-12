@@ -211,6 +211,27 @@ describe('Study reminders (M2.B7) E2E', () => {
     expect(await dispatches(once.id)).toHaveLength(1);
   });
 
+  // M7.3 (Q485): while the app schedules reminders on a device, no email.
+  it('[R8] skips the email while the app said it reminds within 8 days, and mails again after', async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const recent = await learner('app-recent');
+    const stale = await learner('app-stale');
+    await prisma.userProfile.update({
+      where: { userId: recent.id },
+      data: { reminderDeviceSeenAt: new Date(NOW.getTime() - 7 * day) },
+    });
+    await prisma.userProfile.update({
+      where: { userId: stale.id },
+      data: { reminderDeviceSeenAt: new Date(NOW.getTime() - 9 * day) },
+    });
+
+    await job.run(() => NOW);
+
+    expect(mailer.to(recent.email)).toHaveLength(0);
+    expect(await dispatches(recent.id)).toEqual([]);
+    expect(mailer.to(stale.email)).toHaveLength(1);
+  });
+
   it('[R3] skips a learner who already studied that local day (Q13)', async () => {
     const today = await learner('studied-today');
     // 2026-12-11 00:30 in Ho Chi Minh City.

@@ -6585,6 +6585,69 @@
         ]
       }
     },
+    "/api/v1/users/me/reminder-device": {
+      "put": {
+        "operationId": "UserController_setReminderDevice",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetReminderDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReminderDeviceResponseDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "M7.3 (Q485): stamps or clears \"the app reminds\"; idempotent; no device id is taken.",
+        "tags": [
+          "User"
+        ]
+      }
+    },
     "/api/v1/users/me/deletion-request": {
       "post": {
         "operationId": "UserController_requestAccountDeletion",
@@ -17058,6 +17121,32 @@
             "example": "Asia/Ho_Chi_Minh"
           }
         }
+      },
+      "ReminderDeviceResponseDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Whether the app is now recorded as reminding.",
+            "example": true
+          }
+        },
+        "required": [
+          "active"
+        ]
+      },
+      "SetReminderDeviceDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "true: the app schedules study reminders on a device (stamps the time, the reminder email is skipped while recent); false: it does not (clears it).",
+            "example": true
+          }
+        },
+        "required": [
+          "active"
+        ]
       },
       "AccountDeletionResponseDto": {
         "type": "object",

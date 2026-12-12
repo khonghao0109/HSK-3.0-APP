@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   Res,
@@ -30,6 +31,10 @@ import { AllowWithoutConsent } from '../legal/allow-without-consent.decorator';
 import { AccountDeletionResponseDto } from './dto/account-deletion-response.dto';
 import { CreateDataExportResponseDto } from './dto/create-data-export-response.dto';
 import { DataExportItemDto } from './dto/data-export-response.dto';
+import {
+  ReminderDeviceResponseDto,
+  SetReminderDeviceDto,
+} from './dto/reminder-device.dto';
 import { RequestAccountDeletionDto } from './dto/request-account-deletion.dto';
 import { UpdateUserProfileDto } from './dto/update-user-profile.dto';
 import { UserProfileResponseDto } from './dto/user-profile-response.dto';
@@ -78,6 +83,16 @@ export class UserController {
       throw new BadRequestException('Request body must not be empty.');
     }
     return this.userService.updateUserProfile(req.user.id, dto);
+  }
+
+  /** M7.3 (Q485): stamps or clears "the app reminds"; idempotent; no device id is taken. */
+  @Put('me/reminder-device')
+  @ApiEnvelope(ReminderDeviceResponseDto)
+  setReminderDevice(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: SetReminderDeviceDto,
+  ): Promise<ReminderDeviceResponseDto> {
+    return this.userService.setReminderDevice(req.user.id, dto.active);
   }
 
   @Post('me/deletion-request')

@@ -375,11 +375,12 @@ export class DataExportJob implements OnApplicationBootstrap {
               displayName: string | null;
               locale: string;
               timezone: string;
+              reminderDeviceSeenAt: Date | null;
               createdAt: Date;
               updatedAt: Date;
             }>
           >(Prisma.sql`
-            SELECT "displayName", locale, timezone, "createdAt", "updatedAt"
+            SELECT "displayName", locale, timezone, "reminderDeviceSeenAt", "createdAt", "updatedAt"
             FROM "UserProfile"
             WHERE "userId" = ${userId}
           `);

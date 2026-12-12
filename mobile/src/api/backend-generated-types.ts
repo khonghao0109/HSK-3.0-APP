@@ -1356,6 +1356,23 @@ export interface paths {
         patch: operations["UserController_updateMeProfile"];
         trace?: never;
     };
+    "/api/v1/users/me/reminder-device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** M7.3 (Q485): stamps or clears "the app reminds"; idempotent; no device id is taken. */
+        put: operations["UserController_setReminderDevice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me/deletion-request": {
         parameters: {
             query?: never;
@@ -3911,6 +3928,20 @@ export interface components {
              * @example Asia/Ho_Chi_Minh
              */
             timezone?: string;
+        };
+        ReminderDeviceResponseDto: {
+            /**
+             * @description Whether the app is now recorded as reminding.
+             * @example true
+             */
+            active: boolean;
+        };
+        SetReminderDeviceDto: {
+            /**
+             * @description true: the app schedules study reminders on a device (stamps the time, the reminder email is skipped while recent); false: it does not (clears it).
+             * @example true
+             */
+            active: boolean;
         };
         AccountDeletionResponseDto: {
             /**
@@ -8738,6 +8769,38 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["UserProfileResponseDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    UserController_setReminderDevice: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetReminderDeviceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ReminderDeviceResponseDto"];
                         meta: components["schemas"]["ApiResponseMetaDto"];
                     };
                 };

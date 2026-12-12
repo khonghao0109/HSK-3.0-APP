@@ -414,6 +414,7 @@ describe('Account Deletion E2E', () => {
         displayName: 'Learner One',
         locale: 'vi-VN',
         timezone: 'Asia/Ho_Chi_Minh',
+        reminderDeviceSeenAt: new Date(),
       },
     });
 
@@ -458,6 +459,8 @@ describe('Account Deletion E2E', () => {
     });
     expect(profile.displayName).toBeNull();
     expect(profile.avatarUrl).toBeNull();
+    // M7.3 (Q485): the "app reminds" stamp goes with the account.
+    expect(profile.reminderDeviceSeenAt).toBeNull();
     expect(profile.locale).toBe('vi-VN');
     expect(profile.timezone).toBe('Asia/Ho_Chi_Minh');
 

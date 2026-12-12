@@ -326,6 +326,7 @@ Thiết kế và luật chọn tài khoản: `docs/auth/social-sign-in.md`. `:pr
 | `GET` | `/users/me` | JWT | — | `{ id, email, name, role, createdAt }` |
 | `GET` | `/users/me/profile` | JWT | — | `{ displayName, locale, timezone }` |
 | `PATCH` | `/users/me/profile` | JWT | — | `{ displayName, locale, timezone }` |
+| `PUT` | `/users/me/reminder-device` | JWT | — | `{ active }` |
 | `POST` | `/users/me/deletion-request` | JWT | — | `{ requestId, scheduledAt }` (HTTP 202) |
 | `POST` | `/users/me/data-exports` | JWT | — | `{ exportId, status }` (HTTP 202) |
 | `GET` | `/users/me/data-exports` | JWT | — | `[{ id, status, createdAt, completedAt, outputExpiresAt, downloadable }]` |
@@ -345,6 +346,7 @@ Thiết kế và luật chọn tài khoản: `docs/auth/social-sign-in.md`. `:pr
 - `GET /users/me/profile` (`JwtAuthGuard`): đọc hồ sơ người dùng `{ displayName: string | null, locale: string, timezone: string }`.
   - Chưa có dòng `UserProfile` trong database → trả giá trị mặc định `{ displayName: null, locale: "vi-VN", timezone: "Asia/Ho_Chi_Minh" }`, tuyệt đối không tạo dòng mới khi đọc.
   - User bị xoá (soft-delete) hoặc inactive → `404 "User not found."` (nếu không bị JWT guard chặn `401` trước). Không có token → `401`.
+- `PUT /users/me/reminder-device` (`JwtAuthGuard`, M7.3, Q485): app mobile báo nó đang (hay thôi) đặt lịch nhắc học trên một máy. Body `{ active: boolean }` (boolean thật; thiếu, chuỗi `"true"` hay field lạ → `400 REQUEST_VALIDATION_FAILED`). `true` ghi `UserProfile.reminderDeviceSeenAt = now()` theo giờ server, `false` ghi `NULL`; tạo dòng `UserProfile` nếu chưa có; idempotent (gọi lại cùng giá trị vẫn `200`, một dòng). Trả `{ active }`. Không nhận và không lưu mã thiết bị. Job email nhắc học bỏ qua người có mốc trong 8 ngày gần nhất (`APP_REMINDER_DAYS`, runbook §48). Rate limit: throttle mặc định như các route `/users/me`. Không có token → `401`; tài khoản không active → `404`.
 - `PATCH /users/me/profile` (`JwtAuthGuard`): cập nhật hồ sơ cá nhân với các trường tuỳ chọn `displayName`, `locale`, `timezone`. Trả về hồ sơ sau khi cập nhật.
   - Body rỗng `{}` → `400 "Request body must not be empty."`.
   - Field lạ (ví dụ `avatarUrl`, `userId`) → `400` với mã lỗi `REQUEST_VALIDATION_FAILED` (xử lý bởi `ValidationPipe` với `forbidNonWhitelisted`). Không có trường `avatarUrl` ở cả GET lẫn PATCH API.
