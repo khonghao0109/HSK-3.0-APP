@@ -23,6 +23,24 @@ describe('CSP nonce proxy and session refresh router', () => {
     expect(first.headers.get('x-middleware-request-x-nonce')).toBe(firstNonce);
   });
 
+  it('adds frame-src for the video player pages only (M3.8b)', async () => {
+    const policyOf = async (path: string) =>
+      (
+        await proxy(new NextRequest(`https://frontend.example.test${path}`))
+      ).headers.get('content-security-policy') ?? '';
+    expect(await policyOf('/learn/videos/12')).toContain(
+      'frame-src https://www.youtube-nocookie.com',
+    );
+    for (const path of [
+      '/learn/videos',
+      '/learn',
+      '/learn/videosx/1',
+      '/login',
+      '/admin/videos/12',
+    ])
+      expect(await policyOf(path)).not.toContain('frame-src');
+  });
+
   it('does not set CSP on API requests', async () => {
     const response = await proxy(
       new NextRequest('https://frontend.example.test/api/session/me'),

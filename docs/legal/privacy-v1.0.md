@@ -34,6 +34,11 @@
 > chủ động chuyển tài khoản sang luồng xoá (admin chỉ tạm khoá). Cần task riêng (admin-triggered
 > deletion hoặc quy trình thủ công có kiểm soát) trước publish — không tự chọn cách triển khai.
 >
+> **Bổ sung M3.8b (11/12/2026, chờ PO/Legal duyệt):** mục 4 thêm đoạn "Video YouTube" vì trang
+> trình xem tải `https://www.youtube.com/iframe_api` và khung `youtube-nocookie.com` sau khi người
+> học bấm phát (bằng chứng ở `data-inventory.md` mục 2). Câu ở trang `/privacy` web và màn Quyền
+> riêng tư mobile giữ nguyên: Q478 (PO) cho đoạn này ở bản nháp, chưa đưa ra trang.
+>
 > **Quyết định đã áp (02/11/2026, Q195–Q202):** kênh xuất/xoá/sửa hồ sơ là kênh liên hệ ở mục 11
 > (app sẽ có nút ở bản sau — Q195); chỉ số sản phẩm dạng tổng hợp theo lợi ích hợp pháp, lựa
 > chọn đồng ý "phân tích sản phẩm" chỉ áp cho việc ghi sự kiện sử dụng chi tiết (Q200); dưới 16
@@ -139,7 +144,21 @@ Chúng tôi không bán dữ liệu cá nhân và không dùng dữ liệu học
   `[CẦN LEGAL]` quy trình và luật áp dụng.
 
 Không có công cụ analytics/quảng cáo của bên thứ ba trong ứng dụng; trang web chỉ tải script từ
-chính Hán Lộ.
+chính Hán Lộ, trừ trình phát video YouTube nêu ngay dưới đây.
+
+**Video YouTube.** Phần Video phát video của YouTube (Google) nhúng ở chế độ tăng cường quyền
+riêng tư (`youtube-nocookie.com`). Trước khi bạn bấm "Phát video", trang không gửi yêu cầu nào tới
+Google. Khi bạn bấm phát, trình duyệt hoặc ứng dụng của bạn tải trình phát trực tiếp từ Google:
+mã điều khiển trình phát được nạp từ `www.youtube.com`, còn khung phát video dùng
+`youtube-nocookie.com`. Khi nạp mã từ `www.youtube.com`, trình duyệt có thể gửi kèm cookie Google
+hoặc YouTube mà trình duyệt của bạn đang có sẵn (ví dụ khi bạn đã đăng nhập Google). Google nhận
+địa chỉ IP, thông tin trình duyệt hoặc thiết bị, các cookie đó (nếu có) và video bạn xem; Google cũng có thể
+đặt cookie hoặc lưu dữ liệu trên trình duyệt hay thiết bị của bạn. Google xử lý các dữ liệu này theo
+[Chính sách quyền riêng tư của Google](https://policies.google.com/privacy). Hán Lộ không gửi
+email, tên hay dữ liệu học của bạn cho Google. Từ bạn bấm "Lưu để ôn" trong video được lưu như từ
+lưu ở Tra từ. Shadowing chỉ ghi âm để bạn tự nghe lại trên thiết bị, như mục 6.
+`[CẦN LEGAL]` xác nhận cách diễn đạt về dữ liệu Google nhận (gồm cookie sẵn có khi nạp mã từ
+`www.youtube.com`) và việc nêu tên Google.
 
 ## 5. Thời gian lưu
 

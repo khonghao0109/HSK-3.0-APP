@@ -63,12 +63,15 @@ const TABS = [
  */
 export function VideoEditor({
   videoId,
+  latestRevisionId,
   levels,
   initial,
   archived,
   aside,
 }: {
   videoId: number;
+  /** Id of the latest revision (0 without one): the loaded lines are segmented once per id. */
+  latestRevisionId: number;
   levels: Level[];
   initial: VideoEditorInitial;
   archived: boolean;
@@ -81,16 +84,19 @@ export function VideoEditor({
   // Live rows already carry earlier tags, so the loaded lines are segmented again.
   const [words, setWords] = useState<EditorWord[]>([]);
   const [tags, setTags] = useState(initial.tags);
-  // Lines the current word list was segmented from; null after any edit.
   // JSON of the checked lines `words` came from; null until then and after an edit.
   const [segmentedKey, setSegmentedKey] = useState<string | null>(null);
+  // Revision whose loaded lines were segmented (or failed to), for the loading text.
+  const [loadedRevision, setLoadedRevision] = useState<number | null>(null);
+  // Every segmentation takes a number; only the latest one may write `words`.
+  const segmentSeq = useRef(0);
+  // JSON of the checked lines as they are now, read by the load effect.
+  const linesKey = useRef(JSON.stringify(checkLines(initial.lines).lines));
+  const focusAfterRemove = useRef<string | null>(null);
   const errorRef = useRef<HTMLUListElement>(null);
   const [tab, setTab] = useState<'table' | 'srt'>('table');
   const [srt, setSrt] = useState('');
-  // 'preview' from the start when the loaded lines are being segmented.
-  const [busy, setBusy] = useState<'parse' | 'preview' | 'submit' | null>(() =>
-    checkLines(initial.lines).lines ? 'preview' : null,
-  );
+  const [busy, setBusy] = useState<'parse' | 'preview' | 'submit' | null>(null);
   const [refreshing, startRefresh] = useTransition();
   const [notice, setNotice] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -99,36 +105,60 @@ export function VideoEditor({
   const checked = useMemo(() => checkLines(lines), [lines]);
   const shownWords = useMemo(() => applyWordTags(words, tags), [words, tags]);
   const pendingWords = shownWords.filter((word) => word.status === 'pending');
+  const loadingWords =
+    words.length === 0 &&
+    segmentedKey === null &&
+    loadedRevision !== latestRevisionId &&
+    JSON.stringify(checked.lines) ===
+      JSON.stringify(checkLines(initial.lines).lines) &&
+    checked.lines !== null;
   const disabled = archived || busy !== null || refreshing;
 
+  // V2: segment the loaded lines once per latest revision id, keyed by value,
+  // never over lines the admin has edited since, and never touching `busy`.
+  const initialKey = JSON.stringify(checkLines(initial.lines).lines);
   useEffect(() => {
-    const first = checkLines(initial.lines).lines;
-    if (!first) return;
-    let cancelled = false;
+    if (initialKey === 'null' || linesKey.current !== initialKey) return;
+    const mine = ++segmentSeq.current;
+    const first = JSON.parse(initialKey) as SubtitleLineInput[];
     void callVideoApi<Segmented>(PREVIEW_PATH, 'POST', { lines: first }).then(
       (result) => {
-        if (cancelled) return;
-        setBusy(null);
+        if (mine !== segmentSeq.current) return;
+        setLoadedRevision(latestRevisionId);
         if (!result.ok) {
           setErrors([videoErrorMessage(result.status, result.code)]);
           return;
         }
         setWords(result.data.words);
-        setSegmentedKey(JSON.stringify(first));
+        setSegmentedKey(initialKey);
       },
     );
-    return () => {
-      cancelled = true;
-    };
-  }, [initial.lines]);
+  }, [initialKey, latestRevisionId]);
+
+  useEffect(() => {
+    if (focusAfterRemove.current === null) return;
+    document.getElementById(focusAfterRemove.current)?.focus();
+    focusAfterRemove.current = null;
+  }, [lines]);
 
   useEffect(() => {
     if (errors.length > 0) errorRef.current?.focus();
   }, [errors]);
 
   function editLines(next: EditorLine[]) {
+    linesKey.current = JSON.stringify(checkLines(next).lines);
     setLines(next);
     setSegmentedKey(null);
+  }
+
+  // V4: focus the next delete button, the previous one after the last row, or "Thêm dòng".
+  function removeLine(index: number) {
+    const next = lines.filter((_, i) => i !== index);
+    focusAfterRemove.current =
+      next.length === 0
+        ? 'video-add-line'
+        : `line-${Math.min(index, next.length - 1) + 1}-remove`;
+    editLines(next);
   }
 
   function fail(status: number, code?: string) {
@@ -139,9 +169,11 @@ export function VideoEditor({
   async function segment(
     input: SubtitleLineInput[],
   ): Promise<Segmented | null> {
+    const mine = ++segmentSeq.current;
     const result = await callVideoApi<Segmented>(PREVIEW_PATH, 'POST', {
       lines: input,
     });
+    if (mine !== segmentSeq.current) return null;
     if (!result.ok) {
       fail(result.status, result.code);
       return null;
@@ -155,19 +187,21 @@ export function VideoEditor({
     setInvalid(null);
     setErrors([]);
     setNotice(null);
-    if (new TextEncoder().encode(srt).length > 90_000) {
-      setErrors(['Nội dung SRT vượt 90 KB. Hãy chia video thành nhiều phần.']);
-      return;
-    }
+    // Q425: bytes, not characters; the BFF answers SRT_TOO_LARGE the same way.
+    if (new TextEncoder().encode(srt).length > 90_000)
+      return fail(413, 'SRT_TOO_LARGE');
     setBusy('parse');
+    const mine = ++segmentSeq.current;
     const result = await callVideoApi<Segmented>(
       '/api/admin/videos/subtitles/parse',
       'POST',
       { srt },
     );
     setBusy(null);
+    if (mine !== segmentSeq.current) return;
     if (!result.ok) return fail(result.status, result.code);
     const next = result.data.lines.map(toEditorLine);
+    linesKey.current = JSON.stringify(checkLines(next).lines);
     setLines(next);
     setWords(result.data.words);
     setSegmentedKey(JSON.stringify(checkLines(next).lines));
@@ -338,14 +372,13 @@ export function VideoEditor({
                         lines.map((row, i) => (i === index ? next : row)),
                       )
                     }
-                    onRemove={() =>
-                      editLines(lines.filter((_, i) => i !== index))
-                    }
+                    onRemove={() => removeLine(index)}
                   />
                 ))}
               </ol>
               <div className="adm-video-actions">
                 <button
+                  id="video-add-line"
                   className="adm-btn adm-btn--outline"
                   type="button"
                   onClick={() => editLines([...lines, EMPTY_LINE])}
@@ -443,25 +476,31 @@ export function VideoEditor({
                 </button>
               </div>
             </div>
-            <VideoWordTable
-              words={shownWords}
-              action={(hanzi) => {
-                const word = words.find((entry) => entry.hanzi === hanzi);
-                return word ? (
-                  <VideoTagPicker
-                    word={word}
-                    tag={tags[hanzi]}
-                    levels={levels}
-                    onTag={(tag) => {
-                      const next = { ...tags };
-                      if (tag) next[hanzi] = tag;
-                      else delete next[hanzi];
-                      setTags(next);
-                    }}
-                  />
-                ) : null;
-              }}
-            />
+            {loadingWords ? (
+              <p className="adm-muted" role="status">
+                Đang tách từ…
+              </p>
+            ) : (
+              <VideoWordTable
+                words={shownWords}
+                action={(hanzi) => {
+                  const word = words.find((entry) => entry.hanzi === hanzi);
+                  return word ? (
+                    <VideoTagPicker
+                      word={word}
+                      tag={tags[hanzi]}
+                      levels={levels}
+                      onTag={(tag) => {
+                        const next = { ...tags };
+                        if (tag) next[hanzi] = tag;
+                        else delete next[hanzi];
+                        setTags(next);
+                      }}
+                    />
+                  ) : null;
+                }}
+              />
+            )}
           </section>
         </fieldset>
       </form>
@@ -574,6 +613,7 @@ function LineRow({
       <div className="adm-video-row__head">
         <b>Dòng {n}</b>
         <button
+          id={`line-${n}-remove`}
           className="adm-btn adm-btn--ghost adm-btn--sm"
           type="button"
           aria-label={`Xoá dòng phụ đề ${n}`}

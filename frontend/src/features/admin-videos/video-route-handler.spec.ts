@@ -274,18 +274,35 @@ describe('handleVideoMutation', () => {
       '/api/v1/admin/cms/videos/subtitles/preview',
       { token: 'test-token', method: 'POST', body: { lines: [LINE] } },
     );
-    // Q425: 90 KB of SRT; a larger body never reaches the backend.
+    // Q425: SRT over 90 KB is 413 SRT_TOO_LARGE (only that wrong: else 400);
+    // a body over the backend's 102 400 bytes is 413 PAYLOAD_TOO_LARGE (V1).
+    // None reaches the backend.
     backendRequest.mockClear();
-    expect(
-      (
-        await handleVideoMutation(
-          request('POST', '/api/admin/videos/subtitles/parse', {
-            srt: '字'.repeat(40_000),
-          }),
-          { kind: 'parse' },
-        )
-      ).status,
-    ).toBe(400);
+    const srtTooLarge = await handleVideoMutation(
+      request('POST', '/api/admin/videos/subtitles/parse', {
+        srt: '字'.repeat(30_001),
+      }),
+      { kind: 'parse' },
+    );
+    expect(srtTooLarge.status).toBe(413);
+    expect((await srtTooLarge.json()).error.code).toBe('SRT_TOO_LARGE');
+    const alsoWrong = await handleVideoMutation(
+      request('POST', '/api/admin/videos/subtitles/parse', {
+        srt: '字'.repeat(30_001),
+        extra: true,
+      }),
+      { kind: 'parse' },
+    );
+    expect(alsoWrong.status).toBe(400);
+    expect((await alsoWrong.json()).error.code).toBeUndefined();
+    const tooLarge = await handleVideoMutation(
+      request('POST', '/api/admin/videos/subtitles/preview', {
+        lines: [{ ...LINE, meaningVi: 'a'.repeat(102_400) }],
+      }),
+      { kind: 'preview' },
+    );
+    expect(tooLarge.status).toBe(413);
+    expect((await tooLarge.json()).error.code).toBe('PAYLOAD_TOO_LARGE');
     expect(backendRequest).not.toHaveBeenCalled();
   });
 

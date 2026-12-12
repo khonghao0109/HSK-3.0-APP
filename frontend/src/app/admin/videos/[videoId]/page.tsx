@@ -81,6 +81,7 @@ export default async function VideoEditorPage({
       </header>
       <VideoEditor
         videoId={video.id}
+        latestRevisionId={detail.revisions[0]?.id ?? 0}
         levels={levels}
         archived={archived}
         initial={{ ...initial, lines: initial.lines.map(toEditorLine) }}

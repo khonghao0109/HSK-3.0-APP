@@ -20,25 +20,30 @@ export function useResource<T>(
   const [status, setStatus] = useState<ResourceStatus>('loading');
   const [attempt, setAttempt] = useState(0);
   const loadRef = useRef(load);
-  const dropRef = useRef<() => void>(() => undefined);
+  const dropRef = useRef<() => boolean>(() => false);
   useEffect(() => {
     loadRef.current = load;
   });
 
   useEffect(() => {
     let live = true;
+    let pending = true;
     const cleanups: (() => void)[] = [];
     dropRef.current = () => {
+      const dropped = live && pending;
       live = false;
+      return dropped;
     };
     loadRef
       .current(session)
       .then((value) => {
+        pending = false;
         if (!live) return;
         setData(value);
         setStatus('ready');
       })
       .catch((error: unknown) => {
+        pending = false;
         if (!live) return;
         if (error instanceof NetworkError) setStatus('offline');
         else if (consentGate && isConsentRequired(error) && getConsentGate().onConsentRequired() === 'redirected') {
@@ -57,7 +62,7 @@ export function useResource<T>(
   }, [session, attempt, consentGate]);
 
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
-  /** Ignores the load still on its way: the caller is about to write something newer. */
+  /** Ignores the load still on its way: the caller is about to write something newer. True when one was on its way. */
   const discard = useCallback(() => dropRef.current(), []);
   return { data, status, retry, discard, setData };
 }

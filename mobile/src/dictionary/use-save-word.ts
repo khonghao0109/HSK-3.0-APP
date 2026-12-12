@@ -4,9 +4,23 @@ import { useCallback, useRef, useState } from 'react';
 
 import { askConsentIfRequired } from '../auth/app-session';
 import { useSession } from '../auth/session-context';
+import type { AuthSession } from '../auth/session';
 import { isWordSaved, setWordSaved } from './dictionary-api';
 
 export const SAVE_FAILED = 'Chưa lưu được. Vui lòng thử lại.';
+
+/** Sends one change and says how it went; resolves to what the server keeps (the old value when it failed). */
+export async function sendWordSaved(session: AuthSession, word: { id: number; hanzi: string }, wanted: boolean, announce: (message: string) => void) {
+  try {
+    const now = await setWordSaved(session, word.id, wanted);
+    announce(now ? `Đã lưu ${word.hanzi} vào danh sách ôn tập` : `Đã bỏ ${word.hanzi} khỏi danh sách ôn tập`);
+    return now;
+  } catch (error) {
+    askConsentIfRequired(error);
+    announce(SAVE_FAILED);
+    return !wanted;
+  }
+}
 
 export function useSaveWord(word: { id: number; hanzi: string }, initial: boolean, announce: (message: string) => void) {
   const session = useSession();
@@ -44,15 +58,7 @@ export function useSaveWord(word: { id: number; hanzi: string }, initial: boolea
     setBusy(true);
     const wanted = !saved;
     setSaved(wanted);
-    try {
-      const now = await setWordSaved(session, word.id, wanted);
-      setSaved(now);
-      announce(now ? `Đã lưu ${word.hanzi} vào danh sách ôn tập` : `Đã bỏ ${word.hanzi} khỏi danh sách ôn tập`);
-    } catch (error) {
-      setSaved(!wanted);
-      askConsentIfRequired(error);
-      announce(SAVE_FAILED);
-    }
+    setSaved(await sendWordSaved(session, word, wanted, announce));
     sending.current = false;
     setBusy(false);
   };

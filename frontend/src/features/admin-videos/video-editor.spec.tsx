@@ -80,11 +80,147 @@ const withMeaning = {
 };
 
 describe('VideoEditor', () => {
+  it('keeps the words and the lock of a running submit when a refresh brings a new revision (V2)', async () => {
+    const user = userEvent.setup();
+    let releasePreview: (response: Response) => void = () => {};
+    fetchMock
+      .mockResolvedValueOnce(segmented())
+      .mockReturnValueOnce(
+        new Promise<Response>((resolve) => {
+          releasePreview = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(
+        json({ videoId: 41, revisionId: 8, idempotent: false }),
+      );
+    const { rerender } = render(
+      <VideoEditor
+        latestRevisionId={1}
+        videoId={41}
+        levels={levels}
+        initial={initial}
+        archived={false}
+      />,
+    );
+    await screen.findByText(/^1 từ ·/u);
+    await user.type(
+      screen.getByLabelText('Nghĩa tiếng Việt dòng 1'),
+      'Trả phòng',
+    );
+    await user.click(screen.getByRole('button', { name: 'Gửi duyệt' }));
+    // Another block refreshes the page: new props, a newer revision.
+    rerender(
+      <VideoEditor
+        latestRevisionId={2}
+        videoId={41}
+        levels={levels}
+        initial={{
+          ...initial,
+          lines: initial.lines.map((line) => ({ ...line })),
+        }}
+        archived={false}
+      />,
+    );
+    expect(screen.getByLabelText(/Tiêu đề/u)).toBeDisabled();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    releasePreview(segmented());
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('drops a load segmentation that comes back after a newer one (V2)', async () => {
+    const user = userEvent.setup();
+    let releaseLoad: (response: Response) => void = () => {};
+    fetchMock
+      .mockReturnValueOnce(
+        new Promise<Response>((resolve) => {
+          releaseLoad = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(
+        json({ lines: [], words: [{ ...word, hanzi: '房间' }] }),
+      );
+    render(
+      <VideoEditor
+        latestRevisionId={1}
+        videoId={41}
+        levels={levels}
+        initial={initial}
+        archived={false}
+      />,
+    );
+    await user.clear(screen.getByLabelText('Chữ Hán dòng 1'));
+    await user.type(screen.getByLabelText('Chữ Hán dòng 1'), '房间');
+    await user.click(screen.getByRole('button', { name: 'Tự tách từ' }));
+    expect(await screen.findByRole('cell', { name: '房间' })).toBeVisible();
+    releaseLoad(segmented());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const table = screen.getByRole('table', {
+      name: 'Từ đã tách từ phụ đề video',
+    });
+    expect(within(table).queryByText('退房')).toBeNull();
+  });
+
+  it('shows reloaded tags with their level, pinyin and meaning (V3)', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ lines: [], words: [{ ...word, hanzi: '甪', wordId: null }] }),
+    );
+    render(
+      <VideoEditor
+        latestRevisionId={1}
+        videoId={41}
+        levels={levels}
+        archived={false}
+        initial={{
+          ...initial,
+          lines: [{ ...initial.lines[0]!, hanzi: '甪' }],
+          tags: {
+            甪: {
+              wordId: 12,
+              levelId: 6,
+              levelCode: 'HSK6',
+              pinyin: 'qiúyú',
+              meaningVi: 'con tatu',
+            },
+          },
+        }}
+      />,
+    );
+    const row = (await screen.findByText('qiúyú')).closest('tr');
+    expect(row).toHaveTextContent('甪qiúyúcon tatuHSK 6Đã gắn');
+  });
+
+  it('moves focus after removing the last line or the only one (V4)', async () => {
+    const user = userEvent.setup();
+    render(
+      <VideoEditor
+        latestRevisionId={1}
+        videoId={41}
+        levels={levels}
+        archived={false}
+        initial={{
+          ...initial,
+          lines: [
+            initial.lines[0]!,
+            { ...initial.lines[0]!, start: '00:00:04', end: '00:00:05' },
+          ],
+        }}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Xoá dòng phụ đề 2' }));
+    expect(
+      screen.getByRole('button', { name: 'Xoá dòng phụ đề 1' }),
+    ).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Xoá dòng phụ đề 1' }));
+    expect(screen.getByRole('button', { name: 'Thêm dòng' })).toHaveFocus();
+  });
+
   it('segments the loaded lines, shows tags on top, and a removed tag goes back to "Chờ gắn"', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValueOnce(segmented());
     render(
       <VideoEditor
+        latestRevisionId={1}
         videoId={41}
         levels={levels}
         initial={initial}
@@ -114,6 +250,7 @@ describe('VideoEditor', () => {
       );
     render(
       <VideoEditor
+        latestRevisionId={1}
         videoId={41}
         levels={levels}
         initial={initial}
@@ -158,6 +295,7 @@ describe('VideoEditor', () => {
     fetchMock.mockResolvedValueOnce(segmented());
     render(
       <VideoEditor
+        latestRevisionId={1}
         videoId={41}
         levels={levels}
         initial={withMeaning}
@@ -173,6 +311,7 @@ describe('VideoEditor', () => {
     const user = userEvent.setup();
     render(
       <VideoEditor
+        latestRevisionId={1}
         videoId={41}
         levels={levels}
         archived={false}
@@ -220,6 +359,7 @@ describe('VideoEditor', () => {
     );
     render(
       <VideoEditor
+        latestRevisionId={1}
         videoId={41}
         levels={levels}
         initial={initial}
@@ -250,6 +390,33 @@ describe('VideoEditor', () => {
     ).toBeVisible();
   });
 
+  it('stops an SRT over 90 KB before calling the API (Q425)', async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValueOnce(segmented());
+    render(
+      <VideoEditor
+        latestRevisionId={1}
+        videoId={41}
+        levels={levels}
+        initial={initial}
+        archived={false}
+      />,
+    );
+    await screen.findByText(/^1 từ ·/u);
+    await user.click(screen.getByRole('tab', { name: 'Dán SRT' }));
+    // 30 001 hanzi are 90 003 UTF-8 bytes, though only 30 001 characters.
+    fireEvent.change(screen.getByLabelText('Nội dung SRT'), {
+      target: { value: '字'.repeat(30_001) },
+    });
+    await user.click(screen.getByRole('button', { name: 'Tách phụ đề' }));
+    expect(
+      await screen.findByText(
+        'Nội dung SRT vượt 90 KB. Hãy chia video thành nhiều phần.',
+      ),
+    ).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the message of a backend error code', async () => {
     const user = userEvent.setup();
     fetchMock
@@ -257,6 +424,7 @@ describe('VideoEditor', () => {
       .mockResolvedValueOnce(json({ code: 'VIDEO_WORD_TAGS_INVALID' }, 400));
     render(
       <VideoEditor
+        latestRevisionId={1}
         videoId={41}
         levels={levels}
         archived={false}
@@ -273,7 +441,13 @@ describe('VideoEditor', () => {
   it('locks every control of an archived video', () => {
     fetchMock.mockResolvedValueOnce(segmented());
     render(
-      <VideoEditor videoId={41} levels={levels} initial={initial} archived />,
+      <VideoEditor
+        latestRevisionId={1}
+        videoId={41}
+        levels={levels}
+        initial={initial}
+        archived
+      />,
     );
     expect(screen.getByLabelText(/Tiêu đề/u)).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Gửi duyệt' })).toBeDisabled();

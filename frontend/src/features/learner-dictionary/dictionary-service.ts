@@ -7,10 +7,12 @@ import {
   backendDictionarySavedSchema,
   backendDictionarySearchSchema,
   backendDictionaryWordSchema,
+  backendSavedWordsSchema,
   type DictionarySearchItem,
   type DictionaryWordDetail,
 } from './dictionary-contract';
 import type { DictionaryHandlerDependencies } from './dictionary-route-handler';
+import type { SavedWordLevel } from './saved-words-values';
 
 // The token is always sent, also to the public routes: the backend then counts
 // the 120/minute read limit per learner instead of per shared IP.
@@ -43,6 +45,26 @@ export async function getSaved(token: string, id: number): Promise<boolean> {
     { token },
   );
   return backendDictionarySavedSchema.parse(response).data.saved;
+}
+
+export const SAVED_WORDS_LIMIT = 20;
+
+/** Sổ từ (Q481): the learner's saved public words, newest saved first. */
+export async function getSavedWords(
+  token: string,
+  query: { page: number; level: SavedWordLevel | null; q: string | null },
+) {
+  const params = new URLSearchParams({
+    page: String(query.page),
+    limit: String(SAVED_WORDS_LIMIT),
+  });
+  if (query.level) params.set('levelCode', query.level);
+  if (query.q) params.set('q', query.q);
+  return backendSavedWordsSchema.parse(
+    await backend.request(`/api/v1/dictionary/saved-words?${params}`, {
+      token,
+    }),
+  );
 }
 
 export function dictionaryDependencies(): DictionaryHandlerDependencies {

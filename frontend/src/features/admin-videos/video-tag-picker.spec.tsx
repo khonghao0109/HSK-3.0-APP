@@ -76,6 +76,11 @@ describe('VideoTagPicker', () => {
     await user.click(
       await within(dialog).findByRole('radio', { name: /犰狳/u }),
     );
+    // Q467, checked while the dialog is open: the search box is its only text field.
+    expect(
+      within(dialog).queryByRole('textbox', { name: /Pinyin|Nghĩa/u }),
+    ).toBeNull();
+    expect(within(dialog).getAllByRole('textbox')).toHaveLength(1);
     await user.click(within(dialog).getByRole('button', { name: 'Gắn' }));
     expect(onTag).toHaveBeenCalledWith({
       wordId: 12,
@@ -84,7 +89,6 @@ describe('VideoTagPicker', () => {
       meaningVi: 'con tatu',
       levelCode: 'HSK6',
     });
-    expect(screen.queryByRole('textbox', { name: /Pinyin|Nghĩa/u })).toBeNull();
   });
 
   it('adds only a level when segmentation found a Word, and can remove the tag', async () => {

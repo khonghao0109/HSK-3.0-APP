@@ -65,10 +65,13 @@ function uniqueSources(sources: readonly WordSource[]): WordSource[] {
  */
 export default async function WordPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string | string[] }>;
 }) {
   const id = parseLessonId((await params).id);
+  const fromSaved = (await searchParams).from === 'saved';
   if (id === null) notFound();
 
   const session = await readSession();
@@ -125,7 +128,10 @@ export default async function WordPage({
     };
     saved = isSaved;
   } catch (error) {
-    redirectIfConsentRequired(error, `/learn/dictionary/${id}`);
+    redirectIfConsentRequired(
+      error,
+      `/learn/dictionary/${id}${fromSaved ? '?from=saved' : ''}`,
+    );
     if (isAuthFailure(error)) authFailed = true;
     else if (!(error instanceof BackendRequestError && error.status === 404)) {
       throw error;
@@ -137,7 +143,7 @@ export default async function WordPage({
   return (
     <>
       <LearnerWebTopbar />
-      <WordDetail word={view} initialSaved={saved} />
+      <WordDetail word={view} initialSaved={saved} fromSaved={fromSaved} />
     </>
   );
 }

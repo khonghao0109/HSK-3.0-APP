@@ -12,7 +12,7 @@ import { useSession } from '../auth/session-context';
 import { homeDateLabel, levelLabel, percentOf, TOAST_COMING_SOON, TOAST_NOTIFICATIONS } from '../learn/format';
 import { onboardingRoute } from '../learn/onboarding-api';
 import { routeForOnboarding } from '../learn/onboarding-routing';
-import { openAssistant, openCourses, openExams, openLesson, openOcr } from '../learn/navigation';
+import { openAssistant, openCourses, openExams, openLesson, openOcr, openVideos } from '../learn/navigation';
 import { useResource } from '../learn/use-resource';
 import { useAiStatus } from '../ai/use-ai-status';
 import { color, font, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
@@ -32,6 +32,7 @@ const VIOLET = { bg: '#efecfb', fg: '#6a55cf' };
 /** Without `open` the tile says the feature is coming. `ai`: only for an account that has the chat (chat-spec §1.3). */
 const EXPLORE: { label: string; icon: IconName; bg: string; fg: string; open?: () => void; ai?: true }[] = [
   { label: 'Thi thử', icon: 'trophy', ...AMBER, open: openExams },
+  { label: 'Video', icon: 'play', ...VIOLET, open: openVideos },
   { label: 'Phát âm', icon: 'mic', ...RED },
   { label: 'Đọc hiểu', icon: 'book-open', ...JADE },
   { label: 'Tài liệu', icon: 'file-text', ...BLUE },

@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 
 import { normalizeMeaning } from '../../common/utils/normalize-meaning';
 import { normalizePinyin } from '../../common/utils/normalize-pinyin';
+import { escapeLike, escapeRegex } from '../../common/utils/sql-pattern';
 import { MIN_PUBLIC_LEVEL_ORDER_SQL } from './public-word.policy';
 
 export type DictionarySearchQuery =
@@ -128,3 +129,14 @@ export const pinyinToneMatchSql = (pattern: string): Prisma.Sql =>
  * with a public Level first. One copy for the search and the AI chat lookup.
  */
 export const PINYIN_RANK_SQL = Prisma.sql`${MIN_PUBLIC_LEVEL_ORDER_SQL} ASC NULLS LAST, length(w."pinyinCompact"), w."pinyinCompact", w."id"`;
+
+/**
+ * A normalized meaning `column` matches `value` at a word start (A.5): the
+ * column starts with it or holds it right after a non-alphanumeric character.
+ * The LIKE lets the planner use the trigram index before the regex runs.
+ */
+export const meaningColumnMatchSql = (
+  column: Prisma.Sql,
+  value: string,
+): Prisma.Sql =>
+  Prisma.sql`(${column} LIKE ${`%${escapeLike(value)}%`} AND ${column} ~ ${`(^|[^[:alnum:]])${escapeRegex(value)}`})`;

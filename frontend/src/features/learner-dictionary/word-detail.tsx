@@ -17,6 +17,7 @@ import {
 } from '@/lib/api/learner-session-failure';
 
 import { NO_VIETNAMESE } from './dictionary-display';
+import { SAVED_WORDS_PATH } from './saved-words-values';
 import { type CreditSource, SourceCredit } from './source-credit';
 import { Icon } from '@/components/ui/icon';
 import { HanziCells } from '@/components/ui/hanzi-cells';
@@ -61,14 +62,19 @@ export type WordView = {
 export function WordDetail({
   word,
   initialSaved,
+  fromSaved = false,
 }: {
   word: WordView;
   initialSaved: boolean;
+  /** Q481: opened from Sổ từ (`?from=saved`), so the way back leads there. */
+  fromSaved?: boolean;
 }) {
   const router = useRouter();
   const showToast = useLearnerToast();
   const [traditional, setTraditional] = useState(false);
   const [saved, setSaved] = useState(initialSaved);
+  // Any save change (even unsave then save, which reorders by savedAt) makes the cached Sổ từ stale.
+  const [savedChanged, setSavedChanged] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -152,6 +158,7 @@ export function WordDetail({
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const body = (await response.json()) as { data: { saved: boolean } };
       setSaved(body.data.saved);
+      setSavedChanged(true);
       showToast(
         body.data.saved
           ? `Đã lưu ${word.hanzi} vào danh sách ôn tập`
@@ -206,10 +213,19 @@ export function WordDetail({
   return (
     <>
       <header className="appbar appbar--wide word-bar m-only">
-        <LearnerBackButton
-          fallbackHref="/learn/dictionary"
-          icon="chevron-left"
-        />
+        {fromSaved ? (
+          <LearnerBackButton
+            fallbackHref={SAVED_WORDS_PATH}
+            ariaLabel="Về sổ từ"
+            icon="chevron-left"
+            pushFallback={savedChanged}
+          />
+        ) : (
+          <LearnerBackButton
+            fallbackHref="/learn/dictionary"
+            icon="chevron-left"
+          />
+        )}
         <span></span>
         <div className="appbar__end">
           {/* Q63: favourites are not built; no aria-pressed. */}
@@ -254,6 +270,14 @@ export function WordDetail({
           <svg className="icon icon--sm" aria-hidden="true">
             <use href="#i-chevron-right" />
           </svg>
+          {fromSaved ? (
+            <>
+              <Link href={SAVED_WORDS_PATH}>Sổ từ</Link>
+              <svg className="icon icon--sm" aria-hidden="true">
+                <use href="#i-chevron-right" />
+              </svg>
+            </>
+          ) : null}
           <span
             aria-current="page"
             lang={traditional && word.traditional ? 'zh-Hant' : 'zh-Hans'}
@@ -554,13 +578,24 @@ export function WordDetail({
                 <Icon name="pen-line" />
                 Xem chi tiết Hán tự
               </ToastButton>
-              <LearnerBackButton
-                className="word-web__back w-only"
-                ariaLabel="Quay lại Tra từ"
-                fallbackHref="/learn/dictionary"
-              >
-                Quay lại Tra từ
-              </LearnerBackButton>
+              {fromSaved ? (
+                <LearnerBackButton
+                  className="word-web__back w-only"
+                  ariaLabel="Về sổ từ"
+                  fallbackHref={SAVED_WORDS_PATH}
+                  pushFallback={savedChanged}
+                >
+                  Về sổ từ
+                </LearnerBackButton>
+              ) : (
+                <LearnerBackButton
+                  className="word-web__back w-only"
+                  ariaLabel="Quay lại Tra từ"
+                  fallbackHref="/learn/dictionary"
+                >
+                  Quay lại Tra từ
+                </LearnerBackButton>
+              )}
             </section>
           </div>
         </div>

@@ -1,0 +1,583 @@
+/**
+ * "Video bài học" (mockup mobile/video-player.html, M3.8b C4; Q472, Q473): the YouTube player in a WebView (only
+ * after "Phát video", so nothing reaches Google before), the line at the player time in Hán / Pinyin / Việt, Lặp câu,
+ * speed, shadowing (record and play back on the phone, no score), and the words of the video with "Lưu để ôn".
+ */
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
+
+import { requestJson } from '../../api/client';
+import { parseVideoDetail, type VideoDetail, type VideoWord } from '../../api/video-contract';
+import { LessonAudioProvider } from '../../audio/lesson-audio';
+import { MIC_WHY, RECORD_LIMIT_MS, recordingClock, usePracticeRecorder } from '../../audio/practice-recorder';
+import { useSession } from '../../auth/session-context';
+import { sendWordSaved } from '../../dictionary/use-save-word';
+import { levelLabel } from '../../learn/format';
+import { useResource } from '../../learn/use-resource';
+import { color, font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { Button } from '../../ui/button';
+import { Dialog } from '../../ui/dialog';
+import { DictionaryBar } from '../../ui/dictionary-bar';
+import { ExamChip } from '../../ui/exam-chip';
+import { Icon, type IconName } from '../../ui/icon';
+import { MIC_DENIED, MIC_FAILED } from '../../ui/practice-sheet';
+import { ScreenState, StateBlock } from '../../ui/screen-state';
+import { useToast } from '../../ui/toast';
+import { useAnnounce } from '../../ui/use-announce';
+import { durationLabel, tileText, VideoTile } from '../../ui/video-tile';
+import {
+  lineAt,
+  parsePlayerMessage,
+  PLAYER_ORIGIN,
+  playerCommand,
+  PLAYER_ERROR_TEXT,
+  playerHtml,
+  watchUrl,
+  youtubeLink,
+} from '../../video/player-bridge';
+import { decideWebViewNavigation, isPlayerMessage, isPlayerPage } from '../../video/webview-navigation';
+
+const SUBTITLES = [
+  { key: 'hanzi', label: 'Hán' },
+  { key: 'pinyin', label: 'Pinyin' },
+  { key: 'meaningVi', label: 'Việt' },
+] as const;
+type Subtitle = (typeof SUBTITLES)[number]['key'];
+const SPEEDS = [0.75, 1, 1.25];
+const speedLabel = (rate: number) => `${String(rate).replace('.', ',')}×`;
+/** Proposed copy (PO review, Q473): shadowing has no score until M7.2. */
+const SHADOW_NOTE = 'Shadowing chỉ ghi âm để bạn tự nghe lại, chưa chấm điểm phát âm. Tính năng chấm điểm sẽ có sau.';
+const FAILED = 'Không tải được trình phát YouTube. Kiểm tra kết nối mạng rồi thử lại.';
+
+/** A touch on the player this recent counts as the learner's tap for a YouTube link (decideWebViewNavigation). */
+const TAP_WINDOW_MS = 1500;
+/** A jump from inside the looped line to this far past its end is a scrub, not playback running on (as on the web). */
+const LOOP_GRACE_MS = 1000;
+/** No "ready" from the page this long after "Phát video" (offline, script blocked): the failed state, not a black stage. */
+const LOAD_TIMEOUT_MS = 15_000;
+
+/** A YouTube link leaves the app only once it is https, on a YouTube host, with a valid id. */
+const openOnYouTube = (url: string) => {
+  const link = youtubeLink(url);
+  if (link) void Linking.openURL(link).catch(() => undefined);
+};
+
+type SaveWrapper = (send: () => Promise<boolean>) => Promise<boolean>;
+
+export default function VideoScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data, status, retry, discard } = useResource((session) => requestJson(session, `/learning/videos/${encodeURIComponent(id)}`, parseVideoDetail));
+  // Back on the screen: the detail again, once, for `saved` of its words (a word may have changed on another screen).
+  const shown = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (shown.current) retry();
+      shown.current = true;
+    }, [retry]),
+  );
+  // A save drops the re-read on its way (it would bring back the older `saved`); read again once every save settled.
+  const saves = useRef({ open: 0, owed: false });
+  const whileSaving = useCallback(
+    async (send: () => Promise<boolean>) => {
+      if (discard()) saves.current.owed = true;
+      saves.current.open += 1;
+      const result = await send();
+      saves.current.open -= 1;
+      if (saves.current.open === 0 && saves.current.owed) {
+        saves.current.owed = false;
+        retry();
+      }
+      return result;
+    },
+    [discard, retry],
+  );
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <StatusBar style="light" />
+      <DictionaryBar title="Video bài học" backLabel="Quay lại danh sách video" onBack={() => (router.canGoBack() ? router.back() : router.replace('/videos'))} />
+      {data ? (
+        <LessonAudioProvider>
+          <Player video={data} whileSaving={whileSaving} />
+        </LessonAudioProvider>
+      ) : (
+        <View style={styles.body}>
+          <ScreenState status={status} onRetry={retry} />
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveWrapper }) {
+  const insets = useSafeAreaInsets();
+  // `WebView<object>`: its declared default `P = undefined` makes the props `never` (react-native-webview 14.0.1 index.d.ts).
+  const web = useRef<WebView<object>>(null);
+  const touchedAt = useRef(-Infinity);
+  const html = playerHtml(video.youtubeVideoId);
+  /** Every WebView navigation (TL, M3.8b C4): allow, block, or open the rebuilt YouTube link outside the app. */
+  const guardNavigation = (request: ShouldStartLoadRequest) => {
+    const tapped = Date.now() - touchedAt.current < TAP_WINDOW_MS;
+    const decision = decideWebViewNavigation(request, { baseUrl: PLAYER_ORIGIN, tapped });
+    if (typeof decision === 'object') void Linking.openURL(decision.openExternal).catch(() => undefined);
+    return decision === 'allow';
+  };
+  const [started, setStarted] = useState(0);
+  // The sentence shown instead of the player; only FAILED (network or unknown) offers "Thử lại".
+  const [failure, setFailure] = useState<string | null>(html ? null : FAILED);
+  const [rates, setRates] = useState<number[]>([]);
+  const [rate, setRate] = useState(1);
+  // A failed player is gone: its speed goes with it, the next one starts at 1×.
+  const fail = useCallback((text: string) => {
+    setFailure(text);
+    setRates([]);
+    setRate(1);
+  }, []);
+  const loadTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    if (!started || failure) return;
+    const timer = setTimeout(() => fail(FAILED), LOAD_TIMEOUT_MS);
+    loadTimer.current = timer;
+    return () => clearTimeout(timer);
+  }, [started, failure, fail]);
+  const loadFailed = () => fail(FAILED);
+  // The guard said no, but Android lets a navigation through after its 250 ms: a main frame off the player page fails the player.
+  const checkMainFrame = (url: string) => {
+    if (!isPlayerPage(url, PLAYER_ORIGIN)) loadFailed();
+  };
+  const [ms, setMs] = useState(-1);
+  const [ready, setReady] = useState(false);
+  // Lines, Lặp câu and the speeds need a player that is ready and has not failed since.
+  const live = ready && failure === null;
+  const [main, setMain] = useState<Subtitle>('hanzi');
+  const [loop, setLoop] = useState<number | null>(null);
+  const lastRead = useRef(-1);
+  const lines = video.lines;
+  const current = lineAt(lines, ms);
+  const line = current >= 0 ? lines[current] : null;
+  const send = (command: 'play' | 'pause' | 'seek' | 'rate', value?: number) => web.current?.injectJavaScript(playerCommand(command, value));
+  // Leaving the screen or the app pauses the video; coming back never plays it by itself.
+  const focused = useRef(true);
+  const appActive = useRef(true);
+  const pause = useCallback(() => web.current?.injectJavaScript(playerCommand('pause')), []);
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      return () => {
+        focused.current = false;
+        pause();
+      };
+    }, [pause]),
+  );
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      appActive.current = state === 'active';
+      if (!appActive.current) pause();
+    });
+    return () => subscription.remove();
+  }, [pause]);
+  const recorder = usePracticeRecorder(RECORD_LIMIT_MS.sentence);
+  const { show, toast } = useToast({ tabbed: false });
+  const [message, setMessage] = useState<string | null>(null);
+  const announce = useCallback(
+    (text: string) => {
+      setMessage(text);
+      show(text);
+    },
+    [show],
+  );
+  useAnnounce(toast ? message : null);
+
+  const onMessage = (event: WebViewMessageEvent) => {
+    if (!isPlayerMessage(event.nativeEvent.url, PLAYER_ORIGIN, Platform.OS)) return;
+    const said = parsePlayerMessage(event.nativeEvent.data);
+    if (!said) return;
+    if (said.type === 'ready') {
+      clearTimeout(loadTimer.current);
+      setReady(true);
+      setRates(said.rates);
+      if (focused.current && appActive.current) send('play');
+    } else if (said.type === 'time') {
+      const looped = loop === null ? null : lines[loop];
+      const before = lastRead.current;
+      lastRead.current = said.ms;
+      if (looped && said.ms >= looped.endMs) {
+        // Lặp câu: past the end of the line, back to its start; from inside it to far past it is a scrub that ends the loop.
+        if (!(before < looped.endMs && said.ms >= looped.endMs + LOOP_GRACE_MS)) {
+          send('seek', looped.startMs);
+          lastRead.current = looped.startMs;
+          return;
+        }
+        setLoop(null);
+      }
+      setMs(said.ms);
+    } else if (said.type === 'rate') setRate(said.rate);
+    else if (said.type === 'error') fail(PLAYER_ERROR_TEXT[said.code] ?? FAILED);
+  };
+  const seekTo = (index: number) => {
+    send('seek', lines[index].startMs);
+    lastRead.current = lines[index].startMs;
+    if (loop !== null) setLoop(index);
+  };
+  const record = () => {
+    // The video would be heard in the take.
+    send('pause');
+    void recorder.start();
+  };
+  const recording = recorder.state === 'recording';
+
+  return (
+    <>
+      <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: space[6] + insets.bottom }}>
+        <View style={styles.column}>
+          {failure ? (
+            <StateBlock icon="alert-triangle" tone="warn" text={failure}>
+              {failure === FAILED && html ? (
+                <Button
+                  label="Thử lại"
+                  size="md"
+                  onPress={() => {
+                    setFailure(null);
+                    setReady(false);
+                    // The new player starts at 1× and says its rates again when ready.
+                    setRates([]);
+                    setRate(1);
+                    setStarted((value) => value + 1);
+                  }}
+                />
+              ) : null}
+              {youtubeLink(watchUrl(video.youtubeVideoId)) ? (
+                <Button label="Mở trên YouTube" size="md" variant="outline" onPress={() => openOnYouTube(watchUrl(video.youtubeVideoId))} />
+              ) : null}
+            </StateBlock>
+          ) : started && html ? (
+            <View
+              testID="video-stage"
+              style={styles.stage}
+              onTouchStart={() => {
+                touchedAt.current = Date.now();
+              }}
+            >
+              <WebView<object>
+                key={started}
+                ref={web}
+                testID="video-webview"
+                source={{ html, baseUrl: PLAYER_ORIGIN }}
+                // ['*']: otherwise the library opens non-whitelisted URLs itself (WebViewShared.tsx:47-60); the guard decides all.
+                originWhitelist={['*']}
+                onShouldStartLoadWithRequest={guardNavigation}
+                setSupportMultipleWindows={false}
+                javaScriptCanOpenWindowsAutomatically={false}
+                mixedContentMode="never"
+                onMessage={onMessage}
+                onLoadStart={(event) => checkMainFrame(event.nativeEvent.url)}
+                onNavigationStateChange={(event) => checkMainFrame(event.url)}
+                onError={loadFailed}
+                onHttpError={loadFailed}
+                onContentProcessDidTerminate={loadFailed}
+                onRenderProcessGone={loadFailed}
+                allowsInlineMediaPlayback
+                allowsFullscreenVideo
+                mediaPlaybackRequiresUserAction={false}
+                style={styles.web}
+              />
+            </View>
+          ) : (
+            <VideoTile id={video.id} text={tileText(video.title, video.words[0]?.hanzi)} durationMs={video.subtitleDurationMs} large>
+              <Pressable accessibilityRole="button" accessibilityLabel="Phát video" onPress={() => setStarted(1)} style={styles.play}>
+                <Icon name="play" size={32} color={color.navy900} />
+              </Pressable>
+            </VideoTile>
+          )}
+
+          <View testID="subtitle" accessibilityLabel="Phụ đề hiện tại" style={styles.subtitle}>
+            {line
+              ? SUBTITLES.map(({ key }) =>
+                  line[key] ? (
+                    <Text key={key} style={[key === 'hanzi' ? styles.subHan : styles.subText, key !== main && styles.subDim]}>
+                      {line[key]}
+                    </Text>
+                  ) : null,
+                )
+              : null}
+          </View>
+
+          <View style={styles.content}>
+            <Text accessibilityRole="header" style={styles.h1}>
+              {video.title}
+            </Text>
+            <View style={styles.meta}>
+              <Text style={styles.badge}>{levelLabel(video.level.code)}</Text>
+              {video.channel ? <Text style={styles.muted}>{video.channel}</Text> : null}
+            </View>
+
+            <Text accessibilityRole="header" style={styles.h3}>
+              Phụ đề
+            </Text>
+            <View accessibilityRole="radiogroup" accessibilityLabel="Chọn dòng phụ đề chính" style={styles.row}>
+              {SUBTITLES.map(({ key, label }) => (
+                <ExamChip key={key} label={label} checked={main === key} onPress={() => setMain(key)} />
+              ))}
+            </View>
+            <Text style={styles.fine}>Cả 3 dòng phụ đề luôn hiện; nút chọn làm nổi dòng tương ứng.</Text>
+
+            <View accessibilityLabel="Công cụ luyện nghe" style={styles.row}>
+              <Tool
+                icon="rotate-cw"
+                label="Lặp câu"
+                selected={loop !== null}
+                disabled={!live || (loop === null && current < 0)}
+                onPress={() => {
+                  setLoop(loop === null ? current : null);
+                  announce(loop === null ? 'Đã bật lặp câu.' : 'Đã tắt lặp câu.');
+                }}
+              />
+              <View accessibilityRole="radiogroup" accessibilityLabel="Tốc độ phát video" style={styles.row}>
+                {SPEEDS.map((speed) => {
+                  const off = !live || !rates.includes(speed);
+                  return (
+                    <Pressable
+                      key={speed}
+                      accessibilityRole="radio"
+                      accessibilityLabel={speedLabel(speed)}
+                      accessibilityState={{ checked: rate === speed, disabled: off }}
+                      disabled={off}
+                      onPress={() => send('rate', speed)}
+                      style={[styles.speed, rate === speed && styles.speedOn, off && styles.off]}
+                    >
+                      <Text style={[styles.toolText, rate === speed && styles.speedTextOn]}>{speedLabel(speed)}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+            <Text accessibilityLiveRegion="polite" style={styles.fine}>{`Tốc độ ${speedLabel(rate)}`}</Text>
+
+            <View style={styles.row}>
+              <Tool icon="mic" label="Shadowing (ghi âm)" selected={recording} onPress={() => (recording ? void recorder.stop() : record())} />
+              {recorder.state === 'recorded' ? (
+                <>
+                  <Tool icon="play" label="Nghe lại" onPress={recorder.play} />
+                  <Tool icon="rotate-ccw" label="Ghi âm lại" onPress={record} />
+                </>
+              ) : null}
+            </View>
+            {recording || recorder.state === 'denied' || recorder.state === 'failed' ? (
+              <Text accessibilityLiveRegion="polite" style={styles.status}>
+                {recording ? `Đang ghi âm ${recordingClock(recorder.elapsedMs)}, tự dừng sau ${RECORD_LIMIT_MS.sentence / 1000} giây.` : recorder.state === 'denied' ? MIC_DENIED : MIC_FAILED}
+              </Text>
+            ) : null}
+            <Text style={styles.fine}>{SHADOW_NOTE}</Text>
+            {/* Q412: Android says nothing of its own; the app says why before the system asks. */}
+            <Dialog open={recorder.explaining} testID="mic-why-dialog" title="Cho phép dùng micro" onClose={() => recorder.explained(false)}>
+              <Text style={styles.muted}>{MIC_WHY}</Text>
+              <View style={styles.row}>
+                <Button label="Để sau" size="md" variant="outline" onPress={() => recorder.explained(false)} />
+                <Button label="Tiếp tục" size="md" onPress={() => recorder.explained(true)} />
+              </View>
+            </Dialog>
+
+            {lines.length > 0 ? (
+              <>
+                <Text accessibilityRole="header" style={styles.h2}>
+                  Các câu trong video
+                </Text>
+                {lines.map((item, index) => (
+                  <Pressable
+                    key={`${item.startMs}-${index}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Phát từ câu ${index + 1}: ${item.hanzi}`}
+                    accessibilityState={{ selected: index === current, disabled: !live }}
+                    disabled={!live}
+                    onPress={() => seekTo(index)}
+                    style={[styles.lineRow, index === current && styles.lineOn, !live && styles.off]}
+                  >
+                    <Text style={styles.muted}>{durationLabel(item.startMs)}</Text>
+                    <Text style={styles.lineHan}>{item.hanzi}</Text>
+                  </Pressable>
+                ))}
+              </>
+            ) : null}
+
+            <Words words={video.words} announce={announce} whileSaving={whileSaving} />
+          </View>
+        </View>
+      </ScrollView>
+      {toast}
+    </>
+  );
+}
+
+function Tool({ icon, label, selected, disabled, onPress }: { icon: IconName; label: string; selected?: boolean; disabled?: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: !!selected, disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.tool, selected && styles.toolOn, disabled && styles.off]}
+    >
+      <Icon name={icon} size={18} color={selected ? color.jade800 : semantic.textStrong} />
+      <Text style={[styles.toolText, selected && styles.toolTextOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** "Từ vựng trong video": chips of the levels present (mockup); a word without `wordId` shows its hanzi only (Q467). */
+function Words({ words, announce, whileSaving }: { words: VideoWord[]; announce: (text: string) => void; whileSaving: SaveWrapper }) {
+  const session = useSession();
+  const [level, setLevel] = useState<string | null>(null);
+  // By wordId and here, not in a row: two rows can be one Word, and a row unmounts while the level filter hides it.
+  const [saved, setSaved] = useState<Record<number, boolean>>({});
+  const [busy, setBusy] = useState<number[]>([]);
+  const sending = useRef(new Set<number>());
+  // A fresh detail carries `saved` from the server.
+  const [shownWords, setShownWords] = useState(words);
+  if (shownWords !== words) {
+    setShownWords(words);
+    setSaved({});
+  }
+  const put = (id: number, value: boolean) => setSaved((all) => ({ ...all, [id]: value }));
+  const toggle = async (word: { id: number; hanzi: string }, was: boolean) => {
+    if (sending.current.has(word.id)) return;
+    sending.current.add(word.id);
+    setBusy((ids) => [...ids, word.id]);
+    put(word.id, !was);
+    put(word.id, await whileSaving(() => sendWordSaved(session, word, !was, announce)));
+    sending.current.delete(word.id);
+    setBusy((ids) => ids.filter((other) => other !== word.id));
+  };
+  if (words.length === 0) return null;
+  const codes = [...new Set(words.flatMap((word) => (word.levelCode ? [word.levelCode] : [])))].sort();
+  const shown = level === null ? words : words.filter((word) => word.levelCode === level);
+  return (
+    <>
+      <View style={styles.head}>
+        <Text accessibilityRole="header" style={styles.h2}>
+          Từ vựng trong video
+        </Text>
+        <Text style={styles.muted}>{`${words.length} từ`}</Text>
+      </View>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Lọc từ vựng theo cấp HSK" style={styles.row}>
+        <ExamChip label="Tất cả" checked={level === null} onPress={() => setLevel(null)} />
+        {codes.map((code) => (
+          <ExamChip key={code} label={levelLabel(code)} checked={level === code} onPress={() => setLevel(code)} />
+        ))}
+      </View>
+      {shown.length === 0 ? (
+        <StateBlock icon="book" title="Không có từ ở cấp này" text="Chọn cấp HSK khác để xem từ vựng có trong video." />
+      ) : (
+        shown.map((word) => (
+          <View key={word.hanzi} style={styles.word}>
+            <View style={styles.grow}>
+              <Text style={styles.wordHan}>{word.hanzi}</Text>
+              {word.pinyin || word.meaningVi ? (
+                <Text style={styles.muted}>
+                  {word.pinyin}
+                  {word.pinyin && word.meaningVi ? ' · ' : ''}
+                  {word.meaningVi ? <Text style={styles.wordVi}>{word.meaningVi}</Text> : null}
+                </Text>
+              ) : null}
+            </View>
+            {word.wordId !== null ? <SaveButton word={{ id: word.wordId, hanzi: word.hanzi }} saved={saved[word.wordId] ?? word.saved} busy={busy.includes(word.wordId)} onToggle={toggle} /> : null}
+          </View>
+        ))
+      )}
+    </>
+  );
+}
+
+function SaveButton({
+  word,
+  saved,
+  busy,
+  onToggle,
+}: {
+  word: { id: number; hanzi: string };
+  saved: boolean;
+  busy: boolean;
+  onToggle: (word: { id: number; hanzi: string }, was: boolean) => Promise<void>;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={saved ? `Đã lưu ${word.hanzi}` : `Lưu ${word.hanzi} để ôn`}
+      accessibilityState={{ selected: saved, busy }}
+      onPress={() => void onToggle(word, saved)}
+      style={[styles.save, saved && styles.saveOn]}
+    >
+      <Icon name={saved ? 'check' : 'heart'} size={16} color={saved ? '#ffffff' : color.jade800} />
+      <Text style={[styles.saveText, saved && styles.saveTextOn]}>{saved ? 'Đã lưu' : 'Lưu để ôn'}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: color.navy900 },
+  body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
+  column: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center' },
+  stage: { aspectRatio: 16 / 9, backgroundColor: '#000000' },
+  web: { flex: 1, backgroundColor: '#000000' },
+  play: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.92)' },
+  // `.uxa-sub`: three lines on navy; the chosen one is full white, the others dimmed.
+  subtitle: { minHeight: 64, gap: 4, paddingVertical: space[3], paddingHorizontal: space[4], backgroundColor: '#071430' },
+  subHan: { ...hanText, fontSize: 20, lineHeight: 30, color: '#ffffff' },
+  subText: { fontFamily: font.sans, fontSize: fontSize.sm, color: color.cream100 },
+  subDim: { opacity: 0.55 },
+  content: { gap: space[3], padding: space[4] },
+  h1: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
+  h2: { marginTop: space[2], fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
+  h3: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textStrong },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: space[2] },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  badge: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: color.jade100, fontFamily: font.sansSemiBold, fontSize: 11, color: color.jade800 },
+  muted: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
+  fine: { fontFamily: font.sans, fontSize: fontSize.xs, lineHeight: 18, color: semantic.textMuted },
+  status: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textStrong },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] },
+  grow: { flex: 1, gap: 2 },
+  tool: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: MIN_TOUCH,
+    paddingHorizontal: space[3],
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: semantic.borderDefault,
+    backgroundColor: semantic.surfaceCard,
+  },
+  toolOn: { borderColor: color.jade200, backgroundColor: color.jade100 },
+  toolText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textStrong },
+  toolTextOn: { color: color.jade800 },
+  off: { opacity: 0.45 },
+  speed: { minWidth: MIN_TOUCH + 4, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
+  speedOn: { borderColor: color.navy900, backgroundColor: color.navy900 },
+  speedTextOn: { color: '#ffffff' },
+  lineRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: MIN_TOUCH, paddingHorizontal: space[3], borderRadius: radius.sm },
+  lineOn: { backgroundColor: color.jade50 },
+  lineHan: { ...hanText, flex: 1, fontSize: fontSize.base, color: semantic.textStrong },
+  word: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    minHeight: 56,
+    paddingVertical: space[2],
+    paddingHorizontal: space[3],
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: semantic.borderDefault,
+    backgroundColor: semantic.surfaceCard,
+  },
+  wordHan: { ...hanText, fontSize: 19, color: semantic.textStrong },
+  wordVi: { fontFamily: font.sansSemiBold, color: color.jade800 },
+  save: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: MIN_TOUCH, paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: color.jade800 },
+  saveOn: { backgroundColor: color.jade800 },
+  saveText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
+  saveTextOn: { color: '#ffffff' },
+});

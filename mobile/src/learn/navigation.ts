@@ -48,6 +48,9 @@ export const openOcr = () => router.navigate('/ocr');
 
 /** Tra bằng chữ viết tay (M7.5a): the Viết tay tab of Nhận diện chữ, the mockup's #viet-tay. */
 export const openHandwriting = () => router.navigate({ pathname: '/ocr', params: { tab: 'viet-tay' } });
+/** Video (M3.8b, Q473): the list from the Home tile, then one video. */
+export const openVideos = () => router.navigate('/videos');
+export const openVideo = (id: number) => router.navigate({ pathname: '/videos/[id]', params: { id: String(id) } });
 export const openConversation = (id: number | 'new') => router.navigate(`/assistant/${id}`);
 /** "Hỏi AI" about one question of a finished mock exam: a new conversation that carries the ids only (chat-spec §6.1). */
 export const openAskAboutExam = (attemptId: number, questionKey: string, n: number) =>

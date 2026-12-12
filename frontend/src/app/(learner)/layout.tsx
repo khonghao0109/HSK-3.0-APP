@@ -420,6 +420,18 @@ export default function LearnerLayout({ children }: { children: ReactNode }) {
           {/* M4.2a (TL-119): ba symbol của màn giới thiệu đề, chép path từ
               `docs/ui_reference/shared/js/icons.js` (play giữ
               `fill="currentColor" stroke="none"`). */}
+          {/* M3.8b: video (thanh bên, Trang chủ) và repeat (lặp câu), chép từ
+              `docs/ui_reference/shared/js/icons-ux-b.js`. */}
+          <symbol id="i-video" viewBox="0 0 24 24">
+            <rect x="2.5" y="6" width="13" height="12" rx="2" />
+            <path d="m15.5 10 5-3v10l-5-3" />
+          </symbol>
+          <symbol id="i-repeat" viewBox="0 0 24 24">
+            <path d="m17 2 4 4-4 4" />
+            <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+            <path d="m7 22-4-4 4-4" />
+            <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+          </symbol>
           <symbol id="i-list" viewBox="0 0 24 24">
             <path d="M8 6h13" />
             <path d="M8 12h13" />

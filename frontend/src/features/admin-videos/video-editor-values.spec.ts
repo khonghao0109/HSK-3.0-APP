@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   applyWordTags,
+  callVideoApi,
   checkLines,
   formatTime,
   metadataBody,
@@ -151,7 +152,36 @@ describe('video editor values', () => {
     expect(youtubeUrlLooksValid('')).toBe(false);
   });
 
+  it('blocks a JSON body over 102 400 bytes before sending it (V1)', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      // 34 133 × 3-byte characters + the JSON around them > 102 400 bytes.
+      const result = await callVideoApi(
+        '/api/admin/videos/41/revisions',
+        'POST',
+        {
+          lines: [{ hanzi: '字'.repeat(34_133) }],
+        },
+      );
+      expect(result).toEqual({
+        ok: false,
+        status: 413,
+        code: 'PAYLOAD_TOO_LARGE',
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(videoErrorMessage(413, 'PAYLOAD_TOO_LARGE')).toBe(
+        'Bản sửa vượt 100 KB. Hãy rút gọn nghĩa hoặc chia video thành nhiều phần.',
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('maps backend error codes to Vietnamese messages', () => {
+    expect(videoErrorMessage(413, 'SRT_TOO_LARGE')).toBe(
+      'Nội dung SRT vượt 90 KB. Hãy chia video thành nhiều phần.',
+    );
     expect(videoErrorMessage(422, 'VIDEO_URL_INVALID')).toBe(
       'URL YouTube không hợp lệ hoặc không được hỗ trợ.',
     );

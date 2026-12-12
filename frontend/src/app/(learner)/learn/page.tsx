@@ -38,8 +38,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * "Khám phá" shortcuts (Q1). Q16: "Thi thử" (M4.5 B1) and "Trợ lý AI"
- * (M7.4d2, Q404) have shipped and are real links; the rest still toast.
+ * "Khám phá" shortcuts (Q1). Q16: "Thi thử" (M4.5 B1), "Video" (M3.8b) and
+ * "Trợ lý AI" (M7.4d2, Q404) have shipped and are real links; the rest still toast.
  */
 const EXPLORE: ReadonlyArray<{
   label: string;
@@ -49,6 +49,7 @@ const EXPLORE: ReadonlyArray<{
   appOnly?: true;
 }> = [
   { label: 'Thi thử', icon: 'trophy', href: '/learn/exam' },
+  { label: 'Video', icon: 'video', href: '/learn/videos' },
   { label: 'Phát âm', icon: 'mic' },
   { label: 'Đọc hiểu', icon: 'book-open' },
   { label: 'Tài liệu', icon: 'file-text' },

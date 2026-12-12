@@ -166,9 +166,10 @@ test.describe('M3.8a Pha B — Video admin', () => {
     ).toContainText(title);
     await expect(page.getByLabel('Bắt đầu').first()).toHaveValue('00:00:04');
     await expect(page.getByLabel('Chữ Hán').first()).toHaveValue('你好');
+    // 你好 is one row or 你 + 好, depending on which words other specs added to the shared DB.
     await expect(
       page.getByRole('table', { name: 'Từ đã tách từ phụ đề video' }),
-    ).toContainText('你好');
+    ).toContainText(/你[\s\S]*好/u);
     const status = page.getByRole('region', { name: 'Trạng thái' });
     await expect(status).toContainText('Chờ duyệt');
     await expect(status).toContainText('02:18');

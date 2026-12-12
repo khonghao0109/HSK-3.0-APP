@@ -63,6 +63,7 @@ const open = () =>
       'exam/index': () => <Text>Danh sách đề</Text>,
       'assistant/index': () => <Text>Danh sách hội thoại</Text>,
       ocr: () => <Text>Nhận diện chữ viết</Text>,
+      'videos/index': () => <Text>Danh sách video</Text>,
     },
     { initialUrl: '/home' },
   );
@@ -99,6 +100,14 @@ describe('the "Khám phá" tiles', () => {
     await open();
     await act(async () => void fireEvent.press(await screen.findByRole('button', { name: 'Thi thử' })));
     expect(screen).toHavePathname('/exam');
+    expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
+  });
+
+  it('"Video" opens the video list (Q473), without the coming-soon toast', async () => {
+    await open();
+    await act(async () => void fireEvent.press(await screen.findByRole('button', { name: 'Video' })));
+    expect(await screen.findByText('Danh sách video')).toBeTruthy();
+    expect(screen).toHavePathname('/videos');
     expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
   });
 

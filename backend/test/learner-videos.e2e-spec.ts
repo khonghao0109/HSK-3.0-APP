@@ -327,6 +327,7 @@ describe('Learner videos E2E', () => {
       levelCode: null,
       pinyin: null,
       meaningVi: null,
+      saved: false,
     };
     expect(detail.body.data.words).toEqual([
       {
@@ -336,6 +337,7 @@ describe('Learner videos E2E', () => {
         pinyin: 'py-public',
         meaningVi: 'vi-public',
         occurrences: 2,
+        saved: false,
       },
       { hanzi: '鼩鼱', ...hidden, occurrences: 1 },
       { hanzi: '貂熊', ...hidden, occurrences: 1 },
@@ -378,6 +380,40 @@ describe('Learner videos E2E', () => {
       }
     }
     await get(`/${videoIds.hsk5}`).expect(200);
+  });
+
+  it('8. says which words the reader saved (Q473), from the table the save route writes', async () => {
+    const save = (method: 'post' | 'delete', token: string) =>
+      request(app.getHttpServer())
+        [method](`/api/v1/dictionary/words/${wordIds.public}/save`)
+        .set('Authorization', `Bearer ${token}`)
+        .set('Idempotency-Key', `learner-videos-${method}-${suffix}`);
+    const savedOf = async (token: string) =>
+      Object.fromEntries(
+        (
+          (await get(`/${videoIds.main}`, token).expect(200)).body.data
+            .words as Array<{ hanzi: string; saved: boolean }>
+        ).map((word) => [word.hanzi, word.saved]),
+      );
+    await save('post', learnerToken).expect(201);
+    // A saved word that is no longer public is shown as text only, never as saved.
+    const learner = await prisma.user.findUniqueOrThrow({
+      where: { email: `learner-videos-user-${suffix}@example.com` },
+      select: { id: true },
+    });
+    await prisma.userWord.create({
+      data: { userId: learner.id, wordId: wordIds.draft },
+    });
+    expect(await savedOf(learnerToken)).toEqual({
+      鼹鼠: true,
+      鼩鼱: false,
+      貂熊: false,
+      这里: false,
+    });
+    // Someone else's save does not show for this reader.
+    expect((await savedOf(adminToken))['鼹鼠']).toBe(false);
+    await save('delete', learnerToken).expect(200);
+    expect((await savedOf(learnerToken))['鼹鼠']).toBe(false);
   });
 
   it('7. has no admin variant: an admin reads the same learner view', async () => {

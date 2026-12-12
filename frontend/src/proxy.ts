@@ -16,6 +16,7 @@ import { readJwtExpiry } from '@/lib/auth/session-cookie';
 import { parseServerEnv } from '@/lib/config/env-schema';
 import {
   buildContentSecurityPolicy,
+  embedsYoutube,
   generateCspNonce,
 } from '@/lib/security/content-security-policy';
 
@@ -109,6 +110,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     const contentSecurityPolicy = buildContentSecurityPolicy(
       nonce,
       serverEnv.NODE_ENV === 'development',
+      { youtubeEmbed: embedsYoutube(request.nextUrl.pathname) },
     );
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set('x-nonce', nonce);

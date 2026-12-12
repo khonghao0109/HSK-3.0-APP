@@ -38,6 +38,11 @@ import {
   exerciseAttemptLimit,
   LessonActivityController,
 } from './lesson-activity.controller';
+import {
+  LearnerVideoController,
+  videoReadLimit,
+} from '../../video/learner-video.controller';
+import { LevelsController, levelsReadLimit } from '../levels.controller';
 
 function withNodeEnv(nodeEnv: string, run: () => void): void {
   const previous = process.env.NODE_ENV;
@@ -134,6 +139,15 @@ describe('learner route limits', () => {
     for (const nodeEnv of ['production', 'test']) {
       withNodeEnv(nodeEnv, () => {
         expect(mistakesReadLimit()).toBe(60);
+      });
+    }
+  });
+
+  it('resolves the M3.8b video and level read limits in every environment', () => {
+    for (const nodeEnv of ['production', 'test']) {
+      withNodeEnv(nodeEnv, () => {
+        expect(videoReadLimit()).toBe(60);
+        expect(levelsReadLimit()).toBe(60);
       });
     }
   });
@@ -291,6 +305,24 @@ describe('learner route limits', () => {
       LearningCourseController.prototype,
       'setCurrent',
       courseWriteLimit,
+    ],
+    [
+      'LearnerVideoController.list',
+      LearnerVideoController.prototype,
+      'list',
+      videoReadLimit,
+    ],
+    [
+      'LearnerVideoController.detail',
+      LearnerVideoController.prototype,
+      'detail',
+      videoReadLimit,
+    ],
+    [
+      'LevelsController.getLevels',
+      LevelsController.prototype,
+      'getLevels',
+      levelsReadLimit,
     ],
     [
       'MediaController.getContent',

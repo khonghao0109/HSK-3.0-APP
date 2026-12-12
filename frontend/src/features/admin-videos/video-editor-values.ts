@@ -198,6 +198,9 @@ export function youtubeUrlLooksValid(text: string): boolean {
 }
 
 const CODE_MESSAGE: Record<string, string> = {
+  SRT_TOO_LARGE: 'Nội dung SRT vượt 90 KB. Hãy chia video thành nhiều phần.',
+  PAYLOAD_TOO_LARGE:
+    'Bản sửa vượt 100 KB. Hãy rút gọn nghĩa hoặc chia video thành nhiều phần.',
   VIDEO_URL_INVALID: 'URL YouTube không hợp lệ hoặc không được hỗ trợ.',
   VIDEO_LEVEL_INVALID: 'Cấp HSK không tồn tại.',
   VIDEO_SUBMIT_REQUIREMENTS:
@@ -290,12 +293,23 @@ export function metadataBody(
 export type ApiResult<T> =
   { ok: true; data: T } | { ok: false; status: number; code?: string };
 
-/** Calls a video BFF route; a network failure reads as 503. */
+/** The backend's (and the video BFF's) JSON body limit, in UTF-8 bytes. */
+export const VIDEO_JSON_MAX_BYTES = 102_400;
+
+/**
+ * Calls a video BFF route; a network failure reads as 503. A body whose JSON
+ * is over the limit is not sent (V1): 413 PAYLOAD_TOO_LARGE, as the BFF says.
+ */
 export async function callVideoApi<T>(
   path: string,
   method: 'GET' | 'POST',
   body?: unknown,
 ): Promise<ApiResult<T>> {
+  if (
+    body !== undefined &&
+    new TextEncoder().encode(JSON.stringify(body)).length > VIDEO_JSON_MAX_BYTES
+  )
+    return { ok: false, status: 413, code: 'PAYLOAD_TOO_LARGE' };
   try {
     const response = await fetch(path, {
       method,

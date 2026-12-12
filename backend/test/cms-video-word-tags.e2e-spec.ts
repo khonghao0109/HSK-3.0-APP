@@ -156,6 +156,14 @@ describe('CMS video word tags E2E', () => {
       status: 'draft',
     });
     await word('levelless', '鲮鲤', 'línglǐ');
+    // A blank first Vietnamese meaning (English only) is skipped, as the learner detail does (btrim <> '').
+    await prisma.wordMeaning.updateMany({
+      where: { wordId: words.armadillo, meaningOrder: 1 },
+      data: { meaningVi: '  ', meaningEn: 'armadillo' },
+    });
+    await prisma.wordMeaning.create({
+      data: { wordId: words.armadillo, meaningOrder: 2, meaningVi: '犰狳' },
+    });
     // Published but not a public dictionary entry (isPure false): segmentation still links it.
     words.notPure = (
       await prisma.word.create({
@@ -255,9 +263,25 @@ describe('CMS video word tags E2E', () => {
       status: 'linked',
     });
     expect(detail.video.linkedWordCount).toBe(3);
+    // After a reload the editor shows what it will send (V3): the level-only
+    // tag keeps the segmented Word; 甪 is not a dictionary word but shows the picked one.
     expect(detail.wordTags).toEqual([
-      { hanzi: '鹈鹕', wordId: words.pelican, levelId: levels.main },
-      { hanzi: '甪', wordId: words.armadillo, levelId: levels.main },
+      {
+        hanzi: '鹈鹕',
+        wordId: words.pelican,
+        levelId: levels.main,
+        levelCode: 'HSK6',
+        pinyin: 'tíhú',
+        meaningVi: '鹈鹕',
+      },
+      {
+        hanzi: '甪',
+        wordId: words.armadillo,
+        levelId: levels.main,
+        levelCode: 'HSK6',
+        pinyin: 'qiúyú',
+        meaningVi: '犰狳',
+      },
     ]);
   });
 
@@ -354,7 +378,14 @@ describe('CMS video word tags E2E', () => {
     expect(wordOf(detail.words, '甪')).toMatchObject({ status: 'pending' });
     // The editor reloads tags from the latest revision, not the live rows.
     expect(detail.wordTags).toEqual([
-      { hanzi: '甪', wordId: words.armadillo, levelId: levels.main },
+      {
+        hanzi: '甪',
+        wordId: words.armadillo,
+        levelId: levels.main,
+        levelCode: 'HSK6',
+        pinyin: 'qiúyú',
+        meaningVi: '犰狳',
+      },
     ]);
 
     await send('post', `/${id}/revisions/${tagged}/reviews`, {

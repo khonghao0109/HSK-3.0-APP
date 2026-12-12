@@ -28,6 +28,7 @@ import {
   normalizeSearchQuery,
   SEARCH_QUERY_MAX_LENGTH,
 } from './dictionary-display';
+import { SAVED_WORDS_PATH } from './saved-words-values';
 import { Icon } from '@/components/ui/icon';
 import { HanziCells } from '@/components/ui/hanzi-cells';
 import {
@@ -251,12 +252,16 @@ export function DictionarySearch({
 
   return (
     <>
-      <header className="appbar m-only">
+      <header className="appbar appbar--wide m-only">
         <Link className="icon-btn" href="/learn" aria-label="Quay lại">
           <Icon name="chevron-left" />
         </Link>
         <h1 className="appbar__title">Từ điển</h1>
         <div className="appbar__end">
+          {/* Q481: the web entry of Sổ từ (the app's lives in Hồ sơ). */}
+          <Link className="icon-btn" href={SAVED_WORDS_PATH} aria-label="Sổ từ">
+            <Icon name="book-marked" />
+          </Link>
           <ToastButton
             className="icon-btn"
             aria-label="Lịch sử tra cứu"
@@ -276,6 +281,10 @@ export function DictionarySearch({
             <h1 className="w-h1">Từ điển</h1>
             <p className="w-lead">Tra chữ Hán, pinyin hoặc nghĩa tiếng Việt.</p>
           </div>
+          <Link className="btn btn--outline" href={SAVED_WORDS_PATH}>
+            <Icon name="book-marked" />
+            Sổ từ
+          </Link>
         </div>
         <div className="dict-web">
           <div className="dict-web__main">

@@ -124,6 +124,14 @@ export class VideoWordTagDto {
   hanzi!: string;
   wordId!: number;
   levelId!: number;
+  /** Code of the Level while it is published, else null. */
+  @ApiProperty({ type: String, nullable: true })
+  levelCode!: string | null;
+  /** From the Word while it is public (PUBLIC_WORD_WHERE), else null. */
+  @ApiProperty({ type: String, nullable: true })
+  pinyin!: string | null;
+  @ApiProperty({ type: String, nullable: true })
+  meaningVi!: string | null;
 }
 
 /** "Gửi duyệt" (Q426): full metadata, subtitle lines and manual word tags. */

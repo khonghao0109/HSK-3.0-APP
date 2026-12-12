@@ -15,6 +15,8 @@ export const PROFILE = {
   signOut: 'Đăng xuất', // LOB:50
   signingOut: 'Đang đăng xuất…', // LOB:50
   privacyTitle: 'Quyền riêng tư & dữ liệu', // PAGE:126
+  savedWords: 'Sổ từ', // Q481, not the web's
+  savedWordsHelper: 'Các từ bạn đã lưu để ôn', // Q481, not the web's
 } as const;
 
 /** Q361 (PO 26/11), SW:18-34. Order is the web's. */

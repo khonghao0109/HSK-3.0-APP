@@ -158,6 +158,15 @@ describe('DictionarySearch', () => {
     replaceState.mockRestore();
   });
 
+  it('links to Sổ từ from the app bar and the web page head (Q481)', () => {
+    renderSearch();
+    const links = screen.getAllByRole('link', { name: 'Sổ từ' });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveAttribute('href', '/learn/dictionary/saved');
+    }
+  });
+
   it('opens empty: count, hint, no clear button, no speaker (Q66)', () => {
     const { container } = renderSearch();
     // M2.10b: the mobile app bar and the web page head both carry it.

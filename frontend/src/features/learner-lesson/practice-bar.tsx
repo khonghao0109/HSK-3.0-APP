@@ -85,8 +85,11 @@ export function PracticeBar({
     requestAnimationFrame(() => writeButton.current?.focus());
   };
 
-  const toggle = () =>
-    state === 'recording' ? recorder.stop() : void recorder.start();
+  // aria-disabled, not disabled: keyboard focus stays while the browser asks for the mic.
+  const record = () => {
+    if (!recorder.requesting) void recorder.start();
+  };
+  const toggle = () => (state === 'recording' ? recorder.stop() : record());
   const playMine = () => {
     if (!recorder.url) return;
     audio.current?.pause();
@@ -155,7 +158,8 @@ export function PracticeBar({
           <button
             className="g-btn g-btn--ghost g-btn--block"
             type="button"
-            onClick={() => void recorder.start()}
+            aria-disabled={recorder.requesting}
+            onClick={record}
           >
             <Icon name="rotate-ccw" />
             Ghi lại
@@ -179,7 +183,8 @@ export function PracticeBar({
           <button
             className="g-btn g-btn--ghost g-btn--block"
             type="button"
-            onClick={() => void recorder.start()}
+            aria-disabled={recorder.requesting}
+            onClick={record}
           >
             <Icon name="refresh" />
             Thử lại
@@ -205,6 +210,7 @@ export function PracticeBar({
             className="g-tool g-tool--main"
             type="button"
             aria-pressed={state === 'recording'}
+            aria-disabled={recorder.requesting}
             onClick={toggle}
           >
             <span className="g-tool__dot">

@@ -1468,6 +1468,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dictionary/saved-words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Q481 Sổ từ: the caller's saved public words, newest first. */
+        get: operations["DictionaryController_listSavedWords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dictionary/words/{id}": {
         parameters: {
             query?: never;
@@ -3741,6 +3758,11 @@ export interface components {
             occurrences: number;
         };
         VideoWordTagDto: {
+            /** @description Code of the Level while it is published, else null. */
+            levelCode: string | null;
+            /** @description From the Word while it is public (PUBLIC_WORD_WHERE), else null. */
+            pinyin: string | null;
+            meaningVi: string | null;
             hanzi: string;
             wordId: number;
             levelId: number;
@@ -3999,6 +4021,18 @@ export interface components {
             mediaId: number;
             mimeType: string | null;
             duration: number | null;
+        };
+        SavedWordDto: {
+            wordId: number;
+            hanzi: string;
+            pinyin: string;
+            /** @description First non-blank Vietnamese meaning by `meaningOrder`. */
+            meaningVi: string | null;
+            /** @description Code of the first public Level by `orderIndex`. */
+            levelCode: string | null;
+            audio: components["schemas"]["DictionaryWordAudioDto"] | null;
+            /** Format: date-time */
+            savedAt: string;
         };
         DictionaryWordSourceDto: {
             name: string;
@@ -5553,6 +5587,8 @@ export interface components {
             meaningVi: string | null;
             hanzi: string;
             occurrences: number;
+            /** @description The reader saved this public Word for review (Q473); false without `wordId`. */
+            saved: boolean;
         };
         LearnerVideoDetailDto: {
             channel: string | null;
@@ -8945,6 +8981,41 @@ export interface operations {
                         success: true;
                         data: components["schemas"]["CharacterStrokesResponseDto"];
                         meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    DictionaryController_listSavedWords: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Code of the first public Level of the word; omit for every level. */
+                levelCode?: "HSK1" | "HSK2" | "HSK3" | "HSK4" | "HSK5" | "HSK6" | "HSK7_9";
+                /** @description Hanzi substring, pinyin with or without tones, or a Vietnamese/English meaning; read like `GET /dictionary?query=`. A query search would reject filters nothing. */
+                q?: string;
+            };
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["SavedWordDto"][];
+                        meta: components["schemas"]["ApiPageResponseMetaDto"];
                     };
                 };
             };
