@@ -61,6 +61,8 @@ export class LearnerVideoWordDto {
   @ApiProperty({ type: String, nullable: true })
   meaningVi!: string | null;
   occurrences!: number;
+  /** The reader saved this public Word for review (Q473); false without `wordId`. */
+  saved!: boolean;
 }
 
 export class LearnerVideoDetailDto extends LearnerVideoDto {

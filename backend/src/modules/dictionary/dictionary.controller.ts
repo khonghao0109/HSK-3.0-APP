@@ -2,6 +2,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Headers,
   Param,
   Post,
@@ -26,6 +27,7 @@ import {
   DictionaryWordSavedDto,
   DictionaryWordSaveResultDto,
 } from './dto/dictionary-word-response.dto';
+import { SavedWordDto, SavedWordsQueryDto } from './dto/saved-words.dto';
 
 export const WORD_SAVE_LIMIT_PER_MINUTE = 60;
 
@@ -73,6 +75,20 @@ export class DictionaryController {
     const reply = await this.dictionaryService.getCharacterStrokes(hanzi);
     response.setHeader('Cache-Control', strokesCacheControl(reply));
     return reply;
+  }
+
+  /** Q481 Sổ từ: the caller's saved public words, newest first. */
+  @Get('saved-words')
+  @Throttle({ default: { limit: dictionaryReadLimit, ttl: 60_000 } })
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth(OPENAPI_BEARER_AUTH)
+  @Header('Cache-Control', 'no-store')
+  @ApiEnvelope([SavedWordDto], { paginated: true })
+  listSavedWords(
+    @Req() request: AuthenticatedRequest,
+    @Query() query: SavedWordsQueryDto,
+  ) {
+    return this.dictionaryService.listSavedWords(request.user.id, query);
   }
 
   @Get('words/:id')

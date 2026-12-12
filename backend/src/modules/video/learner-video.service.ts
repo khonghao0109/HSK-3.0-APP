@@ -78,8 +78,12 @@ export class LearnerVideoService {
     };
   }
 
-  /** One query: the video, its live lines by `startMs`, and its words. */
-  async detail(videoId: number) {
+  /**
+   * One query: the video, its live lines by `startMs`, and its words with
+   * `saved` for this reader (Q473): a `UserWord` row, the table the dictionary
+   * save route writes, for the public Word only (text-only words are never saved).
+   */
+  async detail(videoId: number, userId: number) {
     const [video] = await this.prisma.$queryRaw<LearnerVideoDetailDto[]>`
       SELECT v."id", v."title", v."channel", v."description", v."youtubeVideoId",
         json_build_object('id', l."id", 'code', l."code", 'name', l."name") AS "level",
@@ -97,7 +101,9 @@ export class LearnerVideoService {
             'meaningVi', (SELECT m."meaningVi" FROM "WordMeaning" m
               WHERE m."wordId" = w."id" AND btrim(coalesce(m."meaningVi", '')) <> ''
               ORDER BY m."meaningOrder" LIMIT 1),
-            'occurrences', vw."occurrences")
+            'occurrences', vw."occurrences",
+            'saved', EXISTS (SELECT 1 FROM "UserWord" uw
+              WHERE uw."userId" = ${userId} AND uw."wordId" = w."id"))
           ORDER BY vw."orderIndex"), '[]'::json)
           FROM "VideoWord" vw
           -- Per-row PK lookup: a plain join to an unanalysed "Word" planned 241 M join-filter rows (19 s → 16 ms, M3.8a A3).

@@ -7040,6 +7040,111 @@
         ]
       }
     },
+    "/api/v1/dictionary/saved-words": {
+      "get": {
+        "operationId": "DictionaryController_listSavedWords",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "levelCode",
+            "required": false,
+            "in": "query",
+            "description": "Code of the first public Level of the word; omit for every level.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "HSK1",
+                "HSK2",
+                "HSK3",
+                "HSK4",
+                "HSK5",
+                "HSK6",
+                "HSK7_9"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Hanzi substring, pinyin with or without tones, or a Vietnamese/English meaning; read like `GET /dictionary?query=`. A query search would reject filters nothing.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SavedWordDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiPageResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "Q481 Sổ từ: the caller's saved public words, newest first.",
+        "tags": [
+          "Dictionary"
+        ]
+      }
+    },
     "/api/v1/dictionary/words/{id}": {
       "get": {
         "operationId": "DictionaryController_getWord",
@@ -16222,6 +16327,20 @@
       "VideoWordTagDto": {
         "type": "object",
         "properties": {
+          "levelCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "Code of the Level while it is published, else null."
+          },
+          "pinyin": {
+            "type": "string",
+            "nullable": true,
+            "description": "From the Word while it is public (PUBLIC_WORD_WHERE), else null."
+          },
+          "meaningVi": {
+            "type": "string",
+            "nullable": true
+          },
           "hanzi": {
             "type": "string"
           },
@@ -16233,6 +16352,9 @@
           }
         },
         "required": [
+          "levelCode",
+          "pinyin",
+          "meaningVi",
           "hanzi",
           "wordId",
           "levelId"
@@ -16998,6 +17120,52 @@
           "mediaId",
           "mimeType",
           "duration"
+        ]
+      },
+      "SavedWordDto": {
+        "type": "object",
+        "properties": {
+          "wordId": {
+            "type": "number"
+          },
+          "hanzi": {
+            "type": "string"
+          },
+          "pinyin": {
+            "type": "string"
+          },
+          "meaningVi": {
+            "type": "string",
+            "nullable": true,
+            "description": "First non-blank Vietnamese meaning by `meaningOrder`."
+          },
+          "levelCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "Code of the first public Level by `orderIndex`."
+          },
+          "audio": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DictionaryWordAudioDto"
+              }
+            ]
+          },
+          "savedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "wordId",
+          "hanzi",
+          "pinyin",
+          "meaningVi",
+          "levelCode",
+          "audio",
+          "savedAt"
         ]
       },
       "DictionaryWordSourceDto": {
@@ -22581,6 +22749,10 @@
           },
           "occurrences": {
             "type": "number"
+          },
+          "saved": {
+            "type": "boolean",
+            "description": "The reader saved this public Word for review (Q473); false without `wordId`."
           }
         },
         "required": [
@@ -22589,7 +22761,8 @@
           "pinyin",
           "meaningVi",
           "hanzi",
-          "occurrences"
+          "occurrences",
+          "saved"
         ]
       },
       "LearnerVideoDetailDto": {

@@ -9,7 +9,8 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
-import { escapeLike, escapeRegex } from '../../common/utils/sql-pattern';
+import type { PaginationMeta } from '../../common/interfaces/api-response.interface';
+import { escapeLike } from '../../common/utils/sql-pattern';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   assertIdempotencyKeyWithinTtl,
@@ -29,15 +30,22 @@ import {
 } from './character-strokes';
 import {
   classifyDictionaryQuery,
+  meaningColumnMatchSql,
   PINYIN_RANK_SQL,
   pinyinToneMatchSql,
 } from './dictionary-search-query';
 import { toWordFullDetail, WORD_FULL_INCLUDE } from './dictionary-word.mapper';
+import type { SavedWordDto, SavedWordsQueryDto } from './dto/saved-words.dto';
 import {
   rankRelatedWords,
   relatedCandidatesSql,
   type RelatedWordCandidate,
 } from './related-words';
+import {
+  SAVED_WORD_SELECT,
+  savedWordsFromSql,
+  toSavedWord,
+} from './saved-words';
 import {
   MIN_PUBLIC_LEVEL_ORDER_SQL,
   PUBLIC_WORD_LEVELS,
@@ -65,10 +73,7 @@ function meaningSearchSql(
   excludedIds: number[],
   limit: number,
 ): Prisma.Sql {
-  const wordStart = (value: string) => `(^|[^[:alnum:]])${escapeRegex(value)}`;
-  const contains = (value: string) => `%${escapeLike(value)}%`;
-  const matches = (column: Prisma.Sql, value: string) =>
-    Prisma.sql`(${column} LIKE ${contains(value)} AND ${column} ~ ${wordStart(value)})`;
+  const matches = meaningColumnMatchSql;
   const vi = Prisma.sql`m."meaningViNormalized"`;
   const en = Prisma.sql`m."meaningEnNormalized"`;
   const exactValues = [meaning, `to ${meaning}`];
@@ -269,6 +274,41 @@ export class DictionaryService {
       candidates,
     );
     return toWordFullDetail(word, await this.summaries(related));
+  }
+
+  /**
+   * Q481 Sổ từ: the learner's saved public words, newest save first. Three
+   * reads: the page of ids, the count, then the words of that page.
+   */
+  async listSavedWords(userId: number, query: SavedWordsQueryDto) {
+    const from = savedWordsFromSql(userId, query.levelCode, query.q);
+    const [page, [{ total }]] = await this.prisma.$transaction([
+      this.prisma.$queryRaw<Array<{ wordId: number; savedAt: Date }>>`
+        SELECT uw."wordId", uw."createdAt" AS "savedAt" ${from}
+        ORDER BY uw."createdAt" DESC, uw."id" DESC
+        LIMIT ${query.limit} OFFSET ${(query.page - 1) * query.limit}`,
+      this.prisma.$queryRaw<Array<{ total: number }>>`
+        SELECT count(*)::int AS "total" ${from}`,
+    ]);
+    const words =
+      page.length === 0
+        ? []
+        : await this.prisma.word.findMany({
+            where: { id: { in: page.map((row) => row.wordId) } },
+            select: SAVED_WORD_SELECT,
+          });
+    const byId = new Map(words.map((word) => [word.id, word]));
+    const data: SavedWordDto[] = page.flatMap((row) => {
+      const word = byId.get(row.wordId);
+      return word ? [toSavedWord(word, row.savedAt)] : [];
+    });
+    const meta: PaginationMeta = {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit),
+    };
+    return { success: true as const, data, meta };
   }
 
   /**

@@ -125,6 +125,15 @@ type VideoStats = {
  * video is a draft, each revision also replaces them so the editor and list
  * show the latest submission.
  */
+/** First non-blank Vietnamese meaning, as the learner detail picks it (btrim <> ''). */
+function firstMeaningVi(
+  meanings: readonly { meaningVi: string | null }[] | undefined,
+): string | null {
+  return (
+    meanings?.find((meaning) => meaning.meaningVi?.trim())?.meaningVi ?? null
+  );
+}
+
 @Injectable()
 export class VideoAuthoringService {
   constructor(
@@ -216,7 +225,6 @@ export class VideoAuthoringService {
                 meanings: {
                   where: { meaningVi: { not: null } },
                   orderBy: { meaningOrder: 'asc' },
-                  take: 1,
                   select: { meaningVi: true },
                 },
               },
@@ -248,12 +256,14 @@ export class VideoAuthoringService {
           ...entry,
           levelCode: level?.code ?? null,
           pinyin: word?.pinyin ?? null,
-          meaningVi: word?.meanings[0]?.meaningVi ?? null,
+          meaningVi: firstMeaningVi(word?.meanings),
           status: entry.levelId === null ? 'pending' : 'linked',
         })),
         revisions,
-        wordTags: snapshotWordTags(
-          parseVideoSnapshot(revisions[0]?.snapshot)?.words ?? [],
+        wordTags: await this.describeWordTags(
+          snapshotWordTags(
+            parseVideoSnapshot(revisions[0]?.snapshot)?.words ?? [],
+          ),
         ),
       },
     };
@@ -421,6 +431,51 @@ export class VideoAuthoringService {
         };
       }),
     );
+  }
+
+  /**
+   * Manual tags with what the editor shows for them (M3.8b C0 V3): pinyin and
+   * first non-blank Vietnamese meaning of the Word while it is public, code of the Level
+   * while it is published; null otherwise, so a stale tag is visible as such.
+   */
+  private async describeWordTags(tags: ReturnType<typeof snapshotWordTags>) {
+    if (tags.length === 0) return [];
+    const [words, levels] = await Promise.all([
+      this.prisma.word.findMany({
+        where: {
+          id: { in: tags.map((tag) => tag.wordId) },
+          ...PUBLIC_WORD_WHERE,
+        },
+        select: {
+          id: true,
+          pinyin: true,
+          meanings: {
+            where: { meaningVi: { not: null } },
+            orderBy: { meaningOrder: 'asc' },
+            select: { meaningVi: true },
+          },
+        },
+      }),
+      this.prisma.level.findMany({
+        where: {
+          id: { in: tags.map((tag) => tag.levelId) },
+          status: 'published',
+          deletedAt: null,
+        },
+        select: { id: true, code: true },
+      }),
+    ]);
+    const wordById = new Map(words.map((word) => [word.id, word]));
+    const codeById = new Map(levels.map((level) => [level.id, level.code]));
+    return tags.map((tag) => {
+      const word = wordById.get(tag.wordId);
+      return {
+        ...tag,
+        levelCode: codeById.get(tag.levelId) ?? null,
+        pinyin: word?.pinyin ?? null,
+        meaningVi: firstMeaningVi(word?.meanings),
+      };
+    });
   }
 
   /** Public Words (lowest published level) and published Levels named by tags or, for level-only tags, by segmentation. */
