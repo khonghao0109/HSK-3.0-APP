@@ -303,9 +303,9 @@ describe('"Lưu để ôn"', () => {
     await press('Đã lưu');
     expect(sent()).toHaveLength(1);
     expect(sent()[0]).toMatchObject({ method: 'POST', path: '/dictionary/words/12/save' });
-    expect(screen.queryByText('Đã lưu 学习 vào danh sách ôn tập')).toBeNull();
+    expect(screen.queryByText('Đã lưu 学习 vào sổ từ')).toBeNull();
     await answer(ok({ wordId: 12, saved: true, eventId: 'e', occurredAt: meta.timestamp }, 201));
-    expect(screen.getByText('Đã lưu 学习 vào danh sách ôn tập')).toBeTruthy();
+    expect(screen.getByText('Đã lưu 学习 vào sổ từ')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Đã lưu' }).props.accessibilityState).toMatchObject({ selected: true, busy: false });
   });
 
@@ -328,7 +328,7 @@ describe('"Lưu để ôn"', () => {
     await show();
     await press('Đã lưu');
     expect(sent()[0]).toMatchObject({ method: 'DELETE' });
-    expect(screen.getByText('Đã bỏ 学习 khỏi danh sách ôn tập')).toBeTruthy();
+    expect(screen.getByText('Đã bỏ 学习 khỏi sổ từ')).toBeTruthy();
     writes = async () => fail(500, 'INTERNAL_ERROR');
     await press('Lưu để ôn');
     expect(screen.getByRole('button', { name: 'Lưu để ôn' })).toBeTruthy();

@@ -19,7 +19,7 @@ export const API_LOAD_FAILED = -1;
 const BLOCKED = 'Chủ video không cho phát video này bên ngoài YouTube.';
 /**
  * Q483: what a YouTube onError code means for the learner (IFrame API reference, onError), the same sentences as the
- * web; retrying does not help these. Proposed copy for 2, 5 and 100, waiting for PO review.
+ * web; retrying does not help these. Copy approved by PO (Q488).
  */
 export const PLAYER_ERROR_TEXT: Readonly<Record<number, string>> = {
   2: 'Video này có thông tin không hợp lệ nên không phát được. Hán Lộ sẽ sửa sớm.',

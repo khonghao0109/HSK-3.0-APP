@@ -1,5 +1,5 @@
 /** Sổ từ (Q481; mockup mobile/saved-words.html MB-07, without "Lọc nâng cao"). */
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ComponentType } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -260,6 +260,157 @@ describe('Sổ từ', () => {
     expect(paths()).toEqual([`${PATH}?page=1&limit=20`, `${PATH}?page=1&limit=20`]);
     expect(screen.getByText('24 từ')).toBeTruthy();
     expect(screen.queryByRole('link', { name: /^学习 / })).toBeNull();
+  });
+
+  describe('coming back with more than one page read', () => {
+    /** 45 words: three pages. */
+    beforeEach(() => {
+      saved = [xuexi, bare, ...Array.from({ length: 43 }, (_, n): Word => ({ ...bare, wordId: 100 + n, hanzi: `字${n}`, levelCode: 'HSK2' }))];
+    });
+    const all = () => saved.map((word) => word.wordId);
+
+    it('keeps every row in place while the pages are read again, then goes on from the next page', async () => {
+      await show();
+      await endReached();
+      await settle();
+      expect(shown()).toEqual(all().slice(0, 40));
+      const slow = deferred();
+      hold = (_call, reply) => slow.gate.then(reply);
+      calls = [];
+      await blur();
+      await focus();
+      expect(paths()).toEqual([`${PATH}?page=1&limit=20`, `${PATH}?page=2&limit=20`]);
+      expect(shown()).toEqual(all().slice(0, 40));
+      // A loading sign above the rows would push them down.
+      expect(screen.queryByLabelText(STATE_TEXT.loading)).toBeNull();
+      await slow.release();
+      await settle();
+      expect(shown()).toEqual(all().slice(0, 40));
+      hold = null;
+      calls = [];
+      await endReached();
+      await settle();
+      expect(paths()).toEqual([`${PATH}?page=3&limit=20`]);
+      expect(shown()).toEqual(all());
+    });
+
+    it('drops a word of page 2 unsaved meanwhile, with no row lost or repeated', async () => {
+      await show();
+      await endReached();
+      await settle();
+      await blur();
+      expect(shown()).toContain(125);
+      saved = saved.filter((word) => word.wordId !== 125);
+      await focus();
+      expect(shown()).toEqual(all().slice(0, 40));
+      expect(shown()).not.toContain(125);
+      expect(screen.getByText('44 từ')).toBeTruthy();
+    });
+
+    it('keeps the rows when the new read fails, and says so', async () => {
+      await show();
+      await endReached();
+      await settle();
+      await blur();
+      offline = true;
+      await focus();
+      expect(shown()).toEqual(all().slice(0, 40));
+      expect(screen.getByText(STATE_TEXT.offline)).toBeTruthy();
+      // Above the list, not in it: in its header the learner, kept far down, would not see it.
+      expect(within(screen.getByTestId('saved-list')).queryByText(STATE_TEXT.offline)).toBeNull();
+      offline = false;
+      calls = [];
+      await press('Thử lại');
+      expect(paths()).toEqual([`${PATH}?page=1&limit=20`, `${PATH}?page=2&limit=20`]);
+      expect(shown()).toEqual(all().slice(0, 40));
+    });
+
+    it('reads a page that was on its way when the learner left together with the others', async () => {
+      await show();
+      const slow = deferred();
+      hold = (_call, reply) => slow.gate.then(reply);
+      await endReached();
+      await blur();
+      hold = null;
+      calls = [];
+      await focus();
+      expect(paths()).toEqual([`${PATH}?page=1&limit=20`, `${PATH}?page=2&limit=20`]);
+      // The old request, still without an answer, does not hold back the next page.
+      await endReached();
+      await settle();
+      expect(paths().at(-1)).toBe(`${PATH}?page=3&limit=20`);
+      expect(shown()).toEqual(all());
+      await slow.release();
+      await settle();
+      expect(shown()).toEqual(all());
+    });
+
+    it('reads the next page after the new read when the end was reached meanwhile (FlatList tells it once)', async () => {
+      await show();
+      await endReached();
+      await settle();
+      const slow = deferred();
+      hold = (_call, reply) => slow.gate.then(reply);
+      await blur();
+      await focus();
+      calls = [];
+      await endReached();
+      expect(calls).toEqual([]);
+      hold = null;
+      await slow.release();
+      await settle();
+      expect(paths()).toEqual([`${PATH}?page=3&limit=20`]);
+      expect(shown()).toEqual(all());
+    });
+
+    it('remembers the end reached during the new read even with an older next page still on its way', async () => {
+      await show();
+      const old = deferred();
+      hold = (_call, reply) => old.gate.then(reply);
+      await endReached();
+      await blur();
+      const slow = deferred();
+      hold = (_call, reply) => slow.gate.then(reply);
+      await focus();
+      // The footer's loading sign was for the request now dropped.
+      expect(screen.queryByLabelText(STATE_TEXT.loading)).toBeNull();
+      await endReached();
+      hold = null;
+      calls = [];
+      await slow.release();
+      await settle();
+      expect(paths()).toEqual([`${PATH}?page=3&limit=20`]);
+      expect(shown()).toEqual(all());
+      await old.release();
+      expect(shown()).toEqual(all());
+    });
+
+    it('reads a next page that had failed together with the others', async () => {
+      await show();
+      hold = (call) => (call.path.includes('page=2') ? Promise.reject(new NetworkError()) : undefined);
+      await endReached();
+      await settle();
+      expect(screen.getByRole('button', { name: 'Thử lại' })).toBeTruthy();
+      hold = null;
+      calls = [];
+      await blur();
+      await focus();
+      expect(paths()).toEqual([`${PATH}?page=1&limit=20`, `${PATH}?page=2&limit=20`]);
+      expect(shown()).toEqual(all().slice(0, 40));
+      expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+    });
+
+    it('starts again from the first page when the filter changes', async () => {
+      await show();
+      await endReached();
+      await settle();
+      await blur();
+      await focus();
+      calls = [];
+      await press('HSK 2', 'radio');
+      expect(paths()).toEqual([`${PATH}?page=1&limit=20&levelCode=HSK2`]);
+      expect(shown()).toEqual(all().slice(2, 22));
+    });
   });
 
   it('keeps the newer read when an older one answers last', async () => {
