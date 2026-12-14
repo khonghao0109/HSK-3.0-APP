@@ -189,7 +189,7 @@ describe('LearnerLandingWeb', () => {
     const img = container.querySelector('.lp-hero__art img');
     expect(img).toHaveAttribute(
       'src',
-      '/images/learner/welcome-illustration.png',
+      '/images/learner/welcome-illustration.svg',
     );
     expect(img).toHaveAttribute('alt', '');
   });

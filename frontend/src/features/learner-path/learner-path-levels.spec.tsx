@@ -52,6 +52,26 @@ const hsk2Empty: PathLevel = {
   lessons: [],
 };
 
+const level = (code: string, orderIndex: number): PathLevel => ({
+  ...hsk3,
+  id: orderIndex,
+  code,
+  orderIndex,
+  lessonCount: 1,
+  completedCount: 0,
+  lessons: [lesson(orderIndex * 100, 1, 'current', `Bài ${code}`)],
+});
+/** Every level has lessons. */
+const all: PathLevel[] = [
+  level('HSK1', 1),
+  level('HSK2', 2),
+  hsk3,
+  level('HSK4', 4),
+  level('HSK5', 5),
+  level('HSK6', 6),
+  level('HSK7_9', 7),
+];
+
 const LABELS = [
   'HSK 1',
   'HSK 2',
@@ -62,7 +82,7 @@ const LABELS = [
   'HSK 7–9',
 ];
 
-function renderLevels(initialCode: string, levels: PathLevel[] = [hsk3]) {
+function renderLevels(initialCode: string, levels: PathLevel[] = all) {
   return render(
     <LearnerToastProvider>
       <LearnerPathLevels levels={levels} initialCode={initialCode} />
@@ -121,31 +141,36 @@ describe('LearnerPathLevels', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the not-open message for a level missing from data', () => {
-    const { container } = renderLevels('HSK5');
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Lộ trình HSK 5' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('HSK 5 chưa mở.', { selector: 'p' })).toBeVisible();
-    expect(container.querySelector('ol')).toBeNull();
+  it('shows no tab for a level without lessons, present or missing in the data (Q503)', () => {
+    renderLevels('HSK1', [level('HSK1', 1), hsk2Empty, hsk3]);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'HSK 1',
+      'HSK 3',
+    ]);
+    const first = screen.getByRole('tab', { name: 'HSK 1' });
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(screen.getByRole('tab', { name: 'HSK 3' })).toHaveFocus();
+    expect(screen.queryByText(/chưa mở/)).toBeNull();
   });
 
-  it('shows the not-open message for a level with no lessons', () => {
-    const { container } = renderLevels('HSK2', [hsk2Empty, hsk3]);
+  it('opens the first level when the goal level is hidden (Q503)', () => {
+    renderLevels('HSK5', [level('HSK1', 1), hsk3]);
+    expect(selectedTab().map((tab) => tab.textContent)).toEqual(['HSK 1']);
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Lộ trình HSK 2' }),
+      screen.getByRole('heading', { level: 1, name: 'Lộ trình HSK 1' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('HSK 2 chưa mở.', { selector: 'p' })).toBeVisible();
-    expect(container.querySelector('ol')).toBeNull();
   });
 
-  it('a level without lessons uses the shared empty state (UI-UP 2a1)', () => {
-    renderLevels('HSK2', [hsk2Empty, hsk3]);
-    const title = screen.getByText('HSK 2 chưa mở.', { selector: 'p' });
+  it('with no lessons at all uses the shared empty state (UI-UP 2a1)', () => {
+    const { container } = renderLevels('HSK2', [hsk2Empty]);
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    const title = screen.getByText('HSK 1 chưa mở.', { selector: 'p' });
     expect(title).toHaveClass('state__title');
-    const state = title.closest('.state');
-    expect(state?.querySelector('.state__icon svg')).not.toBeNull();
-    expect(screen.getByRole('tabpanel')).toContainElement(title);
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toContainElement(title);
+    expect(panel).toHaveAttribute('tabindex', '0');
+    expect(container.querySelector('ol')).toBeNull();
   });
 
   it('lists lessons in position order with the lesson count', () => {
@@ -251,19 +276,9 @@ describe('LearnerPathLevels', () => {
     },
   );
 
-  it('makes only the empty level panel focusable', () => {
+  it('leaves a panel with lessons out of the tab order', () => {
     renderLevels('HSK3');
-    const panel = screen.getByRole('tabpanel');
-    expect(panel).not.toHaveAttribute('tabindex');
-    fireEvent.click(screen.getByRole('tab', { name: 'HSK 2' }));
-    expect(screen.getByRole('tabpanel')).toHaveAttribute('tabindex', '0');
-    fireEvent.click(screen.getByRole('tab', { name: 'HSK 4' }));
-    expect(screen.getByRole('tabpanel')).toHaveAttribute('tabindex', '0');
-  });
-
-  it('makes a loaded level with no lessons focusable', () => {
-    renderLevels('HSK2', [hsk2Empty, hsk3]);
-    expect(screen.getByRole('tabpanel')).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('tabpanel')).not.toHaveAttribute('tabindex');
   });
 
   it('marks the current lesson as the step', () => {
@@ -338,7 +353,7 @@ describe('LearnerPathLevels', () => {
   });
 
   it('summarises the selected level in the web progress card', () => {
-    renderLevels('HSK3', [hsk3, hsk2Empty]);
+    renderLevels('HSK3', [level('HSK2', 2), hsk3]);
     const card = screen.getByRole('region', { name: 'Tiến độ HSK 3' });
     expect(card).toHaveClass('path-sum', 'w-only');
     expect(card.querySelector('.path-sum__big')).toHaveTextContent(
@@ -353,6 +368,8 @@ describe('LearnerPathLevels', () => {
     ).toEqual(['Đã xong: 1', 'Đang học: 1', 'Có thể học: 1', 'Chưa mở: 1']);
 
     fireEvent.click(screen.getByRole('tab', { name: 'HSK 2' }));
-    expect(screen.queryByRole('region', { name: /Tiến độ/u })).toBeNull();
+    expect(
+      screen.getByRole('region', { name: 'Tiến độ HSK 2' }),
+    ).toHaveTextContent('0/1 bài đã xong');
   });
 });

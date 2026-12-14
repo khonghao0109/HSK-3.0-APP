@@ -207,10 +207,13 @@ test.describe('Learner web public frame (M2.10c) @web', () => {
       'href',
       '/privacy',
     );
-    await expect(
-      page.locator('.legal__empty'),
-      'câu "Nội dung đang được cập nhật." của app',
-    ).toContainText('Nội dung đang được cập nhật.');
+    // M2.1f: văn bản thật, một bản duy nhất trong DOM.
+    await expect(page.locator('.legal__text')).toContainText(
+      'Bản dùng cho đồ án.',
+    );
+    await expect(page.locator('.legal__text').getByRole('table')).toHaveCount(
+      2,
+    );
 
     await page.goto('/privacy');
     await expect(
@@ -221,32 +224,20 @@ test.describe('Learner web public frame (M2.10c) @web', () => {
       'href',
       '/terms',
     );
-    // Q444: mục "Trợ lý AI" hiện cho mọi người, kể cả khách; sau nó là mục
-    // "Tra từ bằng camera" (Q446, M7.5b B2; câu 7 Q466, M7.5a), rồi "Nhắc học"
-    // (Q487, M7.3): 12, 7 rồi 1 câu.
-    await expect(
-      page.locator('.static-page > section.m-only'),
-      'cây mobile ẩn từ 1024px',
-    ).toBeHidden();
-    const notes = page.locator('.legal__doc section');
-    await expect(notes.getByRole('heading', { level: 3 })).toHaveText([
-      'Trợ lý AI',
-      'Tra từ bằng camera',
-      'Nhắc học',
+    // Q444: mục "Trợ lý AI" (12 câu) hiện cho mọi người, kể cả khách; "Tra từ
+    // bằng camera" (7 câu, Q446, Q466) theo sau, nay nằm trong văn bản đầy đủ.
+    const text = page.locator('.legal__text');
+    const items = (heading: string) =>
+      text
+        .getByRole('heading', { level: 3, name: heading })
+        .locator('xpath=following-sibling::ul[1]/li');
+    await expect(items('Trợ lý AI')).toHaveCount(12);
+    await expect(items('Tra từ bằng camera')).toHaveCount(7);
+    // Q487 (M7.3), nay là một câu trong mục "Nhắc học".
+    await expect(items('Nhắc học')).toContainText([
+      'Nhắc học được đặt lịch ngay trên máy bạn; Hán Lộ không gửi mã thiết bị lên máy chủ.',
     ]);
-    await expect(notes.getByRole('list')).toHaveCount(3);
-    await expect(
-      notes.getByRole('list').nth(0).getByRole('listitem'),
-    ).toHaveCount(12);
-    await expect(
-      notes.getByRole('list').nth(1).getByRole('listitem'),
-    ).toHaveCount(7);
-    await expect(
-      notes.getByRole('list').nth(2).getByRole('listitem'),
-    ).toHaveCount(1);
-    await expect(page.locator('.legal__doc')).not.toContainText(
-      'Nội dung đang được cập nhật.',
-    );
+    await expect(text).not.toContainText('đang được cập nhật');
   });
 
   test('footer carries the three sample groups on all three routes', async ({

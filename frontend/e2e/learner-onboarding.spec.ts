@@ -247,13 +247,10 @@ test.describe('Learner Onboarding Flow', () => {
 
     await chooseTopicCourse(page);
 
-    // Band 2 is published without lessons in test seed
-    await page.getByRole('radio', { name: '2' }).click();
-    await page.getByRole('button', { name: 'Tiếp tục' }).click();
-
-    await expect(page).toHaveURL(
-      /\/onboarding\/plan\?purpose=communication&band=2/,
-    );
+    // Band 2 is published without lessons in test seed: not offered (Q503).
+    // An old link, or a level emptied meanwhile, still reaches the plan.
+    await expect(page.getByRole('radio', { name: '2' })).toHaveCount(0);
+    await page.goto('/onboarding/plan?purpose=communication&band=2');
     await page.getByRole('button', { name: 'Tiếp tục' }).click();
 
     // Error alert with link on plan page
@@ -275,11 +272,20 @@ test.describe('Learner Onboarding Flow', () => {
     await expect(page.locator('.alert')).toContainText(
       'Cấp độ bạn chọn hiện chưa có bài học. Hãy chọn cấp độ khác.',
     );
+    // The hidden goal level moves to the nearest one offered, ready to go on.
+    await expect(page.getByRole('radio', { name: '1' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await page.getByRole('button', { name: 'Tiếp tục' }).click();
+    await expect(page).toHaveURL(
+      /\/onboarding\/plan\?purpose=communication&band=1/,
+    );
+    await page.getByRole('button', { name: 'Tiếp tục' }).click();
+    await expect(page).toHaveURL(/\/learn$/);
   });
 
-  test('4. disables continuation when selecting unreleased band 5 and shows alert', async ({
-    page,
-  }) => {
+  test('4. offers only the levels with lessons (Q503)', async ({ page }) => {
     const email = `learner.ob4.${Date.now()}.${Math.floor(Math.random() * 10000)}@example.test`;
     const password = 'StrongPassword123!';
 
@@ -292,18 +298,30 @@ test.describe('Learner Onboarding Flow', () => {
 
     await chooseTopicCourse(page);
 
-    // Band 5 is not published
-    await page.getByRole('radio', { name: '5' }).click();
-
-    const alert = page.locator('.alert');
-    await expect(alert).toBeVisible();
-    await expect(alert).toContainText('HSK 5 chưa mở. Hãy chọn cấp độ khác.');
-
-    const submitBtn = page.getByRole('button', { name: 'Tiếp tục' });
-    await expect(submitBtn).toHaveAttribute('aria-disabled', 'true');
-
-    await submitBtn.click({ force: true });
-    await expect(page).toHaveURL(/\/onboarding\/goal/);
+    const levels = page.getByRole('radiogroup', {
+      name: 'Cấp độ HSK mục tiêu',
+    });
+    for (const name of ['1', '3', '7', '8', '9']) {
+      await expect(levels.getByRole('radio', { name })).toBeVisible();
+    }
+    for (const name of ['2', '5']) {
+      await expect(levels.getByRole('radio', { name })).toHaveCount(0);
+    }
+    // No hole in the strip: each button starts where the previous one ends.
+    const gaps = await levels.evaluate((group) => {
+      const boxes = Array.from(group.querySelectorAll('button')).map((node) =>
+        node.getBoundingClientRect(),
+      );
+      const outer = group.getBoundingClientRect();
+      return {
+        between: boxes
+          .slice(1)
+          .map((box, index) => Math.round(box.left - boxes[index]!.right)),
+        end: Math.round(outer.right - boxes.at(-1)!.right),
+      };
+    });
+    expect(Math.max(...gaps.between)).toBeLessThanOrEqual(4);
+    expect(gaps.end).toBeLessThanOrEqual(13);
   });
 
   test('5. saves reminderEnabled=false and reminderTime null in database when reminder is disabled', async ({
@@ -460,8 +478,6 @@ test.describe('Learner Onboarding Flow', () => {
     ).not.toEqual(goalBlurred);
 
     await page.keyboard.press('ArrowLeft');
-    await expect(page.getByRole('radio', { name: '2' })).toBeFocused();
-    await page.keyboard.press('ArrowLeft');
     const band1 = page.getByRole('radio', { name: '1' });
     await expectKeyboardFocusVisible(band1);
     // Arrow keys select; Space re-confirms without moving focus or selection.
@@ -590,7 +606,7 @@ test.describe('Learner Onboarding Flow', () => {
 
     await page.emulateMedia({ forcedColors: 'active' });
     const selected = page.getByRole('radio', { name: '3', exact: true });
-    const unselected = page.getByRole('radio', { name: '2', exact: true });
+    const unselected = page.getByRole('radio', { name: '1', exact: true });
     await expect(selected).toHaveAttribute('aria-checked', 'true');
     await expect(unselected).toHaveAttribute('aria-checked', 'false');
 

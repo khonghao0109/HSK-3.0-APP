@@ -142,28 +142,20 @@ test.describe('Learner path (M2.4b)', () => {
     await expect(all).toHaveCount(0);
   });
 
-  test('levels without lessons say they are not open yet', async ({
+  test('a level without lessons has no tab (Q503)', async ({
     page,
     baseURL,
   }) => {
     await registerReadyLearner(page, baseURL);
     await page.goto('/learn/path');
     await expect(page.locator('ol.trail')).toHaveCount(1);
-
-    for (const name of ['HSK 2', 'HSK 4']) {
-      await test.step(name, async () => {
-        await levelTab(page, name).click();
-        await expect(levelTab(page, name)).toHaveAttribute(
-          'aria-selected',
-          'true',
-        );
-        // UI-UP 2a1: the shared empty state (components/ui/state.tsx).
-        await expect(
-          page.getByRole('tabpanel').locator('.state__title'),
-        ).toHaveText(`${name} chưa mở.`);
-        await expect(page.locator('ol.trail')).toHaveCount(0);
-      });
+    for (const name of ['HSK 1', 'HSK 3', 'HSK 7–9']) {
+      await expect(levelTab(page, name)).toBeVisible();
     }
+    for (const name of ['HSK 2', 'HSK 4']) {
+      await expect(levelTab(page, name)).toHaveCount(0);
+    }
+    await expect(page.getByText(/chưa mở\./u)).toHaveCount(0);
   });
 
   // UI-UP 2a1 (Q423): the path sheet rises in once; reduced motion attaches
@@ -198,7 +190,7 @@ test.describe('Learner path (M2.4b)', () => {
     await hsk1.focus();
 
     const steps: Array<[string, string]> = [
-      ['ArrowRight', 'HSK 2'],
+      ['ArrowRight', 'HSK 3'],
       ['ArrowLeft', 'HSK 1'],
       ['End', 'HSK 7–9'],
       ['Home', 'HSK 1'],
@@ -420,49 +412,6 @@ test.describe('Learner path (M2.4b)', () => {
     expect(fits).toEqual([true, true]);
   });
 
-  test('focused empty level panel shows an inset focus ring', async ({
-    page,
-    baseURL,
-  }) => {
-    await registerReadyLearner(page, baseURL);
-    await page.goto('/learn/path');
-    await expect(page.locator('ol.trail')).toHaveCount(1);
-
-    await levelTab(page, 'HSK 2').click();
-    await expect(
-      page.getByRole('tabpanel').locator('.state__title'),
-    ).toHaveText('HSK 2 chưa mở.');
-    const panel = page.getByRole('tabpanel');
-    await expect(panel).toHaveAttribute('tabindex', '0');
-
-    let reached = false;
-    for (let i = 0; i < 30 && !reached; i += 1) {
-      await page.keyboard.press('Tab');
-      reached = await panel.evaluate((node) => node === document.activeElement);
-    }
-    expect(reached, 'panel reachable by Tab').toBe(true);
-    expect(await panel.evaluate((node) => node.matches(':focus-visible'))).toBe(
-      true,
-    );
-    const boxShadow = await panel.evaluate(
-      (node) => window.getComputedStyle(node).boxShadow,
-    );
-    expect(boxShadow).toContain('inset');
-    const paddingBottom = (node: Element) =>
-      window.getComputedStyle(node).paddingBottom;
-    // Mobile keeps 8px under the "chưa mở" line; on the web the panel is a
-    // subgrid row of the page grid with no padding (M2.10a).
-    expect(await panel.evaluate(paddingBottom)).toBe(
-      isWeb(page) ? '0px' : '8px',
-    );
-
-    await levelTab(page, 'HSK 3').click();
-    await expect(page.locator('ol.trail')).toHaveCount(1);
-    expect(await page.getByRole('tabpanel').evaluate(paddingBottom)).toBe(
-      '0px',
-    );
-  });
-
   test('level tabs are hittable across their full 44px height', async ({
     page,
     baseURL,
@@ -479,9 +428,9 @@ test.describe('Learner path (M2.4b)', () => {
           main.getAnimations().map((animation) => animation.finished),
         ),
       );
-    const tab = page.getByRole('tab', { name: 'HSK 2' });
+    const tab = page.getByRole('tab', { name: 'HSK 3' });
     const box = await tab.boundingBox();
-    if (!box) throw new Error('HSK 2 tab has no box');
+    if (!box) throw new Error('HSK 3 tab has no box');
     expect(box.height).toBeGreaterThanOrEqual(44);
     const hits = await tab.evaluate(
       (node, ys) =>

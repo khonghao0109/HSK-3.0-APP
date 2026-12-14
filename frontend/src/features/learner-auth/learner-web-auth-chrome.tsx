@@ -85,7 +85,7 @@ export function LearnerAuthArtTall() {
     <aside className="w-auth__art wa-art wa-art--tall w-only">
       <figure>
         <img
-          src="/images/learner/welcome-illustration.png"
+          src="/images/learner/welcome-illustration.svg"
           alt=""
           width={310}
           height={492}

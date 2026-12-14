@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import {
   getCurrentGoal,
-  getPublicLevels,
+  getGoalLevels,
 } from '@/features/onboarding/onboarding-service';
 import type {
   LevelItem,
@@ -41,7 +41,7 @@ export default async function OnboardingGoalPage({
 
   try {
     const [fetchedLevels, fetchedGoal] = await Promise.all([
-      getPublicLevels(session.token),
+      getGoalLevels(session.token),
       getCurrentGoal(session.token),
     ]);
     levels = fetchedLevels;

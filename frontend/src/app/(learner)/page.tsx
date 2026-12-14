@@ -35,7 +35,7 @@ export default async function LearnerWelcomePage() {
       <main className="app welcome">
         <div className="welcome__art m-only">
           <img
-            src="/images/learner/welcome-illustration.png"
+            src="/images/learner/welcome-illustration.svg"
             alt=""
             width={310}
             height={492}

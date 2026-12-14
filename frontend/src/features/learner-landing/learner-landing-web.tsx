@@ -55,7 +55,7 @@ export function LearnerLandingWeb() {
           </div>
           <div className="lp-hero__art">
             <img
-              src="/images/learner/welcome-illustration.png"
+              src="/images/learner/welcome-illustration.svg"
               alt=""
               width={310}
               height={492}

@@ -485,12 +485,6 @@ test.describe('Learner accessibility (M2.7e)', () => {
       page.getByRole('heading', { name: 'Mục tiêu học tập của bạn là gì?' }),
     ).toBeVisible();
     await audit(page, 'goal', TITLES.goal);
-    await page
-      .getByRole('radiogroup', { name: 'Cấp độ HSK mục tiêu' })
-      .getByRole('radio', { name: '5' })
-      .click();
-    await expect(page.getByText('HSK 5 chưa mở.')).toBeVisible();
-    await audit(page, 'goal level unavailable', TITLES.goal);
     await page.goto(
       '/onboarding/goal?purpose=communication&band=2&notice=content_unavailable',
     );
@@ -528,11 +522,6 @@ test.describe('Learner accessibility (M2.7e)', () => {
       'Lộ trình HSK 1',
     );
     await audit(page, 'path', TITLES.path);
-    await page.getByRole('tab', { name: 'HSK 2' }).click();
-    await expect(
-      page.getByText('HSK 2 chưa mở.', { exact: true }),
-    ).toBeVisible();
-    await audit(page, 'path empty level', TITLES.path);
 
     await page.goto('/learn/profile');
     await expect(page.getByRole('heading', { name: 'Hồ sơ' })).toBeVisible();
@@ -985,7 +974,7 @@ test.describe('Learner accessibility (M2.7e)', () => {
     await registerReadyLearner(page, baseURL);
     await page.goto('/learn/path');
     await tabTo(page, page.getByRole('tab', { name: 'HSK 1' }));
-    await page.keyboard.press('ArrowRight');
+    // Q503: HSK 2 has no lessons, so no tab.
     await page.keyboard.press('ArrowRight');
     await expect(page.getByRole('tab', { name: 'HSK 3' })).toBeFocused();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(

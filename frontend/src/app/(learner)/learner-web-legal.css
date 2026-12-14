@@ -6,9 +6,8 @@
    `.learner-app .w-public …` nên không chạm sidebar `.w-app` (K3b) và không
    đổi gì dưới 1024px (K3a).
 
-   Khác landing: hai trang này giữ nguyên cây mobile (appbar + `main.static-page`)
-   và chỉ ẩn appbar bằng `.m-only`; cây web `.w-wrap.legal` nằm trong chính
-   `main` đó dưới dạng `.w-only`, để DOM chỉ có MỘT `<main>`. */
+   M2.1f: văn bản chỉ có một bản trong DOM (`.legal__text`, cuối phần legal);
+   mục lục và nút "Quay lại" là `.w-only`, appbar mobile là `.m-only`. */
 
 @media (min-width: 1024px) {
   /* `.w-pubnav.w-only` đã được learner-web-public.css hiện lại
@@ -39,7 +38,7 @@
   }
 
   /* `.static-page` là lưới mobile (padding 24px 20px 40px, gap 12px, h1 + p).
-     Từ 1024px h1/p bị `.m-only` ẩn, còn `.legal` bên dưới tự dàn cột. Chuỗi
+     Từ 1024px `.legal` bên dưới tự dàn cột. Chuỗi
      `.app` (flex 1) → `main` (flex 1) → `.legal` (flex 1) tái lập đúng
      `flex: 1` của `main.legal` trong mẫu: hàng lưới duy nhất được kéo cao
      bằng viewport nên `.legal__doc` cao đúng như mẫu (không có nền/viền nên
@@ -53,8 +52,7 @@
   }
 
   /* ---------- Hai cột: mục lục 240px + tài liệu (legal.css dòng 2–4) ----------
-     `.legal` tự thắng `.learner-app .w-only` (0,3,0 > 0,2,0) nên cây web hiện
-     ra mà không cần rule `display` riêng. */
+     Mục lục và "Quay lại" là `.w-only`: rule (0,3,0) ở đây tự hiện chúng. */
   .learner-app .w-public .legal {
     flex: 1;
     display: grid;
@@ -65,6 +63,7 @@
   }
 
   .learner-app .w-public .legal__toc {
+    display: block;
     position: sticky;
     top: calc(72px + var(--sp-8));
     align-self: start;
@@ -131,46 +130,19 @@
     text-decoration: underline;
   }
 
-  .learner-app .w-public .legal__doc .w-h1 {
+  .learner-app .w-public .legal__text {
+    padding: var(--sp-8);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-lg);
+    background: var(--surface-card);
+  }
+
+  .learner-app .w-public .legal__text h1 {
     font-size: var(--fs-3xl);
   }
 
-  /* Thẻ "Nội dung đang được cập nhật." (legal.css dòng 15–17). */
-  .learner-app .w-public .legal__empty {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-4);
-    padding: var(--sp-8);
-    color: var(--text-muted);
-    font-size: var(--fs-lg);
-  }
-
-  .learner-app .w-public .legal__empty-icon {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 52px;
-    height: 52px;
-    border-radius: var(--r-md);
-    background: var(--jade-50);
-    color: var(--jade-800);
-  }
-
-  .learner-app .w-public .legal__empty-icon .icon {
-    width: 26px;
-    height: 26px;
-  }
-
-  /* Q80: link pháp lý trong tài liệu dùng jade-800 (5,09:1 trên nền kem).
-     Q69/Q42 (Lead, review M2.10c): mẫu để link này là chữ trong dòng (ô 19px,
-     không đạt 44px). `inline-block` + đệm/margin âm như `.wa-terms a` của nhóm
-     auth cho vùng bấm 44px thật mà line box vẫn 22,5px nên chữ không xê dịch. */
-  .learner-app .w-public .legal__see a {
-    display: inline-block;
-    padding: 12.5px 0;
-    margin: -12.5px 0;
-    color: var(--jade-800);
-    font-weight: 600;
+  .learner-app .w-public .legal__see {
+    display: block;
   }
 
   /* ---------- Chân trang (legal.css dòng 21–25) ---------- */
@@ -210,19 +182,63 @@
   }
 }
 
-/* `/privacy` "Các tính năng xử lý dữ liệu" (M7.4d4, Q444), cả hai cây: reset
-   `ul` chung (learner.css) bỏ dấu đầu dòng nên 12 câu dính thành một khối.
-   Không đặt `display` lên section: sẽ thắng `.m-only` và hiện cả hai cây. */
-.learner-app .legal-notes ul {
+/* ---------- Văn bản pháp lý (M2.1f), mọi bề rộng ----------
+   Reset chung (learner.css) bỏ dấu đầu dòng của `ul`, nên đặt lại ở đây. */
+.learner-app .legal__text {
+  color: var(--text-body);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.learner-app .legal__text > * + * {
+  margin-top: var(--sp-3);
+}
+
+.learner-app .legal__text h2 {
+  margin-top: var(--sp-8);
+  font-size: var(--fs-lg);
+  color: var(--text-strong);
+}
+
+.learner-app .legal__text h3 {
+  margin-top: var(--sp-5);
+  font-size: var(--fs-md);
+  color: var(--text-strong);
+}
+
+.learner-app .legal__text ul {
   display: grid;
   gap: var(--sp-2);
-  margin-top: var(--sp-3);
   padding-left: var(--sp-5);
   list-style: disc;
 }
 
-.learner-app .legal-notes h3 {
-  margin-top: var(--sp-3);
+/* Link trong câu: gạch chân để không chỉ phân biệt bằng màu (WCAG 1.4.1). */
+/* Đệm/margin âm cho vùng bấm 44px mà dòng chữ không xê dịch (Q42/Q69). */
+.learner-app :is(.legal__text, .legal__see) a {
+  display: inline-block;
+  margin: -12px 0;
+  padding: 12px 0;
+  color: var(--jade-800);
+  text-decoration: underline;
+}
+
+.learner-app .legal__text table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.learner-app .legal__text :is(th, td) {
+  padding: var(--sp-2);
+  border: 1px solid var(--border-default);
+  text-align: left;
+  vertical-align: top;
+}
+
+.learner-app .legal__text th {
+  background: var(--cream-100);
+  color: var(--text-strong);
 }
 
 /* ---------- `/consent` + banner đồng ý (M1.7b2 B2a) ----------

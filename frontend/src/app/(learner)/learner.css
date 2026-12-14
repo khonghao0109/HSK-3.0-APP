@@ -1406,6 +1406,12 @@ html:has(.learner-app) {
   background: var(--cream-100);
 }
 
+/* Q503: levels without lessons are not offered; the strip ends at the last one. */
+.learner-app .levels--few {
+  width: fit-content;
+  max-width: 100%;
+}
+
 .learner-app .levels button {
   width: 44px;
   height: 44px;

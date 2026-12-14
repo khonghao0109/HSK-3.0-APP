@@ -1,4 +1,4 @@
-/** Every level tab, always shown in this order (Q19); HSK 7–9 is one Level (Q3). */
+/** Order of the level tabs (Q19); HSK 7–9 is one Level (Q3). */
 export const PATH_LEVEL_CODES = [
   'HSK1',
   'HSK2',

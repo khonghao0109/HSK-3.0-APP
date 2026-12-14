@@ -74,6 +74,15 @@ export function availableBands(
   return Array.from(bands).sort((a, b) => a - b);
 }
 
+/**
+ * Q503: only levels with lessons are offered. A saved or linked band that is no
+ * longer there moves to the nearest lower one, else the first.
+ */
+export function offeredBand(bands: readonly number[], band: number): number {
+  if (bands.includes(band)) return band;
+  return bands.filter((b) => b < band).at(-1) ?? bands[0] ?? band;
+}
+
 export function localDateString(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
