@@ -93,12 +93,25 @@ describe('OptionalConsentSwitches (M1.7b2 B3, Q190)', () => {
     expect(analytics).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('says so instead of showing guessed switches when the state could not be read', () => {
+  it('shows the shared load error, not guessed switches, when the state could not be read (UI-UP 2b3, Q436)', () => {
     render(<OptionalConsentSwitches initial={null} />);
     expect(screen.queryByRole('switch')).toBeNull();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Chưa tải được lựa chọn của bạn. Tải lại trang để thử lại.',
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Không tải được nội dung. Vui lòng thử lại.',
     );
+  });
+
+  it('takes the state a server re-read brings after the load error (UI-UP 2b3)', () => {
+    const { rerender } = render(<OptionalConsentSwitches initial={null} />);
+    rerender(
+      <OptionalConsentSwitches
+        initial={{ analytics: true, marketing: false }}
+      />,
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(
+      screen.getByRole('switch', { name: 'Phân tích sản phẩm' }),
+    ).toBeChecked();
   });
 
   it('points its description only at an error that exists', () => {

@@ -148,6 +148,25 @@ describe('LearnerProfilePage', () => {
     expect(container.querySelector('#nhac-hoc')).toBeNull();
   });
 
+  it('says the reminder could not be read, with a retry, instead of hiding what the email link opens (UI-UP 2b3, Q436)', async () => {
+    vi.mocked(getLearningHome).mockResolvedValue(home);
+    vi.mocked(getCurrentGoal).mockRejectedValue(
+      new BackendRequestError(normalizeApiFailure({ status: 503 })),
+    );
+    render(
+      <LearnerToastProvider>{await LearnerProfilePage()}</LearnerToastProvider>,
+    );
+    const section = screen.getByRole('region', { name: 'Tuỳ chọn thông báo' });
+    expect(section).toHaveAttribute('id', 'nhac-hoc');
+    expect(within(section).getByRole('alert')).toHaveTextContent(
+      'Không tải được nội dung. Vui lòng thử lại.',
+    );
+    expect(
+      within(section).getByRole('button', { name: 'Thử lại' }),
+    ).toBeVisible();
+    expect(within(section).queryByRole('switch')).toBeNull();
+  });
+
   it('sets the page title', () => {
     expect(metadata.title).toBe('Hồ sơ');
   });
@@ -340,11 +359,12 @@ describe('LearnerProfilePage', () => {
       <LearnerToastProvider>{await LearnerProfilePage()}</LearnerToastProvider>,
     );
     expect(screen.queryByRole('switch')).toBeNull();
-    expect(
-      screen.getByText(
-        'Chưa tải được lựa chọn của bạn. Tải lại trang để thử lại.',
-      ),
-    ).toBeInTheDocument();
+    const section = screen.getByRole('region', {
+      name: 'Quyền riêng tư & dữ liệu',
+    });
+    expect(within(section).getByRole('alert')).toHaveTextContent(
+      'Không tải được nội dung. Vui lòng thử lại.',
+    );
     expect(screen.getByTestId('privacy-rights-panel')).toBeInTheDocument();
   });
 

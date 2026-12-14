@@ -265,9 +265,9 @@ describe('UI-UP 2b1: flashcard flip (Q431)', () => {
   });
 });
 
-/** UI-UP 2b2: where Thử lại parks focus (tabIndex -1), not a control. */
+/** UI-UP 2b2, 2b3: where Thử lại parks focus (tabIndex -1), not a control. */
 const PARKED =
-  ".learner-app :is(.rv-body, .rvo, .done-title)[tabindex='-1']:focus";
+  ".learner-app :is(.rv-body, .rvo, .done-title, .profile__privacy)[tabindex='-1']:focus";
 
 describe('UI-UP 2b1: review and dictionary W-xx', () => {
   const files = [
@@ -376,7 +376,7 @@ describe('UI-UP 2b1: review and dictionary W-xx', () => {
       .flatMap(({ decls }) => decls)
       .filter(
         ({ selector, atRules }) =>
-          selector === PARKED &&
+          selector.replace(/\s+/gu, ' ') === PARKED &&
           !atRules.some((rule) => rule.includes('forced-colors')),
       )
       .map(({ decl }) => decl);
@@ -741,5 +741,62 @@ describe('learner-motion.css (Q423)', () => {
         )
         .map(({ decl }) => decl),
     ).toContain('pointer-events: none');
+  });
+});
+
+describe('UI-UP 2b3: Hồ sơ W-xx', () => {
+  const decls = [css, webCss].flatMap((source) => declarations(source));
+  const flat = (selector: string) => selector.replace(/\s+/gu, ' ');
+  const of = (selector: string, media?: string) =>
+    decls
+      .filter(
+        (d) =>
+          flat(d.selector) === selector &&
+          (media
+            ? d.atRules.some((rule) => rule.includes(media))
+            : d.atRules.length === 0),
+      )
+      .map(({ decl }) => decl);
+
+  it('W-13: the section headings of Hồ sơ stop at 600, over the 700 of learner-web-legal.css (Pha 3)', () => {
+    expect(of('.learner-app .profile .profile__h2')).toEqual([
+      'font-weight: 600',
+    ]);
+  });
+
+  it('W-34: the name card spans the row of the cards below it', () => {
+    expect(of('.learner-app .profile::before', 'min-width: 1024px')).toContain(
+      'grid-column: 1 / -1',
+    );
+  });
+
+  it('W-22: the top bar and the tab bar do not cover what Hồ sơ scrolls to', () => {
+    const profile = 'html:has(.learner-app .profile)';
+    expect(of(profile, 'min-width: 1024px')[0]).toMatch(/^scroll-padding-top/u);
+    expect(of(profile, 'max-width: 1023px')[0]).toMatch(
+      /^scroll-padding-bottom/u,
+    );
+  });
+
+  it('W-04: a switch keeps its track, knob and state when forced colors drop the fills', () => {
+    const forced = 'forced-colors: active';
+    expect(of('.learner-app .switch span', forced)).toEqual([
+      'border: 1px solid ButtonText',
+    ]);
+    expect(of('.learner-app .switch span::before', forced)).toEqual([
+      'top: 2px',
+      'left: 2px',
+      'forced-color-adjust: none',
+      'background: ButtonText',
+    ]);
+    expect(of('.learner-app .switch input:checked + span', forced)).toEqual([
+      'forced-color-adjust: none',
+      'background: Highlight',
+      // The kept author ring would double the CanvasText outline.
+      'box-shadow: none',
+    ]);
+    expect(
+      of('.learner-app .switch input:checked + span::before', forced),
+    ).toEqual(['background: HighlightText']);
   });
 });

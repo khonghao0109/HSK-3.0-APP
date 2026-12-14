@@ -1115,18 +1115,13 @@
   }
 
   /* ---------- Hồ sơ (web/profile.html, Q17, Q82) ----------
-     Only the current data: name, email and sign-out in the hero card.
-     Unslop L6: the card is ~720px wide (22rem text track + avatar +
-     button); the text track grows to its content so a long email stays on
-     one line when the row has room; the last track takes the rest. No column
-     gap (it would also sit before that track): the avatar and the button
-     carry the spacing. The 23rem is what those two take, so at 1024px the
-     text track gives way instead of pushing every card into the gutter
-     (M2.3b-F1). */
+     Only the current data: name, email and sign-out in the hero card. The
+     card spans the row like the cards below it (W-34, mẫu .pf-hero). The text
+     track keeps 22rem from a long sign-out error, less where the avatar and
+     the button (23rem) leave less (M2.3b-F1). No column gap: those two carry
+     the spacing. */
   .learner-app .profile {
-    grid-template-columns:
-      auto minmax(min(22rem, 100% - 23rem), max-content) auto
-      minmax(0, 1fr);
+    grid-template-columns: auto minmax(min(22rem, 100% - 23rem), 1fr) auto;
     align-items: center;
     gap: 0;
     padding-top: var(--sp-8);
@@ -1144,7 +1139,7 @@
   /* The hero card behind avatar, name/email and the sign-out button. */
   .learner-app .profile::before {
     content: '';
-    grid-column: 1 / 4;
+    grid-column: 1 / -1;
     grid-row: 2;
     align-self: stretch;
     background: var(--surface-card);
@@ -1217,9 +1212,8 @@
     color: var(--text-muted);
   }
 
-  /* When the row is tight (1024px, 200% zoom) the text track shrinks below
-     22rem: a long name or email wraps there instead of running under the
-     sign-out button. */
+  /* When the row is tight (1024px, 200% zoom) a long name or email wraps
+     instead of running under the sign-out button. */
   .learner-app .profile__row dd {
     overflow-wrap: anywhere;
   }
@@ -1229,13 +1223,19 @@
     grid-column: 3;
     grid-row: 2;
     position: relative;
-    margin: 0 var(--sp-8) 0 var(--sp-6);
+    margin: var(--sp-5) var(--sp-8) var(--sp-5) var(--sp-6);
   }
 
   .learner-app .profile .auth__submit {
     width: auto;
     min-width: 160px;
     padding: 0 var(--sp-6);
+  }
+
+  /* W-22: #nhac-hoc (reminder email, Q468) and Shift+Tab stop below the
+     sticky bar: --w-top, which html cannot read, plus 16px. */
+  html:has(.learner-app .profile) {
+    scroll-padding-top: 80px;
   }
 
   /* ---------- Tra từ, Chi tiết từ: only fit in the frame (M2.10b) ----------

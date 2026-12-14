@@ -1629,6 +1629,9 @@ html:has(.learner-app) {
 .learner-app .switch input {
   position: absolute;
   inset: 0;
+  /* The whole 44px box, so focus scrolls all of it into view. */
+  width: 100%;
+  height: 100%;
   opacity: 0;
   margin: 0;
   cursor: pointer;
@@ -2679,6 +2682,32 @@ html:has(.learner-app) {
   font-weight: 600;
   color: var(--text-strong);
   overflow-wrap: anywhere; /* break-word keeps min-content wide: a long email would widen the grid track */
+}
+
+/* Sign-out sits at the gap of the cards, not at the form gap of .auth. */
+.learner-app .profile .auth__submit {
+  margin-top: 0;
+}
+
+.learner-app .profile .alert + .auth__submit {
+  margin-top: var(--sp-3);
+}
+
+/* W-13: over the 700 of learner-web-legal.css, a file of UI-UP pha 3. */
+.learner-app .profile .profile__h2 {
+  font-weight: 600;
+}
+
+/* A hint of three lines (390px) keeps off the divider. */
+.learner-app .profile .privacy-switches li {
+  padding: var(--sp-2) 0;
+}
+
+/* W-22: a control reached with Tab scrolls clear of the fixed tab bar. */
+@media (max-width: 1023px) {
+  html:has(.learner-app .profile) {
+    scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
 }
 
 /* ---------- Khung module 02: đầu navy + tấm kem bo góc ---------- */
@@ -4690,6 +4719,29 @@ html:has(.learner-app) {
 
   .learner-app .pr-chip.is-used {
     color: GrayText;
+  }
+
+  /* A switch is only fills: draw its track, knob and "on" in system colors. */
+  .learner-app .switch span {
+    border: 1px solid ButtonText;
+  }
+
+  .learner-app .switch span::before {
+    top: 2px;
+    left: 2px;
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .learner-app .switch input:checked + span {
+    forced-color-adjust: none;
+    background: Highlight;
+    /* The kept author ring would double the CanvasText outline. */
+    box-shadow: none;
+  }
+
+  .learner-app .switch input:checked + span::before {
+    background: HighlightText;
   }
 
   /* Box-shadow rings are dropped in forced colors; use a system-color outline. */
@@ -9030,16 +9082,18 @@ html:has(.learner-app) {
   }
 }
 
-/* UI-UP 2b2: Thử lại parks focus on the page body or the summary title
-   (tabIndex -1) so it never falls to <body>; they are not controls. */
-.learner-app :is(.rv-body, .rvo, .done-title)[tabindex='-1']:focus {
+/* UI-UP 2b2, 2b3: Thử lại parks focus on the page body, the summary title or
+   the section (tabIndex -1) so it never falls to <body>; they are not controls. */
+.learner-app
+  :is(.rv-body, .rvo, .done-title, .profile__privacy)[tabindex='-1']:focus {
   outline: none;
   box-shadow: none;
 }
 
 /* W-04: forced colors drop box-shadow, so keep a system outline there. */
 @media (forced-colors: active) {
-  .learner-app :is(.rv-body, .rvo, .done-title)[tabindex='-1']:focus {
+  .learner-app
+    :is(.rv-body, .rvo, .done-title, .profile__privacy)[tabindex='-1']:focus {
     outline: 2px solid CanvasText;
   }
 }
