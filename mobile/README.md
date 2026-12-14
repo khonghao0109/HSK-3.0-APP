@@ -494,7 +494,7 @@ Expo Go), `OCR_BAD_IMAGE` (không phải ảnh trong cache), `OCR_FAILED`.
   và đưa tối đa 5 chữ vào cùng `radiogroup` "Chọn chữ đúng"; không khớp chữ nào thì "Chưa nhận ra chữ này. Hãy viết
   lại rõ hơn, từng nét một."; "Không vẽ được? Gõ chữ để tra." mở Tra từ. Nét vẽ chỉ ở trong state của màn: không lưu,
   không gửi, không có `fetch` khi vẽ hay nhận chữ (test bắt); chỉ chữ được chọn mới tới từ điển.
-- **Bộ so nét (`src/handwriting/`):** tự viết (ý của HanziLookup, không chép code LGPL). Chuẩn hoá khung, mỗi nét 6
+- **Bộ so nét (`src/handwriting/`):** tự viết (ý của HanziLookup, không chép code: HanziLookupJS là GPLv3). Chuẩn hoá khung, mỗi nét 6
   điểm; lọc thô không theo thứ tự (điểm đầu và cuối, gần nhất hai chiều) giữ 150 chữ; so kỹ bằng căn chỉnh theo thứ tự
   (khớp, bỏ nét, một nét cho hai nét nối) và ghép cặp không theo thứ tự, lấy cái rẻ hơn. Ứng viên là 2970 chữ HSK 3.0
   cấp 1–9, đóng gói trong app: `medians-pack.ts` (base64, khoảng 0,47 MB chữ, 0,35 MB dữ liệu) sinh từ
