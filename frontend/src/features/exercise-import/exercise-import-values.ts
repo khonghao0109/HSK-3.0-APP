@@ -34,6 +34,15 @@ export type ExerciseImportPreview = {
   /** Z1: tổng số lỗi backend báo (có thể > 100); `errors` chỉ chứa 100 lỗi đầu. */
   errorsTotal: number;
   previewHash: string;
+  /** M5.4 (A.8k): chỉ có khi nhập từ vựng. */
+  words?: WordImportCounts;
+};
+
+export type WordImportCounts = {
+  newWords: number;
+  updatedWords: number;
+  unchangedWords: number;
+  hanVietKept: number;
 };
 
 export type ExerciseImportResult = {
@@ -99,10 +108,10 @@ export const IMPORT_TEXT = {
 } as const;
 
 /** M5.4 (Q99/Q114): loại dữ liệu của trang Nhập dữ liệu, giữ ở `?type=`. */
-export type ImportKind = 'exercise' | 'question';
+export type ImportKind = 'exercise' | 'question' | 'word';
 
 export function parseImportKind(value: unknown): ImportKind {
-  return value === 'question' ? 'question' : 'exercise';
+  return value === 'question' || value === 'word' ? value : 'exercise';
 }
 
 export const IMPORT_KIND_LABEL = 'Loại dữ liệu';
@@ -115,11 +124,13 @@ export const IMPORT_KINDS: Record<
     href: string;
     previewUrl: string;
     commitUrl: string;
-    resultKey: 'exercises' | 'questions';
+    resultKey: 'exercises' | 'questions' | 'words';
     intro: string;
     sourceHelp: string;
     fileHelp: string;
     successStatus: (count: number) => string;
+    /** Không có = liệt kê từng bài tập vừa nhập. */
+    resultLink?: { label: string; href: string };
   }
 > = {
   exercise: {
@@ -146,13 +157,41 @@ export const IMPORT_KINDS: Record<
       'Tệp .json là một mảng câu hỏi (tối đa 150 dòng, 90 KB). Mỗi dòng có sourceKey và các trường như form soạn câu hỏi: type, skill, levelId, content, answers, correctAnswer.',
     successStatus: (count: number) =>
       `Đã nhập ${count} câu hỏi ở trạng thái Bản nháp.`,
+    resultLink: {
+      label: 'Xem câu hỏi',
+      href: '/admin/questions?status=draft',
+    },
+  },
+  word: {
+    label: 'Từ vựng',
+    href: '/admin/import?type=word',
+    previewUrl: '/api/admin/word-imports/preview',
+    commitUrl: '/api/admin/word-imports',
+    resultKey: 'words',
+    intro:
+      'Nhập từ vựng từ tệp JSON. Từ mới vào ở trạng thái Bản nháp; từ đã có nhận một bản sửa nháp, người học chỉ thấy sau khi duyệt và xuất bản.',
+    sourceHelp:
+      'Chọn đúng nguồn biên soạn của danh sách từ; nguồn mới do quản trị hệ thống thêm.',
+    fileHelp:
+      'Tệp .json là một mảng từ (tối đa 150 dòng, 90 KB). Mỗi dòng có hanzi, pinyin và các trường như form soạn từ: pinyinTone, traditional, hanViet, levelIds, meanings. Với từ đã có, trường bỏ trống giữ giá trị cũ.',
+    successStatus: (count: number) =>
+      `Đã nhập ${count} từ ở dạng bản nháp, chờ duyệt.`,
+    // Không lọc Bản nháp: từ đã xuất bản nhận bản sửa vẫn ở trạng thái cũ.
+    resultLink: { label: 'Xem từ vựng', href: '/admin/words' },
   },
 };
 
-export const QUESTION_IMPORT_RESULT_LINK = {
-  label: 'Xem câu hỏi',
-  href: '/admin/questions?status=draft',
-} as const;
+/** M5.4 (A.8k): câu tóm tắt dưới kết quả kiểm tra của nhập từ vựng. */
+export function wordImportSummary(counts: WordImportCounts): string[] {
+  return [
+    `${counts.newWords} từ mới, ${counts.updatedWords} từ đã có sẽ thêm bản sửa nháp, ${counts.unchangedWords} từ không thay đổi.`,
+    ...(counts.hanVietKept > 0
+      ? [
+          `Giữ âm Hán Việt đã nhập trong trang quản trị của ${counts.hanVietKept} từ; tệp không ghi đè.`,
+        ]
+      : []),
+  ];
+}
 
 /** 90 000 byte → "87,9 KB" (dấu phẩy thập phân kiểu Việt Nam). */
 export function formatImportBytes(bytes: number): string {

@@ -75,6 +75,15 @@ const JOB_SELECT = {
 } satisfies Prisma.ImportJobSelect;
 type JobRow = Prisma.ImportJobGetPayload<{ select: typeof JOB_SELECT }>;
 
+/**
+ * `entityType: word` is also the word import (M5.4, summary without `batch`),
+ * whose jobs are not meaning batches.
+ */
+const MEANING_JOB = {
+  entityType: 'word',
+  summary: { path: ['batch', 'batchId'], string_starts_with: '' },
+} satisfies Prisma.ImportJobWhereInput;
+
 const PENDING_REVIEW: MeaningBatch['review'] = {
   status: 'pending',
   reviewer: null,
@@ -162,14 +171,17 @@ export class MeaningBatchAdminService {
     // batches (one per ~50 words). Move to SQL UNION if that grows past ~1 000.
     const [jobs, sources] = await Promise.all([
       this.prisma.importJob.findMany({
-        where: { entityType: 'word' },
+        where: MEANING_JOB,
         select: JOB_SELECT,
       }),
       this.prisma.dataSource.findMany({
         where: { code: { startsWith: 'HSK30_VI_' } },
         select: {
           code: true,
-          importJobs: { select: { status: true, fileChecksum: true } },
+          importJobs: {
+            where: MEANING_JOB,
+            select: { status: true, fileChecksum: true },
+          },
           contentHash: true,
           notes: true,
           createdAt: true,
@@ -586,7 +598,7 @@ export class MeaningBatchAdminService {
         // Every `completed` job of the source: a CLI rollback + CMS re-approval can leave several.
         const jobs = await tx.importJob.findMany({
           where: {
-            entityType: 'word',
+            ...MEANING_JOB,
             dataSourceId: source.id,
             status: 'completed',
           },
@@ -655,7 +667,7 @@ export class MeaningBatchAdminService {
     id: number,
   ) {
     const job = await db.importJob.findFirst({
-      where: { id, entityType: 'word' },
+      where: { id, ...MEANING_JOB },
       select: JOB_SELECT,
     });
     if (!job) throw new NotFoundException('Meaning batch not found.');

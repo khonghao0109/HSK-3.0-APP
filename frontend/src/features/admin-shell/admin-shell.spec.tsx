@@ -35,7 +35,7 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
 
     expect(screen.getByRole('link', { name: 'Hán Lộ Admin' })).toHaveAttribute(
       'href',
-      '/admin/exercises',
+      '/admin',
     );
     // Sprite mount một lần trong shell; icon brand tham chiếu #i-leaf.
     expect(container.querySelector('symbol#i-leaf')).not.toBeNull();
@@ -60,7 +60,8 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
       (item) => item.textContent,
     );
     expect(items).toEqual([
-      'Tổng quan (Sắp có)',
+      // M5.5 (Q495): "Tổng quan" là trang /admin.
+      'Tổng quan',
       // M5.1a: "Nội dung" đã có trang /admin/content.
       'Nội dung',
       // M5.4 (Q461): "Khoá học" ngay sau "Nội dung".
@@ -116,12 +117,12 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
     // M5.1a: "Nội dung" có trang; M5.1b2: "Nhập dữ liệu" có trang;
     // M5.3: "Người dùng" có trang; M4.1a: "Ngân hàng câu hỏi" có trang;
     // M4.1b: "Đề thi" có trang; M7.4d1: "AI Ops" và "Phản hồi AI" có trang
-    // → còn 3 mục "Sắp có".
-    expect(soonItems).toHaveLength(3);
+    // M5.5: "Tổng quan" có trang → còn 2 mục "Sắp có".
+    expect(soonItems).toHaveLength(2);
     // Q94: bỏ chip "Sắp có" khỏi sidebar.
     expect(document.querySelectorAll('.adm-nav__soon')).toHaveLength(0);
 
-    const visibleLabels = ['Tổng quan', 'Báo cáo', 'Cài đặt hệ thống'];
+    const visibleLabels = ['Báo cáo', 'Cài đặt hệ thống'];
     soonItems.forEach((item, index) => {
       expect(item.tagName).not.toBe('A');
       expect(item).toHaveAttribute('aria-disabled', 'true');
@@ -145,7 +146,10 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
       'href',
       '/admin/users',
     );
-    expect(screen.queryByRole('link', { name: /Tổng quan/ })).toBeNull();
+    // M5.5: /admin là tiền tố của mọi trang nhưng không giành aria-current.
+    const dashboard = screen.getByRole('link', { name: 'Tổng quan' });
+    expect(dashboard).toHaveAttribute('href', '/admin');
+    expect(dashboard).not.toHaveAttribute('aria-current');
   });
 
   it.each([
@@ -173,6 +177,7 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
   );
 
   it.each([
+    ['/admin', '', 'Tổng quan', '/admin'],
     ['/admin/content/stories/7', '', 'Truyện', '/admin/content?type=story'],
     ['/admin/content', 'type=story', 'Truyện', '/admin/content?type=story'],
     ['/admin/content', 'type=topic', 'Nội dung', '/admin/content'],

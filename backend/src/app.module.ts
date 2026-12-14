@@ -19,6 +19,7 @@ import databaseConfig from './config/database.config';
 import { envValidationSchema } from './config/env.validation';
 import jwtConfig from './config/jwt.config';
 import mediaConfig from './config/media.config';
+import { AdminDashboardModule } from './modules/admin-dashboard/admin-dashboard.module';
 import { AdminUsersModule } from './modules/admin-users/admin-users.module';
 import { AiModule } from './modules/ai/ai.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -80,6 +81,7 @@ import { PrismaModule } from './prisma/prisma.module';
     JobsModule.register({ isWorker: false }),
     MediaObservabilityModule,
     AuthModule,
+    AdminDashboardModule,
     AdminUsersModule,
     CmsModule,
     UserModule,

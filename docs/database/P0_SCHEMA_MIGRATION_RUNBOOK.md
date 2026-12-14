@@ -1992,3 +1992,141 @@ route học cho tới khi bấm đồng ý. Diễn tập tự động: `test/leg
 
 Sai sót: bảng `LegalDocumentVersion` chỉ thêm. Script từ chối (exit 1) khi cùng phiên bản mà khác hash hoặc khác ngày. Sửa câu chữ sau
 khi đăng ký thì phát hành 1.1, không sửa file 1.0.
+
+## 56. Dashboard admin — định nghĩa chỉ số, SQL đối chiếu, `StudyReminderDispatch.optedOutAt` (M5.5, Q495)
+
+Migration `20261215090000_reminder_opted_out_at`:
+
+```sql
+ALTER TABLE "StudyReminderDispatch" ADD COLUMN "optedOutAt" TIMESTAMP(3);
+```
+
+- Additive thuần, một cột nullable, không backfill: lượt tắt một chạm trước migration không đếm được. Ghi lúc link trong email
+  thật sự tắt lời nhắc, mỗi email tối đa một lần. Dòng vẫn bị xoá sau 35 ngày (`DISPATCH_RETENTION_DAYS`).
+- Có trong bản xuất dữ liệu cá nhân (`studyReminders[].optedOutAt`). Rollback: forward-only, app cũ không đọc cột.
+
+Số liệu: `GET /admin/dashboard` (`docs/api/api.md` A.15), SQL ở `backend/src/modules/admin-dashboard/dashboard-queries.ts` và
+`p0-product-metrics.ts`. Một transaction `READ ONLY`, `REPEATABLE READ`. Đổi SQL thì sửa cả mục này.
+
+Quy ước chung:
+
+- Kỳ `[từ ngày, đến ngày]` gồm cả hai đầu, theo ngày ở `Asia/Ho_Chi_Minh`. Kỳ trước: cùng số ngày, liền ngay trước. "Đến ngày" không được
+  sau hôm nay (giờ Việt Nam); kỳ kết thúc hôm nay thì hôm nay mới có dữ liệu tới lúc xem.
+- "Người học" là `User.role = 'user'`, gồm cả tài khoản đã ẩn danh. Thao tác của admin không bao giờ được tính.
+- Cột thời gian là `timestamp` chứa giờ UTC; chỉ `pgboss.job` dùng `timestamptz`.
+
+| Chỉ số | Định nghĩa | Phạm vi |
+| --- | --- | --- |
+| Người học đang hoạt động | Người học khác nhau có `LearningEvent`, bắt đầu đề (`ExamAttempt.startedAt`), có `Result`, hoặc chấm thẻ ôn tập (`ReviewEvent`) | Trong kỳ |
+| Đăng ký, đã tạo lộ trình, kích hoạt 7 ngày, bài bắt đầu/hoàn thành, tỷ lệ hoàn thành bài học | [P0_PRODUCT_METRICS.md](../analytics/P0_PRODUCT_METRICS.md), `asOf` = hết kỳ, hoặc lúc xem khi kỳ kết thúc hôm nay (người đăng ký chưa đủ 7 ngày thì chưa tính) | Trong kỳ |
+| Bài đã chấm, điểm trung bình | `Result` của người học, `maxScore > 0`, lượt thi không `invalidated`; điểm = `100 × score / maxScore`, 1 chữ số | Trong kỳ |
+| Phân bố điểm | Các `Result` trên theo điểm: ≥ 90, 80–<90, 70–<80, 60–<70, < 60 | Trong kỳ |
+| Tỷ lệ đúng theo kỹ năng | Tổng `correctCount` / tổng `questionCount` của `Result.detailJson.sections`; chỉ kỹ năng có câu | Trong kỳ |
+| Từ thiếu nghĩa theo cấp | Từ `published` của cấp không có `WordMeaning.meaningVi` nào khác rỗng; từ ở nhiều cấp tính ở mỗi cấp | Hiện tại |
+| Bài học, bài tập nháp / đã xuất bản | Đếm theo `status`, `deletedAt IS NULL` | Hiện tại |
+| Câu nghe thiếu audio | `Question` kỹ năng `listening`, chưa lưu trữ, không có `audioId` và không nằm trong nhóm hay phần Nghe có mp3 (Q387, Q459) | Hiện tại |
+| Lần nhập dữ liệu lỗi | `ImportJob.status = 'failed'` theo `createdAt`. Nhập bài tập, câu hỏi, từ vựng bị từ chối thì không tạo job nên không có ở đây; con số này là lô nghĩa | Trong kỳ |
+| Lịch xuất bản lỗi | `ScheduledPublish.status = 'failed'` theo `updatedAt` (bảng không có cột giờ lỗi) | Trong kỳ |
+| Media xử lý bị kẹt | `MediaIngestion` `processing` quá 15 phút (cùng điều kiện metric `hsk_media_stuck_processing`) | Hiện tại |
+| Media chờ dọn | `MediaIngestion.status = 'cleanup_required'` | Hiện tại |
+| Job nền lỗi | `pgboss.job.state = 'failed'` theo `completed_on` (đã hết lượt thử lại). pg-boss xoá job sau 7 ngày nên kỳ cũ hơn luôn là 0 | Trong kỳ |
+| Email nhắc học mỗi ngày | `StudyReminderDispatch` có `sentAt`, theo `localDate` của người học. Giữ 35 ngày | Trong kỳ |
+| Lượt tắt nhắc học từ email | `StudyReminderDispatch.optedOutAt`. Giữ 35 ngày | Trong kỳ |
+| Hoạt động gần đây | 10 dòng mới nhất: hoàn thành bài, nộp đề, lần đăng nhập cuối của mỗi người (`User.lastLoginAt`). Tên che ở backend: "Nguyễn M. A."; tên rỗng hoặc chứa `@` thành "Học viên". Không email, id hay IP | Trong kỳ |
+
+### Đối chiếu với bảng gốc
+
+Chạy bằng role chỉ đọc. Đặt hai ngày rồi dán cả khối vào `psql`; mỗi dòng kết quả phải bằng số trên trang Tổng quan cùng kỳ:
+
+```sql
+\set tu_ngay '2026-12-01'
+\set den_ngay '2026-12-14'
+-- Hai mốc UTC: 00:00 ngày đầu và 00:00 ngày sau ngày cuối, giờ Việt Nam.
+SELECT (:'tu_ngay'::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC' AS tu,
+       ((:'den_ngay'::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'UTC' AS den \gset
+
+BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
+
+-- Người học và bài học
+SELECT 'Người học đang hoạt động' AS chi_so, count(*)::text AS gia_tri FROM "User" u
+WHERE u.role = 'user' AND (
+  EXISTS (SELECT 1 FROM "LearningEvent" x WHERE x."userId" = u.id AND x."occurredAt" >= :'tu' AND x."occurredAt" < :'den')
+  OR EXISTS (SELECT 1 FROM "ExamAttempt" x WHERE x."userId" = u.id AND x."startedAt" >= :'tu' AND x."startedAt" < :'den')
+  OR EXISTS (SELECT 1 FROM "Result" x WHERE x."userId" = u.id AND x."createdAt" >= :'tu' AND x."createdAt" < :'den')
+  OR EXISTS (SELECT 1 FROM "ReviewEvent" x JOIN "ReviewCard" c ON c.id = x."cardId"
+             WHERE c."userId" = u.id AND x."reviewedAt" >= :'tu' AND x."reviewedAt" < :'den'))
+UNION ALL
+SELECT 'Đăng ký mới', count(*)::text FROM "User" WHERE role = 'user' AND "createdAt" >= :'tu' AND "createdAt" < :'den'
+UNION ALL
+SELECT 'Bài học đã hoàn thành', count(DISTINCT (e."userId", e."lessonId"))::text
+FROM "LearningEvent" e JOIN "User" u ON u.id = e."userId" AND u.role = 'user'
+WHERE e.type = 'lesson_completed' AND e."lessonId" IS NOT NULL AND e."occurredAt" >= :'tu' AND e."occurredAt" < :'den'
+UNION ALL
+SELECT 'Tỷ lệ hoàn thành bài học (%)', round(100.0 * count(*) FILTER (WHERE xong) / NULLIF(count(*), 0), 1)::text
+FROM (
+  SELECT s."userId", s."lessonId", EXISTS (
+    SELECT 1 FROM "LearningEvent" c WHERE c."userId" = s."userId" AND c."lessonId" = s."lessonId"
+      AND c.type = 'lesson_completed' AND c."occurredAt" < :'den') AS xong
+  FROM "LearningEvent" s JOIN "User" u ON u.id = s."userId" AND u.role = 'user'
+  WHERE s.type = 'lesson_started' AND s."occurredAt" >= :'tu' AND s."occurredAt" < :'den'
+  GROUP BY 1, 2) cap;
+
+-- Bài kiểm tra: số bài, trung bình, từng khoảng điểm
+SELECT count(*) AS bai_da_cham, round(avg(d), 1) AS diem_trung_binh,
+  count(*) FILTER (WHERE d >= 90) AS "90-100", count(*) FILTER (WHERE d >= 80 AND d < 90) AS "80-89",
+  count(*) FILTER (WHERE d >= 70 AND d < 80) AS "70-79", count(*) FILTER (WHERE d >= 60 AND d < 70) AS "60-69",
+  count(*) FILTER (WHERE d < 60) AS "duoi 60"
+FROM (
+  SELECT r.score * 100.0 / r."maxScore" AS d FROM "Result" r
+  WHERE r."userId" IN (SELECT id FROM "User" WHERE role = 'user') AND r."maxScore" > 0
+    AND r."createdAt" >= :'tu' AND r."createdAt" < :'den'
+    AND NOT EXISTS (SELECT 1 FROM "ExamAttempt" a WHERE a.id = r."attemptId" AND a.status = 'invalidated')) t;
+
+-- Kỹ năng: số câu đúng / số câu, cộng theo từng phần thi
+SELECT s->>'skill' AS ky_nang, sum((s->>'correctCount')::int) AS dung, sum((s->>'questionCount')::int) AS cau
+FROM "Result" r CROSS JOIN LATERAL jsonb_array_elements(r."detailJson"->'sections') s
+WHERE r."userId" IN (SELECT id FROM "User" WHERE role = 'user') AND r."maxScore" > 0
+  AND r."createdAt" >= :'tu' AND r."createdAt" < :'den'
+  AND NOT EXISTS (SELECT 1 FROM "ExamAttempt" a WHERE a.id = r."attemptId" AND a.status = 'invalidated')
+GROUP BY 1 ORDER BY 1;
+
+-- Từ theo cấp: tổng và thiếu nghĩa
+SELECT l.code, count(*) AS tu_da_xuat_ban, count(*) - count(co_nghia."wordId") AS thieu_nghia
+FROM "Level" l JOIN "WordLevel" wl ON wl."levelId" = l.id JOIN "Word" w ON w.id = wl."wordId"
+LEFT JOIN (SELECT DISTINCT "wordId" FROM "WordMeaning" WHERE btrim("meaningVi") <> '') co_nghia ON co_nghia."wordId" = w.id
+WHERE l."deletedAt" IS NULL AND w.status = 'published' AND w."deletedAt" IS NULL
+GROUP BY l.code, l."orderIndex" ORDER BY l."orderIndex";
+
+-- Nội dung hiện tại
+SELECT 'Bài học' AS loai, status::text, count(*) FROM "Lesson" WHERE "deletedAt" IS NULL AND status <> 'archived' GROUP BY 2
+UNION ALL
+SELECT 'Bài tập', status::text, count(*) FROM "LessonExercise" WHERE "deletedAt" IS NULL AND status <> 'archived' GROUP BY 2
+UNION ALL
+SELECT 'Câu nghe thiếu audio', '', count(*) FROM (
+  SELECT q.id FROM "Question" q
+  LEFT JOIN "TestQuestion" tq ON tq."questionId" = q.id
+  LEFT JOIN "TestQuestionPlacement" p ON p."testQuestionId" = tq.id
+  LEFT JOIN "QuestionGroup" g ON g.id = p."groupId"
+  LEFT JOIN "TestSection" ts ON ts.id = p."sectionId"
+  WHERE q.skill = 'listening' AND q.status <> 'archived' AND q."deletedAt" IS NULL AND q."audioId" IS NULL
+  GROUP BY q.id HAVING count(g."audioId") + count(ts."audioId") = 0) thieu;
+
+-- Vận hành
+SELECT 'Nhập dữ liệu lỗi' AS chi_so, count(*) FROM "ImportJob" WHERE status = 'failed' AND "createdAt" >= :'tu' AND "createdAt" < :'den'
+UNION ALL
+SELECT 'Lịch xuất bản lỗi', count(*) FROM "ScheduledPublish" WHERE status = 'failed' AND "updatedAt" >= :'tu' AND "updatedAt" < :'den'
+UNION ALL
+SELECT 'Media bị kẹt', count(*) FROM "MediaIngestion" WHERE status = 'processing' AND "processingStartedAt" < now() AT TIME ZONE 'UTC' - interval '15 minutes'
+UNION ALL
+SELECT 'Media chờ dọn', count(*) FROM "MediaIngestion" WHERE status = 'cleanup_required'
+UNION ALL
+SELECT 'Job nền lỗi: ' || name, count(*) FROM pgboss.job
+WHERE state = 'failed' AND completed_on AT TIME ZONE 'UTC' >= :'tu' AND completed_on AT TIME ZONE 'UTC' < :'den' GROUP BY name
+UNION ALL
+SELECT 'Email nhắc học ' || "localDate", count("sentAt") FROM "StudyReminderDispatch"
+WHERE "localDate" BETWEEN :'tu_ngay' AND :'den_ngay' GROUP BY "localDate" HAVING count("sentAt") > 0
+UNION ALL
+SELECT 'Tắt nhắc học từ email', count("optedOutAt") FROM "StudyReminderDispatch" WHERE "optedOutAt" >= :'tu' AND "optedOutAt" < :'den';
+
+COMMIT;
+```

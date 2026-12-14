@@ -11,6 +11,16 @@ import { StoryAuthoringService } from '../../src/modules/cms/story-authoring.ser
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { assertDisposableTestDatabase } from './assert-disposable-database';
 
+/**
+ * Three random Han characters, unique per run. From CJK Extension A: a common
+ * character could be one that another suite needs without any word
+ * (dictionary-characters asserts an empty list for 燚).
+ */
+export const randomHanzi = () =>
+  Array.from({ length: 3 }, () =>
+    String.fromCodePoint(0x3400 + Math.floor(Math.random() * 0x19c0)),
+  ).join('');
+
 export type LevelCode = 'HSK1' | 'HSK2' | 'HSK3' | 'HSK7_9';
 const BANDS: Record<LevelCode, [number, number, number]> = {
   HSK1: [1, 1, 1],

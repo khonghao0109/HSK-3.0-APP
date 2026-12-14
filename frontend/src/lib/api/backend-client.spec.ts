@@ -589,6 +589,48 @@ describe('server-only backend client', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
+  it('allowlists only the two word-import endpoints (M5.4)', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ success: true }));
+    const client = createBackendClient({
+      baseUrl: 'http://backend.example.test',
+      timeoutMs: 100,
+      fetchImpl,
+    });
+
+    await client.request('/api/v1/admin/cms/word-imports/preview', {
+      method: 'POST',
+    });
+    await client.request('/api/v1/admin/cms/word-imports', {
+      method: 'POST',
+      idempotencyKey: 'import-0001',
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(
+      'http://backend.example.test/api/v1/admin/cms/word-imports/preview',
+    );
+    expect(String(fetchImpl.mock.calls[1]?.[0])).toBe(
+      'http://backend.example.test/api/v1/admin/cms/word-imports',
+    );
+
+    for (const path of [
+      '/api/v1/admin/cms/word-imports/1',
+      '/api/v1/admin/cms/word-imports/preview/1',
+      '/api/v1/admin/cms/word-imports?x=1',
+      '/api/v1/admin/cms/word-imports/preview?x=1',
+      '/api/v1/admin/cms/word-imports/../words',
+      '/api/v1/admin/cms/words/imports',
+      '/api/v1/admin/word-imports',
+      '/api/v1/admin/cms/word-imports/',
+    ]) {
+      await expect(
+        client.request(path, { method: 'POST' }),
+      ).rejects.toMatchObject({ kind: 'invalid_request' });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps only the filtered error details of a backend 422 envelope (M5.1b1, F1)', async () => {
     const longPath = `content.${'x'.repeat(210)}`;
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(

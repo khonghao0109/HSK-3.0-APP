@@ -969,6 +969,78 @@
         ]
       }
     },
+    "/api/v1/admin/dashboard": {
+      "get": {
+        "operationId": "AdminDashboardController_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-14",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AdminDashboardDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "AdminDashboard"
+        ]
+      }
+    },
     "/api/v1/admin/users": {
       "get": {
         "operationId": "AdminUsersController_listUsers",
@@ -8567,6 +8639,135 @@
         ]
       }
     },
+    "/api/v1/admin/cms/word-imports/preview": {
+      "post": {
+        "operationId": "WordImportController_preview",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewWordImportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "WordImport"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/word-imports": {
+      "post": {
+        "operationId": "WordImportController_commit",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Replaying a key with the same request returns the original result.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitWordImportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "WordImport"
+        ]
+      }
+    },
     "/api/v1/users/me/profile": {
       "get": {
         "operationId": "UserController_getMeProfile",
@@ -15452,6 +15653,389 @@
           "granted"
         ]
       },
+      "DashboardScoreBucketDto": {
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "enum": [
+              "90-100",
+              "80-89",
+              "70-79",
+              "60-69",
+              "0-59"
+            ],
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "bucket",
+          "count"
+        ]
+      },
+      "DashboardSkillDto": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "enum": [
+              "listening",
+              "reading",
+              "writing",
+              "speaking"
+            ],
+            "type": "string"
+          },
+          "questions": {
+            "type": "number"
+          },
+          "correct": {
+            "type": "number"
+          },
+          "correctRate": {
+            "type": "number",
+            "description": "0–1, four decimals."
+          }
+        },
+        "required": [
+          "skill",
+          "questions",
+          "correct",
+          "correctRate"
+        ]
+      },
+      "DashboardActivityDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "lesson_completed",
+              "exam_submitted",
+              "login"
+            ],
+            "type": "string"
+          },
+          "levelCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "content": {
+            "type": "string",
+            "nullable": true
+          },
+          "score": {
+            "type": "number",
+            "nullable": true
+          },
+          "maxScore": {
+            "type": "number",
+            "nullable": true
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "learner": {
+            "type": "string",
+            "description": "Masked (Q495): \"Nguyễn M. A.\"; never an email, id or IP."
+          }
+        },
+        "required": [
+          "action",
+          "levelCode",
+          "content",
+          "score",
+          "maxScore",
+          "occurredAt",
+          "learner"
+        ]
+      },
+      "DashboardRangeDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "previousFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "previousTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "previousFrom",
+          "previousTo",
+          "timezone"
+        ]
+      },
+      "DashboardLearnersDto": {
+        "type": "object",
+        "properties": {
+          "activationRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "lessonCompletionRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "activeLearners": {
+            "type": "number"
+          },
+          "signups": {
+            "type": "number"
+          },
+          "onboarded": {
+            "type": "number"
+          },
+          "activationEligible": {
+            "type": "number"
+          },
+          "activated": {
+            "type": "number"
+          },
+          "lessonsStarted": {
+            "type": "number"
+          },
+          "lessonsCompleted": {
+            "type": "number"
+          },
+          "completingLearners": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "activationRate",
+          "lessonCompletionRate",
+          "activeLearners",
+          "signups",
+          "onboarded",
+          "activationEligible",
+          "activated",
+          "lessonsStarted",
+          "lessonsCompleted",
+          "completingLearners"
+        ]
+      },
+      "DashboardExamsDto": {
+        "type": "object",
+        "properties": {
+          "averageScore": {
+            "type": "number",
+            "nullable": true,
+            "description": "Percent of the maximum score, one decimal; null without a result."
+          },
+          "submissions": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "averageScore",
+          "submissions"
+        ]
+      },
+      "DashboardWordLevelDto": {
+        "type": "object",
+        "properties": {
+          "levelCode": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "missingVi": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "levelCode",
+          "total",
+          "missingVi"
+        ]
+      },
+      "DashboardStatusCountDto": {
+        "type": "object",
+        "properties": {
+          "draft": {
+            "type": "number"
+          },
+          "published": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "draft",
+          "published"
+        ]
+      },
+      "DashboardContentDto": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardWordLevelDto"
+            }
+          },
+          "lessons": {
+            "$ref": "#/components/schemas/DashboardStatusCountDto"
+          },
+          "exercises": {
+            "$ref": "#/components/schemas/DashboardStatusCountDto"
+          },
+          "listeningQuestionsWithoutAudio": {
+            "type": "number"
+          },
+          "failedImports": {
+            "type": "number"
+          },
+          "failedSchedules": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "words",
+          "lessons",
+          "exercises",
+          "listeningQuestionsWithoutAudio",
+          "failedImports",
+          "failedSchedules"
+        ]
+      },
+      "DashboardNamedCountDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "count"
+        ]
+      },
+      "DashboardDayCountDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "count"
+        ]
+      },
+      "DashboardOperationsDto": {
+        "type": "object",
+        "properties": {
+          "failedJobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardNamedCountDto"
+            }
+          },
+          "reminderEmails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardDayCountDto"
+            }
+          },
+          "stuckMedia": {
+            "type": "number"
+          },
+          "mediaCleanupRequired": {
+            "type": "number"
+          },
+          "reminderOptOuts": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "failedJobs",
+          "reminderEmails",
+          "stuckMedia",
+          "mediaCleanupRequired",
+          "reminderOptOuts"
+        ]
+      },
+      "AdminDashboardDto": {
+        "type": "object",
+        "properties": {
+          "scoreDistribution": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardScoreBucketDto"
+            }
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardSkillDto"
+            }
+          },
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardActivityDto"
+            }
+          },
+          "range": {
+            "$ref": "#/components/schemas/DashboardRangeDto"
+          },
+          "learners": {
+            "$ref": "#/components/schemas/DashboardLearnersDto"
+          },
+          "previousLearners": {
+            "$ref": "#/components/schemas/DashboardLearnersDto"
+          },
+          "exams": {
+            "$ref": "#/components/schemas/DashboardExamsDto"
+          },
+          "previousExams": {
+            "$ref": "#/components/schemas/DashboardExamsDto"
+          },
+          "content": {
+            "$ref": "#/components/schemas/DashboardContentDto"
+          },
+          "operations": {
+            "$ref": "#/components/schemas/DashboardOperationsDto"
+          }
+        },
+        "required": [
+          "scoreDistribution",
+          "skills",
+          "activity",
+          "range",
+          "learners",
+          "previousLearners",
+          "exams",
+          "previousExams",
+          "content",
+          "operations"
+        ]
+      },
       "AdminUserDto": {
         "type": "object",
         "properties": {
@@ -19716,6 +20300,68 @@
           "pinyin",
           "levelIds",
           "meanings"
+        ]
+      },
+      "PreviewWordImportDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "maxItems": 150
+          },
+          "dataSourceId": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "rows",
+          "dataSourceId",
+          "fileName"
+        ]
+      },
+      "CommitWordImportDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "maxItems": 150
+          },
+          "dataSourceId": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "previewHash": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rows",
+          "dataSourceId",
+          "fileName",
+          "previewHash"
         ]
       },
       "UserProfileResponseDto": {

@@ -9,7 +9,8 @@ Activation và lesson completion của MVP, tính từ dữ liệu first-party �
 - **Q77.** `onboarded` = đã từng tạo `LearningPlan` trước `asOf`.
 - **Q76.** Activation = có ít nhất 1 `lesson_completed` trong 7 ngày đầu sau đăng ký.
 
-Code: `backend/scripts/analytics/p0-product-metrics.ts`. Test:
+Code: SQL ở `backend/src/modules/admin-dashboard/p0-product-metrics.ts`, dùng chung cho script
+`backend/scripts/analytics/p0-product-metrics.ts` và trang Tổng quan của admin (M5.5). Test:
 `backend/test/p0-product-metrics.e2e-spec.ts`.
 
 ## Tham số
@@ -58,17 +59,20 @@ npm run analytics:p0 -- --from 2026-10-01T00:00:00Z --to 2026-11-01T00:00:00Z --
 Tham số sai (thiếu `--from`/`--to`, ngày không hợp lệ, thiếu offset, không thoả
 `from < to <= asOf`) thì exit 2 và không kết nối DB.
 
-## SQL cho Metabase
+## SQL chạy tay
 
-Biến kiểu Text: `{{from}}`, `{{to}}`, `{{as_of}}`, ví dụ `2026-10-01T00:00:00Z`. Cùng
-logic với script.
+Cùng logic với script. Lưu khối dưới vào một tệp rồi chạy bằng role chỉ đọc, ba biến là thời điểm ISO 8601:
+
+```bash
+psql "$DATABASE_URL" -v from=2026-10-01T00:00:00Z -v to=2026-11-01T00:00:00Z -v as_of=2026-11-08T00:00:00Z -f p0-metrics.sql
+```
 
 ```sql
 WITH params AS (
   SELECT
-    ({{from}}::timestamptz AT TIME ZONE 'UTC') AS from_at,
-    ({{to}}::timestamptz AT TIME ZONE 'UTC') AS to_at,
-    ({{as_of}}::timestamptz AT TIME ZONE 'UTC') AS as_of
+    (:'from'::timestamptz AT TIME ZONE 'UTC') AS from_at,
+    (:'to'::timestamptz AT TIME ZONE 'UTC') AS to_at,
+    (:'as_of'::timestamptz AT TIME ZONE 'UTC') AS as_of
 ),
 cohort AS (
   SELECT u.id, u."createdAt"
@@ -134,6 +138,5 @@ FROM activation a;
 ## Quyền riêng tư
 
 - Kết quả chỉ có số tổng; không có `userId`, email hay dòng chi tiết nào.
-- Metabase đọc bằng role chỉ đọc hoặc replica (ADR-008 §10). Không dựng dashboard có
-  bảng chi tiết theo user từ các bảng trên.
+- Dashboard nằm trong trang admin (ADR-008 §10, Q495). Bảng hoạt động gần đây chỉ có tên đã che, không id, email hay IP.
 - Không gửi dữ liệu ra dịch vụ analytics bên thứ ba (ADR-008 §10).

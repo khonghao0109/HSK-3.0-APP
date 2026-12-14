@@ -16,13 +16,19 @@ export type AdminNavItem = {
   key: string;
   label: string;
   icon: AdminIconName;
-  href?: `/admin/${string}`;
+  href?: '/admin' | `/admin/${string}`;
   /** Tiền tố đường dẫn khi href có query (M5.4: Truyện). */
   match?: `/admin/${string}`;
 };
 
 export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
-  { key: 'dashboard', label: 'Tổng quan', icon: 'layout-dashboard' },
+  // M5.5 (Q495).
+  {
+    key: 'dashboard',
+    label: 'Tổng quan',
+    icon: 'layout-dashboard',
+    href: '/admin',
+  },
   {
     key: 'content',
     label: 'Nội dung',
@@ -100,7 +106,10 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
 ];
 
 function isCurrent(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
+  // /admin là tiền tố của mọi trang quản trị: chỉ khớp đúng trang Tổng quan.
+  return (
+    pathname === href || (href !== '/admin' && pathname.startsWith(`${href}/`))
+  );
 }
 
 /**

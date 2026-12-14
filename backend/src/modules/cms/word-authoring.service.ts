@@ -39,7 +39,7 @@ type Tx = Prisma.TransactionClient;
 
 const PURE_HAN = /^\p{Script=Han}+$/u;
 
-const WORD_ADMIN_SELECT = {
+export const WORD_ADMIN_SELECT = {
   id: true,
   hanzi: true,
   traditional: true,
@@ -58,7 +58,12 @@ const WORD_ADMIN_SELECT = {
   updatedAt: true,
 } satisfies Prisma.WordSelect;
 
-type WordRow = Prisma.WordGetPayload<{ select: typeof WORD_ADMIN_SELECT }>;
+export type WordRow = Prisma.WordGetPayload<{
+  select: typeof WORD_ADMIN_SELECT;
+}>;
+export type RevisionRow = Prisma.ContentRevisionGetPayload<{
+  select: typeof REVISION_SELECT;
+}>;
 
 /** Admin-authored rows: no DataSource. Source rows are never written here. */
 const ADMIN_OWNED = { dataSourceId: null };
@@ -214,26 +219,11 @@ export class WordAuthoringService {
       this.prisma.$transaction(async (tx) => {
         await lockActiveCmsActor(tx, actor.id);
         await lockLevels(tx, snapshot.levelIds);
-        const word = await tx.word.create({
-          data: {
-            ...wordFields(snapshot),
-            status: 'draft',
-            createdById: actor.id,
-            updatedById: actor.id,
-          },
-          select: WORD_ADMIN_SELECT,
-        });
-        const revision = await tx.contentRevision.create({
-          data: {
-            entityType: 'word',
-            entityId: word.id,
-            revision: 1,
-            snapshot,
-            contentHash: sha256CanonicalJson(snapshot),
-            authorId: actor.id,
-          },
-          select: REVISION_SELECT,
-        });
+        const { word, revision } = await this.createDraftInTx(
+          tx,
+          actor.id,
+          snapshot,
+        );
         await audit(tx, actor.id, context, 'word.created', word, revision);
         return {
           success: true as const,
@@ -273,26 +263,13 @@ export class WordAuthoringService {
             data: { word, revision: latest, idempotent: true },
           };
         }
-        const revision = await tx.contentRevision.create({
-          data: {
-            entityType: 'word',
-            entityId: wordId,
-            revision: (latest?.revision ?? 0) + 1,
-            snapshot,
-            contentHash,
-            authorId: actor.id,
-          },
-          select: REVISION_SELECT,
-        });
-        // A published word keeps serving its live row until the next publish.
-        const current =
-          word.status === 'draft'
-            ? await tx.word.update({
-                where: { id: wordId },
-                data: { ...wordFields(snapshot), updatedById: actor.id },
-                select: WORD_ADMIN_SELECT,
-              })
-            : word;
+        const { word: current, revision } = await this.addRevisionInTx(
+          tx,
+          actor.id,
+          word,
+          latest,
+          snapshot,
+        );
         await audit(
           tx,
           actor.id,
@@ -482,6 +459,48 @@ export class WordAuthoringService {
     );
   }
 
+  /** A draft word with revision 1; the caller locks the Levels and audits. */
+  async createDraftInTx(tx: Tx, actorId: number, snapshot: WordSnapshot) {
+    const word = await tx.word.create({
+      data: {
+        ...wordFields(snapshot),
+        status: 'draft',
+        createdById: actorId,
+        updatedById: actorId,
+      },
+      select: WORD_ADMIN_SELECT,
+    });
+    const revision = await createRevision(tx, actorId, word.id, 1, snapshot);
+    return { word, revision };
+  }
+
+  /** The next revision of a locked word; the caller audits. */
+  async addRevisionInTx(
+    tx: Tx,
+    actorId: number,
+    word: WordRow,
+    latest: RevisionRow | null,
+    snapshot: WordSnapshot,
+  ) {
+    const revision = await createRevision(
+      tx,
+      actorId,
+      word.id,
+      (latest?.revision ?? 0) + 1,
+      snapshot,
+    );
+    // A published word keeps serving its live row until the next publish.
+    const current =
+      word.status === 'draft'
+        ? await tx.word.update({
+            where: { id: word.id },
+            data: { ...wordFields(snapshot), updatedById: actorId },
+            select: WORD_ADMIN_SELECT,
+          })
+        : word;
+    return { word: current, revision };
+  }
+
   /** Actor → Level(s) FOR SHARE in id order → Word FOR UPDATE. */
   private async lockWord(
     tx: Tx,
@@ -511,8 +530,35 @@ export class WordAuthoringService {
   }
 }
 
-/** Locks the Levels FOR SHARE; each must exist and not be archived (404). */
-async function lockLevels(tx: Tx, levelIds: readonly number[]) {
+function createRevision(
+  tx: Tx,
+  authorId: number,
+  wordId: number,
+  revision: number,
+  snapshot: WordSnapshot,
+) {
+  return tx.contentRevision.create({
+    data: {
+      entityType: 'word',
+      entityId: wordId,
+      revision,
+      snapshot,
+      contentHash: sha256CanonicalJson(snapshot),
+      authorId,
+    },
+    select: REVISION_SELECT,
+  });
+}
+
+/**
+ * Locks the Levels FOR SHARE; each must exist and not be archived (404).
+ * `missingOk`: the import reports a missing Level as a row error instead.
+ */
+export async function lockLevels(
+  tx: Tx,
+  levelIds: readonly number[],
+  { missingOk = false } = {},
+) {
   if (levelIds.length === 0) return;
   const ids = [...new Set(levelIds)].sort((a, b) => a - b);
   const rows = await tx.$queryRaw<Array<{ id: number }>>`
@@ -520,7 +566,7 @@ async function lockLevels(tx: Tx, levelIds: readonly number[]) {
     WHERE "id" IN (${Prisma.join(ids)}) AND "deletedAt" IS NULL
     ORDER BY "id" FOR SHARE
   `;
-  if (rows.length !== ids.length) {
+  if (rows.length !== ids.length && !missingOk) {
     throw new NotFoundException('Level not found.');
   }
 }
@@ -568,7 +614,7 @@ function wordFields(snapshot: WordSnapshot) {
  * A level in `wantedLevelIds` that a source already gives counts as present:
  * publish cannot add an admin row next to it (`@@unique([wordId, levelId])`).
  */
-async function liveSnapshot(
+export async function liveSnapshot(
   db: Tx,
   word: Pick<
     WordRow,

@@ -16,6 +16,7 @@ import {
   exerciseImportPreviewEnvelopeSchema,
   importRowErrorSchema,
   questionImportCommitSchema,
+  wordImportCommitSchema,
 } from './exercise-import-contract';
 import {
   EXERCISE_IMPORT_BFF_MAX_BYTES,
@@ -23,7 +24,7 @@ import {
 } from './exercise-import-values';
 
 /**
- * BFF nhập bài tập (M5.1b2, TL-27/TL-30; Z1/Z12) và câu hỏi (M5.4): thứ tự kiểm thật là
+ * BFF nhập bài tập (M5.1b2, TL-27/TL-30; Z1/Z12), câu hỏi và từ vựng (M5.4): thứ tự kiểm thật là
  * Origin 403 → cookie 401 → Content-Length/body 413 → JSON 400 →
  * (commit: key 400) → backend. Chỉ `code`/`details` đã lọc của
  * BackendRequestError đi tiếp (TL-31 để client map 422 và giữ details.errors).
@@ -32,7 +33,9 @@ type ImportEndpoints = {
   previewPath: string;
   commitPath: string;
   commitSchema:
-    typeof exerciseImportCommitSchema | typeof questionImportCommitSchema;
+    | typeof exerciseImportCommitSchema
+    | typeof questionImportCommitSchema
+    | typeof wordImportCommitSchema;
 };
 
 const EXERCISE_IMPORT: ImportEndpoints = {
@@ -46,6 +49,13 @@ const QUESTION_IMPORT: ImportEndpoints = {
   previewPath: '/api/v1/admin/cms/question-imports/preview',
   commitPath: '/api/v1/admin/cms/question-imports',
   commitSchema: questionImportCommitSchema,
+};
+
+/** M5.4 (A.8k): nhập từ vựng. */
+const WORD_IMPORT: ImportEndpoints = {
+  previewPath: '/api/v1/admin/cms/word-imports/preview',
+  commitPath: '/api/v1/admin/cms/word-imports',
+  commitSchema: wordImportCommitSchema,
 };
 
 /** Z10: mã máy của lỗi thiếu/sai Idempotency-Key để client/e2e khẳng định. */
@@ -202,4 +212,16 @@ export function handleQuestionImportCommit(
   request: NextRequest,
 ): Promise<NextResponse> {
   return handleCommit(request, QUESTION_IMPORT);
+}
+
+export function handleWordImportPreview(
+  request: NextRequest,
+): Promise<NextResponse> {
+  return handlePreview(request, WORD_IMPORT);
+}
+
+export function handleWordImportCommit(
+  request: NextRequest,
+): Promise<NextResponse> {
+  return handleCommit(request, WORD_IMPORT);
 }

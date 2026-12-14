@@ -662,9 +662,10 @@ export class DataExportJob implements OnApplicationBootstrap {
               channel: string;
               createdAt: Date;
               sentAt: Date | null;
+              optedOutAt: Date | null;
             }>
           >(Prisma.sql`
-            SELECT "localDate", channel, "createdAt", "sentAt"
+            SELECT "localDate", channel, "createdAt", "sentAt", "optedOutAt"
             FROM "StudyReminderDispatch"
             WHERE "userId" = ${userId}
             ORDER BY "localDate" DESC
