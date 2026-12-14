@@ -64,6 +64,14 @@ describe('ReviewOverviewView (M3.3b, Q270)', () => {
     ).toHaveAttribute('href', '/learn/review/session');
   });
 
+  it('links Sổ lỗi, as the app does (M3.6)', async () => {
+    view(transport({ ok: true, data: overview }));
+    expect(await screen.findByRole('link', { name: 'Sổ lỗi' })).toHaveAttribute(
+      'href',
+      '/learn/review/mistakes',
+    );
+  });
+
   it('shows the 7-day retention, the 3/7/14-day split and no streak (Q269)', async () => {
     view(transport({ ok: true, data: overview }));
     expect(

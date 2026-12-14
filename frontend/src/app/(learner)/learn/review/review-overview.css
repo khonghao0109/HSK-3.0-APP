@@ -91,7 +91,8 @@
 
 /* W-04: forced colors drop the box-shadow ring (Q12): keep a system outline. */
 @media (forced-colors: active) {
-  .learner-app a.rvo-stat:focus-visible {
+  .learner-app a.rvo-stat:focus-visible,
+  .learner-app .rvo-mistakes:focus-visible {
     outline: 2px solid CanvasText;
     outline-offset: 2px;
   }
@@ -143,6 +144,33 @@
   font-size: var(--fs-xs);
   line-height: 1.3;
   color: var(--slate-700);
+}
+
+/* M3.6 Pha 2c: lối vào Sổ lỗi (mobile/src/app/review/index.tsx). */
+.learner-app .rvo-mistakes {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 48px;
+  margin-top: var(--sp-3);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--jade-800);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  text-decoration: none;
+}
+.learner-app .rvo-mistakes span {
+  flex: 1;
+}
+.learner-app .rvo-mistakes:hover {
+  border-color: var(--jade-600);
+}
+.learner-app .rvo-mistakes:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .learner-app .rvo-soon {

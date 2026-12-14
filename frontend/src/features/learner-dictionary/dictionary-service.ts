@@ -4,10 +4,12 @@ import { backend } from '@/lib/api/server-backend';
 import { parseServerEnv } from '@/lib/config/env-schema';
 
 import {
+  backendDictionaryCharacterSchema,
   backendDictionarySavedSchema,
   backendDictionarySearchSchema,
   backendDictionaryWordSchema,
   backendSavedWordsSchema,
+  type DictionaryCharacterDetail,
   type DictionarySearchItem,
   type DictionaryWordDetail,
 } from './dictionary-contract';
@@ -37,6 +39,17 @@ export async function getWord(
     token,
   });
   return backendDictionaryWordSchema.parse(response).data;
+}
+
+export async function getCharacter(
+  token: string,
+  hanzi: string,
+): Promise<DictionaryCharacterDetail> {
+  const response = await backend.request(
+    `/api/v1/dictionary/characters/${encodeURIComponent(hanzi)}`,
+    { token },
+  );
+  return backendDictionaryCharacterSchema.parse(response).data;
 }
 
 export async function getSaved(token: string, id: number): Promise<boolean> {

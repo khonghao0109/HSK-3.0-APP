@@ -1901,6 +1901,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dictionary/characters/{hanzi}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** M3.4d: one Han character; keep it below `characters/strokes`. */
+        get: operations["DictionaryController_getCharacter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dictionary/saved-words": {
         parameters: {
             query?: never;
@@ -4574,6 +4591,41 @@ export interface components {
             mimeType: string | null;
             duration: number | null;
         };
+        DictionaryCharacterEntryDto: {
+            id: number;
+            hanzi: string;
+            pinyin: string;
+            pinyinTone: string | null;
+            meanings: components["schemas"]["DictionaryRelatedWordMeaningDto"][];
+            /** @description Name of the lowest public Level. */
+            level: string | null;
+            audio: components["schemas"]["DictionaryWordAudioDto"] | null;
+        };
+        DictionaryRadicalDto: {
+            /** @description The radical as it is written in this character: `扌` in 打, `手` in 拿. */
+            hanzi: string;
+            /** @description Approved Hán Việt name of the radical. */
+            hanViet: string | null;
+            /** @description Strokes of the form in `hanzi`. */
+            strokeCount: number;
+        };
+        DictionaryCharacterDetailDto: {
+            /** @description SVG paths, as in `GET /dictionary/characters/strokes`; `null` without stroke data. */
+            strokes: string[] | null;
+            /** @description One entry per stroke: a list of `[x, y]` points. */
+            medians: number[][][] | null;
+            /** @description Source of the strokes; `null` without stroke data. */
+            strokeSource: components["schemas"]["CharacterStrokesSourceDto"] | null;
+            /** @description Public words that are exactly this character, HSK words first. */
+            entries: components["schemas"]["DictionaryCharacterEntryDto"][];
+            /** @description At most 20 public HSK words containing the character, lowest Level first, without `entries`. */
+            words: components["schemas"]["DictionaryRelatedWordDto"][];
+            hanzi: string;
+            /** @description Approved Hán Việt readings, the usual one first, joined by ", "; `null` when none is approved. */
+            hanViet: string | null;
+            strokeCount: number | null;
+            radical: components["schemas"]["DictionaryRadicalDto"] | null;
+        };
         SavedWordDto: {
             wordId: number;
             hanzi: string;
@@ -4600,6 +4652,13 @@ export interface components {
             source: components["schemas"]["DictionaryWordSourceDto"];
             audio: components["schemas"]["DictionaryWordAudioDto"] | null;
         };
+        DictionaryWordCharacterDto: {
+            hanzi: string;
+            /** @description Approved Hán Việt readings, the usual one first, joined by ", "; `null` when none is approved. */
+            hanViet: string | null;
+            strokeCount: number | null;
+            radical: components["schemas"]["DictionaryRadicalDto"] | null;
+        };
         DictionaryWordMeaningDto: {
             order: number;
             en: string | null;
@@ -4618,6 +4677,10 @@ export interface components {
             examples: components["schemas"]["DictionaryWordExampleDto"][];
             /** @description At most 4 public HSK words sharing a character (Q307). */
             related: components["schemas"]["DictionaryRelatedWordDto"][];
+            /** @description Hán Việt of the whole word; `null` when a character has several approved readings or none (M3.4d). */
+            hanViet: string | null;
+            /** @description Distinct Han characters of the word, in order (M3.4d). */
+            characters: components["schemas"]["DictionaryWordCharacterDto"][];
             id: number;
             hanzi: string;
             traditional: string | null;
@@ -10579,6 +10642,37 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["CharacterStrokesResponseDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    DictionaryController_getCharacter: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                /** @description Exactly one Han character, URL-encoded. */
+                hanzi: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["DictionaryCharacterDetailDto"];
                         meta: components["schemas"]["ApiResponseMetaDto"];
                     };
                 };

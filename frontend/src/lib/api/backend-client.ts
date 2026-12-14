@@ -146,6 +146,8 @@ const ALLOWED_PATHS = [
   // Q481: Sổ từ, with page, limit, levelCode and q.
   /^\/api\/v1\/dictionary\/saved-words(?:\?[^#]*)?$/,
   /^\/api\/v1\/dictionary\/characters\/strokes\?hanzi=[^&#]+$/,
+  // M3.4d: one URL-encoded character (3 or 4 UTF-8 bytes).
+  /^\/api\/v1\/dictionary\/characters\/(?:%[0-9A-F]{2}){3,4}$/,
   // M4.2a (TL-118): exam intro + start. M4.2b Pha B (TL-134) adds the four
   // attempt routes; the question key is the snapshot key `q<number>` only.
   // M4.5 B1: the paginated learner list (query string filtered: level, skill,

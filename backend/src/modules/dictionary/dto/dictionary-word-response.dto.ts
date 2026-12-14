@@ -68,6 +68,24 @@ export class DictionaryRelatedWordDto {
   level!: string | null;
 }
 
+/** Kangxi radical of a character, from Unihan (M3.4d). */
+export class DictionaryRadicalDto {
+  /** The radical as it is written in this character: `扌` in 打, `手` in 拿. */
+  hanzi!: string;
+  /** Approved Hán Việt name of the radical. */
+  hanViet!: string | null;
+  /** Strokes of the form in `hanzi`. */
+  strokeCount!: number;
+}
+
+export class DictionaryWordCharacterDto {
+  hanzi!: string;
+  /** Approved Hán Việt readings, the usual one first, joined by ", "; `null` when none is approved. */
+  hanViet!: string | null;
+  strokeCount!: number | null;
+  radical!: DictionaryRadicalDto | null;
+}
+
 /** SRS review card word (Q364): the detail plus the word's playable audio. */
 export class ReviewWordDto extends DictionaryWordDetailDto {
   audio!: DictionaryWordAudioDto | null;
@@ -80,6 +98,10 @@ export class DictionaryWordFullDetailDto extends DictionaryWordDetailDto {
   examples!: DictionaryWordExampleDto[];
   /** At most 4 public HSK words sharing a character (Q307). */
   related!: DictionaryRelatedWordDto[];
+  /** Hán Việt of the whole word; `null` when a character has several approved readings or none (M3.4d). */
+  hanViet!: string | null;
+  /** Distinct Han characters of the word, in order (M3.4d). */
+  characters!: DictionaryWordCharacterDto[];
 }
 
 export class DictionaryWordSavedDto {

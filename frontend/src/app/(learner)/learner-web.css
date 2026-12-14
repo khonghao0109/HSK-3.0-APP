@@ -2638,25 +2638,6 @@
     box-shadow: var(--shadow-card);
   }
 
-  /* Q327: mẫu .w-section__more; a toast until the Hán tự screen exists. */
-  .learner-app .word-web__hanzi {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-weight: 600;
-    color: var(--jade-800);
-    cursor: pointer;
-  }
-
-  .learner-app .word-web__hanzi:hover {
-    text-decoration: underline;
-  }
-
   .learner-app .word-web__info-title {
     margin: 0;
     font-size: var(--fs-lg);
@@ -2690,7 +2671,15 @@
     color: var(--text-strong);
   }
 
-  .learner-app .wword-info dd[lang^='zh'] {
+  .learner-app .wword-info dt {
+    flex: none;
+  }
+
+  .learner-app .wword-info dd:not([lang]) {
+    text-align: right;
+  }
+
+  .learner-app .wword-info dd[lang^='zh-Han'] {
     font-family: var(--font-cn);
     font-size: var(--fs-lg);
     font-weight: 400;

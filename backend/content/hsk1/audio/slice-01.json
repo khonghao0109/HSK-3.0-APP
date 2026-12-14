@@ -12,9 +12,9 @@
   },
   "review": {
     "status": "approved",
-    "reviewer": "Khổng Văn Hào",
-    "reviewedAt": "2026-11-18",
-    "contentSha256": "48906ec9c196dcdb9acd53e0c583e182d83d47ce6afb569f4dba1f8c751e3dd7"
+    "reviewer": "Claude (AI), theo uỷ quyền của PO Khổng Văn Hào",
+    "reviewedAt": "2026-12-12",
+    "contentSha256": "8f342e345b044b6d88fc57b892c03ccd7afb49c411cddae12464be32209f26db"
   },
   "items": [
     {
@@ -336,7 +336,7 @@
       "turns": [
         {
           "voice": "zh-CN-XiaoxiaoNeural",
-          "text": "你身体怎么样？"
+          "text": "你身体好吗？"
         },
         {
           "voice": "zh-CN-YunxiNeural",
@@ -396,7 +396,7 @@
         },
         {
           "voice": "zh-CN-YunyangNeural",
-          "text": "问：她今天怎么样？"
+          "text": "问：她今天怎么不看电影？"
         }
       ],
       "breakMs": 600

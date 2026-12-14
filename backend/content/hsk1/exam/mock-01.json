@@ -742,9 +742,9 @@
                 "turns": [
                   {
                     "speaker": "female",
-                    "hanzi": "你身体怎么样？",
-                    "pinyin": "Nǐ shēntǐ zěnmeyàng?",
-                    "vi": "Sức khỏe bạn thế nào?"
+                    "hanzi": "你身体好吗？",
+                    "pinyin": "Nǐ shēntǐ hǎo ma?",
+                    "vi": "Bạn có khỏe không?"
                   },
                   {
                     "speaker": "male",
@@ -754,7 +754,7 @@
                   }
                 ]
               },
-              "explanation": "Nữ: 你身体怎么样？ (Nǐ shēntǐ zěnmeyàng?) – \"Sức khỏe bạn thế nào?\" Nam: 我病了，想去医院看医生。 (Wǒ bìng le, xiǎng qù yīyuàn kàn yīshēng.) – \"Tôi ốm rồi, muốn đi bệnh viện khám bác sĩ.\" Người đàn ông ốm, đi bệnh viện gặp bác sĩ nên chọn tranh A.",
+              "explanation": "Nữ: 你身体好吗？ (Nǐ shēntǐ hǎo ma?) – \"Bạn có khỏe không?\" Nam: 我病了，想去医院看医生。 (Wǒ bìng le, xiǎng qù yīyuàn kàn yīshēng.) – \"Tôi ốm rồi, muốn đi bệnh viện khám bác sĩ.\" Người đàn ông ốm, đi bệnh viện gặp bác sĩ nên chọn tranh A.",
               "difficulty": 1,
               "tags": [
                 "nghe-hoi-thoai-chon-tranh",
@@ -972,13 +972,13 @@
                   },
                   {
                     "speaker": "narrator",
-                    "hanzi": "问：她今天怎么样？",
-                    "pinyin": "Wèn: Tā jīntiān zěnmeyàng?",
-                    "vi": "Hỏi: Hôm nay cô ấy thế nào?"
+                    "hanzi": "问：她今天怎么不看电影？",
+                    "pinyin": "Wèn: Tā jīntiān zěnme bú kàn diànyǐng?",
+                    "vi": "Hỏi: Sao hôm nay cô ấy không xem phim?"
                   }
                 ]
               },
-              "explanation": "Đoạn nghe: 我今天很忙，没有时间看电影。 (Wǒ jīntiān hěn máng, méiyǒu shíjiān kàn diànyǐng.) – \"Hôm nay tôi rất bận, không có thời gian xem phim.\" Câu hỏi: 她今天怎么样？ – \"Hôm nay cô ấy thế nào?\" Cô ấy nói \"我今天很忙\" nên đáp án là 很忙 – rất bận.",
+              "explanation": "Đoạn nghe: 我今天很忙，没有时间看电影。 (Wǒ jīntiān hěn máng, méiyǒu shíjiān kàn diànyǐng.) – \"Hôm nay tôi rất bận, không có thời gian xem phim.\" Câu hỏi: 她今天怎么不看电影？ – \"Sao hôm nay cô ấy không xem phim?\" Cô ấy nói \"我今天很忙\" nên đáp án là 很忙 – rất bận.",
               "difficulty": 2,
               "tags": [
                 "nghe-doan-chon-dap-an",

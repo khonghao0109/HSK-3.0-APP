@@ -37,6 +37,21 @@ const xuexi: WordView = {
     attribution: null,
   },
   related: [],
+  hanViet: 'học tập',
+  characters: [
+    {
+      hanzi: '学',
+      hanViet: 'học',
+      strokeCount: 8,
+      radical: { hanzi: '子', hanViet: 'tử', strokeCount: 3 },
+    },
+    {
+      hanzi: '习',
+      hanViet: 'tập',
+      strokeCount: 3,
+      radical: { hanzi: '乙', hanViet: 'ất', strokeCount: 1 },
+    },
+  ],
 };
 
 const nihao: WordView = {
@@ -51,6 +66,11 @@ const nihao: WordView = {
   exampleSources: [],
   source: null,
   related: [],
+  hanViet: null,
+  characters: [
+    { hanzi: '你', hanViet: null, strokeCount: null, radical: null },
+    { hanzi: '好', hanViet: 'hảo, hiếu', strokeCount: 6, radical: null },
+  ],
 };
 
 function renderWord(
@@ -260,15 +280,78 @@ describe('WordDetail', () => {
     expect(heading.closest('.word-web__act')).not.toBeNull();
   });
 
-  it('"Xem chi tiết Hán tự" toasts "Tính năng sắp ra mắt." (Q327)', () => {
+  it('links each character to its Hán tự page, on web and below 1024px (M3.4d, replaces the Q327 toast)', () => {
     renderWord();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Xem chi tiết Hán tự' }),
+    const links = screen.getAllByRole('link', { name: /^Xem chi tiết Hán tự/ });
+    expect(
+      links.map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['Xem chi tiết Hán tự 学', '/learn/dictionary/hanzi/%E5%AD%A6'],
+      ['Xem chi tiết Hán tự 习', '/learn/dictionary/hanzi/%E4%B9%A0'],
+      ['Xem chi tiết Hán tự 学', '/learn/dictionary/hanzi/%E5%AD%A6'],
+      ['Xem chi tiết Hán tự 习', '/learn/dictionary/hanzi/%E4%B9%A0'],
+    ]);
+  });
+
+  it('a word of one character has one link without the character, and facts as the sample writes them (M3.4d)', () => {
+    renderWord({
+      ...xuexi,
+      hanzi: '学',
+      traditional: null,
+      hanViet: 'học',
+      characters: xuexi.characters.slice(0, 1),
+    });
+    const card = screen
+      .getByRole('heading', { name: 'Thông tin từ' })
+      .closest('section') as HTMLElement;
+    expect(
+      within(card).getByRole('link', { name: 'Xem chi tiết Hán tự' }),
+    ).toBeInTheDocument();
+    const rows = Array.from(card.querySelectorAll('dl > div')).map(
+      (row) => row.textContent,
     );
-    expect(toasts()).toEqual(['Tính năng sắp ra mắt.']);
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Tính năng sắp ra mắt.',
+    expect(rows.slice(0, 3)).toEqual([
+      'Âm Hán Việthọc',
+      'Bộ thủ子 (tử) · 3 nét',
+      'Số nét8 nét',
+    ]);
+  });
+
+  it('names the character of each radical and stroke count in a longer word', () => {
+    renderWord();
+    const facts = document.querySelector('.word-kv dl') as HTMLElement;
+    expect(
+      Array.from(facts.querySelectorAll('.word-fact')).map(
+        (line) => line.textContent,
+      ),
+    ).toEqual([
+      '学: 子 (tử) · 3 nét',
+      '习: 乙 (ất) · 1 nét',
+      '学: 8 nét',
+      '习: 3 nét',
+    ]);
+  });
+
+  it('offers no Hán tự page for a character without any data', () => {
+    renderWord({
+      ...xuexi,
+      characters: [
+        xuexi.characters[0]!,
+        { hanzi: '习', hanViet: null, strokeCount: null, radical: null },
+      ],
+    });
+    const links = screen.getAllByRole('link', { name: /Xem chi tiết Hán tự/ });
+    expect(new Set(links.map((link) => link.textContent))).toEqual(
+      new Set(['Xem chi tiết Hán tự 学']),
     );
+  });
+
+  it('hides a fact nobody approved or has data for', () => {
+    renderWord(nihao);
+    const facts = document.querySelector('.word-kv dl') as HTMLElement;
+    expect(within(facts).queryByText('Âm Hán Việt')).toBeNull();
+    expect(within(facts).queryByText('Bộ thủ')).toBeNull();
+    expect(facts.textContent).toBe('Số nét好: 6 nét');
   });
 
   it.each([
@@ -484,7 +567,10 @@ describe('WordDetail', () => {
     expect(menu).toHaveAttribute('hidden');
     // The focused item vanished with the menu: focus goes back to ⋮.
     expect(more).toHaveFocus();
-    expect(toasts()).toEqual(['Tính năng sắp ra mắt.']);
+    expect(vi.mocked(useRouter)().push).toHaveBeenCalledWith(
+      '/learn/dictionary/hanzi/%E5%AD%A6',
+    );
+    expect(toasts()).toEqual([]);
 
     fireEvent.click(more);
     fireEvent.click(document.body);

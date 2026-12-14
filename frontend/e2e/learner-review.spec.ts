@@ -313,6 +313,15 @@ test.describe('Learner review session (M3.3a)', () => {
         .filter({ visible: true })
         .getByRole('link', { name: 'Ôn tập' }),
     ).toHaveAttribute('aria-current', 'page');
+    // M3.6 Pha 2c: the way into Sổ lỗi, and back.
+    const mistakes = page.getByRole('link', { name: 'Sổ lỗi', exact: true });
+    expect((await mistakes.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(
+      44,
+    );
+    await mistakes.click();
+    await expect(page).toHaveURL(/\/learn\/review\/mistakes$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/learn\/review$/);
     await due.click();
     await expect(page).toHaveURL(/\/learn\/review\/session$/);
     await expect(front(page)).toHaveText(WORDS[0].hanzi);

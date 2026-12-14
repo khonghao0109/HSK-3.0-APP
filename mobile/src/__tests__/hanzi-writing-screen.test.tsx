@@ -110,7 +110,7 @@ describe('Luyện viết Hán tự', () => {
     await show();
     expect(screen.getByText(/Dữ liệu nét chữ:/)).toBeTruthy();
     await press('Xong');
-    await press('Xong, quay lại chi tiết từ');
+    await press('Xong, quay lại');
     expect(router.back).toHaveBeenCalledTimes(2);
   });
 
@@ -119,7 +119,7 @@ describe('Luyện viết Hán tự', () => {
     await show();
     router.canGoBack.mockReturnValue(false);
     await press('Xong');
-    await press('Xong, quay lại chi tiết từ');
+    await press('Xong, quay lại');
     expect(router.back).not.toHaveBeenCalled();
     expect(router.replace.mock.calls).toEqual([['/dictionary'], ['/dictionary']]);
     router.canGoBack.mockReturnValue(true);

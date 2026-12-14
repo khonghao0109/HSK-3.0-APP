@@ -415,6 +415,12 @@ describe('Dictionary words E2E (M2.6a)', () => {
       audio: null,
       examples: expect.any(Array),
       related: expect.any(Array),
+      // M3.4d: their values are checked in dictionary-characters.e2e-spec.ts.
+      hanViet: null,
+      characters: [
+        expect.objectContaining({ hanzi: '学' }),
+        expect.objectContaining({ hanzi: '习' }),
+      ],
     });
     expect(Object.keys(response.body.data)).toEqual([
       'id',
@@ -429,6 +435,8 @@ describe('Dictionary words E2E (M2.6a)', () => {
       'audio',
       'examples',
       'related',
+      'hanViet',
+      'characters',
     ]);
   });
 

@@ -1,6 +1,6 @@
 /** Server reads and writes of the dictionary screens (api.md A.5, M7.7c Pha C). */
 import { requestJson } from '../api/client';
-import { parseSaveResult, parseSearchResults, parseWordPage, parseWordSaved, type SearchItem, type WordPage } from '../api/dictionary-contract';
+import { type CharacterPage, parseCharacterPage, parseSaveResult, parseSearchResults, parseWordPage, parseWordSaved, type SearchItem, type WordPage } from '../api/dictionary-contract';
 import { ApiError, type AuthSession } from '../auth/session';
 import { freshKey } from '../learn/lesson-progress';
 
@@ -17,6 +17,16 @@ export async function loadWord(session: Requester, id: number): Promise<{ word: 
   try {
     const [word, saved] = await Promise.all([requestJson(session, `/dictionary/words/${id}`, parseWordPage), isWordSaved(session, id)]);
     return { word, saved };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** Chi tiết Hán tự (M3.4d); null: no such character (404). */
+export async function loadCharacter(session: Requester, hanzi: string): Promise<CharacterPage | null> {
+  try {
+    return await requestJson(session, `/dictionary/characters/${encodeURIComponent(hanzi)}`, parseCharacterPage);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;

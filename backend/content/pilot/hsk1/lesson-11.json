@@ -271,7 +271,7 @@
     {
       "key": "t02",
       "type": "grammar",
-      "title": "Ngữ pháp (1/2): Từ phương vị + 边 · A 在 B (的) + phương vị",
+      "title": "Ngữ pháp (1/2): Từ phương vị -边 (上边, 左边…) · A 在 B (的) + phương vị",
       "subtitle": "Ba điểm ngữ pháp để nói đồ vật, người, nơi chốn ở đâu",
       "orderIndex": 3,
       "isPremium": false,
@@ -279,7 +279,7 @@
       "content": [
         {
           "type": "grammar_point",
-          "title": "Từ phương vị + 边",
+          "title": "Từ phương vị -边 (上边, 左边…)",
           "formula": [
             {
               "role": "other",

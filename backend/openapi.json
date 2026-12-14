@@ -9198,6 +9198,63 @@
         ]
       }
     },
+    "/api/v1/dictionary/characters/{hanzi}": {
+      "get": {
+        "operationId": "DictionaryController_getCharacter",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "hanzi",
+            "required": true,
+            "in": "path",
+            "description": "Exactly one Han character, URL-encoded.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DictionaryCharacterDetailDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "summary": "M3.4d: one Han character; keep it below `characters/strokes`.",
+        "tags": [
+          "Dictionary"
+        ]
+      }
+    },
     "/api/v1/dictionary/saved-words": {
       "get": {
         "operationId": "DictionaryController_listSavedWords",
@@ -19958,6 +20015,161 @@
           "duration"
         ]
       },
+      "DictionaryCharacterEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "hanzi": {
+            "type": "string"
+          },
+          "pinyin": {
+            "type": "string"
+          },
+          "pinyinTone": {
+            "type": "string",
+            "nullable": true
+          },
+          "meanings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionaryRelatedWordMeaningDto"
+            }
+          },
+          "level": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name of the lowest public Level."
+          },
+          "audio": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DictionaryWordAudioDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "hanzi",
+          "pinyin",
+          "pinyinTone",
+          "meanings",
+          "level",
+          "audio"
+        ]
+      },
+      "DictionaryRadicalDto": {
+        "type": "object",
+        "properties": {
+          "hanzi": {
+            "type": "string",
+            "description": "The radical as it is written in this character: `扌` in 打, `手` in 拿."
+          },
+          "hanViet": {
+            "type": "string",
+            "nullable": true,
+            "description": "Approved Hán Việt name of the radical."
+          },
+          "strokeCount": {
+            "type": "number",
+            "description": "Strokes of the form in `hanzi`."
+          }
+        },
+        "required": [
+          "hanzi",
+          "hanViet",
+          "strokeCount"
+        ]
+      },
+      "DictionaryCharacterDetailDto": {
+        "type": "object",
+        "properties": {
+          "strokes": {
+            "nullable": true,
+            "description": "SVG paths, as in `GET /dictionary/characters/strokes`; `null` without stroke data.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "medians": {
+            "type": "array",
+            "nullable": true,
+            "description": "One entry per stroke: a list of `[x, y]` points.",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "strokeSource": {
+            "nullable": true,
+            "description": "Source of the strokes; `null` without stroke data.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CharacterStrokesSourceDto"
+              }
+            ]
+          },
+          "entries": {
+            "description": "Public words that are exactly this character, HSK words first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionaryCharacterEntryDto"
+            }
+          },
+          "words": {
+            "description": "At most 20 public HSK words containing the character, lowest Level first, without `entries`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionaryRelatedWordDto"
+            }
+          },
+          "hanzi": {
+            "type": "string"
+          },
+          "hanViet": {
+            "type": "string",
+            "nullable": true,
+            "description": "Approved Hán Việt readings, the usual one first, joined by \", \"; `null` when none is approved."
+          },
+          "strokeCount": {
+            "type": "number",
+            "nullable": true
+          },
+          "radical": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DictionaryRadicalDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "strokes",
+          "medians",
+          "strokeSource",
+          "entries",
+          "words",
+          "hanzi",
+          "hanViet",
+          "strokeCount",
+          "radical"
+        ]
+      },
       "SavedWordDto": {
         "type": "object",
         "properties": {
@@ -20069,6 +20281,38 @@
           "audio"
         ]
       },
+      "DictionaryWordCharacterDto": {
+        "type": "object",
+        "properties": {
+          "hanzi": {
+            "type": "string"
+          },
+          "hanViet": {
+            "type": "string",
+            "nullable": true,
+            "description": "Approved Hán Việt readings, the usual one first, joined by \", \"; `null` when none is approved."
+          },
+          "strokeCount": {
+            "type": "number",
+            "nullable": true
+          },
+          "radical": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DictionaryRadicalDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "hanzi",
+          "hanViet",
+          "strokeCount",
+          "radical"
+        ]
+      },
       "DictionaryWordMeaningDto": {
         "type": "object",
         "properties": {
@@ -20146,6 +20390,18 @@
               "$ref": "#/components/schemas/DictionaryRelatedWordDto"
             }
           },
+          "hanViet": {
+            "type": "string",
+            "nullable": true,
+            "description": "Hán Việt of the whole word; `null` when a character has several approved readings or none (M3.4d)."
+          },
+          "characters": {
+            "description": "Distinct Han characters of the word, in order (M3.4d).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionaryWordCharacterDto"
+            }
+          },
           "id": {
             "type": "number"
           },
@@ -20193,6 +20449,8 @@
           "audio",
           "examples",
           "related",
+          "hanViet",
+          "characters",
           "id",
           "hanzi",
           "traditional",

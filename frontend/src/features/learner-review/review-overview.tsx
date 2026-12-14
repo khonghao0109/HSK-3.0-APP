@@ -19,6 +19,7 @@ import {
   goToConsent,
   isConsentRequiredError,
 } from '@/lib/api/learner-session-failure';
+import { MISTAKES_HREF } from '@/features/learner-mistakes/mistakes-values';
 import { Icon } from '@/components/ui/icon';
 import { ErrorState, LoadingState, loadErrorKind } from '@/components/ui/state';
 
@@ -202,6 +203,13 @@ function OverviewBody({ data }: { data: ReviewOverview }) {
           </span>
         </section>
       </div>
+
+      {/* M3.6 Pha 2c: the same row as the app's Ôn tập. */}
+      <Link className="rvo-mistakes" href={MISTAKES_HREF}>
+        <Icon name="bookmark" size={18} />
+        <span>Sổ lỗi</span>
+        <Icon name="chevron-right" size={16} />
+      </Link>
 
       <div className="rvo-layout">
         <section className="rvo-card rvo-cal" aria-labelledby="rvo-cal-title">

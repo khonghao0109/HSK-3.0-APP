@@ -274,11 +274,12 @@ describe('UI-UP 2b1: review and dictionary W-xx', () => {
     'learner.css',
     'learner-web.css',
     'learn/review/review-overview.css',
+    'learn/dictionary/hanzi/[hanzi]/hanzi-detail.css',
   ].map((file) => ({
     file,
     decls: declarations(readFileSync(resolve(learnerDir, file), 'utf8')),
   }));
-  const area = /\.(fc-|rv-|rvo|dict|word)/u;
+  const area = /\.(fc-|rv-|rvo|dict|word|hz-)/u;
   const split = (selector: string) =>
     selector
       .split(/,(?![^(]*\))/u)
@@ -300,7 +301,7 @@ describe('UI-UP 2b1: review and dictionary W-xx', () => {
       decls
         .filter(
           ({ selector, decl, atRules }) =>
-            decl === 'outline: none' &&
+            ['outline: none', 'outline: 0'].includes(decl) &&
             !atRules.some((rule) => rule.includes('forced-colors')) &&
             /:focus/u.test(selector),
         )
@@ -798,5 +799,34 @@ describe('UI-UP 2b3: Hồ sơ W-xx', () => {
     expect(
       of('.learner-app .switch input:checked + span::before', forced),
     ).toEqual(['background: HighlightText']);
+  });
+});
+
+describe('Kết quả thi (M3.6 Pha 2c)', () => {
+  const of = (selector: string) =>
+    declarations(css)
+      .filter((rule) =>
+        rule.selector
+          .split(',')
+          .some((one) => one.trim() === `.learner-app ${selector}`),
+      )
+      .map(({ decl }) => decl);
+  const text = [
+    'margin: 0',
+    'font-size: var(--fs-sm)',
+    'line-height: 1.5',
+    'color: var(--text-body)',
+    'overflow-wrap: break-word',
+  ];
+
+  it('the note lines keep one style; "Mở sổ lỗi" does not share its rule with them', () => {
+    expect(of('.exr-text')).toEqual(text);
+    expect(of('.exr-fine')).toEqual(text);
+    expect(of('.exr-mistakes')).toContain('min-height: 44px');
+    // The weak card is as tall as the skills card: its rows stay at the top.
+    expect(of('.exr-card--weak')).toContain('align-content: start');
+    expect(of('.exr-mistakes')).toContain('justify-self: start');
+    // Below 1024px the card has no gap: the hint keeps off the last weak area.
+    expect(of('.exr-card--weak .exr-fine')).toContain('margin-top: 8px');
   });
 });

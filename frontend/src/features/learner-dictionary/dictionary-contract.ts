@@ -52,6 +52,20 @@ export const wordAudioSchema = z
   })
   .nullable();
 
+/** A character with its approved Hán Việt and Kangxi radical (M3.4d). */
+const wordCharacterSchema = z.object({
+  hanzi: z.string(),
+  hanViet: z.string().nullable(),
+  strokeCount: z.number().int().nullable(),
+  radical: z
+    .object({
+      hanzi: z.string(),
+      hanViet: z.string().nullable(),
+      strokeCount: z.number().int(),
+    })
+    .nullable(),
+});
+
 /** `GET /dictionary/words/:id` (M2.6a, M3.4b); fields the screen does not read are dropped. */
 export const dictionaryWordDetailSchema = dictionaryWordBaseSchema.extend({
   audio: wordAudioSchema,
@@ -65,6 +79,8 @@ export const dictionaryWordDetailSchema = dictionaryWordBaseSchema.extend({
     }),
   ),
   related: z.array(dictionarySearchItemSchema),
+  hanViet: z.string().nullable(),
+  characters: z.array(wordCharacterSchema),
 });
 
 export const dictionarySavedSchema = z.object({
@@ -100,6 +116,30 @@ export type DictionaryWordDetail = z.output<typeof dictionaryWordDetailSchema>;
 
 const pointSchema = z.tuple([z.number(), z.number()]);
 
+const strokeSourceSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  version: z.string(),
+  license: z.string().nullable(),
+  attribution: z.string().nullable(),
+  referenceUrl: z.string().nullable(),
+});
+
+/** `GET /dictionary/characters/:hanzi` (M3.4d). */
+export const backendDictionaryCharacterSchema = backendEnvelope(
+  wordCharacterSchema.extend({
+    strokes: z.array(z.string()).nullable(),
+    strokeSource: strokeSourceSchema.nullable(),
+    entries: z.array(
+      dictionarySearchItemSchema.extend({ audio: wordAudioSchema }),
+    ),
+    words: z.array(dictionarySearchItemSchema),
+  }),
+);
+export type DictionaryCharacterDetail = z.output<
+  typeof backendDictionaryCharacterSchema
+>['data'];
+
 /** `GET /dictionary/characters/strokes?hanzi=` (G2d): Make Me a Hanzi data. */
 export const dictionaryStrokesSchema = z.object({
   characters: z.array(
@@ -111,16 +151,7 @@ export const dictionaryStrokesSchema = z.object({
       sourceCode: z.string().nullable(),
     }),
   ),
-  sources: z.array(
-    z.object({
-      code: z.string(),
-      name: z.string(),
-      version: z.string(),
-      license: z.string().nullable(),
-      attribution: z.string().nullable(),
-      referenceUrl: z.string().nullable(),
-    }),
-  ),
+  sources: z.array(strokeSourceSchema),
 });
 
 export const backendDictionaryStrokesSchema = backendEnvelope(

@@ -79,6 +79,21 @@ const word: DictionaryWordDetail = {
   audio: null,
   examples: [],
   related: [],
+  hanViet: 'học tập',
+  characters: [
+    {
+      hanzi: '学',
+      hanViet: 'học',
+      strokeCount: 8,
+      radical: { hanzi: '子', hanViet: 'tử', strokeCount: 3 },
+    },
+    {
+      hanzi: '习',
+      hanViet: 'tập',
+      strokeCount: 3,
+      radical: { hanzi: '乙', hanViet: 'ất', strokeCount: 1 },
+    },
+  ],
 };
 
 const examples: DictionaryWordDetail['examples'] = [

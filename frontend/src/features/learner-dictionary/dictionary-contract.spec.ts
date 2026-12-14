@@ -43,6 +43,15 @@ const word = {
   audio: null,
   examples: [],
   related: [],
+  hanViet: 'học tập',
+  characters: [
+    {
+      hanzi: '学',
+      hanViet: 'học',
+      strokeCount: 8,
+      radical: { hanzi: '子', hanViet: 'tử', strokeCount: 3 },
+    },
+  ],
 };
 
 const source = {
@@ -196,6 +205,8 @@ describe('dictionary contract', () => {
   it.each([
     ['examples missing', { ...word, examples: undefined }],
     ['related missing', { ...word, related: undefined }],
+    ['characters missing', { ...word, characters: undefined }],
+    ['Hán Việt missing', { ...word, hanViet: undefined }],
     [
       'an example without source',
       {

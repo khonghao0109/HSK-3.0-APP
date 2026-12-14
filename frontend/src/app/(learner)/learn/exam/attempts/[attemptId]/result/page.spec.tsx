@@ -285,6 +285,23 @@ describe('LearnerExamResultPage (M4.3, TL-172)', () => {
     expect(screen.getByText(EXAM_RESULT_NO_WEAK_AREAS)).toBeDefined();
   });
 
+  it('links Sổ lỗi from the weak areas, and advises it only when there are some (M3.6)', async () => {
+    const advice =
+      'Gợi ý: luyện nghe chép chính tả và ôn lại sổ lỗi trước lần thi sau.';
+    const { unmount } = await renderPage();
+    const weak = screen.getByRole('region', { name: 'Điểm yếu cần cải thiện' });
+    expect(
+      within(weak).getByRole('link', { name: 'Mở sổ lỗi' }),
+    ).toHaveAttribute('href', '/learn/review/mistakes');
+    expect(within(weak).getByText(advice)).toBeInTheDocument();
+    unmount();
+
+    vi.mocked(getExamResult).mockResolvedValue(result({ weakAreas: [] }));
+    await renderPage();
+    expect(screen.getByRole('link', { name: 'Mở sổ lỗi' })).toBeVisible();
+    expect(screen.queryByText(advice)).toBeNull();
+  });
+
   it('redirects an in-progress attempt back to the taking page (Q167)', async () => {
     vi.mocked(getExamResult).mockRejectedValue(
       backendFailure(409, 'EXAM_ATTEMPT_NOT_TERMINAL'),
@@ -364,8 +381,6 @@ describe('LearnerExamResultPage (M4.3, TL-172)', () => {
     expect(mobile.getByText(/Đáp án đúng: Đúng/u)).toBeDefined();
     const all = mobile.getByRole('link', { name: 'Xem tất cả' });
     expect(all.getAttribute('href')).toBe('/learn/exam/attempts/41/review');
-    // Q222: the mistake book is out of scope.
-    expect(container.textContent).not.toContain('Sổ lỗi');
   });
 
   it('renders the question-type breakdown card from the single review read (Q220, Q237, Q238)', async () => {

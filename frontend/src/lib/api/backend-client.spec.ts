@@ -982,7 +982,14 @@ describe('server-only backend client', () => {
     await client.request(
       '/api/v1/dictionary/characters/strokes?hanzi=%E6%88%91%E4%BB%AC',
     );
+    // M3.4d: one encoded character, also outside the BMP.
+    await client.request('/api/v1/dictionary/characters/%E5%AD%A6');
+    await client.request('/api/v1/dictionary/characters/%F0%A0%80%80');
     for (const path of [
+      '/api/v1/dictionary/characters/%E5%AD%A6%E4%B9%A0',
+      '/api/v1/dictionary/characters/%E5%AD%A6?x=1',
+      '/api/v1/dictionary/characters/abc',
+      '/api/v1/dictionary/characters/..',
       '/api/v1/dictionary/characters/strokes',
       '/api/v1/dictionary/characters/strokes?hanzi=%E6%88%91&x=1',
       '/api/v1/dictionary/characters/strokes?hanzi=%E6%88%91#top',
@@ -991,7 +998,7 @@ describe('server-only backend client', () => {
         kind: 'invalid_request',
       });
     }
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 
   it('sends DELETE with the token and no body', async () => {
