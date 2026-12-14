@@ -12,6 +12,7 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/auth\/password-reset\/confirm$/,
   /^\/api\/v1\/auth\/email-verification\/request$/,
   /^\/api\/v1\/auth\/email-verification\/confirm$/,
+  /^\/api\/v1\/reminders\/opt-out$/,
   // M1.7b2 B1: public current legal versions, read by the sign-up page.
   /^\/api\/v1\/legal\/documents\/current$/,
   // M1.7b2 B2a: the learner's own consent state and its acceptance.
@@ -38,6 +39,9 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/admin\/cms\/data-sources(?:\?[^#]*)?$/,
   /^\/api\/v1\/admin\/cms\/exercise-imports\/preview$/,
   /^\/api\/v1\/admin\/cms\/exercise-imports$/,
+  // M5.4: hai bước nhập câu hỏi.
+  /^\/api\/v1\/admin\/cms\/question-imports\/preview$/,
+  /^\/api\/v1\/admin\/cms\/question-imports$/,
   /^\/api\/v1\/admin\/cms\/lessons(?:\?.*)?$/,
   /^\/api\/v1\/admin\/cms\/lessons\/\d+$/,
   /^\/api\/v1\/admin\/cms\/lessons\/\d+\/revisions$/,
@@ -48,6 +52,35 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/admin\/cms\/topics\/\d+\/revisions$/,
   /^\/api\/v1\/admin\/cms\/topics\/\d+\/revisions\/\d+\/(?:reviews|publish)$/,
   /^\/api\/v1\/admin\/cms\/topics\/\d+\/archive$/,
+  // M5.4: Level and Story CMS (api.md A.8j).
+  /^\/api\/v1\/admin\/cms\/levels$/,
+  /^\/api\/v1\/admin\/cms\/levels\/\d+$/,
+  /^\/api\/v1\/admin\/cms\/levels\/\d+\/(?:publish|archive)$/,
+  /^\/api\/v1\/admin\/cms\/stories(?:\?[^#]*)?$/,
+  /^\/api\/v1\/admin\/cms\/stories\/\d+$/,
+  /^\/api\/v1\/admin\/cms\/stories\/\d+\/revisions$/,
+  /^\/api\/v1\/admin\/cms\/stories\/\d+\/revisions\/\d+\/(?:reviews|publish)$/,
+  /^\/api\/v1\/admin\/cms\/stories\/\d+\/archive$/,
+  /^\/api\/v1\/admin\/cms\/words(?:\?[^#]*)?$/,
+  /^\/api\/v1\/admin\/cms\/words\/\d+$/,
+  /^\/api\/v1\/admin\/cms\/words\/\d+\/revisions$/,
+  /^\/api\/v1\/admin\/cms\/words\/\d+\/revisions\/\d+\/(?:reviews|publish)$/,
+  /^\/api\/v1\/admin\/cms\/words\/\d+\/archive$/,
+  // M1.2a (Q460): duyệt lô nghĩa theo lô. Chỉ GET danh sách nhận query.
+  /^\/api\/v1\/admin\/cms\/meaning-batches(?:\?[^#]*)?$/,
+  /^\/api\/v1\/admin\/cms\/meaning-batches\/\d+$/,
+  /^\/api\/v1\/admin\/cms\/meaning-batches\/\d+\/(?:approve|reject)$/,
+  /^\/api\/v1\/admin\/cms\/meaning-batches\/rollback$/,
+  // M5.4: hẹn giờ xuất bản (A.8h). Chỉ GET danh sách nhận query.
+  /^\/api\/v1\/admin\/cms\/scheduled-publishes(?:\?[^#]*)?$/,
+  /^\/api\/v1\/admin\/cms\/scheduled-publishes\/\d+(?:\/cancel)?$/,
+  // M5.4 (ADR-009 C3b-2): Course CMS. Chỉ GET danh sách khoá nhận query.
+  /^\/api\/v1\/admin\/cms\/courses(?:\?[^#]*)?$/,
+  /^\/api\/v1\/admin\/cms\/courses\/\d+$/,
+  /^\/api\/v1\/admin\/cms\/courses\/\d+\/(?:publish|archive)$/,
+  /^\/api\/v1\/admin\/cms\/course-units$/,
+  /^\/api\/v1\/admin\/cms\/course-units\/\d+$/,
+  /^\/api\/v1\/admin\/cms\/course-units\/\d+\/(?:publish|archive|lessons)$/,
   /^\/api\/v1\/admin\/cms\/media(?:\?.*)?$/,
   /^\/api\/v1\/admin\/cms\/media\/\d+$/,
   /^\/api\/v1\/admin\/cms\/media\/\d+\/(?:archive|quarantine)$/,
@@ -67,6 +100,7 @@ const ALLOWED_PATHS = [
   // M4.1b (TL-105): trình xây dựng đề. GET danh sách nhận query string;
   // các route mutation/structure không nhận query.
   /^\/api\/v1\/admin\/cms\/tests(?:\?[^#]*)?$/,
+  /^\/api\/v1\/admin\/cms\/tests\/generate$/,
   /^\/api\/v1\/admin\/cms\/tests\/\d+$/,
   /^\/api\/v1\/admin\/cms\/tests\/\d+\/structure$/,
   /^\/api\/v1\/admin\/cms\/tests\/\d+\/(?:publish|archive|duplicate)$/,

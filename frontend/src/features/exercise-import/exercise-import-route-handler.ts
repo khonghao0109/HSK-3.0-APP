@@ -15,6 +15,7 @@ import {
   exerciseImportCommitSchema,
   exerciseImportPreviewEnvelopeSchema,
   importRowErrorSchema,
+  questionImportCommitSchema,
 } from './exercise-import-contract';
 import {
   EXERCISE_IMPORT_BFF_MAX_BYTES,
@@ -22,13 +23,30 @@ import {
 } from './exercise-import-values';
 
 /**
- * BFF nhập bài tập (M5.1b2, TL-27/TL-30; Z1/Z12): thứ tự kiểm thật là
+ * BFF nhập bài tập (M5.1b2, TL-27/TL-30; Z1/Z12) và câu hỏi (M5.4): thứ tự kiểm thật là
  * Origin 403 → cookie 401 → Content-Length/body 413 → JSON 400 →
  * (commit: key 400) → backend. Chỉ `code`/`details` đã lọc của
  * BackendRequestError đi tiếp (TL-31 để client map 422 và giữ details.errors).
  */
-const PREVIEW_PATH = '/api/v1/admin/cms/exercise-imports/preview';
-const COMMIT_PATH = '/api/v1/admin/cms/exercise-imports';
+type ImportEndpoints = {
+  previewPath: string;
+  commitPath: string;
+  commitSchema:
+    typeof exerciseImportCommitSchema | typeof questionImportCommitSchema;
+};
+
+const EXERCISE_IMPORT: ImportEndpoints = {
+  previewPath: '/api/v1/admin/cms/exercise-imports/preview',
+  commitPath: '/api/v1/admin/cms/exercise-imports',
+  commitSchema: exerciseImportCommitSchema,
+};
+
+/** M5.4 (A.8i): cùng biên BFF, khác endpoint và shape commit. */
+const QUESTION_IMPORT: ImportEndpoints = {
+  previewPath: '/api/v1/admin/cms/question-imports/preview',
+  commitPath: '/api/v1/admin/cms/question-imports',
+  commitSchema: questionImportCommitSchema,
+};
 
 /** Z10: mã máy của lỗi thiếu/sai Idempotency-Key để client/e2e khẳng định. */
 export const INVALID_IDEMPOTENCY_KEY = 'INVALID_IDEMPOTENCY_KEY';
@@ -40,7 +58,8 @@ function tooLarge(): NextResponse {
   return failure(413);
 }
 
-async function readBody(request: NextRequest): Promise<BodyResult> {
+/** Cũng dùng cho BFF lô nghĩa (M1.2a): cùng giới hạn JSON 100 KB của backend. */
+export async function readBody(request: NextRequest): Promise<BodyResult> {
   // Z12: header Content-Length khai báo quá lớn → 413 trước khi đọc body.
   const declared = request.headers.get('content-length');
   if (declared !== null) {
@@ -83,12 +102,13 @@ function relay(error: unknown): NextResponse {
 }
 
 async function forwardPreview(
+  endpoints: ImportEndpoints,
   session: string,
   body: unknown,
 ): Promise<NextResponse> {
   try {
     const envelope = exerciseImportPreviewEnvelopeSchema.parse(
-      await backend.request(PREVIEW_PATH, {
+      await backend.request(endpoints.previewPath, {
         token: session,
         method: 'POST',
         body,
@@ -112,13 +132,14 @@ async function forwardPreview(
 }
 
 async function forwardCommit(
+  endpoints: ImportEndpoints,
   session: string,
   body: unknown,
   idempotencyKey: string,
 ): Promise<NextResponse> {
   try {
-    const parsed = exerciseImportCommitSchema.parse(
-      await backend.request(COMMIT_PATH, {
+    const parsed = endpoints.commitSchema.parse(
+      await backend.request(endpoints.commitPath, {
         token: session,
         method: 'POST',
         body,
@@ -131,19 +152,21 @@ async function forwardCommit(
   }
 }
 
-export async function handleExerciseImportPreview(
+async function handlePreview(
   request: NextRequest,
+  endpoints: ImportEndpoints,
 ): Promise<NextResponse> {
   if (!exactOrigin(request)) return failure(403);
   const session = token(request);
   if (!session) return failure(401);
   const parsed = await readBody(request);
   if (!parsed.ok) return parsed.response;
-  return forwardPreview(session, parsed.body);
+  return forwardPreview(endpoints, session, parsed.body);
 }
 
-export async function handleExerciseImportCommit(
+async function handleCommit(
   request: NextRequest,
+  endpoints: ImportEndpoints,
 ): Promise<NextResponse> {
   if (!exactOrigin(request)) return failure(403);
   const session = token(request);
@@ -154,5 +177,29 @@ export async function handleExerciseImportCommit(
   if (!IDEMPOTENCY_KEY_PATTERN.test(idempotencyKey)) {
     return failure(400, INVALID_IDEMPOTENCY_KEY);
   }
-  return forwardCommit(session, parsed.body, idempotencyKey);
+  return forwardCommit(endpoints, session, parsed.body, idempotencyKey);
+}
+
+export function handleExerciseImportPreview(
+  request: NextRequest,
+): Promise<NextResponse> {
+  return handlePreview(request, EXERCISE_IMPORT);
+}
+
+export function handleExerciseImportCommit(
+  request: NextRequest,
+): Promise<NextResponse> {
+  return handleCommit(request, EXERCISE_IMPORT);
+}
+
+export function handleQuestionImportPreview(
+  request: NextRequest,
+): Promise<NextResponse> {
+  return handlePreview(request, QUESTION_IMPORT);
+}
+
+export function handleQuestionImportCommit(
+  request: NextRequest,
+): Promise<NextResponse> {
+  return handleCommit(request, QUESTION_IMPORT);
 }

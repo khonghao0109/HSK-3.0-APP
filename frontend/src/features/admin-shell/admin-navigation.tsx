@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 
 import type { AdminIconName } from './admin-icon';
 import { AdminIcon } from './admin-icon';
@@ -17,6 +17,8 @@ export type AdminNavItem = {
   label: string;
   icon: AdminIconName;
   href?: `/admin/${string}`;
+  /** Tiền tố đường dẫn khi href có query (M5.4: Truyện). */
+  match?: `/admin/${string}`;
 };
 
 export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
@@ -27,6 +29,8 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     icon: 'file-stack',
     href: '/admin/content',
   },
+  // M5.4 (Q461): Khoá học ngay sau Nội dung.
+  { key: 'courses', label: 'Khoá học', icon: 'book', href: '/admin/courses' },
   {
     key: 'exercises',
     label: 'Bài tập',
@@ -53,11 +57,35 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     icon: 'clipboard-list',
     href: '/admin/tests',
   },
+  // M5.4: thứ tự tương đối theo levels.html (Từ vựng, Truyện, Cấp độ sau Đề thi).
+  { key: 'words', label: 'Từ vựng', icon: 'languages', href: '/admin/words' },
+  // M1.2a (Q460): ngay dưới Từ vựng như meaning-review.html.
+  {
+    key: 'meanings',
+    label: 'Duyệt nghĩa',
+    icon: 'check',
+    href: '/admin/meanings',
+  },
+  {
+    key: 'stories',
+    label: 'Truyện',
+    icon: 'book-open',
+    href: '/admin/content?type=story',
+    match: '/admin/content/stories',
+  },
+  { key: 'levels', label: 'Cấp độ', icon: 'layers', href: '/admin/levels' },
   {
     key: 'import',
     label: 'Nhập dữ liệu',
     icon: 'upload',
     href: '/admin/import',
+  },
+  // M5.4 (Q461): lịch hẹn giờ xuất bản ngay sau Nhập dữ liệu.
+  {
+    key: 'schedules',
+    label: 'Lịch xuất bản',
+    icon: 'clipboard-list',
+    href: '/admin/schedules',
   },
   { key: 'users', label: 'Người dùng', icon: 'users', href: '/admin/users' },
   { key: 'reports', label: 'Báo cáo', icon: 'bar-chart' },
@@ -75,6 +103,39 @@ function isCurrent(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/**
+ * Mục khớp dài nhất thắng: /admin/content/stories/1 là Truyện, không phải Nội
+ * dung. Href có query (/admin/content?type=story) khớp đúng trang đích khi
+ * mọi tham số trùng và thắng mục cùng pathname.
+ */
+function currentKey(
+  pathname: string,
+  searchParams: URLSearchParams | null,
+): string | undefined {
+  for (const item of ADMIN_NAV_ITEMS) {
+    const [base, query] = (item.href ?? '').split('?');
+    if (
+      query &&
+      pathname === base &&
+      [...new URLSearchParams(query)].every(
+        ([key, value]) => searchParams?.get(key) === value,
+      )
+    ) {
+      return item.key;
+    }
+  }
+  let best: AdminNavItem | undefined;
+  let bestLength = -1;
+  for (const item of ADMIN_NAV_ITEMS) {
+    const path = item.match ?? item.href;
+    if (path && isCurrent(pathname, path) && path.length > bestLength) {
+      best = item;
+      bestLength = path.length;
+    }
+  }
+  return best?.key;
+}
+
 export function AdminNavigation({
   onNavigate,
 }: {
@@ -82,6 +143,8 @@ export function AdminNavigation({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const activeKey = currentKey(pathname, searchParams);
   return (
     <nav className="adm-nav">
       {ADMIN_NAV_ITEMS.map((item) => {
@@ -101,7 +164,7 @@ export function AdminNavigation({
             </span>
           );
         }
-        const current = isCurrent(pathname, item.href);
+        const current = item.key === activeKey;
         return (
           <Link
             className="adm-nav__item"

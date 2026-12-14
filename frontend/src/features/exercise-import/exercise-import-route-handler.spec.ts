@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BackendRequestError } from '@/lib/api/api-error';
 
@@ -14,6 +14,8 @@ import {
   INVALID_IDEMPOTENCY_KEY,
   handleExerciseImportCommit,
   handleExerciseImportPreview,
+  handleQuestionImportCommit,
+  handleQuestionImportPreview,
 } from './exercise-import-route-handler';
 
 const ORIGIN = 'http://127.0.0.1:3200';
@@ -320,5 +322,129 @@ describe('exercise import BFF boundary (M5.1b2, TL-27/TL-30; Z1/Z10/Z12)', () =>
     expect(response.status).toBe(409);
     const body = (await response.json()) as { error?: { code?: string } };
     expect(body.error?.code).toBeUndefined();
+  });
+});
+
+/** M5.4 (Q99/Q114): cùng handler, cấu hình theo loại Câu hỏi (backend A.8i). */
+describe('question import BFF boundary (M5.4)', () => {
+  // Lịch sử gọi của mock hoisted còn từ describe trên.
+  beforeEach(() => backendRequest.mockReset());
+  const Q_PREVIEW_URL = `${ORIGIN}/api/admin/question-imports/preview`;
+  const Q_COMMIT_URL = `${ORIGIN}/api/admin/question-imports`;
+  const questionCommitEnvelope = {
+    success: true,
+    data: {
+      importJob: { ...commitEnvelope.data.importJob, fileName: 'cau-hoi.json' },
+      questions: [{ id: 501, sourceKey: 'row-1', status: 'draft' }],
+      importedRows: 1,
+      idempotent: false,
+    },
+    meta: meta('req-q-commit'),
+  };
+
+  it('chặn Origin lạ (403) và thiếu cookie (401) trước backend', async () => {
+    const preview = await handleQuestionImportPreview(
+      post(Q_PREVIEW_URL, { origin: 'https://attacker.example' }),
+    );
+    expect(preview.status).toBe(403);
+    const commit = await handleQuestionImportCommit(
+      post(Q_COMMIT_URL, { cookie: null, idempotencyKey: 'import-key-0001' }),
+    );
+    expect(commit.status).toBe(401);
+    expect(backendRequest).not.toHaveBeenCalled();
+  });
+
+  it('Content-Length > 102 400 → 413; thiếu Idempotency-Key → 400 + mã máy', async () => {
+    const large = await handleQuestionImportPreview(
+      post(Q_PREVIEW_URL, { contentLength: '200000' }),
+    );
+    expect(large.status).toBe(413);
+    const missingKey = await handleQuestionImportCommit(post(Q_COMMIT_URL));
+    expect(missingKey.status).toBe(400);
+    const body = (await missingKey.json()) as { error?: { code?: string } };
+    expect(body.error?.code).toBe(INVALID_IDEMPOTENCY_KEY);
+    expect(backendRequest).not.toHaveBeenCalled();
+  });
+
+  it('preview gọi đúng endpoint câu hỏi và trả errorsTotal', async () => {
+    backendRequest.mockResolvedValueOnce(
+      previewEnvelope(
+        [{ rowNumber: 1, code: 'LEVEL_NOT_FOUND', path: 'levelId' }],
+        1,
+      ),
+    );
+    const response = await handleQuestionImportPreview(post(Q_PREVIEW_URL));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    await expect(response.json()).resolves.toMatchObject({
+      data: {
+        invalidRows: 1,
+        errorsTotal: 1,
+        errors: [{ rowNumber: 1, code: 'LEVEL_NOT_FOUND', path: 'levelId' }],
+      },
+    });
+    expect(backendRequest).toHaveBeenCalledWith(
+      '/api/v1/admin/cms/question-imports/preview',
+      expect.objectContaining({
+        token: 'test-token',
+        method: 'POST',
+        body: validBody,
+      }),
+    );
+  });
+
+  it('commit gọi đúng endpoint câu hỏi với Idempotency-Key và trả questions', async () => {
+    backendRequest.mockResolvedValueOnce(questionCommitEnvelope);
+    const response = await handleQuestionImportCommit(
+      post(Q_COMMIT_URL, {
+        body: { ...validBody, previewHash: PREVIEW_HASH },
+        idempotencyKey: 'import-key-0001',
+      }),
+    );
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      data: {
+        importedRows: 1,
+        questions: [{ id: 501, sourceKey: 'row-1', status: 'draft' }],
+      },
+    });
+    expect(backendRequest).toHaveBeenCalledWith(
+      '/api/v1/admin/cms/question-imports',
+      expect.objectContaining({
+        method: 'POST',
+        idempotencyKey: 'import-key-0001',
+      }),
+    );
+  });
+
+  it('commit: phản hồi kiểu bài tập (thiếu questions) → fail closed 503', async () => {
+    backendRequest.mockResolvedValueOnce(commitEnvelope);
+    const response = await handleQuestionImportCommit(
+      post(Q_COMMIT_URL, { idempotencyKey: 'import-key-0001' }),
+    );
+    expect(response.status).toBe(503);
+  });
+
+  it('giữ details.errors của 422 IMPORT_VALIDATION_FAILED', async () => {
+    const errors = [
+      { rowNumber: 2, code: 'SOURCE_KEY_ALREADY_EXISTS', path: 'sourceKey' },
+    ];
+    backendRequest.mockRejectedValueOnce(
+      new BackendRequestError({
+        status: 422,
+        kind: 'validation',
+        code: 'IMPORT_VALIDATION_FAILED',
+        message: 'Question import contains invalid rows.',
+        retryable: false,
+        details: { errors },
+      }),
+    );
+    const response = await handleQuestionImportCommit(
+      post(Q_COMMIT_URL, { idempotencyKey: 'import-key-0001' }),
+    );
+    expect(response.status).toBe(422);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: 'IMPORT_VALIDATION_FAILED', details: { errors } },
+    });
   });
 });

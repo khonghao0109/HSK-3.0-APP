@@ -93,6 +93,14 @@ export const testDetailResponseSchema = z.object({
 /** Response của mọi mutation BFF (create/patch/structure/publish/archive/duplicate). */
 export const testMutationResponseSchema = testDetailResponseSchema;
 
+/** Q357: `POST tests/generate` trả `{ blueprintCode, seed, parts, test }`; BFF chỉ giữ `test`. */
+export const generatedTestResponseSchema = z
+  .object({
+    success: z.literal(true),
+    data: z.object({ test: adminTestDetailSchema }),
+  })
+  .transform((body) => ({ success: true as const, data: body.data.test }));
+
 /** GET BFF `/api/admin/questions` dùng lại contract ngân hàng câu hỏi M4.1a. */
 export const testQuestionBankResponseSchema = questionListResponseSchema;
 

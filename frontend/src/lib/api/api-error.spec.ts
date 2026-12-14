@@ -112,6 +112,88 @@ describe('safe API error normalization', () => {
     expect(oversized.details).toBeUndefined();
   });
 
+  it('keeps part/needed/available of a blueprint pool shortage (Q357)', () => {
+    const failure = normalizeApiFailure({
+      status: 422,
+      body: {
+        success: false,
+        error: {
+          code: 'BLUEPRINT_POOL_INSUFFICIENT',
+          message: 'pool',
+          details: { part: 'r1', needed: 5, available: 2, fromSet: true },
+        },
+      },
+    });
+    expect(failure.details).toEqual({ part: 'r1', needed: 5, available: 2 });
+    const invalid = normalizeApiFailure({
+      status: 422,
+      body: {
+        success: false,
+        error: {
+          code: 'BLUEPRINT_POOL_INSUFFICIENT',
+          message: 'pool',
+          details: { part: 'p'.repeat(65), needed: -1, available: 1.5 },
+        },
+      },
+    });
+    expect(invalid.details).toBeUndefined();
+  });
+
+  it('keeps the known child counts of LEVEL_HAS_PUBLISHED_CHILDREN (M5.4)', () => {
+    const failure = normalizeApiFailure({
+      status: 409,
+      body: {
+        success: false,
+        error: {
+          code: 'LEVEL_HAS_PUBLISHED_CHILDREN',
+          message: 'children',
+          details: {
+            children: {
+              lessons: 3,
+              stories: 1,
+              tests: 0,
+              courseUnits: 0,
+              videos: 0,
+              questions: 2,
+              grammarPoints: 0,
+              examBlueprints: 0,
+              questionSets: 0,
+              words: 4,
+              secret: 9,
+              tests2: 'x',
+            },
+          },
+        },
+      },
+    });
+    expect(failure.details).toEqual({
+      children: {
+        lessons: 3,
+        stories: 1,
+        tests: 0,
+        courseUnits: 0,
+        videos: 0,
+        questions: 2,
+        grammarPoints: 0,
+        examBlueprints: 0,
+        questionSets: 0,
+        words: 4,
+      },
+    });
+    const invalid = normalizeApiFailure({
+      status: 409,
+      body: {
+        success: false,
+        error: {
+          code: 'LEVEL_HAS_PUBLISHED_CHILDREN',
+          message: 'children',
+          details: { children: { lessons: -1, stories: 1.5, other: 2 } },
+        },
+      },
+    });
+    expect(invalid.details).toBeUndefined();
+  });
+
   it('keeps only the filtered path and per-row errors of details (M5.1b1, F1)', () => {
     const failure = normalizeApiFailure({
       status: 422,

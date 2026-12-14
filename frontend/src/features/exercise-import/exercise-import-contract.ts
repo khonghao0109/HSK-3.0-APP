@@ -59,19 +59,37 @@ const importedExerciseSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 
+const importJobSchema = z.object({
+  id: z.number().int().positive(),
+  status: z.string().min(1),
+  dataSourceId: z.number().int().positive(),
+  fileName: z.string().min(1),
+  totalRows: z.number().int().min(0),
+  validRows: z.number().int().min(0),
+  errorRows: z.number().int().min(0),
+  importedRows: z.number().int().min(0),
+});
+
 export const exerciseImportCommitSchema = backendEnvelope(
   z.object({
-    importJob: z.object({
-      id: z.number().int().positive(),
-      status: z.string().min(1),
-      dataSourceId: z.number().int().positive(),
-      fileName: z.string().min(1),
-      totalRows: z.number().int().min(0),
-      validRows: z.number().int().min(0),
-      errorRows: z.number().int().min(0),
-      importedRows: z.number().int().min(0),
-    }),
+    importJob: importJobSchema,
     exercises: z.array(importedExerciseSchema),
+    importedRows: z.number().int().min(0),
+    idempotent: z.boolean(),
+  }),
+);
+
+/** M5.4 (A.8i): commit nhập câu hỏi trả `questions` thay cho `exercises`. */
+export const questionImportCommitSchema = backendEnvelope(
+  z.object({
+    importJob: importJobSchema,
+    questions: z.array(
+      z.object({
+        id: z.number().int().positive(),
+        sourceKey: z.string().min(1).max(128),
+        status: z.string().min(1),
+      }),
+    ),
     importedRows: z.number().int().min(0),
     idempotent: z.boolean(),
   }),

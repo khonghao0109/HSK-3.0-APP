@@ -4,10 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { AdminShell } from './admin-shell';
 
-const location = vi.hoisted(() => ({ pathname: '/admin/exercises' }));
+const location = vi.hoisted(() => ({
+  pathname: '/admin/exercises',
+  search: '',
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => location.pathname,
+  useSearchParams: () => new URLSearchParams(location.search),
 }));
 
 const admin = {
@@ -46,7 +50,7 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
     ).toBeInTheDocument();
   });
 
-  it('liệt kê đủ 13 mục sidebar theo thứ tự TL-6, mục đang chọn có aria-current', () => {
+  it('liệt kê đủ 19 mục sidebar theo thứ tự TL-6, mục đang chọn có aria-current', () => {
     renderShell();
 
     const sidebar = screen.getByRole('complementary', {
@@ -59,6 +63,8 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
       'Tổng quan (Sắp có)',
       // M5.1a: "Nội dung" đã có trang /admin/content.
       'Nội dung',
+      // M5.4 (Q461): "Khoá học" ngay sau "Nội dung".
+      'Khoá học',
       'Bài tập',
       // M3.8a Pha B: "Video" trước "Thư viện media" như mẫu admin.
       'Video',
@@ -66,7 +72,15 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
       'Ngân hàng câu hỏi',
       // M4.1b (TL-106): "Đề thi" đứng ngay sau Ngân hàng câu hỏi.
       'Đề thi',
+      // M5.4: "Từ vựng", "Truyện", "Cấp độ" theo thứ tự levels.html.
+      'Từ vựng',
+      // M1.2a (Q460): "Duyệt nghĩa" ngay dưới "Từ vựng" như meaning-review.html.
+      'Duyệt nghĩa',
+      'Truyện',
+      'Cấp độ',
       'Nhập dữ liệu',
+      // M5.4 (Q461): "Lịch xuất bản" ngay sau "Nhập dữ liệu".
+      'Lịch xuất bản',
       'Người dùng',
       'Báo cáo (Sắp có)',
       // M7.4d1: "AI Ops" và "Phản hồi AI" đã có trang.
@@ -152,6 +166,39 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
       expect(screen.getByRole('link', { name: other })).not.toHaveAttribute(
         'aria-current',
       );
+      expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(
+        1,
+      );
+    },
+  );
+
+  it.each([
+    ['/admin/content/stories/7', '', 'Truyện', '/admin/content?type=story'],
+    ['/admin/content', 'type=story', 'Truyện', '/admin/content?type=story'],
+    ['/admin/content', 'type=topic', 'Nội dung', '/admin/content'],
+    ['/admin/levels', '', 'Cấp độ', '/admin/levels'],
+    ['/admin/words', '', 'Từ vựng', '/admin/words'],
+    ['/admin/words/12', '', 'Từ vựng', '/admin/words'],
+    ['/admin/meanings', '', 'Duyệt nghĩa', '/admin/meanings'],
+    ['/admin/meanings/7', '', 'Duyệt nghĩa', '/admin/meanings'],
+    ['/admin/content/lessons/3', '', 'Nội dung', '/admin/content'],
+    ['/admin/content', 'courseUnitId=4', 'Nội dung', '/admin/content'],
+    ['/admin/courses', '', 'Khoá học', '/admin/courses'],
+    ['/admin/courses/5', '', 'Khoá học', '/admin/courses'],
+  ])(
+    'M5.4: trên %s?%s chỉ mục "%s" có aria-current',
+    (pathname, search, current, href) => {
+      location.pathname = pathname;
+      location.search = search;
+      try {
+        renderShell();
+      } finally {
+        location.pathname = '/admin/exercises';
+        location.search = '';
+      }
+      const link = screen.getByRole('link', { name: current });
+      expect(link).toHaveAttribute('href', href);
+      expect(link).toHaveAttribute('aria-current', 'page');
       expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(
         1,
       );

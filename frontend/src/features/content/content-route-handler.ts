@@ -12,9 +12,10 @@ import { backendContentMutationSchema } from './content-contract';
 
 /**
  * F3 (M5.1b1): entity của BFF content, dùng chung cho lesson/topic (M5.1a) và
- * exercises (M5.1b1). Đường dẫn backend giữ nguyên `/api/v1/admin/cms/<entity>`.
+ * exercises (M5.1b1), stories và words (M5.4). Đường dẫn backend giữ nguyên `/api/v1/admin/cms/<entity>`.
  */
-export type ContentEntity = 'lessons' | 'topics' | 'exercises';
+export type ContentEntity =
+  'lessons' | 'topics' | 'exercises' | 'stories' | 'words';
 
 function status(error: unknown): number {
   return error instanceof BackendRequestError ? error.status : 503;

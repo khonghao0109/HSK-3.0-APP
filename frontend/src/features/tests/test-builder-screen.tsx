@@ -84,6 +84,9 @@ function firstFieldPath(failure: BuilderFailure): string {
   return '';
 }
 
+/** 5xx, hoặc 409 do tranh chấp tạm thời (bản đang sửa vẫn là mới nhất). */
+const RETRY_MESSAGE = 'Máy chủ tạm thời không phản hồi. Hãy thử lại.';
+
 /**
  * C1: câu tiếng Việt cho lỗi lưu cấu trúc; vị trí nối sau dấu " — ". Nhãn
  * media phân biệt bằng đuôi `field` (`audioId`/`imageId`).
@@ -92,6 +95,7 @@ function saveFailureMessage(failure: BuilderFailure): string {
   if (failure.code === 'TEST_CONCURRENT_UPDATE') {
     return 'Đề vừa được người khác sửa. Tải lại để xem bản mới nhất.';
   }
+  if (failure.code === 'CONTENT_CONCURRENT_UPDATE') return RETRY_MESSAGE;
   const reason = String(failure.details?.reason ?? '');
   if (failure.code === 'TEST_QUESTION_NOT_USABLE') {
     return reason === 'archived'
@@ -488,8 +492,9 @@ export function TestBuilderScreen({
     }
     setMetaErrors({
       _form:
-        result.failure.status >= 500
-          ? 'Máy chủ tạm thời không phản hồi. Hãy thử lại.'
+        result.failure.status >= 500 ||
+        result.failure.code === 'CONTENT_CONCURRENT_UPDATE'
+          ? RETRY_MESSAGE
           : 'Không lưu được thông tin đề. Kiểm tra lại các trường.',
     });
   }

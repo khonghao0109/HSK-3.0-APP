@@ -299,7 +299,7 @@ export function exerciseImportFileMessage(
       }
       return 'Tệp JSON không hợp lệ.';
     case 'not_array':
-      return 'Tệp phải là một mảng bài tập.';
+      return 'Tệp phải là một mảng JSON, mỗi phần tử là một dòng.';
     case 'empty':
       return 'Tệp không có dòng nào.';
     case 'too_many_rows':

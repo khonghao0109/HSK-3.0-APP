@@ -11,6 +11,7 @@ import {
   skillLabel,
 } from '@/features/admin-shell/admin-labels';
 import { redirectToSessionLogin } from '@/features/auth/session-redirect';
+import { TestGenerateButton } from '@/features/tests/test-generate-dialog';
 import { parseTestQuery, testListHref } from '@/features/tests/test-query';
 import { loadTestLevels, loadTests } from '@/features/tests/test-service';
 import {
@@ -22,6 +23,7 @@ import {
 } from '@/features/tests/test-values';
 import { BackendRequestError } from '@/lib/api/api-error';
 
+import '../admin-tests.css';
 import '../admin-tests-list.css';
 
 export const metadata: Metadata = { title: 'Đề thi' };
@@ -82,6 +84,7 @@ export default async function TestsPage({
           </p>
         </div>
         <div className="adm-page-head__actions">
+          <TestGenerateButton />
           <Link className="adm-btn adm-btn--primary" href="/admin/tests/new">
             <AdminIcon name="plus" className="adm-icon adm-icon--sm" />
             Tạo đề thi

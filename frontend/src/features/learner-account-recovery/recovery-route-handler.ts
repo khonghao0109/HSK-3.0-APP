@@ -28,7 +28,8 @@ export type RecoveryErrorCode =
   | 'INVALID_REQUEST'
   | 'INVALID_RESET_TOKEN'
   | 'WEAK_PASSWORD'
-  | 'INVALID_VERIFICATION_TOKEN';
+  | 'INVALID_VERIFICATION_TOKEN'
+  | 'REMINDER_LINK_INVALID';
 
 function noContent(): NextResponse {
   const response = new NextResponse(null, { status: 204 });
@@ -157,6 +158,32 @@ export async function handleEmailVerificationRequest(
     const status = statusFromError(error);
     if (status === 401 || status === 403)
       return clearSession(safeResponse(status), deps);
+    return rateLimitedOr503(error);
+  }
+  return noContent();
+}
+
+/**
+ * `POST /api/reminders/opt-out` (M5.8, Q480): public one-click link of the
+ * study reminder email, no cookie needed. The body is never logged.
+ */
+export async function handleReminderOptOut(
+  request: NextRequest,
+  deps: RecoveryHandlerDependencies,
+): Promise<NextResponse> {
+  if (!isSameOrigin(request, deps.appOrigin)) return safeResponse(403);
+  const input = emailVerificationConfirmSchema.safeParse(
+    await readJson(request),
+  );
+  if (!input.success) return codeResponse('REMINDER_LINK_INVALID');
+  try {
+    await deps.requestBackend('/api/v1/reminders/opt-out', {
+      method: 'POST',
+      body: input.data,
+    });
+  } catch (error) {
+    if (statusFromError(error) === 400)
+      return codeResponse('REMINDER_LINK_INVALID');
     return rateLimitedOr503(error);
   }
   return noContent();

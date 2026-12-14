@@ -1,0 +1,78 @@
+/**
+ * Màn Cấp độ `/admin/levels` (M5.4) — phần admin.css chưa có. Nguồn:
+ * docs/ui_reference/admin/levels.html (uxc-mini, bảng, thao tác). Chỉ dùng
+ * biến --adm-* kế thừa từ .admin-app.
+ */
+
+/* Ô số liệu (uxc-mini): lưới tự xuống hàng, không tràn ngang ở 1024. */
+.admin-app .adm-level-stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--adm-sp-3);
+}
+.admin-app .adm-level-stats > div {
+  border: 1px solid var(--adm-slate-200);
+  border-radius: var(--adm-r-md);
+  background: var(--adm-paper);
+  padding: var(--adm-sp-3) var(--adm-sp-4);
+}
+.admin-app .adm-level-stats dt {
+  color: var(--adm-slate-500);
+  font-size: var(--adm-fs-xs);
+}
+.admin-app .adm-level-stats dd {
+  margin: var(--adm-sp-1) 0 0;
+  color: var(--adm-navy-900);
+  font-size: var(--adm-fs-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.admin-app .adm-level-stats small {
+  color: var(--adm-slate-500);
+  font-size: var(--adm-fs-xs);
+  font-weight: 400;
+}
+
+/* Cột số canh phải, chữ số đều (t-right tabular). */
+.admin-app .adm-level-table .adm-level-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.admin-app .adm-level-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--adm-sp-1);
+  flex-wrap: wrap;
+}
+
+/* Dialog sửa/lưu trữ cấp (mẫu .tst-dialog của Đề thi). */
+.admin-app .adm-level-dialog {
+  border: 1px solid var(--adm-slate-200);
+  border-radius: var(--adm-r-md);
+  padding: 0;
+  max-width: min(30rem, calc(100vw - 2rem));
+  width: 100%;
+  background: var(--adm-paper);
+  color: var(--adm-navy-900);
+}
+.admin-app .adm-level-dialog::backdrop {
+  background: var(--adm-backdrop-bg);
+}
+.admin-app .adm-level-dialog__body {
+  display: grid;
+  gap: var(--adm-sp-3);
+  padding: var(--adm-sp-4);
+}
+.admin-app .adm-level-dialog__body p {
+  margin: 0;
+}
+.admin-app .adm-level-dialog__title {
+  margin: 0;
+  font-size: var(--adm-fs-lg);
+}
+.admin-app .adm-level-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--adm-sp-2);
+}

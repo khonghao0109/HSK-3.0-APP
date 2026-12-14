@@ -1,0 +1,45 @@
+/**
+ * Màn Từ vựng `/admin/words*` (M5.4, Q460) — phần admin-stories.css chưa có.
+ * Nguồn: docs/ui_reference/admin/vocabulary.html. Chỉ dùng biến --adm-*.
+ */
+
+.admin-app .adm-word-levels {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--adm-sp-2) var(--adm-sp-4);
+}
+.admin-app .adm-word-levels legend {
+  width: 100%;
+  margin-bottom: var(--adm-sp-2);
+}
+.admin-app .adm-word-levels__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--adm-sp-2);
+  min-height: 44px;
+}
+
+/* Một nghĩa: 3 ô trên một hàng, xuống dòng ở màn hẹp. */
+.admin-app .adm-word-meaning {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--adm-sp-3);
+}
+
+.admin-app .adm-word-sources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--adm-sp-2);
+}
+.admin-app .adm-word-sources li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--adm-sp-2);
+  overflow-wrap: anywhere;
+}

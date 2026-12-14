@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { exerciseImportErrorLabel } from '@/features/admin-shell/admin-labels';
+import {
+  exerciseImportErrorLabel,
+  questionImportErrorLabel,
+} from '@/features/admin-shell/admin-labels';
 
 import {
   exerciseImportFileMessage,
@@ -14,22 +17,23 @@ import {
 import {
   EXERCISE_IMPORT_MAX_BYTES,
   EXERCISE_IMPORT_MAX_DISPLAYED_ERRORS,
+  IMPORT_KIND_LABEL,
+  IMPORT_KINDS,
   IMPORT_STEPS,
   IMPORT_TEXT,
+  QUESTION_IMPORT_RESULT_LINK,
   formatImportBytes,
   type ExerciseImportDataSource,
   type ExerciseImportPreview,
   type ExerciseImportResult,
   type ExerciseImportRowError,
+  type ImportKind,
 } from './exercise-import-values';
 
 type SelectedFile = { name: string; size: number; rows: unknown[] };
 type Pending = 'preview' | 'commit' | null;
 type ImportFailure = { message: string; errors: ExerciseImportRowError[] };
 type Step = 1 | 2 | 3;
-
-const PREVIEW_URL = '/api/admin/exercise-imports/preview';
-const COMMIT_URL = '/api/admin/exercise-imports';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -87,11 +91,14 @@ function readPreview(value: unknown): ExerciseImportPreview | null {
   };
 }
 
-function readCommitResult(value: unknown): ExerciseImportResult | null {
+function readCommitResult(
+  value: unknown,
+  resultKey: 'exercises' | 'questions',
+): ExerciseImportResult | null {
   if (!isRecord(value) || value.success !== true || !isRecord(value.data))
     return null;
   const importedRows = asNumber(value.data.importedRows);
-  const exercises = value.data.exercises;
+  const exercises = value.data[resultKey];
   if (importedRows === null || !Array.isArray(exercises)) return null;
   const exerciseIds: number[] = [];
   for (const item of exercises) {
@@ -174,8 +181,11 @@ function failureMessage(status: number, code: string | null): string {
  */
 export function ExerciseImportScreen({
   dataSources,
+  initialKind = 'exercise',
 }: {
   dataSources: ExerciseImportDataSource[];
+  /** M5.4: loại đọc từ `?type=` của trang. */
+  initialKind?: ImportKind;
 }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -185,6 +195,8 @@ export function ExerciseImportScreen({
   const requestIdRef = useRef(0);
   // Z3: lần chọn tệp sau thắng nếu lần đọc tệp trước về muộn.
   const fileReadSeqRef = useRef(0);
+  const [kind, setKind] = useState<ImportKind>(initialKind);
+  const config = IMPORT_KINDS[kind];
   const [dataSourceId, setDataSourceId] = useState('');
   const [file, setFile] = useState<SelectedFile | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -293,7 +305,7 @@ export function ExerciseImportScreen({
     setPending('preview');
     setFailure(null);
     try {
-      const { status, body } = await postJson(PREVIEW_URL, {
+      const { status, body } = await postJson(config.previewUrl, {
         dataSourceId: Number(dataSourceId),
         fileName: file.name,
         rows: file.rows,
@@ -348,7 +360,7 @@ export function ExerciseImportScreen({
     setFailure(null);
     try {
       const { status, body } = await postJson(
-        COMMIT_URL,
+        config.commitUrl,
         {
           dataSourceId: Number(dataSourceId),
           fileName: file.name,
@@ -366,7 +378,7 @@ export function ExerciseImportScreen({
         router.push('/forbidden');
         return;
       }
-      const imported = readCommitResult(body);
+      const imported = readCommitResult(body, config.resultKey);
       if (status >= 200 && status < 300 && imported) {
         setResult(imported);
         setPreview(null);
@@ -425,6 +437,16 @@ export function ExerciseImportScreen({
     clearFileInput();
   }
 
+  /** M5.4: đổi loại xoá tệp/preview/hash/key như "Nhập tệp khác", giữ nguồn. */
+  function onKindChange(event: ChangeEvent<HTMLSelectElement>) {
+    const next = event.target.value === 'question' ? 'question' : 'exercise';
+    resetForAnotherFile();
+    setKind(next);
+    router.replace(IMPORT_KINDS[next].href, { scroll: false });
+  }
+
+  const errorLabel =
+    kind === 'question' ? questionImportErrorLabel : exerciseImportErrorLabel;
   const previewing = pending === 'preview';
   const committing = pending === 'commit';
   const canPreview =
@@ -474,7 +496,7 @@ export function ExerciseImportScreen({
       <header className="adm-page-head">
         <div>
           <h1>{IMPORT_TEXT.heading}</h1>
-          <p>{IMPORT_TEXT.intro}</p>
+          <p>{config.intro}</p>
         </div>
       </header>
 
@@ -512,6 +534,24 @@ export function ExerciseImportScreen({
       >
         <h2 id="import-file-heading">{IMPORT_STEPS[0]}</h2>
         <div className="adm-import-field">
+          <label className="adm-import-field__label" htmlFor="import-kind">
+            {IMPORT_KIND_LABEL}
+          </label>
+          <select
+            className="adm-import-select"
+            id="import-kind"
+            value={kind}
+            onChange={onKindChange}
+            disabled={pending !== null}
+          >
+            {(['exercise', 'question'] as const).map((value) => (
+              <option key={value} value={value}>
+                {IMPORT_KINDS[value].label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="adm-import-field">
           <label className="adm-import-field__label" htmlFor="import-source">
             {`${IMPORT_TEXT.sourceLabel} *`}
           </label>
@@ -531,7 +571,7 @@ export function ExerciseImportScreen({
             ))}
           </select>
           <p className="adm-import-help" id="import-source-help">
-            {IMPORT_TEXT.sourceHelp}
+            {config.sourceHelp}
           </p>
         </div>
 
@@ -581,7 +621,7 @@ export function ExerciseImportScreen({
             </button>
           </div>
           <p className="adm-import-help" id="import-file-help">
-            {IMPORT_TEXT.fileHelp}
+            {config.fileHelp}
           </p>
           {fileError ? (
             <p className="adm-import-error" id="import-file-error" role="alert">
@@ -667,7 +707,7 @@ export function ExerciseImportScreen({
               </thead>
               <tbody>
                 {errors.map((error, index) => {
-                  const label = exerciseImportErrorLabel(error.code);
+                  const label = errorLabel(error.code);
                   return (
                     <tr key={`${error.rowNumber}-${error.path}-${index}`}>
                       <td>{error.rowNumber}</td>
@@ -712,20 +752,28 @@ export function ExerciseImportScreen({
             {IMPORT_TEXT.successHeading}
           </h2>
           <div aria-live="polite">
-            <p role="status">
-              {IMPORT_TEXT.successStatus(result.importedRows)}
-            </p>
+            <p role="status">{config.successStatus(result.importedRows)}</p>
           </div>
-          <h3>{IMPORT_TEXT.successLinks}</h3>
-          <ul>
-            {result.exerciseIds.map((exerciseId) => (
-              <li key={exerciseId}>
-                <a href={`/admin/exercises/${exerciseId}`}>
-                  {`Bài tập #${exerciseId}`}
-                </a>
-              </li>
-            ))}
-          </ul>
+          {kind === 'question' ? (
+            <p>
+              <a href={QUESTION_IMPORT_RESULT_LINK.href}>
+                {QUESTION_IMPORT_RESULT_LINK.label}
+              </a>
+            </p>
+          ) : (
+            <>
+              <h3>{IMPORT_TEXT.successLinks}</h3>
+              <ul>
+                {result.exerciseIds.map((exerciseId) => (
+                  <li key={exerciseId}>
+                    <a href={`/admin/exercises/${exerciseId}`}>
+                      {`Bài tập #${exerciseId}`}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
       ) : null}
 

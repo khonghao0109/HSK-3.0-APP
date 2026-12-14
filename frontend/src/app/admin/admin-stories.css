@@ -1,0 +1,54 @@
+/**
+ * Màn Soạn truyện `/admin/content/stories/*` (M5.4, Q458) — phần admin.css
+ * và admin-content-editor.css chưa có. Nguồn: docs/ui_reference/admin/
+ * story-editor.html (uxc-rowcard, uxc-order). Chỉ dùng biến --adm-*.
+ */
+
+.admin-app .adm-story-form {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: var(--adm-sp-5);
+}
+.admin-app .adm-story-aside {
+  display: grid;
+  gap: var(--adm-sp-5);
+  align-content: start;
+  min-width: 0;
+}
+.admin-app .adm-story-hint {
+  margin: var(--adm-sp-1) 0 0;
+  font-size: var(--adm-fs-xs);
+}
+
+/* Danh sách đoạn: mỗi đoạn một thẻ viền nhạt (uxc-rowcard). */
+.admin-app .adm-story-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--adm-sp-3);
+}
+.admin-app .adm-story-part {
+  display: grid;
+  gap: var(--adm-sp-3);
+  border: 1px solid var(--adm-slate-200);
+  border-radius: var(--adm-r-md);
+  padding: var(--adm-sp-3) var(--adm-sp-4);
+}
+.admin-app .adm-story-part__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--adm-sp-2);
+}
+.admin-app .adm-story-part__n {
+  font-weight: 600;
+  color: var(--adm-navy-900);
+}
+.admin-app .adm-story-part__order {
+  display: flex;
+  gap: var(--adm-sp-1);
+}

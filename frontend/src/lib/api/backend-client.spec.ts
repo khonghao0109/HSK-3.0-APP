@@ -547,6 +547,48 @@ describe('server-only backend client', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 
+  it('allowlists only the two question-import endpoints (M5.4)', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ success: true }));
+    const client = createBackendClient({
+      baseUrl: 'http://backend.example.test',
+      timeoutMs: 100,
+      fetchImpl,
+    });
+
+    await client.request('/api/v1/admin/cms/question-imports/preview', {
+      method: 'POST',
+    });
+    await client.request('/api/v1/admin/cms/question-imports', {
+      method: 'POST',
+      idempotencyKey: 'import-0001',
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(
+      'http://backend.example.test/api/v1/admin/cms/question-imports/preview',
+    );
+    expect(String(fetchImpl.mock.calls[1]?.[0])).toBe(
+      'http://backend.example.test/api/v1/admin/cms/question-imports',
+    );
+
+    for (const path of [
+      '/api/v1/admin/cms/question-imports/1',
+      '/api/v1/admin/cms/question-imports/preview/1',
+      '/api/v1/admin/cms/question-imports?x=1',
+      '/api/v1/admin/cms/question-imports/preview?x=1',
+      '/api/v1/admin/cms/question-imports/../questions',
+      '/api/v1/admin/cms/questions/imports',
+      '/api/v1/admin/question-imports',
+      '/api/v1/admin/cms/question-imports/',
+    ]) {
+      await expect(
+        client.request(path, { method: 'POST' }),
+      ).rejects.toMatchObject({ kind: 'invalid_request' });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps only the filtered error details of a backend 422 envelope (M5.1b1, F1)', async () => {
     const longPath = `content.${'x'.repeat(210)}`;
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
@@ -648,6 +690,7 @@ describe('server-only backend client', () => {
       '/api/v1/auth/password-reset/confirm',
       '/api/v1/auth/email-verification/request',
       '/api/v1/auth/email-verification/confirm',
+      '/api/v1/reminders/opt-out',
     ];
 
     for (const path of paths) {
@@ -1475,6 +1518,34 @@ describe('server-only backend client', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
+  it('allowlists exam generation without opening other admin test paths (Q357)', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ success: true }));
+    const client = createBackendClient({
+      baseUrl: 'http://backend.example.test',
+      timeoutMs: 100,
+      fetchImpl,
+    });
+
+    await client.request('/api/v1/admin/cms/tests/generate', {
+      method: 'POST',
+      body: { blueprintCode: 'hsk1-reading', includeDraft: false },
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+    for (const path of [
+      '/api/v1/admin/cms/tests/generate/',
+      '/api/v1/admin/cms/tests/generatex',
+      '/api/v1/admin/cms/tests/generate?x=1',
+    ]) {
+      await expect(client.request(path)).rejects.toMatchObject({
+        kind: 'invalid_request',
+      });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it('allowlists admin user mutations including deletion-request (M1.7d)', async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()
@@ -1612,5 +1683,251 @@ describe('server-only backend client', () => {
       });
     }
     expect(fetchImpl).toHaveBeenCalledTimes(5);
+  });
+
+  it('allowlists the Level and Story CMS routes and rejects path variants (M5.4)', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ success: true }));
+    const client = createBackendClient({
+      baseUrl: 'http://backend.example.test',
+      timeoutMs: 100,
+      fetchImpl,
+    });
+
+    const allowed: Array<[string, 'GET' | 'POST' | 'PATCH']> = [
+      ['/api/v1/admin/cms/levels', 'GET'],
+      ['/api/v1/admin/cms/levels/3', 'PATCH'],
+      ['/api/v1/admin/cms/levels/3/publish', 'POST'],
+      ['/api/v1/admin/cms/levels/3/archive', 'POST'],
+      ['/api/v1/admin/cms/stories?page=1&limit=20&q=abc', 'GET'],
+      ['/api/v1/admin/cms/stories/9', 'GET'],
+      ['/api/v1/admin/cms/stories', 'POST'],
+      ['/api/v1/admin/cms/stories/9/revisions', 'POST'],
+      ['/api/v1/admin/cms/stories/9/revisions/4/reviews', 'POST'],
+      ['/api/v1/admin/cms/stories/9/revisions/4/publish', 'POST'],
+      ['/api/v1/admin/cms/stories/9/archive', 'POST'],
+    ];
+    for (const [path, method] of allowed) {
+      await client.request(path, { token: 't', method });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(allowed.length);
+    expect(String(fetchImpl.mock.calls[1]?.[0])).toBe(
+      'http://backend.example.test/api/v1/admin/cms/levels/3',
+    );
+
+    for (const path of [
+      '/api/v1/admin/cms/levels?x=1',
+      '/api/v1/admin/cms/levels/',
+      '/api/v1/admin/cms/levels/abc',
+      '/api/v1/admin/cms/levels/3/delete',
+      '/api/v1/admin/cms/levels/3/publish/x',
+      '/api/v1/admin/cms/stories/',
+      '/api/v1/admin/cms/stories/abc',
+      '/api/v1/admin/cms/stories/9/revisions/4',
+      '/api/v1/admin/cms/stories/9/revisions/4/approve',
+      '/api/v1/admin/cms/stories/9/delete',
+      '/api/v1/admin/cms/stories#x',
+    ]) {
+      await expect(client.request(path, { token: 't' })).rejects.toMatchObject({
+        kind: 'invalid_request',
+      });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(allowed.length);
+  });
+  it('allowlists the Word CMS routes and rejects path variants (M5.4)', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ success: true }));
+    const client = createBackendClient({
+      baseUrl: 'http://backend.example.test',
+      timeoutMs: 100,
+      fetchImpl,
+    });
+
+    const allowed: Array<[string, 'GET' | 'POST']> = [
+      [
+        '/api/v1/admin/cms/words?page=1&limit=20&q=%E5%AD%A6&hasMeaningVi=false',
+        'GET',
+      ],
+      ['/api/v1/admin/cms/words/4', 'GET'],
+      ['/api/v1/admin/cms/words', 'POST'],
+      ['/api/v1/admin/cms/words/4/revisions', 'POST'],
+      ['/api/v1/admin/cms/words/4/revisions/5/reviews', 'POST'],
+      ['/api/v1/admin/cms/words/4/revisions/5/publish', 'POST'],
+      ['/api/v1/admin/cms/words/4/archive', 'POST'],
+    ];
+    for (const [path, method] of allowed) {
+      await client.request(path, { token: 't', method });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(allowed.length);
+    expect(String(fetchImpl.mock.calls[1]?.[0])).toBe(
+      'http://backend.example.test/api/v1/admin/cms/words/4',
+    );
+
+    for (const path of [
+      '/api/v1/admin/cms/words/',
+      '/api/v1/admin/cms/words/abc',
+      '/api/v1/admin/cms/words/4?x=1',
+      '/api/v1/admin/cms/words/4/revisions/5',
+      '/api/v1/admin/cms/words/4/revisions/5/approve',
+      '/api/v1/admin/cms/words/4/meanings',
+      '/api/v1/admin/cms/words/4/delete',
+      '/api/v1/admin/cms/words#x',
+    ]) {
+      await expect(client.request(path, { token: 't' })).rejects.toMatchObject({
+        kind: 'invalid_request',
+      });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(allowed.length);
+  });
+
+  it('allowlists the meaning batch routes and rejects path variants (M1.2a)', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ success: true }));
+    const client = createBackendClient({
+      baseUrl: 'http://backend.example.test',
+      timeoutMs: 100,
+      fetchImpl,
+    });
+
+    const allowed: Array<[string, 'GET' | 'POST']> = [
+      ['/api/v1/admin/cms/meaning-batches?page=2&limit=20&status=ready', 'GET'],
+      ['/api/v1/admin/cms/meaning-batches', 'POST'],
+      ['/api/v1/admin/cms/meaning-batches/7', 'GET'],
+      ['/api/v1/admin/cms/meaning-batches/7/approve', 'POST'],
+      ['/api/v1/admin/cms/meaning-batches/7/reject', 'POST'],
+      ['/api/v1/admin/cms/meaning-batches/rollback', 'POST'],
+    ];
+    for (const [path, method] of allowed) {
+      await client.request(path, {
+        token: 't',
+        method,
+        idempotencyKey: 'key-12345678',
+      });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(allowed.length);
+    expect(String(fetchImpl.mock.calls[2]?.[0])).toBe(
+      'http://backend.example.test/api/v1/admin/cms/meaning-batches/7',
+    );
+    expect(
+      new Headers(fetchImpl.mock.calls[1]?.[1]?.headers).get('idempotency-key'),
+    ).toBe('key-12345678');
+
+    for (const path of [
+      '/api/v1/admin/cms/meaning-batches/',
+      '/api/v1/admin/cms/meaning-batches/abc',
+      '/api/v1/admin/cms/meaning-batches/7?x=1',
+      '/api/v1/admin/cms/meaning-batches/7/delete',
+      '/api/v1/admin/cms/meaning-batches/7/approve/x',
+      '/api/v1/admin/cms/meaning-batches/rollback?x=1',
+      '/api/v1/admin/cms/meaning-batches/7/rollback',
+      '/api/v1/admin/cms/meaning-batches#x',
+    ]) {
+      await expect(client.request(path, { token: 't' })).rejects.toMatchObject({
+        kind: 'invalid_request',
+      });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(allowed.length);
+  });
+
+  it('allowlists the scheduled publish routes and rejects path variants (M5.4)', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ success: true }));
+    const client = createBackendClient({
+      baseUrl: 'http://backend.example.test',
+      timeoutMs: 100,
+      fetchImpl,
+    });
+
+    const allowed: Array<[string, 'GET' | 'POST' | 'PATCH']> = [
+      [
+        '/api/v1/admin/cms/scheduled-publishes?entityType=story&entityId=4&status=pending',
+        'GET',
+      ],
+      ['/api/v1/admin/cms/scheduled-publishes', 'POST'],
+      ['/api/v1/admin/cms/scheduled-publishes/7', 'PATCH'],
+      ['/api/v1/admin/cms/scheduled-publishes/7/cancel', 'POST'],
+    ];
+    for (const [path, method] of allowed) {
+      await client.request(path, { token: 't', method });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(allowed.length);
+    expect(String(fetchImpl.mock.calls[3]?.[0])).toBe(
+      'http://backend.example.test/api/v1/admin/cms/scheduled-publishes/7/cancel',
+    );
+    expect(fetchImpl.mock.calls[2]?.[1]?.method).toBe('PATCH');
+
+    for (const path of [
+      '/api/v1/admin/cms/scheduled-publishes/',
+      '/api/v1/admin/cms/scheduled-publishes/abc',
+      '/api/v1/admin/cms/scheduled-publishes/7?x=1',
+      '/api/v1/admin/cms/scheduled-publishes/7/cancel?x=1',
+      '/api/v1/admin/cms/scheduled-publishes/7/publish',
+      '/api/v1/admin/cms/scheduled-publishes/7/cancel/x',
+      '/api/v1/admin/cms/scheduled-publishes/cancel',
+      '/api/v1/admin/cms/scheduled-publishes#x',
+    ]) {
+      await expect(client.request(path, { token: 't' })).rejects.toMatchObject({
+        kind: 'invalid_request',
+      });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(allowed.length);
+  });
+
+  it('allowlists the Course CMS routes and rejects path variants (M5.4)', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ success: true }));
+    const client = createBackendClient({
+      baseUrl: 'http://backend.example.test',
+      timeoutMs: 100,
+      fetchImpl,
+    });
+
+    const allowed: Array<[string, 'GET' | 'POST' | 'PATCH']> = [
+      ['/api/v1/admin/cms/courses?page=1&limit=20&kind=topic', 'GET'],
+      ['/api/v1/admin/cms/courses', 'POST'],
+      ['/api/v1/admin/cms/courses/5', 'GET'],
+      ['/api/v1/admin/cms/courses/5', 'PATCH'],
+      ['/api/v1/admin/cms/courses/5/publish', 'POST'],
+      ['/api/v1/admin/cms/courses/5/archive', 'POST'],
+      ['/api/v1/admin/cms/course-units', 'POST'],
+      ['/api/v1/admin/cms/course-units/7', 'PATCH'],
+      ['/api/v1/admin/cms/course-units/7/publish', 'POST'],
+      ['/api/v1/admin/cms/course-units/7/archive', 'POST'],
+      ['/api/v1/admin/cms/course-units/7/lessons', 'POST'],
+      ['/api/v1/admin/cms/lessons?page=1&limit=20&courseUnitId=7', 'GET'],
+    ];
+    for (const [path, method] of allowed) {
+      await client.request(path, { token: 't', method });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(allowed.length);
+    expect(String(fetchImpl.mock.calls[3]?.[0])).toBe(
+      'http://backend.example.test/api/v1/admin/cms/courses/5',
+    );
+
+    for (const path of [
+      '/api/v1/admin/cms/courses/',
+      '/api/v1/admin/cms/courses/abc',
+      '/api/v1/admin/cms/courses/5?x=1',
+      '/api/v1/admin/cms/courses/5/delete',
+      '/api/v1/admin/cms/courses/5/lessons',
+      '/api/v1/admin/cms/courses/5/publish/x',
+      '/api/v1/admin/cms/courses#x',
+      '/api/v1/admin/cms/course-units/',
+      '/api/v1/admin/cms/course-units?courseId=5',
+      '/api/v1/admin/cms/course-units/abc',
+      '/api/v1/admin/cms/course-units/7?x=1',
+      '/api/v1/admin/cms/course-units/7/delete',
+      '/api/v1/admin/cms/course-units/7/lessons/1',
+    ]) {
+      await expect(client.request(path, { token: 't' })).rejects.toMatchObject({
+        kind: 'invalid_request',
+      });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(allowed.length);
   });
 });

@@ -1564,6 +1564,71 @@ describe('ExamTake island logic (D)', () => {
     expect(screen.getByRole('button', { name: 'Đã nghe' })).toBeDefined();
   });
 
+  it('Q459: a listening section without a shared mp3 plays each question audio', async () => {
+    const farExpiry = new Date(Date.now() + 280_000).toISOString();
+    vi.mocked(globalThis.fetch).mockImplementation(async (input) => {
+      if (String(input).endsWith('/media-grants'))
+        return Response.json({
+          success: true,
+          data: {
+            grants: [9, 10].map((mediaId) => ({
+              mediaId,
+              src: `/media/${String(mediaId)}`,
+              expiresAt: farExpiry,
+            })),
+            unavailable: [],
+          },
+        });
+      return Response.json({ success: true, data: attempt() });
+    });
+    const view = renderTake(
+      attempt({
+        sections: [
+          {
+            key: 's1',
+            orderIndex: 1,
+            title: 'Nghe hiểu',
+            instruction: null,
+            skill: 'listening',
+            groups: [
+              {
+                key: 's1-g1',
+                orderIndex: 1,
+                title: null,
+                instruction: null,
+                content: null,
+                audio: null,
+                image: null,
+                questions: [
+                  question({ key: 'q1', audio: media('audio', 9) }),
+                  question({
+                    key: 'q2',
+                    orderIndex: 2,
+                    audio: media('audio', 10),
+                  }),
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    await settleFetch();
+    expect(screen.getByRole('button', { name: 'Phát' })).toBeDefined();
+    await waitFor(() =>
+      expect(view.container.querySelector('audio')?.getAttribute('src')).toBe(
+        '/media/9',
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Câu sau' }));
+    expect(screen.getByRole('button', { name: 'Phát' })).toBeDefined();
+    await waitFor(() =>
+      expect(view.container.querySelector('audio')?.getAttribute('src')).toBe(
+        '/media/10',
+      ),
+    );
+  });
+
   it('Q124: a locked attempt disables every submit entry', () => {
     renderTake(attempt({ remainingSeconds: 0 }));
     const submitButtons = screen

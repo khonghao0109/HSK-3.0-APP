@@ -19,9 +19,12 @@ import { parseRouteId } from '@/features/content/content-values';
 import { lessonPrefillFromSnapshot } from '@/features/content/lesson-values';
 import { LessonTopics } from '@/features/content/lesson-topics';
 import { RevisionHistory } from '@/features/content/revision-history';
+import { loadContentSchedule } from '@/features/schedules/schedules-service';
 import { BackendRequestError } from '@/lib/api/api-error';
 
 import '../../../admin-content-editor.css';
+import '../../../admin-levels.css';
+import '../../../admin-schedules.css';
 
 export const metadata: Metadata = { title: 'Sửa bài học' };
 
@@ -35,11 +38,13 @@ export default async function LessonDetailPage({
   let data;
   let sessionAdminId;
   let levels;
+  let schedules;
   try {
-    [data, sessionAdminId, levels] = await Promise.all([
+    [data, sessionAdminId, levels, schedules] = await Promise.all([
       loadLesson(lessonId),
       loadSessionAdminId(),
       loadLevels(),
+      loadContentSchedule('lesson', lessonId),
     ]);
   } catch (error) {
     if (error instanceof BackendRequestError && error.status === 401)
@@ -154,6 +159,9 @@ export default async function LessonDetailPage({
             live={lesson}
             snapshot={latestRevision?.snapshot ?? null}
             sessionAdminId={sessionAdminId}
+            schedule={
+              schedules ? { entityType: 'lesson', rows: schedules } : undefined
+            }
           />
         </section>
       </div>

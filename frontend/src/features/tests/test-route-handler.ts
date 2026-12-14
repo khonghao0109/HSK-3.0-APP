@@ -10,7 +10,10 @@ import {
 import { BackendRequestError } from '@/lib/api/api-error';
 import { backend } from '@/lib/api/server-backend';
 
-import { testMutationResponseSchema } from './test-contract';
+import {
+  generatedTestResponseSchema,
+  testMutationResponseSchema,
+} from './test-contract';
 
 /**
  * BFF trình xây dựng đề thi (M4.1b, TL-105). Thứ tự kiểm mỗi route:
@@ -39,6 +42,8 @@ const TEST_UPDATE_KEYS = [
 ] as const;
 
 const TEST_PUBLISH_KEYS = ['expectedUpdatedAt'] as const;
+
+const TEST_GENERATE_KEYS = ['blueprintCode', 'includeDraft', 'title'] as const;
 
 /** TL-96: mỗi section chỉ nhận đúng các khoá dưới đây, `groups` được dựng lại. */
 const SECTION_KEYS = ['skill', 'title', 'instruction', 'groups'] as const;
@@ -123,9 +128,12 @@ async function forward(
   method: 'POST' | 'PATCH' | 'PUT',
   body?: unknown,
   status = 200,
+  schema: {
+    parse: (value: unknown) => unknown;
+  } = testMutationResponseSchema,
 ): Promise<NextResponse> {
   try {
-    const parsed = testMutationResponseSchema.parse(
+    const parsed = schema.parse(
       await backend.request(path, {
         token: session,
         method,
@@ -265,5 +273,24 @@ export async function handleTestDuplicate(
     'POST',
     undefined,
     201,
+  );
+}
+
+/** POST /api/admin/tests/generate — sinh đề nháp từ blueprint (Q357). */
+export async function handleTestGenerate(
+  request: NextRequest,
+): Promise<NextResponse> {
+  if (!exactOrigin(request)) return failure(403);
+  const session = token(request);
+  if (!session) return failure(401);
+  const body = await readJsonObject(request);
+  if (!body) return failure(400);
+  return forward(
+    session,
+    '/api/v1/admin/cms/tests/generate',
+    'POST',
+    pickKeys(body, TEST_GENERATE_KEYS),
+    201,
+    generatedTestResponseSchema,
   );
 }

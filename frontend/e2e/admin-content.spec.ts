@@ -87,7 +87,10 @@ function visibleText(page: Page, text: string) {
 async function approveAndPublish(page: Page) {
   await page.getByRole('radio', { name: 'Duyệt' }).check();
   await page.getByRole('button', { name: 'Gửi đánh giá' }).click();
-  const publishButton = page.getByRole('button', { name: 'Xuất bản' });
+  const publishButton = page.getByRole('button', {
+    name: 'Xuất bản',
+    exact: true,
+  });
   await expect(publishButton).toBeEnabled();
   await publishButton.click();
   await expect(
@@ -272,7 +275,10 @@ test.describe('M5.1a — trang Nội dung (CMS lesson/topic)', () => {
       ),
     ).toBeVisible();
     // Publish bị khoá khi chưa duyệt, kèm lý do.
-    const publishButton = page.getByRole('button', { name: 'Xuất bản' });
+    const publishButton = page.getByRole('button', {
+      name: 'Xuất bản',
+      exact: true,
+    });
     await expect(publishButton).toBeDisabled();
     await expect(
       page.getByText('Bản sửa mới nhất đang chờ duyệt.'),
@@ -323,7 +329,10 @@ test.describe('M5.1a — trang Nội dung (CMS lesson/topic)', () => {
     await page.goto(`/admin/content/lessons/${lessonId}`);
     await page.getByRole('radio', { name: 'Duyệt' }).check();
     await page.getByRole('button', { name: 'Gửi đánh giá' }).click();
-    const publishButton = page.getByRole('button', { name: 'Xuất bản' });
+    const publishButton = page.getByRole('button', {
+      name: 'Xuất bản',
+      exact: true,
+    });
     await expect(publishButton).toBeEnabled();
     await publishButton.click();
     await expect(page.locator('p[role="alert"]')).toContainText(
@@ -341,7 +350,10 @@ test.describe('M5.1a — trang Nội dung (CMS lesson/topic)', () => {
 
     // Quay lại lesson → publish thành công.
     await page.goto(`/admin/content/lessons/${lessonId}`);
-    const publishAgain = page.getByRole('button', { name: 'Xuất bản' });
+    const publishAgain = page.getByRole('button', {
+      name: 'Xuất bản',
+      exact: true,
+    });
     await expect(publishAgain).toBeEnabled();
     await publishAgain.click();
     await expect(
@@ -433,7 +445,9 @@ test.describe('M5.1a — trang Nội dung (CMS lesson/topic)', () => {
     await expect(
       page.getByText('Đã lưu trữ — không thể thay đổi.'),
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Xuất bản' })).toBeHidden();
+    await expect(
+      page.getByRole('button', { name: 'Xuất bản', exact: true }),
+    ).toBeHidden();
     await expect(
       page.getByRole('button', { name: 'Gửi đánh giá' }),
     ).toBeHidden();

@@ -9,7 +9,7 @@
  * bar-chart 84, cpu 85, message-circle 67, settings 29, menu 79, user 23,
  * log-out 88, plus 76, search 21, x 11, filter 78, chevron-left 6,
  * chevron-right 7, eye 14, pencil 32, alert-triangle 92, rotate-ccw 38,
- * check 48.
+ * check 48; M5.4: chevron-down 8, chevron-up 9, book-open 19, layers 22, languages 69, volume 35; book 20 (Khoá học).
  * `clipboard-list` (TL-106, mục "Đề thi") không có trong icons.js: vẽ mới
  * cùng nét 2px/round như `clipboard-check` để sidebar admin đồng bộ.
  */
@@ -137,6 +137,38 @@ export function AdminIconSprite() {
           <rect x="2" y="3" width="20" height="5" rx="1" />
           <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
           <path d="M10 12h4" />
+        </symbol>
+        <symbol id="i-chevron-up" viewBox="0 0 24 24">
+          <path d="m18 15-6-6-6 6" />
+        </symbol>
+        <symbol id="i-chevron-down" viewBox="0 0 24 24">
+          <path d="m6 9 6 6 6-6" />
+        </symbol>
+        <symbol id="i-book-open" viewBox="0 0 24 24">
+          <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2Z" />
+          <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z" />
+        </symbol>
+        <symbol id="i-book" viewBox="0 0 24 24">
+          <path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5 2.5 2.5 0 0 0 6.5 24" />
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+        </symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="5" rx="1.5" />
+          <rect x="3" y="11" width="18" height="5" rx="1.5" />
+          <path d="M7 20h10" />
+        </symbol>
+        <symbol id="i-languages" viewBox="0 0 24 24">
+          <path d="m5 8 6 6" />
+          <path d="m4 14 6-6 2-3" />
+          <path d="M2 5h12" />
+          <path d="M7 2h1" />
+          <path d="m22 22-5-10-5 10" />
+          <path d="M14 18h6" />
+        </symbol>
+        <symbol id="i-volume" viewBox="0 0 24 24">
+          <path d="M11 5 6 9H2v6h4l5 4Z" fill="currentColor" />
+          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+          <path d="M19 5a10 10 0 0 1 0 14" />
         </symbol>
       </svg>
     </div>

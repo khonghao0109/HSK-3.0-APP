@@ -9,6 +9,7 @@ import {
   handleEmailVerificationRequest,
   handlePasswordResetConfirm,
   handlePasswordResetRequest,
+  handleReminderOptOut,
   type RecoveryHandlerDependencies,
 } from './recovery-route-handler';
 
@@ -393,5 +394,76 @@ describe('POST /api/learner/email-verification/request', () => {
     expect(response.status).toBe(status);
     expectNoStore(response);
     expectNotCleared(response);
+  });
+});
+
+describe('POST /api/reminders/opt-out (M5.8, Q480)', () => {
+  const path = '/api/reminders/opt-out';
+
+  it('forwards the token without a cookie and answers 204 with no body', async () => {
+    const backend = ok();
+    const response = await handleReminderOptOut(
+      post(path, { token: TOKEN }),
+      deps(backend),
+    );
+    expect(response.status).toBe(204);
+    expect(await text(response)).toBe('');
+    expectNoStore(response);
+    expect(backend).toHaveBeenCalledWith('/api/v1/reminders/opt-out', {
+      method: 'POST',
+      body: { token: TOKEN },
+    });
+  });
+
+  it('rejects another origin with 403', async () => {
+    const backend = ok();
+    const response = await handleReminderOptOut(
+      post(path, { token: TOKEN }, { origin: 'https://evil.example' }),
+      deps(backend),
+    );
+    expect(response.status).toBe(403);
+    expect(backend).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a short token', { token: 'abc' }],
+    ['no token', {}],
+    ['not JSON', undefined],
+  ])(
+    'rejects %s as REMINDER_LINK_INVALID without calling the backend',
+    async (_l, body) => {
+      const backend = ok();
+      const response = await handleReminderOptOut(
+        post(path, body, body === undefined ? { raw: '{' } : {}),
+        deps(backend),
+      );
+      expect(response.status).toBe(400);
+      expectNoStore(response);
+      expect(await response.json()).toEqual({
+        success: false,
+        error: { code: 'REMINDER_LINK_INVALID' },
+      });
+      expect(backend).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [400, 400],
+    [429, 429],
+    [500, 503],
+  ])('maps backend %i to %i', async (backendStatus, status) => {
+    const response = await handleReminderOptOut(
+      post(path, { token: TOKEN }),
+      deps(failing(backendStatus, 'REMINDER_LINK_INVALID')),
+    );
+    expect(response.status).toBe(status);
+    expectNoStore(response);
+    const raw = await text(response);
+    expect(raw).not.toContain(TOKEN);
+    if (status === 400)
+      expect(JSON.parse(raw)).toEqual({
+        success: false,
+        error: { code: 'REMINDER_LINK_INVALID' },
+      });
   });
 });

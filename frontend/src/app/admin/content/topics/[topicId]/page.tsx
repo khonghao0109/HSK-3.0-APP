@@ -16,9 +16,12 @@ import {
 import { ContentWorkflow } from '@/features/content/content-workflow';
 import { RevisionHistory } from '@/features/content/revision-history';
 import { TopicForm } from '@/features/content/topic-form';
+import { loadContentSchedule } from '@/features/schedules/schedules-service';
 import { BackendRequestError } from '@/lib/api/api-error';
 
 import '../../../admin-content-topic.css';
+import '../../../admin-levels.css';
+import '../../../admin-schedules.css';
 
 export const metadata: Metadata = { title: 'Chủ đề' };
 
@@ -32,10 +35,12 @@ export default async function TopicDetailPage({
 
   let detail;
   let sessionAdminId;
+  let schedules;
   try {
-    [detail, sessionAdminId] = await Promise.all([
+    [detail, sessionAdminId, schedules] = await Promise.all([
       loadTopic(topicId),
       loadSessionAdminId(),
+      loadContentSchedule('topic', topicId),
     ]);
   } catch (error) {
     if (error instanceof BackendRequestError && error.status === 401)
@@ -121,6 +126,9 @@ export default async function TopicDetailPage({
             live={topic}
             snapshot={latestRevision?.snapshot ?? null}
             sessionAdminId={sessionAdminId}
+            schedule={
+              schedules ? { entityType: 'topic', rows: schedules } : undefined
+            }
           />
         </section>
       </div>

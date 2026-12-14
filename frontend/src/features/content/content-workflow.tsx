@@ -4,10 +4,16 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 
 import { AdminIcon } from '@/features/admin-shell/admin-icon';
+import { ScheduleControls } from '@/features/schedules/schedule-controls';
+import type {
+  ScheduleEntityType,
+  ScheduleRow,
+} from '@/features/schedules/schedule-values';
 import {
   ADMIN_ACTION,
   adminDateTime,
   contentConflictMessage,
+  wordConflictMessage,
   exerciseValidationMessage,
   reviewDecisionLabel,
 } from '@/features/admin-shell/admin-labels';
@@ -77,7 +83,7 @@ const REVIEW_DECISION_ERROR = 'Vui lòng chọn quyết định đánh giá.';
 
 /** F4: exercises dùng BFF riêng `/api/admin/exercises` (TL-18/TL-21). */
 function bffPath(
-  entity: 'lessons' | 'topics' | 'exercises',
+  entity: 'lessons' | 'topics' | 'exercises' | 'stories' | 'words',
   entityId: number,
   tail: string,
 ): string {
@@ -99,8 +105,9 @@ export function ContentWorkflow({
   snapshot = null,
   sessionAdminId,
   publishBlockedReason = null,
+  schedule,
 }: {
-  entity: 'lessons' | 'topics' | 'exercises';
+  entity: 'lessons' | 'topics' | 'exercises' | 'stories' | 'words';
   entityId: number;
   status: string;
   publishedAt?: string | null;
@@ -115,6 +122,8 @@ export function ContentWorkflow({
    * thì nút "Xuất bản" luôn tắt và hiện đúng câu dưới nút.
    */
   publishBlockedReason?: string | null;
+  /** M5.4: hẹn giờ xuất bản (mã backend + lịch của nội dung, nạp ở RSC). */
+  schedule?: { entityType: ScheduleEntityType; rows: ScheduleRow[] };
 }) {
   const router = useRouter();
   const [pending, setPending] = useState<Operation | null>(null);
@@ -161,7 +170,11 @@ export function ContentWorkflow({
       ? 'lesson'
       : entity === 'topics'
         ? 'topic'
-        : 'exercise';
+        : entity === 'exercises'
+          ? 'exercise'
+          : entity === 'stories'
+            ? 'story'
+            : 'word';
   const flow = workflowStep(
     status,
     { at: publishedAt, byId: publishedById },
@@ -244,7 +257,9 @@ export function ContentWorkflow({
               : 'archive-confirm';
         setError(
           response.status === 409
-            ? contentConflictMessage(code)
+            ? entity === 'words'
+              ? wordConflictMessage(code)
+              : contentConflictMessage(code)
             : // R2: 422 của bài tập dùng nhãn theo mã validator (TL-20);
               // lesson/topic giữ câu chung như M5.1a.
               response.status === 422 && entity === 'exercises'
@@ -482,6 +497,16 @@ export function ContentWorkflow({
         </button>
         {!publishable && publishBlockReason ? (
           <p className="adm-muted">{publishBlockReason}</p>
+        ) : null}
+        {schedule ? (
+          <ScheduleControls
+            entityType={schedule.entityType}
+            entityId={entityId}
+            revisionId={latestRevision?.id ?? null}
+            canSchedule={publishable}
+            disabled={busy}
+            rows={schedule.rows}
+          />
         ) : null}
       </div>
 

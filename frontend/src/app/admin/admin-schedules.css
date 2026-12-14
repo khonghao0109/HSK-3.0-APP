@@ -1,0 +1,17 @@
+/*
+ * M5.4 — hẹn giờ xuất bản (Q461, không có mockup). Dialog dùng
+ * .adm-level-dialog của admin-levels.css; file này chỉ có bố cục riêng.
+ */
+.admin-app .adm-content-workflow__schedule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--adm-sp-2);
+}
+.admin-app .adm-content-workflow__schedule > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.admin-app .adm-sched-nowrap {
+  white-space: nowrap;
+}

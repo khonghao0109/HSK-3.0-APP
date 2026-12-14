@@ -1,0 +1,27 @@
+/**
+ * Màn Khoá học `/admin/courses` (M5.4, Q461: không mockup). Chỉ phần các
+ * file admin-*.css dùng chung chưa có; biến --adm-* kế thừa từ .admin-app.
+ */
+
+/* Checkbox "Hiện bài khoá" của form tạo (mẫu .adm-topic-form__check). */
+.admin-app .adm-course-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--adm-sp-2);
+  min-height: 2.75rem;
+  align-self: end;
+  font-size: var(--adm-fs-sm);
+  color: var(--adm-navy-900);
+  cursor: pointer;
+}
+
+.admin-app .adm-course-hint {
+  margin: var(--adm-sp-1) 0 0;
+  color: var(--adm-slate-500);
+  font-size: var(--adm-fs-xs);
+}
+
+/* Bảng đơn vị: thao tác xuống hàng thay vì tràn ngang ở 1024. */
+.admin-app .adm-course-units td {
+  vertical-align: middle;
+}

@@ -41,7 +41,7 @@ const reviewSchema = z.object({
 /** Revision đầy đủ (REVISION_SELECT) — dùng trong trang chi tiết. */
 export const contentRevisionSchema = z.object({
   id: z.number().int().positive(),
-  entityType: z.enum(['lesson', 'topic']),
+  entityType: z.enum(['lesson', 'topic', 'story', 'word']),
   entityId: z.number().int().positive(),
   revision: z.number().int().positive(),
   snapshot: z.unknown(),
@@ -136,6 +136,80 @@ export const levelItemSchema = z.object({
   maxBand: z.number().int().positive(),
 });
 
+/** M5.4 (A.8j): Story — STORY_LIST_SELECT; chi tiết thêm `content`. */
+const adminStorySchema = z.object({
+  id: z.number().int().positive(),
+  levelId: z.number().int().positive(),
+  lessonId: z.number().int().positive().nullable(),
+  title: z.string(),
+  slug: z.string(),
+  orderIndex: z.number().int().nonnegative(),
+  status: z.enum(contentStatuses),
+  publishedById: actorIdSchema,
+  publishedAt: dateTimeSchema.nullable(),
+  updatedAt: dateTimeSchema,
+});
+
+export const storyListItemSchema = adminStorySchema.extend({
+  latestRevision: revisionSummarySchema.nullable(),
+});
+
+export const storyDetailSchema = z.object({
+  story: adminStorySchema.extend({ content: z.unknown() }),
+  revisions: z.array(contentRevisionSchema),
+});
+
+/** M5.4 (A.8f): Word — `WordListItem` và chi tiết của GET words/:id. */
+export const wordListItemSchema = z.object({
+  id: z.number().int().positive(),
+  hanzi: z.string(),
+  pinyin: z.string(),
+  pinyinTone: z.string().nullable(),
+  status: z.enum(contentStatuses),
+  updatedAt: dateTimeSchema,
+  meaningVi: z.string().nullable(),
+  meaningEn: z.string().nullable(),
+  levels: z.array(z.string()),
+  hasAudio: z.boolean(),
+  latestRevision: revisionSummarySchema.nullable(),
+});
+
+const sourceCodeSchema = z.string().nullable();
+
+export const wordDetailSchema = z.object({
+  word: z.object({
+    id: z.number().int().positive(),
+    hanzi: z.string(),
+    traditional: z.string().nullable(),
+    pinyin: z.string(),
+    pinyinTone: z.string().nullable(),
+    hanViet: z.string().nullable(),
+    status: z.enum(contentStatuses),
+    publishedById: actorIdSchema,
+    publishedAt: dateTimeSchema.nullable(),
+    updatedAt: dateTimeSchema,
+  }),
+  /** Mọi nguồn; `source` null = nghĩa admin soạn. */
+  meanings: z.array(
+    z.object({
+      id: z.number().int().positive(),
+      meaningVi: z.string().nullable(),
+      meaningEn: z.string().nullable(),
+      partOfSpeech: z.string().nullable(),
+      source: sourceCodeSchema,
+    }),
+  ),
+  levels: z.array(
+    z.object({
+      levelId: z.number().int().positive(),
+      code: z.string(),
+      source: sourceCodeSchema,
+    }),
+  ),
+  revisions: z.array(contentRevisionSchema),
+  currentSnapshot: z.unknown(),
+});
+
 // BFF → browser shapes.
 export const lessonListResponseSchema = z.object({
   success: z.literal(true),
@@ -157,6 +231,10 @@ export const topicDetailResponseSchema = z.object({
 export const backendLessonListSchema = backendPage(adminLessonListItemSchema);
 export const backendLessonDetailSchema = backendEnvelope(lessonDetailSchema);
 export const backendTopicDetailSchema = backendEnvelope(topicDetailSchema);
+export const backendStoryListSchema = backendPage(storyListItemSchema);
+export const backendStoryDetailSchema = backendEnvelope(storyDetailSchema);
+export const backendWordListSchema = backendPage(wordListItemSchema);
+export const backendWordDetailSchema = backendEnvelope(wordDetailSchema);
 export const backendLevelListSchema = backendEnvelope(z.array(levelItemSchema));
 
 /**
@@ -175,5 +253,9 @@ export type ContentRevision = z.infer<typeof contentRevisionSchema>;
 export type RevisionSummary = z.infer<typeof revisionSummarySchema>;
 export type LessonDetail = z.infer<typeof lessonDetailSchema>;
 export type TopicDetail = z.infer<typeof topicDetailSchema>;
+export type StoryListItem = z.infer<typeof storyListItemSchema>;
+export type StoryDetail = z.infer<typeof storyDetailSchema>;
+export type WordListItem = z.infer<typeof wordListItemSchema>;
+export type WordDetail = z.infer<typeof wordDetailSchema>;
 export type LevelItem = z.infer<typeof levelItemSchema>;
 export type LessonListResponse = z.infer<typeof lessonListResponseSchema>;
