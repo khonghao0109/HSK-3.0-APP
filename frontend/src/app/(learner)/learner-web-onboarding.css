@@ -272,6 +272,12 @@
     background: var(--cream-100);
   }
 
+  .learner-app .w-public .obw-levels.levels--few {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 72px);
+    grid-auto-flow: column;
+  }
+
   .learner-app .w-public .obw-levels button {
     width: auto;
     height: auto;

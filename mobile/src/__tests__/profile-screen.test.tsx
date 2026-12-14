@@ -286,18 +286,18 @@ describe('Hồ sơ: policy and terms (PO 07/12)', () => {
     expect(jest.mocked(router.push).mock.calls).toEqual([['/privacy'], ['/terms']]);
   });
 
-  // Privacy has its notes since M7.5b B2 (privacy-screen.test.tsx); terms still waits for M2.1f.
+  // The full text of both: legal-screen.test.tsx (M2.1f).
   it.each([
-    ['privacy', PrivacyScreen, 'Bảo mật', 'Chính sách bảo mật', false],
-    ['terms', TermsScreen, 'Điều khoản', 'Điều khoản sử dụng', true],
-  ])('the %s screen is the web page below 1024px, and goes back', async (_name, Screen, bar, title, waiting) => {
+    ['privacy', PrivacyScreen, 'Bảo mật', 'Chính sách bảo mật'],
+    ['terms', TermsScreen, 'Điều khoản', 'Điều khoản sử dụng'],
+  ])('the %s screen is the web page below 1024px, and goes back', async (_name, Screen, bar, title) => {
     await render(
       <SafeAreaProvider initialMetrics={metrics}>
         <Screen />
       </SafeAreaProvider>,
     );
     expect(screen.getAllByRole('header').map((header) => header.props.children).slice(0, 2)).toEqual([bar, title]);
-    expect(screen.queryByText('Nội dung đang được cập nhật.') !== null).toBe(waiting);
+    expect(screen.queryByText('Nội dung đang được cập nhật.')).toBeNull();
     await press('Quay lại');
     expect(jest.mocked(router.back)).toHaveBeenCalledTimes(1);
   });

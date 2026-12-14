@@ -52,7 +52,7 @@
 
 | Bảng | Mục đích | Trường nghiệp vụ chính | Khóa và bất biến |
 | --- | --- | --- | --- |
-| `DataSource` | Registry nguồn, phiên bản, license và checksum. | `code`, `name`, `version`, URL, `license`, `attribution`, `receivedAt`, `importedAt`, `contentHash`, `notes`. | `code` unique; `(name, version)` unique; nguồn HSK thiếu license phải được xác minh trước production. |
+| `DataSource` | Registry nguồn, phiên bản, license và checksum. | `code`, `name`, `version`, URL, `license`, `attribution`, `receivedAt`, `importedAt`, `contentHash`, `notes`. | `code` unique; `(name, version)` unique; 7 nguồn `HSK_WORD_LIST_*`: GF0025-2021, số hoá ivankra/hsk30 MIT (Q180, migration `20261214130000_hsk_word_list_provenance`). |
 | `Media` | Asset metadata độc lập storage provider. | `url`, `type`, MIME, size/duration, provider/key, filename, checksum, `processingStatus`, `metadata`, provenance, soft-delete. | `url` unique; `(storageProvider, storageKey)` unique; size/duration không âm; chỉ media `ready` nên được publish. |
 
 ## 5. Curriculum, dictionary và lesson content — 14 bảng + 7 bảng khung HSK 3.0
@@ -116,6 +116,9 @@ Provenance pinyin và chữ phồn thể (Q365, chỉ là luật, không đổi 
   `pinyinTone`, `traditional` từ đó. Từ giáo trình mà importer M2.13 (`import-textbook-content.ts`) tạo mới có nguồn chính
   `HSK20_TEXTBOOK_PO_V1`: `pinyin` theo giáo trình (PO 30/11), `pinyinTone` và `traditional` để `null`; từ đã có thì
   importer dùng lại, không đổi nguồn.
+- `WordLevel` và thanh của từ thuộc danh sách HSK theo GF0025-2021 (nguồn cấp: `HSK_WORD_LIST_*`): HSK1 sửa ở
+  `20261117120000_hsk1_reading_fix_gf0025`, HSK2–HSK7_9 ở `20261214130100_hsk2_9_reading_fix_gf0025`; danh sách thay đổi, người
+  duyệt và phần chưa sửa ở `docs/content/gf0025-level-audit.md`.
 - `Character.pinyin` và `Character.traditional` **không được điền** khi chưa có nguồn riêng cho chúng: `Character.dataSource`
   chỉ là nguồn của nét (`strokeData`, `strokeCount`). Hiện chỉ `hanzi-strokes.ts` ghi `Character` và nó không ghi hai cột
   này (kiểm từ code 01/12/2026), nên chúng đang `null`.

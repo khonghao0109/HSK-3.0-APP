@@ -213,10 +213,16 @@ export class AnonymizeAccountJob implements OnApplicationBootstrap {
       await tx.$executeRaw(Prisma.sql`
         UPDATE "AccountDeletionRequest"
         SET status = 'completed',
-            reason = NULL,
             "completedAt" = CURRENT_TIMESTAMP,
             "updatedAt" = CURRENT_TIMESTAMP
         WHERE id = ${requestId}
+      `);
+
+      // The learner's own words, on earlier cancelled requests too.
+      await tx.$executeRaw(Prisma.sql`
+        UPDATE "AccountDeletionRequest"
+        SET reason = NULL
+        WHERE "userId" = ${request.userId} AND reason IS NOT NULL
       `);
 
       await tx.auditLog.create({

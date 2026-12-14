@@ -88,7 +88,10 @@
     "content:import:lesson-images": "ts-node scripts/content/import-hsk1-lesson-images.ts",
     "test:db:course": "ts-node scripts/test/run-course-schema-integration.ts",
     "test:db:placement": "ts-node scripts/test/run-placement-schema-integration.ts",
+    "content:archive:placeholders": "ts-node scripts/content/archive-placeholders.ts",
+    "content:check:release": "ts-node scripts/content/check-release-content.ts",
     "content:course:backfill": "ts-node scripts/content/backfill-course-topic.ts",
+    "legal:generate": "ts-node scripts/legal/generate-legal-text.ts",
     "legal:register-version": "ts-node scripts/legal/register-legal-version.ts",
     "content:export:ai": "ts-node scripts/content/export-ai-content.ts",
     "ai-eval:prepare": "ts-node scripts/ai-eval/prepare.ts"

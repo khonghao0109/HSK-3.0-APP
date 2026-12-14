@@ -108,8 +108,7 @@ describe('OnboardingGoalForm', () => {
     }
   });
 
-  it('shows Q10 alert and sets aria-disabled when an unavailable band is selected', async () => {
-    const user = userEvent.setup();
+  it('offers only the levels with lessons, in order (Q503)', () => {
     render(
       <OnboardingGoalForm
         initialPurpose="communication"
@@ -117,26 +116,79 @@ describe('OnboardingGoalForm', () => {
         levels={sampleLevels}
       />,
     );
-
-    const continueBtn = screen.getByRole('button', { name: 'Tiếp tục' });
-    expect(continueBtn).not.toHaveAttribute('aria-disabled');
-
-    // Click band 5 (not in sampleLevels)
-    const band5Radio = screen.getByRole('radio', { name: '5' });
-    await user.click(band5Radio);
-
-    expect(band5Radio).toHaveAttribute('aria-checked', 'true');
+    const group = screen.getByRole('radiogroup', {
+      name: 'Cấp độ HSK mục tiêu',
+    });
     expect(
-      screen.getByText('HSK 5 chưa mở. Hãy chọn cấp độ khác.'),
-    ).toBeInTheDocument();
-    expect(continueBtn).toHaveAttribute('aria-disabled', 'true');
+      within(group)
+        .getAllByRole('radio')
+        .map((radio) => radio.textContent),
+    ).toEqual(['1', '2', '3', '7', '8', '9']);
+    expect(group).toHaveClass('levels--few');
+    expect(screen.queryByText(/chưa mở/)).toBeNull();
+  });
 
-    // Clicking continue does not navigate
-    await user.click(continueBtn);
+  it.each([
+    [5, '3', 'HSK 3'],
+    [4, '3', 'HSK 3'],
+    // One level, three bands: the saved one stays (AGENTS.md, HSK7_9).
+    [7, '7', 'HSK 7'],
+    [8, '8', 'HSK 8'],
+    [9, '9', 'HSK 9'],
+  ])(
+    'a saved band %i shows as %s (moved only when hidden, Q503), and Tiếp tục goes on with it',
+    async (saved, radio, summary) => {
+      const user = userEvent.setup();
+      render(
+        <OnboardingGoalForm
+          initialPurpose="communication"
+          initialBand={saved}
+          levels={sampleLevels}
+          notice="content_unavailable"
+        />,
+      );
+      expectRovingTabIndex('Cấp độ HSK mục tiêu', radio);
+      expect(document.getElementById('sum-level')).toHaveTextContent(summary);
+      await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+      expect(push).toHaveBeenCalledWith(
+        `/onboarding/plan?purpose=communication&band=${radio}`,
+      );
+    },
+  );
+
+  it('moves up to the first level when nothing lower is offered (Q503)', () => {
+    render(
+      <OnboardingGoalForm
+        initialPurpose="communication"
+        initialBand={1}
+        levels={sampleLevels.slice(1)}
+      />,
+    );
+    expectRovingTabIndex('Cấp độ HSK mục tiêu', '2');
+  });
+
+  it('with no level at all, says so and keeps the button blocked (Q10)', async () => {
+    const user = userEvent.setup();
+    render(
+      <OnboardingGoalForm
+        initialPurpose="communication"
+        initialBand={3}
+        levels={[]}
+      />,
+    );
+    const region = getLiveRegion();
+    expect(region).toHaveClass('alert', 'alert--error');
+    expect(region).toHaveTextContent('HSK 3 chưa mở. Hãy chọn cấp độ khác.');
+    const button = screen.getByRole('button', { name: 'Tiếp tục' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAccessibleDescription(
+      'HSK 3 chưa mở. Hãy chọn cấp độ khác.',
+    );
+    await user.click(button);
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('keeps one live region node and links the Q10 warning via aria-describedby only while blocked', async () => {
+  it('keeps one live region node when the level changes', async () => {
     const user = userEvent.setup();
     render(
       <OnboardingGoalForm
@@ -145,48 +197,14 @@ describe('OnboardingGoalForm', () => {
         levels={sampleLevels}
       />,
     );
-
-    const continueBtn = screen.getByRole('button', { name: 'Tiếp tục' });
-    const regionBefore = getLiveRegion();
-    expect(regionBefore).toHaveClass('level-info');
-    expect(regionBefore).not.toHaveClass('alert');
-    expect(continueBtn).not.toHaveAttribute('aria-describedby');
-    expect(document.getElementById('level-alert')).toBeNull();
-
-    await user.click(screen.getByRole('radio', { name: '5' }));
-
-    const regionBlocked = getLiveRegion();
-    expect(regionBlocked).toBe(regionBefore);
-    expect(regionBlocked).toHaveClass('alert', 'alert--error');
-    expect(regionBlocked).not.toHaveClass('level-info');
-    const warning = document.getElementById('level-alert');
-    expect(warning).not.toBeNull();
-    expect(regionBlocked).toContainElement(warning);
-    expect(warning).toHaveTextContent('HSK 5 chưa mở. Hãy chọn cấp độ khác.');
-    expect(document.getElementById('level-title')).toBeNull();
-    expect(continueBtn).toHaveAttribute('aria-disabled', 'true');
-    expect(continueBtn).toHaveAttribute('aria-describedby', 'level-alert');
-    expect(continueBtn).toHaveAccessibleDescription(
-      'HSK 5 chưa mở. Hãy chọn cấp độ khác.',
-    );
-
-    await user.click(screen.getByRole('radio', { name: '6' }));
-    expect(getLiveRegion()).toBe(regionBefore);
-    expect(document.getElementById('level-alert')).toHaveTextContent(
-      'HSK 6 chưa mở. Hãy chọn cấp độ khác.',
-    );
-
+    const before = getLiveRegion();
+    expect(before).toHaveClass('level-info');
     await user.click(screen.getByRole('radio', { name: '2' }));
-    const regionAfter = getLiveRegion();
-    expect(regionAfter).toBe(regionBefore);
-    expect(regionAfter).toHaveClass('level-info');
-    expect(regionAfter).not.toHaveClass('alert');
-    expect(document.getElementById('level-alert')).toBeNull();
-    expect(regionAfter).toContainElement(
-      document.getElementById('level-title'),
-    );
-    expect(continueBtn).not.toHaveAttribute('aria-disabled');
-    expect(continueBtn).not.toHaveAttribute('aria-describedby');
+    expect(getLiveRegion()).toBe(before);
+    expect(before).toContainElement(document.getElementById('level-title'));
+    expect(
+      screen.getByRole('button', { name: 'Tiếp tục' }),
+    ).not.toHaveAttribute('aria-describedby');
   });
 
   it('prefers purpose and band from the current URL over stale initial props', () => {
@@ -384,7 +402,7 @@ describe('OnboardingGoalForm', () => {
       within(
         screen.getByRole('radiogroup', { name: 'Cấp độ HSK mục tiêu' }),
       ).getAllByRole('radio'),
-    ).toHaveLength(9);
+    ).toHaveLength(6);
     expect(
       within(
         screen.getByRole('radiogroup', { name: 'Mục tiêu học tập' }),
@@ -392,7 +410,7 @@ describe('OnboardingGoalForm', () => {
     ).toHaveLength(4);
     // The web layout restyles the same buttons; it never adds a native input.
     expect(document.querySelectorAll('input[type="radio"]')).toHaveLength(0);
-    expect(document.querySelectorAll('[role="radio"]')).toHaveLength(13);
+    expect(document.querySelectorAll('[role="radio"]')).toHaveLength(10);
     expect(screen.getAllByRole('button', { name: 'Tiếp tục' })).toHaveLength(1);
   });
 

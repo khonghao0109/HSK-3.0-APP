@@ -2,11 +2,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 
+import {
+  assertSeedLearningDatabase,
+  TEMP_LESSON_DESCRIPTION_PREFIX,
+} from '../../src/modules/content-release/placeholder-content';
 import { upsertSeedLearningTopic } from './seed-learning-topic';
 
 const LESSONS_PER_LEVEL = 5;
 const WORDS_PER_LESSON = 20;
-const TEMP_LESSON_DESCRIPTION_PREFIX = 'Temporary lesson for testing';
 
 function loadLocalEnv() {
   const envPath = join(process.cwd(), '.env');
@@ -68,6 +71,7 @@ function storyContent(levelName: string) {
 }
 
 loadLocalEnv();
+assertSeedLearningDatabase(process.env);
 
 const prisma = new PrismaClient();
 

@@ -90,11 +90,12 @@ export class LearningPathService {
       loadLevelPaths(this.prisma, userId),
     ]);
 
+    // Q503: a level without ready lessons is hidden; it comes back with its first one.
     const pathLevels: Array<LearningPathLevel & { id: number; name: string }> =
-      levels.map((level) => ({
-        ...level,
-        lessons: levelPaths.get(level.id) ?? [],
-      }));
+      levels.flatMap((level) => {
+        const lessons = levelPaths.get(level.id);
+        return lessons ? [{ ...level, lessons }] : [];
+      });
 
     return { nextStep: status.data.nextStep, goal, pathLevels };
   }

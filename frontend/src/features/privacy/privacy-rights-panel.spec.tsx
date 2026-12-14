@@ -81,6 +81,38 @@ describe('PrivacyRightsPanel (M1.7b2 B2b, Q189)', () => {
     }
   });
 
+  it.each([
+    [
+      'a saved "off"',
+      () => Response.json({ success: true }),
+      'Đã tắt nhắc học.',
+    ],
+    ['no goal', () => failure(404), 'Đã tắt nhắc học.'],
+    [
+      'a refusal',
+      () => failure(503),
+      'Chưa tắt được nhắc học. Thử lại sau ít phút.',
+    ],
+  ])(
+    'turns the study reminder off while blocked: %s',
+    async (_, reply, said) => {
+      await renderPanel();
+      fetchMock.mockResolvedValueOnce(reply());
+      fireEvent.click(screen.getByRole('button', { name: /^Tắt nhắc học/ }));
+      await waitFor(() =>
+        expect(screen.getByRole('status')).toHaveTextContent(said),
+      );
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/learner/study-reminder',
+        {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ reminderEnabled: false }),
+        },
+      );
+    },
+  );
+
   it('on the profile page leaves the heading and sign-out to the page (M1.7b2 B3, Q195)', async () => {
     fetchMock.mockResolvedValueOnce(list([]));
     const { container } = render(<PrivacyRightsPanel variant="profile" />);

@@ -1,6 +1,5 @@
-import { LEGAL } from '../profile/profile-model';
-import { LegalPage } from './privacy';
+import { LegalScreen } from '../ui/legal-screen';
 
 export default function TermsScreen() {
-  return <LegalPage bar={LEGAL.terms.bar} title={LEGAL.terms.title} />;
+  return <LegalScreen type="terms" />;
 }

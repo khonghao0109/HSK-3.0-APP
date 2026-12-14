@@ -251,6 +251,53 @@ test.describe('consent gate (M1.7b2 B2a)', () => {
     await expect(page).toHaveURL(/\/consent/u);
   });
 
+  test('a blocked learner can still turn the study reminder off, and only off (Điều khoản mục 9)', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    insertVersions('r', "- interval '1 day'");
+    await page.goto('/learn');
+    await expect(page).toHaveURL(/\/consent\?returnTo=%2Flearn$/u);
+
+    const put = (body: object) =>
+      page.evaluate(async (data) => {
+        const response = await fetch('/api/learner/study-reminder', {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        return response.status;
+      }, body);
+    expect(await put({ reminderEnabled: true, reminderTime: '07:00' })).toBe(
+      403,
+    );
+    const rights = page.getByRole('region', { name: 'Quyền của bạn' });
+    const saved = page.waitForResponse('**/api/learner/study-reminder');
+    await rights.getByRole('button', { name: /Tắt nhắc học/ }).click();
+    expect((await saved).status()).toBe(200);
+    await expect(rights.getByRole('status')).toHaveText('Đã tắt nhắc học.');
+    await expect(page).toHaveURL(/\/consent/u);
+  });
+
+  test('the "Nhắc học" switch of the profile page saves through the real BFF (F3)', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn/profile');
+    const reminder = page.getByRole('switch', { name: 'Nhắc học' });
+    const before = await reminder.isChecked();
+    for (const want of [!before, before]) {
+      const saved = page.waitForResponse('**/api/learner/study-reminder');
+      // The input is drawn by its label (.switch).
+      await reminder.locator('xpath=..').click();
+      expect((await saved).status()).toBe(200);
+      await page.reload();
+      await expect(reminder).toBeChecked({ checked: want });
+    }
+  });
+
   test('a learner turns analytics on and off on the profile page and it stays (M1.7b2 B3)', async ({
     page,
     baseURL,

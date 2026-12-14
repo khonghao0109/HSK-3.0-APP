@@ -10,6 +10,8 @@ import { LearnerBrand } from '@/features/learner-shell/learner-brand';
 import { ONBOARDING_ERROR_MESSAGES } from './onboarding-messages';
 import type { LevelItem } from './onboarding-contract';
 import {
+  availableBands,
+  offeredBand,
   parseGoalPageSearchParams,
   resolveLevelForBand,
   type LearningPurpose,
@@ -49,8 +51,6 @@ const PURPOSE_IDS: readonly LearningPurpose[] = [
   'hsk_exam',
   'work',
 ] as const;
-
-const BANDS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 const LEVEL_ALERT_ID = 'level-alert';
 
@@ -140,7 +140,11 @@ export function OnboardingGoalForm({
   const [purpose, setPurpose] = useState<LearningPurpose>(
     urlSelection.purpose ?? initialPurpose,
   );
-  const [band, setBand] = useState<number>(urlSelection.band ?? initialBand);
+  // Q503: the levels come with at least one lesson; the others are not shown.
+  const bands = availableBands(levels);
+  const [band, setBand] = useState<number>(() =>
+    offeredBand(bands, urlSelection.band ?? initialBand),
+  );
   const [noticeDismissed, setNoticeDismissed] = useState(false);
 
   const updateSelection = (newPurpose: LearningPurpose, newBand: number) => {
@@ -170,7 +174,7 @@ export function OnboardingGoalForm({
   });
 
   const bandGroup = useRadioGroup({
-    items: BANDS,
+    items: bands,
     onChange: handleBandChange,
   });
 
@@ -298,12 +302,12 @@ export function OnboardingGoalForm({
           </h2>
           <p className="ob__sub ob__sub--tight w-muted">Chọn cấp độ mục tiêu</p>
           <div
-            className="levels obw-levels"
+            className={`levels obw-levels${bands.length < 9 ? ' levels--few' : ''}`}
             role="radiogroup"
             aria-label="Cấp độ HSK mục tiêu"
             id="levels"
           >
-            {BANDS.map((b, index) => {
+            {bands.map((b, index) => {
               const isSelected = band === b;
               return (
                 <button

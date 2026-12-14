@@ -20,6 +20,10 @@ export const BANDS: { band: number; label: string; words: string }[] = [
 export const isPurpose = (value: unknown): value is LearningPurpose =>
   PURPOSES.some((p) => p.value === value);
 
+/** Q503: a saved or linked band without lessons moves to the nearest lower one offered, else the first. */
+export const offeredBand = (bands: number[], band: number) =>
+  bands.includes(band) ? band : (bands.filter((b) => b < band).at(-1) ?? bands[0] ?? band);
+
 /** Level whose band range holds `band`; null = that band has no level yet. */
 export const levelForBand = (levels: Level[], band: number) =>
   levels.find((level) => band >= level.minBand && band <= level.maxBand) ?? null;

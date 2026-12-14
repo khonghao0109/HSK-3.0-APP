@@ -114,11 +114,13 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/admin\/users\/\d+\/ai-access$/,
   /^\/api\/v1\/levels$/,
   /^\/api\/v1\/onboarding\/status$/,
+  /^\/api\/v1\/onboarding\/levels$/,
   // M2.3b: A.6b placement routes (attempt, then result, review and apply).
   /^\/api\/v1\/onboarding\/placements(?:\/(?:current|latest-result))?$/,
   /^\/api\/v1\/onboarding\/placements\/\d+\/(?:answers|abandon|result|review|apply)$/,
   /^\/api\/v1\/onboarding\/goals$/,
   /^\/api\/v1\/onboarding\/goals\/current$/,
+  /^\/api\/v1\/onboarding\/goals\/current\/reminder$/,
   /^\/api\/v1\/learning-plans$/,
   /^\/api\/v1\/learning\/home$/,
   /^\/api\/v1\/learning\/path$/,

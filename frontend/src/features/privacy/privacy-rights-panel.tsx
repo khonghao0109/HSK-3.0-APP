@@ -30,6 +30,8 @@ const COPY = {
     'Bạn đã yêu cầu xuất dữ liệu trong 24 giờ qua. Hãy tải tệp đã có hoặc thử lại sau.',
   exportFailed: 'Chưa gửi được yêu cầu. Thử lại sau ít phút.',
   network: 'Không kết nối được. Kiểm tra mạng rồi thử lại.',
+  reminderOff: 'Đã tắt nhắc học.',
+  reminderFailed: 'Chưa tắt được nhắc học. Thử lại sau ít phút.',
   passwordMissing: 'Nhập mật khẩu hiện tại để xác nhận.',
   passwordWrong: 'Mật khẩu không đúng.',
   deleteLimited: 'Bạn đã thử quá nhiều lần. Thử lại sau 15 phút.',
@@ -91,6 +93,14 @@ function DownloadIcon() {
   return (
     <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14" />
+    </svg>
+  );
+}
+
+function BellOffIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M18 8a6 6 0 0 0-9.3-5M6 8c0 7-3 9-3 9h14M10.3 21a2 2 0 0 0 3.4 0M3 3l18 18" />
     </svg>
   );
 }
@@ -220,6 +230,28 @@ export function PrivacyRightsPanel({
     setSending(false);
   }
 
+  /** Blocked on consent, a learner may still turn the reminder off (Điều khoản mục 9). */
+  async function turnReminderOff() {
+    if (sending) return;
+    setSending(true);
+    try {
+      const response = await fetch('/api/learner/study-reminder', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ reminderEnabled: false }),
+      });
+      // 404: no goal, so nothing reminds.
+      setNotice(
+        response.ok || response.status === 404
+          ? COPY.reminderOff
+          : COPY.reminderFailed,
+      );
+    } catch {
+      setNotice(COPY.network);
+    }
+    setSending(false);
+  }
+
   async function requestDeletion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (sending) return;
@@ -268,8 +300,8 @@ export function PrivacyRightsPanel({
             Quyền của bạn
           </h2>
           <p className="consent__fine">
-            Bạn vẫn xuất được dữ liệu, xoá tài khoản hoặc đăng xuất khi chưa
-            đồng ý.
+            Bạn vẫn xuất được dữ liệu, tắt nhắc học, xoá tài khoản hoặc đăng
+            xuất khi chưa đồng ý.
           </p>
         </>
       )}
@@ -320,6 +352,21 @@ export function PrivacyRightsPanel({
             </li>
           ))}
         </ul>
+      )}
+      {onConsent && (
+        <button
+          className="privacy-rights__link"
+          type="button"
+          onClick={() => void turnReminderOff()}
+        >
+          <BellOffIcon />
+          <span className="grow">
+            <b>Tắt nhắc học</b>
+            <small>
+              Dừng email nhắc học. Trên điện thoại, hãy tắt trong ứng dụng.
+            </small>
+          </span>
+        </button>
       )}
       <p className="consent__fine" role="status">
         {notice}

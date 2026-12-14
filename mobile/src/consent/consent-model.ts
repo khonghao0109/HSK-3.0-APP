@@ -8,6 +8,9 @@ export const CONSENT_MESSAGES = {
   stale: 'Văn bản vừa được cập nhật. Tải lại trang để xem bản mới.',
   saveFailed: 'Chưa lưu được lựa chọn. Thử lại sau ít phút.',
   offline: 'Không kết nối được. Kiểm tra mạng rồi thử lại.',
+  // As the web's privacy-rights-panel.tsx.
+  reminderOff: 'Đã tắt nhắc học.',
+  reminderFailed: 'Chưa tắt được nhắc học. Thử lại sau ít phút.',
 } as const;
 
 export type DueDocument = DocumentConsentState & { version: string; sha256: string };

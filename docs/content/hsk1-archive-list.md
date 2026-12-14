@@ -1,14 +1,20 @@
-# Danh sách archive placeholder HSK1 (Pha 4, chờ PO duyệt)
+# Danh sách archive placeholder HSK1 (PO duyệt 18/11/2026)
 
-Agent **không tự archive** (yêu cầu Pha 4, mục 5). Tài liệu này chỉ liệt kê để PO duyệt; người có quyền
-CMS thực hiện sau khi PO chốt, bằng API archive có sẵn (không hard delete, ADR-001):
+PO đã duyệt 18/11/2026: lưu trữ 10 topic và 5 bài dưới đây ngay sau khi bài pilot 1–10 đã xuất bản. Chạy bằng script
+gọi API lưu trữ của CMS (có AuditLog, không hard delete, ADR-001); script chạy lại không đổi gì thêm:
 
-- `POST /api/v1/admin/cms/topics/:topicId/archive`
-- `POST /api/v1/admin/cms/lessons/:lessonId/archive`
+```bash
+cd backend
+API_BASE_URL=… ADMIN_TOKEN=… npm run content:archive:placeholders -- --levels HSK1 --dry-run
+API_BASE_URL=… ADMIN_TOKEN=… npm run content:archive:placeholders -- --levels HSK1
+```
+
+Script nhận diện bằng dấu của `seed:learning` (slug `hsk1-lesson-1..5` **và** mô tả bắt đầu bằng "Temporary lesson for
+testing"), không theo id, nên bài đã được viết lại nội dung thật thì không bị động tới. Các cấp khác:
+`placeholder-archive-list.md`.
 
 Nguồn: script seed placeholder `backend/scripts/learning/seed-learning.ts` (M1.3) và số liệu DB dev ghi ở
-`docs/content/hsk1-audit.md` mục 7. Agent không đọc được DB dev ở phiên này, nên **id topic phải tra lại
-trên CMS** (`GET /api/v1/admin/cms/lessons/:lessonId`) trước khi archive; id lesson theo audit Pha 1.
+`docs/content/hsk1-audit.md` mục 7. Id lesson theo audit Pha 1, chỉ để tham khảo.
 
 ## Lesson placeholder HSK1
 
@@ -31,9 +37,9 @@ Mỗi lesson placeholder có 2 topic do seed tạo (10 topic):
 
 ## Không nằm trong danh sách
 
-- 14 `Story` placeholder (Q177): giữ nguyên.
+- 14 `Story` placeholder: script không đụng tới; lưu trữ từng truyện ở màn Truyện của CMS (M5.4) khi phát hành (Q177).
 - Lesson pilot HSK1 `hsk1-pilot-l01` … `l10` (orderIndex 1001–1010) và topic/bài tập của chúng.
-- Placeholder các cấp khác (HSK2–HSK7_9): ngoài phạm vi HSK1.
+- Placeholder HSK2–HSK7_9: `placeholder-archive-list.md`, PO duyệt Q503.
 
 ## Thứ tự đề xuất
 

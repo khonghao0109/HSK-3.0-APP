@@ -769,16 +769,24 @@ describe('server-only backend client', () => {
       body: {},
     });
     await client.request('/api/v1/onboarding/goals/current');
+    // Missing until GĐ4-CLOSE FIX1: "Nhắc học" of Hồ sơ never reached the backend.
+    await client.request('/api/v1/onboarding/goals/current/reminder', {
+      method: 'PUT',
+      body: { reminderEnabled: false },
+    });
+    await client.request('/api/v1/onboarding/levels');
     await client.request('/api/v1/learning-plans', { method: 'POST' });
     await client.request('/api/v1/learning/home');
     await client.request('/api/v1/learning/path');
     await client.request('/api/v1/learning/lessons/12/activity');
     // M2.5f: the vocabulary and grammar pages read the lesson's words.
     await client.request('/api/v1/learning/lessons/12');
-    expect(fetchImpl).toHaveBeenCalledTimes(9);
+    expect(fetchImpl).toHaveBeenCalledTimes(11);
 
     for (const path of [
       '/api/v1/levels',
+      '/api/v1/onboarding/levels',
+      '/api/v1/onboarding/goals/current/reminder',
       '/api/v1/onboarding/status',
       '/api/v1/onboarding/goals',
       '/api/v1/onboarding/goals/current',

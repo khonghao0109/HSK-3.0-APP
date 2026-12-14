@@ -1,266 +1,181 @@
-# Chính sách bảo mật Hán Lộ
+# Chính sách bảo mật
 
-**Phiên bản 1.0 — Hiệu lực: [ngày publish]**
+**Phiên bản 1.0 — Hiệu lực từ: [CẦN PO: ngày hiệu lực]**
 
-> **Ghi chú cho người duyệt (xoá khối này khi publish).** Đây là **bản nháp** do agent soạn
-> theo quyết định Q186–Q193 ngày 02/11/2026, **không phải tư vấn pháp lý**. Mọi khẳng định về
-> dữ liệu/tính năng bám theo mã nguồn đọc tại baseline `31ade07` (HEAD lúc chạy gate: `60496d6`, commit
-> của session song song không đụng `docs/legal/**`); bằng chứng `file:dòng` nằm trong
-> `docs/legal/data-inventory.md` (tài liệu nội bộ, không publish). Mã quyết định (Q…) và mã
-> module (M…) **chỉ được phép** ở khối này, không xuất hiện trong thân văn bản.
->
-> **Các quyết định phải chốt trước khi publish:**
->
-> - `[CẦN PO/LEGAL]` tên pháp nhân, địa chỉ, mã số đăng ký của đơn vị vận hành Hán Lộ;
-> - `[CẦN PO/LEGAL]` email/kênh liên hệ cho yêu cầu quyền riêng tư, khiếu nại và thời hạn phản hồi;
-> - `[CẦN LEGAL]` căn cứ pháp lý cho từng mục đích xử lý (mục 3), luật áp dụng, cơ quan giải
->   quyết tranh chấp, trình tự khiếu nại;
-> - `[CẦN LEGAL]` mốc thời gian và kênh thông báo khi xảy ra sự cố dữ liệu (mục 8);
-> - `[CẦN PO]` nơi đặt server/DB, region object storage, nhà cung cấp mail production, xác nhận
->   cấu hình HTTPS/TLS tại edge (repo **không có** cấu hình `listen 443`/`ssl_certificate`; chỉ có
->   2 file nginx cho route media);
-> - `[CẦN PO]` chính sách truy cập cơ sở dữ liệu và nhật ký truy cập nội bộ (mục 4);
-> - `[CẦN PO]` thời gian giữ log máy chủ web và **chính sách backup/DB snapshot** (mục 5) — cần
->   nói rõ dữ liệu ẩn danh có thể còn trong backup tới khi hết vòng backup;
->
-> **Điều kiện publish (Q197):** mục 6 (consent tuỳ chọn) và câu "đăng ký phải tự tick ô đồng
-> ý" chỉ đúng sau khi M1.7b2 (Consent API + ô tick Q188) hoàn tất; M2.1f được gắn với M1.7b2
-> (PLAN M2.1f). Cũng trong M1.7b2: bảng phiên bản văn bản pháp lý (loại, version, sha256, ngày
-> hiệu lực) và bổ sung hash + kênh vào bản ghi consent theo Q192. Bản 1.0 chỉ publish khi các
-> việc này xong.
->
-> **Lưu ý thực thi Q199:** hiện `requestAccountDeletion` yêu cầu xác thực lại bằng mật khẩu của
-> người dùng (`backend/src/modules/user/user.service.ts:184-190`); **chưa có** cơ chế để Hán Lộ
-> chủ động chuyển tài khoản sang luồng xoá (admin chỉ tạm khoá). Cần task riêng (admin-triggered
-> deletion hoặc quy trình thủ công có kiểm soát) trước publish — không tự chọn cách triển khai.
->
-> **Bổ sung M3.8b (11/12/2026, chờ PO/Legal duyệt):** mục 4 thêm đoạn "Video YouTube" vì trang
-> trình xem tải `https://www.youtube.com/iframe_api` và khung `youtube-nocookie.com` sau khi người
-> học bấm phát (bằng chứng ở `data-inventory.md` mục 2). Câu ở trang `/privacy` web và màn Quyền
-> riêng tư mobile giữ nguyên: Q478 (PO) cho đoạn này ở bản nháp, chưa đưa ra trang.
->
-> **Quyết định đã áp (02/11/2026, Q195–Q202):** kênh xuất/xoá/sửa hồ sơ là kênh liên hệ ở mục 11
-> (app sẽ có nút ở bản sau — Q195); chỉ số sản phẩm dạng tổng hợp theo lợi ích hợp pháp, lựa
-> chọn đồng ý "phân tích sản phẩm" chỉ áp cho việc ghi sự kiện sử dụng chi tiết (Q200); dưới 16
-> tuổi thì khoá tài khoản và chuyển luồng xoá (Q199); không purge dữ liệu học sau ẩn danh
-> (Q201); "Dịch vụ" bản 1.0 là website (Q202).
->
-> Không dùng placeholder "2.0, 19/10" của mockup MB-17. Số phiên bản và ngày hiệu lực điền thật
-> tại lúc publish; mỗi bản lưu hash SHA-256 nội dung (Q187) tại bảng phiên bản văn bản pháp lý
-> (Q197). Bản nháp này chưa tính hash.
+**Bản dùng cho đồ án.** Hán Lộ là sản phẩm của một đồ án tốt nghiệp, miễn phí, không phải dịch vụ thương mại.
 
----
+Chính sách này áp dụng cho website và ứng dụng di động Hán Lộ. Nói ngắn gọn: chúng tôi chỉ thu thập dữ liệu cần để tài khoản và việc học hoạt động; không bán dữ liệu; không có quảng cáo hay công cụ phân tích của bên thứ ba; bạn xuất hoặc xoá được dữ liệu của mình trong Hồ sơ.
 
-Hán Lộ là ứng dụng học tiếng Trung theo chuẩn HSK 3.0. Chính sách này giải thích chúng tôi thu
-thập dữ liệu gì, vì sao, giữ bao lâu và bạn kiểm soát dữ liệu của mình thế nào.
-
-Câu ngắn gọn: **chúng tôi chỉ thu thập dữ liệu cần để tài khoản và việc học hoạt động; không
-bán dữ liệu; không chạy quảng cáo hay analytics của bên thứ ba; bạn có thể xuất hoặc xoá dữ
-liệu của mình.**
+Một số tính năng nêu dưới đây chỉ có khi phiên bản bạn đang dùng đã có chúng. Khi chưa có tính năng thì chúng tôi không xử lý dữ liệu ở mục đó.
 
 ## 1. Ai chịu trách nhiệm
 
-Đơn vị vận hành Hán Lộ và là bên kiểm soát dữ liệu: `[CẦN PO/LEGAL: tên pháp nhân, địa chỉ,
-mã số đăng ký kinh doanh]`.
+- Người kiểm soát dữ liệu: [CẦN PO: họ tên người thực hiện đồ án và tên trường]
+- Liên hệ về dữ liệu cá nhân: [CẦN PO: email liên hệ]
 
-Liên hệ về dữ liệu cá nhân: `[CẦN PO/LEGAL: email/kênh liên hệ, thời hạn phản hồi]`.
+Chúng tôi trả lời yêu cầu về dữ liệu cá nhân trong 15 ngày.
 
 ## 2. Dữ liệu chúng tôi thu thập
 
-Chúng tôi thu thập ba nhóm dữ liệu.
+### Tài khoản
 
-### 2.1. Dữ liệu tài khoản (bắt buộc để dùng dịch vụ)
-
-| Dữ liệu | Ví dụ | Vì sao cần |
-| --- | --- | --- |
-| Email | `ban@example.com` (được chuẩn hoá: bỏ khoảng trắng, chữ thường) | Đăng nhập, xác thực email, đặt lại mật khẩu, thông báo về tài khoản |
-| Mật khẩu | Chỉ lưu dạng băm Argon2id có "pepper"; không ai đọc được mật khẩu gốc | Bảo vệ tài khoản |
-| Tên hiển thị | Tên bạn nhập khi đăng ký (hiện chỉ hiển thị lại trong Hồ sơ) | Chào bạn trong app |
-| Trạng thái tài khoản | Vai trò, đang hoạt động/bị khoá/đang chờ xoá/đã ẩn danh, số lần đăng nhập sai, lần đăng nhập cuối | Chống dò mật khẩu, phân quyền, vận hành vòng đời tài khoản |
-| Cài đặt hồ sơ | Ngôn ngữ `vi-VN`, múi giờ `Asia/Ho_Chi_Minh` | Hiển thị ngày giờ đúng |
-
-Chúng tôi **không** thu thập số điện thoại, địa chỉ, ngày sinh, ảnh đại diện (tính năng ảnh
-chưa có) và không yêu cầu giấy tờ tuỳ thân.
-
-### 2.2. Dữ liệu học tập (bắt buộc để dịch vụ hoạt động)
-
-| Dữ liệu | Ví dụ | Vì sao cần |
-| --- | --- | --- |
-| Mục tiêu học | Cấp HSK mục tiêu, band 7/8/9, số phút mỗi ngày, mục đích học | Cá nhân hoá lộ trình |
-| Kế hoạch học | Cấp mục tiêu, danh sách bài, lịch học | Tạo và hiển thị lộ trình |
-| Tiến độ | Bài đã học, % hoàn thành, thời gian học, hoạt động gần nhất | Hiển thị tiến độ, mở khoá bài |
-| Bài tập đã làm | Câu trả lời, điểm, thời gian làm | Chấm điểm, xem lại |
-| Từ đã lưu | Từ vựng bạn lưu vào sổ từ | Sổ từ cá nhân |
-| Sự kiện học | Bắt đầu/kết thúc bài, nộp bài tập | Vận hành tiến độ; tính chỉ số tổng hợp nội bộ |
-| Bài thi thử | Đề đã chốt tại thời điểm thi, câu trả lời, điểm, kết quả từng kỹ năng | Chạy và chấm bài thi thử |
-
-Một số dữ liệu dự kiến khác **chưa có tính năng ghi nhận** nên chưa được thu thập: bài kiểm tra
-đầu vào, lịch ôn tập ngắt quãng. Khi các tính năng này ra mắt, chính sách sẽ được cập nhật trước
-khi thu thập.
-
-### 2.3. Dữ liệu kỹ thuật (tối thiểu, để bảo mật và vận hành)
-
-| Dữ liệu | Chi tiết | Giữ bao lâu |
-| --- | --- | --- |
-| Phiên đăng nhập | Chỉ lưu **mã băm một chiều** của mã phiên, thời hạn, thời điểm dùng gần nhất | Mặc định hết hạn sau 30 ngày (cấu hình được tới 90 ngày); dòng đã hết hạn được dọn muộn nhất 30 ngày sau khi hết hạn |
-| Token đặt lại mật khẩu / xác thực email | Chỉ lưu **mã băm một chiều**; token sống 30 phút / 24 giờ | Mã băm nằm tới khi bạn xoá tài khoản; token hết hạn không dùng được |
-| Giới hạn tần suất | Bộ đếm theo tài khoản hoặc theo địa chỉ IP cho khách chưa đăng nhập | Vài phút, tự xoá |
-| Nhật ký kiểm toán | Thao tác nhạy cảm: yêu cầu xoá tài khoản, ẩn danh, khoá/mở tài khoản, đổi vai trò, thao tác nội dung | Giữ lâu dài để truy vết; không xoá |
-
-Địa chỉ IP: hệ thống **không lưu IP trong bản ghi đồng ý**. Với khách chưa đăng nhập, địa chỉ IP
-chỉ được lưu trong bộ đếm chống lạm dụng **dưới dạng mã băm** (không lưu IP gốc; mã băm sống vài
-phút). Log của máy chủ web có thể ghi IP để vận hành/điều tra sự cố (`[CẦN PO]` thời gian giữ
-log hạ tầng). Chúng tôi không dùng IP để theo dõi hành vi học.
-
-Chúng tôi **không** lưu: mật khẩu dạng đọc được, token gốc, hay mã đăng nhập trong
-`localStorage`/`sessionStorage` của trình duyệt.
-
-## 3. Mục đích và căn cứ xử lý
-
-| Mục đích | Căn cứ (dự kiến) |
+| Dữ liệu | Vì sao cần |
 | --- | --- |
-| Tạo và vận hành tài khoản, đăng nhập, bảo mật tài khoản | Thực hiện hợp đồng cung cấp dịch vụ; `[CẦN LEGAL]` xác nhận |
-| Cung cấp tính năng học: lộ trình, bài học, ôn tập, thi thử | Thực hiện hợp đồng cung cấp dịch vụ; `[CẦN LEGAL]` xác nhận |
-| Chống lạm dụng, chống dò mật khẩu, bảo vệ hệ thống | Lợi ích hợp pháp của chúng tôi và của người dùng; `[CẦN LEGAL]` xác nhận |
-| Gửi mail giao dịch (xác thực email, đặt lại mật khẩu, thông báo xoá tài khoản) | Thực hiện hợp đồng; `[CẦN LEGAL]` xác nhận |
-| Chỉ số sản phẩm **dạng tổng hợp** từ dữ liệu học có sẵn | Lợi ích hợp pháp. Lựa chọn đồng ý "phân tích sản phẩm" chỉ áp dụng cho việc ghi sự kiện sử dụng chi tiết (chưa có) |
-| Phân tích sản phẩm bổ sung, thông báo/marketing, ghi âm gửi lên máy chủ để chấm phát âm | **Chỉ khi bạn đồng ý** — hiện chưa có, xem mục 6 |
+| Email | Đăng nhập, xác thực, đặt lại mật khẩu, thông báo về tài khoản |
+| Mật khẩu | Chỉ lưu dạng băm Argon2id; không ai đọc được mật khẩu của bạn |
+| Tên hiển thị (không bắt buộc) | Chào bạn trong ứng dụng |
+| Ngôn ngữ, múi giờ | Hiển thị ngày giờ và nhắc học đúng giờ |
+| Trạng thái tài khoản, số lần đăng nhập sai, lần đăng nhập cuối | Bảo vệ tài khoản |
+| Bản ghi đồng ý: loại văn bản, phiên bản, mã băm, thời điểm, nơi đồng ý | Chứng minh bạn đã đồng ý với bản nào |
 
-Chúng tôi không bán dữ liệu cá nhân và không dùng dữ liệu học của bạn để chạy quảng cáo.
+Chúng tôi không hỏi số điện thoại, địa chỉ, ngày sinh hay giấy tờ tuỳ thân.
 
-## 4. Dữ liệu được lưu ở đâu và ai xem được
+### Đăng nhập bằng Google hoặc Facebook
 
-- Dữ liệu chính nằm trong cơ sở dữ liệu PostgreSQL của Hán Lộ. `[CẦN PO: nơi đặt server/DB,
-  region, nhà cung cấp hạ tầng]`.
-- File media (audio, ảnh bài học) và file xuất dữ liệu của bạn nằm trong **kho lưu trữ riêng
-  tư**, không phải URL công khai.
-- Mail giao dịch đi qua dịch vụ gửi mail. Mã nguồn hỗ trợ Amazon SES và một dịch vụ nội bộ cho
-  môi trường phát triển; **nhà cung cấp production `[CẦN PO]`**.
-- Trong **giao diện quản trị**, quản trị viên chỉ xem được danh sách người dùng (email, tên, vai
-  trò, trạng thái, lần đăng nhập cuối) và nhật ký kiểm toán; giao diện này **không có màn hình
-  xem bài làm, câu trả lời hay mật khẩu**. `[CẦN PO]` chính sách phân quyền truy cập cơ sở dữ
-  liệu và nhật ký truy cập nội bộ (mã nguồn không chứng minh được ai có quyền DB).
-- Chúng tôi có thể phải cung cấp dữ liệu khi pháp luật yêu cầu, sau khi kiểm tra yêu cầu hợp lệ.
-  `[CẦN LEGAL]` quy trình và luật áp dụng.
+Khi bạn chọn cách này, Google hoặc Facebook biết bạn đang đăng nhập vào Hán Lộ và trả cho chúng tôi mã tài khoản, email và thông tin email đã được xác minh hay chưa, kèm hồ sơ cơ bản như tên và ảnh đại diện. Chúng tôi không lưu tên và ảnh đó; chỉ lưu mã tài khoản, email, thời điểm liên kết và lần dùng gần nhất; không lưu mật khẩu hay mã truy cập Google hoặc Facebook, không đăng bài, không đọc danh bạ hay bạn bè. Nếu Facebook không cho chúng tôi email, bạn không tạo được tài khoản bằng cách này.
 
-Không có công cụ analytics/quảng cáo của bên thứ ba trong ứng dụng; trang web chỉ tải script từ
-chính Hán Lộ, trừ trình phát video YouTube nêu ngay dưới đây.
+### Dữ liệu học tập
 
-**Video YouTube.** Phần Video phát video của YouTube (Google) nhúng ở chế độ tăng cường quyền
-riêng tư (`youtube-nocookie.com`). Trước khi bạn bấm "Phát video", trang không gửi yêu cầu nào tới
-Google. Khi bạn bấm phát, trình duyệt hoặc ứng dụng của bạn tải trình phát trực tiếp từ Google:
-mã điều khiển trình phát được nạp từ `www.youtube.com`, còn khung phát video dùng
-`youtube-nocookie.com`. Khi nạp mã từ `www.youtube.com`, trình duyệt có thể gửi kèm cookie Google
-hoặc YouTube mà trình duyệt của bạn đang có sẵn (ví dụ khi bạn đã đăng nhập Google). Google nhận
-địa chỉ IP, thông tin trình duyệt hoặc thiết bị, các cookie đó (nếu có) và video bạn xem; Google cũng có thể
-đặt cookie hoặc lưu dữ liệu trên trình duyệt hay thiết bị của bạn. Google xử lý các dữ liệu này theo
-[Chính sách quyền riêng tư của Google](https://policies.google.com/privacy). Hán Lộ không gửi
-email, tên hay dữ liệu học của bạn cho Google. Từ bạn bấm "Lưu để ôn" trong video được lưu như từ
-lưu ở Tra từ. Shadowing chỉ ghi âm để bạn tự nghe lại trên thiết bị, như mục 6.
-`[CẦN LEGAL]` xác nhận cách diễn đạt về dữ liệu Google nhận (gồm cookie sẵn có khi nạp mã từ
-`www.youtube.com`) và việc nêu tên Google.
+| Dữ liệu | Vì sao cần |
+| --- | --- |
+| Mục tiêu, khoá học, kế hoạch, giờ nhắc | Tạo lộ trình cho bạn |
+| Bài kiểm tra đầu vào: câu trả lời, kết quả | Gợi ý cấp bắt đầu |
+| Tiến độ bài học, thời gian học, sự kiện học (bắt đầu, nộp, hoàn thành) | Hiện tiến độ, chuỗi ngày học, mở bài tiếp theo |
+| Câu trả lời bài tập và điểm | Chấm bài, sổ lỗi, xem lại |
+| Sổ từ, thẻ ôn và lịch ôn | Ôn tập ngắt quãng |
+| Bài thi thử: đề lúc thi, câu trả lời, điểm, thao tác trong lúc thi | Chấm và xem lại bài thi |
 
-## 5. Thời gian lưu
+### Dữ liệu kỹ thuật
+
+| Dữ liệu | Chi tiết |
+| --- | --- |
+| Phiên đăng nhập | Chỉ lưu mã băm, thời hạn và lần dùng gần nhất |
+| Mã đặt lại mật khẩu, mã xác thực email | Chỉ lưu mã băm; mã dùng được 30 phút và 24 giờ |
+| Địa chỉ IP | Nằm trong bộ đếm chống lạm dụng dưới dạng băm, tối đa khoảng 15 phút; và trong nhật ký truy cập của máy chủ |
+| Nhật ký kiểm toán | Thao tác nhạy cảm: khoá, mở, xoá tài khoản, đổi vai trò, cấp quyền; không ghi địa chỉ IP |
+
+Trên web, mã đăng nhập nằm trong cookie HttpOnly mà JavaScript không đọc được. Trong ứng dụng di động, mã nằm trong kho bảo mật của hệ điều hành. Chúng tôi chỉ dùng cookie cần cho đăng nhập, không có cookie theo dõi.
+
+## 3. Các tính năng xử lý dữ liệu
+
+### Nhắc học
+
+- Khi bạn lập Kế hoạch học, công tắc nhắc học được bật sẵn; bạn tắt được ngay ở đó. Sau này bạn tắt bất cứ lúc nào ở Hồ sơ: trên website là mục "Nhắc học", trong ứng dụng là mục "Tùy chọn thông báo"; hoặc bằng link trong email.
+- Khi bạn tắt trên website hay qua email, chúng tôi ngừng gửi email nhắc học ngay. Điện thoại đã đặt sẵn lịch thì ngừng nhắc khi ứng dụng đồng bộ lại với máy chủ: lúc bạn mở ứng dụng, hoặc lúc bạn quay lại ứng dụng đang chạy sẵn nếu lần đồng bộ trước đã quá một giờ. Việc đồng bộ cần có mạng và cần bạn đã đồng ý các văn bản hiện hành. Muốn ngừng ngay trên máy nào thì tắt trong ứng dụng trên máy đó.
+- Email nhắc học được gửi tới email đã xác minh, tối đa một lần mỗi ngày, vào giờ bạn chọn, và không gửi nếu hôm đó bạn đã học. Mỗi email có link mở trang tắt nhắc học; bạn bấm một nút là tắt, không cần đăng nhập, và link dùng được trong 30 ngày.
+- Nhắc học được đặt lịch ngay trên máy bạn; Hán Lộ không gửi mã thiết bị lên máy chủ. Câu này nói về ứng dụng di động: ứng dụng đặt sẵn lịch cho 9 ngày tới, chỉ sau khi bạn cho phép thông báo, và không dùng dịch vụ thông báo đẩy. Ngày gần nhất bạn học xong một bài chỉ được ghi trên máy, để bỏ nhắc ngày đó.
+- Máy chủ chỉ lưu thời điểm gần nhất ứng dụng xác nhận đang nhắc. Trong 8 ngày kể từ mốc đó, chúng tôi không gửi email nhắc học. Mỗi tài khoản có một mốc: khi bạn dùng nhiều máy, máy xác nhận sau cùng quyết định có gửi email hay không, nên có lúc bạn nhận cả thông báo lẫn email.
+- Khi bạn đăng xuất, ứng dụng xoá mọi lịch nhắc và thông báo nhắc học trên máy đó, và xoá mốc trên máy chủ nếu có mạng.
+- Chúng tôi giữ ngày đã gửi email nhắc học và mã băm của link tắt trong 35 ngày, để không gửi trùng và để link dùng được.
+
+### Trợ lý AI
+
+- Trợ lý AI hiện chỉ mở cho tài khoản thử nội bộ và tài khoản demo của người lớn, do quản trị viên cấp quyền từng tài khoản. Tài khoản khác không dùng được và không có dữ liệu nào ở mục này.
+- Khi bạn gửi một câu hỏi, chúng tôi gửi tới Google (Gemini API) câu hỏi đó, tối đa 6 tin nhắn gần nhất trong cuộc trò chuyện và, khi cần, đoạn nội dung bài học liên quan. Khi nhập vai, chúng tôi gửi thêm tình huống bạn nhập ở mọi lượt của cuộc trò chuyện đó.
+- Khi bạn bấm "Hỏi AI" ở một câu đã làm, chúng tôi gửi thêm đề, các lựa chọn, đáp án bạn chọn, đáp án đúng và lời giải của câu đó.
+- Khi bạn bấm "Nhận xét" và công tắc "Giảng viên AI" đang bật, chúng tôi gửi thêm số liệu học đã khử định danh (cấp đang học, số bài đã xong, điểm theo kỹ năng, số thẻ đến hạn, vài từ hay quên). Bạn tắt công tắc này trong Hồ sơ bất cứ lúc nào; mặc định là bật.
+- Chúng tôi không gửi tên, email hay mã tài khoản của bạn. Email và số điện thoại bạn tự gõ được thay bằng [email], [phone] trước khi gửi, nhưng việc này không bảo đảm che hết.
+- Tài khoản thử. Đừng nhập thông tin cá nhân. Nội dung được gửi tới Google và có thể được người của Google đọc. AI có thể mắc lỗi.
+- Google có thể dùng nội dung này để cải thiện sản phẩm và giữ nó ít nhất 55 ngày để phát hiện lạm dụng; dữ liệu có thể được xử lý ở ngoài Việt Nam.
+- Lịch sử trò chuyện được lưu trên máy chủ của Hán Lộ cho tới khi bạn xoá; nó có trong tệp xuất dữ liệu của bạn.
+- Bạn xoá được từng cuộc trò chuyện trong danh sách, hoặc xoá toàn bộ ở Hồ sơ, mục "Xoá lịch sử chat AI"; mục ở Hồ sơ vẫn dùng được khi trợ lý đã bị tắt. Khi bạn xoá, Hán Lộ xoá ngay khỏi dữ liệu đang dùng và không khôi phục lại được; bản đã gửi tới Google không xoá được từ Hán Lộ.
+- Khi tài khoản bị xoá, toàn bộ hội thoại, tin nhắn, đánh giá và hạn mức trợ lý AI của bạn bị xoá hẳn, không giữ ở dạng ẩn danh; nhật ký quản trị về việc cấp hay thu hồi quyền vẫn được giữ theo quy định chung.
+- Khi bạn đánh giá một câu trả lời ("Hữu ích", "Chưa rõ", "Báo cáo"), câu hỏi và câu trả lời được lưu kèm để quản trị viên xem; quản trị viên không thấy email hay tên của bạn.
+- Chúng tôi có thể tắt trợ lý bất cứ lúc nào; khi đó lịch sử cũ vẫn được giữ và bạn vẫn xoá được ở Hồ sơ.
+
+### Tra từ bằng camera
+
+- Hán Lộ dùng camera để chụp chữ Hán rồi nhận chữ ngay trên máy. Ảnh không được gửi đi.
+- Bạn cũng có thể chọn một ảnh có sẵn bằng trình chọn ảnh của máy; app không xin quyền vào thư viện ảnh và chỉ đọc đúng ảnh bạn chọn.
+- Ảnh chỉ nằm tạm trên máy trong lúc nhận chữ rồi bị xoá ngay; ảnh không được lưu vào thư viện ảnh và không được gửi đi. Chỉ chữ bạn chọn rồi bấm "Tra cứu từ điển" mới được gửi tới từ điển của Hán Lộ, như khi bạn gõ tìm.
+- Trên Android, việc nhận chữ dùng Google ML Kit chạy trên máy. ML Kit gửi cho Google số liệu kỹ thuật (loại máy, phiên bản app, hiệu năng, mã lỗi) kèm một mã theo lượt cài app; không gửi ảnh hay chữ nhận được.
+- Trên iPhone, việc nhận chữ dùng Apple Vision có sẵn trong máy.
+- Trên Android, khi máy còn cho hỏi quyền camera, app giải thích bằng tiếng Việt trước khi hệ thống xin quyền; trên iPhone, hộp xin quyền của hệ thống hiện câu ở trên. Bạn tắt quyền camera trong cài đặt của máy bất cứ lúc nào.
+- Nét bạn viết chỉ được dùng trên máy để nhận chữ, không được lưu hay gửi đi.
+
+### Luyện nói và chấm phát âm
+
+- Khi bạn ghi âm để tự nghe lại, bản ghi chỉ nằm trên thiết bị của bạn và bị xoá khi bạn ghi lại, huỷ hoặc rời màn luyện nói.
+- Khi bạn dùng chấm phát âm, bản ghi được gửi tới máy chủ của Hán Lộ để chấm thanh điệu. Máy chủ chấm xong thì bỏ bản ghi, không lưu thành tệp và không gửi cho bên thứ ba; chúng tôi chỉ lưu kết quả chấm.
+- Chúng tôi xin bạn đồng ý riêng trước lần gửi bản ghi đầu tiên. Không đồng ý thì bạn vẫn ghi âm để tự nghe lại được.
+
+### Video YouTube
+
+- Trước khi bạn bấm "Phát video", trang không gửi yêu cầu nào tới Google.
+- Khi bạn bấm phát, trình duyệt hoặc ứng dụng tải trình phát trực tiếp từ Google (www.youtube.com và www.youtube-nocookie.com). Google nhận địa chỉ IP, thông tin trình duyệt hoặc thiết bị, video bạn xem và cookie Google hay YouTube mà trình duyệt của bạn đang có sẵn; Google cũng có thể đặt cookie hoặc lưu dữ liệu trên thiết bị của bạn.
+- Google xử lý các dữ liệu này theo [Chính sách quyền riêng tư của Google](https://policies.google.com/privacy). Khi bạn xem video, Hán Lộ không gửi email, tên hay dữ liệu học của bạn cho Google.
+
+## 4. Mục đích và căn cứ xử lý
+
+| Mục đích | Căn cứ |
+| --- | --- |
+| Tạo và vận hành tài khoản; lộ trình, bài học, ôn tập, thi thử; email về tài khoản | Cần để cung cấp dịch vụ bạn yêu cầu, và sự đồng ý của bạn với văn bản này |
+| Nhắc học | Một phần của Kế hoạch học bạn lập; tắt được bất cứ lúc nào |
+| Chống lạm dụng, bảo vệ tài khoản, nhật ký kiểm toán | Bảo vệ bạn và hệ thống |
+| Thống kê tổng hợp về việc dùng ứng dụng (chỉ là con số, không chỉ ra ai) | Đánh giá và cải thiện đồ án |
+| Ghi sự kiện sử dụng chi tiết, email giới thiệu, gửi bản ghi âm để chấm phát âm | Chỉ khi bạn đồng ý riêng |
+
+Hai công tắc tuỳ chọn về phân tích và email giới thiệu nằm ở Hồ sơ, mục "Quyền riêng tư & dữ liệu", mặc định tắt. Hiện chúng chỉ ghi nhận lựa chọn của bạn: chúng tôi chưa ghi sự kiện sử dụng chi tiết và chưa gửi email giới thiệu.
+
+## 5. Dữ liệu ở đâu và ai nhận được
+
+| Bên | Vai trò và dữ liệu |
+| --- | --- |
+| Oracle Cloud (gói Always Free), vùng [CẦN PO: vùng đặt máy chủ] | Máy chủ chạy website, cơ sở dữ liệu và kho tệp; máy chủ có thể ở ngoài Việt Nam |
+| Cloudflare | Chuyển kết nối HTTPS tới máy chủ; thấy địa chỉ IP và nội dung yêu cầu đi qua |
+| Dịch vụ gửi email: [CẦN PO: nhà cung cấp email] | Địa chỉ email của bạn và nội dung email về tài khoản, nhắc học |
+| Google, Facebook | Chỉ khi bạn đăng nhập bằng tài khoản của họ, phát video YouTube, dùng trợ lý AI hoặc tra từ bằng camera trên Android, như đã nêu ở trên |
+
+- Trong trang quản trị, quản trị viên thấy email, tên, vai trò, trạng thái, lần đăng nhập cuối và nhật ký kiểm toán; không có màn hình xem bài làm hay mật khẩu của bạn. Phản hồi về trợ lý AI hiện không kèm email hay tên.
+- Chỉ người thực hiện đồ án truy cập được máy chủ và cơ sở dữ liệu, để vận hành và xử lý sự cố.
+- Chúng tôi chỉ cung cấp dữ liệu cho cơ quan nhà nước khi pháp luật yêu cầu và sau khi kiểm tra yêu cầu hợp lệ.
+
+## 6. Thời gian lưu
 
 | Dữ liệu | Thời gian lưu |
 | --- | --- |
-| Tài khoản, hồ sơ | Tới khi bạn xoá tài khoản và quá thời gian chờ 7 ngày |
-| Dữ liệu học, bài thi, kết quả, bản ghi đồng ý, nhật ký kiểm toán | Giữ lại sau khi ẩn danh tài khoản để bảo toàn lịch sử học và đối soát; không còn gắn với email/tên của bạn |
-| Phiên đăng nhập | Mặc định hết hạn sau 30 ngày (cấu hình tới 90); xoá muộn nhất 30 ngày sau khi hết hạn; xoá ngay khi xoá tài khoản |
-| Token đặt lại mật khẩu / xác thực email | Token sống 30 phút / 24 giờ; mã băm bị xoá khi xoá tài khoản |
-| File xuất dữ liệu của bạn | Tải được trong 24 giờ; file bị xoá sau 7 ngày |
-| Bộ đếm chống lạm dụng | Vài phút |
-| Log máy chủ web | `[CẦN PO]` |
-| Bản sao lưu (backup) hệ thống | `[CẦN PO: chính sách backup và thời gian giữ; nêu rõ dữ liệu đã ẩn danh có thể còn trong backup tới khi hết vòng backup]` |
+| Email, tên hiển thị, mật khẩu, liên kết Google hoặc Facebook | Tới khi bạn xoá tài khoản và hết 7 ngày chờ |
+| Dữ liệu học, bài thi, bản ghi đồng ý, nhật ký kiểm toán; ngôn ngữ, múi giờ, các mốc thời gian và số lần đăng nhập sai của tài khoản | Giữ lại sau khi tài khoản bị ẩn danh, gắn với một mã số, không còn email hay tên |
+| Lịch sử trợ lý AI | Tới khi bạn xoá, hoặc tới khi tài khoản bị ẩn danh; số lượt đã dùng tối đa 30 ngày |
+| Phiên đăng nhập | Hết hạn sau 30 ngày; bị dọn khoảng 30 ngày sau khi hết hạn |
+| Tệp xuất dữ liệu | Tải được trong 24 giờ; bị xoá sau 7 ngày |
+| Nhật ký truy cập của máy chủ | Tối đa 30 ngày |
+| Bản sao lưu cơ sở dữ liệu | Tối đa 30 ngày; dữ liệu đã xoá hoặc ẩn danh có thể còn trong bản sao lưu tới lúc đó |
 
-Khi bạn xoá tài khoản, chúng tôi **ẩn danh** thay vì xoá cứng toàn bộ: email được thay bằng
-địa chỉ không gửi được thư, tên và ảnh đại diện bị xoá, mật khẩu bị thay bằng giá trị ngẫu
-nhiên. Dữ liệu học (tiến độ, bài làm, kết quả, bản ghi đồng ý) **được giữ lại** dưới một định
-danh giả; dữ liệu này không còn liên kết tới email hay tên của bạn. Bản 1.0 **không xoá** dữ
-liệu học sau khi ẩn danh.
-
-## 6. Đồng ý tuỳ chọn (tách riêng, mặc định tắt)
-
-Ngoài việc đồng ý với Điều khoản và Chính sách bảo mật khi đăng ký, Hán Lộ sẽ có các lựa chọn
-**tuỳ chọn**. Mỗi lựa chọn:
-
-- tách riêng, **mặc định tắt**, không tick sẵn;
-- chỉ bật khi tính năng tương ứng ra mắt;
-- **rút lại được bất cứ lúc nào**, và việc rút lại không làm mất quyền dùng các tính năng bắt buộc.
-
-| Lựa chọn tuỳ chọn | Trạng thái hiện tại | Khi ra mắt |
-| --- | --- | --- |
-| Phân tích sản phẩm | **Chưa có** lựa chọn này trong app | Sẽ xin đồng ý riêng trước khi ghi sự kiện sử dụng chi tiết. Chỉ số tổng hợp từ dữ liệu học có sẵn không cần lựa chọn này |
-| Thông báo, nhắc học và marketing | **Chưa có**; hiện không gửi thông báo hay marketing | Sẽ xin đồng ý riêng; có thể tắt từng loại |
-| Ghi âm để tự nghe lại | Có trên web và ứng dụng: bản ghi **chỉ nằm trên thiết bị của bạn**, không gửi về máy chủ, không chấm điểm, và bị xoá khi bạn ghi lại, huỷ hoặc rời màn luyện nói. Quyền dùng micro do trình duyệt hoặc hệ điều hành hỏi trước lần ghi đầu | Nếu sau này có chấm phát âm cần gửi bản ghi lên máy chủ, chúng tôi sẽ xin đồng ý riêng trước lần gửi đầu và nêu rõ thời hạn lưu |
-
-Nếu bạn rút lại đồng ý với văn bản bắt buộc, tài khoản không thể tiếp tục hoạt động: chúng tôi
-hướng bạn sang luồng xoá tài khoản. Trong thời gian chờ xoá, bạn vẫn đăng nhập để huỷ được. Sau
-khi tài khoản bị ẩn danh, bạn không thể đăng nhập lại.
-
-Khi chúng tôi đổi phiên bản văn bản, bạn sẽ được yêu cầu đồng ý lại (xem mục 10).
+Khi bạn xoá tài khoản, chúng tôi **ẩn danh** tài khoản: email được thay bằng địa chỉ không dùng được; tên, liên kết Google hoặc Facebook và phiên đăng nhập bị xoá; mật khẩu bị thay bằng giá trị ngẫu nhiên. Phần còn lại trong bảng trên không gắn với email hay tên của bạn. Chúng tôi giữ phần này để lịch sử chấm bài và thống kê của đồ án không bị sai lệch. Khi đồ án kết thúc và Dịch vụ dừng hẳn, chúng tôi xoá toàn bộ cơ sở dữ liệu.
 
 ## 7. Quyền của bạn
 
-| Quyền | Cách thực hiện | Ghi chú |
-| --- | --- | --- |
-| Xem dữ liệu tài khoản | Tab **Hồ sơ** trong app hiển thị tên và email | Các dữ liệu khác xem qua bản xuất dữ liệu |
-| Sửa hồ sơ | Hiện **chưa có màn hình sửa**. Gửi yêu cầu qua kênh liên hệ ở mục 11; app sẽ có nút trong bản sau | Backend đã có khả năng cập nhật tên hiển thị/ngôn ngữ/múi giờ |
-| Xuất dữ liệu | Gửi yêu cầu xuất: hệ thống tạo **một file JSON** gồm dữ liệu tài khoản, học tập, thi, bản ghi đồng ý, nhật ký liên quan. File tải được trong **24 giờ**, bị xoá sau **7 ngày**. Tối đa 1 yêu cầu/24 giờ | Gửi yêu cầu qua kênh liên hệ ở mục 11; app sẽ có nút trong bản sau |
-| Xoá tài khoản | Gửi yêu cầu xoá (xác thực lại bằng mật khẩu). Tài khoản chờ **7 ngày**; đăng nhập lại trong 7 ngày sẽ huỷ yêu cầu. Sau 7 ngày, tài khoản bị ẩn danh | Gửi yêu cầu qua kênh liên hệ ở mục 11; app sẽ có nút trong bản sau |
-| Rút lại đồng ý tuỳ chọn | Tắt trong phần cài đặt quyền riêng tư khi tính năng tương ứng ra mắt | Hiện chưa có tính năng tuỳ chọn nào |
-| Đăng xuất | Nút đăng xuất trong Hồ sơ; xoá phiên trên trình duyệt | |
+| Quyền | Cách thực hiện |
+| --- | --- |
+| Xem và xuất dữ liệu | Hồ sơ, mục "Quyền riêng tư & dữ liệu", nút yêu cầu xuất dữ liệu: một tệp JSON, tối đa một lần mỗi 24 giờ, tải về trên website |
+| Sửa dữ liệu | Đổi mục tiêu, giờ nhắc trong ứng dụng; sửa tên hoặc email: gửi yêu cầu qua kênh liên hệ |
+| Xoá tài khoản | Hồ sơ, mục "Quyền riêng tư & dữ liệu": xác nhận bằng mật khẩu, chờ 7 ngày, đăng nhập lại trong thời gian đó để huỷ |
+| Rút lại đồng ý tuỳ chọn | Tắt công tắc trong Hồ sơ; việc học không bị ảnh hưởng |
+| Rút lại đồng ý với văn bản bắt buộc | Xoá tài khoản, vì Dịch vụ không hoạt động được nếu thiếu sự đồng ý này |
+| Phản đối, yêu cầu hạn chế xử lý, khiếu nại | Gửi qua kênh liên hệ; bạn cũng có quyền khiếu nại tới cơ quan bảo vệ dữ liệu cá nhân có thẩm quyền của Việt Nam |
 
-Nếu bạn cho rằng chúng tôi xử lý dữ liệu sai, hãy liên hệ trước để chúng tôi kiểm tra. Bạn cũng
-có quyền khiếu nại tới cơ quan bảo vệ dữ liệu có thẩm quyền. `[CẦN LEGAL: cơ quan, trình tự]`.
+Nếu bạn chỉ đăng nhập bằng Google hoặc Facebook, hãy dùng "Quên mật khẩu" để đặt mật khẩu trước khi xoá tài khoản.
 
 ## 8. Bảo mật
 
-- Mật khẩu được băm bằng **Argon2id** (hàm băm một chiều có muối) kèm một khoá bí mật phụ; hệ
-  thống từ chối giá trị không đúng định dạng này.
-- Mã phiên đăng nhập, mã đặt lại mật khẩu và mã xác thực email **chỉ được lưu dưới dạng băm**,
-  không lưu mã gốc.
-- Trình duyệt **không giữ mã đăng nhập** trong vùng nhớ đọc được: mã nằm trong cookie
-  `HttpOnly` (JavaScript không đọc được), `SameSite=Lax`, và `Secure` (chỉ gửi qua HTTPS) ở môi
-  trường production; máy chủ của Hán Lộ gắn mã khi gọi hệ thống nội bộ.
-- Kết nối được mã hoá bằng HTTPS. `[CẦN PO: xác nhận cấu hình TLS/HTTPS tại edge — repo không
-  có cấu hình này]`. API đặt các header bảo vệ (chặn nhúng iframe, chặn đoán kiểu nội dung,
-  chính sách nội dung), chỉ cho phép origin đã cấu hình.
-- Có giới hạn tần suất theo tài khoản hoặc theo IP cho khách chưa đăng nhập, để chống dò mật
-  khẩu và lạm dụng.
-- Quyền quản trị là riêng biệt; khoá tài khoản sẽ thu hồi mọi phiên đăng nhập ngay.
-- Khi phát hiện sự cố ảnh hưởng dữ liệu cá nhân, chúng tôi sẽ thông báo theo luật áp dụng.
-  `[CẦN LEGAL: mốc thời gian, kênh thông báo]`.
+- Mật khẩu được băm bằng Argon2id kèm khoá bí mật; mã phiên, mã đặt lại mật khẩu và mã xác thực chỉ lưu dạng băm.
+- Kết nối tới Hán Lộ dùng HTTPS. Đăng nhập và các thao tác nhạy cảm có giới hạn tần suất.
+- Khi phát hiện sự cố ảnh hưởng tới dữ liệu cá nhân, chúng tôi báo cho bạn qua email và báo cho cơ quan có thẩm quyền theo pháp luật, không muộn hơn 72 giờ kể từ khi phát hiện.
 
-Không hệ thống nào an toàn tuyệt đối. Bạn nên dùng mật khẩu riêng cho Hán Lộ và không chia sẻ
-mật khẩu.
+Không hệ thống nào an toàn tuyệt đối. Bạn nên dùng mật khẩu riêng cho Hán Lộ.
 
-## 9. Trẻ em và độ tuổi tối thiểu
+## 9. Độ tuổi
 
-Hán Lộ dành cho người từ **16 tuổi trở lên**. Khi đăng ký, bạn **tự khai** rằng mình đủ 16 tuổi;
-chúng tôi không xác minh tuổi bằng giấy tờ. Nếu bạn dưới 16 tuổi, không được tạo tài khoản.
-Nếu chúng tôi phát hiện tài khoản của người dưới 16 tuổi, tài khoản sẽ bị **khoá** và chuyển
-sang quy trình xoá tài khoản (7 ngày chờ, sau đó ẩn danh như mục 5). Người giám hộ có thể báo
-qua kênh liên hệ ở mục 11.
+Hán Lộ dành cho người từ 16 tuổi trở lên; trợ lý AI chỉ dành cho người lớn được cấp quyền. Bạn tự khai độ tuổi, chúng tôi không yêu cầu giấy tờ. Khi phát hiện tài khoản của người dưới 16 tuổi, chúng tôi khoá tài khoản và chuyển sang quy trình xoá. Cha mẹ hoặc người giám hộ có thể báo qua kênh liên hệ ở mục 1.
 
 ## 10. Thay đổi chính sách
 
-- Bản chính thức đầu tiên là **phiên bản 1.0**; hiệu lực từ **ngày publish**.
-- Mỗi phiên bản được lưu kèm **hash SHA-256 nội dung** để đối chiếu, trong bảng phiên bản văn
-  bản pháp lý (loại văn bản, version, sha256, ngày hiệu lực); văn bản ghi rõ số phiên bản và
-  ngày hiệu lực.
-- Khi có phiên bản mới, chúng tôi thông báo trong app và yêu cầu bạn đồng ý lại:
-  - trong **14 ngày trước ngày hiệu lực**, bạn có thể chọn **"Để sau"**;
-  - quá 14 ngày đó mà chưa đồng ý, ứng dụng sẽ **chặn sử dụng**;
-  - khi bị chặn, bạn **vẫn** xuất được dữ liệu, xoá tài khoản và đăng xuất.
-- Nếu bạn không đồng ý với thay đổi, bạn có thể ngừng dùng dịch vụ và xoá tài khoản.
+- Mỗi phiên bản ghi rõ số phiên bản và ngày hiệu lực, và chúng tôi lưu mã băm SHA-256 của đúng văn bản đó để đối chiếu.
+- Khi có phiên bản mới, ứng dụng yêu cầu bạn đồng ý lại. Trong 14 ngày trước ngày hiệu lực, bạn có thể chọn "Để sau". Từ ngày hiệu lực, bạn cần đồng ý để dùng tiếp; khi chưa đồng ý, bạn vẫn xuất được dữ liệu, tắt được nhắc học, xoá được tài khoản và đăng xuất được.
 
-## 11. Liên hệ
-
-`[CẦN PO/LEGAL: email/kênh liên hệ chính thức, địa chỉ, thời hạn phản hồi]`.
-
-## Phụ lục A — Lịch sử phiên bản
+## Phụ lục. Lịch sử phiên bản
 
 | Phiên bản | Ngày hiệu lực | Ghi chú |
 | --- | --- | --- |
-| 1.0 | `[ngày publish]` | Bản chính thức đầu tiên. Hash SHA-256 nội dung: tính và lưu tại lúc publish trong bảng phiên bản văn bản pháp lý, không tính trong bản nháp |
+| 1.0 | [CẦN PO: ngày hiệu lực] | Bản đầu tiên, dùng cho đồ án |

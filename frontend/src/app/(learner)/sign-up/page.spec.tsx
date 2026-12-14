@@ -63,7 +63,7 @@ describe('sign-up page — khung công khai bản web (M2.10c, Q81)', () => {
     ).toHaveLength(1);
     expect(
       container.querySelector('figure img')?.getAttribute('src'),
-    ).toContain('welcome-illustration.png');
+    ).toContain('welcome-illustration.svg');
     expect(container.querySelectorAll('.wa-points li')).toHaveLength(3);
   });
 

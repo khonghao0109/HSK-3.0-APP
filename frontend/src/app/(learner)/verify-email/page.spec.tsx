@@ -46,7 +46,7 @@ describe('verify-email page — khung công khai bản web (M2.10c, Q81)', () =>
     ).toHaveLength(1);
     expect(
       container.querySelector('figure img')?.getAttribute('src'),
-    ).toContain('welcome-illustration.png');
+    ).toContain('welcome-illustration.svg');
   });
 
   it('hides the mobile back link on the web with .m-only', async () => {

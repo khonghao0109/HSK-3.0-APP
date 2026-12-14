@@ -27,6 +27,15 @@ export async function getCurrentGoal(token: string): Promise<UserGoal | null> {
   return currentGoalResponseSchema.parse(response).data;
 }
 
+/** Q503: levels of the goal step, only those with a ready lesson. */
+export async function getGoalLevels(token: string): Promise<LevelItem[]> {
+  const response = await backend.request('/api/v1/onboarding/levels', {
+    token,
+  });
+  return levelsResponseSchema.parse(response).data;
+}
+
+/** Every published level (exams, videos, dictionary). */
 export async function getPublicLevels(token: string): Promise<LevelItem[]> {
   const response = await backend.request('/api/v1/levels', { token });
   return levelsResponseSchema.parse(response).data;

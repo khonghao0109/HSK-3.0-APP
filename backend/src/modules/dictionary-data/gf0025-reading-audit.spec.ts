@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -5,7 +6,9 @@ import {
   compactPinyin,
   expandGfRow,
   parseCsv,
+  planLevelFixes,
   readingsFromGfCsv,
+  renderLevelFixSql,
   renderMigrationSql,
   toNumberedTones,
 } from './gf0025-reading-audit';
@@ -21,6 +24,7 @@ type FinalWord = {
   hanzi: string;
   pinyin: string;
   pinyin_tone?: string | null;
+  traditional?: string | null;
   level: string | null;
 };
 
@@ -132,6 +136,138 @@ describe('gf0025 reading audit', () => {
     expect(both.ok).toBe(2);
   });
 
+  describe('planLevelFixes (GĐ4-CLOSE M1.1, HSK2 up)', () => {
+    const word = (hanzi: string, tone: string, level: string | null) => ({
+      hanzi,
+      pinyin: tone.replace(/\d/g, ''),
+      pinyinTone: tone,
+      level,
+    });
+    const gf = [
+      { level: 'HSK1', readings: [{ id: 'L1-1', hanzi: '了', pinyin: 'le' }] },
+      {
+        level: 'HSK2',
+        readings: [
+          { id: 'L2-1', hanzi: '只', pinyin: 'zhǐ' },
+          { id: 'L2-2', hanzi: '表示', pinyin: 'biǎoshì' },
+          { id: 'L2-3', hanzi: '那时候', pinyin: 'nàshíhou' },
+          { id: 'L2-3', hanzi: '那时', pinyin: 'nàshí' },
+          { id: 'L2-4', hanzi: '不太', pinyin: 'bù tài' },
+          { id: 'L2-5', hanzi: '了', pinyin: 'le' },
+        ],
+      },
+      {
+        level: 'HSK3',
+        readings: [
+          { id: 'L3-1', hanzi: '了', pinyin: 'liǎo' },
+          { id: 'L3-2', hanzi: '只', pinyin: 'zhī' },
+          { id: 'L3-3', hanzi: '卷', pinyin: 'juǎn' },
+        ],
+      },
+    ];
+    const plan = planLevelFixes(gf, [
+      word('了', 'le5', 'HSK1'),
+      word('了', 'liao3', null),
+      word('只', 'zhi1', 'HSK2'),
+      word('示', 'shi4', 'HSK2'),
+      word('表示', 'biao3 shi4', null),
+      word('那时候', 'na4 shi2 hou5', 'HSK2'),
+      word('那时', 'na4 shi2', null),
+      word('卷', 'juan4', null),
+    ]);
+
+    it('corrects tones and unlinks readings the level does not have', () => {
+      expect(
+        plan.corrections.map((c) => [c.level, c.hanzi, c.from, c.to]),
+      ).toEqual([
+        ['HSK2', '只', 'zhi1', 'zhi3'],
+        ['HSK3', '卷', 'juan4', 'juan3'],
+      ]);
+      expect(plan.unlink.map((u) => [u.level, u.hanzi])).toEqual([
+        ['HSK2', '示'],
+      ]);
+    });
+
+    it('links an existing Word that has no level, and only reports the rest', () => {
+      expect(plan.link.map((l) => [l.level, l.hanzi, l.pinyinTone])).toEqual([
+        ['HSK2', '表示', 'biao3 shi4'],
+        ['HSK3', '了', 'liao3'],
+        ['HSK3', '卷', 'juan3'],
+      ]);
+      const reported = plan.reported.map((r) => [r.reason, r.gfId, r.hanzi]);
+      expect(reported).toEqual([
+        ['variant', 'L2-3', '那时'],
+        ['no_word', 'L2-4', '不太'],
+        ['lower_level', 'L2-5', '了'],
+        ['needs_split', 'L3-2', '只'],
+      ]);
+    });
+
+    it('unlinks before correcting, so a reading moving to a higher level leaves the lower one (圈)', () => {
+      const moved = planLevelFixes(
+        [
+          { level: 'HSK1', readings: [] },
+          {
+            level: 'HSK2',
+            readings: [{ id: 'L2-1', hanzi: '圈', pinyin: 'quān' }],
+          },
+          {
+            level: 'HSK3',
+            readings: [{ id: 'L3-1', hanzi: '圈', pinyin: 'juàn' }],
+          },
+        ],
+        [word('圈', 'quan1', 'HSK2'), word('圈', 'juan1', 'HSK2')],
+      );
+      const sql = renderLevelFixSql(moved);
+      expect(sql.indexOf('DELETE')).toBeGreaterThan(-1);
+      expect(sql.indexOf('DELETE')).toBeLessThan(sql.indexOf('UPDATE "Word"'));
+      expect(sql.indexOf('UPDATE "Word"')).toBeLessThan(sql.indexOf('INSERT'));
+      expect(sql).toMatch(/DELETE .*'HSK2'.*'juan1'/);
+    });
+
+    it('keeps the level when unlinking would drop the word from the list (出血 xuè, GF xiě)', () => {
+      const kept = planLevelFixes(
+        [
+          { level: 'HSK1', readings: [] },
+          {
+            level: 'HSK2',
+            readings: [{ id: 'L2-1', hanzi: '出血', pinyin: 'chūxiě' }],
+          },
+        ],
+        [word('出血', 'chu1 xue4', 'HSK2')],
+      );
+      expect(kept.unlink).toEqual([]);
+      expect(kept.reported.map((r) => [r.reason, r.hanzi])).toEqual([
+        ['other_reading', '出血'],
+      ]);
+    });
+
+    it('renders guarded SQL with the DB level code and never touches Word rows otherwise', () => {
+      const sql = renderLevelFixSql({
+        corrections: [],
+        unlink: [
+          { level: 'HSK7-9', hanzi: '宙', pinyin: 'zhou', pinyinTone: 'zhou4' },
+        ],
+        link: [
+          {
+            level: 'HSK7-9',
+            gfId: 'L7-1',
+            hanzi: '审',
+            pinyin: 'shen',
+            pinyinTone: 'shen3',
+          },
+        ],
+        reported: [],
+      });
+      expect(sql).toContain(
+        `l."code" = 'HSK7_9' AND w."hanzi" = '宙' AND w."pinyin" = 'zhou' AND w."pinyinTone" = 'zhou4'`,
+      );
+      expect(sql).toContain(`ds."code" = 'HSK_WORD_LIST_HSK7_9'`);
+      expect(sql).toContain('ON CONFLICT ("wordId", "levelId") DO NOTHING');
+      expect(sql).not.toMatch(/DELETE FROM "Word"|INSERT INTO "Word" /);
+    });
+  });
+
   describe('committed data', () => {
     const gf = readingsFromGfCsv(
       readFileSync(join(dictionaryDir, 'raw/gf0025-hsk1.csv'), 'utf-8'),
@@ -177,9 +313,101 @@ describe('gf0025 reading audit', () => {
         expect(byKey.get(`${hanzi}\u0000${pinyin}`)?.pinyin_tone).toBe(to);
       }
       for (const [, hanzi, pinyin] of deletes) {
-        expect(byKey.get(`${hanzi}\u0000${pinyin}`)?.level).toBeNull();
+        // GĐ4-CLOSE M1.1 có thể gán lại cấp cao hơn (了 liǎo là HSK3), không bao giờ HSK1.
+        expect(byKey.get(`${hanzi}\u0000${pinyin}`)).toBeDefined();
+        expect(byKey.get(`${hanzi}\u0000${pinyin}`)?.level).not.toBe('HSK1');
       }
       expect(sql).not.toMatch(/DELETE FROM "Word"\b/);
+    });
+
+    it('the approval record holds the hashes of its own list and of the migration (Q493)', () => {
+      const sha = (text: string) =>
+        createHash('sha256').update(text).digest('hex');
+      const record = readFileSync(
+        join(root, '../docs/content/gf0025-level-audit.md'),
+        'utf-8',
+      );
+      const name = '20261214130100_hsk2_9_reading_fix_gf0025';
+      const list = record.slice(record.indexOf('\n### HSK2\n') + 1);
+      const migration = readFileSync(
+        join(root, `prisma/migrations/${name}/migration.sql`),
+        'utf-8',
+      );
+      expect(record).toContain(
+        `(từ \`### HSK2\` tới hết file): \`${sha(list)}\``,
+      );
+      expect(record).toContain(`migration \`${name}\`: \`${sha(migration)}\``);
+    });
+
+    it('the traditional form of every word with a level belongs to its reading in CC-CEDICT (脏 zāng is 髒, not 臟)', () => {
+      const key = (hanzi: string, tone: string) =>
+        `${hanzi}\u0000${tone.toLowerCase().replace(/[\s·]/gu, '')}`;
+      const forms = new Map<string, string[]>();
+      for (const line of readFileSync(
+        join(dictionaryDir, 'raw/cedict_ts.u8'),
+        'utf-8',
+      ).split(/\r?\n/u)) {
+        const entry = /^(\S+) (\S+) \[([^\]]+)\]/u.exec(line);
+        if (!entry) continue;
+        const k = key(entry[2], entry[3]);
+        forms.set(k, [...(forms.get(k) ?? []), entry[1]]);
+      }
+      // Chuẩn có cách đọc mà CC-CEDICT không có: không có gì để so.
+      const wrong = finalWords
+        .filter((w) => w.level !== null && w.pinyin_tone)
+        .filter((w) => {
+          const known = forms.get(key(w.hanzi, w.pinyin_tone ?? ''));
+          return known && !known.includes(w.traditional ?? w.hanzi);
+        })
+        .map((w) => `${w.hanzi} ${w.pinyin_tone} ${w.traditional}`);
+      expect(wrong).toEqual([]);
+    });
+
+    it('HSK2–HSK7-9 in final_words.json need no more fixes (GĐ4-CLOSE M1.1), and the migration agrees', () => {
+      const levels = ['1', '2', '3', '4', '5', '6', '7-9'].map((n) => ({
+        level: `HSK${n}`,
+        readings: readingsFromGfCsv(
+          readFileSync(join(dictionaryDir, `raw/gf0025-hsk${n}.csv`), 'utf-8'),
+        ),
+      }));
+      const plan = planLevelFixes(
+        levels,
+        finalWords.map((w) => ({ ...w, pinyinTone: w.pinyin_tone ?? null })),
+      );
+      expect(plan.corrections).toEqual([]);
+      expect(plan.unlink).toEqual([]);
+      expect(plan.link).toEqual([]);
+
+      const sql = readFileSync(
+        join(
+          root,
+          'prisma/migrations/20261214130100_hsk2_9_reading_fix_gf0025/migration.sql',
+        ),
+        'utf-8',
+      );
+      const count = (pattern: RegExp) => [...sql.matchAll(pattern)].length;
+      expect(count(/^UPDATE "Word" SET "pinyinTone" /gm)).toBe(217);
+      expect(count(/^UPDATE "Word" SET "traditional" /gm)).toBe(11);
+      expect(count(/^DELETE FROM "WordLevel" /gm)).toBe(141);
+      expect(count(/^INSERT INTO "WordLevel" /gm)).toBe(20);
+      expect(sql).not.toMatch(/DELETE FROM "Word"\b|INSERT INTO "Word"\s/);
+      const byReading = new Map(
+        finalWords.map((w) => [
+          `${w.hanzi}\u0000${w.pinyin}\u0000${w.pinyin_tone ?? ''}`,
+          w,
+        ]),
+      );
+      const links = [
+        ...sql.matchAll(
+          /l\."code" = '([^']+)' LEFT JOIN .*w\."hanzi" = '([^']+)' AND w\."pinyin" = '([^']+)' AND w\."pinyinTone" = '([^']+)'/g,
+        ),
+      ];
+      expect(links).toHaveLength(20);
+      for (const [, code, hanzi, pinyin, tone] of links) {
+        expect(
+          byReading.get(`${hanzi}\u0000${pinyin}\u0000${tone}`)?.level,
+        ).toBe(code.replace('_', '-'));
+      }
     });
   });
 });

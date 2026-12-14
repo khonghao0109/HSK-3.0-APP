@@ -25,8 +25,8 @@ function tabId(code: string): string {
 }
 
 /**
- * Level tabs (Q19): always the seven codes, default to the goal level. Tab
- * changes are local state only; no network call.
+ * Level tabs (Q19), in order, default to the goal level; a level without
+ * lessons has no tab (Q503). Tab changes are local state only; no network call.
  *
  * `midCard` is the M2.10d F4 copy of the "Bài tiếp theo" card for the
  * 1024–1279px layout. It is rendered between the tabs and the panel — right
@@ -42,11 +42,12 @@ export function LearnerPathLevels({
   initialCode: string;
   midCard?: ReactNode;
 }) {
-  const [selected, setSelected] = useState(() =>
-    PATH_LEVEL_CODES.some((code) => code === initialCode)
-      ? initialCode
-      : PATH_LEVEL_CODES[0],
+  const codes = PATH_LEVEL_CODES.filter((code) =>
+    levels.some((item) => item.code === code && item.lessons.length > 0),
   );
+  const [chosen, setSelected] = useState<string>(initialCode);
+  const selected =
+    codes.find((code) => code === chosen) ?? codes[0] ?? PATH_LEVEL_CODES[0];
   const listRef = useRef<HTMLDivElement>(null);
 
   // Bring the selected tab into the scrolling strip without scrolling the page.
@@ -69,8 +70,8 @@ export function LearnerPathLevels({
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const index = PATH_LEVEL_CODES.findIndex((code) => code === selected);
-    const last = PATH_LEVEL_CODES.length - 1;
+    const index = codes.findIndex((code) => code === selected);
+    const last = codes.length - 1;
     const next =
       event.key === 'ArrowRight'
         ? index === last
@@ -85,7 +86,7 @@ export function LearnerPathLevels({
             : event.key === 'End'
               ? last
               : null;
-    const code = next === null ? undefined : PATH_LEVEL_CODES[next];
+    const code = next === null ? undefined : codes[next];
     if (!code) return;
     event.preventDefault();
     focusTab(code);
@@ -106,7 +107,7 @@ export function LearnerPathLevels({
         aria-label="Cấp độ HSK"
         onKeyDown={onKeyDown}
       >
-        {PATH_LEVEL_CODES.map((code) => {
+        {codes.map((code) => {
           const on = code === selected;
           return (
             <button

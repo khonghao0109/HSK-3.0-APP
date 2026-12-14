@@ -11,7 +11,7 @@ import type {
 import { OnboardingGoalForm } from '@/features/onboarding/onboarding-goal-form';
 import {
   getCurrentGoal,
-  getPublicLevels,
+  getGoalLevels,
 } from '@/features/onboarding/onboarding-service';
 
 import { BackendRequestError } from '@/lib/api/api-error';
@@ -30,7 +30,7 @@ vi.mock('@/features/learner-auth/server-learner-session', () => ({
 }));
 vi.mock('@/features/onboarding/onboarding-service', () => ({
   getCurrentGoal: vi.fn(),
-  getPublicLevels: vi.fn(),
+  getGoalLevels: vi.fn(),
 }));
 
 const levels: LevelItem[] = [
@@ -71,7 +71,7 @@ describe('OnboardingGoalPage', () => {
       user: { id: 1, email: 'learner@example.com', role: 'user' },
       token: 'learner-token',
     });
-    vi.mocked(getPublicLevels).mockResolvedValue(levels);
+    vi.mocked(getGoalLevels).mockResolvedValue(levels);
   });
 
   it('fetches the current goal even when the URL has purpose and band, and lets the URL win for prefill', async () => {
@@ -81,8 +81,8 @@ describe('OnboardingGoalPage', () => {
 
     expect(getCurrentGoal).toHaveBeenCalledOnce();
     expect(getCurrentGoal).toHaveBeenCalledWith('learner-token');
-    expect(getPublicLevels).toHaveBeenCalledOnce();
-    expect(getPublicLevels).toHaveBeenCalledWith('learner-token');
+    expect(getGoalLevels).toHaveBeenCalledOnce();
+    expect(getGoalLevels).toHaveBeenCalledWith('learner-token');
     expect(props.initialPurpose).toBe('work');
     expect(props.initialBand).toBe(7);
     expect(props.levels).toEqual(levels);
@@ -116,7 +116,7 @@ describe('OnboardingGoalPage', () => {
     await expect(renderPage({})).rejects.toThrow('NEXT_REDIRECT:/sign-in');
 
     expect(redirect).toHaveBeenCalledWith('/sign-in');
-    expect(getPublicLevels).not.toHaveBeenCalled();
+    expect(getGoalLevels).not.toHaveBeenCalled();
     expect(getCurrentGoal).not.toHaveBeenCalled();
   });
 

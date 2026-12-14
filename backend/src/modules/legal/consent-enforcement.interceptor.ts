@@ -34,15 +34,15 @@ export class ConsentEnforcementInterceptor implements NestInterceptor {
     next: CallHandler,
   ): Promise<Observable<unknown>> {
     if (context.getType() !== 'http') return next.handle();
-    const user = context
-      .switchToHttp()
-      .getRequest<{ user?: { id: number; role: string } }>().user;
+    const { user, body } = context.switchToHttp().getRequest<{
+      user?: { id: number; role: string };
+      body?: Record<string, unknown>;
+    }>();
     if (user === undefined || user.role === 'admin') return next.handle();
-    const allowed = this.reflector.getAllAndOverride<boolean>(
-      ALLOW_WITHOUT_CONSENT_KEY,
-      [context.getHandler(), context.getClass()],
-    );
-    if (allowed === true) return next.handle();
+    const allowed = this.reflector.getAllAndOverride<
+      ((body: Record<string, unknown>) => boolean) | undefined
+    >(ALLOW_WITHOUT_CONSENT_KEY, [context.getHandler(), context.getClass()]);
+    if (allowed?.(body ?? {})) return next.handle();
     if (await this.consentService.hasBlockedDocument(user.id)) {
       throw new ForbiddenException(CONSENT_REQUIRED);
     }

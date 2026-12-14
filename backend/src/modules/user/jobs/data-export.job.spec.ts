@@ -160,7 +160,7 @@ describe('DataExportJob', () => {
       const hugeString = 'X'.repeat(MAX_PRIVATE_MEDIA_OBJECT_BYTES + 1024);
       mockTx.$queryRaw.mockResolvedValueOnce([
         {
-          id: 1,
+          id: 1n,
           type: 'event',
           lessonId: 1,
           topicId: 1,

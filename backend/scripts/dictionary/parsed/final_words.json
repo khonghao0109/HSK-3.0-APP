@@ -3637,9 +3637,9 @@
   },
   {
     "hanzi": "趟",
-    "traditional": "䠀",
+    "traditional": "趟",
     "pinyin": "tang",
-    "pinyin_tone": "tang1",
+    "pinyin_tone": "tang4",
     "meaning_en": [
       "old variant of 趟[tang1]",
       "to wade",
@@ -4511,7 +4511,7 @@
     "hanzi": "一个劲儿",
     "traditional": "一個勁兒",
     "pinyin": "yi ge jin r",
-    "pinyin_tone": "yi1 ge4 jin4 r5",
+    "pinyin_tone": "yi1 ge5 jin4 r5",
     "meaning_en": [
       "erhua variant of 一個勁|一个劲[yi1 ge4 jin4]"
     ],
@@ -5633,7 +5633,7 @@
     "hanzi": "一塌糊涂",
     "traditional": "一塌糊塗",
     "pinyin": "yi ta hu tu",
-    "pinyin_tone": "yi1 ta1 hu2 tu5",
+    "pinyin_tone": "yi1 ta1 hu2 tu2",
     "meaning_en": [
       "muddled and completely collapsing (idiom); in an awful condition",
       "complete shambles",
@@ -7561,7 +7561,7 @@
     "hanzi": "一晃",
     "traditional": "一晃",
     "pinyin": "yi huang",
-    "pinyin_tone": "yi1 huang3",
+    "pinyin_tone": "yi1 huang4",
     "meaning_en": [
       "(of passing time) in an instant",
       "(of a sight) in a flash"
@@ -10552,7 +10552,7 @@
     "hanzi": "一路上",
     "traditional": "一路上",
     "pinyin": "yi lu shang",
-    "pinyin_tone": "yi1 lu4 shang4",
+    "pinyin_tone": "yi1 lu4 shang5",
     "meaning_en": [
       "along the way",
       "the whole way",
@@ -11769,7 +11769,7 @@
       "used in 丁丁[zheng1 zheng1]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "丁丁",
@@ -13326,7 +13326,7 @@
       "used in 万俟[Mo4 qi2]"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "万俟",
@@ -18219,7 +18219,7 @@
     "hanzi": "上个月",
     "traditional": "上個月",
     "pinyin": "shang ge yue",
-    "pinyin_tone": "shang4 ge4 yue4",
+    "pinyin_tone": "shang4 ge5 yue4",
     "meaning_en": [
       "last month"
     ],
@@ -21349,7 +21349,7 @@
     "hanzi": "上头",
     "traditional": "上頭",
     "pinyin": "shang tou",
-    "pinyin_tone": "shang4 tou2",
+    "pinyin_tone": "shang4 tou5",
     "meaning_en": [
       "(of alcohol, love etc) to go to one's head; (of an idea, a song etc) to get into one's head; to capture one's attention",
       "(old) (of a girl on her wedding day) to start wearing one's hair in a bun (rather than a plait)",
@@ -21794,7 +21794,7 @@
     "hanzi": "下来",
     "traditional": "下來",
     "pinyin": "xia lai",
-    "pinyin_tone": "xia4 lai5",
+    "pinyin_tone": "xia4 lai2",
     "meaning_en": [
       "to come down",
       "(completed action marker)",
@@ -21847,7 +21847,7 @@
     "hanzi": "下个月",
     "traditional": "下個月",
     "pinyin": "xia ge yue",
-    "pinyin_tone": "xia4 ge4 yue4",
+    "pinyin_tone": "xia4 ge5 yue4",
     "meaning_en": [
       "next month"
     ],
@@ -23501,7 +23501,7 @@
       "to pass down to a lower unit"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "下调",
@@ -23605,7 +23605,7 @@
     "hanzi": "下载",
     "traditional": "下載",
     "pinyin": "xia zai",
-    "pinyin_tone": "xia4 zai3",
+    "pinyin_tone": "xia4 zai4",
     "meaning_en": [
       "to download",
       "also pr. [xia4zai4]"
@@ -32845,7 +32845,7 @@
     "hanzi": "不见得",
     "traditional": "不見得",
     "pinyin": "bu jian de",
-    "pinyin_tone": "bu4 jian4 de5",
+    "pinyin_tone": "bu4 jian4 de2",
     "meaning_en": [
       "not necessarily",
       "not likely"
@@ -35116,7 +35116,7 @@
     "hanzi": "世故",
     "traditional": "世故",
     "pinyin": "shi gu",
-    "pinyin_tone": "shi4 gu4",
+    "pinyin_tone": "shi4 gu5",
     "meaning_en": [
       "the ways of the world",
       "sophisticated",
@@ -48079,7 +48079,7 @@
       "generic term for history books"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "乘人不备",
@@ -48559,7 +48559,7 @@
       "turning stroke (in Chinese characters), aka 折[zhe2]"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "乙丑",
@@ -52707,7 +52707,7 @@
       "unofficial variant of 瞭[liao4]"
     ],
     "is_pure": true,
-    "level": null
+    "level": "HSK3"
   },
   {
     "hanzi": "了不得",
@@ -53457,7 +53457,7 @@
     "hanzi": "事实上",
     "traditional": "事實上",
     "pinyin": "shi shi shang",
-    "pinyin_tone": "shi4 shi2 shang4",
+    "pinyin_tone": "shi4 shi2 shang5",
     "meaning_en": [
       "in fact",
       "in reality",
@@ -65875,7 +65875,7 @@
     "hanzi": "人家",
     "traditional": "人家",
     "pinyin": "ren jia",
-    "pinyin_tone": "ren2 jia1",
+    "pinyin_tone": "ren2 jia5",
     "meaning_en": [
       "household",
       "dwelling",
@@ -69782,7 +69782,7 @@
       "companion"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "仇",
@@ -73315,7 +73315,7 @@
     "hanzi": "令",
     "traditional": "令",
     "pinyin": "ling",
-    "pinyin_tone": "ling2",
+    "pinyin_tone": "ling4",
     "meaning_en": [
       "used in 脊令[ji2 ling2]",
       "used in 令狐[Ling2 hu2] (Taiwan pr. [ling4])",
@@ -75612,13 +75612,13 @@
       "(dialect) particle used after a negative adverb such as 不[bu4] or 別|别[bie2] without any other following element"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "任",
     "traditional": "任",
     "pinyin": "ren",
-    "pinyin_tone": "ren2",
+    "pinyin_tone": "ren4",
     "meaning_en": [
       "surname Ren",
       "to assign",
@@ -81660,7 +81660,7 @@
     "hanzi": "位置",
     "traditional": "位置",
     "pinyin": "wei zhi",
-    "pinyin_tone": "wei4 zhi5",
+    "pinyin_tone": "wei4 zhi4",
     "meaning_en": [
       "position",
       "place",
@@ -84324,7 +84324,7 @@
       "variant of 彿|佛[fu2]"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "佛像",
@@ -85019,7 +85019,7 @@
     "hanzi": "作",
     "traditional": "作",
     "pinyin": "zuo",
-    "pinyin_tone": "zuo1",
+    "pinyin_tone": "zuo4",
     "meaning_en": [
       "(bound form) worker",
       "(bound form) workshop",
@@ -91016,7 +91016,7 @@
       "used in 便嬛[pian2 xuan1]"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "便中",
@@ -91187,7 +91187,7 @@
       "convenient"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "便宜",
@@ -92334,7 +92334,7 @@
       "neat"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "俊俏",
@@ -97927,7 +97927,7 @@
       "used in 伎倆|伎俩[ji4 liang3]"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "俩钱",
@@ -98831,7 +98831,7 @@
     "hanzi": "倒下",
     "traditional": "倒下",
     "pinyin": "dao xia",
-    "pinyin_tone": "dao3 xia4",
+    "pinyin_tone": "dao3 xia5",
     "meaning_en": [
       "to collapse",
       "to topple over"
@@ -99419,7 +99419,7 @@
     "hanzi": "倒是",
     "traditional": "倒是",
     "pinyin": "dao shi",
-    "pinyin_tone": "dao4 shi5",
+    "pinyin_tone": "dao4 shi4",
     "meaning_en": [
       "contrary to what one might expect",
       "actually",
@@ -100161,7 +100161,7 @@
     "hanzi": "倔",
     "traditional": "倔",
     "pinyin": "jue",
-    "pinyin_tone": "jue2",
+    "pinyin_tone": "jue4",
     "meaning_en": [
       "used in 倔強|倔强[jue2 jiang4]",
       "gruff; surly"
@@ -102233,7 +102233,7 @@
     "hanzi": "值得",
     "traditional": "值得",
     "pinyin": "zhi de",
-    "pinyin_tone": "zhi2 de5",
+    "pinyin_tone": "zhi2 de2",
     "meaning_en": [
       "worth the money",
       "to merit; to deserve; to be worth (doing sth)"
@@ -102449,7 +102449,7 @@
       "used in 假掰[gei1 bai1]"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "假",
@@ -105670,7 +105670,7 @@
     "hanzi": "做生意",
     "traditional": "做生意",
     "pinyin": "zuo sheng yi",
-    "pinyin_tone": "zuo4 sheng1 yi4",
+    "pinyin_tone": "zuo4 sheng1 yi5",
     "meaning_en": [
       "to do business"
     ],
@@ -105998,7 +105998,7 @@
     "hanzi": "停下",
     "traditional": "停下",
     "pinyin": "ting xia",
-    "pinyin_tone": "ting2 xia4",
+    "pinyin_tone": "ting2 xia5",
     "meaning_en": [
       "to stop"
     ],
@@ -107325,7 +107325,7 @@
       "lean on one side"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "侧刀旁",
@@ -111296,7 +111296,7 @@
       "relay station"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": "HSK7-9"
   },
   {
     "hanzi": "传三过四",
@@ -116059,7 +116059,7 @@
     "hanzi": "价钱",
     "traditional": "價錢",
     "pinyin": "jia qian",
-    "pinyin_tone": "jia4 qian5",
+    "pinyin_tone": "jia4 qian2",
     "meaning_en": [
       "price"
     ],
@@ -116959,9 +116959,9 @@
   },
   {
     "hanzi": "尽",
-    "traditional": "儘",
+    "traditional": "盡",
     "pinyin": "jin",
-    "pinyin_tone": "jin3",
+    "pinyin_tone": "jin4",
     "meaning_en": [
       "to the greatest extent",
       "(when used before a noun of location) furthest or extreme",
@@ -116995,9 +116995,9 @@
   },
   {
     "hanzi": "尽可能",
-    "traditional": "儘可能",
+    "traditional": "盡可能",
     "pinyin": "jin ke neng",
-    "pinyin_tone": "jin3 ke3 neng2",
+    "pinyin_tone": "jin4 ke3 neng2",
     "meaning_en": [
       "as far as possible; to the best of one's ability",
       "see 儘可能|尽可能[jin3 ke3 neng2]"
@@ -124694,13 +124694,13 @@
       "old variant of 絻[wen4]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "免不了",
     "traditional": "免不了",
     "pinyin": "mian bu liao",
-    "pinyin_tone": "mian3 bu4 liao3",
+    "pinyin_tone": "mian3 bu5 liao3",
     "meaning_en": [
       "unavoidable",
       "can't be avoided"
@@ -126548,7 +126548,7 @@
       "to receive; to obtain; to buy"
     ],
     "is_pure": true,
-    "level": null
+    "level": "HSK7-9"
   },
   {
     "hanzi": "入托",
@@ -137411,7 +137411,7 @@
     "hanzi": "公道",
     "traditional": "公道",
     "pinyin": "gong dao",
-    "pinyin_tone": "gong1 dao4",
+    "pinyin_tone": "gong1 dao5",
     "meaning_en": [
       "justice",
       "fairness",
@@ -148358,7 +148358,7 @@
   },
   {
     "hanzi": "几",
-    "traditional": "几",
+    "traditional": "幾",
     "pinyin": "ji",
     "pinyin_tone": "ji3",
     "meaning_en": [
@@ -149589,7 +149589,7 @@
       "(used in names)"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "凹入",
@@ -151028,7 +151028,7 @@
     "hanzi": "出息",
     "traditional": "出息",
     "pinyin": "chu xi",
-    "pinyin_tone": "chu1 xi1",
+    "pinyin_tone": "chu1 xi5",
     "meaning_en": [
       "to yield interest, profit etc",
       "to exhale (Buddhism)",
@@ -153883,7 +153883,7 @@
       "(indicating a fraction)"
     ],
     "is_pure": true,
-    "level": null
+    "level": "HSK4"
   },
   {
     "hanzi": "分享",
@@ -156306,7 +156306,7 @@
     "hanzi": "分量",
     "traditional": "分量",
     "pinyin": "fen liang",
-    "pinyin_tone": "fen1 liang4",
+    "pinyin_tone": "fen4 liang4",
     "meaning_en": [
       "(vector) component",
       "(food) portion size",
@@ -160620,7 +160620,7 @@
       "variant of 刨[bao4]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "刨",
@@ -163336,7 +163336,7 @@
     "hanzi": "刺",
     "traditional": "刺",
     "pinyin": "ci",
-    "pinyin_tone": "ci1",
+    "pinyin_tone": "ci4",
     "meaning_en": [
       "(onom.) whoosh",
       "thorn",
@@ -164674,7 +164674,7 @@
       "Taiwan pr. [xue4]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "削价",
@@ -167660,7 +167660,7 @@
     "hanzi": "刚刚",
     "traditional": "剛剛",
     "pinyin": "gang gang",
-    "pinyin_tone": "gang1 gang5",
+    "pinyin_tone": "gang1 gang1",
     "meaning_en": [
       "just recently",
       "just a moment ago"
@@ -168016,7 +168016,7 @@
       "to shuck"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "剥削",
@@ -168258,7 +168258,7 @@
     "hanzi": "剩下",
     "traditional": "剩下",
     "pinyin": "sheng xia",
-    "pinyin_tone": "sheng4 xia4",
+    "pinyin_tone": "sheng4 xia5",
     "meaning_en": [
       "to remain; to be left over"
     ],
@@ -173142,7 +173142,7 @@
     "hanzi": "力量",
     "traditional": "力量",
     "pinyin": "li liang",
-    "pinyin_tone": "li4 liang5",
+    "pinyin_tone": "li4 liang4",
     "meaning_en": [
       "power; force; strength"
     ],
@@ -178012,7 +178012,7 @@
       "(physics) lux (abbr. for 勒克斯[le4 ke4 si1])"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "勒",
@@ -179545,7 +179545,7 @@
     "hanzi": "动静",
     "traditional": "動靜",
     "pinyin": "dong jing",
-    "pinyin_tone": "dong4 jing4",
+    "pinyin_tone": "dong4 jing5",
     "meaning_en": [
       "(detectable) movement; (sign of) activity",
       "movement and stillness"
@@ -181149,7 +181149,7 @@
     "hanzi": "势力",
     "traditional": "勢力",
     "pinyin": "shi li",
-    "pinyin_tone": "shi4 li5",
+    "pinyin_tone": "shi4 li4",
     "meaning_en": [
       "power",
       "influence",
@@ -181322,7 +181322,7 @@
     "hanzi": "势头",
     "traditional": "勢頭",
     "pinyin": "shi tou",
-    "pinyin_tone": "shi4 tou2",
+    "pinyin_tone": "shi4 tou5",
     "meaning_en": [
       "power",
       "momentum",
@@ -181610,7 +181610,7 @@
     "hanzi": "勤快",
     "traditional": "勤快",
     "pinyin": "qin kuai",
-    "pinyin_tone": "qin2 kuai4",
+    "pinyin_tone": "qin2 kuai5",
     "meaning_en": [
       "diligent; hardworking"
     ],
@@ -184512,7 +184512,7 @@
     "hanzi": "化",
     "traditional": "化",
     "pinyin": "hua",
-    "pinyin_tone": "hua1",
+    "pinyin_tone": "hua4",
     "meaning_en": [
       "variant of 花[hua1]",
       "to make into",
@@ -188938,7 +188938,7 @@
       "surname Ou"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "区",
@@ -199332,7 +199332,7 @@
       "Taiwan pr. [ka3]"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": "HSK7-9"
   },
   {
     "hanzi": "卡丁车",
@@ -203379,7 +203379,7 @@
     "hanzi": "卷子",
     "traditional": "卷子",
     "pinyin": "juan zi",
-    "pinyin_tone": "juan3 zi5",
+    "pinyin_tone": "juan4 zi5",
     "meaning_en": [
       "steamed roll",
       "spring roll",
@@ -203945,7 +203945,7 @@
       "\"cliff\" radical in Chinese characters (Kangxi radical 27), occurring in 原, 历, 压 etc"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "厂字旁",
@@ -211483,7 +211483,7 @@
     "hanzi": "反过来",
     "traditional": "反過來",
     "pinyin": "fan guo lai",
-    "pinyin_tone": "fan3 guo5 lai2",
+    "pinyin_tone": "fan3 guo4 lai2",
     "meaning_en": [
       "conversely",
       "in reverse order",
@@ -212644,7 +212644,7 @@
     "hanzi": "受不了",
     "traditional": "受不了",
     "pinyin": "shou bu liao",
-    "pinyin_tone": "shou4 bu4 liao3",
+    "pinyin_tone": "shou4 bu5 liao3",
     "meaning_en": [
       "unbearable",
       "unable to endure",
@@ -215351,7 +215351,7 @@
     "hanzi": "口袋",
     "traditional": "口袋",
     "pinyin": "kou dai",
-    "pinyin_tone": "kou3 dai4",
+    "pinyin_tone": "kou3 dai5",
     "meaning_en": [
       "pocket",
       "bag; sack"
@@ -217370,7 +217370,7 @@
       "variant of 勾[gou1]"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "句",
@@ -218101,7 +218101,7 @@
     "hanzi": "只",
     "traditional": "只",
     "pinyin": "zhi",
-    "pinyin_tone": "zhi1",
+    "pinyin_tone": "zhi3",
     "meaning_en": [
       "variant of 隻|只[zhi1]",
       "only; merely; just",
@@ -218116,7 +218116,7 @@
     "hanzi": "只不过",
     "traditional": "只不過",
     "pinyin": "zhi bu guo",
-    "pinyin_tone": "zhi3 bu5 guo4",
+    "pinyin_tone": "zhi3 bu4 guo4",
     "meaning_en": [
       "only; merely; nothing but; no more than",
       "it's just that ..."
@@ -219153,7 +219153,7 @@
     "hanzi": "可不是",
     "traditional": "可不是",
     "pinyin": "ke bu shi",
-    "pinyin_tone": "ke3 bu5 shi4",
+    "pinyin_tone": "ke3 bu4 shi5",
     "meaning_en": [
       "(coll.) exactly!; indeed; that's for sure"
     ],
@@ -225479,7 +225479,7 @@
       "measure for dry grain equal to one-tenth of sheng 升 or liter, or one-hundredth dou 斗"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "合",
@@ -225774,7 +225774,7 @@
     "hanzi": "合同",
     "traditional": "合同",
     "pinyin": "he tong",
-    "pinyin_tone": "he2 tong5",
+    "pinyin_tone": "he2 tong2",
     "meaning_en": [
       "contract; agreement",
       "CL:份[fen4]"
@@ -230849,7 +230849,7 @@
       "to journey together"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "同袍",
@@ -234862,7 +234862,7 @@
     "hanzi": "吩咐",
     "traditional": "吩咐",
     "pinyin": "fen fu",
-    "pinyin_tone": "fen1 fu5",
+    "pinyin_tone": "fen1 fu4",
     "meaning_en": [
       "to tell; to instruct; to command"
     ],
@@ -238059,7 +238059,7 @@
     "hanzi": "呀",
     "traditional": "呀",
     "pinyin": "ya",
-    "pinyin_tone": "ya1",
+    "pinyin_tone": "ya5",
     "meaning_en": [
       "ah (used to express surprise)",
       "(onom.) creaking",
@@ -240895,7 +240895,7 @@
     "hanzi": "味道",
     "traditional": "味道",
     "pinyin": "wei dao",
-    "pinyin_tone": "wei4 dao5",
+    "pinyin_tone": "wei4 dao4",
     "meaning_en": [
       "flavor; taste",
       "(fig.) feeling (of ...); sense (of ...); hint (of ...)",
@@ -245112,7 +245112,7 @@
       "see 咱[zan2]"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "咱俩",
@@ -245193,7 +245193,7 @@
       "wow"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "咳",
@@ -245548,7 +245548,7 @@
     "hanzi": "咽",
     "traditional": "咽",
     "pinyin": "yan",
-    "pinyin_tone": "yan1",
+    "pinyin_tone": "yan4",
     "meaning_en": [
       "throat; pharynx",
       "narrow pass",
@@ -245567,7 +245567,7 @@
       "to choke (in crying)"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "咽喉",
@@ -247009,7 +247009,7 @@
     "hanzi": "哇",
     "traditional": "哇",
     "pinyin": "wa",
-    "pinyin_tone": "wa1",
+    "pinyin_tone": "wa5",
     "meaning_en": [
       "Wow!",
       "sound of a child's crying",
@@ -249094,13 +249094,13 @@
       "to chant"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "哦",
     "traditional": "哦",
     "pinyin": "o",
-    "pinyin_tone": "o2",
+    "pinyin_tone": "o4",
     "meaning_en": [
       "oh (interjection indicating doubt or surprise)",
       "oh (interjection indicating that one has just learned sth)",
@@ -250138,7 +250138,7 @@
       "interjection expressing dissatisfaction or suspicion"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "哼儿哈儿",
@@ -250659,7 +250659,7 @@
     "hanzi": "唉",
     "traditional": "唉",
     "pinyin": "ai",
-    "pinyin_tone": "ai1",
+    "pinyin_tone": "ai4",
     "meaning_en": [
       "interjection or grunt of agreement or recognition (e.g. yes, it's me!)",
       "to sigh",
@@ -254429,7 +254429,7 @@
     "hanzi": "啊",
     "traditional": "啊",
     "pinyin": "a",
-    "pinyin_tone": "a1",
+    "pinyin_tone": "a5",
     "meaning_en": [
       "interjection of surprise",
       "Ah!",
@@ -254978,7 +254978,7 @@
     "hanzi": "哑",
     "traditional": "啞",
     "pinyin": "ya",
-    "pinyin_tone": "ya1",
+    "pinyin_tone": "ya3",
     "meaning_en": [
       "(onom.) sound of cawing",
       "sound of infant learning to talk",
@@ -255674,7 +255674,7 @@
     "hanzi": "啦",
     "traditional": "啦",
     "pinyin": "la",
-    "pinyin_tone": "la1",
+    "pinyin_tone": "la5",
     "meaning_en": [
       "(onom.) sound of singing, cheering etc",
       "(phonetic)",
@@ -256388,7 +256388,7 @@
     "hanzi": "喂",
     "traditional": "喂",
     "pinyin": "wei",
-    "pinyin_tone": "wei2",
+    "pinyin_tone": "wei4",
     "meaning_en": [
       "hello (when answering the phone)",
       "hey",
@@ -259948,7 +259948,7 @@
       "surname Shan"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "单",
@@ -259959,7 +259959,7 @@
       "used in 單于|单于[chan2 yu2]"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "单",
@@ -264879,7 +264879,7 @@
     "hanzi": "嘛",
     "traditional": "嘛",
     "pinyin": "ma",
-    "pinyin_tone": "ma2",
+    "pinyin_tone": "ma5",
     "meaning_en": [
       "used in 唵嘛呢叭咪吽[an3 ma2 ni2 ba1 mi1 hong1]",
       "(Tw) (coll.) what?",
@@ -266361,7 +266361,7 @@
     "hanzi": "恶心",
     "traditional": "噁心",
     "pinyin": "e xin",
-    "pinyin_tone": "e3 xin1",
+    "pinyin_tone": "e3 xin5",
     "meaning_en": [
       "variant of 惡心|恶心[e3 xin1]",
       "nausea",
@@ -268498,7 +268498,7 @@
       "(interjection showing astonishment)"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "吓",
@@ -270344,7 +270344,7 @@
     "hanzi": "嘱咐",
     "traditional": "囑咐",
     "pinyin": "zhu fu",
-    "pinyin_tone": "zhu3 fu5",
+    "pinyin_tone": "zhu3 fu4",
     "meaning_en": [
       "to urge; to exhort"
     ],
@@ -275592,7 +275592,7 @@
     "hanzi": "固执",
     "traditional": "固執",
     "pinyin": "gu zhi",
-    "pinyin_tone": "gu4 zhi2",
+    "pinyin_tone": "gu4 zhi5",
     "meaning_en": [
       "obstinate",
       "stubborn",
@@ -276095,7 +276095,7 @@
     "hanzi": "圈",
     "traditional": "圈",
     "pinyin": "juan",
-    "pinyin_tone": "juan1",
+    "pinyin_tone": "juan4",
     "meaning_en": [
       "to confine",
       "to lock up",
@@ -276103,7 +276103,7 @@
       "livestock enclosure; pen; fold; sty"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": "HSK7-9"
   },
   {
     "hanzi": "圈",
@@ -292628,7 +292628,7 @@
       "used in 埋怨[man2 yuan4]"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "埋伏",
@@ -295199,7 +295199,7 @@
     "hanzi": "基本上",
     "traditional": "基本上",
     "pinyin": "ji ben shang",
-    "pinyin_tone": "ji1 ben3 shang5",
+    "pinyin_tone": "ji1 ben3 shang4",
     "meaning_en": [
       "basically",
       "on the whole"
@@ -299117,7 +299117,7 @@
     "hanzi": "场",
     "traditional": "場",
     "pinyin": "chang",
-    "pinyin_tone": "chang2",
+    "pinyin_tone": "chang3",
     "meaning_en": [
       "threshing floor",
       "classifier for events and happenings: spell, episode, bout",
@@ -301277,7 +301277,7 @@
       "(bound form) to block; to obstruct"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "塞内加尔",
@@ -306587,7 +306587,7 @@
     "hanzi": "坏处",
     "traditional": "壞處",
     "pinyin": "huai chu",
-    "pinyin_tone": "huai4 chu5",
+    "pinyin_tone": "huai4 chu4",
     "meaning_en": [
       "harm",
       "troubles",
@@ -314849,7 +314849,7 @@
     "hanzi": "夜里",
     "traditional": "夜裡",
     "pinyin": "ye li",
-    "pinyin_tone": "ye4 li5",
+    "pinyin_tone": "ye4 li3",
     "meaning_en": [
       "during the night",
       "at night",
@@ -318115,7 +318115,7 @@
     "hanzi": "大大咧咧",
     "traditional": "大大咧咧",
     "pinyin": "da da lie lie",
-    "pinyin_tone": "da4 da4 lie1 lie1",
+    "pinyin_tone": "da4 da5 lie1 lie1",
     "meaning_en": [
       "(idiom) carefree; offhand; casual"
     ],
@@ -318167,7 +318167,7 @@
       "senior official (in imperial China)"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "大夫",
@@ -320058,7 +320058,7 @@
     "hanzi": "大方",
     "traditional": "大方",
     "pinyin": "da fang",
-    "pinyin_tone": "da4 fang1",
+    "pinyin_tone": "da4 fang5",
     "meaning_en": [
       "see 大方縣|大方县[Da4 fang1 Xian4]",
       "expert",
@@ -321963,7 +321963,7 @@
     "hanzi": "大爷",
     "traditional": "大爺",
     "pinyin": "da ye",
-    "pinyin_tone": "da4 ye2",
+    "pinyin_tone": "da4 ye5",
     "meaning_en": [
       "arrogant idler",
       "self-centered show-off",
@@ -325374,7 +325374,7 @@
       "also pr. [da4 du1]"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "大都市",
@@ -326562,7 +326562,7 @@
     "hanzi": "大体上",
     "traditional": "大體上",
     "pinyin": "da ti shang",
-    "pinyin_tone": "da4 ti3 shang4",
+    "pinyin_tone": "da4 ti3 shang5",
     "meaning_en": [
       "overall",
       "in general terms"
@@ -332489,7 +332489,7 @@
     "hanzi": "太阳",
     "traditional": "太陽",
     "pinyin": "tai yang",
-    "pinyin_tone": "tai4 yang5",
+    "pinyin_tone": "tai4 yang2",
     "meaning_en": [
       "sun",
       "sunlight; sunshine",
@@ -332947,7 +332947,7 @@
     "hanzi": "夫人",
     "traditional": "夫人",
     "pinyin": "fu ren",
-    "pinyin_tone": "fu1 ren5",
+    "pinyin_tone": "fu1 ren2",
     "meaning_en": [
       "lady",
       "madam",
@@ -335195,7 +335195,7 @@
       "used in 夾肢窩|夹肢窝[ga1 zhi5 wo1]"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "夹",
@@ -337685,7 +337685,7 @@
     "hanzi": "奔",
     "traditional": "奔",
     "pinyin": "ben",
-    "pinyin_tone": "ben1",
+    "pinyin_tone": "ben4",
     "meaning_en": [
       "to hurry",
       "to rush",
@@ -343526,7 +343526,7 @@
     "hanzi": "好学",
     "traditional": "好學",
     "pinyin": "hao xue",
-    "pinyin_tone": "hao3 xue2",
+    "pinyin_tone": "hao4 xue2",
     "meaning_en": [
       "easy to learn",
       "eager to study",
@@ -344259,7 +344259,7 @@
     "hanzi": "好处",
     "traditional": "好處",
     "pinyin": "hao chu",
-    "pinyin_tone": "hao3 chu3",
+    "pinyin_tone": "hao3 chu4",
     "meaning_en": [
       "easy to get along with",
       "benefit; advantage; merit",
@@ -346932,7 +346932,7 @@
     "hanzi": "妥当",
     "traditional": "妥當",
     "pinyin": "tuo dang",
-    "pinyin_tone": "tuo3 dang5",
+    "pinyin_tone": "tuo3 dang4",
     "meaning_en": [
       "appropriate",
       "proper",
@@ -347310,7 +347310,7 @@
     "hanzi": "妻子",
     "traditional": "妻子",
     "pinyin": "qi zi",
-    "pinyin_tone": "qi1 zi3",
+    "pinyin_tone": "qi1 zi5",
     "meaning_en": [
       "wife and children",
       "wife"
@@ -353531,7 +353531,7 @@
     "hanzi": "媳妇",
     "traditional": "媳婦",
     "pinyin": "xi fu",
-    "pinyin_tone": "xi2 fu4",
+    "pinyin_tone": "xi2 fu5",
     "meaning_en": [
       "daughter-in-law",
       "wife of a younger brother or relative of the younger generation",
@@ -360819,7 +360819,7 @@
     "hanzi": "孙子",
     "traditional": "孫子",
     "pinyin": "sun zi",
-    "pinyin_tone": "sun1 zi3",
+    "pinyin_tone": "sun1 zi5",
     "meaning_en": [
       "Sun Tzu, also known as Sun Wu 孫武|孙武[Sun1 Wu3] (c. 500 BC, dates of birth and death uncertain), general, strategist and philosopher of the Spring and Autumn Period (700-475 BC), believed to be the author of the “Art of War” 孫子兵法|孙子兵法[Sun1 zi3 Bing1 fa3], one of the Seven Military Classics of ancient China 武經七書|武经七书[Wu3 jing1 Qi1 shu1]",
       "grandson",
@@ -361593,7 +361593,7 @@
     "hanzi": "学问",
     "traditional": "學問",
     "pinyin": "xue wen",
-    "pinyin_tone": "xue2 wen4",
+    "pinyin_tone": "xue2 wen5",
     "meaning_en": [
       "learning; knowledge; scholarship",
       "a body of specialized knowledge (CL:門|门[men2]); (fig.) any activity that demands expertise, skill or experience (e.g. gathering forensic evidence, selecting clothing, managing relationships)"
@@ -369236,7 +369236,7 @@
       "(geology) eon"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "宙斯",
@@ -382463,7 +382463,7 @@
       "to try (in court)"
     ],
     "is_pure": true,
-    "level": null
+    "level": "HSK7-9"
   },
   {
     "hanzi": "审判",
@@ -386663,7 +386663,7 @@
       "to request"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "将今论古",
@@ -394643,7 +394643,7 @@
     "hanzi": "小气",
     "traditional": "小氣",
     "pinyin": "xiao qi",
-    "pinyin_tone": "xiao3 qi4",
+    "pinyin_tone": "xiao3 qi5",
     "meaning_en": [
       "stingy",
       "miserly",
@@ -399173,9 +399173,9 @@
   },
   {
     "hanzi": "鲜",
-    "traditional": "尟",
+    "traditional": "鮮",
     "pinyin": "xian",
-    "pinyin_tone": "xian3",
+    "pinyin_tone": "xian1",
     "meaning_en": [
       "variant of 鮮|鲜[xian3]",
       "variant of 尟|鲜[xian3]",
@@ -400221,7 +400221,7 @@
       "one of the characters used to represent a musical note in gongche notation, 工尺譜|工尺谱[gong1 che3 pu3]"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "尺",
@@ -400266,7 +400266,7 @@
     "hanzi": "尺寸",
     "traditional": "尺寸",
     "pinyin": "chi cun",
-    "pinyin_tone": "chi3 cun5",
+    "pinyin_tone": "chi3 cun4",
     "meaning_en": [
       "size; dimensions; measurements (esp. of clothes)",
       "(coll.) propriety"
@@ -401549,7 +401549,7 @@
       "(coll.) urine"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "尿不湿",
@@ -405530,7 +405530,7 @@
       "to concentrate on"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "属下",
@@ -405738,7 +405738,7 @@
       "used in 屯邅[zhun1 zhan1]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "屯区",
@@ -409399,7 +409399,7 @@
     "hanzi": "岸上",
     "traditional": "岸上",
     "pinyin": "an shang",
-    "pinyin_tone": "an4 shang4",
+    "pinyin_tone": "an4 shang5",
     "meaning_en": [
       "ashore",
       "on the riverbank"
@@ -414878,7 +414878,7 @@
     "hanzi": "工夫",
     "traditional": "工夫",
     "pinyin": "gong fu",
-    "pinyin_tone": "gong1 fu1",
+    "pinyin_tone": "gong1 fu5",
     "meaning_en": [
       "(old) laborer",
       "period of time (may be months, or mere seconds)",
@@ -418726,7 +418726,7 @@
     "hanzi": "巴不得",
     "traditional": "巴不得",
     "pinyin": "ba bu de",
-    "pinyin_tone": "ba1 bu5 de5",
+    "pinyin_tone": "ba1 bu5 de2",
     "meaning_en": [
       "(coll.) to be eager for",
       "to long for",
@@ -428163,7 +428163,7 @@
       "banner; pennant (in ancient China)"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "幢",
@@ -435035,7 +435035,7 @@
       "\"house on a cliff\" radical in Chinese characters (Kangxi radical 53), occurring in 店, 序, 底 etc"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "庀",
@@ -435644,7 +435644,7 @@
       "(equivalent to 的 as possessive particle)"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "底",
@@ -436578,7 +436578,7 @@
       "Taiwan pr. [duo4]"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "度估",
@@ -443396,7 +443396,7 @@
       "variant of 弄[long4]"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "弄",
@@ -444522,7 +444522,7 @@
       "fascinating"
     ],
     "is_pure": true,
-    "level": null
+    "level": "HSK7-9"
   },
   {
     "hanzi": "引人注意",
@@ -448146,7 +448146,7 @@
       "variant of 強|强[jiang4]"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "强中更有强中手",
@@ -449340,7 +449340,7 @@
       "ball"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "弹",
@@ -456797,7 +456797,7 @@
     "hanzi": "后面",
     "traditional": "後面",
     "pinyin": "hou mian",
-    "pinyin_tone": "hou4 mian5",
+    "pinyin_tone": "hou4 mian4",
     "meaning_en": [
       "the back; the rear; the last bit",
       "behind; near the end; at the back",
@@ -457701,7 +457701,7 @@
       "to need to"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": "HSK4"
   },
   {
     "hanzi": "得不偿失",
@@ -457772,7 +457772,7 @@
       "(emphatically, in rhetorical questions) possible"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "得令",
@@ -466630,7 +466630,7 @@
     "hanzi": "心里",
     "traditional": "心裡",
     "pinyin": "xin li",
-    "pinyin_tone": "xin1 li5",
+    "pinyin_tone": "xin1 li3",
     "meaning_en": [
       "chest",
       "heart; mind"
@@ -466699,7 +466699,7 @@
     "hanzi": "心里话",
     "traditional": "心裡話",
     "pinyin": "xin li hua",
-    "pinyin_tone": "xin1 li5 hua4",
+    "pinyin_tone": "xin1 li3 hua4",
     "meaning_en": [
       "(to express one's) true feelings",
       "what is on one's mind",
@@ -472555,7 +472555,7 @@
       "happy and content (idiom)"
     ],
     "is_pure": true,
-    "level": null
+    "level": "HSK7-9"
   },
   {
     "hanzi": "怡颜悦色",
@@ -477929,7 +477929,7 @@
     "hanzi": "恭维",
     "traditional": "恭維",
     "pinyin": "gong wei",
-    "pinyin_tone": "gong1 wei5",
+    "pinyin_tone": "gong1 wei2",
     "meaning_en": [
       "to praise",
       "to speak highly of",
@@ -482771,7 +482771,7 @@
     "hanzi": "恶",
     "traditional": "惡",
     "pinyin": "e",
-    "pinyin_tone": "e3",
+    "pinyin_tone": "e4",
     "meaning_en": [
       "used in 惡心|恶心[e3 xin1]",
       "evil",
@@ -482797,7 +482797,7 @@
       "to slander"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "恶事",
@@ -489746,7 +489746,7 @@
     "hanzi": "态度",
     "traditional": "態度",
     "pinyin": "tai du",
-    "pinyin_tone": "tai4 du5",
+    "pinyin_tone": "tai4 du4",
     "meaning_en": [
       "manner",
       "bearing",
@@ -496281,7 +496281,7 @@
     "hanzi": "怀里",
     "traditional": "懷裡",
     "pinyin": "huai li",
-    "pinyin_tone": "huai2 li3",
+    "pinyin_tone": "huai2 li5",
     "meaning_en": [
       "embrace",
       "bosom"
@@ -504408,7 +504408,7 @@
       "what one is good at; one's strong point"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "所长",
@@ -504455,7 +504455,7 @@
       "(bound form) small"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "扁",
@@ -506524,7 +506524,7 @@
     "hanzi": "手里",
     "traditional": "手裡",
     "pinyin": "shou li",
-    "pinyin_tone": "shou3 li3",
+    "pinyin_tone": "shou3 li5",
     "meaning_en": [
       "in hand",
       "(a situation is) in sb's hands"
@@ -507681,7 +507681,7 @@
       "to crawl"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "扒屋牵牛",
@@ -507997,7 +507997,7 @@
     "hanzi": "打交道",
     "traditional": "打交道",
     "pinyin": "da jiao dao",
-    "pinyin_tone": "da3 jiao1 dao4",
+    "pinyin_tone": "da3 jiao1 dao5",
     "meaning_en": [
       "to come into contact with",
       "to have dealings"
@@ -512583,7 +512583,7 @@
       "old variant of 扛[gang1]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "扛",
@@ -513712,7 +513712,7 @@
       "variant of 攀[pan1]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "扳不倒儿",
@@ -517117,7 +517117,7 @@
     "hanzi": "把手",
     "traditional": "把手",
     "pinyin": "ba shou",
-    "pinyin_tone": "ba3 shou3",
+    "pinyin_tone": "ba3 shou5",
     "meaning_en": [
       "to shake hands",
       "handle",
@@ -520234,13 +520234,13 @@
       "(bound form) to sustain a loss (in business)"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "折",
     "traditional": "折",
     "pinyin": "zhe",
-    "pinyin_tone": "zhe1",
+    "pinyin_tone": "zhe2",
     "meaning_en": [
       "to turn sth over",
       "to turn upside down",
@@ -522412,7 +522412,7 @@
       "to wipe"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "抹",
@@ -532006,7 +532006,7 @@
     "hanzi": "拳头",
     "traditional": "拳頭",
     "pinyin": "quan tou",
-    "pinyin_tone": "quan2 tou5",
+    "pinyin_tone": "quan2 tou2",
     "meaning_en": [
       "fist",
       "(of a product, service, project etc) flagship; key; core"
@@ -532792,13 +532792,13 @@
       "variant of 曳[ye4]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "拽",
     "traditional": "拽",
     "pinyin": "zhuai",
-    "pinyin_tone": "zhuai1",
+    "pinyin_tone": "zhuai4",
     "meaning_en": [
       "to throw",
       "to fling",
@@ -532841,7 +532841,7 @@
       "to ascend in light steps"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "拾",
@@ -536535,7 +536535,7 @@
     "hanzi": "挖苦",
     "traditional": "挖苦",
     "pinyin": "wa ku",
-    "pinyin_tone": "wa1 ku3",
+    "pinyin_tone": "wa1 ku5",
     "meaning_en": [
       "to speak sarcastically",
       "to make cutting remarks",
@@ -536584,7 +536584,7 @@
     "hanzi": "挨",
     "traditional": "挨",
     "pinyin": "ai",
-    "pinyin_tone": "ai1",
+    "pinyin_tone": "ai2",
     "meaning_en": [
       "in order; in sequence",
       "close to; adjacent to",
@@ -543576,7 +543576,7 @@
     "hanzi": "挣",
     "traditional": "掙",
     "pinyin": "zheng",
-    "pinyin_tone": "zheng1",
+    "pinyin_tone": "zheng4",
     "meaning_en": [
       "used in 掙扎|挣扎[zheng1 zha2]",
       "to struggle to get free",
@@ -549673,7 +549673,7 @@
       "used in 提防[di1 fang5] and 提溜[di1 liu5]"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "提",
@@ -553944,9 +553944,9 @@
   },
   {
     "hanzi": "背",
-    "traditional": "揹",
+    "traditional": "背",
     "pinyin": "bei",
-    "pinyin_tone": "bei1",
+    "pinyin_tone": "bei4",
     "meaning_en": [
       "variant of 背[bei1]",
       "to carry on one's back",
@@ -557072,7 +557072,7 @@
     "hanzi": "抢",
     "traditional": "搶",
     "pinyin": "qiang",
-    "pinyin_tone": "qiang1",
+    "pinyin_tone": "qiang3",
     "meaning_en": [
       "(literary) to knock against (esp. to knock one's head on the ground in grief or rage)",
       "opposite in direction; contrary",
@@ -558110,7 +558110,7 @@
     "hanzi": "搂",
     "traditional": "摟",
     "pinyin": "lou",
-    "pinyin_tone": "lou1",
+    "pinyin_tone": "lou3",
     "meaning_en": [
       "to draw towards oneself",
       "to gather",
@@ -559509,7 +559509,7 @@
     "hanzi": "摸索",
     "traditional": "摸索",
     "pinyin": "mo suo",
-    "pinyin_tone": "mo1 suo5",
+    "pinyin_tone": "mo1 suo3",
     "meaning_en": [
       "to feel about",
       "to grope about",
@@ -559771,7 +559771,7 @@
       "to grasp"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "掺假",
@@ -559948,7 +559948,7 @@
     "hanzi": "撇",
     "traditional": "撇",
     "pinyin": "pie",
-    "pinyin_tone": "pie1",
+    "pinyin_tone": "pie3",
     "meaning_en": [
       "to cast away",
       "to fling aside",
@@ -568311,7 +568311,7 @@
     "hanzi": "摆设",
     "traditional": "擺設",
     "pinyin": "bai she",
-    "pinyin_tone": "bai3 she4",
+    "pinyin_tone": "bai3 she5",
     "meaning_en": [
       "to set out",
       "to display",
@@ -568645,7 +568645,7 @@
       "to claim connections of higher status"
     ],
     "is_pure": true,
-    "level": null
+    "level": "HSK7-9"
   },
   {
     "hanzi": "攀供",
@@ -570051,7 +570051,7 @@
       "to bring together"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "攒",
@@ -574422,7 +574422,7 @@
     "hanzi": "放下",
     "traditional": "放下",
     "pinyin": "fang xia",
-    "pinyin_tone": "fang4 xia4",
+    "pinyin_tone": "fang4 xia5",
     "meaning_en": [
       "to lay down; to put down",
       "to let go of; to relinquish; to set aside",
@@ -577074,7 +577074,7 @@
     "hanzi": "故事",
     "traditional": "故事",
     "pinyin": "gu shi",
-    "pinyin_tone": "gu4 shi4",
+    "pinyin_tone": "gu4 shi5",
     "meaning_en": [
       "old practice",
       "narrative; story; tale"
@@ -579502,7 +579502,7 @@
     "hanzi": "教学",
     "traditional": "教學",
     "pinyin": "jiao xue",
-    "pinyin_tone": "jiao1 xue2",
+    "pinyin_tone": "jiao4 xue2",
     "meaning_en": [
       "to teach (as a professor)",
       "teaching; instruction",
@@ -580259,7 +580259,7 @@
     "hanzi": "教训",
     "traditional": "教訓",
     "pinyin": "jiao xun",
-    "pinyin_tone": "jiao4 xun5",
+    "pinyin_tone": "jiao4 xun4",
     "meaning_en": [
       "to provide guidance; to lecture sb; to upbraid",
       "a talking-to; a bitter lesson",
@@ -583814,7 +583814,7 @@
       "(literary) frequently; repeatedly"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "数一数二",
@@ -588573,9 +588573,9 @@
   },
   {
     "hanzi": "斗",
-    "traditional": "斗",
+    "traditional": "鬥",
     "pinyin": "dou",
-    "pinyin_tone": "dou3",
+    "pinyin_tone": "dou4",
     "meaning_en": [
       "abbr. for the Big Dipper constellation 北斗星[Bei3 dou3 xing1]",
       "dry measure for grain equal to ten 升[sheng1] or one-tenth of a 石[dan4]",
@@ -601965,7 +601965,7 @@
     "hanzi": "早晨",
     "traditional": "早晨",
     "pinyin": "zao chen",
-    "pinyin_tone": "zao3 chen2",
+    "pinyin_tone": "zao3 chen5",
     "meaning_en": [
       "early morning",
       "also pr. [zao3chen5]"
@@ -616055,7 +616055,7 @@
     "hanzi": "暗地里",
     "traditional": "暗地裡",
     "pinyin": "an di li",
-    "pinyin_tone": "an4 di4 li5",
+    "pinyin_tone": "an4 di4 li3",
     "meaning_en": [
       "secretly; inwardly; on the sly"
     ],
@@ -619494,7 +619494,7 @@
     "hanzi": "曲",
     "traditional": "曲",
     "pinyin": "qu",
-    "pinyin_tone": "qu1",
+    "pinyin_tone": "qu3",
     "meaning_en": [
       "surname Qu",
       "bent",
@@ -620269,7 +620269,7 @@
     "hanzi": "更",
     "traditional": "更",
     "pinyin": "geng",
-    "pinyin_tone": "geng1",
+    "pinyin_tone": "geng4",
     "meaning_en": [
       "to change or replace",
       "to experience",
@@ -621507,7 +621507,7 @@
     "hanzi": "书记",
     "traditional": "書記",
     "pinyin": "shu ji",
-    "pinyin_tone": "shu1 ji5",
+    "pinyin_tone": "shu1 ji4",
     "meaning_en": [
       "secretary (chief official of a branch of a socialist or communist party)",
       "clerk",
@@ -622276,7 +622276,7 @@
       "great- (grandfather, grandchild etc)"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "曾",
@@ -625604,7 +625604,7 @@
     "hanzi": "月饼",
     "traditional": "月餅",
     "pinyin": "yue bing",
-    "pinyin_tone": "yue4 bing3",
+    "pinyin_tone": "yue4 bing5",
     "meaning_en": [
       "mooncake (esp. for the Mid-Autumn Festival)"
     ],
@@ -631234,7 +631234,7 @@
       "morning"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "朝三暮四",
@@ -634702,7 +634702,7 @@
       "variant of 麼|么[me5]"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "末",
@@ -635199,7 +635199,7 @@
     "hanzi": "本事",
     "traditional": "本事",
     "pinyin": "ben shi",
-    "pinyin_tone": "ben3 shi4",
+    "pinyin_tone": "ben3 shi5",
     "meaning_en": [
       "source material",
       "original story",
@@ -636411,7 +636411,7 @@
       "natural color"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "本茨",
@@ -637555,9 +637555,9 @@
   },
   {
     "hanzi": "杆",
-    "traditional": "杆",
+    "traditional": "桿",
     "pinyin": "gan",
-    "pinyin_tone": "gan1",
+    "pinyin_tone": "gan3",
     "meaning_en": [
       "pole",
       "CL:條|条[tiao2],根[gen1]",
@@ -650494,7 +650494,7 @@
       "variant of 楂[zha1]"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "查",
@@ -655776,7 +655776,7 @@
     "hanzi": "格",
     "traditional": "格",
     "pinyin": "ge",
-    "pinyin_tone": "ge1",
+    "pinyin_tone": "ge2",
     "meaning_en": [
       "used in 格登[ge1 deng1]",
       "used in 格格[ge1 ge1]",
@@ -655947,7 +655947,7 @@
     "hanzi": "格式",
     "traditional": "格式",
     "pinyin": "ge shi",
-    "pinyin_tone": "ge2 shi4",
+    "pinyin_tone": "ge2 shi5",
     "meaning_en": [
       "form",
       "specification",
@@ -662228,7 +662228,7 @@
     "hanzi": "棉花",
     "traditional": "棉花",
     "pinyin": "mian hua",
-    "pinyin_tone": "mian2 hua5",
+    "pinyin_tone": "mian2 hua1",
     "meaning_en": [
       "cotton"
     ],
@@ -664513,7 +664513,7 @@
       "CL:片[pian4]"
     ],
     "is_pure": true,
-    "level": null
+    "level": "HSK4"
   },
   {
     "hanzi": "森林培育",
@@ -667791,7 +667791,7 @@
       "exceedingly"
     ],
     "is_pure": true,
-    "level": null
+    "level": "HSK3"
   },
   {
     "hanzi": "极值",
@@ -671941,7 +671941,7 @@
       "music"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "乐",
@@ -671952,7 +671952,7 @@
       "used in place names"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "乐不可支",
@@ -680561,7 +680561,7 @@
     "hanzi": "档",
     "traditional": "檔",
     "pinyin": "dang",
-    "pinyin_tone": "dang3",
+    "pinyin_tone": "dang4",
     "meaning_en": [
       "(Tw) gear (variant of 擋|挡[dang3])",
       "(bound form) shelves (for files); pigeonholes",
@@ -689243,7 +689243,7 @@
     "hanzi": "正当",
     "traditional": "正當",
     "pinyin": "zheng dang",
-    "pinyin_tone": "zheng4 dang1",
+    "pinyin_tone": "zheng4 dang4",
     "meaning_en": [
       "timely",
       "just (when needed)",
@@ -698630,7 +698630,7 @@
       "Taiwan pr. [ke2]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "壳",
@@ -700797,7 +700797,7 @@
     "hanzi": "比不上",
     "traditional": "比不上",
     "pinyin": "bi bu shang",
-    "pinyin_tone": "bi3 bu4 shang4",
+    "pinyin_tone": "bi3 bu5 shang4",
     "meaning_en": [
       "can't compare with"
     ],
@@ -701810,7 +701810,7 @@
     "hanzi": "比试",
     "traditional": "比試",
     "pinyin": "bi shi",
-    "pinyin_tone": "bi3 shi4",
+    "pinyin_tone": "bi3 shi5",
     "meaning_en": [
       "to have a competition",
       "to measure with one's hand or arm",
@@ -714617,7 +714617,7 @@
     "hanzi": "汗",
     "traditional": "汗",
     "pinyin": "han",
-    "pinyin_tone": "han2",
+    "pinyin_tone": "han4",
     "meaning_en": [
       "see 可汗[ke4 han2], 汗國|汗国[han2 guo2]",
       "perspiration",
@@ -729006,7 +729006,7 @@
     "hanzi": "泡",
     "traditional": "泡",
     "pinyin": "pao",
-    "pinyin_tone": "pao1",
+    "pinyin_tone": "pao4",
     "meaning_en": [
       "puffed; swollen; spongy",
       "small lake (esp. in place names)",
@@ -735821,7 +735821,7 @@
       "used in 洪洞[Hong2 tong2] (the name of a place in Shanxi)"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "洞口",
@@ -738129,7 +738129,7 @@
     "hanzi": "活泼",
     "traditional": "活潑",
     "pinyin": "huo po",
-    "pinyin_tone": "huo2 po5",
+    "pinyin_tone": "huo2 po1",
     "meaning_en": [
       "lively",
       "vivacious",
@@ -738652,7 +738652,7 @@
       "used in 派司[pa1 si5]"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "派",
@@ -748566,7 +748566,7 @@
       "(used in place names)"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "涌",
@@ -754485,7 +754485,7 @@
     "hanzi": "混",
     "traditional": "混",
     "pinyin": "hun",
-    "pinyin_tone": "hun2",
+    "pinyin_tone": "hun4",
     "meaning_en": [
       "muddy; turbid (variant of 渾|浑[hun2])",
       "brainless; foolish (variant of 渾|浑[hun2])",
@@ -755435,7 +755435,7 @@
       "sound of moving water"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "浅",
@@ -763003,7 +763003,7 @@
       "rushing current"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "汤剂",
@@ -765085,7 +765085,7 @@
       "lukewarm"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "温和性",
@@ -778251,7 +778251,7 @@
       "to quell disturbances"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "澄澈",
@@ -788911,13 +788911,13 @@
       "to dry by heating"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "炮",
     "traditional": "炮",
     "pinyin": "pao",
-    "pinyin_tone": "pao2",
+    "pinyin_tone": "pao4",
     "meaning_en": [
       "to prepare herbal medicine by roasting or parching (in a pan)",
       "cannon",
@@ -789386,7 +789386,7 @@
     "hanzi": "炸",
     "traditional": "炸",
     "pinyin": "zha",
-    "pinyin_tone": "zha2",
+    "pinyin_tone": "zha4",
     "meaning_en": [
       "to deep fry",
       "(coll.) to blanch (a vegetable)",
@@ -789743,7 +789743,7 @@
     "hanzi": "为",
     "traditional": "為",
     "pinyin": "wei",
-    "pinyin_tone": "wei2",
+    "pinyin_tone": "wei4",
     "meaning_en": [
       "as (in the capacity of)",
       "to take sth as",
@@ -793911,7 +793911,7 @@
       "used in 南無|南无[na1 mo2]"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "无",
@@ -802197,7 +802197,7 @@
     "hanzi": "照顾",
     "traditional": "照顧",
     "pinyin": "zhao gu",
-    "pinyin_tone": "zhao4 gu5",
+    "pinyin_tone": "zhao4 gu4",
     "meaning_en": [
       "to take care of",
       "to show consideration",
@@ -803941,7 +803941,7 @@
     "hanzi": "熟悉",
     "traditional": "熟悉",
     "pinyin": "shu xi",
-    "pinyin_tone": "shu2 xi1",
+    "pinyin_tone": "shu2 xi5",
     "meaning_en": [
       "to be familiar with; to know well"
     ],
@@ -804511,7 +804511,7 @@
     "hanzi": "熬",
     "traditional": "熬",
     "pinyin": "ao",
-    "pinyin_tone": "ao1",
+    "pinyin_tone": "ao2",
     "meaning_en": [
       "to simmer; to boil slowly",
       "to cook on a slow fire; to extract by heating; to decoct",
@@ -807072,7 +807072,7 @@
     "hanzi": "灯笼",
     "traditional": "燈籠",
     "pinyin": "deng long",
-    "pinyin_tone": "deng1 long2",
+    "pinyin_tone": "deng1 long5",
     "meaning_en": [
       "lantern"
     ],
@@ -813067,7 +813067,7 @@
     "hanzi": "片",
     "traditional": "片",
     "pinyin": "pian",
-    "pinyin_tone": "pian1",
+    "pinyin_tone": "pian4",
     "meaning_en": [
       "disk",
       "sheet",
@@ -820987,7 +820987,7 @@
     "hanzi": "状元",
     "traditional": "狀元",
     "pinyin": "zhuang yuan",
-    "pinyin_tone": "zhuang4 yuan2",
+    "pinyin_tone": "zhuang4 yuan5",
     "meaning_en": [
       "top scorer in the palace examination (highest rank of the Imperial examination system)",
       "see 榜眼[bang3 yan3] and 探花[tan4 hua1]",
@@ -825612,7 +825612,7 @@
     "hanzi": "狮子",
     "traditional": "獅子",
     "pinyin": "shi zi",
-    "pinyin_tone": "shi1 zi3",
+    "pinyin_tone": "shi1 zi5",
     "meaning_en": [
       "Leo (star sign)",
       "Shihtzu township in Pingtung County 屏東縣|屏东县[Ping2 dong1 Xian4], Taiwan",
@@ -832523,7 +832523,7 @@
     "hanzi": "玫瑰",
     "traditional": "玫瑰",
     "pinyin": "mei gui",
-    "pinyin_tone": "mei2 gui1",
+    "pinyin_tone": "mei2 gui5",
     "meaning_en": [
       "rugosa rose (shrub) (Rosa rugosa) (CL:棵[ke1])",
       "rose flower (CL:朵[duo3])"
@@ -837733,7 +837733,7 @@
       "to polish and refine a literary work"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "琢磨",
@@ -845971,7 +845971,7 @@
     "hanzi": "生意",
     "traditional": "生意",
     "pinyin": "sheng yi",
-    "pinyin_tone": "sheng1 yi4",
+    "pinyin_tone": "sheng1 yi5",
     "meaning_en": [
       "life force",
       "vitality",
@@ -849778,7 +849778,7 @@
     "hanzi": "用处",
     "traditional": "用處",
     "pinyin": "yong chu",
-    "pinyin_tone": "yong4 chu5",
+    "pinyin_tone": "yong4 chu4",
     "meaning_en": [
       "usefulness",
       "CL:個|个[ge4]"
@@ -853565,7 +853565,7 @@
       "to till"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "畋",
@@ -854024,7 +854024,7 @@
     "hanzi": "留下",
     "traditional": "留下",
     "pinyin": "liu xia",
-    "pinyin_tone": "liu2 xia4",
+    "pinyin_tone": "liu2 xia5",
     "meaning_en": [
       "to leave behind",
       "to stay behind",
@@ -855809,7 +855809,7 @@
       "surname Pan"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "番",
@@ -858414,7 +858414,7 @@
     "hanzi": "当天",
     "traditional": "當天",
     "pinyin": "dang tian",
-    "pinyin_tone": "dang1 tian1",
+    "pinyin_tone": "dang4 tian1",
     "meaning_en": [
       "on that day",
       "the same day"
@@ -858629,7 +858629,7 @@
     "hanzi": "当晚",
     "traditional": "當晚",
     "pinyin": "dang wan",
-    "pinyin_tone": "dang1 wan3",
+    "pinyin_tone": "dang4 wan3",
     "meaning_en": [
       "on that evening",
       "the same evening"
@@ -859728,7 +859728,7 @@
     "hanzi": "疏散",
     "traditional": "疏散",
     "pinyin": "shu san",
-    "pinyin_tone": "shu1 san3",
+    "pinyin_tone": "shu1 san4",
     "meaning_en": [
       "idle; leisurely; laid-back",
       "Taiwan pr. [shu1san4]",
@@ -868930,7 +868930,7 @@
     "hanzi": "发脾气",
     "traditional": "發脾氣",
     "pinyin": "fa pi qi",
-    "pinyin_tone": "fa1 pi2 qi4",
+    "pinyin_tone": "fa1 pi2 qi5",
     "meaning_en": [
       "to lose one's temper; to fly into a rage; to throw a tantrum"
     ],
@@ -880115,7 +880115,7 @@
     "hanzi": "益处",
     "traditional": "益處",
     "pinyin": "yi chu",
-    "pinyin_tone": "yi4 chu5",
+    "pinyin_tone": "yi4 chu4",
     "meaning_en": [
       "benefit"
     ],
@@ -880427,7 +880427,7 @@
       "extensively"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "盛",
@@ -882719,7 +882719,7 @@
     "hanzi": "盘算",
     "traditional": "盤算",
     "pinyin": "pan suan",
-    "pinyin_tone": "pan2 suan4",
+    "pinyin_tone": "pan2 suan5",
     "meaning_en": [
       "to plot",
       "to scheme",
@@ -888301,7 +888301,7 @@
       "(bound form) to pay a visit (to one's parents or elders)"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "省事",
@@ -888324,7 +888324,7 @@
       "(archaic) to handle administrative work"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "省份",
@@ -889331,7 +889331,7 @@
     "hanzi": "看上去",
     "traditional": "看上去",
     "pinyin": "kan shang qu",
-    "pinyin_tone": "kan4 shang5 qu5",
+    "pinyin_tone": "kan4 shang4 qu4",
     "meaning_en": [
       "it would appear",
       "it seems (that)"
@@ -889534,7 +889534,7 @@
     "hanzi": "看来",
     "traditional": "看來",
     "pinyin": "kan lai",
-    "pinyin_tone": "kan4 lai5",
+    "pinyin_tone": "kan4 lai2",
     "meaning_en": [
       "apparently",
       "it seems that"
@@ -889642,7 +889642,7 @@
     "hanzi": "看好",
     "traditional": "看好",
     "pinyin": "kan hao",
-    "pinyin_tone": "kan1 hao3",
+    "pinyin_tone": "kan4 hao3",
     "meaning_en": [
       "to keep an eye on",
       "to regard as having good prospects"
@@ -890275,7 +890275,7 @@
     "hanzi": "看起来",
     "traditional": "看起來",
     "pinyin": "kan qi lai",
-    "pinyin_tone": "kan4 qi3 lai5",
+    "pinyin_tone": "kan4 qi3 lai2",
     "meaning_en": [
       "seemingly; apparently; looks as if; appears to be; gives the impression that; seems on the face of it to be"
     ],
@@ -894276,7 +894276,7 @@
     "hanzi": "着",
     "traditional": "着",
     "pinyin": "zhao",
-    "pinyin_tone": "zhao1",
+    "pinyin_tone": "zhao2",
     "meaning_en": [
       "variant of 著|着[zhao1]",
       "variant of 著|着[zhao2]",
@@ -894295,7 +894295,7 @@
       "succeeding in"
     ],
     "is_pure": true,
-    "level": null
+    "level": "HSK4"
   },
   {
     "hanzi": "着",
@@ -896544,7 +896544,7 @@
     "hanzi": "瞧不起",
     "traditional": "瞧不起",
     "pinyin": "qiao bu qi",
-    "pinyin_tone": "qiao2 bu4 qi3",
+    "pinyin_tone": "qiao2 bu5 qi3",
     "meaning_en": [
       "to look down upon; to hold in contempt"
     ],
@@ -906312,7 +906312,7 @@
     "hanzi": "硬朗",
     "traditional": "硬朗",
     "pinyin": "ying lang",
-    "pinyin_tone": "ying4 lang3",
+    "pinyin_tone": "ying4 lang5",
     "meaning_en": [
       "robust",
       "healthy"
@@ -908368,7 +908368,7 @@
     "hanzi": "碰上",
     "traditional": "碰上",
     "pinyin": "peng shang",
-    "pinyin_tone": "peng4 shang4",
+    "pinyin_tone": "peng4 shang5",
     "meaning_en": [
       "to run into",
       "to come upon",
@@ -909395,7 +909395,7 @@
     "hanzi": "码头",
     "traditional": "碼頭",
     "pinyin": "ma tou",
-    "pinyin_tone": "ma3 tou5",
+    "pinyin_tone": "ma3 tou2",
     "meaning_en": [
       "wharf; dock; quay; pier"
     ],
@@ -910166,7 +910166,7 @@
       "Taiwan pr. [pang1]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "磅刷",
@@ -912839,7 +912839,7 @@
       "to reveal"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "示例",
@@ -914718,7 +914718,7 @@
     "hanzi": "祖宗",
     "traditional": "祖宗",
     "pinyin": "zu zong",
-    "pinyin_tone": "zu3 zong1",
+    "pinyin_tone": "zu3 zong5",
     "meaning_en": [
       "ancestor",
       "forebear"
@@ -917924,7 +917924,7 @@
       "surname Zhai"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "祭",
@@ -919081,7 +919081,7 @@
     "hanzi": "祸害",
     "traditional": "禍害",
     "pinyin": "huo hai",
-    "pinyin_tone": "huo4 hai4",
+    "pinyin_tone": "huo4 hai5",
     "meaning_en": [
       "disaster",
       "harm",
@@ -921499,7 +921499,7 @@
       "mythical beast (archaic)"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "禽",
@@ -925770,7 +925770,7 @@
     "hanzi": "秤",
     "traditional": "秤",
     "pinyin": "cheng",
-    "pinyin_tone": "cheng1",
+    "pinyin_tone": "cheng4",
     "meaning_en": [
       "to weigh (variant of 稱|称[cheng1])",
       "steelyard balance; Roman balance",
@@ -929245,7 +929245,7 @@
       "Taiwan pr. [cheng4]"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "称",
@@ -932776,7 +932776,7 @@
     "hanzi": "空地",
     "traditional": "空地",
     "pinyin": "kong di",
-    "pinyin_tone": "kong1 di4",
+    "pinyin_tone": "kong4 di4",
     "meaning_en": [
       "air-to-surface (missile)",
       "vacant land",
@@ -945601,7 +945601,7 @@
     "hanzi": "答",
     "traditional": "答",
     "pinyin": "da",
-    "pinyin_tone": "da1",
+    "pinyin_tone": "da2",
     "meaning_en": [
       "bound form having the same meaning as the free word 答[da2], used in 答應|答应[da1 ying5], 答理[da1 li5] etc",
       "to answer",
@@ -947073,7 +947073,7 @@
     "hanzi": "算计",
     "traditional": "算計",
     "pinyin": "suan ji",
-    "pinyin_tone": "suan4 ji5",
+    "pinyin_tone": "suan4 ji4",
     "meaning_en": [
       "to reckon",
       "to calculate",
@@ -947435,7 +947435,7 @@
     "hanzi": "管子",
     "traditional": "管子",
     "pinyin": "guan zi",
-    "pinyin_tone": "guan3 zi3",
+    "pinyin_tone": "guan3 zi5",
     "meaning_en": [
       "Guanzi or Guan Zhong 管仲 (-645 BC), famous politician of Qi 齊國|齐国 of Spring and Autumn period",
       "Guanzi, classical book containing writings of Guan Zhong and his school",
@@ -948387,7 +948387,7 @@
     "hanzi": "节",
     "traditional": "節",
     "pinyin": "jie",
-    "pinyin_tone": "jie1",
+    "pinyin_tone": "jie2",
     "meaning_en": [
       "see 節骨眼|节骨眼[jie1 gu5 yan3]",
       "joint; node",
@@ -948664,7 +948664,7 @@
     "hanzi": "节气",
     "traditional": "節氣",
     "pinyin": "jie qi",
-    "pinyin_tone": "jie2 qi5",
+    "pinyin_tone": "jie2 qi4",
     "meaning_en": [
       "solar term"
     ],
@@ -949291,7 +949291,7 @@
     "hanzi": "篇幅",
     "traditional": "篇幅",
     "pinyin": "pian fu",
-    "pinyin_tone": "pian1 fu5",
+    "pinyin_tone": "pian1 fu2",
     "meaning_en": [
       "length (of a piece of writing)",
       "space occupied on a printed page"
@@ -955214,7 +955214,7 @@
       "variant of 黏[nian2]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "粘",
@@ -955498,7 +955498,7 @@
       "used in 葷粥|荤粥[Xun1 yu4]"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "粥",
@@ -960090,7 +960090,7 @@
       "to weigh in a balance or on a scale"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "约",
@@ -960988,7 +960988,7 @@
       "used in 女紅|女红[nu : 3 gong1]"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "红不让",
@@ -962209,7 +962209,7 @@
     "hanzi": "红火",
     "traditional": "紅火",
     "pinyin": "hong huo",
-    "pinyin_tone": "hong2 huo3",
+    "pinyin_tone": "hong2 huo5",
     "meaning_en": [
       "prosperous"
     ],
@@ -968316,7 +968316,7 @@
       "Taiwan pr. [zha2]"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "紩",
@@ -971926,7 +971926,7 @@
     "hanzi": "结",
     "traditional": "結",
     "pinyin": "jie",
-    "pinyin_tone": "jie1",
+    "pinyin_tone": "jie2",
     "meaning_en": [
       "(of a plant) to produce (fruit or seeds)",
       "Taiwan pr. [jie2]",
@@ -972160,7 +972160,7 @@
     "hanzi": "结实",
     "traditional": "結實",
     "pinyin": "jie shi",
-    "pinyin_tone": "jie1 shi2",
+    "pinyin_tone": "jie1 shi5",
     "meaning_en": [
       "to bear fruit",
       "rugged",
@@ -972413,7 +972413,7 @@
     "hanzi": "结果",
     "traditional": "結果",
     "pinyin": "jie guo",
-    "pinyin_tone": "jie1 guo3",
+    "pinyin_tone": "jie2 guo3",
     "meaning_en": [
       "to bear fruit",
       "outcome; result; consequence",
@@ -978542,7 +978542,7 @@
       "used in names"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "绿",
@@ -991368,7 +991368,7 @@
       "to button up"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": "HSK4"
   },
   {
     "hanzi": "系上",
@@ -995614,7 +995614,7 @@
       "a modal particle indicating (don't mind it, ok)"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "罢休",
@@ -1004440,7 +1004440,7 @@
     "hanzi": "翘",
     "traditional": "翹",
     "pinyin": "qiao",
-    "pinyin_tone": "qiao2",
+    "pinyin_tone": "qiao4",
     "meaning_en": [
       "outstanding",
       "to raise",
@@ -1006153,7 +1006153,7 @@
     "hanzi": "老人家",
     "traditional": "老人家",
     "pinyin": "lao ren jia",
-    "pinyin_tone": "lao3 ren2 jia1",
+    "pinyin_tone": "lao3 ren5 jia5",
     "meaning_en": [
       "polite term for old woman or man"
     ],
@@ -1006928,7 +1006928,7 @@
     "hanzi": "老婆",
     "traditional": "老婆",
     "pinyin": "lao po",
-    "pinyin_tone": "lao3 po2",
+    "pinyin_tone": "lao3 po5",
     "meaning_en": [
       "(coll.) wife"
     ],
@@ -1007034,7 +1007034,7 @@
     "hanzi": "老字号",
     "traditional": "老字號",
     "pinyin": "lao zi hao",
-    "pinyin_tone": "lao3 zi4 hao4",
+    "pinyin_tone": "lao3 zi4 hao5",
     "meaning_en": [
       "shop, firm, or brand of merchandise with a long-established reputation"
     ],
@@ -1007118,7 +1007118,7 @@
     "hanzi": "老实说",
     "traditional": "老實說",
     "pinyin": "lao shi shuo",
-    "pinyin_tone": "lao3 shi2 shuo1",
+    "pinyin_tone": "lao3 shi5 shuo1",
     "meaning_en": [
       "honestly speaking; to be frank, ..."
     ],
@@ -1007576,7 +1007576,7 @@
     "hanzi": "老是",
     "traditional": "老是",
     "pinyin": "lao shi",
-    "pinyin_tone": "lao3 shi5",
+    "pinyin_tone": "lao3 shi4",
     "meaning_en": [
       "always"
     ],
@@ -1017504,7 +1017504,7 @@
     "hanzi": "聪明",
     "traditional": "聰明",
     "pinyin": "cong ming",
-    "pinyin_tone": "cong1 ming5",
+    "pinyin_tone": "cong1 ming2",
     "meaning_en": [
       "intelligent; clever; bright",
       "acute (of sight and hearing)"
@@ -1025306,7 +1025306,7 @@
     "hanzi": "背着",
     "traditional": "背著",
     "pinyin": "bei zhe",
-    "pinyin_tone": "bei1 zhe5",
+    "pinyin_tone": "bei4 zhe5",
     "meaning_en": [
       "carrying on one's back",
       "turning one's back to (sth or sb)",
@@ -1025794,7 +1025794,7 @@
       "at ease"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "胖",
@@ -1028792,7 +1028792,7 @@
     "hanzi": "能耐",
     "traditional": "能耐",
     "pinyin": "neng nai",
-    "pinyin_tone": "neng2 nai4",
+    "pinyin_tone": "neng2 nai5",
     "meaning_en": [
       "ability",
       "capability"
@@ -1034248,7 +1034248,7 @@
       "role (variant of 角[jue2])"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "脚下",
@@ -1039189,9 +1039189,9 @@
   },
   {
     "hanzi": "脏",
-    "traditional": "臟",
+    "traditional": "髒",
     "pinyin": "zang",
-    "pinyin_tone": "zang4",
+    "pinyin_tone": "zang1",
     "meaning_en": [
       "viscera",
       "(anatomy) organ",
@@ -1046314,7 +1046314,7 @@
       "smell bad"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "臭不可闻",
@@ -1048367,7 +1048367,7 @@
     "hanzi": "与",
     "traditional": "與",
     "pinyin": "yu",
-    "pinyin_tone": "yu2",
+    "pinyin_tone": "yu3",
     "meaning_en": [
       "variant of 歟|欤[yu2]",
       "(formal) and; together with (linking parallel nouns, verbs, or phrases)",
@@ -1051925,9 +1051925,9 @@
   },
   {
     "hanzi": "铺",
-    "traditional": "舖",
+    "traditional": "鋪",
     "pinyin": "pu",
-    "pinyin_tone": "pu4",
+    "pinyin_tone": "pu1",
     "meaning_en": [
       "variant of 鋪|铺[pu4]",
       "store",
@@ -1055598,7 +1055598,7 @@
       "used in 色子[shai3 zi5]"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "色丁",
@@ -1062684,7 +1062684,7 @@
       "used in 蘭若|兰若[lan2 re3]"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "若",
@@ -1066858,7 +1066858,7 @@
       "used in 龜茲|龟兹[Qiu1 ci2]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "兹",
@@ -1078279,7 +1078279,7 @@
       "to lag or fall behind"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": "HSK5"
   },
   {
     "hanzi": "落",
@@ -1078290,7 +1078290,7 @@
       "colloquial reading for 落[luo4] in certain compounds"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "落",
@@ -1078318,7 +1078318,7 @@
     "hanzi": "落下",
     "traditional": "落下",
     "pinyin": "luo xia",
-    "pinyin_tone": "luo4 xia4",
+    "pinyin_tone": "luo4 xia5",
     "meaning_en": [
       "to fall",
       "to drop",
@@ -1084809,7 +1084809,7 @@
       "surname Ge"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "盖",
@@ -1088696,7 +1088696,7 @@
       "see 薄荷[bo4 he5]"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "薄",
@@ -1090888,7 +1090888,7 @@
     "hanzi": "薪水",
     "traditional": "薪水",
     "pinyin": "xin shui",
-    "pinyin_tone": "xin1 shui3",
+    "pinyin_tone": "xin1 shui5",
     "meaning_en": [
       "salary",
       "wage"
@@ -1092515,7 +1092515,7 @@
       "Buddhist or Taoist scripture"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "藏",
@@ -1098264,7 +1098264,7 @@
     "hanzi": "处",
     "traditional": "處",
     "pinyin": "chu",
-    "pinyin_tone": "chu3",
+    "pinyin_tone": "chu4",
     "meaning_en": [
       "to reside",
       "to live",
@@ -1101578,7 +1101578,7 @@
       "used in 委蛇[wei1 yi2]"
     ],
     "is_pure": true,
-    "level": "HSK5"
+    "level": null
   },
   {
     "hanzi": "蛇信",
@@ -1105122,7 +1105122,7 @@
       "used in 蝦蟆|虾蟆[ha2 ma5]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "虾",
@@ -1110536,7 +1110536,7 @@
       "CL:滴[di1],片[pian4]"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "血中毒",
@@ -1112195,7 +1112195,7 @@
       "classifier for rows or lines"
     ],
     "is_pure": true,
-    "level": null
+    "level": "HSK3"
   },
   {
     "hanzi": "行",
@@ -1112765,7 +1112765,7 @@
     "hanzi": "行家",
     "traditional": "行家",
     "pinyin": "hang jia",
-    "pinyin_tone": "hang2 jia1",
+    "pinyin_tone": "hang2 jia5",
     "meaning_en": [
       "connoisseur; expert; veteran"
     ],
@@ -1117301,7 +1117301,7 @@
       "expression; manifestation"
     ],
     "is_pure": true,
-    "level": null
+    "level": "HSK2"
   },
   {
     "hanzi": "表示层",
@@ -1129806,7 +1129806,7 @@
     "hanzi": "要不是",
     "traditional": "要不是",
     "pinyin": "yao bu shi",
-    "pinyin_tone": "yao4 bu5 shi4",
+    "pinyin_tone": "yao4 bu4 shi4",
     "meaning_en": [
       "if it were not for",
       "but for"
@@ -1133168,7 +1133168,7 @@
       "parents-in-law of one's offspring"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "亲事",
@@ -1134279,7 +1134279,7 @@
       "aware"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "觉察",
@@ -1135010,7 +1135010,7 @@
       "third note of pentatonic scale"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "角",
@@ -1135787,7 +1135787,7 @@
       "variant of 懈[xie4] and 邂[xie4] (old)"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "解",
@@ -1144850,7 +1144850,7 @@
     "hanzi": "试探",
     "traditional": "試探",
     "pinyin": "shi tan",
-    "pinyin_tone": "shi4 tan4",
+    "pinyin_tone": "shi4 tan5",
     "meaning_en": [
       "to sound out",
       "to probe",
@@ -1151009,7 +1151009,7 @@
     "hanzi": "说道",
     "traditional": "說道",
     "pinyin": "shuo dao",
-    "pinyin_tone": "shuo1 dao4",
+    "pinyin_tone": "shuo1 dao5",
     "meaning_en": [
       "to state",
       "to say (the quoted words)",
@@ -1156529,7 +1156529,7 @@
       "see 謎兒|谜儿[mei4 r5], riddle"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "谜",
@@ -1158841,7 +1158841,7 @@
       "to write a footnote"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "识别",
@@ -1163788,7 +1163788,7 @@
       "to play Chinese finger-guessing game"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "豁",
@@ -1173529,7 +1173529,7 @@
     "hanzi": "买卖",
     "traditional": "買賣",
     "pinyin": "mai mai",
-    "pinyin_tone": "mai3 mai4",
+    "pinyin_tone": "mai3 mai5",
     "meaning_en": [
       "to buy and sell",
       "purchase and sale; transaction",
@@ -1174057,7 +1174057,7 @@
     "hanzi": "费用",
     "traditional": "費用",
     "pinyin": "fei yong",
-    "pinyin_tone": "fei4 yong4",
+    "pinyin_tone": "fei4 yong5",
     "meaning_en": [
       "cost",
       "expenditure",
@@ -1179797,7 +1179797,7 @@
       "to swindle"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "赚取",
@@ -1188328,7 +1188328,7 @@
     "hanzi": "赶不上",
     "traditional": "趕不上",
     "pinyin": "gan bu shang",
-    "pinyin_tone": "gan3 bu4 shang4",
+    "pinyin_tone": "gan3 bu5 shang4",
     "meaning_en": [
       "can't keep up with",
       "can't catch up with",
@@ -1189409,7 +1189409,7 @@
       "excessive"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "足",
@@ -1191629,7 +1191629,7 @@
     "hanzi": "跟上",
     "traditional": "跟上",
     "pinyin": "gen shang",
-    "pinyin_tone": "gen1 shang4",
+    "pinyin_tone": "gen1 shang5",
     "meaning_en": [
       "to catch up with",
       "to keep pace with"
@@ -1194494,7 +1194494,7 @@
     "hanzi": "踏",
     "traditional": "踏",
     "pinyin": "ta",
-    "pinyin_tone": "ta1",
+    "pinyin_tone": "ta4",
     "meaning_en": [
       "see 踏實|踏实[ta1 shi5]",
       "to tread",
@@ -1194510,7 +1194510,7 @@
     "hanzi": "踏上",
     "traditional": "踏上",
     "pinyin": "ta shang",
-    "pinyin_tone": "ta4 shang4",
+    "pinyin_tone": "ta4 shang5",
     "meaning_en": [
       "to set foot on",
       "to step on or into"
@@ -1196671,7 +1196671,7 @@
       "(dialect) to sprain one's foot or leg due to a sudden impact or landing"
     ],
     "is_pure": true,
-    "level": "HSK6"
+    "level": null
   },
   {
     "hanzi": "蹲",
@@ -1207890,7 +1207890,7 @@
       "see 轉文|转文[zhuai3 wen2]"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "转",
@@ -1216383,7 +1216383,7 @@
     "hanzi": "迷惑",
     "traditional": "迷惑",
     "pinyin": "mi huo",
-    "pinyin_tone": "mi2 huo5",
+    "pinyin_tone": "mi2 huo4",
     "meaning_en": [
       "to puzzle",
       "to confuse",
@@ -1216885,7 +1216885,7 @@
       "musical instrument (old)"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "追",
@@ -1221896,7 +1221896,7 @@
       "at this moment"
     ],
     "is_pure": true,
-    "level": null
+    "level": "HSK2"
   },
   {
     "hanzi": "这会儿",
@@ -1229488,7 +1229488,7 @@
     "hanzi": "遇上",
     "traditional": "遇上",
     "pinyin": "yu shang",
-    "pinyin_tone": "yu4 shang4",
+    "pinyin_tone": "yu4 shang5",
     "meaning_en": [
       "to come across (sb)",
       "to run into"
@@ -1234004,7 +1234004,7 @@
     "hanzi": "道理",
     "traditional": "道理",
     "pinyin": "dao li",
-    "pinyin_tone": "dao4 li5",
+    "pinyin_tone": "dao4 li3",
     "meaning_en": [
       "reason",
       "argument",
@@ -1235912,7 +1235912,7 @@
     "hanzi": "遛",
     "traditional": "遛",
     "pinyin": "liu",
-    "pinyin_tone": "liu2",
+    "pinyin_tone": "liu4",
     "meaning_en": [
       "used in 逗遛[dou4 liu2]",
       "to stroll",
@@ -1242923,7 +1242923,7 @@
     "hanzi": "逻辑",
     "traditional": "邏輯",
     "pinyin": "luo ji",
-    "pinyin_tone": "luo2 ji5",
+    "pinyin_tone": "luo2 ji2",
     "meaning_en": [
       "(loanword) logic"
     ],
@@ -1253818,7 +1253818,7 @@
     "hanzi": "醒来",
     "traditional": "醒來",
     "pinyin": "xing lai",
-    "pinyin_tone": "xing3 lai2",
+    "pinyin_tone": "xing3 lai5",
     "meaning_en": [
       "to waken"
     ],
@@ -1256298,7 +1256298,7 @@
       "classifier: layer"
     ],
     "is_pure": true,
-    "level": null
+    "level": "HSK3"
   },
   {
     "hanzi": "重",
@@ -1259052,7 +1259052,7 @@
       "to re-evaluate"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "重点",
@@ -1261077,7 +1261077,7 @@
     "hanzi": "金子",
     "traditional": "金子",
     "pinyin": "jin zi",
-    "pinyin_tone": "jin1 zi3",
+    "pinyin_tone": "jin1 zi5",
     "meaning_en": [
       "Kaneko (Japanese surname)",
       "gold"
@@ -1264271,7 +1264271,7 @@
     "hanzi": "钉",
     "traditional": "釘",
     "pinyin": "ding",
-    "pinyin_tone": "ding1",
+    "pinyin_tone": "ding4",
     "meaning_en": [
       "nail",
       "to follow closely",
@@ -1266632,7 +1266632,7 @@
       "used in 鉛山|铅山[Yan2 shan1] (the name of a place in Jiangxi)"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "铅垂线",
@@ -1270868,7 +1270868,7 @@
     "hanzi": "锯",
     "traditional": "鋸",
     "pinyin": "ju",
-    "pinyin_tone": "ju1",
+    "pinyin_tone": "ju4",
     "meaning_en": [
       "variant of 鋦|锔[ju1]",
       "a saw (CL:把[ba3])",
@@ -1280251,9 +1280251,9 @@
   },
   {
     "hanzi": "钻",
-    "traditional": "鑚",
+    "traditional": "鑽",
     "pinyin": "zuan",
-    "pinyin_tone": "zuan4",
+    "pinyin_tone": "zuan1",
     "meaning_en": [
       "variant of 鑽|钻[zuan4]",
       "to drill",
@@ -1285377,7 +1285377,7 @@
     "hanzi": "门路",
     "traditional": "門路",
     "pinyin": "men lu",
-    "pinyin_tone": "men2 lu4",
+    "pinyin_tone": "men2 lu5",
     "meaning_en": [
       "way of doing sth",
       "the right social connection"
@@ -1292980,7 +1292980,7 @@
       "to catch sight of in a doorway (old)"
     ],
     "is_pure": true,
-    "level": "HSK3"
+    "level": null
   },
   {
     "hanzi": "闱",
@@ -1293823,7 +1293823,7 @@
     "hanzi": "关系",
     "traditional": "關係",
     "pinyin": "guan xi",
-    "pinyin_tone": "guan1 xi5",
+    "pinyin_tone": "guan1 xi4",
     "meaning_en": [
       "relation",
       "relationship",
@@ -1302208,7 +1302208,7 @@
       "to subdue; to conquer; to tame"
     ],
     "is_pure": true,
-    "level": "HSK4"
+    "level": null
   },
   {
     "hanzi": "降下",
@@ -1308826,7 +1308826,7 @@
     "hanzi": "队伍",
     "traditional": "隊伍",
     "pinyin": "dui wu",
-    "pinyin_tone": "dui4 wu3",
+    "pinyin_tone": "dui4 wu5",
     "meaning_en": [
       "ranks",
       "troops",
@@ -1321803,7 +1321803,7 @@
     "hanzi": "难处",
     "traditional": "難處",
     "pinyin": "nan chu",
-    "pinyin_tone": "nan2 chu5",
+    "pinyin_tone": "nan2 chu4",
     "meaning_en": [
       "trouble; difficulty; problem"
     ],
@@ -1352681,7 +1352681,7 @@
     "hanzi": "顾不得",
     "traditional": "顧不得",
     "pinyin": "gu bu de",
-    "pinyin_tone": "gu4 bu5 de5",
+    "pinyin_tone": "gu4 bu5 de2",
     "meaning_en": [
       "unable to change sth",
       "unable to deal with"
@@ -1370628,7 +1370628,7 @@
       "load carried by a pack animal"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "驮子",
@@ -1372896,7 +1372896,7 @@
       "mounted soldier"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "骑",
@@ -1392897,7 +1392897,7 @@
       "penis"
     ],
     "is_pure": true,
-    "level": "HSK2"
+    "level": null
   },
   {
     "hanzi": "鸟",
@@ -1418088,7 +1418088,7 @@
       "variant of 皸|皲[jun1]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "龟",
@@ -1418099,7 +1418099,7 @@
       "used in 龜茲|龟兹[Qiu1 ci2]"
     ],
     "is_pure": true,
-    "level": "HSK7-9"
+    "level": null
   },
   {
     "hanzi": "龟儿子",
