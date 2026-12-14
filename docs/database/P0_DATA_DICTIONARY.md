@@ -81,10 +81,11 @@ lượng từ và đồng/trái nghĩa chờ file nguồn có giấy phép (khô
 
 | Bảng / cột | Mục đích | Trường nghiệp vụ chính | Khóa và bất biến |
 | --- | --- | --- | --- |
-| `Character` | Chữ Hán đơn trong 汉字表. | `hanzi`, `traditional`, `pinyin`, `hanViet`, `strokeCount`, `strokeData`, `dataSourceId`. | `hanzi` unique; CHECK đúng 1 ký tự (`hanzi`, `traditional`); `strokeCount > 0`. |
+| `Character` | Chữ Hán đơn trong 汉字表. | `hanzi`, `traditional`, `pinyin`, `hanViet`, `strokeCount`, `strokeData`, `dataSourceId` (nguồn của nét), `radicalId` (M3.4d). | `hanzi` unique; `radicalId` `SET NULL` khi xoá bộ; CHECK đúng 1 ký tự (`hanzi`, `traditional`); `strokeCount > 0`. |
 | `CharacterLevel` | Chữ thuộc cấp nào; `handwriting` = thuộc 手写汉字表 (chữ phải viết tay). | `characterId`, `levelId`, `handwriting`, `dataSourceId`. | Unique `(characterId, levelId)`; index `(levelId, handwriting)`; cascade theo chữ và cấp. |
 | `GrammarPoint` | Điểm ngữ pháp trong 语法等级大纲. | `code` (`HSK1-G001`), `levelId`, `orderIndex`, `category`, `title`, `pattern`, `descriptionVi`, `status`. | `code` unique, CHECK `^HSK[1-9](_9)?-G[0-9]{3}$`; unique `(levelId, orderIndex)`; FK cấp `RESTRICT`. |
-| `Word.hanViet` | Âm Hán Việt của từ. | Chuỗi tuỳ chọn. | CHECK không rỗng khi có. |
+| `Radical` | Bộ thủ Khang Hy (M3.4d, migration `20261214120000_hanzi_radicals`). | `code` (mã `kRSUnicode`, `149'` là dạng giản thể, `64:扌` là dạng biến thể của bộ 64), `hanzi`, `hanViet`, `strokeCount` (của dạng trong `hanzi`), `dataSourceId`. | `code` unique; `dataSourceId` `SET NULL`. |
+| `Word.hanViet` | Âm Hán Việt của từ, ghép máy từ `Character.hanViet` khi mọi chữ có đúng một âm; âm admin nhập trong CMS được giữ. | Chuỗi tuỳ chọn. | CHECK không rỗng khi có. |
 | `WordMeasureWord` | Lượng từ đi với danh từ (`本` cho `书`). | `wordId`, `measureWordId`, `orderIndex`, `dataSourceId`. | Unique `(wordId, measureWordId)`; CHECK không tự trỏ. |
 | `WordRelation` | Đồng nghĩa / trái nghĩa (`WordRelationType`). | `wordId`, `relatedWordId`, `type`, `dataSourceId`. | Unique `(wordId, relatedWordId, type)`; CHECK không tự trỏ; quan hệ một chiều, nạp cả hai chiều nếu cần. |
 | `WordExample.grammarPointId` | Câu ví dụ minh hoạ điểm ngữ pháp nào. | FK tuỳ chọn. | `SET NULL` khi xoá điểm ngữ pháp; index. |
@@ -96,6 +97,17 @@ Nét chữ (Q357): `Character.strokeData = { strokes[], medians[] }` và `stroke
 `20261119130000_makemeahanzi_data_source`) bằng `npm run dictionary:import:strokes -- --manifest
 content/hanzi/makemeahanzi/graphics-hsk1-9/manifest.json` (các phần tối đa 600 dòng, M7.5a Z2) — 2970 chữ của từ vựng HSK 3.0 cấp 1–9 (M7.5a, Q465); không ghi đè chữ của nguồn khác,
 không lấy pinyin/Hán Việt (`dictionary.txt` là LGPL, không dùng). `CharacterLevel` vẫn trống tới khi có 汉字表 chính thức.
+
+Bộ thủ, âm Hán Việt và lượng từ (M3.4d, Q492–Q494):
+- Bộ thủ: trích `kRSUnicode` và `CJKRadicals.txt` của Unicode 17.0.0 (Unicode License V3, DataSource `UNIHAN`) cho
+  2970 chữ vào `backend/content/hanzi/unihan/`; sinh lại bằng `npm run dictionary:build:unihan`.
+- Dạng của bộ trong từng chữ (打 là 扌, 拿 là 手): `backend/content/hanzi/radical-forms.tsv`, soạn và duyệt độc lập như lô
+  Hán Việt (Q493); mỗi dạng là một hàng `Radical`, chữ không có trong tệp dùng dạng chung của mã.
+- Âm Hán Việt: `backend/content/hanzi/han-viet/`, mỗi lô ghi người soạn, người duyệt, ngày và sha256 (Q493). Nhập cùng
+  bộ thủ bằng `npm run dictionary:import:hanzi-info`; tệp khác bản đã duyệt bị từ chối.
+- Lượng từ: `CL:` của CC-CEDICT đã khoá, chỉ cho từ có cấp HSK, `WordMeasureWord.dataSourceId` là nguồn CC-CEDICT;
+  `npm run dictionary:import:measure-words`. Hàng của nguồn khác không bị đụng.
+- Không có nguồn cho đồng/trái nghĩa và cờ viết tay: để trống.
 
 Provenance pinyin và chữ phồn thể (Q365, chỉ là luật, không đổi schema):
 

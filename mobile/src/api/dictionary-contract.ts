@@ -27,6 +27,18 @@ export type SearchItem = z.infer<typeof searchItem>;
 const source = z.object({ name: z.string(), version: z.string(), license: z.string().nullable(), attribution: z.string().nullable() });
 export type WordSource = z.infer<typeof source>;
 
+/** A character with its approved Hán Việt and its Kangxi radical (M3.4d). */
+const character = z.object({
+  hanzi: z.string().min(1),
+  hanViet: z.string().nullable(),
+  strokeCount: z.number().int().nullable(),
+  radical: z.object({ hanzi: z.string(), hanViet: z.string().nullable(), strokeCount: z.number().int() }).nullable(),
+});
+export type HanziInfo = z.infer<typeof character>;
+
+// M2.13c2: never a URL; the bytes come through a media grant.
+const audio = z.object({ mediaId: z.number().int().positive(), mimeType: z.string().nullable(), duration: z.number().nullable() }).nullable();
+
 /** The whole `GET /dictionary/words/:id`, for the word page: `wordDetail` and the rest of the route. */
 const wordPage = wordDetail.extend({
   id: z.number().int().positive(),
@@ -36,12 +48,24 @@ const wordPage = wordDetail.extend({
   pinyinTone: z.string().nullable(),
   levels: z.array(z.object({ code: z.string(), name: z.string() })),
   sources: z.array(source),
-  // M2.13c2: never a URL; the bytes come through a media grant.
-  audio: z.object({ mediaId: z.number().int().positive(), mimeType: z.string().nullable(), duration: z.number().nullable() }).nullable(),
+  audio,
   examples: z.array(wordDetail.shape.examples.element.extend({ source })),
   related: z.array(searchItem),
+  hanViet: z.string().nullable(),
+  characters: z.array(character),
 });
 export type WordPage = z.infer<typeof wordPage>;
+
+/** `GET /dictionary/characters/:hanzi` (M3.4d). */
+const characterPage = character.extend({
+  strokes: z.array(z.string()).nullable(),
+  strokeSource: z
+    .object({ code: z.string(), name: z.string(), license: z.string().nullable(), attribution: z.string().nullable(), referenceUrl: z.string().nullable() })
+    .nullable(),
+  entries: z.array(searchItem.extend({ audio })),
+  words: z.array(searchItem),
+});
+export type CharacterPage = z.infer<typeof characterPage>;
 
 /** `GET /dictionary/words/:id/save` (A.5). */
 const wordSaved = z.object({ saved: z.boolean() });
@@ -53,13 +77,15 @@ const contractMatchesOpenApi: [
   Assignable<Schemas['DictionaryRelatedWordDto'], SearchItem>,
   Assignable<Schemas['DictionaryWordFullDetailDto'], WordPage>,
   Assignable<Schemas['DictionaryWordFullDetailDto'], WordDetail>,
+  Assignable<Schemas['DictionaryCharacterDetailDto'], CharacterPage>,
   Assignable<Schemas['DictionaryWordSavedDto'], z.infer<typeof wordSaved>>,
   Assignable<z.infer<typeof saveResult>, Pick<Schemas['DictionaryWordSaveResultDto'], 'saved'>>,
-] = [true, true, true, true, true];
+] = [true, true, true, true, true, true];
 void contractMatchesOpenApi;
 
 export const parseWordDetail = (body: unknown) => successEnvelope(wordDetail).parse(body).data;
 export const parseSearchResults = (body: unknown) => successEnvelope(z.array(searchItem)).parse(body).data;
 export const parseWordPage = (body: unknown) => successEnvelope(wordPage).parse(body).data;
+export const parseCharacterPage = (body: unknown) => successEnvelope(characterPage).parse(body).data;
 export const parseWordSaved = (body: unknown) => successEnvelope(wordSaved).parse(body).data;
 export const parseSaveResult = (body: unknown) => successEnvelope(saveResult).parse(body).data;

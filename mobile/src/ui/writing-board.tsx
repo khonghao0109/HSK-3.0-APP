@@ -41,7 +41,7 @@ const INK = color.blue600;
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /** null until the OS has answered, so that nothing moves before it is known. */
-function useReducedMotion() {
+export function useReducedMotion() {
   const [reduced, setReduced] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;

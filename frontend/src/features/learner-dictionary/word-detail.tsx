@@ -17,7 +17,9 @@ import {
 } from '@/lib/api/learner-session-failure';
 
 import { NO_VIETNAMESE } from './dictionary-display';
+import { hanziHref, type HanziInfo, hasHanziPage } from './hanzi-values';
 import { type CreditSource, SourceCredit } from './source-credit';
+import { WordFacts } from './word-facts';
 import { Icon } from '@/components/ui/icon';
 import { HanziCells } from '@/components/ui/hanzi-cells';
 import { WordAudioButton } from '@/features/learner-lesson/word-audio-button';
@@ -40,6 +42,10 @@ export type WordView = {
   /** Q324: the same meanings, one per item of "Nghĩa". */
   meanings: string[];
   level: string | null;
+  /** M3.4d: Hán Việt of the whole word; null while a character is ambiguous. */
+  hanViet: string | null;
+  /** M3.4d: the distinct characters of the word, in order. */
+  characters: HanziInfo[];
   /** M2.13c2: the speaker button; null hides it. */
   audio?: { mediaId: number } | null;
   /** API `examples[]`, or the old `Word.example` when it is empty (Q311). */
@@ -171,6 +177,28 @@ export function WordDetail({
     }
   };
 
+  // M3.4d (replaces the Q327 toast): one link per character of the word.
+  const hanziPages = word.characters.filter(hasHanziPage);
+  const hanziLinks = hanziPages.map((char) => (
+    <Link
+      key={char.hanzi}
+      className="word-web__hanzi"
+      href={hanziHref(char.hanzi)}
+    >
+      <Icon name="pen-line" />
+      <span>
+        Xem chi tiết Hán tự
+        {word.characters.length > 1 ? (
+          <>
+            {' '}
+            <span lang="zh-Hans">{char.hanzi}</span>
+          </>
+        ) : null}
+      </span>
+    </Link>
+  ));
+  const firstHanzi = hanziPages[0]?.hanzi;
+
   const onlySource =
     word.exampleSources.length === 1 ? word.exampleSources[0] : undefined;
   const shown = traditional && word.traditional ? word.traditional : word.hanzi;
@@ -182,16 +210,18 @@ export function WordDetail({
   // viewport; the mobile copy keeps its `.app` anchor below 1024px).
   const menuItems = (
     <>
-      <button
-        type="button"
-        onClick={() => {
-          closeMenu();
-          showToast(TOAST_COMING_SOON);
-        }}
-      >
-        <Icon name="pen-line" />
-        Xem cách viết Hán tự
-      </button>
+      {firstHanzi ? (
+        <button
+          type="button"
+          onClick={() => {
+            closeMenu();
+            router.push(hanziHref(firstHanzi));
+          }}
+        >
+          <Icon name="pen-line" />
+          Xem cách viết Hán tự
+        </button>
+      ) : null}
       <button type="button" onClick={() => void copy()}>
         <Icon name="copy" />
         Sao chép từ
@@ -359,6 +389,20 @@ export function WordDetail({
                 {menuItems}
               </div>
             </section>
+
+            {/* M3.4d: mẫu mobile/word-full.html .uxa-kv; the web card has the
+                same rows. */}
+            {hanziPages.length > 0 ? (
+              <div className="word-kv m-only">
+                <dl>
+                  <WordFacts
+                    hanViet={word.hanViet}
+                    characters={word.characters}
+                  />
+                </dl>
+                {hanziLinks}
+              </div>
+            ) : null}
 
             {/* Q324: one item per Vietnamese meaning (mẫu word-full.html). */}
             {word.meanings.length > 0 ? (
@@ -538,6 +582,10 @@ export function WordDetail({
                 Thông tin từ
               </h2>
               <dl className="wword-info">
+                <WordFacts
+                  hanViet={word.hanViet}
+                  characters={word.characters}
+                />
                 {word.level ? (
                   <div>
                     <dt>Cấp độ</dt>
@@ -569,14 +617,7 @@ export function WordDetail({
                   </>
                 ) : null}
               </dl>
-              {/* Q327: no Hán tự screen yet. */}
-              <ToastButton
-                className="word-web__hanzi"
-                message={TOAST_COMING_SOON}
-              >
-                <Icon name="pen-line" />
-                Xem chi tiết Hán tự
-              </ToastButton>
+              {hanziLinks}
               {savedListHref ? (
                 <LearnerBackButton
                   className="word-web__back w-only"

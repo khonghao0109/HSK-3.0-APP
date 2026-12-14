@@ -371,7 +371,7 @@ test.describe('Learner dictionary (M2.6b)', () => {
     }
   });
 
-  test('web cards: Hành động heading and the Hán tự toast (M3.4d) @web', async ({
+  test('web cards: Hành động heading, no Hán tự link for characters without data (M3.4d) @web', async ({
     page,
     baseURL,
   }) => {
@@ -380,10 +380,9 @@ test.describe('Learner dictionary (M2.6b)', () => {
     await expect(
       page.getByRole('heading', { level: 2, name: 'Hành động' }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Xem chi tiết Hán tự' }).click();
-    await expect(page.locator('.toast-region[role="status"]')).toHaveText(
-      'Tính năng sắp ra mắt.',
-    );
+    // learner-hanzi.spec.ts opens the page of a character that has data.
+    await expect(page.getByText(/Xem chi tiết Hán tự/)).toHaveCount(0);
+    await expect(page.getByText('Bộ thủ')).toHaveCount(0);
   });
 
   test('related links of two-character words have a 44×44 target (Q69)', async ({

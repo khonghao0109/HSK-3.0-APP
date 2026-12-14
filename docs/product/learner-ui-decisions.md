@@ -193,7 +193,7 @@ Cập nhật: 03/12/2026 (thêm Q372–Q381 ngày 03/12/2026, placement M2.3a; t
 | Q219 | **Mobile: khối "Giải thích chi tiết" xem trước câu sai đầu tiên + nút "Xem tất cả" sang trang xem lại, một lượt đọc review; web: một nút "Xem lại bài" theo `web/exam-result.html`.** (PO chấp nhận mặc định TL, M4.5 B2) | Trang kết quả | — |
 | Q220 | **"Điểm theo dạng câu" hiện số câu đúng/tổng theo dạng câu, không đặt thang điểm mới.** (PO chấp nhận mặc định TL, M4.5 B4) | Trang kết quả | Mẫu không có khối này |
 | Q221 | **Miễn mục "thời gian theo phần" của R14 vì Q118/Q122 chỉ có một đồng hồ chung cho cả đề.** (PO chấp nhận mặc định TL, M4.5 B4) | — | — |
-| Q222 | **Không có liên kết "Sổ lỗi" cho tới M3.6.** (PO chấp nhận mặc định TL, M4.5 B2) | Trang kết quả | Mẫu có link Sổ lỗi |
+| Q222 | **Không có liên kết "Sổ lỗi" cho tới M3.6.** M3.6 đã xong, nên từ 12/12/2026 trang kết quả có link "Mở sổ lỗi" như mẫu (GĐ6-DATA, Pha 2c). (PO chấp nhận mặc định TL, M4.5 B2) | Trang kết quả | Mẫu có link Sổ lỗi |
 | Q223 | **Tiêu chí zoom 200% cho badge kết quả: WCAG 1.4.4/1.4.10, 720 CSS px tương đương 200% ở 1440; badge không cắt chữ, không tràn ngang.** (PO chấp nhận mặc định TL, M4.5 B2) | Trang kết quả | — |
 | Q224 | **Lịch sử thi 20 dòng/trang, dùng `?page=`.** (PO chấp nhận mặc định TL, M4.5 B3) | Trang lịch sử | — |
 | Q225 | **Màn xem lại trước khi nộp: nhấn số câu quay về câu đó ở màn làm bài, dòng mẹo "Nhấn số câu để quay lại câu đó", không lộ đáp án hay đúng/sai; nộp bài dùng lại dialog có sẵn.** (PO chấp nhận mặc định TL, M4.5 B2c) | Màn làm bài | Câu chữ mẫu chỉ áp dụng sau khi nộp |

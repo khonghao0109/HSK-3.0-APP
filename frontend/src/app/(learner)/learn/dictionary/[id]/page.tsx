@@ -106,6 +106,8 @@ export default async function WordPage({
       vietnamese: allVietnamese(word.meanings),
       meanings: vietnameseMeanings(word.meanings),
       level: word.levels[0]?.name ?? null,
+      hanViet: word.hanViet,
+      characters: word.characters,
       // M2.13c2: id only; the bytes come through the learner media grant.
       audio: word.audio ? { mediaId: word.audio.mediaId } : null,
       source: source ?? null,

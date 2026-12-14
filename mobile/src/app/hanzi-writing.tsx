@@ -71,7 +71,7 @@ export default function HanziWritingScreen() {
       <DictionaryBar
         title="Luyện viết Hán tự"
         onBack={leave}
-        end={<BarButton icon="check" label="Xong, quay lại chi tiết từ" onPress={leave} />}
+        end={<BarButton icon="check" label="Xong, quay lại" onPress={leave} />}
       />
       <ScrollView style={styles.body} contentContainerStyle={styles.main}>
         {load.status === 'loading' ? (

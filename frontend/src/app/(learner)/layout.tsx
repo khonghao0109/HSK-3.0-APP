@@ -231,6 +231,9 @@ export default function LearnerLayout({ children }: { children: ReactNode }) {
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
             <path d="M3 3v5h5" />
           </symbol>
+          <symbol id="i-star" viewBox="0 0 24 24">
+            <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1Z" />
+          </symbol>
           <symbol id="i-star-fill" viewBox="0 0 24 24">
             <path
               fill="currentColor"

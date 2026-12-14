@@ -81,6 +81,11 @@ const page = {
   sources: [cedict],
   audio: null as null | { mediaId: number; mimeType: string; duration: number },
   examples: [{ hanzi: '我在学习中文。', pinyin: 'Wǒ zài xuéxí.', vi: 'Tôi đang học tiếng Trung.', en: 'I study Chinese.', source: cedict, audio: null }],
+  hanViet: 'học tập' as string | null,
+  characters: [
+    { hanzi: '学', hanViet: 'học' as string | null, strokeCount: 8 as number | null, radical: { hanzi: '子', hanViet: 'tử', strokeCount: 3 } as null | { hanzi: string; hanViet: string; strokeCount: number } },
+    { hanzi: '习', hanViet: 'tập' as string | null, strokeCount: 3 as number | null, radical: { hanzi: '乙', hanViet: 'ất', strokeCount: 1 } as null | { hanzi: string; hanViet: string; strokeCount: number } },
+  ],
   related: [{ id: 31, hanzi: '学生', pinyin: 'xué sheng', pinyinTone: 'xue2 sheng5', meanings: [{ en: 'student', vi: 'học sinh' }], level: 'HSK 1' }],
 };
 const strokeData = {
@@ -173,7 +178,8 @@ describe('what the page shows', () => {
     expect(screen.getByText('học tập; nghiên cứu')).toBeTruthy();
     expect(screen.getAllByText('HSK 1').length).toBeGreaterThan(0);
     expect(screen.getByRole('header', { name: 'Nghĩa' })).toBeTruthy();
-    expect(screen.getByText('học tập')).toBeTruthy();
+    // The first meaning, and the Âm Hán Việt.
+    expect(screen.getAllByText('học tập')).toHaveLength(2);
     expect(screen.getByText('nghiên cứu')).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Từ liên quan' })).toBeTruthy();
     expect(screen.getByText('xuésheng · học sinh')).toBeTruthy();
@@ -183,6 +189,31 @@ describe('what the page shows', () => {
     // Q65, Q315: no English and no example pinyin.
     expect(screen.queryByText(/to study|I study Chinese|Wǒ zài/)).toBeNull();
     expect(screen.queryByText('旧例句。')).toBeNull();
+  });
+
+  it('shows Âm Hán Việt, the radical and the strokes of each character, and opens its Hán tự page (M3.4d)', async () => {
+    await show();
+    expect(screen.getByLabelText('Âm Hán Việt: học tập')).toBeTruthy();
+    expect(screen.getByLabelText('Bộ thủ: 学: 子 (tử) · 3 nét, 习: 乙 (ất) · 1 nét')).toBeTruthy();
+    expect(screen.getByLabelText('Số nét: 学: 8 nét, 习: 3 nét')).toBeTruthy();
+    await act(async () => void fireEvent.press(screen.getByRole('link', { name: 'Xem chi tiết Hán tự 习' })));
+    expect(router.navigate).toHaveBeenCalledWith({ pathname: '/dictionary/hanzi/[hanzi]', params: { hanzi: '习' } });
+  });
+
+  it('offers no Hán tự page for a character without any data (M3.4d)', async () => {
+    word = { ...page, hanViet: null, characters: [page.characters[0]!, { hanzi: '习', hanViet: null, strokeCount: null, radical: null }] };
+    await show();
+    expect(screen.getAllByRole('link', { name: /Xem chi tiết Hán tự/ })).toHaveLength(1);
+    expect(screen.getByLabelText('Số nét: 学: 8 nét')).toBeTruthy();
+  });
+
+  it('leaves out a fact without data, and the character when the word has only one (M3.4d)', async () => {
+    word = { ...page, hanzi: '学', hanViet: null, characters: [{ ...page.characters[0]!, radical: null }] };
+    await show();
+    expect(screen.queryByText('Âm Hán Việt')).toBeNull();
+    expect(screen.queryByText('Bộ thủ')).toBeNull();
+    expect(screen.getByLabelText('Số nét: 8 nét')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Xem chi tiết Hán tự' })).toBeTruthy();
   });
 
   it('credits the source of the word and of the examples (Q196)', async () => {

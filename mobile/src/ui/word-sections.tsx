@@ -3,9 +3,9 @@ import { Fragment } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { WordSource } from '../api/dictionary-contract';
-import { NO_VIETNAMESE, rowLabel, sourceLine, type WordView } from '../dictionary/dictionary-model';
-import { openWord } from '../learn/navigation';
-import { color, font, fontSize, hanText, semantic, space } from '../theme/tokens';
+import { hasHanziPage, NO_VIETNAMESE, rowLabel, sourceLine, wordFacts, type WordRow, type WordView } from '../dictionary/dictionary-model';
+import { openHanzi, openWord } from '../learn/navigation';
+import { color, font, fontSize, hanText, MIN_TOUCH, semantic, space } from '../theme/tokens';
 import { Icon } from './icon';
 
 /** "Tên · attribution · giấy phép"; the licence opens its deed. */
@@ -29,10 +29,54 @@ const Heading = ({ children }: { children: string }) => (
   </Text>
 );
 
+/** A word that opens its page: "Từ liên quan", and "Từ chứa chữ" of the Hán tự page. */
+export const WordLink = ({ word }: { word: WordRow }) => (
+  <Pressable accessibilityRole="link" accessibilityLabel={rowLabel({ ...word, level: null })} onPress={() => openWord(word.id)} style={styles.related}>
+    <View style={styles.relatedText}>
+      <Text style={styles.relatedHanzi}>{word.hanzi}</Text>
+      <Text style={styles.relatedMeta}>{`${word.pinyin} · ${word.meaning ?? NO_VIETNAMESE}`}</Text>
+    </View>
+    <Icon name="chevron-right" size={20} color={color.navy900} />
+  </Pressable>
+);
+
+/** Âm Hán Việt, Bộ thủ, Số nét and the way to the Hán tự page (mockup word-full.html .uxa-kv, M3.4d). */
+function HanziFacts({ word }: { word: WordView }) {
+  const facts = wordFacts(word.hanViet, word.characters);
+  const many = word.characters.length > 1;
+  const pages = word.characters.filter(hasHanziPage);
+  if (!pages.length) return null;
+  return (
+    <View style={styles.section}>
+      {facts.length ? (
+        <View style={styles.facts}>
+          {facts.map(({ label, lines }) => (
+            <View key={label} style={styles.fact} accessible accessibilityLabel={`${label}: ${lines.join(', ')}`}>
+              <Text style={styles.factLabel}>{label}</Text>
+              {lines.map((line) => (
+                <Text key={line} style={styles.factText}>
+                  {line}
+                </Text>
+              ))}
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {pages.map(({ hanzi }) => (
+        <Pressable key={hanzi} accessibilityRole="link" onPress={() => openHanzi(hanzi)} style={styles.hanziLink}>
+          <Icon name="pen-line" size={18} color={color.jade800} />
+          <Text style={styles.hanziLinkText}>{`Xem chi tiết Hán tự${many ? ` ${hanzi}` : ''}`}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 export function WordSections({ word }: { word: WordView }) {
   const only = word.exampleSources.length === 1 ? word.exampleSources[0] : undefined;
   return (
     <>
+      <HanziFacts word={word} />
       {word.meanings.length ? (
         <View style={styles.section}>
           <Heading>Nghĩa</Heading>
@@ -53,13 +97,7 @@ export function WordSections({ word }: { word: WordView }) {
         <View style={styles.section}>
           <Heading>Từ liên quan</Heading>
           {word.related.map((item) => (
-            <Pressable key={item.id} accessibilityRole="link" accessibilityLabel={rowLabel({ ...item, level: null })} onPress={() => openWord(item.id)} style={styles.related}>
-              <View style={styles.relatedText}>
-                <Text style={styles.relatedHanzi}>{item.hanzi}</Text>
-                <Text style={styles.relatedMeta}>{`${item.pinyin} · ${item.meaning ?? NO_VIETNAMESE}`}</Text>
-              </View>
-              <Icon name="chevron-right" size={20} color={color.navy900} />
-            </Pressable>
+            <WordLink key={item.id} word={item} />
           ))}
         </View>
       ) : null}
@@ -99,6 +137,12 @@ export function WordSections({ word }: { word: WordView }) {
 
 const styles = StyleSheet.create({
   section: { gap: space[2], marginTop: space[4] },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space[2] },
+  fact: { flexBasis: '48%', flexGrow: 0, gap: 2, paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: 8, backgroundColor: color.cream100 },
+  factLabel: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
+  factText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
+  hanziLink: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: MIN_TOUCH },
+  hanziLinkText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.jade800 },
   heading: { fontFamily: font.sansBold, fontSize: 18, color: color.navy900, marginBottom: space[1] },
   sense: { flexDirection: 'row', gap: 10 },
   number: {

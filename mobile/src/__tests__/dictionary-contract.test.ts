@@ -22,6 +22,11 @@ const page = {
   audio: null,
   examples: [{ hanzi: '我在学习中文。', pinyin: 'Wǒ zài xuéxí Zhōngwén.', vi: 'Tôi đang học tiếng Trung.', en: null, source, audio: null }],
   related: [{ ...item, id: 31, hanzi: '学生' }],
+  hanViet: 'học tập',
+  characters: [
+    { hanzi: '学', hanViet: 'học', strokeCount: 8, radical: { hanzi: '子', hanViet: 'tử', strokeCount: 3 } },
+    { hanzi: '习', hanViet: 'tập', strokeCount: null, radical: null },
+  ],
 };
 
 describe('search results', () => {
@@ -53,6 +58,8 @@ describe('word page', () => {
   it.each([
     ['no examples list', { ...page, examples: undefined }],
     ['no related list', { ...page, related: undefined }],
+    ['no characters list', { ...page, characters: undefined }],
+    ['a radical without its strokes', { ...page, characters: [{ ...page.characters[0], radical: { hanzi: '子', hanViet: null } }] }],
     ['audio as a URL', { ...page, audio: 'https://cdn.test/a.mp3' }],
     ['audio without a media id', { ...page, audio: { mimeType: 'audio/mpeg', duration: 1 } }],
     ['an example without its source', { ...page, examples: [{ ...page.examples[0], source: undefined }] }],

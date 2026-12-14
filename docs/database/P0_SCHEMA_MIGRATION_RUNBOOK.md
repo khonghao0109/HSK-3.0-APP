@@ -1882,3 +1882,27 @@ CREATE UNIQUE INDEX "StudyReminderDispatch_optOutTokenHash_key" ON "StudyReminde
 - Khoá: `ADD COLUMN` nullable không rewrite bảng; `CREATE UNIQUE INDEX` quét bảng nhỏ (≤ 35 ngày dòng).
 - Ảnh hưởng API: route công khai mới `POST /api/v1/reminders/opt-out` (`docs/api/api.md`); route cũ không đổi.
 - Rollback: forward-only. App cũ không đọc cột mới.
+
+## 53. Bộ thủ — `Radical`, `Character.radicalId` (M3.4d, Q492–Q494)
+
+Migration `20261214120000_hanzi_radicals` (chỉ thêm): bảng `Radical` rỗng, cột `Character.radicalId` nullable có FK
+`ON DELETE SET NULL`, và một hàng `DataSource` `UNIHAN`. Không backfill trong migration.
+
+Nạp dữ liệu sau khi deploy, theo thứ tự, trong `backend/` (cần nét chữ đã nhập trước vì bước đầu chỉ bổ sung chữ):
+
+```
+npm run dictionary:import:hanzi-info      # Radical, Character.radicalId/hanViet, Word.hanViet
+npm run dictionary:import:measure-words   # WordMeasureWord từ CL: của CC-CEDICT, chỉ từ có cấp HSK
+```
+
+- `Radical` có 249 hàng: 209 mã của Unihan và 40 dạng biến thể (`64:扌`) của `content/hanzi/radical-forms.tsv`; mỗi chữ
+  trỏ tới đúng dạng nằm trong nó.
+- Chạy lại được: lần hai không đổi hàng nào. Chỉ ghi `hanViet`, `radicalId` của chữ trong tệp và `hanViet` của từ có
+  ít nhất một chữ trong tệp; không đụng `strokeData`, `strokeCount` đã có hay `dataSourceId` của nét.
+- Từ mới nhập sau đó: chạy lại cả hai lệnh. Từ có âm Hán Việt do admin nhập trong CMS (một revision có `hanViet`) giữ
+  nguyên âm đó; số từ này ở `words.keptFromCms`.
+- Rủi ro: thêm cột nullable không mặc định chỉ khoá `Character` (2970 hàng) trong chốc lát; FK kiểm bảng nhỏ này.
+- Rollback: forward-only. Ứng dụng bản cũ bỏ qua bảng và cột mới. Muốn gỡ dữ liệu:
+  `UPDATE "Character" SET "radicalId" = NULL, "hanViet" = NULL; UPDATE "Word" SET "hanViet" = NULL;` (lệnh sau xoá cả
+  âm admin nhập; bản gốc còn trong `ContentRevision`).
+- Kiểm tự động: `test/hanzi-info-import.e2e-spec.ts`, `test/dictionary-characters.e2e-spec.ts`.

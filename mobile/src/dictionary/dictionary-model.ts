@@ -1,5 +1,5 @@
 /** What the dictionary screens show (web learner-dictionary and [id]/page.tsx), M7.7c Pha C. */
-import type { SearchItem, WordPage, WordSource } from '../api/dictionary-contract';
+import type { CharacterPage, HanziInfo, SearchItem, WordPage, WordSource } from '../api/dictionary-contract';
 import { allVietnamese, displayPinyin, firstVietnamese, vietnameseMeanings } from '../learn/pinyin';
 
 export const NO_VIETNAMESE = 'Chưa có nghĩa tiếng Việt';
@@ -57,9 +57,51 @@ export function wordView(word: WordPage) {
         : [],
     exampleSources: word.examples.length ? uniqueSources(word.examples.map((example) => example.source)) : source ? [source] : [],
     related: word.related.map(searchRow),
+    hanViet: word.hanViet,
+    characters: word.characters,
   };
 }
 export type WordView = ReturnType<typeof wordView>;
+
+export type Fact = { label: string; lines: string[] };
+
+/** "子 (tử) · 3 nét"; no brackets while the name of the radical is not approved (web radicalText). */
+const radicalLine = ({ hanzi, hanViet, strokeCount }: NonNullable<HanziInfo['radical']>) => `${hanzi}${hanViet ? ` (${hanViet})` : ''} · ${strokeCount} nét`;
+
+/** Âm Hán Việt, Bộ thủ, Số nét (M3.4d, web WordFacts): a row without data is left out; several characters get a line each. */
+export function wordFacts(hanViet: string | null, characters: readonly HanziInfo[]): Fact[] {
+  const lead = (hanzi: string) => (characters.length > 1 ? `${hanzi}: ` : '');
+  return [
+    { label: 'Âm Hán Việt', lines: hanViet ? [hanViet] : [] },
+    { label: 'Bộ thủ', lines: characters.flatMap(({ hanzi, radical }) => (radical ? [lead(hanzi) + radicalLine(radical)] : [])) },
+    { label: 'Số nét', lines: characters.flatMap(({ hanzi, strokeCount }) => (strokeCount === null ? [] : [`${lead(hanzi)}${strokeCount} nét`])) },
+  ].filter((fact) => fact.lines.length > 0);
+}
+
+/** The API lists every character of a word; one nobody has data for has no Hán tự page (404). */
+export const hasHanziPage = (c: HanziInfo) => c.strokeCount !== null || c.radical !== null || c.hanViet !== null;
+
+/** One Han character from the route, or null. */
+export const parseHanzi = (raw: string | undefined): string | null => (raw && /^\p{Script=Han}$/u.test(raw) ? raw : null);
+
+/** Chi tiết Hán tự as the web page shows it: every HSK reading, or the first one when none is in HSK. */
+export function characterView(page: CharacterPage) {
+  const hsk = page.entries.filter((entry) => entry.level !== null);
+  const readings = hsk.length ? hsk : page.entries.slice(0, 1);
+  const main = readings[0];
+  return {
+    hanzi: page.hanzi,
+    pinyin: [...new Set(readings.map(displayPinyin))].join(', ') || null,
+    vietnamese: allVietnamese(readings.flatMap((r) => r.meanings)),
+    level: main?.level ?? null,
+    mediaId: readings.find((r) => r.audio)?.audio?.mediaId ?? null,
+    facts: wordFacts(page.hanViet, [page]),
+    strokes: page.strokes,
+    strokeSource: page.strokeSource ? { ...page.strokeSource, attribution: page.strokeSource.attribution || page.strokeSource.name } : null,
+    words: page.words.map(searchRow),
+  };
+}
+export type CharacterView = ReturnType<typeof characterView>;
 
 /** Only licences the data really carries have a deed (web LICENSE_DEEDS, Q196). */
 const LICENSE_DEEDS: Readonly<Record<string, string>> = {

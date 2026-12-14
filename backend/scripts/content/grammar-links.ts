@@ -43,7 +43,6 @@ const pairs = [
   exam: read<Parameters<typeof examQuestionTexts>[0]>(examPath),
 }));
 const lexicon = loadLevelLexicon(root);
-// Q357: PO giữ 怎么样 (HSK2) trong mock-01 – chỉ ảnh hưởng kiểm cấp đề, không phải từ đích.
 const issues = [
   ...validateGrammarPoints(grammar, lexicon),
   ...pairs.flatMap(({ links, exam }) =>

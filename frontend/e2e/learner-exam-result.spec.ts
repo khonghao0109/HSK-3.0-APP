@@ -901,6 +901,13 @@ test.describe('Learner exam result (M4.3 / TL-172)', () => {
       await shot(page, testInfo, 'b-weak');
       await captureStyles(page, testInfo, 'b-weak');
       await audit(page, 'result-weak');
+      // M3.6 Pha 2c: the way into Sổ lỗi.
+      const mistakes = weakCard.getByRole('link', { name: 'Mở sổ lỗi' });
+      expect(
+        (await mistakes.boundingBox())?.height ?? 0,
+      ).toBeGreaterThanOrEqual(44);
+      await mistakes.click();
+      await expect(page).toHaveURL(/\/learn\/review\/mistakes$/u);
     } finally {
       await api.dispose();
     }

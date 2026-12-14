@@ -2,6 +2,7 @@ import type { DataSource, Prisma } from '@prisma/client';
 
 import type {
   DictionaryRelatedWordDto,
+  DictionaryWordCharacterDto,
   DictionaryWordDetailDto,
   DictionaryWordFullDetailDto,
   DictionaryWordSourceDto,
@@ -96,6 +97,7 @@ export type WordFullRecord = Prisma.WordGetPayload<{
 export function toWordFullDetail(
   word: WordFullRecord,
   related: DictionaryRelatedWordDto[],
+  characters: DictionaryWordCharacterDto[],
 ): DictionaryWordFullDetailDto {
   return {
     ...toWordDetail(word),
@@ -115,5 +117,7 @@ export function toWordFullDetail(
         : [],
     ),
     related,
+    hanViet: word.hanViet,
+    characters,
   };
 }

@@ -4,7 +4,7 @@ Người duyệt: PO (Q353). Agent không approve hay publish. File này đượ
 
 ## 1. Lời thoại 20 câu Nghe
 
-**PO (Khổng Văn Hào) duyệt 18/11/2026**, kèm 2 sửa đã áp dụng: giọng dẫn riêng cho câu "问：…" (câu 16–20), pinyin 不客气 = "Bù kèqì" (câu 8, 10). Manifest ghi `review` approved với hash nội dung sau khi sửa. 37 ảnh cũng được duyệt cùng ngày.
+**PO (Khổng Văn Hào) duyệt 18/11/2026**, kèm 2 sửa đã áp dụng: giọng dẫn riêng cho câu "问：…" (câu 16–20), pinyin 不客气 = "Bù kèqì" (câu 8, 10). Manifest ghi `review` approved với hash nội dung sau khi sửa. 37 ảnh cũng được duyệt cùng ngày. Ngày 12/12/2026 câu 12 và 16 đổi lời thoại để bỏ 怎么样 (HSK2), Claude duyệt theo uỷ quyền Q493; manifest ghi hash mới.
 
 Nguồn: `backend/content/hsk1/exam/mock-01.json`. Giọng nữ `zh-CN-XiaoxiaoNeural`, nam `zh-CN-YunxiNeural`, tốc độ chuẩn,
 nghỉ 600 ms giữa các lượt; câu "问：…" ở Phần 4 đọc bằng giọng dẫn `zh-CN-YunyangNeural` (🎙). Manifest: `backend/content/hsk1/audio/slice-01.json` (60 file: 20 câu nghe, 20 từ, 20 câu
@@ -37,7 +37,7 @@ Checklist mỗi câu: đúng chữ Hán, đúng pinyin và thanh, câu tự nhi�
 | Câu | Lời thoại | Lựa chọn | Đáp án |
 |---|---|---|---|
 | 11 | ♂ 你在做什么？<br>Nǐ zài zuò shénme?<br>*Bạn đang làm gì thế?*<br>♀ 我在写汉字。<br>Wǒ zài xiě Hànzì.<br>*Tôi đang viết chữ Hán.* | A / B / C / D / E / F | C |
-| 12 | ♀ 你身体怎么样？<br>Nǐ shēntǐ zěnmeyàng?<br>*Sức khỏe bạn thế nào?*<br>♂ 我病了，想去医院看医生。<br>Wǒ bìng le, xiǎng qù yīyuàn kàn yīshēng.<br>*Tôi ốm rồi, muốn đi bệnh viện khám bác sĩ.* | A / B / C / D / E / F | A |
+| 12 | ♀ 你身体好吗？<br>Nǐ shēntǐ hǎo ma?<br>*Bạn có khỏe không?*<br>♂ 我病了，想去医院看医生。<br>Wǒ bìng le, xiǎng qù yīyuàn kàn yīshēng.<br>*Tôi ốm rồi, muốn đi bệnh viện khám bác sĩ.* | A / B / C / D / E / F | A |
 | 13 | ♂ 这些水果多少钱？<br>Zhèxiē shuǐguǒ duōshao qián?<br>*Chỗ hoa quả này bao nhiêu tiền?*<br>♀ 十块钱。<br>Shí kuài qián.<br>*Mười đồng.* | A / B / C / D / E / F | D |
 | 14 | ♀ 我们几点的火车？<br>Wǒmen jǐ diǎn de huǒchē?<br>*Chúng ta đi chuyến tàu hỏa mấy giờ?*<br>♂ 九点，我们快走吧。<br>Jiǔ diǎn, wǒmen kuài zǒu ba.<br>*Chín giờ, chúng ta đi nhanh lên.* | A / B / C / D / E / F | B |
 | 15 | ♂ 这个饭店的菜很好吃。<br>Zhège fàndiàn de cài hěn hǎochī.<br>*Món ăn của nhà hàng này rất ngon.*<br>♀ 是，我们明天再来吃吧。<br>Shì, wǒmen míngtiān zài lái chī ba.<br>*Đúng vậy, ngày mai chúng ta lại đến ăn nhé.* | A / B / C / D / E / F | E |
@@ -46,7 +46,7 @@ Checklist mỗi câu: đúng chữ Hán, đúng pinyin và thanh, câu tự nhi�
 
 | Câu | Lời thoại | Lựa chọn | Đáp án |
 |---|---|---|---|
-| 16 | ♀ 我今天很忙，没有时间看电影。<br>Wǒ jīntiān hěn máng, méiyǒu shíjiān kàn diànyǐng.<br>*Hôm nay tôi rất bận, không có thời gian xem phim.*<br>🎙 问：她今天怎么样？<br>Wèn: Tā jīntiān zěnmeyàng?<br>*Hỏi: Hôm nay cô ấy thế nào?* | 很忙 (hěn máng) / 很累 (hěn lèi) / 很高兴 (hěn gāoxìng) | A |
+| 16 | ♀ 我今天很忙，没有时间看电影。<br>Wǒ jīntiān hěn máng, méiyǒu shíjiān kàn diànyǐng.<br>*Hôm nay tôi rất bận, không có thời gian xem phim.*<br>🎙 问：她今天怎么不看电影？<br>Wèn: Tā jīntiān zěnme bú kàn diànyǐng?<br>*Hỏi: Sao hôm nay cô ấy không xem phim?* | 很忙 (hěn máng) / 很累 (hěn lèi) / 很高兴 (hěn gāoxìng) | A |
 | 17 | ♂ 我儿子今年七岁，他是小学生。<br>Wǒ érzi jīnnián qī suì, tā shì xiǎoxuéshēng.<br>*Con trai tôi năm nay bảy tuổi, cháu là học sinh tiểu học.*<br>🎙 问：他儿子多大了？<br>Wèn: Tā érzi duō dà le?<br>*Hỏi: Con trai anh ấy bao nhiêu tuổi?* | 十七岁 (shíqī suì) / 七岁 (qī suì) / 四岁 (sì suì) | B |
 | 18 | ♀ 明天是星期天，我想在家看书。<br>Míngtiān shì xīngqītiān, wǒ xiǎng zài jiā kàn shū.<br>*Ngày mai là chủ nhật, tôi muốn ở nhà đọc sách.*<br>🎙 问：她明天想做什么？<br>Wèn: Tā míngtiān xiǎng zuò shénme?<br>*Hỏi: Ngày mai cô ấy muốn làm gì?* | 上班 (shàngbān) / 去商店 (qù shāngdiàn) / 看书 (kàn shū) | C |
 | 19 | ♂ 我的手机在桌子上，电脑在书包里。<br>Wǒ de shǒujī zài zhuōzi shang, diànnǎo zài shūbāo li.<br>*Điện thoại của tôi ở trên bàn, máy tính ở trong cặp sách.*<br>🎙 问：他的电脑在哪儿？<br>Wèn: Tā de diànnǎo zài nǎr?<br>*Hỏi: Máy tính của anh ấy ở đâu?* | 书包里 (shūbāo li) / 桌子上 (zhuōzi shang) / 床上 (chuáng shang) | A |

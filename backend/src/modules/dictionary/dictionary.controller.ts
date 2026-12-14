@@ -11,7 +11,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiHeader, ApiQuery } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiHeader, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 
@@ -21,6 +21,7 @@ import { OPENAPI_BEARER_AUTH } from '../../common/openapi/openapi.constants';
 import { ParsePositiveSafeIntegerPipe } from '../../common/pipes/parse-positive-safe-integer.pipe';
 import { DictionaryService } from './dictionary.service';
 import { strokesCacheControl } from './character-strokes';
+import { DictionaryCharacterDetailDto } from './dto/character-detail-response.dto';
 import { CharacterStrokesResponseDto } from './dto/character-strokes-response.dto';
 import {
   DictionaryWordFullDetailDto,
@@ -75,6 +76,19 @@ export class DictionaryController {
     const reply = await this.dictionaryService.getCharacterStrokes(hanzi);
     response.setHeader('Cache-Control', strokesCacheControl(reply));
     return reply;
+  }
+
+  /** M3.4d: one Han character; keep it below `characters/strokes`. */
+  @Get('characters/:hanzi')
+  @Throttle({ default: { limit: dictionaryReadLimit, ttl: 60_000 } })
+  @ApiParam({
+    name: 'hanzi',
+    type: String,
+    description: 'Exactly one Han character, URL-encoded.',
+  })
+  @ApiEnvelope(DictionaryCharacterDetailDto)
+  getCharacter(@Param('hanzi') hanzi: unknown) {
+    return this.dictionaryService.getCharacter(hanzi);
   }
 
   /** Q481 Sổ từ: the caller's saved public words, newest first. */

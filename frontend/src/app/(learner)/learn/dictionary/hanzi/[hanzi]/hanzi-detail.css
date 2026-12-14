@@ -1,0 +1,410 @@
+/* Hán Lộ — Chi tiết Hán tự (M3.4d): mobile/hanzi.html dưới 1024px (.hz-*,
+   docs/ui_reference/mobile/css/m05.css) và web/hanzi.html từ 1024px (.uxb-hz*,
+   web/css/ux-b.css); màu dùng token của learner.css. */
+
+.learner-app .hz-page {
+  display: grid;
+  gap: var(--sp-4);
+  padding: 0 0 calc(var(--tabbar-height) + var(--sp-5));
+  background: var(--surface-card);
+}
+
+/* learner.css and learner-web.css hide .w-only / .m-only at the same
+   specificity and load first, so `display` here must not undo them: parts of
+   one layout only get theirs inside that layout's media query. */
+
+/* ---------- Đầu trang (mẫu .hz-head) ---------- */
+.learner-app .hz-pagehead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-bottom: 1px solid var(--border-default);
+}
+.learner-app .hz-h1__text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.learner-app .hz-h1__char {
+  display: block;
+  font-family: var(--font-cn-serif);
+  font-size: 96px;
+  font-weight: 400;
+  line-height: 1.05;
+  color: var(--ink-900);
+}
+.learner-app .hz-head__info {
+  flex: 1;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.learner-app .hz-head__py,
+.learner-app .hz-side__py {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--jade-800);
+}
+.learner-app .hz-head__mean {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+  color: var(--ink-900);
+}
+.learner-app .hz-head__mean .badge {
+  flex: none;
+  background: var(--jade-50);
+  color: var(--jade-800);
+}
+.learner-app .hz-head__mean p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.learner-app .hz-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  margin: 0;
+}
+.learner-app .hz-meta dt {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--navy-900);
+}
+.learner-app .hz-meta dd {
+  margin: 4px 0 0;
+  padding: 4px var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+  font-size: var(--fs-sm);
+  color: var(--ink-900);
+}
+
+/* ---------- Thứ tự nét ---------- */
+.learner-app .hz-grid,
+.learner-app .hz-aside,
+.learner-app .hz-card {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+.learner-app .hz-card,
+.learner-app .hz-words {
+  padding: 0 var(--sp-4);
+}
+.learner-app .hz-h2,
+.learner-app .hz-h3 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-strong);
+}
+.learner-app .hz-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: var(--sp-3);
+  align-items: center;
+}
+.learner-app .hz-board {
+  min-width: 0;
+  aspect-ratio: 238 / 144;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-md);
+  background: var(--cream-50);
+}
+.learner-app .hz-board svg,
+.learner-app .hz-thumb svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.learner-app .hz-guide {
+  fill: none;
+  stroke: var(--sand-400);
+  stroke-width: 6;
+  stroke-dasharray: 36 36;
+}
+.learner-app .hz-page .is-done {
+  fill: var(--ink-900);
+}
+.learner-app .hz-page .is-now {
+  fill: var(--cinnabar-600);
+}
+.learner-app .hz-page .is-next {
+  fill: var(--sand-300);
+}
+.learner-app .hz-acts {
+  gap: var(--sp-3);
+}
+@media (max-width: 1023px) {
+  .learner-app .hz-head__info,
+  .learner-app .hz-acts {
+    display: grid;
+  }
+  .learner-app .hz-head__py {
+    display: flex;
+  }
+  /* mẫu mobile: hàng nét đứng trên ô chữ */
+  .learner-app .hz-thumbs {
+    order: -1;
+  }
+  .learner-app .hz-card__head {
+    order: -2;
+  }
+}
+.learner-app .hz-act {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 48px;
+  padding: 4px var(--sp-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+.learner-app .hz-act > .icon {
+  flex: none;
+  color: var(--jade-700);
+}
+.learner-app .hz-act[aria-pressed='true'] {
+  border-color: var(--jade-700);
+}
+.learner-app .hz-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.learner-app .hz-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 4px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  cursor: pointer;
+}
+.learner-app .hz-thumb[aria-pressed='true'] {
+  border-color: var(--jade-700);
+  background: var(--jade-50);
+  box-shadow: inset 0 0 0 1px var(--jade-700);
+}
+.learner-app .hz-thumb sup {
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--stone-600);
+}
+.learner-app .hz-act:focus-visible,
+.learner-app .hz-thumb:focus-visible,
+.learner-app .hz-words a:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+/* W-04: forced colors drop the ring, the chosen stroke's colours and the board, but keep SVG fills. */
+@media (forced-colors: active) {
+  .learner-app .hz-act:focus-visible,
+  .learner-app .hz-thumb:focus-visible,
+  .learner-app .hz-words a:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+  .learner-app .hz-act[aria-pressed='true'],
+  .learner-app .hz-thumb[aria-pressed='true'] {
+    border: 2px solid Highlight;
+  }
+  .learner-app .hz-page .is-done {
+    fill: CanvasText;
+  }
+  .learner-app .hz-page .is-now {
+    fill: Highlight;
+  }
+  .learner-app .hz-page .is-next {
+    fill: GrayText;
+  }
+}
+
+/* ---------- Từ chứa chữ ---------- */
+.learner-app .hz-words ul {
+  display: grid;
+  gap: 4px;
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.learner-app .hz-words a {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 48px;
+  border-radius: var(--r-md);
+  color: var(--text-body);
+  text-decoration: none;
+}
+.learner-app .hz-words__hz {
+  flex: none;
+  font-family: var(--font-cn);
+  font-size: var(--fs-lg);
+  color: var(--text-strong);
+}
+.learner-app .hz-words small {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Từ 1024px: web/hanzi.html ---------- */
+@media (min-width: 1024px) {
+  .learner-app .hz-page {
+    align-content: start;
+    gap: var(--sp-5);
+    padding: var(--sp-8) var(--w-pad) var(--sp-12);
+    background: none;
+  }
+  .learner-app .hz-info,
+  .learner-app .hz-hint,
+  .learner-app .hz-count,
+  .learner-app .hz-side__char,
+  .learner-app .hz-pagehead .w-lead {
+    display: block;
+  }
+  .learner-app .hz-pagehead > .icon-btn {
+    align-self: flex-end;
+    display: inline-grid;
+  }
+  .learner-app .hz-write {
+    display: inline-flex;
+  }
+  .learner-app .hz-pagehead {
+    justify-content: space-between;
+    margin-bottom: 0;
+    padding: 0;
+    border: 0;
+  }
+  .learner-app .hz-h1__text {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+  }
+  .learner-app .hz-h1__char {
+    display: inline;
+    font-family: var(--font-cn);
+    font-size: inherit;
+    line-height: inherit;
+    color: inherit;
+  }
+  .learner-app .hz-grid {
+    gap: var(--sp-6);
+    align-items: start;
+  }
+  .learner-app .hz-card,
+  .learner-app .hz-info,
+  .learner-app .hz-words {
+    padding: var(--sp-6);
+  }
+  .learner-app .hz-card {
+    gap: var(--sp-5);
+  }
+  .learner-app .hz-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-4);
+  }
+  .learner-app .hz-h2 {
+    font-size: var(--fs-xl);
+  }
+  .learner-app .hz-hint {
+    margin-top: var(--sp-2);
+    font-size: var(--fs-md);
+    color: var(--text-muted);
+  }
+  .learner-app .hz-stage {
+    grid-template-columns: minmax(0, 1fr) 180px;
+    gap: var(--sp-5);
+  }
+  .learner-app .hz-board {
+    width: 100%;
+    max-height: 360px;
+    border-radius: var(--r-lg);
+    background: var(--cream-100);
+  }
+  .learner-app .hz-side {
+    display: grid;
+    gap: var(--sp-2);
+    justify-items: start;
+  }
+  .learner-app .hz-side__char {
+    font-family: var(--font-cn-serif);
+    font-size: 56px;
+    line-height: 1;
+    color: var(--ink-900);
+  }
+  .learner-app .hz-side__py {
+    display: flex;
+    font-weight: 400;
+    color: var(--stone-700);
+  }
+  .learner-app .hz-count {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
+  .learner-app .hz-side__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+  }
+  .learner-app .hz-thumbs {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .learner-app .hz-thumb {
+    padding: var(--sp-2);
+  }
+  .learner-app .hz-thumb:hover {
+    border-color: var(--jade-600);
+  }
+  .learner-app .hz-words a {
+    padding: 0 var(--sp-3);
+  }
+  .learner-app .hz-words a:hover {
+    background: var(--jade-50);
+  }
+}
+@media (min-width: 1280px) {
+  .learner-app .hz-grid:not(.hz-grid--one) {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+  .learner-app .hz-stage {
+    grid-template-columns: minmax(0, 1fr) 200px;
+  }
+}

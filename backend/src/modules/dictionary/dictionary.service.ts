@@ -25,6 +25,16 @@ import type {
   DictionaryWordSaveResultDto,
 } from './dto/dictionary-word-response.dto';
 import {
+  CHARACTER_INFO_SELECT,
+  characterEntriesSql,
+  characterNotFound,
+  characterWordsSql,
+  hanCharacters,
+  parseCharacterParam,
+  toWordCharacters,
+} from './character-detail';
+import type { DictionaryCharacterDetailDto } from './dto/character-detail-response.dto';
+import {
   parseStrokesHanzi,
   toCharacterStrokesResponse,
 } from './character-strokes';
@@ -48,6 +58,8 @@ import {
 } from './saved-words';
 import {
   MIN_PUBLIC_LEVEL_ORDER_SQL,
+  projectPublicWordAudio,
+  PUBLIC_WORD_AUDIO_SELECT,
   PUBLIC_WORD_LEVELS,
   PUBLIC_WORD_SQL,
   PUBLIC_WORD_WHERE,
@@ -56,6 +68,15 @@ import {
 const WORD_RESOURCE_TYPE = 'word';
 
 const SEARCH_LIMIT = 20;
+
+const STROKE_SOURCE_SELECT = {
+  code: true,
+  name: true,
+  version: true,
+  license: true,
+  attribution: true,
+  referenceUrl: true,
+} as const satisfies Prisma.DataSourceSelect;
 
 const SEARCH_WORD_INCLUDE = {
   meanings: { orderBy: { meaningOrder: 'asc' } },
@@ -241,19 +262,53 @@ export class DictionaryService {
         hanzi: true,
         strokeCount: true,
         strokeData: true,
-        dataSource: {
-          select: {
-            code: true,
-            name: true,
-            version: true,
-            license: true,
-            attribution: true,
-            referenceUrl: true,
-          },
-        },
+        dataSource: { select: STROKE_SOURCE_SELECT },
       },
     });
     return toCharacterStrokesResponse(hanzi, rows);
+  }
+
+  /** M3.4d: the Hán tự page. A character without a `Character` row is 404. */
+  async getCharacter(rawHanzi: unknown): Promise<DictionaryCharacterDetailDto> {
+    const hanzi = parseCharacterParam(rawHanzi);
+    const row = await this.prisma.character.findUnique({
+      where: { hanzi },
+      select: {
+        ...CHARACTER_INFO_SELECT,
+        strokeData: true,
+        dataSource: { select: STROKE_SOURCE_SELECT },
+      },
+    });
+    if (!row) throw characterNotFound();
+    const [entryIds, wordIds] = await Promise.all([
+      this.searchIds(characterEntriesSql(hanzi)),
+      this.searchIds(characterWordsSql(hanzi)),
+    ]);
+    const [summaries, audio] = await Promise.all([
+      this.summaries([...entryIds, ...wordIds]),
+      this.prisma.word.findMany({
+        where: { id: { in: entryIds } },
+        select: { id: true, audio: { select: PUBLIC_WORD_AUDIO_SELECT } },
+      }),
+    ]);
+    const audioOf = new Map(audio.map((word) => [word.id, word.audio]));
+    const own = new Set(entryIds);
+    const strokes = toCharacterStrokesResponse([hanzi], [row]);
+    const [{ strokeCount, strokes: paths, medians }] = strokes.characters;
+    return {
+      ...toWordCharacters(hanzi, [row])[0],
+      strokeCount: strokeCount ?? row.strokeCount,
+      strokes: paths,
+      medians,
+      strokeSource: strokes.sources[0] ?? null,
+      entries: summaries
+        .filter((word) => own.has(word.id))
+        .map((word) => ({
+          ...word,
+          audio: projectPublicWordAudio(audioOf.get(word.id)),
+        })),
+      words: summaries.filter((word) => !own.has(word.id)),
+    };
   }
 
   async getWord(wordId: number): Promise<DictionaryWordFullDetailDto> {
@@ -273,7 +328,18 @@ export class DictionaryService {
       },
       candidates,
     );
-    return toWordFullDetail(word, await this.summaries(related));
+    const [summaries, characters] = await Promise.all([
+      this.summaries(related),
+      this.prisma.character.findMany({
+        where: { hanzi: { in: hanCharacters(word.hanzi) } },
+        select: CHARACTER_INFO_SELECT,
+      }),
+    ]);
+    return toWordFullDetail(
+      word,
+      summaries,
+      toWordCharacters(word.hanzi, characters),
+    );
   }
 
   /**

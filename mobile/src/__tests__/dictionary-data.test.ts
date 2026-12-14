@@ -1,7 +1,7 @@
 /** Reads, writes and display rules of the dictionary (web learner-dictionary, api.md A.5), M7.7c Pha C. */
 import { ApiError, type AuthSession } from '../auth/session';
 import { loadWord, searchDictionary, setWordSaved } from '../dictionary/dictionary-api';
-import { normalizeSearchQuery, parseWordId, rowLabel, searchRow, sourceLine, wordView } from '../dictionary/dictionary-model';
+import { normalizeSearchQuery, parseWordId, rowLabel, searchRow, sourceLine, wordFacts, wordView } from '../dictionary/dictionary-model';
 import { readWordStrokes } from '../learn/stroke-data';
 
 const meta = { requestId: 'r', timestamp: '2026-12-04T00:00:00.000Z' };
@@ -32,6 +32,11 @@ const page = {
     { hanzi: '他学习历史。', pinyin: null, vi: '  ', en: null, source: book, audio: null },
   ],
   related: [item],
+  hanViet: 'học tập',
+  characters: [
+    { hanzi: '学', hanViet: 'học', strokeCount: 8, radical: { hanzi: '子', hanViet: 'tử', strokeCount: 3 } },
+    { hanzi: '习', hanViet: 'tập', strokeCount: null, radical: null },
+  ],
 };
 
 type Call = { path: string; init?: RequestInit };
@@ -90,6 +95,19 @@ describe('the word page view (web [id]/page.tsx)', () => {
     expect(view.pinyin).toBe('xuéxí');
     expect(view.level).toBe('HSK 1');
     expect(view.related).toEqual([{ id: 31, hanzi: '学生', pinyin: 'xuésheng', meaning: 'học sinh', level: 'HSK 1' }]);
+  });
+
+  it('lists a radical and a stroke count only for the characters that have them (M3.4d)', () => {
+    expect(wordFacts(view.hanViet, view.characters)).toEqual([
+      { label: 'Âm Hán Việt', lines: ['học tập'] },
+      { label: 'Bộ thủ', lines: ['学: 子 (tử) · 3 nét'] },
+      { label: 'Số nét', lines: ['学: 8 nét'] },
+    ]);
+    expect(wordFacts(null, [{ ...view.characters[0]!, radical: { hanzi: '子', hanViet: null, strokeCount: 3 } }])).toEqual([
+      { label: 'Bộ thủ', lines: ['子 · 3 nét'] },
+      { label: 'Số nét', lines: ['8 nét'] },
+    ]);
+    expect(wordFacts(null, [])).toEqual([]);
   });
 
   it('offers the traditional form only when it differs (Q68)', () => {

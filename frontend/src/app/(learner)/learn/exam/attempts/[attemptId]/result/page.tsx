@@ -28,6 +28,7 @@ import {
   learnerAnswerText,
 } from '@/features/learner-exam/exam-review-model';
 import { getExamReview } from '@/features/learner-exam/exam-review-service';
+import { MISTAKES_HREF } from '@/features/learner-mistakes/mistakes-values';
 import { BackendRequestError, isAuthFailure } from '@/lib/api/api-error';
 import { redirectIfConsentRequired } from '@/lib/api/learner-session-failure';
 import { Icon } from '@/components/ui/icon';
@@ -382,6 +383,17 @@ export default async function LearnerExamResultPage({
               ))}
             </ul>
           )}
+          {/* M3.6 Pha 2c: ends Q222 (no link before Sổ lỗi existed). */}
+          {result.weakAreas.length > 0 ? (
+            <p className="exr-fine">
+              Gợi ý: luyện nghe chép chính tả và ôn lại sổ lỗi trước lần thi
+              sau.
+            </p>
+          ) : null}
+          <Link className="exr-mistakes" href={MISTAKES_HREF}>
+            <Icon name="rotate-cw" size={16} />
+            Mở sổ lỗi
+          </Link>
         </section>
       </div>
 

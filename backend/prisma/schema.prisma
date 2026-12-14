@@ -722,6 +722,7 @@ model DataSource {
   mediaIngestions  MediaIngestion[]
   importJobs       ImportJob[]
   characters       Character[]
+  radicals         Radical[]
   characterLevels  CharacterLevel[]
   grammarPoints    GrammarPoint[]
   wordRelations    WordRelation[]
@@ -2206,17 +2207,39 @@ model Character {
   traditional  String?
   /// Cách đọc phổ biến, pinyin số thanh cách nhau bằng dấu cách ("xue2"); chữ đa âm ghi cách đọc chính.
   pinyin       String?
-  /// Âm Hán Việt, chữ thường ("học"); null khi chưa soạn.
+  /// Âm Hán Việt, chữ thường; chữ đa âm ghi đủ, âm thường dùng trước ("hảo, hiếu"); null khi chưa duyệt (Q493).
   hanViet      String?
   strokeCount  Int?
   /// Dữ liệu nét (Make Me a Hanzi: strokes, medians); ghi nguồn và giấy phép ở `dataSource`.
   strokeData   Json?
   dataSourceId Int?
+  radicalId    Int?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   dataSource DataSource?      @relation(fields: [dataSourceId], references: [id], onDelete: SetNull)
+  radical    Radical?         @relation(fields: [radicalId], references: [id], onDelete: SetNull)
   levels     CharacterLevel[]
+
+  @@index([dataSourceId])
+  @@index([radicalId])
+}
+
+/// Bộ thủ Khang Hy theo Unihan `kRSUnicode` (M3.4d, Q494). Bảng riêng vì tên Hán Việt, số nét và nguồn là của bộ,
+/// không phải của chữ; `Character.dataSourceId` đã là nguồn dữ liệu nét.
+model Radical {
+  id           Int    @id @default(autoincrement())
+  /// Mã bộ của Unihan: "39"; dạng giản thể có dấu nháy ("149'"); dạng biến thể thêm chữ của dạng ("64:扌").
+  code         String @unique
+  /// Chữ của bộ để hiển thị ("子", "讠").
+  hanzi        String
+  /// Tên Hán Việt của bộ ("tử"); null khi chưa duyệt.
+  hanViet      String?
+  strokeCount  Int
+  dataSourceId Int?
+
+  dataSource DataSource? @relation(fields: [dataSourceId], references: [id], onDelete: SetNull)
+  characters Character[]
 
   @@index([dataSourceId])
 }

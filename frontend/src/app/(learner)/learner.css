@@ -6491,6 +6491,35 @@ html:has(.learner-app) {
   overflow-wrap: break-word;
 }
 
+/* M3.6 Pha 2c: mẫu web/exam-result.html .uxb-inline-link. */
+.learner-app .exr-mistakes {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: 0 var(--sp-1);
+  color: var(--jade-800);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  text-decoration: none;
+}
+.learner-app .exr-mistakes:hover {
+  text-decoration: underline;
+}
+
+/* Rows stay at the top of a card stretched to its neighbour (mẫu .uxb-section). */
+.learner-app .exr-card--weak {
+  align-content: start;
+}
+/* From 1024px the card has its own gap. */
+@media (max-width: 1023px) {
+  .learner-app .exr-card--weak .exr-fine {
+    margin-top: 8px;
+    font-size: var(--fs-xs);
+  }
+}
+
 .learner-app .exr-card--weak .exr-text {
   margin-top: 8px;
   font-size: 12px;
@@ -9549,6 +9578,50 @@ html:has(.learner-app) {
   display: flex;
   justify-content: space-between;
   gap: var(--sp-3);
+}
+
+/* M3.4d: Âm Hán Việt, Bộ thủ, Số nét (mẫu mobile/word-full.html .uxa-kv) and
+   the link to the Hán tự page (mẫu .w-section__more). */
+.learner-app .word-kv {
+  margin-top: var(--sp-4);
+}
+.learner-app .word-kv dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+}
+.learner-app .word-kv dl > div {
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+}
+.learner-app .word-kv dt {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.learner-app .word-kv dd {
+  margin: 2px 0 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+.learner-app .word-fact {
+  display: block;
+}
+.learner-app .word-web__hanzi {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--jade-800);
+  text-decoration: none;
+}
+.learner-app .word-web__hanzi:hover {
+  text-decoration: underline;
 }
 
 /* Q196: source credit lines — links stay underlined, not colour-only. */
