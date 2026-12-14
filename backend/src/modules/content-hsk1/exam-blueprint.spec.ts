@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { type BlueprintFile, validateBlueprintFile } from './exam-blueprint';
+import {
+  type BlueprintFile,
+  importQuestionSets,
+  validateBlueprintFile,
+} from './exam-blueprint';
 
 const root = join(__dirname, '../../..');
 const read = <T>(path: string) =>
@@ -86,5 +90,97 @@ describe('exam blueprint file (Q357)', () => {
       ],
     } as BlueprintFile;
     expect(validateBlueprintFile(bad)).toHaveLength(12);
+  });
+});
+
+describe('importQuestionSets', () => {
+  it('stores the part audio from the ledger as QuestionSet.audioId (Q459)', async () => {
+    const upserts: Array<{ create: Record<string, unknown> }> = [];
+    const tx = {
+      question: {
+        findMany: () =>
+          Promise.resolve(
+            [11, 12].map((id) => ({
+              id,
+              status: 'published',
+              deletedAt: null,
+              setItem: null,
+            })),
+          ),
+      },
+      questionSet: {
+        upsert: (args: { create: Record<string, unknown> }) => {
+          upserts.push(args);
+          return Promise.resolve({ id: 5 });
+        },
+      },
+      questionSetItem: {
+        deleteMany: () => Promise.resolve({ count: 0 }),
+        createMany: () => Promise.resolve({ count: 2 }),
+      },
+    };
+    const prisma = {
+      level: { findUnique: () => Promise.resolve({ id: 1 }) },
+      $transaction: <T>(run: (client: typeof tx) => Promise<T>) => run(tx),
+    };
+    const part = (audioKey?: string) => ({
+      key: 'l3',
+      title: 'Phần 3',
+      instruction: 'x',
+      imageKey: null,
+      ...(audioKey === undefined ? {} : { audioKey }),
+      questions: [{ sourceKey: 'a:q1' }, { sourceKey: 'a:q2' }],
+    });
+    const run = (audioKey?: string) =>
+      importQuestionSets(prisma as never, {
+        blueprints: {
+          schemaVersion: 1,
+          blueprints: [
+            {
+              code: 'b',
+              level: 'HSK1',
+              title: 'b',
+              instruction: null,
+              durationMinutes: 1,
+              passScore: null,
+              version: 1,
+              status: 'draft',
+              sections: [
+                {
+                  skill: 'listening',
+                  title: 'Nghe',
+                  instruction: null,
+                  parts: [
+                    {
+                      key: 'l3',
+                      title: 'Phần 3',
+                      instruction: null,
+                      questionType: 'mcq',
+                      format: 'nghe-hoi-thoai-chon-tranh',
+                      questionCount: 2,
+                      fromSet: true,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        exam: {
+          test: { sourceKey: 'a' },
+          sections: [{ skill: 'listening', parts: [part(audioKey)] }],
+        },
+        ledger: {
+          media: { 'aud-l3': { id: 42 } },
+          questions: { 'a:q1': { id: 11 }, 'a:q2': { id: 12 } },
+        },
+        level: 'HSK1',
+      });
+    await run('aud-l3');
+    await run();
+    expect(upserts.map((args) => args.create.audioId)).toEqual([42, null]);
+    await expect(run('aud-missing')).rejects.toThrow(
+      'sổ thiếu audio aud-missing',
+    );
   });
 });

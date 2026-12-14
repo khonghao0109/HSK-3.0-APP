@@ -1,22 +1,15 @@
 import {
   BadRequestException,
   ConflictException,
-  HttpException,
   Injectable,
-  InternalServerErrorException,
   NotFoundException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 import { PrismaService } from '../../prisma/prisma.service';
 
 import { lockActiveCmsActor } from './cms-actor-lock';
-import {
-  assertAdminActor,
-  classifyCmsPersistenceError,
-  CmsActor,
-} from './cms-workflow';
+import { assertAdminActor, CmsActor, runCmsMutation } from './cms-workflow';
 import {
   AdminCourseUnitsQueryDto,
   AdminCoursesQueryDto,
@@ -123,7 +116,7 @@ export class CourseAuthoringService {
     context: MutationContext,
   ) {
     assertAdminActor(actor);
-    return this.executeMutation(() =>
+    return runCmsMutation(() =>
       this.prisma.$transaction(async (tx) => {
         await lockActiveCmsActor(tx, actor.id);
         // GĐ5-CLOSE F5: one live topic course (DB index Course_one_topic_key).
@@ -166,7 +159,7 @@ export class CourseAuthoringService {
     context: MutationContext,
   ) {
     assertAdminActor(actor);
-    return this.executeMutation(() =>
+    return runCmsMutation(() =>
       this.prisma.$transaction(async (tx) => {
         const course = await this.lockCourse(tx, actor.id, courseId);
         assertNotArchived(course, 'Course');
@@ -243,7 +236,7 @@ export class CourseAuthoringService {
     context: MutationContext,
   ) {
     assertAdminActor(actor);
-    return this.executeMutation(() =>
+    return runCmsMutation(() =>
       this.prisma.$transaction(async (tx) => {
         const course = await this.lockCourse(tx, actor.id, dto.courseId);
         assertNotArchived(course, 'Course');
@@ -283,7 +276,7 @@ export class CourseAuthoringService {
     context: MutationContext,
   ) {
     assertAdminActor(actor);
-    return this.executeMutation(() =>
+    return runCmsMutation(() =>
       this.prisma.$transaction(async (tx) => {
         const { unit, course } = await this.lockUnit(tx, actor.id, unitId);
         assertNotArchived(course, 'Course');
@@ -353,7 +346,7 @@ export class CourseAuthoringService {
     status: 'published' | 'archived',
   ) {
     assertAdminActor(actor);
-    return this.executeMutation(() =>
+    return runCmsMutation(() =>
       this.prisma.$transaction(async (tx) => {
         const course = await this.lockCourse(tx, actor.id, courseId);
         // R10: Level-only lessons join HSK3_TOPIC (C4 trigger); archiving it
@@ -402,7 +395,7 @@ export class CourseAuthoringService {
     status: 'published' | 'archived',
   ) {
     assertAdminActor(actor);
-    return this.executeMutation(() =>
+    return runCmsMutation(() =>
       this.prisma.$transaction(async (tx) => {
         const { unit } = await this.lockUnit(tx, actor.id, unitId);
         if (isArchived(unit) || unit.status === status) {
@@ -536,42 +529,12 @@ export class CourseAuthoringService {
       select: { id: true },
     });
   }
-
-  private async executeMutation<T>(operation: () => Promise<T>): Promise<T> {
-    try {
-      return await operation();
-    } catch (error: unknown) {
-      if (error instanceof HttpException) throw error;
-      const classification = classifyCmsPersistenceError(error);
-      if (classification === 'unique_conflict') {
-        throw new ConflictException({
-          code: 'CONTENT_UNIQUE_CONFLICT',
-          message: 'Content conflicts with an existing code or order.',
-        });
-      }
-      if (classification === 'constraint_conflict') {
-        throw new ConflictException({
-          code: 'CONTENT_CONSTRAINT_CONFLICT',
-          message: 'Content violates a database integrity constraint.',
-        });
-      }
-      if (classification === 'concurrent_retry') {
-        throw new ConflictException({
-          code: 'CONTENT_CONCURRENT_UPDATE',
-          message: 'Concurrent content update detected; retry the request.',
-        });
-      }
-      if (classification === 'timeout' || classification === 'connection') {
-        throw new ServiceUnavailableException(
-          'Content operation is temporarily unavailable; retry the request.',
-        );
-      }
-      throw new InternalServerErrorException('Content operation failed.');
-    }
-  }
 }
 
-function pageMeta(query: { page: number; limit: number }, total: number) {
+export function pageMeta(
+  query: { page: number; limit: number },
+  total: number,
+) {
   return {
     page: query.page,
     limit: query.limit,
@@ -580,11 +543,11 @@ function pageMeta(query: { page: number; limit: number }, total: number) {
   };
 }
 
-function isArchived(row: { status: string; deletedAt: Date | null }) {
+export function isArchived(row: { status: string; deletedAt: Date | null }) {
   return row.deletedAt !== null || row.status === 'archived';
 }
 
-function assertNotArchived(
+export function assertNotArchived(
   row: { status: string; deletedAt: Date | null },
   label: string,
 ) {
@@ -596,7 +559,7 @@ function assertNotArchived(
   }
 }
 
-function assertExpectedUpdatedAt(updatedAt: Date, expected: string) {
+export function assertExpectedUpdatedAt(updatedAt: Date, expected: string) {
   if (new Date(expected).getTime() !== updatedAt.getTime()) {
     throw new ConflictException({
       code: 'CONTENT_CONCURRENT_UPDATE',
@@ -612,7 +575,7 @@ function statusData(status: 'published' | 'archived') {
 }
 
 /** Fields of `patch` that are given and differ from `current`. */
-function changedFields<C extends object, P extends Partial<C>>(
+export function changedFields<C extends object, P extends Partial<C>>(
   current: C,
   patch: P,
 ): Partial<P> {
@@ -624,11 +587,11 @@ function changedFields<C extends object, P extends Partial<C>>(
   return result;
 }
 
-function pick(row: object, keys: string[]) {
+export function pick(row: object, keys: string[]) {
   const source = row as Record<string, unknown>;
   return Object.fromEntries(keys.map((key) => [key, source[key]]));
 }
 
-function toJson(value: Record<string, unknown>): Prisma.InputJsonValue {
+export function toJson(value: Record<string, unknown>): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }

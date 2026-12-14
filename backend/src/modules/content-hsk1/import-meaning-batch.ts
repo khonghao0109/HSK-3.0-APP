@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 
 import { normalizeMeaning } from '../../common/utils/normalize-meaning';
 import {
+  buildHsk1Lexicon,
   comparablePinyin,
   type Hsk1Lexicon,
   exampleStatusFor,
@@ -33,6 +34,50 @@ export type MeaningImportPlan = {
 };
 
 type Db = PrismaClient | Prisma.TransactionClient;
+
+/** CLI truyền PrismaClient (transaction riêng); admin truyền tx của mình để cùng khoá/audit. */
+function inTransaction<T>(
+  db: Db,
+  run: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  return '$transaction' in db ? db.$transaction(run) : run(db);
+}
+
+/**
+ * Lexicon như `loadHsk1Lexicon` nhưng đọc từ DB (image Docker không có
+ * `final_words.json`): cách đọc = Word HSK1 `published` chưa xoá có `pinyinTone`;
+ * âm tiết = mọi âm tiết trong `Word.pinyinTone` chưa xoá.
+ */
+export async function loadHsk1LexiconFromDb(db: Db): Promise<Hsk1Lexicon> {
+  const words = await db.word.findMany({
+    where: {
+      status: 'published',
+      deletedAt: null,
+      pinyinTone: { not: null },
+      wordLevels: { some: { level: { code: 'HSK1' } } },
+    },
+    select: { hanzi: true, pinyin: true, pinyinTone: true },
+    orderBy: { id: 'asc' },
+  });
+  const syllables = await db.$queryRaw<{ syllable: string }[]>`
+    SELECT DISTINCT s AS syllable
+    FROM "Word", regexp_split_to_table(lower("pinyinTone"), '[[:space:]]+') AS s
+    WHERE "pinyinTone" IS NOT NULL AND "deletedAt" IS NULL`;
+  return buildHsk1Lexicon([
+    ...syllables.map(({ syllable }) => ({
+      hanzi: '',
+      pinyin: '',
+      pinyin_tone: syllable,
+      level: null,
+    })),
+    ...words.map((w) => ({
+      hanzi: w.hanzi,
+      pinyin: w.pinyin,
+      pinyin_tone: w.pinyinTone,
+      level: 'HSK1',
+    })),
+  ]);
+}
 
 function sourceNotes(
   batch: MeaningBatch,
@@ -78,7 +123,7 @@ async function resolveWords(db: Db, batch: MeaningBatch, lexicon: Hsk1Lexicon) {
 }
 
 export async function importMeaningBatch(
-  prisma: PrismaClient,
+  db: Db,
   batch: MeaningBatch,
   lexicon: Hsk1Lexicon,
   options: { fileName: string; dryRun: boolean },
@@ -97,7 +142,7 @@ export async function importMeaningBatch(
   const sha = meaningBatchContentSha256(batch);
   const exampleStatus = exampleStatusFor(batch);
 
-  return prisma.$transaction(async (tx) => {
+  return inTransaction(db, async (tx) => {
     const existingSource = await tx.dataSource.findUnique({
       where: { code: batch.dataSource.code },
     });
@@ -216,11 +261,11 @@ export async function importMeaningBatch(
 }
 
 export async function rollbackMeaningBatch(
-  prisma: PrismaClient,
+  db: Db,
   dataSourceCode: string,
   options: { dryRun: boolean },
 ): Promise<{ examples: number; meanings: number }> {
-  return prisma.$transaction(async (tx) => {
+  return inTransaction(db, async (tx) => {
     const source = await tx.dataSource.findUnique({
       where: { code: dataSourceCode },
     });

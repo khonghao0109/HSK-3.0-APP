@@ -25,10 +25,17 @@ export interface BankPart {
   readonly key: string;
   /** Phần blueprint mà phần này thuộc về; mặc định = `key`. */
   readonly blueprintPart?: string;
+  /** Ảnh ghép dùng chung của bộ; khoá trong `images[]` (đề mẫu). */
+  readonly imageKey?: string | null;
   readonly questions: readonly BankQuestion[];
+}
+export interface BankImage {
+  readonly key: string;
+  readonly panels: readonly { readonly label: string }[];
 }
 export interface BankFile {
   readonly test: { readonly sourceKey: string };
+  readonly images?: readonly BankImage[];
   readonly sections: readonly {
     readonly skill: string;
     readonly parts: readonly BankPart[];
@@ -170,6 +177,17 @@ export function validateBankFiles(
         );
         if (!imported && optionCount - part.questions.length !== 1)
           add('set_extra_option', at, 'cần đúng một phương án thừa');
+        if (spec.format.endsWith('-chon-tranh')) {
+          const image = file.images?.find((img) => img.key === part.imageKey);
+          if (!image)
+            add('set_image_missing', at, `thiếu ảnh ${part.imageKey ?? ''}`);
+          else if (image.panels.length !== optionCount)
+            add(
+              'set_image_panels_mismatch',
+              at,
+              `ảnh ${image.key} có ${image.panels.length} ô, bộ có ${optionCount} phương án`,
+            );
+        }
       }
     }
   }

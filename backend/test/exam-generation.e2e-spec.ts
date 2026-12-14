@@ -22,6 +22,7 @@ type GeneratedData = {
   test: {
     id: number;
     status: string;
+    updatedAt: string;
     title: string;
     duration: number;
     passScore: number | null;
@@ -49,6 +50,9 @@ describe('Exam generation from blueprints (Q357)', () => {
   let singleFormat: string;
   let setFormat: string;
   const imageIds: number[] = [];
+  const audioIds: number[] = [];
+  let listeningCode = '';
+  let listenSetCode = '';
   const singles: number[] = [];
   let draftSingle: number;
   const setIds: number[] = [];
@@ -218,14 +222,16 @@ describe('Exam generation from blueprints (Q357)', () => {
         }
         await prisma.questionSet.deleteMany({ where: { id: { in: setIds } } });
         await prisma.examBlueprint.deleteMany({
-          where: { code: blueprintCode },
+          where: {
+            code: { in: [blueprintCode, listeningCode, listenSetCode] },
+          },
         });
         await prisma.question.updateMany({
           where: { id: { in: questionIds } },
           data: { status: ContentStatus.archived, deletedAt: new Date() },
         });
         await prisma.media.updateMany({
-          where: { id: { in: imageIds } },
+          where: { id: { in: [...imageIds, ...audioIds] } },
           data: { deletedAt: new Date() },
         });
       }
@@ -250,6 +256,12 @@ describe('Exam generation from blueprints (Q357)', () => {
     expect(missing.headers['cache-control']).toContain('no-store');
     expect(missing.body.error.code).toBe('BLUEPRINT_NOT_FOUND');
     await generate({ blueprintCode: 'Sai Định Dạng' }).expect(400);
+    // The admin dialog always sends includeDraft (false by default).
+    const missingWithFlag = await generate({
+      blueprintCode: 'khong-co-blueprint',
+      includeDraft: false,
+    }).expect(404);
+    expect(missingWithFlag.body.error.code).toBe('BLUEPRINT_NOT_FOUND');
   });
 
   it('creates a draft test from published questions and a whole set, reproducibly', async () => {
@@ -326,6 +338,240 @@ describe('Exam generation from blueprints (Q357)', () => {
     expect(data.parts[0]?.questionIds).toHaveLength(3);
   });
 
+  // Q459: đề sinh từ câu Nghe lẻ không có mp3 chung; mỗi câu có audio riêng.
+  it('fills a listening part with single questions that carry their own audio (Q459)', async () => {
+    const listenFormat = `gen-listen-${suffix}`;
+    listeningCode = `gen-listen-e2e-${suffix}`;
+    const withAudio: number[] = [];
+    for (let i = 0; i < 2; i += 1) {
+      const audio = await prisma.media.create({
+        data: {
+          url: `https://cdn.example.test/exam-gen/${suffix}/listen-${i}.mp3`,
+          type: 'audio',
+          mimeType: 'audio/mpeg',
+          duration: 5,
+          processingStatus: 'ready',
+        },
+        select: { id: true },
+      });
+      audioIds.push(audio.id);
+      withAudio.push(
+        await seedQuestion(listenFormat, ContentStatus.published, i + 1, {
+          skill: Skill.listening,
+          audioId: audio.id,
+        }),
+      );
+    }
+    // Câu nhập từ đề mẫu (hsk30) bị loại dù có audio; câu Nghe lẻ thiếu audio cũng bị loại.
+    const imported = await seedQuestion(
+      listenFormat,
+      ContentStatus.published,
+      1,
+      {
+        skill: Skill.listening,
+        audioId: audioIds[0] ?? null,
+        extraTag: 'hsk30',
+      },
+    );
+    const silent = await seedQuestion(
+      listenFormat,
+      ContentStatus.published,
+      1,
+      {
+        skill: Skill.listening,
+      },
+    );
+    const file: BlueprintFile = {
+      schemaVersion: 1,
+      blueprints: [
+        {
+          code: listeningCode,
+          level: 'HSK3',
+          title: 'Đề Nghe sinh tự động e2e',
+          instruction: null,
+          durationMinutes: 10,
+          passScore: 60,
+          version: 1,
+          status: 'draft',
+          sections: [
+            {
+              skill: 'listening',
+              title: 'Nghe',
+              instruction: null,
+              parts: [
+                {
+                  key: 'l',
+                  title: 'Phần 1',
+                  instruction: null,
+                  questionType: 'mcq',
+                  format: listenFormat,
+                  questionCount: 2,
+                  fromSet: false,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    expect(validateBlueprintFile(file)).toEqual([]);
+    await importBlueprints(prisma, file);
+
+    const generated: GeneratedData[] = [];
+    for (const seed of ['l1', 'l2', 'l3', 'l4']) {
+      const response = await generate({ blueprintCode: listeningCode, seed });
+      expect(response.status).toBe(201);
+      const data = response.body.data as GeneratedData;
+      testIds.push(data.test.id);
+      generated.push(data);
+      expect([...(data.parts[0]?.questionIds ?? [])].sort()).toEqual(
+        [...withAudio].sort(),
+      );
+      expect(data.parts[0]?.questionIds).not.toContain(imported);
+      expect(data.parts[0]?.questionIds).not.toContain(silent);
+    }
+
+    // Không có mp3 chung nhưng mọi câu có audio riêng → xuất bản được.
+    const first = generated[0]?.test;
+    await request(app.getHttpServer())
+      .post(`/api/v1/admin/cms/tests/${String(first?.id)}/publish`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ expectedUpdatedAt: first?.updatedAt })
+      .expect(201);
+
+    // Một câu mất audio riêng → section_audio_required.
+    await prisma.question.update({
+      where: { id: withAudio[1] },
+      data: { audioId: null },
+    });
+    // Đề đã xuất bản hiện cho người học; đề sinh còn nháp thì không.
+    const listed = await request(app.getHttpServer())
+      .get('/api/v1/exam/tests?levelCode=HSK3&limit=100')
+      .set('Authorization', `Bearer ${learnerToken}`)
+      .expect(200);
+    const listedIds = (listed.body.data as { testId: number }[]).map(
+      (item) => item.testId,
+    );
+    expect(listedIds).toContain(first?.id);
+    for (const draft of generated.slice(1))
+      expect(listedIds).not.toContain(draft.test.id);
+
+    const second = generated[1]?.test;
+    const blocked = await request(app.getHttpServer())
+      .post(`/api/v1/admin/cms/tests/${String(second?.id)}/publish`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ expectedUpdatedAt: second?.updatedAt })
+      .expect(409);
+    expect(blocked.body.error.code).toBe('TEST_NOT_PUBLISHABLE');
+    expect(blocked.body.error.details.reasons).toEqual([
+      { code: 'section_audio_required', field: 'sections[0].audioId' },
+    ]);
+  });
+
+  // Q459: bộ Nghe không có audio chung và câu trong bộ cũng không có audio → không được chọn.
+  it('never picks a listening set without any playable audio (Q459)', async () => {
+    const listenSetFormat = `gen-listen-set-${suffix}`;
+    listenSetCode = `gen-listen-set-e2e-${suffix}`;
+    const audio = await prisma.media.create({
+      data: {
+        url: `https://cdn.example.test/exam-gen/${suffix}/listen-set.mp3`,
+        type: 'audio',
+        mimeType: 'audio/mpeg',
+        duration: 5,
+        processingStatus: 'ready',
+      },
+      select: { id: true },
+    });
+    audioIds.push(audio.id);
+    const created: number[] = [];
+    for (const audioId of [audio.id, null]) {
+      const members = [
+        await seedQuestion(listenSetFormat, ContentStatus.published, 1, {
+          skill: Skill.listening,
+        }),
+        await seedQuestion(listenSetFormat, ContentStatus.published, 2, {
+          skill: Skill.listening,
+        }),
+      ];
+      const set = await prisma.questionSet.create({
+        data: {
+          sourceKey: `exam-gen:${suffix}:listen-set-${String(audioId)}`,
+          levelId,
+          skill: Skill.listening,
+          format: listenSetFormat,
+          audioId,
+          status: ContentStatus.published,
+          items: {
+            create: members.map((questionId, orderIndex) => ({
+              questionId,
+              orderIndex,
+            })),
+          },
+        },
+        select: { id: true },
+      });
+      setIds.push(set.id);
+      created.push(set.id);
+    }
+    const [withAudio, silent] = created;
+    const file: BlueprintFile = {
+      schemaVersion: 1,
+      blueprints: [
+        {
+          code: listenSetCode,
+          level: 'HSK3',
+          title: 'Đề Nghe theo bộ e2e',
+          instruction: null,
+          durationMinutes: 10,
+          passScore: 60,
+          version: 1,
+          status: 'draft',
+          sections: [
+            {
+              skill: 'listening',
+              title: 'Nghe',
+              instruction: null,
+              parts: [
+                {
+                  key: 's',
+                  title: 'Phần 1',
+                  instruction: null,
+                  questionType: 'mcq',
+                  format: listenSetFormat,
+                  questionCount: 2,
+                  fromSet: true,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    expect(validateBlueprintFile(file)).toEqual([]);
+    await importBlueprints(prisma, file);
+
+    for (const seed of ['s1', 's2', 's3', 's4']) {
+      const response = await generate({ blueprintCode: listenSetCode, seed });
+      expect(response.status).toBe(201);
+      const data = response.body.data as GeneratedData;
+      testIds.push(data.test.id);
+      expect(data.parts[0]?.setId).toBe(withAudio);
+      expect(data.parts[0]?.setId).not.toBe(silent);
+    }
+
+    // Chỉ còn bộ không có audio → thiếu nguồn, không sinh đề không phát được.
+    await prisma.questionSet.update({
+      where: { id: withAudio },
+      data: { status: ContentStatus.draft },
+    });
+    const response = await generate({
+      blueprintCode: listenSetCode,
+      seed: 's5',
+    });
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe('BLUEPRINT_POOL_INSUFFICIENT');
+  });
+
   function generate(body: Record<string, unknown>) {
     return request(app.getHttpServer())
       .post('/api/v1/admin/cms/tests/generate')
@@ -337,18 +583,33 @@ describe('Exam generation from blueprints (Q357)', () => {
     format: string,
     status: ContentStatus,
     difficulty: number,
+    options: {
+      skill?: Skill;
+      audioId?: number | null;
+      extraTag?: string;
+    } = {},
   ): Promise<number> {
-    const tag = await prisma.tag.upsert({
-      where: { slug: format },
-      update: {},
-      create: { name: format, slug: format },
-      select: { id: true },
-    });
+    const tagIds: number[] = [];
+    for (const slug of [
+      format,
+      ...(options.extraTag ? [options.extraTag] : []),
+    ])
+      tagIds.push(
+        (
+          await prisma.tag.upsert({
+            where: { slug },
+            update: {},
+            create: { name: slug, slug },
+            select: { id: true },
+          })
+        ).id,
+      );
     const question = await prisma.question.create({
       data: {
         content: `Câu sinh đề ${format} ${questionIds.length}`,
         type: QuestionType.mcq,
-        skill: Skill.reading,
+        skill: options.skill ?? Skill.reading,
+        audioId: options.audioId ?? null,
         levelId,
         answers: {
           options: [
@@ -363,7 +624,7 @@ describe('Exam generation from blueprints (Q357)', () => {
         ...(status === ContentStatus.published
           ? { publishedAt: new Date() }
           : {}),
-        tags: { create: { tagId: tag.id } },
+        tags: { create: tagIds.map((tagId) => ({ tagId })) },
       },
       select: { id: true },
     });

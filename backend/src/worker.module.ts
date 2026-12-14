@@ -17,6 +17,7 @@ import { SendAccountDeletionScheduledJob } from './modules/user/jobs/send-accoun
 import { DataExportJob } from './modules/user/jobs/data-export.job';
 import { PurgeExpiredExportsJob } from './modules/user/jobs/purge-expired-exports.job';
 import { SendStudyRemindersJob } from './modules/reminders/send-study-reminders.job';
+import { ScheduledPublishWorkerModule } from './modules/cms/scheduled-publish/scheduled-publish-worker.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { SendStudyRemindersJob } from './modules/reminders/send-study-reminders.
     JobsModule.register({ isWorker: true }),
     MailerModule,
     StorageModule,
+    ScheduledPublishWorkerModule,
   ],
   providers: [
     PurgeExpiredSessionsJob,

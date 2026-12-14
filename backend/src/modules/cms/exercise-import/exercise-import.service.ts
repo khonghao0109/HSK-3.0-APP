@@ -578,7 +578,7 @@ function compareImportErrors(
   );
 }
 
-function parseImportIdempotencyKey(value: string | undefined): string {
+export function parseImportIdempotencyKey(value: string | undefined): string {
   if (
     !value ||
     value.length < 8 ||

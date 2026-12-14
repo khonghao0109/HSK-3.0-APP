@@ -11,12 +11,25 @@ import { CmsTransactionCoordinator } from './cms-transaction-coordinator';
 import { DataSourcesService } from './data-sources.service';
 import { ExerciseAuthoringService } from './exercise-authoring.service';
 import { ExerciseImportService } from './exercise-import/exercise-import.service';
+import { LevelAuthoringController } from './level-authoring.controller';
+import { LevelAuthoringService } from './level-authoring.service';
+import { MeaningBatchAdminController } from './meaning-batch-admin.controller';
+import { MeaningBatchAdminService } from './meaning-batch-admin.service';
 import { MediaAdminService } from './media-admin.service';
 import { MediaFileProcessor } from './media-ingestion/media-file.processor';
 import { MediaIngestionConcurrencyLimiter } from './media-ingestion/media-ingestion-concurrency.limiter';
 import { MediaIngestionReconciliationService } from './media-ingestion/media-ingestion-reconciliation.service';
 import { QuestionAuthoringService } from './question-authoring.service';
+import { QuestionImportController } from './question-import.controller';
+import { QuestionImportService } from './question-import.service';
+import { ScheduledPublishController } from './scheduled-publish/scheduled-publish.controller';
+import { ScheduledPublishRunner } from './scheduled-publish/scheduled-publish.runner';
+import { ScheduledPublishService } from './scheduled-publish/scheduled-publish.service';
+import { StoryAuthoringController } from './story-authoring.controller';
+import { StoryAuthoringService } from './story-authoring.service';
 import { TestAuthoringService } from './test-authoring.service';
+import { WordAuthoringController } from './word-authoring.controller';
+import { WordAuthoringService } from './word-authoring.service';
 import { ExamGenerationService } from './exam-generation/exam-generation.service';
 import { MediaIngestionService } from './media-ingestion/media-ingestion.service';
 import { MediaIngestionBoundaryInterceptor } from './media-ingestion/media-ingestion-boundary.interceptor';
@@ -33,16 +46,29 @@ import { VideoSubtitlesService } from './video/video-subtitles.service';
   controllers: [
     CmsController,
     CourseAuthoringController,
+    LevelAuthoringController,
+    MeaningBatchAdminController,
+    QuestionImportController,
+    ScheduledPublishController,
+    StoryAuthoringController,
     VideoAuthoringController,
+    WordAuthoringController,
   ],
   providers: [
     CmsService,
     CourseAuthoringService,
+    LevelAuthoringService,
+    MeaningBatchAdminService,
+    ScheduledPublishRunner,
+    ScheduledPublishService,
+    StoryAuthoringService,
+    WordAuthoringService,
     CmsTransactionCoordinator,
     DataSourcesService,
     ExerciseAuthoringService,
     ExerciseImportService,
     QuestionAuthoringService,
+    QuestionImportService,
     TestAuthoringService,
     ExamGenerationService,
     MediaAdminService,

@@ -1,19 +1,22 @@
 #!/usr/bin/env bash
 # Ghép tranh lẻ của đề thi thành ảnh ghép có nhãn A/B/C… (PO 18/11/2026, Q350).
 # AI không vẽ chữ; nhãn do script vẽ. Ô bằng nhau, nền giấy kem, nhãn tròn navy.
-#   bash scripts/content/compose-exam-images.sh [raw_dir] [out_dir]
-# Cần ImageMagick 7 (`magick`). Đọc danh sách ảnh từ content/hsk1/exam/mock-01.json.
+#   bash scripts/content/compose-exam-images.sh [raw_dir] [out_dir] [exam_json]
+# Cần ImageMagick 7 (`magick`). Đọc danh sách ảnh `images[]` từ exam_json
+# (mặc định content/hsk1/exam/mock-01.json; đường dẫn tương đối tính từ backend/).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 RAW="${1:-$HOME/hsk-media/hsk1-slice/images/raw}"
 OUT="${2:-$HOME/hsk-media/hsk1-slice/images}"
+EXAM_JSON="${3:-content/hsk1/exam/mock-01.json}"
+[[ -f "$EXAM_JSON" ]] || { echo "thiếu $EXAM_JSON" >&2; exit 1; }
 FONT="${LABEL_FONT:-/System/Library/Fonts/Supplemental/Arial Bold.ttf}"
 TILE=512 GAP=16 BG='#FBF7EF' NAVY='#0D3152'
 mkdir -p "$OUT"
 node -e '
-const m=require("./content/hsk1/exam/mock-01.json");
+const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));
 for (const i of m.images) console.log(i.key, i.panels.map(p=>p.label).join(""));
-' | while read -r key labels; do
+' "$EXAM_JSON" | while read -r key labels; do
   tiles=()
   for ((i = 0; i < ${#labels}; i++)); do
     label="${labels:i:1}"

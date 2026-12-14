@@ -40,8 +40,11 @@ describe('Strict JSON boolean contract E2E', () => {
     await app.listen(0, '127.0.0.1');
     prisma = app.get(PrismaService);
 
-    const level = await prisma.level.create({
-      data: {
+    // upsert: other suites on the shared e2e DB may have created HSK6 first.
+    const level = await prisma.level.upsert({
+      where: { code: 'HSK6' },
+      update: { status: 'published', deletedAt: null },
+      create: {
         code: 'HSK6',
         name: 'HSK 6',
         orderIndex: 6,

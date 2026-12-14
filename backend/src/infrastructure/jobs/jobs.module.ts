@@ -104,6 +104,16 @@ export class JobsModule {
                 name: JOB_NAMES.SEND_STUDY_REMINDERS,
                 options: { policy: 'singleton', retryLimit: 0 },
               },
+              // M5.4: `short` keeps one queued job per singletonKey, so the
+              // sweeper can re-send a pending schedule without duplicating it.
+              {
+                name: JOB_NAMES.CMS_SCHEDULED_PUBLISH,
+                options: { policy: 'short', retryLimit: 3, retryBackoff: true },
+              },
+              {
+                name: JOB_NAMES.CMS_SCHEDULED_PUBLISH_SWEEP,
+                options: { retryLimit: 3, retryBackoff: true },
+              },
             ];
 
             for (const queue of queuesToCreate) {

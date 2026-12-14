@@ -85,18 +85,26 @@ export type Hsk1Lexicon = {
   syllables: Set<string>;
 };
 
+export type Hsk1LexiconRow = {
+  hanzi: string;
+  pinyin: string;
+  pinyin_tone?: string | null;
+  level: string | null;
+};
+
 export function loadHsk1Lexicon(backendRoot: string): Hsk1Lexicon {
-  const rows = JSON.parse(
-    readFileSync(
-      join(backendRoot, 'scripts/dictionary/parsed/final_words.json'),
-      'utf8',
-    ),
-  ) as {
-    hanzi: string;
-    pinyin: string;
-    pinyin_tone?: string | null;
-    level: string | null;
-  }[];
+  return buildHsk1Lexicon(
+    JSON.parse(
+      readFileSync(
+        join(backendRoot, 'scripts/dictionary/parsed/final_words.json'),
+        'utf8',
+      ),
+    ) as Hsk1LexiconRow[],
+  );
+}
+
+/** Lexicon từ các dòng dạng `final_words.json` (file cho CLI, DB cho admin). */
+export function buildHsk1Lexicon(rows: Hsk1LexiconRow[]): Hsk1Lexicon {
   const readings = new Map<
     string,
     { pinyin: string; marked: string; tone: string }[]

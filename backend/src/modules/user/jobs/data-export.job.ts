@@ -196,6 +196,11 @@ export const EXPORT_COVERAGE: ExportCoverage = {
       reason: 'Tiến trình nhập dữ liệu CMS, không phải dữ liệu cá nhân',
     },
     {
+      model: 'ScheduledPublish',
+      reason:
+        'Lịch hẹn giờ xuất bản nội dung CMS của admin, không phải dữ liệu cá nhân',
+    },
+    {
       model: 'Question',
       reason: 'Câu hỏi đề thi hệ thống, không phải dữ liệu cá nhân',
     },

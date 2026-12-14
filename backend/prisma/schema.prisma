@@ -195,6 +195,14 @@ enum ContentEntityType {
   video
 }
 
+/// M5.4 hẹn giờ xuất bản: vòng đời một lịch.
+enum ScheduledPublishStatus {
+  pending
+  done
+  failed
+  cancelled
+}
+
 enum ContentReviewDecision {
   approved
   changes_requested
@@ -209,6 +217,8 @@ enum ImportJobStatus {
   completed
   failed
   cancelled
+  /// M1.2a (Q460): lô nghĩa đã nạp rồi bị "Hoàn tác" (gỡ khỏi người học).
+  rolled_back
 }
 
 enum LearningEventType {
@@ -339,6 +349,8 @@ model User {
   performedContentReviews  ContentReview[]          @relation("ContentReviewer")
   auditLogs                AuditLog[]               @relation("AuditActor")
   importJobs               ImportJob[]              @relation("ImportJobCreator")
+  reviewedImportJobs       ImportJob[]              @relation("ImportJobReviewer")
+  scheduledPublishes       ScheduledPublish[]       @relation("ScheduledPublishRequester")
   courseEnrollments        CourseEnrollment[]
   aiChatAccess             AiChatAccess?
   grantedAiChatAccesses    AiChatAccess[]           @relation("AiChatAccessGrantedBy")
@@ -483,14 +495,17 @@ enum StudyReminderChannel {
 /// channel. The row is claimed before sending; a retryable failure deletes it
 /// so the next run (still inside the 60-minute window) tries again.
 model StudyReminderDispatch {
-  id        Int                  @id @default(autoincrement())
-  userId    Int
+  id              Int                  @id @default(autoincrement())
+  userId          Int
   /// The learner's local day of the reminder (UserProfile.timezone).
-  localDate DateTime             @db.Date
-  channel   StudyReminderChannel
-  createdAt DateTime             @default(now())
+  localDate       DateTime             @db.Date
+  channel         StudyReminderChannel
+  createdAt       DateTime             @default(now())
   /// Null while sending, or when the mail failed for good (never retried).
-  sentAt    DateTime?
+  sentAt          DateTime?
+  /// M5.8 (Q480): sha256 hex of the one-click "Tắt nhắc nhở" token of this
+  /// mail (the raw token is only in the email); valid 30 days from createdAt.
+  optOutTokenHash String?              @unique
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1782,6 +1797,36 @@ model AuditLog {
   @@index([correlationId])
 }
 
+/// M5.4: hẹn giờ xuất bản nội dung CMS. Job pg-boss `cms.scheduled-publish` gọi lại đúng
+/// hàm publish hiện có với quyền của người hẹn; lỗi nghiệp vụ → `failed` + `lastError`.
+model ScheduledPublish {
+  id                Int                    @id @default(autoincrement())
+  entityType        ContentEntityType
+  entityId          Int
+  /// Bản sửa đã duyệt sẽ xuất bản; null với `test` (không có revision).
+  revisionId        Int?
+  /// Khoá lạc quan của `test`; null với nội dung có revision.
+  expectedUpdatedAt DateTime?
+  publishAt         DateTime
+  status            ScheduledPublishStatus @default(pending)
+  requestedById     Int
+  lastError         Json?
+  /// Số lượt job lỗi hạ tầng; tới trần (5) thì lịch thành `failed`.
+  attempts          Int                    @default(0)
+  completedAt       DateTime?
+  cancelledAt       DateTime?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  requestedBy User @relation("ScheduledPublishRequester", fields: [requestedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  // SQL-only (migration 20261212100000): partial unique
+  // ScheduledPublish_one_pending_per_entity_key ("entityType", "entityId") WHERE status = 'pending'.
+  @@index([status, publishAt])
+  @@index([entityType, entityId, createdAt])
+  @@index([requestedById])
+}
+
 model ImportJob {
   id             Int               @id @default(autoincrement())
   dataSourceId   Int?
@@ -1798,16 +1843,21 @@ model ImportJob {
   summary        Json?
   startedAt      DateTime?
   completedAt    DateTime?
+  /// M1.2a (Q185): admin đã đăng nhập duyệt lô nghĩa; AI không bao giờ là người duyệt.
+  reviewedById   Int?
+  reviewedAt     DateTime?
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 
   dataSource DataSource?      @relation(fields: [dataSourceId], references: [id], onDelete: SetNull)
   createdBy  User?            @relation("ImportJobCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  reviewedBy User?            @relation("ImportJobReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   rowErrors  ImportRowError[]
 
   @@index([status, createdAt])
   @@index([dataSourceId])
   @@index([createdById, createdAt])
+  @@index([reviewedById])
 }
 
 model ImportRowError {
@@ -1842,6 +1892,8 @@ model Question {
   contentHash   String?
   status        ContentStatus @default(draft)
   dataSourceId  Int?
+  /// M5.4 import (Q99/Q114); CHECK Question_sourceKey_check is SQL-only.
+  sourceKey     String?
   createdById   Int?
   updatedById   Int?
   publishedById Int?
@@ -1864,6 +1916,7 @@ model Question {
   grammarPoints QuestionGrammarPoint[]
   setItem       QuestionSetItem?
 
+  @@unique([dataSourceId, sourceKey])
   @@index([levelId, skill, status, deletedAt])
   @@index([type])
   @@index([difficulty])

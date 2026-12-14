@@ -24,6 +24,7 @@ import {
 import { validateTopicContentBlocks } from '../../common/validation/topic-content-blocks';
 import { PrismaService } from '../../prisma/prisma.service';
 
+import { lockActiveCmsActor } from './cms-actor-lock';
 import {
   assertAdminActor,
   classifyCmsPersistenceError,
@@ -43,7 +44,7 @@ import { ReviewRevisionDto } from './dto/review-revision.dto';
 import { SetLessonImagesDto } from './dto/set-lesson-images.dto';
 import { CMS_MEDIA_SELECT, unusableMediaReason } from './media-usability';
 
-const REVISION_SELECT = {
+export const REVISION_SELECT = {
   id: true,
   entityType: true,
   entityId: true,
@@ -126,7 +127,7 @@ const TOPIC_LIST_ITEM_SELECT = {
 
 // B1: latestRevision dạng tóm tắt — không snapshot/contentHash, chỉ tối đa 1
 // review mới nhất (đủ để suy ra "Trạng thái duyệt" theo TL-11).
-const REVISION_SUMMARY_SELECT = {
+export const REVISION_SUMMARY_SELECT = {
   id: true,
   entityId: true,
   revision: true,
@@ -285,6 +286,7 @@ export class CmsService {
     assertAdminActor(actor);
     return this.executeMutation(async () =>
       this.prisma.$transaction(async (tx) => {
+        await lockActiveCmsActor(tx, actor.id);
         await this.assertLevelExists(tx, dto.levelId);
         // ADR-009 C4: the DB trigger puts it in the HSK3_TOPIC unit of its Level.
         return this.insertDraftLesson(tx, actor, context, dto, {
@@ -304,6 +306,7 @@ export class CmsService {
     assertAdminActor(actor);
     return this.executeMutation(async () =>
       this.prisma.$transaction(async (tx) => {
+        await lockActiveCmsActor(tx, actor.id);
         const rows = await tx.$queryRaw<Array<{ id: number }>>`
           SELECT "id" FROM "CourseUnit"
           WHERE "id" = ${courseUnitId} AND "deletedAt" IS NULL
@@ -393,6 +396,7 @@ export class CmsService {
 
     return this.executeMutation(async () =>
       this.prisma.$transaction(async (tx) => {
+        await lockActiveCmsActor(tx, actor.id);
         await this.lockLessonForOperation(
           tx,
           'lesson.create_revision',
@@ -479,6 +483,7 @@ export class CmsService {
     assertAdminActor(actor);
     return this.executeMutation(async () =>
       this.prisma.$transaction(async (tx) => {
+        await lockActiveCmsActor(tx, actor.id);
         await this.lockLessonForOperation(tx, 'lesson.publish', lessonId);
         const lesson = await tx.lesson.findFirst({
           where: { id: lessonId },
@@ -554,6 +559,7 @@ export class CmsService {
     assertAdminActor(actor);
     return this.executeMutation(async () =>
       this.prisma.$transaction(async (tx) => {
+        await lockActiveCmsActor(tx, actor.id);
         await this.lockLessonForOperation(tx, 'lesson.archive', lessonId);
         const lesson = await tx.lesson.findFirst({
           where: { id: lessonId },
@@ -613,6 +619,7 @@ export class CmsService {
     }
     return this.executeMutation(async () =>
       this.prisma.$transaction(async (tx) => {
+        await lockActiveCmsActor(tx, actor.id);
         await this.lockLessonForOperation(tx, 'lesson.images_update', lessonId);
         const lesson = await tx.lesson.findFirst({
           where: { id: lessonId },
@@ -725,6 +732,7 @@ export class CmsService {
     assertTopicContentBlocks(snapshot);
     return this.executeMutation(async () =>
       this.prisma.$transaction(async (tx) => {
+        await lockActiveCmsActor(tx, actor.id);
         await this.lockLessonForOperation(tx, 'topic.create', dto.lessonId);
         await this.assertLessonParentExists(tx, dto.lessonId);
         const topic = await tx.topic.create({
@@ -775,6 +783,7 @@ export class CmsService {
     assertTopicContentBlocks(snapshot);
     return this.executeMutation(async () =>
       this.prisma.$transaction(async (tx) => {
+        await lockActiveCmsActor(tx, actor.id);
         const parentLessonId = await this.lockTopicHierarchyForOperation(
           tx,
           'topic.create_revision',
@@ -859,6 +868,7 @@ export class CmsService {
     assertAdminActor(actor);
     return this.executeMutation(async () =>
       this.prisma.$transaction(async (tx) => {
+        await lockActiveCmsActor(tx, actor.id);
         await this.lockTopicHierarchyForOperation(tx, 'topic.publish', topicId);
         const topic = await tx.topic.findFirst({
           where: { id: topicId },
@@ -934,6 +944,7 @@ export class CmsService {
     assertAdminActor(actor);
     return this.executeMutation(async () =>
       this.prisma.$transaction(async (tx) => {
+        await lockActiveCmsActor(tx, actor.id);
         await this.lockTopicHierarchyForOperation(tx, 'topic.archive', topicId);
         const topic = await tx.topic.findFirst({
           where: { id: topicId },
@@ -983,6 +994,7 @@ export class CmsService {
     assertAdminActor(actor);
     return this.executeMutation(async () =>
       this.prisma.$transaction(async (tx) => {
+        await lockActiveCmsActor(tx, actor.id);
         if (entityType === 'topic') {
           const parentLessonId = await this.lockTopicHierarchyForOperation(
             tx,
@@ -1270,7 +1282,7 @@ export class CmsService {
 
   private async assertLessonPublishReady(
     tx: Prisma.TransactionClient,
-    lesson: { levelId: number | null; courseUnitId: number | null },
+    lesson: { levelId: number | null; courseUnitId: number },
     lessonId: number,
   ) {
     const levelId = lesson.levelId;
@@ -1331,19 +1343,16 @@ export class CmsService {
 
   private async assertCourseParentPublished(
     tx: Prisma.TransactionClient,
-    courseUnitId: number | null,
+    courseUnitId: number,
   ) {
-    const unit =
-      courseUnitId === null
-        ? null
-        : await tx.courseUnit.findUnique({
-            where: { id: courseUnitId },
-            select: {
-              status: true,
-              deletedAt: true,
-              course: { select: { status: true, deletedAt: true } },
-            },
-          });
+    const unit = await tx.courseUnit.findUnique({
+      where: { id: courseUnitId },
+      select: {
+        status: true,
+        deletedAt: true,
+        course: { select: { status: true, deletedAt: true } },
+      },
+    });
     if (!unit || unit.status !== 'published' || unit.deletedAt !== null) {
       throw new ConflictException({
         code: 'LESSON_UNIT_NOT_PUBLISHED',
@@ -1513,7 +1522,7 @@ function parseTopicSnapshot(snapshot: Prisma.JsonValue): TopicSnapshot {
   return topicSnapshot(dto);
 }
 
-function requireContentHash(value: string | null): string {
+export function requireContentHash(value: string | null): string {
   if (!value) {
     throw new ConflictException({
       code: 'CONTENT_REVISION_INVALID',

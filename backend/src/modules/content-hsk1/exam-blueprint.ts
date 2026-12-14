@@ -270,6 +270,8 @@ export interface ExamSetSource {
       readonly title: string;
       readonly instruction: string;
       readonly imageKey: string | null;
+      /** Q459: mp3 riêng của bộ (khoá trong sổ media), vd. hội thoại phần l3. */
+      readonly audioKey?: string | null;
       readonly questions: readonly { readonly sourceKey: string }[];
     }[];
   }[];
@@ -318,6 +320,11 @@ export async function importQuestionSets(
           : (input.ledger.media[part.imageKey]?.id ?? null);
       if (part.imageKey !== null && imageId === null)
         throw new Error(`${sourceKey}: sổ thiếu ảnh ${part.imageKey}`);
+      const audioKey = part.audioKey ?? null;
+      const audioId =
+        audioKey === null ? null : (input.ledger.media[audioKey]?.id ?? null);
+      if (audioKey !== null && audioId === null)
+        throw new Error(`${sourceKey}: sổ thiếu audio ${audioKey}`);
       result[sourceKey] = await prisma.$transaction(async (tx) => {
         const questions = await tx.question.findMany({
           where: { id: { in: questionIds } },
@@ -337,6 +344,7 @@ export async function importQuestionSets(
           title: part.title,
           instruction: part.instruction,
           imageId,
+          audioId,
           status,
         };
         const set = await tx.questionSet.upsert({
