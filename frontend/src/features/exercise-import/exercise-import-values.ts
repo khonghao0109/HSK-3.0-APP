@@ -98,6 +98,62 @@ export const IMPORT_TEXT = {
   errorsTruncated: 'Hiện 100 lỗi đầu; xem trước lại để có đủ danh sách.',
 } as const;
 
+/** M5.4 (Q99/Q114): loại dữ liệu của trang Nhập dữ liệu, giữ ở `?type=`. */
+export type ImportKind = 'exercise' | 'question';
+
+export function parseImportKind(value: unknown): ImportKind {
+  return value === 'question' ? 'question' : 'exercise';
+}
+
+export const IMPORT_KIND_LABEL = 'Loại dữ liệu';
+
+/** Endpoint BFF + câu chữ khác nhau theo loại; phần còn lại dùng IMPORT_TEXT. */
+export const IMPORT_KINDS: Record<
+  ImportKind,
+  {
+    label: string;
+    href: string;
+    previewUrl: string;
+    commitUrl: string;
+    resultKey: 'exercises' | 'questions';
+    intro: string;
+    sourceHelp: string;
+    fileHelp: string;
+    successStatus: (count: number) => string;
+  }
+> = {
+  exercise: {
+    label: 'Bài tập',
+    href: '/admin/import',
+    previewUrl: '/api/admin/exercise-imports/preview',
+    commitUrl: '/api/admin/exercise-imports',
+    resultKey: 'exercises',
+    intro: IMPORT_TEXT.intro,
+    sourceHelp: IMPORT_TEXT.sourceHelp,
+    fileHelp: IMPORT_TEXT.fileHelp,
+    successStatus: IMPORT_TEXT.successStatus,
+  },
+  question: {
+    label: 'Câu hỏi',
+    href: '/admin/import?type=question',
+    previewUrl: '/api/admin/question-imports/preview',
+    commitUrl: '/api/admin/question-imports',
+    resultKey: 'questions',
+    intro: 'Nhập câu hỏi từ tệp JSON. Câu nhập vào ở trạng thái Bản nháp.',
+    sourceHelp:
+      'Chọn đúng nguồn biên soạn của câu hỏi; nguồn mới do quản trị hệ thống thêm.',
+    fileHelp:
+      'Tệp .json là một mảng câu hỏi (tối đa 150 dòng, 90 KB). Mỗi dòng có sourceKey và các trường như form soạn câu hỏi: type, skill, levelId, content, answers, correctAnswer.',
+    successStatus: (count: number) =>
+      `Đã nhập ${count} câu hỏi ở trạng thái Bản nháp.`,
+  },
+};
+
+export const QUESTION_IMPORT_RESULT_LINK = {
+  label: 'Xem câu hỏi',
+  href: '/admin/questions?status=draft',
+} as const;
+
 /** 90 000 byte → "87,9 KB" (dấu phẩy thập phân kiểu Việt Nam). */
 export function formatImportBytes(bytes: number): string {
   const kb = bytes / 1024;

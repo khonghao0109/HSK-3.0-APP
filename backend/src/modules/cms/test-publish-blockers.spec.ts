@@ -391,4 +391,48 @@ describe('collectTestPublishBlockers', () => {
     ]);
     expect(listening(null, Skill.reading)).toEqual([]);
   });
+
+  // Q459: không có mp3 chung thì mọi câu Nghe phải có audio riêng (câu hoặc nhóm).
+  const perQuestion = (
+    questionAudio: Array<number | null>,
+    groupAudioId: number | null = null,
+  ) =>
+    collectTestPublishBlockers({
+      test: tree({
+        sections: [
+          {
+            skill: Skill.listening,
+            audioId: null,
+            groups: [
+              {
+                audioId: groupAudioId,
+                imageId: null,
+                placements: questionAudio.map((_, index) => ({
+                  testQuestion: { questionId: 10 + index },
+                })),
+              },
+            ],
+          },
+        ],
+      }),
+      questions: questionAudio.map((audioId, index) => ({
+        ...PUBLISHED_QUESTION,
+        id: 10 + index,
+        skill: Skill.listening,
+        audioId,
+      })),
+      media: [readyAudio(20), readyAudio(23)],
+      levelExists: true,
+    });
+
+  it('accepts a listening section whose every question has its own audio (Q459)', () => {
+    expect(perQuestion([20, 23])).toEqual([]);
+    expect(perQuestion([null, null], 20)).toEqual([]);
+  });
+
+  it('still requires section audio when one listening question has none (Q459)', () => {
+    expect(perQuestion([20, null])).toEqual([
+      { code: 'section_audio_required', field: 'sections[0].audioId' },
+    ]);
+  });
 });

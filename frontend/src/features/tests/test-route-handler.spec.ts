@@ -16,6 +16,7 @@ import {
   handleTestArchive,
   handleTestCreate,
   handleTestDuplicate,
+  handleTestGenerate,
   handleTestPublish,
   handleTestStructureReplace,
   handleTestUpdate,
@@ -28,6 +29,7 @@ const STRUCTURE_URL = `${ORIGIN}/api/admin/tests/9/structure`;
 const PUBLISH_URL = `${ORIGIN}/api/admin/tests/9/publish`;
 const ARCHIVE_URL = `${ORIGIN}/api/admin/tests/9/archive`;
 const DUPLICATE_URL = `${ORIGIN}/api/admin/tests/9/duplicate`;
+const GENERATE_URL = `${ORIGIN}/api/admin/tests/generate`;
 const UPDATED_AT = '2026-10-01T00:00:00.000Z';
 
 function mutate(
@@ -440,5 +442,97 @@ describe('Test builder BFF mutations (M4.1b, TL-105)', () => {
       (await handleTestDuplicate(mutate(DUPLICATE_URL, 'POST', null), '9'))
         .status,
     ).toBe(503);
+  });
+
+  // Q357: nút "Sinh đề" ở /admin/tests.
+  describe('handleTestGenerate', () => {
+    const GENERATE_PAYLOAD = JSON.stringify({
+      blueprintCode: 'hsk1-standard',
+      includeDraft: true,
+      title: 'Đề sinh',
+      seed: 'bo-qua',
+      createdById: 1,
+    });
+
+    it('checks origin and session before the backend', async () => {
+      expect(
+        (
+          await handleTestGenerate(
+            mutate(GENERATE_URL, 'POST', GENERATE_PAYLOAD, {
+              origin: 'https://attacker.example',
+            }),
+          )
+        ).status,
+      ).toBe(403);
+      expect(
+        (
+          await handleTestGenerate(
+            mutate(GENERATE_URL, 'POST', GENERATE_PAYLOAD, { cookie: false }),
+          )
+        ).status,
+      ).toBe(401);
+      expect(
+        (await handleTestGenerate(mutate(GENERATE_URL, 'POST', '[1]'))).status,
+      ).toBe(400);
+      expect(backendRequest).not.toHaveBeenCalled();
+    });
+
+    it('forwards only the dialog keys and returns the generated test detail with 201', async () => {
+      backendRequest.mockResolvedValueOnce({
+        success: true,
+        data: {
+          blueprintCode: 'hsk1-standard',
+          seed: 'abc',
+          parts: [],
+          test: detailResponse().data,
+        },
+      });
+      const response = await handleTestGenerate(
+        mutate(GENERATE_URL, 'POST', GENERATE_PAYLOAD),
+      );
+      expect(response.status).toBe(201);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(
+        ((await response.json()) as { data: { id: number } }).data.id,
+      ).toBe(9);
+      const [path, options] = backendRequest.mock.calls[0] as [
+        string,
+        { method: string; token: string; body: unknown },
+      ];
+      expect(path).toBe('/api/v1/admin/cms/tests/generate');
+      expect(options.method).toBe('POST');
+      expect(options.token).toBe('test-token');
+      expect(options.body).toEqual({
+        blueprintCode: 'hsk1-standard',
+        includeDraft: true,
+        title: 'Đề sinh',
+      });
+    });
+
+    it('keeps the pool shortage details of a 422', async () => {
+      backendRequest.mockRejectedValueOnce(
+        new BackendRequestError({
+          status: 422,
+          kind: 'validation',
+          message: 'pool',
+          retryable: false,
+          code: 'BLUEPRINT_POOL_INSUFFICIENT',
+          details: { part: 'r1', needed: 5, available: 2 },
+        }),
+      );
+      const response = await handleTestGenerate(
+        mutate(GENERATE_URL, 'POST', GENERATE_PAYLOAD),
+      );
+      expect(response.status).toBe(422);
+      const body = (await response.json()) as {
+        error: { code: string; details: Record<string, unknown> };
+      };
+      expect(body.error.code).toBe('BLUEPRINT_POOL_INSUFFICIENT');
+      expect(body.error.details).toMatchObject({
+        part: 'r1',
+        needed: 5,
+        available: 2,
+      });
+    });
   });
 });

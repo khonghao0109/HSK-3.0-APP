@@ -36,10 +36,10 @@ function levelText(
  * qua revisionReviewState{Label,Tone}. Không có bản sửa → '—' trần, không
  * badge.
  */
-function ReviewState({
+export function ReviewState({
   latestRevision,
 }: {
-  latestRevision: AdminLessonListItem['latestRevision'];
+  latestRevision: { reviews: { decision: string }[] } | null;
 }) {
   if (!latestRevision) {
     return <span className="adm-muted">{revisionReviewStateLabel(null)}</span>;
@@ -190,24 +190,26 @@ export function ContentPagination({
   query,
   total,
   totalPages,
+  label = 'Phân trang bài học',
+  pageHref = (page) => withContentPage(query, page),
 }: {
   query: ContentQuery;
   total: number;
   totalPages: number;
+  label?: string;
+  /** M5.4: màn khác `/admin/content` (Từ vựng) tự dựng link trang. */
+  pageHref?: (page: number) => string;
 }) {
   const from = total === 0 ? 0 : (query.page - 1) * query.limit + 1;
   const to = Math.min(query.page * query.limit, total);
   return (
-    <nav className="adm-pagination" aria-label="Phân trang bài học">
+    <nav className="adm-pagination" aria-label={label}>
       <p className="adm-pagination__info" aria-live="polite">
         Hiển thị {from} đến {to} của {total} kết quả
       </p>
       <div className="adm-pagination__pages">
         {query.page > 1 ? (
-          <Link
-            className="adm-page-btn"
-            href={withContentPage(query, query.page - 1)}
-          >
+          <Link className="adm-page-btn" href={pageHref(query.page - 1)}>
             <AdminIcon name="chevron-left" className="adm-icon adm-icon--sm" />
             {ADMIN_ACTION.previous}
           </Link>
@@ -221,10 +223,7 @@ export function ContentPagination({
           </span>
         )}
         {query.page < totalPages ? (
-          <Link
-            className="adm-page-btn"
-            href={withContentPage(query, query.page + 1)}
-          >
+          <Link className="adm-page-btn" href={pageHref(query.page + 1)}>
             {ADMIN_ACTION.next}
             <AdminIcon name="chevron-right" className="adm-icon adm-icon--sm" />
           </Link>

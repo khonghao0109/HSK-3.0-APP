@@ -541,7 +541,7 @@ một Topic hoặc Story published. Topic `key_text` của bài thuộc khoá c�
 | `GET` | `/lessons`, `/learning/lessons` | `levelId` **bắt buộc**, `page`, `limit` | `[{ id, title, description, orderIndex, slug }]` + `meta` |
 | `GET` | `/lessons/:id`, `/learning/lessons/:id` | — | Lesson detail; `404` nếu không ready (kể cả bài chỉ còn topic `key_text` bị ẩn, Q363). `topics` và `exercises` bỏ topic `key_text` bị ẩn và bài tập gắn với nó. Có `coverImage` và `words[].image`: `{ id, altText }` hoặc `null` (chỉ ảnh `ready`, chưa lưu trữ; Q350); URL lấy qua `GET /media/:id/access`. `words[].audio` (M2.13c2): `{ mediaId, mimeType, duration }` hoặc `null`, cùng luật với `audio` của A.5. `words[].topicId`: id topic (đơn vị) chứa từ, `null` khi chưa gán hoặc topic không public (draft/đã xoá) |
 | `GET` | `/topics`, `/learning/topics` | `lessonId` **bắt buộc**, `page`, `limit` | `[{ id, lessonId, title, content, orderIndex }]` + `meta`; bỏ topic `key_text` khi khoá tắt `keyTextVisible` (Q363); block `dialogue` trong `content` (cả ở lesson detail) có `audio` thay cho `audioMediaId` (M2.13d, A.8), block `text` có audio đoạn văn cũng vậy (M2.13g) |
-| `GET` | `/stories`, `/learning/stories` | `levelId` **bắt buộc**, `page`, `limit` | `[{ id, levelId, title, content, slug }]` + `meta` |
+| `GET` | `/stories`, `/learning/stories` | `levelId` **bắt buộc**, `page`, `limit` | `[{ id, levelId, title, content, slug }]` + `meta`; `content` là mảng block `{ type: 'text', value }` (truyện cũ) hoặc `{ type: 'paragraph', hanzi, pinyin?, meaningVi? }` (Q458, M5.4) |
 | `GET` | `/learning/test` | — | `"Learning module working"` (smoke, sẽ xoá — B-10) |
 
 Hai bộ route (`/levels` và `/learning/levels`…) gọi cùng service; sẽ giữ một bộ (D-07). `GET /levels` có throttle riêng 60 lượt/phút
@@ -764,7 +764,7 @@ dùng được, **không** xét loại khoá: client dùng cho lối vào "Làm 
 luật với `CreateGoal` (bắt buộc khi bật, phải bỏ khi tắt); field khác → 400. Chỉ đổi
 `reminderEnabled`/`reminderTime` của goal đang active **trên chính dòng đó**: không tạo goal mới,
 không huỷ hay dựng lại `LearningPlan`, không đổi tiến độ. Không có goal active → 404. Đây là công
-tắc "Nhắc học" ở Hồ sơ, nơi link "Tắt nhắc nhở" của email nhắc học mở tới
+tắc "Nhắc học" ở Hồ sơ, nơi link "Đổi giờ nhắc trong Hồ sơ" của email nhắc học mở tới
 (`/learn/profile?anchor=nhac-hoc#nhac-hoc`: `anchor` giữ mục này qua trang đăng nhập, GĐ5-CLOSE R7);
 `POST /onboarding/goals` vẫn là cách đổi goal (có thể dựng plan mới).
 
@@ -777,6 +777,25 @@ lesson: { id, title, description, orderIndex, slug } }] }` — items chỉ gồm
 
 Lỗi: `400` DTO/band/thiếu goal; `404` level không public; `409` không còn Lesson ready hoặc
 dữ liệu cần repair.
+
+### A.6a Tắt nhắc học một chạm (M5.8, Q480, công khai)
+
+| Method | Path | Body | Response `data` | Status |
+|---|---|---|---|---|
+| `POST` | `/reminders/opt-out` | `{ token }` | `{ reminderEnabled: false }` | 200 |
+
+Không JWT. `token` là chuỗi base64url 43 ký tự lấy từ link "Tắt nhắc nhở học" trong email nhắc học
+(`{APP_PUBLIC_URL}/reminders/off#token=…`; token nằm sau `#` nên không tới server hay log; trang web chỉ
+gửi khi người học bấm nút). Server chỉ lưu sha256 của token (`StudyReminderDispatch.optOutTokenHash`).
+Token có hạn 30 ngày từ lúc gửi mail. Đặt `reminderEnabled = false`, `reminderTime = null` trên goal
+đang active (như `UpdateReminder` khi tắt): **tắt cả nhắc trên ứng dụng** vì dùng chung cờ
+`reminderEnabled`, nhưng có độ trễ: nhắc trên mobile là thông báo cục bộ app tự đặt lịch (Q484), nên
+chỉ bị huỷ khi app đọc lại cờ (lần mở app tới); câu trên trang web nói đúng như vậy. Gọi lại khi đã tắt, hoặc khi không có goal active → vẫn 200. Không đổi gì khác, không
+ghi AuditLog (giống `UpdateReminder`).
+
+Lỗi: `400 REMINDER_LINK_INVALID` dùng chung một câu cho token sai, hết hạn, hay tài khoản không còn
+`active` (không lộ tài khoản có tồn tại); token sai định dạng → `400` validation (không lặp lại giá trị);
+`429` quá 10 lần / 15 phút / IP. `GET` không tồn tại (404).
 
 ### A.6b Placement — học viên (M2.3a, JWT, feature flag)
 
@@ -1609,6 +1628,290 @@ Tác dụng của `keyTextVisible` với người học (Q363): `false` ẩn top
 A.7, A.7c và chặn grant audio bài khoá (A.11) ngay ở request kế tiếp. Không chặn publish
 (A.8), không đổi nội dung hay Progress; `true` hiện lại.
 
+### A.8j Admin CMS — Cấp độ (Level) và Truyện (Story) (M5.4, Q458)
+
+Guard như A.8 (admin). Mọi `POST` trả `201`. Mutation khoá actor (`lockActiveCmsActor`: admin bị
+hạ quyền/khoá → `401`, không ghi gì).
+
+**Level** (không revision, không có route tạo/xoá; `code`, `minBand`, `maxBand`,
+`curriculumVersion` khoá cứng, gửi lên → `400`):
+
+| Method | Path | Body | `data` |
+| --- | --- | --- | --- |
+| `GET` | `/admin/cms/levels` | — | `[LevelAdmin & { counts }]` (Level chưa xoá, theo `orderIndex`) |
+| `GET` | `/admin/cms/levels/:levelId` | — | `LevelAdmin` |
+| `PATCH` | `/admin/cms/levels/:levelId` | `{ expectedUpdatedAt, name?, orderIndex? }` | `LevelAdmin` |
+| `POST` | `/admin/cms/levels/:levelId/publish` · `/archive` | — | `{ level, idempotent }` |
+
+`LevelAdmin`: `{ id, name, code, orderIndex, minBand, maxBand, curriculumVersion, status,
+publishedAt, publishedById, updatedById, deletedAt, createdAt, updatedAt }`. `counts`: `{ words,
+wordsWithAudio, lessons, publishedLessons, tests, publishedTests, stories, publishedStories }`
+(`words` đếm `WordLevel`; `lessons`/`tests`/`stories` đếm bản chưa xoá; `published*` đếm bản
+`published` chưa xoá). PATCH lệch `expectedUpdatedAt` → `409 CONTENT_CONCURRENT_UPDATE`; trùng
+`name`/`orderIndex` → `409 CONTENT_UNIQUE_CONFLICT`; Level đã archive → `409 CONTENT_ARCHIVED`
+(cả publish). Archive là xoá mềm (`status = archived`, `deletedAt`); còn Lesson/Story/Test/
+CourseUnit/Video/Question `published` chưa xoá, GrammarPoint/ExamBlueprint/QuestionSet
+`published`, hoặc Word `published` chưa xoá gắn `WordLevel` của Level → `409 LEVEL_HAS_PUBLISHED_CHILDREN`,
+`details.children = { lessons, stories, tests, courseUnits, videos, questions, grammarPoints,
+examBlueprints, questionSets, words }`. Level archive biến khỏi danh sách và khỏi A.4.
+
+**Story** (mẫu revision → review → publish như Topic, A.8):
+
+| Method | Path | Query/Body | `data` |
+| --- | --- | --- | --- |
+| `GET` | `/admin/cms/stories` | `levelId?`, `status?`, `q?` (tìm `title`/`slug`), `page`, `limit` | `[StoryListItem]` + `meta` |
+| `GET` | `/admin/cms/stories/:storyId` | — | `{ story, revisions }` (`revisions[].reviews`) |
+| `POST` | `/admin/cms/stories` | `StoryRevision` | `{ story, revision, idempotent: false }` (`draft`, revision 1) |
+| `POST` | `/admin/cms/stories/:storyId/revisions` | `StoryRevision` | `{ story, revision, idempotent }` |
+| `POST` | `/admin/cms/stories/:storyId/revisions/:revisionId/reviews` | `{ decision, note? }` | `{ revision, review, idempotent }` |
+| `POST` | `/admin/cms/stories/:storyId/revisions/:revisionId/publish` | — | `{ story, revision, idempotent }` |
+| `POST` | `/admin/cms/stories/:storyId/archive` | — | `{ story, idempotent }` |
+
+`StoryRevision` (cũng là snapshot): `{ levelId, lessonId?, title (1–200), slug (kebab, ≤160),
+orderIndex (0–1.000.000), content }`. `content`: 1–200 block, mỗi block `{ type: 'text', value }`
+(1–10.000 ký tự) hoặc `{ type: 'paragraph', hanzi (1–2.000, bắt buộc), pinyin? (≤2.000),
+meaningVi? (≤2.000) }`; field lạ hay sai → `400 REQUEST_VALIDATION_FAILED`. `StoryListItem` không
+có `content`, kèm `latestRevision` tóm tắt `{ id, entityId, revision, authorId, createdAt,
+reviews: [lần duyệt mới nhất] }` hoặc `null`.
+
+Revision trùng hash bản mới nhất → `idempotent: true`; chỉ ghi vào dòng Story khi còn `draft`.
+Duyệt/xuất bản chỉ bản mới nhất (`409 REVISION_NOT_LATEST`); tự duyệt được (Q89). Publish cần
+duyệt `approved` (`409 REVIEW_NOT_APPROVED`) và Level cha `published` chưa xoá (`409
+STORY_LEVEL_NOT_PUBLISHED`). `levelId` không tồn tại/đã xoá → `404`; `lessonId` phải là bài
+chưa xoá (`404`) cùng Level (`409 STORY_LESSON_LEVEL_MISMATCH`). Trùng `slug` → `409
+CONTENT_UNIQUE_CONFLICT`. Story archive → `409 CONTENT_ARCHIVED` khi sửa/duyệt/xuất bản.
+
+AuditLog: `targetType = level`: `level.updated` (`beforeSummary`/`afterSummary` giá trị cũ/mới),
+`level.published`, `level.archived`; `targetType = story`: `story.created`,
+`story.revision_created`, `story.reviewed`, `story.published`, `story.archived` (`afterSummary`
+`{ entityType, entityId, revision, status, contentHash }`). Thao tác idempotent không ghi log.
+
+### A.8f Admin CMS — Từ vựng (Word) (M5.4)
+
+Guard như A.8 (admin). Mọi `POST` trả `201`. Mutation khoá actor (`lockActiveCmsActor`: admin bị
+hạ quyền/khoá → `401`, không ghi gì). Mẫu revision → review → publish như Story (A.8j). Q460:
+nghĩa không có trạng thái riêng; duyệt nghĩa theo lô là M1.2a (A.8g).
+
+| Method | Path | Query/Body | `data` |
+| --- | --- | --- | --- |
+| `GET` | `/admin/cms/words` | `q?` (1–64), `levelId?`, `status?`, `hasMeaningVi?` (`true`/`false`), `page`, `limit` (≤50) | `[WordListItem]` + `meta` |
+| `GET` | `/admin/cms/words/:wordId` | — | `{ word, meanings, levels, revisions, currentSnapshot }` |
+| `POST` | `/admin/cms/words` | `WordRevision` | `{ word, revision, idempotent: false }` (`draft`, revision 1) |
+| `POST` | `/admin/cms/words/:wordId/revisions` | `WordRevision` | `{ word, revision, idempotent }` |
+| `POST` | `/admin/cms/words/:wordId/revisions/:revisionId/reviews` | `{ decision, note? }` | `{ revision, review, idempotent }` |
+| `POST` | `/admin/cms/words/:wordId/revisions/:revisionId/publish` | — | `{ word, revision, idempotent }` |
+| `POST` | `/admin/cms/words/:wordId/archive` | — | `{ word, idempotent }` |
+
+`WordRevision` (cũng là snapshot): `{ hanzi (1–32), traditional? (≤32), pinyin (1–200), pinyinTone?
+(số thanh kiểu CC-CEDICT `xue2 sheng5`), hanViet? (≤200, lưu chữ thường), levelIds: number[] (≤20),
+meanings: [{ meaningVi?, meaningEn?, partOfSpeech? }] (0–20, mỗi dòng phải có `meaningVi` hoặc
+`meaningEn`, ≤500 ký tự) }`. Chuỗi rỗng ở trường tuỳ chọn = `null`. `pinyin` lưu dạng không dấu
+(`normalizePinyin`, như dữ liệu CC-CEDICT); thanh điệu nằm ở `pinyinTone`. Field lạ hay sai → `400
+REQUEST_VALIDATION_FAILED`. `levelId` không tồn tại/đã xoá → `404`. Trùng `(hanzi, pinyin,
+pinyinTone)` → `409 CONTENT_UNIQUE_CONFLICT`.
+
+`q` khớp `hanzi` (chứa), `pinyinNormalized` (tiền tố, không dấu) hoặc nghĩa chuẩn hoá
+(`normalizeMeaning`, chứa, mọi nguồn). `WordListItem`: `{ id, hanzi, pinyin, pinyinTone, status,
+updatedAt, meaningVi, meaningEn (nghĩa đầu tiên có giá trị, mọi nguồn), levels: [code], hasAudio,
+latestRevision }` (`latestRevision` như Story hoặc `null`).
+
+Chi tiết: `meanings[]` mọi nguồn `{ id, meaningOrder, meaningVi, meaningEn, partOfSpeech,
+dataSourceId, source }` (`source` = `DataSource.code`, `null` = nghĩa admin soạn); `levels[]` `{
+levelId, dataSourceId, code, source }`; `currentSnapshot` = trạng thái hiện tại dưới dạng
+`WordRevision` (nghĩa/cấp admin sở hữu, cộng cấp nguồn mà revision mới nhất có chọn) để điền sẵn
+khi từ chưa có revision (từ CC-CEDICT/giáo trình).
+
+**Quyền sở hữu nghĩa/cấp.** Nghĩa admin = `WordMeaning.dataSourceId IS NULL`; cấp admin =
+`WordLevel.dataSourceId IS NULL`. Khi còn `draft`, revision cập nhật dòng `Word` (hanzi, pinyin…)
+nhưng nghĩa/cấp chỉ ghi khi publish. Publish: xoá các nghĩa admin cũ rồi chèn lại theo snapshot,
+`meaningOrder` nối sau mọi nghĩa nguồn; đặt tập cấp admin = `levelIds`. Cấp trong `levelIds` mà
+nguồn đã gán thì không chèn dòng admin (`@@unique([wordId, levelId])`) nhưng vẫn tính là đã có khi so
+idempotent, nên publish lại cùng revision → `idempotent: true`. Nếu sau đó lô nguồn bị rollback (xoá
+`WordLevel` theo `dataSourceId`) thì cấp đó mất theo; publish lại revision sẽ không còn idempotent và
+chèn cấp đó thành dòng admin. Dòng có `dataSourceId` (CC-CEDICT, lô M1.2a, giáo trình) không bao giờ bị sửa/xoá.
+Xoá dòng `WordMeaning` admin là chấp nhận được (không phải dữ kiện bất biến/sự kiện); nghĩa admin
+đang có `WordExample` trỏ tới → `409 CONTENT_CONSTRAINT_CONFLICT`. `Word` không bị xoá cứng:
+archive = `status = archived` + `deletedAt`.
+
+Duyệt/xuất bản chỉ bản mới nhất (`409 REVISION_NOT_LATEST`); tự duyệt được (Q89). Publish cần
+duyệt `approved` (`409 REVIEW_NOT_APPROVED`); sau publish từ phải có ≥1 nghĩa (mọi nguồn), nếu
+không → `409 WORD_NO_MEANING`. Snapshot đã lưu không hợp lệ → `409 CONTENT_REVISION_INVALID`. Từ
+archive → `409 CONTENT_ARCHIVED` khi sửa/duyệt/xuất bản. Public (A.5 từ điển) không đổi query: chỉ
+thấy từ `published`, chưa xoá, `isPure`, có ≥1 nghĩa.
+
+AuditLog `targetType = word`: `word.created`, `word.revision_created`, `word.reviewed`,
+`word.published`, `word.archived` (`afterSummary` `{ entityType, entityId, revision, status,
+contentHash }`). Thao tác idempotent không ghi log.
+
+### A.8g Admin CMS — Duyệt lô nghĩa tiếng Việt (M1.2a, Q460)
+
+Guard như A.8 (admin). Mọi `POST` trả `201`. Mutation khoá actor (`lockActiveCmsActor`: admin bị
+hạ quyền/khoá → `401`, không ghi gì) rồi một advisory lock chung cho mọi mutation lô nghĩa (tải lên,
+duyệt, từ chối, hoàn tác không chen nhau). Duyệt **cả lô** đúng luật CLI `content:import:meanings`
+(Q460): cùng `validateMeaningBatch`, `meaningBatchContentSha256` (không gồm `review`),
+`importMeaningBatch`, `rollbackMeaningBatch`; không duyệt từng từ, `WordMeaning` không có trạng thái.
+Người duyệt luôn là admin đang đăng nhập (Q185, AI không bao giờ duyệt); tự duyệt lô mình tải lên
+được nhưng trả `selfApproved: true` để UI cảnh báo (Q89). Từ điển tra theo DB (Word HSK1 `published`
+chưa xoá có `pinyinTone`; âm tiết từ mọi `Word.pinyinTone`), vì image Docker không có
+`final_words.json`; CLI vẫn đọc file.
+
+| Method | Path | Query/Body | `data` |
+| --- | --- | --- | --- |
+| `GET` | `/admin/cms/meaning-batches` | `status?` (`ready`, `failed`, `completed`, `cancelled`, `rolled_back`, `approved`), `page`, `limit` (≤100) | `[MeaningBatchRow]` + `meta` |
+| `POST` | `/admin/cms/meaning-batches` | header `Idempotency-Key` (bắt buộc, 8–128 ký tự `[A-Za-z0-9._:-]`, như A.8 import bài tập); `{ fileName (1–255), batch }` | `MeaningBatchRow` + `{ contentSha256, issues, idempotent }` |
+| `GET` | `/admin/cms/meaning-batches/:id` | — | `MeaningBatchRow` + `{ contentSha256, issues, lastError, rejection, rollback, reviewedBy, batch, plan, planError, diff }` |
+| `POST` | `/admin/cms/meaning-batches/:id/approve` | `{ contentSha256, confirmed: true }` | `{ id, plan, reviewer, reviewedAt, selfApproved }` |
+| `POST` | `/admin/cms/meaning-batches/:id/reject` | `{ note (3–500) }` | `{ id, status: 'cancelled', rejection }` |
+| `POST` | `/admin/cms/meaning-batches/rollback` | `{ dataSourceCode (HSK30_VI_HSK1_BNN), reason (3–500) }` | `{ dataSourceCode, importJobId, counts: { examples, meanings } }` |
+
+**Tải lên.** `batch` đúng shape file `backend/content/hsk1/meanings/batch-NN.json` (1–200 `entries`;
+shape sai → `400 REQUEST_VALIDATION_FAILED`; body tối đa theo giới hạn JSON mặc định của app).
+`review` trong body bị bỏ qua, luôn lưu `pending`. Lô lưu thành `ImportJob` (`entityType = word`,
+`fileChecksum = contentSha256`, `summary = { batch, contentSha256, issues, ... }`): `ready` khi không
+có lỗi, `failed` kèm `issues[{ code, path, message }]` (mã lỗi như `content:check:meanings`, gồm
+`example_duplicate` khi câu ví dụ trùng câu của lô `HSK30_VI_HSK1_B*` khác đang nạp; kiểm lại lúc duyệt). Lặp lại
+cùng key, cùng người, cùng nội dung → trả lại lô cũ `idempotent: true`; key đã dùng cho lô khác →
+`409 IDEMPOTENCY_KEY_REUSED`; key thiếu/sai → `422`. Lô hợp lệ trùng `contentSha256` với lô đang
+`ready` hoặc với `DataSource` đang nạp (`contentHash` bằng hash) → `409 MEANING_BATCH_DUPLICATE`.
+
+**Danh sách** gộp job CMS (`origin: 'cms'`) và `DataSource` `HSK30_VI_*` mà job CMS không giải thích
+được trạng thái hiện tại: chưa có job nào, hoặc đang nạp (`contentHash` có) mà không job `completed`
+nào có `fileChecksum = contentHash` (ví dụ admin hoàn tác rồi CLI nạp lại) (`origin: 'cli'`, `id: null`, `status` `approved` khi `contentHash` có, `rolled_back` khi `null`;
+`reviewer`, `reviewedAt` đọc từ `DataSource.notes`; `entries` = số `WordMeaning` còn của nguồn).
+`MeaningBatchRow`: `{ id, batchId, dataSourceCode, fileName, entries, createdBy: { id, name } | null,
+createdAt, status, reviewer, reviewedAt (YYYY-MM-DD), origin }`, mới nhất trước.
+
+**Chi tiết** tính lúc đọc: `plan` = `importMeaningBatch` dry-run (`{ dataSourceCode, contentSha256,
+exampleStatus, meaningsToCreate, meaningsExisting, examplesToCreate, examplesExisting }`, `null` khi
+lô có lỗi; lỗi nạp như "đã nạp nội dung khác" ở `planError`). `diff[]` theo thứ tự `entries`:
+`{ hanzi, pinyin, wordId | null, current: [{ order, meaningVi, meaningEn, source }], proposed: {
+meaningVi, partOfSpeech }, change: 'new' | 'same-source-exists' | 'unresolved', examples }`
+(`source` = `DataSource.code`, `null` = nghĩa admin/CC-CEDICT cũ không nguồn).
+
+**Duyệt.** `contentSha256` phải bằng hash của lô đang xem (`409 MEANING_BATCH_HASH_MISMATCH`); chỉ
+job `ready` (`409 MEANING_BATCH_NOT_READY` cho `completed`, `failed`, `cancelled`, `rolled_back` hoặc
+khi một lượt duyệt khác đã nhận job: chuyển `ready → importing` bằng update có điều kiện trong cùng
+transaction). Server điền `review = { status: 'approved', reviewer: <tên, không có thì 'admin #<id>', không bao giờ là email>,
+reviewedAt: <ngày Asia/Ho_Chi_Minh>, contentSha256 }`, nạp như CLI (nghĩa mới sau các nghĩa sẵn có,
+`WordExample` `published`, `DataSource.notes` ghi người duyệt/ngày/hash) rồi job → `completed`
+(`reviewedById`, `reviewedAt`, `importedRows`, `dataSourceId`). Nạp lỗi (từ không resolve, nguồn đã nạp
+nội dung khác…) → `409 MEANING_BATCH_IMPORT_FAILED`, không ghi gì, job vẫn `ready` với
+`summary.lastError`.
+
+**Từ chối** job `ready`/`failed` → `cancelled` (`summary.rejection { by, at, note }`); trạng thái
+khác → `409 MEANING_BATCH_NOT_READY`.
+
+**Hoàn tác** theo `DataSource.code` nên gỡ được cả lô CLI: `rollbackMeaningBatch` xoá `WordExample`
+rồi `WordMeaning` của nguồn, đặt `contentHash = null` (giữ `DataSource` làm dấu vết); job CMS
+`completed` của nguồn (mọi job, có thể nhiều khi CLI `--rollback` rồi admin duyệt lại) → `rolled_back`
+(`summary.rollback { by, at, reason, counts }`; `importJobId` = job mới nhất). Nguồn không có
+hoặc chưa nạp → `409 MEANING_BATCH_NOT_LOADED`. Lô đã hoàn tác **không duyệt lại được**: tải lô lên lại
+(`POST /admin/cms/meaning-batches`, key mới) rồi duyệt; CLI nạp lại như cũ.
+
+AuditLog `targetType = meaning_batch` (`targetId` = id job, hoặc `dataSourceCode` khi hoàn tác lô CLI):
+`meaning_batch.uploaded`, `meaning_batch.approved` (người duyệt, ngày, hash, `selfApproved`, số nghĩa/ví
+dụ tạo), `meaning_batch.rejected`, `meaning_batch.rolled_back` (lý do, số dòng gỡ). Lượt idempotent
+không ghi log.
+
+**Quan hệ với CLI.** CLI (`npm run content:import:meanings`) giữ nguyên hành vi: đọc file đã duyệt
+(`review` trong file), lexicon từ `final_words.json`, không tạo `ImportJob`. Hai đường dùng chung
+`DataSource` theo `code`, nên lô CLI hiện trong danh sách và hoàn tác được ở admin; lô nạp qua admin
+cũng gỡ được bằng `--rollback <code>` (khi đó job CMS vẫn `completed` tới khi có thao tác admin).
+
+### A.8h Admin CMS — Hẹn giờ xuất bản (M5.4)
+
+Guard như A.8 (admin). `POST` trả `201`, `PATCH` trả `200`. Mutation khoá actor (`lockActiveCmsActor`:
+admin bị hạ quyền/khoá → `401`, không ghi gì) và ghi AuditLog. Lịch lưu ở bảng `ScheduledPublish`;
+job pg-boss `cms.scheduled-publish` (worker, ADR-008, không thêm queue/Redis) gửi trong **cùng
+transaction** với dòng lịch (`startAfter = publishAt`, `singletonKey =
+cms-scheduled-publish:<id>:<updatedAt ms>`). Job gọi lại **đúng** đường publish hiện có
+(`publishLessonRevision`, `publishTopicRevision`, `publishExerciseRevision`, `publishQuestionRevision`,
+`publishStoryRevision`, `publishWordRevision`, `publishTest`) với actor là người hẹn và
+`correlationId = scheduled-publish:<id>`, nên mọi kiểm tra (khoá actor, review, readiness, cha đã xuất
+bản) và audit `<entity>.published` vẫn áp dụng. **Public chỉ đổi khi job chạy**; trước giờ hẹn nội dung
+giữ nguyên trạng thái.
+
+| Method | Path | Query/Body | `data` |
+| --- | --- | --- | --- |
+| `GET` | `/admin/cms/scheduled-publishes` | `entityType?`, `entityId?`, `status?` (`pending`, `done`, `failed`, `cancelled`) | `[ScheduledPublish]` (lịch `pending` trước, theo `publishAt` tăng dần; sau đó lịch đã kết thúc, mới nhất trước; tối đa 200) |
+| `POST` | `/admin/cms/scheduled-publishes` | `{ entityType, entityId, revisionId?, expectedUpdatedAt?, publishAt }` | `ScheduledPublish` |
+| `PATCH` | `/admin/cms/scheduled-publishes/:id` | `{ publishAt }` | `ScheduledPublish` |
+| `POST` | `/admin/cms/scheduled-publishes/:id/cancel` | — | `ScheduledPublish` (`status: 'cancelled'`) |
+
+`ScheduledPublish`: `{ id, entityType, entityId, revisionId, expectedUpdatedAt, publishAt, status,
+requestedById, lastError: { status, code, message } | null, attempts, completedAt, cancelledAt, createdAt, updatedAt }`.
+
+**Tạo.** `entityType` ∈ `lesson`, `topic`, `lesson_exercise`, `question`, `story`, `word`, `test`.
+`publishAt` (ISO 8601) từ 1 phút tới 366 ngày kể từ bây giờ, ngoài khoảng → `400
+PUBLISH_AT_OUT_OF_RANGE`. Nội dung có revision bắt buộc `revisionId` (`400 REQUEST_VALIDATION_FAILED`
+nếu thiếu), kiểm sớm bằng cùng luật publish: revision không thuộc nội dung → `404`, không phải mới nhất →
+`409 REVISION_NOT_LATEST`, chưa duyệt → `409 REVIEW_NOT_APPROVED`. `test` bắt buộc
+`expectedUpdatedAt` = `updatedAt` của đề lúc hẹn (đề không có/đã lưu trữ → `404`, lệch → `409
+TEST_CONCURRENT_UPDATE`). Mỗi nội dung chỉ một lịch `pending` (partial unique index) → `409
+SCHEDULE_ALREADY_PENDING`.
+
+**Đổi giờ / huỷ** chỉ với lịch `pending` (khác → `409 SCHEDULE_NOT_PENDING`, không có → `404`). Đổi giờ
+cập nhật dòng và gửi job mới (key mới); job cũ vẫn chạy nhưng no-op vì `now < publishAt` hoặc lịch
+không còn `pending`. Huỷ → `cancelled` + `cancelledAt`; job cũ no-op.
+
+**Khi job chạy** (khoá dòng lịch `FOR UPDATE`, nên không chen với đổi giờ/huỷ/job trùng): lịch không
+còn `pending` hoặc chưa tới giờ → no-op. Publish thành công (kể cả publish idempotent) → `done` +
+`completedAt`. Nếu đã có audit `<entity>.published` cùng `correlationId = scheduled-publish:<id>` (publish
+đã commit nhưng job chết trước khi ghi `done`) → không gọi publish lại, ghi `done` (quan trọng với
+`test`, vì `updatedAt` đã đổi). Lỗi nghiệp vụ (HTTP 4xx, trừ `CONTENT_CONCURRENT_UPDATE`: deadlock/serialization của mọi loại nội dung, thử lại như
+lỗi hạ tầng) → `failed` + `lastError`,
+**không thử lại**:
+- **Nội dung bị sửa sau khi hẹn**: revision mới hơn → `409 REVISION_NOT_LATEST` → `failed`, nội dung
+  public không đổi; admin duyệt revision mới rồi hẹn lại. Với `test`, đề đổi sau khi hẹn → `409
+  TEST_CONCURRENT_UPDATE` → `failed`.
+- **Người hẹn bị hạ quyền/khoá/xoá** trước giờ: hàm publish tự khoá actor → `401` → `failed`; admin
+  khác tạo lịch mới.
+- Readiness/cha chưa xuất bản (`409`/`422` của đường publish) → `failed` với đúng mã đó.
+
+Lỗi hạ tầng (5xx, DB, lỗi không phải HTTP) ném lại để pg-boss thử lại (`retryLimit 3`, backoff); mỗi
+lượt tăng `attempts`, tới lượt thứ 5 → `failed` + `lastError { status: 500, code:
+SCHEDULE_PUBLISH_ERROR }` + audit `scheduled_publish.failed`, không chạy lại nữa. Lưới an toàn: cron
+`cms.scheduled-publish-sweep` mỗi phút gửi lại job cho lịch `pending` quá giờ hơn 2 phút, giữ nguyên
+`singletonKey` (queue policy `short`) nên không nhân bản job đang chờ.
+
+AuditLog `targetType = scheduled_publish` (`targetId` = id lịch): `scheduled_publish.created`,
+`scheduled_publish.rescheduled` (giờ cũ), `scheduled_publish.cancelled` (actor = admin thao tác,
+`correlationId` của request); `scheduled_publish.done`, `scheduled_publish.failed` (kèm `error`;
+actor = người hẹn, `correlationId = scheduled-publish:<id>`).
+
+### A.8i Admin CMS — Nhập câu hỏi (M5.4, Q99/Q114)
+
+Nhập câu hỏi là **một loại dữ liệu ở trang "Nhập dữ liệu"** (Q99, Q114); trang Câu hỏi chỉ có link
+"Nhập câu hỏi" mở trang đó với `?type=question` (mockup question-bank.html). Cùng khuôn nhập bài tập: guard như A.8 (admin), tối đa **150 dòng** mỗi lần, preview không ghi gì,
+commit là **một transaction all-or-nothing**. Câu nhập vào ở **`draft`** (revision 1 chưa duyệt), không
+xuất bản; public (đề thi, placement) chỉ thấy câu `published`. Duyệt/xuất bản theo đường câu hỏi hiện có.
+
+| Method | Path | Header | Body | `data` |
+| --- | --- | --- | --- | --- |
+| `POST` | `/admin/cms/question-imports/preview` | — | `{ dataSourceId, fileName, rows }` | `{ totalRows, validRows, invalidRows, errors: [{ rowNumber, code, path }], previewHash }` |
+| `POST` | `/admin/cms/question-imports` | `Idempotency-Key` (bắt buộc) | `{ dataSourceId, fileName, rows, previewHash }` | `{ importJob, questions: [{ id, sourceKey, status }], importedRows, idempotent }` |
+
+- `dataSourceId` int dương (không có → `404`), `fileName` 1–255 ký tự, `rows` 1–150 object (ngoài khoảng →
+  `400`). Mỗi dòng: `{ sourceKey, type, skill, levelId, content, answers, correctAnswer, explanation?,
+  objective?, difficulty?, audioId?, imageId?, tags? }` — các trường như `POST /admin/cms/questions`, kiểm
+  bằng cùng validator câu hỏi (A.8 câu hỏi, M4.1a). `sourceKey` 1–128 ký tự, bắt đầu bằng chữ/số, chỉ
+  chữ, số, `.`, `_`, `:`, `-`.
+- Lỗi dòng (`code` viết hoa): mã của validator câu hỏi (ví dụ `INVALID_QUESTION_TYPE`, `REQUIRED_FIELD`),
+  `UNEXPECTED_FIELD` (trường lạ), `INVALID_SOURCE_KEY`, `DUPLICATE_SOURCE_KEY_IN_BATCH` (trùng trong
+  file, mọi dòng trùng đều lỗi), `SOURCE_KEY_ALREADY_EXISTS` (đã có trong cùng DataSource),
+  `LEVEL_NOT_FOUND` (Level không có hoặc đã lưu trữ), `MEDIA_NOT_USABLE` (`audioId`/`imageId` không có, sai loại, đã lưu trữ hoặc cách ly).
+- `previewHash` = sha256 canonical JSON của `{ contractVersion: 'question-import-v1', dataSourceId,
+  fileName, rows đã chuẩn hoá, lỗi cấu trúc }`. Commit tính lại: lệch → `409` (payload đổi sau preview).
+- Commit: thiếu/sai `Idempotency-Key` (8–128 ký tự `[A-Za-z0-9._:-]`) → `422`; có dòng lỗi → `422
+  IMPORT_VALIDATION_FAILED` kèm `errors`, không ghi gì. Trong transaction: khoá actor
+  (`lockActiveCmsActor`, admin bị hạ quyền/khoá → `401`), khoá `DataSource` `FOR UPDATE` (hai lần nhập
+  cùng nguồn chạy lần lượt), tạo `ImportJob` (`entityType: question`, `status: completed`,
+  `summary { contractVersion, atomicity: all_or_nothing, duplicatePolicy: reject, sourceKeys }`), mỗi dòng
+  một `Question` draft có `dataSourceId` + `sourceKey` + `ContentRevision` 1 + tag, và **một** AuditLog
+  `question.import_completed` (`targetType = question_import_job`).
+- Gửi lại cùng key + cùng payload → `201`, `idempotent: true`, không tạo thêm; cùng key, payload khác →
+  `409`. Unique `(dataSourceId, sourceKey)` ở DB chặn câu trùng khi chạy đồng thời (→ `409`/`422`).
+
 ### A.8c Admin CMS — Video YouTube: phụ đề (M3.8a Pha A1)
 
 Hai route chỉ đọc cho màn soạn video: kiểm phụ đề, tách từ theo từ điển, **không ghi gì**.
@@ -2013,7 +2316,7 @@ Lỗi `409` (mã máy trong `error.code`; message tiếng Anh giữ nguyên):
 | `REVIEW_NOT_APPROVED` | `The latest review decision must approve this revision.` | Publish khi đánh giá mới nhất không phải approved (dùng chung A.8) |
 | `QUESTION_UNIQUE_CONFLICT` | `Question content conflicts.` | Trùng unique của Question/Tag |
 | `QUESTION_CONSTRAINT_CONFLICT` | `Question violates a database integrity constraint.` | Vi phạm FK/check |
-| `QUESTION_CONCURRENT_UPDATE` | `Concurrent Question update detected; retry the request.` | Race transaction, retry được |
+| `CONTENT_CONCURRENT_UPDATE` | `Concurrent Question update detected; retry the request.` | Race transaction, retry được (trước 14/12/2026 là `QUESTION_CONCURRENT_UPDATE`) |
 | `CONTENT_REVISION_INVALID` | `Question revision snapshot is invalid.` / `Question revision snapshot integrity check failed.` / `Content revision hash is missing.` | Snapshot/hash bản sửa không hợp lệ |
 
 Lỗi `422`: `Question validation failed at <path>.` với `error.code` là mã validator và
@@ -2146,7 +2449,7 @@ hết trong một vòng (H2); chỉ câu không còn tồn tại mới dừng �
 | `question_not_published` | `sections[i].groups[j].questionIds[k]` | Câu không tồn tại, đã soft-delete/archived hoặc chưa `published` |
 | `question_level_mismatch` | `sections[i].groups[j].questionIds[k]` | `levelId` của câu khác `levelId` của đề |
 | `question_skill_mismatch` | `sections[i].groups[j].questionIds[k]` | `skill` của câu khác `skill` của section |
-| `section_audio_required` | `sections[i].audioId` | Section `listening` chưa gắn audio (Q387) |
+| `section_audio_required` | `sections[i].audioId` | Section `listening` chưa gắn audio và có câu không có audio riêng (câu hoặc nhóm) (Q387, Q459) |
 | `section_audio_not_ready` | `sections[i].audioId` | Audio của phần Nghe không `ready`/không phải audio/không dùng được |
 | `section_audio_not_allowed` | `sections[i].audioId` | Section khác `listening` mang `audioId` |
 | `pass_score_required` | `passScore` | `passScore = null` |
@@ -2166,7 +2469,8 @@ Lỗi `409` (mã máy trong `error.code`; message tiếng Anh giữ nguyên):
 | --- | --- | --- |
 | `TEST_NOT_EDITABLE` | `Only a draft Test can be changed.` / `Only a draft Test can be published.` | `PATCH`/`PUT structure`/`publish` khi đề không còn `draft` |
 | `TEST_ARCHIVED` | `Archived Test cannot be changed.` / `Archived Test cannot be published.` | Mutation/publish đề đã archive |
-| `TEST_CONCURRENT_UPDATE` | `The Test changed since it was read; reload and retry.` / `Concurrent Test update detected; retry the request.` | `expectedUpdatedAt` lệch `updatedAt` (đọc lại rồi retry) hoặc race transaction |
+| `TEST_CONCURRENT_UPDATE` | `The Test changed since it was read; reload and retry.` | `expectedUpdatedAt` lệch `updatedAt` (đọc lại rồi retry) |
+| `CONTENT_CONCURRENT_UPDATE` | `Concurrent Test update detected; retry the request.` | Race transaction, gửi lại được ngay (trước 14/12/2026 dùng chung mã `TEST_CONCURRENT_UPDATE`) |
 | `TEST_NOT_PUBLISHABLE` | `Test does not meet the publish requirements.`, `details.reasons` | Publish thiếu điều kiện TL-98 |
 | `TEST_QUESTION_NOT_USABLE` | `Test questions must exist and must not be soft-deleted or archived.`, `details.field`, `details.reason` ∈ `not_found \| archived` | `PUT structure` chứa câu không tồn tại/đã xoá/archived |
 | `MEDIA_NOT_USABLE` | `Test media must exist, be live and of the right type.`, `details.field`, `details.reason` ∈ `not_found \| wrong_type \| quarantined \| archived` | `PUT structure` với media nhóm hoặc audio phần Nghe không dùng được |
@@ -2214,6 +2518,8 @@ server tự tạo), `title?` (mặc định `<blueprint.title> · <seed>`), `inc
 câu và bộ câu `published`), `excludeTestIds?` (≤ 50, không dùng lại câu của các đề này).
 
 Quy tắc chọn (hàm thuần `planExam`, cùng seed + cùng ngân hàng → cùng đề):
+- Pool loại câu có tag `hsk30` (câu nhập từ đề mẫu, Q369). Câu `listening` lẻ phải có `audioId` riêng
+  (đề sinh không có mp3 chung; Q459).
 - Phần thường: câu cùng cấp blueprint, đúng `skill`, `type`, có tag slug = `part.format`, không thuộc bộ
   câu nào; ưu tiên câu ít được đề chưa archive dùng, tránh trùng từ đích (`QuestionWord`) trong cùng đề,
   rồi xếp theo `difficulty` tăng dần.

@@ -628,7 +628,10 @@ test('M5.0 (a)(b)(c): khung sidebar desktop đúng mẫu 06, Q88/Q92/Q94', async
   // (/admin/users); M4.1a: "Ngân hàng câu hỏi" có trang (/admin/questions);
   // M4.1b: "Đề thi" có trang (/admin/tests); M7.4d1: "AI Ops" (/admin/ai) và
   // "Phản hồi AI" (/admin/ai-feedback) có trang; M3.8a Pha B: "Video"
-  // (/admin/videos) → 13 mục, "Sắp có" còn 3.
+  // (/admin/videos); M5.4: "Từ vựng", "Truyện" và
+  // "Cấp độ"; M5.4 (Q461): "Khoá học"; M1.2a (Q460): "Duyệt nghĩa";
+  // M5.4: "Lịch xuất bản" → 19 mục,
+  // "Sắp có" còn 3.
   const soonItems = page.locator('.adm-nav__item--soon');
   await expect(soonItems).toHaveCount(3);
   await expect(page.locator('.adm-nav__soon')).toHaveCount(0);
@@ -652,7 +655,7 @@ test('M5.0 (a)(b)(c): khung sidebar desktop đúng mẫu 06, Q88/Q92/Q94', async
       };
     }),
   );
-  expect(navAudit).toHaveLength(13);
+  expect(navAudit).toHaveLength(19);
   for (const item of navAudit) {
     expect(item.height).toBeLessThanOrEqual(44);
     expect(item.whiteSpace).toBe('nowrap');

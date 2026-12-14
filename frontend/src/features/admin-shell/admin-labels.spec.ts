@@ -19,6 +19,7 @@ import {
   lifecycleLabel,
   mediaTypeLabel,
   processingStatusLabel,
+  questionConflictMessage,
   questionTypeLabel,
   reviewDecisionLabel,
   revisionReviewStateLabel,
@@ -104,6 +105,12 @@ describe('admin-labels', () => {
       contentConflictMessage(null),
     );
     expect(contentConflictMessage(undefined)).toContain('xung đột');
+  });
+
+  it('explains a lost race on a question (FIX1: shared code)', () => {
+    expect(questionConflictMessage('CONTENT_CONCURRENT_UPDATE')).toBe(
+      'Có người vừa cập nhật câu hỏi này. Tải lại trang rồi thử lại.',
+    );
   });
 
   it('formats level codes as HSK labels (TL-12)', () => {

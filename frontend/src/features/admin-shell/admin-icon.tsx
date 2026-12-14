@@ -33,6 +33,13 @@ export const ADMIN_ICON_NAMES = [
   'alert-triangle',
   'rotate-ccw',
   'archive',
+  'chevron-up',
+  'chevron-down',
+  'book-open',
+  'book',
+  'layers',
+  'languages',
+  'volume',
 ] as const;
 
 export type AdminIconName = (typeof ADMIN_ICON_NAMES)[number];

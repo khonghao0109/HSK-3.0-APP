@@ -1,4 +1,10 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  InternalServerErrorException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 
 export type CmsActor = {
   id: number;
@@ -42,6 +48,42 @@ export function decidePublishAction(input: {
   return input.liveContentHash === input.requestedContentHash
     ? 'idempotent'
     : 'apply';
+}
+
+/** Runs a CMS write and maps persistence errors to safe HTTP errors. */
+export async function runCmsMutation<T>(
+  operation: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await operation();
+  } catch (error: unknown) {
+    if (error instanceof HttpException) throw error;
+    const kind = classifyCmsPersistenceError(error);
+    if (kind === 'unique_conflict') {
+      throw new ConflictException({
+        code: 'CONTENT_UNIQUE_CONFLICT',
+        message: 'Content conflicts with an existing unique value.',
+      });
+    }
+    if (kind === 'constraint_conflict') {
+      throw new ConflictException({
+        code: 'CONTENT_CONSTRAINT_CONFLICT',
+        message: 'Content violates a database integrity constraint.',
+      });
+    }
+    if (kind === 'concurrent_retry') {
+      throw new ConflictException({
+        code: 'CONTENT_CONCURRENT_UPDATE',
+        message: 'Concurrent content update detected; retry the request.',
+      });
+    }
+    if (kind === 'timeout' || kind === 'connection') {
+      throw new ServiceUnavailableException(
+        'Content operation is temporarily unavailable; retry the request.',
+      );
+    }
+    throw new InternalServerErrorException('Content operation failed.');
+  }
 }
 
 export type CmsPersistenceErrorKind =

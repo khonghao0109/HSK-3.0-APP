@@ -257,3 +257,12 @@
     display: grid;
   }
 }
+
+/* Q357: dialog "Sinh đề" (khung dialog dùng chung .tst-dialog của admin-tests.css). */
+.admin-app .tst-gen-check {
+  display: flex;
+  align-items: center;
+  gap: var(--adm-sp-2);
+  font-size: var(--adm-fs-sm);
+  color: var(--adm-slate-700);
+}

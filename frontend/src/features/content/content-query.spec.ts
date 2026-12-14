@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   parseContentQuery,
   serializeContentQuery,
+  serializeStoryQuery,
   withContentPage,
 } from './content-query';
 
@@ -84,5 +85,27 @@ describe('content URL query contract', () => {
     expect(pageUrl).toContain('status=draft');
     expect(pageUrl).toContain('levelId=3');
     expect(withContentPage(query, 0)).toContain('page=1');
+  });
+
+  it('keeps the story tab in page links and maps search to q for stories (M5.4)', () => {
+    const query = parseContentQuery({ type: 'story', search: 'bắc kinh' });
+    expect(query.type).toBe('story');
+    expect(parseContentQuery({ type: 'lesson' }).type).toBeUndefined();
+    expect(withContentPage(query, 2)).toContain('type=story');
+    expect(serializeContentQuery(query).has('type')).toBe(false);
+    const story = serializeStoryQuery(query);
+    expect(story.get('q')).toBe('bắc kinh');
+    expect(story.has('search')).toBe(false);
+  });
+
+  it('keeps a courseUnitId filter for lessons only (M5.4 Khoá học)', () => {
+    const query = parseContentQuery({ courseUnitId: '12', page: '2' });
+    expect(query.courseUnitId).toBe(12);
+    expect(serializeContentQuery(query).get('courseUnitId')).toBe('12');
+    expect(withContentPage(query, 3)).toContain('courseUnitId=12');
+    expect(parseContentQuery({ courseUnitId: 'abc' }).courseUnitId).toBe(
+      undefined,
+    );
+    expect(serializeStoryQuery(query).has('courseUnitId')).toBe(false);
   });
 });

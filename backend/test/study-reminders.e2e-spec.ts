@@ -192,7 +192,7 @@ describe('Study reminders (M2.B7) E2E', () => {
     expect(mail.text).toContain('(19:00)');
     expect(mail.text).toContain('Học tiếp: http://localhost:3000/learn');
     expect(mail.text).toContain(
-      'Tắt nhắc nhở (cần đăng nhập): http://localhost:3000/learn/profile?anchor=nhac-hoc#nhac-hoc',
+      'Đổi giờ nhắc trong Hồ sơ (cần đăng nhập): http://localhost:3000/learn/profile?anchor=nhac-hoc#nhac-hoc',
     );
     expect(await dispatches(onTime.id)).toEqual([
       {
@@ -336,7 +336,7 @@ describe('Study reminders (M2.B7) E2E', () => {
     const summary = await job.run(() => NOW);
 
     expect(mailer.to(noPurpose.email)[0]?.text).toContain(
-      'Tắt nhắc nhở (cần đăng nhập): http://localhost:3000/learn/profile?anchor=nhac-hoc#nhac-hoc\n',
+      'Đổi giờ nhắc trong Hồ sơ (cần đăng nhập): http://localhost:3000/learn/profile?anchor=nhac-hoc#nhac-hoc\n',
     );
     expect(summary.purged).toBeGreaterThanOrEqual(1);
     expect(await dispatches(old.id)).toEqual([]);

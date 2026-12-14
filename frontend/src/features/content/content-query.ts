@@ -15,6 +15,10 @@ export type ContentQuery = {
   levelId?: number;
   status?: (typeof contentStatuses)[number];
   search?: string;
+  /** M5.4 Khoá học: "Xem bài" của một đơn vị (backend đã lọc theo unit). */
+  courseUnitId?: number;
+  /** M5.4: tab Truyện (`?type=story`); không gửi sang backend. */
+  type?: 'story';
 };
 
 type SearchInput = Record<string, string | string[] | undefined>;
@@ -40,6 +44,7 @@ export function parseContentQuery(input: SearchInput): ContentQuery {
   const requestedPage = positiveInteger(first(input.page));
   const requestedLimit = positiveInteger(first(input.limit));
   const levelId = positiveInteger(first(input.levelId));
+  const courseUnitId = positiveInteger(first(input.courseUnitId));
   const status = first(input.status);
   const search = first(input.search)?.trim();
   return {
@@ -49,10 +54,12 @@ export function parseContentQuery(input: SearchInput): ContentQuery {
         ? requestedLimit
         : DEFAULT_LIMIT,
     ...(levelId ? { levelId } : {}),
+    ...(courseUnitId ? { courseUnitId } : {}),
     ...(contentStatuses.includes(status as (typeof contentStatuses)[number])
       ? { status: status as (typeof contentStatuses)[number] }
       : {}),
     ...(search ? { search: search.slice(0, MAX_SEARCH_LENGTH) } : {}),
+    ...(first(input.type) === 'story' ? { type: 'story' as const } : {}),
   };
 }
 
@@ -63,9 +70,22 @@ export function serializeContentQuery(query: ContentQuery): URLSearchParams {
   if (query.levelId) params.set('levelId', String(query.levelId));
   if (query.status) params.set('status', query.status);
   if (query.search) params.set('search', query.search);
+  if (query.courseUnitId)
+    params.set('courseUnitId', String(query.courseUnitId));
+  return params;
+}
+
+/** M5.4: query backend của truyện — `search` của URL thành `q` (A.8j). */
+export function serializeStoryQuery(query: ContentQuery): URLSearchParams {
+  const params = serializeContentQuery(query);
+  params.delete('search');
+  params.delete('courseUnitId');
+  if (query.search) params.set('q', query.search);
   return params;
 }
 
 export function withContentPage(query: ContentQuery, page: number): string {
-  return `?${serializeContentQuery({ ...query, page: Math.max(1, page) }).toString()}`;
+  const params = serializeContentQuery({ ...query, page: Math.max(1, page) });
+  if (query.type) params.set('type', query.type);
+  return `?${params.toString()}`;
 }

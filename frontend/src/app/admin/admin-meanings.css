@@ -1,0 +1,92 @@
+/*
+ * Màn Duyệt nghĩa `/admin/meanings` (M1.2a, Q460) — phần admin.css chưa có.
+ * Nguồn: docs/ui_reference/admin/meaning-review.html. Chỉ biến --adm-*.
+ */
+
+.admin-app .adm-mb-upload {
+  display: grid;
+  gap: var(--adm-sp-3);
+  padding: 0 var(--adm-sp-4) var(--adm-sp-4);
+}
+.admin-app .adm-mb-hint {
+  margin: 0;
+  color: var(--adm-slate-500);
+  font-size: var(--adm-fs-sm);
+}
+.admin-app .adm-mb-done {
+  margin: 0;
+  color: var(--adm-jade-800);
+  font-size: var(--adm-fs-sm);
+}
+.admin-app .adm-mb-caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: 600;
+  padding: var(--adm-sp-2) 0;
+}
+.admin-app .adm-mb-table .adm-mb-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.admin-app .adm-mb-nowrap {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.admin-app .adm-mb-meanings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-app .adm-mb-facts,
+.admin-app .adm-mb-actions,
+.admin-app .adm-panel > .adm-review-form__self-warning,
+.admin-app .adm-panel > .adm-form-error,
+.admin-app .adm-panel > .adm-mb-hint {
+  margin: 0 var(--adm-sp-4) var(--adm-sp-3);
+}
+.admin-app .adm-mb-actions {
+  display: grid;
+  gap: var(--adm-sp-2);
+}
+.admin-app .adm-mb-actions__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--adm-sp-2);
+}
+.admin-app .adm-mb-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--adm-sp-2);
+}
+
+/* Dialog duyệt/từ chối/hoàn tác (mẫu .adm-level-dialog). */
+.admin-app .adm-mb-dialog {
+  border: 1px solid var(--adm-slate-200);
+  border-radius: var(--adm-r-md);
+  padding: 0;
+  max-width: min(32rem, calc(100vw - 2rem));
+  width: 100%;
+  background: var(--adm-paper);
+  color: var(--adm-navy-900);
+}
+.admin-app .adm-mb-dialog::backdrop {
+  background: var(--adm-backdrop-bg);
+}
+.admin-app .adm-mb-dialog__body {
+  display: grid;
+  gap: var(--adm-sp-3);
+  padding: var(--adm-sp-4);
+}
+.admin-app .adm-mb-dialog__body p {
+  margin: 0;
+}
+.admin-app .adm-mb-dialog__title {
+  margin: 0;
+  font-size: var(--adm-fs-lg);
+}
+.admin-app .adm-mb-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--adm-sp-2);
+}

@@ -1152,7 +1152,8 @@ export class TestAuthoringService {
       }
       if (classification === 'concurrent_retry') {
         throw new ConflictException({
-          code: 'TEST_CONCURRENT_UPDATE',
+          // Not TEST_CONCURRENT_UPDATE: that one means `expectedUpdatedAt` is stale.
+          code: 'CONTENT_CONCURRENT_UPDATE',
           message: 'Concurrent Test update detected; retry the request.',
         });
       }

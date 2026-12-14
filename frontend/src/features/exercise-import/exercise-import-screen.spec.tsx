@@ -9,10 +9,13 @@ import {
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
+const { pushMock, replaceMock } = vi.hoisted(() => ({
+  pushMock: vi.fn(),
+  replaceMock: vi.fn(),
+}));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: pushMock, replace: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push: pushMock, replace: replaceMock, refresh: vi.fn() }),
 }));
 
 import { ExerciseImportScreen } from './exercise-import-screen';
@@ -145,6 +148,7 @@ async function chooseSourceAndFile(
 afterEach(() => {
   vi.unstubAllGlobals();
   pushMock.mockReset();
+  replaceMock.mockReset();
 });
 
 describe('ExerciseImportScreen (M5.1b2; Z1–Z8, Z11, Z13)', () => {
@@ -773,5 +777,144 @@ describe('ExerciseImportScreen (M5.1b2; Z1–Z8, Z11, Z13)', () => {
     await user.click(commitButton());
     await screen.findByRole('status');
     expectDescribedByTargetsExist();
+  });
+});
+
+/** M5.4 (Q99/Q114): lựa chọn "Loại dữ liệu" Bài tập | Câu hỏi trên cùng màn. */
+describe('ExerciseImportScreen — loại dữ liệu Câu hỏi (M5.4)', () => {
+  function kindSelect() {
+    return screen.getByLabelText('Loại dữ liệu');
+  }
+
+  function questionCommitBody(count = 2) {
+    return {
+      success: true,
+      data: {
+        importedRows: count,
+        questions: Array.from({ length: count }, (_, index) => ({
+          id: 501 + index,
+          sourceKey: `q-${index}`,
+          status: 'draft',
+        })),
+      },
+    };
+  }
+
+  function renderQuestion() {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <ExerciseImportScreen dataSources={SOURCES} initialKind="question" />,
+    );
+    return fetchMock;
+  }
+
+  it('mặc định là Bài tập; initialKind="question" chọn sẵn Câu hỏi + câu hướng dẫn riêng', () => {
+    renderScreen();
+    expect(kindSelect()).toHaveValue('exercise');
+    expect(
+      within(kindSelect())
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Bài tập', 'Câu hỏi']);
+    document.body.innerHTML = '';
+    renderQuestion();
+    expect(kindSelect()).toHaveValue('question');
+    expect(
+      screen.getByText(
+        'Nhập câu hỏi từ tệp JSON. Câu nhập vào ở trạng thái Bản nháp.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Mỗi dòng có sourceKey/u)).toBeInTheDocument();
+  });
+
+  it('đổi loại → reset tệp + preview, giữ nguồn, cập nhật URL ?type=question', async () => {
+    const fetchMock = renderScreen();
+    fetchMock.mockResolvedValueOnce(jsonResponse(previewBody()));
+    const user = await chooseSourceAndFile();
+    await user.click(previewButton());
+    await waitFor(() => expect(commitButton()).toBeEnabled());
+
+    await user.selectOptions(kindSelect(), 'question');
+    expect(replaceMock).toHaveBeenCalledWith('/admin/import?type=question', {
+      scroll: false,
+    });
+    expect(document.querySelector('.adm-import-file__name')).toBeNull();
+    expect(screen.queryByText('Kết quả kiểm tra')).toBeNull();
+    expect(commitButton()).toBeDisabled();
+    expect(sourceSelect()).toHaveValue('11');
+
+    await user.selectOptions(kindSelect(), 'exercise');
+    expect(replaceMock).toHaveBeenLastCalledWith('/admin/import', {
+      scroll: false,
+    });
+  });
+
+  it('preview + commit gọi route câu hỏi kèm Idempotency-Key; thành công có link Xem câu hỏi', async () => {
+    const fetchMock = renderQuestion();
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(previewBody()))
+      .mockResolvedValueOnce(jsonResponse(questionCommitBody(2)));
+    const user = await chooseSourceAndFile(
+      fileOf([{ sourceKey: 'q-0' }], 'cau-hoi.json'),
+    );
+    await user.click(previewButton());
+    await waitFor(() => expect(commitButton()).toBeEnabled());
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      '/api/admin/question-imports/preview',
+    );
+    await user.click(commitButton());
+    const [commitUrl, commitInit] = fetchMock.mock.calls[1] ?? [];
+    expect(commitUrl).toBe('/api/admin/question-imports');
+    const headers = (commitInit as RequestInit).headers as Record<
+      string,
+      string
+    >;
+    expect(headers['idempotency-key']).toMatch(/^[A-Za-z0-9._:-]{8,128}$/u);
+    expect(JSON.parse(String((commitInit as RequestInit).body))).toMatchObject({
+      dataSourceId: 11,
+      fileName: 'cau-hoi.json',
+      previewHash: PREVIEW_HASH,
+    });
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Đã nhập 2 câu hỏi ở trạng thái Bản nháp.',
+    );
+    expect(screen.getByRole('link', { name: 'Xem câu hỏi' })).toHaveAttribute(
+      'href',
+      '/admin/questions?status=draft',
+    );
+    expect(screen.queryByRole('link', { name: /Bài tập #/u })).toBeNull();
+  });
+
+  it('lỗi dòng của câu hỏi hiện nhãn câu hỏi trong bảng lỗi', async () => {
+    const fetchMock = renderQuestion();
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(
+        previewBody({
+          validRows: 0,
+          invalidRows: 2,
+          errorsTotal: 2,
+          errors: [
+            {
+              rowNumber: 1,
+              code: 'SOURCE_KEY_ALREADY_EXISTS',
+              path: 'sourceKey',
+            },
+            { rowNumber: 2, code: 'LEVEL_NOT_FOUND', path: 'levelId' },
+          ],
+        }),
+      ),
+    );
+    const user = await chooseSourceAndFile();
+    await user.click(previewButton());
+    const table = await screen.findByRole('table');
+    expect(
+      within(table).getByText('Nguồn đã có câu hỏi với mã nguồn này.'),
+    ).toBeInTheDocument();
+    expect(
+      within(table).getByText('Cấp độ không tồn tại.'),
+    ).toBeInTheDocument();
+    expect(commitButton()).toBeDisabled();
   });
 });

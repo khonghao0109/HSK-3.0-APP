@@ -63,12 +63,12 @@ describe('QuestionAuthoringService mutation error mapping (M4.1a TL-86)', () => 
     ],
     [
       'P2034',
-      'QUESTION_CONCURRENT_UPDATE',
+      'CONTENT_CONCURRENT_UPDATE',
       'Concurrent Question update detected; retry the request.',
     ],
     [
       '40001',
-      'QUESTION_CONCURRENT_UPDATE',
+      'CONTENT_CONCURRENT_UPDATE',
       'Concurrent Question update detected; retry the request.',
     ],
   ])(

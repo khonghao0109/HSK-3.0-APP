@@ -4,6 +4,7 @@ import {
   Logger,
   OnApplicationBootstrap,
 } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import type { PgBoss } from 'pg-boss' with { 'resolution-mode': 'import' };
 
@@ -20,8 +21,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 import {
   STUDY_REMINDER_SUBJECT,
   buildStudyReminderText,
+  reminderOptOutUrl,
   reminderSettingsUrl,
 } from './study-reminder.mail';
+import { hashOptOutToken } from './reminder-opt-out.service';
 import {
   findDueReminders,
   type DueStudyReminder,
@@ -137,9 +140,11 @@ export class SendStudyRemindersJob implements OnApplicationBootstrap {
     reminder: DueStudyReminder,
     appPublicUrl: string,
   ): Promise<'sent' | 'failed' | 'retried' | 'skipped'> {
+    // M5.8 (Q480): only the hash is stored; the token is only in the mail.
+    const optOutToken = randomBytes(32).toString('base64url');
     const claimed = await this.prisma.$queryRaw<Array<{ id: number }>>`
-      INSERT INTO "StudyReminderDispatch" ("userId", "localDate", channel)
-      VALUES (${reminder.userId}, ${reminder.localDate}::date, 'email')
+      INSERT INTO "StudyReminderDispatch" ("userId", "localDate", channel, "optOutTokenHash")
+      VALUES (${reminder.userId}, ${reminder.localDate}::date, 'email', ${hashOptOutToken(optOutToken)})
       ON CONFLICT ("userId", "localDate", channel) DO NOTHING
       RETURNING id
     `;
@@ -152,6 +157,7 @@ export class SendStudyRemindersJob implements OnApplicationBootstrap {
         text: buildStudyReminderText({
           reminderTime: reminder.reminderTime,
           learnUrl: `${appPublicUrl.replace(/\/+$/u, '')}/learn`,
+          offUrl: reminderOptOutUrl(appPublicUrl, optOutToken),
           settingsUrl: reminderSettingsUrl(appPublicUrl),
         }),
       });

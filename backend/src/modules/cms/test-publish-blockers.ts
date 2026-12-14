@@ -29,7 +29,7 @@ export type TestPublishBlockerTree = {
   passScore: number | null;
   sections: Array<{
     skill: Skill;
-    /** Q387: mp3 của cả phần Nghe; bắt buộc ở section `listening`. */
+    /** Q387/Q459: mp3 của cả phần Nghe; bắt buộc ở `listening` trừ khi mọi câu có audio riêng. */
     audioId?: number | null;
     groups: Array<{
       audioId: number | null;
@@ -89,7 +89,21 @@ export function collectTestPublishBlockers(
         blockers.push({ code: 'section_audio_not_allowed', field: audioField });
       }
     } else if (sectionAudioId === null) {
-      blockers.push({ code: 'section_audio_required', field: audioField });
+      // Q459: không có mp3 chung thì mọi câu Nghe phải có audio riêng (câu hoặc nhóm).
+      const placed = section.groups.flatMap((group) =>
+        group.placements.map((placement) => ({ group, placement })),
+      );
+      const everyQuestionHasAudio =
+        placed.length > 0 &&
+        placed.every(
+          ({ group, placement }) =>
+            group.audioId !== null ||
+            (questionsById.get(placement.testQuestion.questionId)?.audioId ??
+              null) !== null,
+        );
+      if (!everyQuestionHasAudio) {
+        blockers.push({ code: 'section_audio_required', field: audioField });
+      }
     } else {
       checkMedia(
         sectionAudioId,

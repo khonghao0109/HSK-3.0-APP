@@ -38,7 +38,8 @@ export type WorkflowStepState = {
 };
 
 /** S1: loại nội dung để chuẩn hoá đúng bộ trường backend so sánh. */
-export type ContentEntityKind = 'lesson' | 'topic' | 'exercise';
+export type ContentEntityKind =
+  'lesson' | 'topic' | 'exercise' | 'story' | 'word';
 
 /** S1: nội dung live + snapshot bản sửa mới nhất để nhận biết đã xuất bản. */
 export type ContentComparison = {
@@ -99,6 +100,61 @@ function liveSnapshotOf(
         typeof explanation === 'string' ? explanation.trim() || null : null,
       orderIndex: value.orderIndex,
       mediaId: typeof mediaId === 'number' ? mediaId : null,
+    };
+  }
+  if (entity === 'word') {
+    // M5.4: live = `currentSnapshot` của backend; chuẩn hoá như `wordSnapshot`
+    // (cms/word-snapshot.ts): cấp bỏ trùng + sắp xếp, nghĩa đủ 3 trường.
+    const levelIds = value.levelIds;
+    const meanings = value.meanings;
+    if (
+      typeof value.hanzi !== 'string' ||
+      typeof value.pinyin !== 'string' ||
+      !Array.isArray(levelIds) ||
+      !levelIds.every((id) => typeof id === 'number') ||
+      !Array.isArray(meanings) ||
+      !meanings.every((m) => typeof m === 'object' && m !== null)
+    ) {
+      return null;
+    }
+    const orNull = (field: unknown) =>
+      typeof field === 'string' ? field : null;
+    return {
+      hanzi: value.hanzi,
+      traditional: orNull(value.traditional),
+      pinyin: value.pinyin,
+      pinyinTone: orNull(value.pinyinTone),
+      hanViet: orNull(value.hanViet),
+      levelIds: [...new Set(levelIds as number[])].sort((a, b) => a - b),
+      meanings: (meanings as Record<string, unknown>[]).map((m) => ({
+        meaningVi: orNull(m.meaningVi),
+        meaningEn: orNull(m.meaningEn),
+        partOfSpeech: orNull(m.partOfSpeech),
+      })),
+    };
+  }
+  if (entity === 'story') {
+    // M5.4: đúng bộ trường `storySnapshot` (cms/story-authoring.service.ts).
+    const lessonId = value.lessonId;
+    if (
+      typeof value.levelId !== 'number' ||
+      typeof value.title !== 'string' ||
+      typeof value.slug !== 'string' ||
+      typeof value.orderIndex !== 'number' ||
+      value.content === undefined ||
+      (lessonId !== undefined &&
+        lessonId !== null &&
+        typeof lessonId !== 'number')
+    ) {
+      return null;
+    }
+    return {
+      levelId: value.levelId,
+      lessonId: typeof lessonId === 'number' ? lessonId : null,
+      title: value.title.trim(),
+      slug: value.slug.trim().toLowerCase(),
+      orderIndex: value.orderIndex,
+      content: value.content,
     };
   }
   if (entity === 'lesson') {

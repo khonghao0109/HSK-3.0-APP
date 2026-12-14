@@ -102,6 +102,15 @@ export function archiveTest(testId: number): Promise<MutationResult> {
   return mutate(`/api/admin/tests/${String(testId)}/archive`, 'POST', {});
 }
 
+/** Q357: sinh đề nháp từ blueprint; `data` là chi tiết đề mới. */
+export function generateTest(body: {
+  blueprintCode: string;
+  includeDraft: boolean;
+  title?: string;
+}): Promise<MutationResult> {
+  return mutate('/api/admin/tests/generate', 'POST', body);
+}
+
 export function duplicateTest(testId: number): Promise<MutationResult> {
   return mutate(`/api/admin/tests/${String(testId)}/duplicate`, 'POST', {});
 }

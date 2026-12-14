@@ -227,6 +227,49 @@ describe('workflowStep (TL-16)', () => {
   });
 });
 
+describe('S1: truyện publish idempotent (v1 → B → về A)', () => {
+  const storyLive = {
+    id: 9,
+    levelId: 1,
+    lessonId: null,
+    title: '  Truyện A ',
+    slug: 'Truyen-A',
+    orderIndex: 1,
+    content: [{ type: 'paragraph', hanzi: '你好', pinyin: null, vi: null }],
+    status: 'published',
+  };
+  const storySnapshot = {
+    levelId: 1,
+    lessonId: null,
+    title: 'Truyện A',
+    slug: 'truyen-a',
+    orderIndex: 1,
+    content: [{ vi: null, pinyin: null, hanzi: '你好', type: 'paragraph' }],
+  };
+  // Live A xuất bản lúc T1; bản sửa v3 (về lại A) tạo sau T1 nên publishedAt cũ hơn.
+  const publishedT1 = { at: '2026-10-14T00:00:00Z', byId: 5 };
+
+  it('live trùng snapshot bản sửa mới nhất → bước 4 dù publishedAt cũ hơn', () => {
+    expect(
+      workflowStep('published', publishedT1, reviewed('approved'), {
+        entity: 'story',
+        live: storyLive,
+        snapshot: storySnapshot,
+      }),
+    ).toMatchObject({ step: 4 });
+  });
+
+  it('live khác snapshot (nội dung B) → vẫn bước 3', () => {
+    expect(
+      workflowStep('published', publishedT1, reviewed('approved'), {
+        entity: 'story',
+        live: { ...storyLive, content: [{ type: 'text', value: 'B' }] },
+        snapshot: storySnapshot,
+      }),
+    ).toMatchObject({ step: 3 });
+  });
+});
+
 describe('S1/TL-21: snapshot bài tập khi xét bước 4', () => {
   const exerciseLive = {
     id: 41,
@@ -433,5 +476,53 @@ describe('topicPrefillFromSnapshot (R1)', () => {
     const noContent: Record<string, unknown> = { ...valid };
     delete noContent.content;
     expect(topicPrefillFromSnapshot(noContent)).toBeNull();
+  });
+});
+
+describe('M5.4: snapshot từ vựng khi xét bước 4', () => {
+  // `currentSnapshot` của GET words/:id (liveSnapshot backend).
+  const wordLive = {
+    hanzi: '学生',
+    traditional: null,
+    pinyin: 'xue sheng',
+    pinyinTone: 'xue2 sheng5',
+    hanViet: null,
+    levelIds: [3, 1, 3],
+    meanings: [{ meaningVi: 'học sinh', meaningEn: null }],
+  };
+  const wordSnapshot = {
+    meanings: [{ partOfSpeech: null, meaningEn: null, meaningVi: 'học sinh' }],
+    levelIds: [1, 3],
+    hanViet: null,
+    pinyinTone: 'xue2 sheng5',
+    pinyin: 'xue sheng',
+    traditional: null,
+    hanzi: '学生',
+  };
+  const publishedT1 = { at: '2026-10-14T00:00:00Z', byId: 5 };
+
+  it('live trùng snapshot (cấp sắp xếp, nghĩa đủ trường) → bước 4', () => {
+    expect(
+      workflowStep('published', publishedT1, reviewed('approved'), {
+        entity: 'word',
+        live: wordLive,
+        snapshot: wordSnapshot,
+      }),
+    ).toMatchObject({ step: 4 });
+  });
+
+  it('nghĩa khác hoặc live sai shape → bước 3', () => {
+    for (const live of [
+      { ...wordLive, meanings: [{ meaningVi: 'sinh viên' }] },
+      { ...wordLive, levelIds: 'HSK1' },
+    ]) {
+      expect(
+        workflowStep('published', publishedT1, reviewed('approved'), {
+          entity: 'word',
+          live,
+          snapshot: wordSnapshot,
+        }),
+      ).toMatchObject({ step: 3 });
+    }
   });
 });

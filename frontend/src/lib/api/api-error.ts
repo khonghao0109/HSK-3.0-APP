@@ -48,6 +48,12 @@ export type ApiErrorDetails = {
   reasons?: ApiErrorReason[];
   /** GĐ5-CLOSE F10: client của state OAuth đã đọc được (chọn trang lỗi). */
   client?: 'web' | 'mobile';
+  /** Q357: `BLUEPRINT_POOL_INSUFFICIENT` — phần thiếu câu, số cần và số có. */
+  part?: string;
+  needed?: number;
+  available?: number;
+  /** M5.4: `LEVEL_HAS_PUBLISHED_CHILDREN` — số con đã xuất bản theo loại. */
+  children?: Record<string, number>;
 };
 
 export type ApiFailure = {
@@ -150,7 +156,8 @@ export function normalizeApiFailure(input: {
 /**
  * F1: giữ đúng `path` (string ≤ 200), `field` (≤ 200), `reason` (≤ 64),
  * `errors` (≤ 100 × {rowNumber int, code ≤ 64, path ≤ 200}) và `reasons`
- * (≤ 20 × {code ≤ 64, field ≤ 64}), bỏ mọi khoá khác và mọi phần tử sai
+ * (≤ 20 × {code ≤ 64, field ≤ 64}), Q357 `part` (≤ 64) + `needed`/`available`
+ * (số nguyên ≥ 0), M5.4 `children` (10 khoá đếm con của Level), bỏ mọi khoá khác và mọi phần tử sai
  * shape/quá dài. Không có mục nào hợp lệ → undefined.
  */
 export function sanitizeErrorDetails(
@@ -168,6 +175,10 @@ export function sanitizeErrorDetails(
     value.reason,
     API_ERROR_DETAILS_LIMITS.maxReasonLength,
   );
+
+  const part = validString(value.part, API_ERROR_DETAILS_LIMITS.maxCodeLength);
+  const needed = validCount(value.needed);
+  const available = validCount(value.available);
 
   let errors: ApiErrorDetailRow[] | undefined;
   if (Array.isArray(value.errors)) {
@@ -215,13 +226,27 @@ export function sanitizeErrorDetails(
     if (entries.length > 0) reasons = entries;
   }
 
+  let children: Record<string, number> | undefined;
+  if (isPlainRecord(value.children)) {
+    const counts: Record<string, number> = {};
+    for (const key of LEVEL_CHILD_KEYS) {
+      const count = validCount(value.children[key]);
+      if (count !== undefined) counts[key] = count;
+    }
+    if (Object.keys(counts).length > 0) children = counts;
+  }
+
   if (
+    children === undefined &&
     path === undefined &&
     field === undefined &&
     reason === undefined &&
     errors === undefined &&
     reasons === undefined &&
-    client === undefined
+    client === undefined &&
+    part === undefined &&
+    needed === undefined &&
+    available === undefined
   ) {
     return undefined;
   }
@@ -232,7 +257,31 @@ export function sanitizeErrorDetails(
     ...(errors === undefined ? {} : { errors }),
     ...(reasons === undefined ? {} : { reasons }),
     ...(client === undefined ? {} : { client }),
+    ...(part === undefined ? {} : { part }),
+    ...(needed === undefined ? {} : { needed }),
+    ...(available === undefined ? {} : { available }),
+    ...(children === undefined ? {} : { children }),
   };
+}
+
+/** Khoá của `details.children` (backend level-authoring.service.ts). */
+const LEVEL_CHILD_KEYS = [
+  'lessons',
+  'stories',
+  'tests',
+  'courseUnits',
+  'videos',
+  'questions',
+  'grammarPoints',
+  'examBlueprints',
+  'questionSets',
+  'words',
+] as const;
+
+function validCount(value: unknown): number | undefined {
+  return Number.isSafeInteger(value) && (value as number) >= 0
+    ? (value as number)
+    : undefined;
 }
 
 function validString(value: unknown, maxLength: number): string | undefined {

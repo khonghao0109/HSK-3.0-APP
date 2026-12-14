@@ -6,10 +6,11 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { ContentStatus } from '@prisma/client';
+import { ContentStatus, Skill } from '@prisma/client';
 
 import { ApiSuccessResponse } from '../../../common/interfaces/api-response.interface';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { IMPORTED_EXAM_TAG } from '../../content-hsk1/exam-bank';
 import { assertAdminActor, CmsActor } from '../cms-workflow';
 import { GenerateTestDto, GeneratedTestDto } from '../dto/generate-test.dto';
 import {
@@ -63,11 +64,14 @@ export class ExamGenerationService {
         levelId: blueprint.levelId,
         deletedAt: null,
         status: { in: statuses },
+        // Câu nhập từ đề mẫu (Q369) không có audio riêng, chỉ dùng trong đề gốc.
+        tags: { none: { tag: { slug: IMPORTED_EXAM_TAG } } },
       },
       select: {
         id: true,
         type: true,
         skill: true,
+        audioId: true,
         difficulty: true,
         tags: { select: { tag: { select: { slug: true } } } },
         setItem: { select: { setId: true } },
@@ -75,10 +79,18 @@ export class ExamGenerationService {
       },
       orderBy: { id: 'asc' },
     });
+    // Q459: đề sinh không có mp3 chung nên câu Nghe lẻ phải có audio riêng;
+    // câu trong bộ dùng audio của bộ (group).
+    const playable = rows.filter(
+      (row) =>
+        row.skill !== Skill.listening ||
+        row.setItem !== null ||
+        row.audioId !== null,
+    );
     const usage = await this.prisma.testQuestion.groupBy({
       by: ['questionId'],
       where: {
-        questionId: { in: rows.map((row) => row.id) },
+        questionId: { in: playable.map((row) => row.id) },
         test: { deletedAt: null, status: { not: ContentStatus.archived } },
       },
       _count: { _all: true },
@@ -86,7 +98,7 @@ export class ExamGenerationService {
     const usageById = new Map(
       usage.map((row) => [row.questionId, row._count._all]),
     );
-    const questions: PoolQuestion[] = rows.map((row) => ({
+    const questions: PoolQuestion[] = playable.map((row) => ({
       id: row.id,
       type: row.type,
       skill: row.skill,
@@ -112,7 +124,17 @@ export class ExamGenerationService {
       },
       orderBy: { id: 'asc' },
     });
-    const sets: PoolSet[] = setRows.map((set) => ({
+    // Q459: bộ Nghe phải phát được — có audio của bộ, hoặc mọi câu có audio riêng.
+    const audioById = new Map(rows.map((row) => [row.id, row.audioId]));
+    const playableSets = setRows.filter(
+      (set) =>
+        set.skill !== Skill.listening ||
+        set.audioId !== null ||
+        set.items.every(
+          (item) => (audioById.get(item.questionId) ?? null) !== null,
+        ),
+    );
+    const sets: PoolSet[] = playableSets.map((set) => ({
       id: set.id,
       skill: set.skill,
       format: set.format,

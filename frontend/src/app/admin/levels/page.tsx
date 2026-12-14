@@ -1,0 +1,40 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+
+import { redirectToSessionLogin } from '@/features/auth/session-redirect';
+import { loadAdminLevels } from '@/features/content/content-service';
+import { LevelsScreen } from '@/features/levels/levels-screen';
+import { BackendRequestError } from '@/lib/api/api-error';
+
+import '../admin-levels.css';
+
+export const metadata: Metadata = { title: 'Cấp độ' };
+
+export default async function LevelsPage() {
+  let levels;
+  try {
+    levels = await loadAdminLevels();
+  } catch (error) {
+    if (error instanceof BackendRequestError && error.status === 401)
+      redirectToSessionLogin();
+    // Layouts do not re-render on client navigation, so the admin layout's
+    // role check can be stale; the backend's per-request 403 is authoritative.
+    if (error instanceof BackendRequestError && error.status === 403)
+      redirect('/forbidden');
+    throw error;
+  }
+  return (
+    <div className="adm-page-stack">
+      <header className="adm-page-head">
+        <div>
+          <h1>Cấp độ</h1>
+          <p>
+            7 Level HSK 1–6 và HSK 7–9; mỗi Level có mã, tên, band nhỏ nhất/lớn
+            nhất.
+          </p>
+        </div>
+      </header>
+      <LevelsScreen levels={levels} />
+    </div>
+  );
+}

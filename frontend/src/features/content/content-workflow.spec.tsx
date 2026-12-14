@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -183,6 +184,19 @@ describe('ContentWorkflow (M5.1a)', () => {
       /ít nhất một chủ đề hoặc truyện đã xuất bản/,
     );
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('maps a word publish 409 CONTENT_UNIQUE_CONFLICT to the duplicate-word sentence', async () => {
+    stubFetch(409, {
+      success: false,
+      error: { status: 409, code: 'CONTENT_UNIQUE_CONFLICT' },
+    });
+    renderWorkflow({ entity: 'words', latestRevision: approvedRevision });
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất bản' }));
+    await screen.findByRole('alert');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Đã có từ cùng chữ Hán và pinyin. Mở từ đó để sửa thay vì tạo trùng.',
+    );
   });
 
   it('does not preselect a decision and blocks submit with an inline error (TL-17)', () => {
@@ -427,5 +441,222 @@ describe('ContentWorkflow (M5.1a)', () => {
     expect(
       screen.queryByText('Bản sửa mới nhất đã được xuất bản.'),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('ContentWorkflow — hẹn giờ xuất bản (M5.4)', () => {
+  const pendingRow = {
+    id: 5,
+    entityType: 'story' as const,
+    entityId: 41,
+    revisionId: 70,
+    publishAt: '2026-12-12T03:05:00.000Z',
+    status: 'pending' as const,
+    requestedById: 7,
+    lastError: null,
+    attempts: 0,
+    updatedAt: '2026-12-11T03:00:00.000Z',
+  };
+
+  function polyfillDialog() {
+    for (const name of ['showModal', 'close'] as const) {
+      Object.defineProperty(HTMLDialogElement.prototype, name, {
+        configurable: true,
+        value: function (this: HTMLDialogElement) {
+          this.open = name === 'showModal';
+        },
+      });
+    }
+  }
+
+  function renderStory(
+    rows: (typeof pendingRow | Record<string, unknown>)[],
+    revision = approvedRevision,
+  ) {
+    polyfillDialog();
+    return renderWorkflow({
+      entity: 'stories',
+      latestRevision: revision,
+      schedule: {
+        entityType: 'story',
+        rows: rows as (typeof pendingRow)[],
+      },
+    });
+  }
+
+  it('shows "Hẹn giờ xuất bản" only when the latest revision is approved and unpublished', () => {
+    renderStory([], draftRevision);
+    expect(
+      screen.queryByRole('button', { name: 'Hẹn giờ xuất bản' }),
+    ).toBeNull();
+    cleanup();
+    renderStory([]);
+    expect(
+      screen.getByRole('button', { name: 'Hẹn giờ xuất bản' }),
+    ).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Xuất bản' })).toBeEnabled();
+    cleanup();
+    renderWorkflow({ entity: 'stories', latestRevision: approvedRevision });
+    expect(
+      screen.queryByRole('button', { name: 'Hẹn giờ xuất bản' }),
+    ).toBeNull();
+  });
+
+  it('hides "Hẹn giờ xuất bản" once the latest revision is published (step 4) or publishing is blocked', () => {
+    polyfillDialog();
+    renderWorkflow({
+      entity: 'stories',
+      status: 'published',
+      publishedAt: '2026-10-15T22:40:00Z',
+      latestRevision: approvedRevision,
+      schedule: { entityType: 'story', rows: [] },
+    });
+    expect(
+      screen.getByText('Bản sửa mới nhất đã được xuất bản.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Hẹn giờ xuất bản' }),
+    ).toBeNull();
+    cleanup();
+    renderWorkflow({
+      entity: 'stories',
+      latestRevision: approvedRevision,
+      publishBlockedReason: 'Loại này chưa xuất bản được.',
+      schedule: { entityType: 'story', rows: [] },
+    });
+    expect(
+      screen.queryByRole('button', { name: 'Hẹn giờ xuất bản' }),
+    ).toBeNull();
+  });
+
+  it('posts the backend entityType, latest revisionId and VN time as UTC', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-11T03:00:00.000Z'));
+    const fetchMock = stubFetch(200, { success: true, data: pendingRow });
+    renderStory([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Hẹn giờ xuất bản' }));
+    const dialog = screen.getByRole('dialog', { name: 'Hẹn giờ xuất bản' });
+    fireEvent.change(within(dialog).getByLabelText('Ngày giờ xuất bản'), {
+      target: { value: '2026-12-11T10:10' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu lịch' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    vi.useRealTimers();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/admin/schedules',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1].body))).toEqual({
+      entityType: 'story',
+      entityId: 41,
+      revisionId: 70,
+      publishAt: '2026-12-11T03:10:00.000Z',
+    });
+  });
+
+  it('blocks a time less than 1 minute ahead without calling the BFF', () => {
+    const fetchMock = stubFetch(200);
+    renderStory([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Hẹn giờ xuất bản' }));
+    const dialog = screen.getByRole('dialog', { name: 'Hẹn giờ xuất bản' });
+    fireEvent.change(within(dialog).getByLabelText('Ngày giờ xuất bản'), {
+      target: { value: '2020-01-01T10:00' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu lịch' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'Giờ xuất bản phải sau hiện tại ít nhất 1 phút.',
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('maps a 409 SCHEDULE_ALREADY_PENDING to its Vietnamese sentence', async () => {
+    stubFetch(409, {
+      success: false,
+      error: { code: 'SCHEDULE_ALREADY_PENDING' },
+    });
+    renderStory([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Hẹn giờ xuất bản' }));
+    const dialog = screen.getByRole('dialog', { name: 'Hẹn giờ xuất bản' });
+    const soon = new Date(Date.now() + 7 * 3_600_000 + 3_600_000)
+      .toISOString()
+      .slice(0, 16);
+    fireEvent.change(within(dialog).getByLabelText('Ngày giờ xuất bản'), {
+      target: { value: soon },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu lịch' }));
+    expect(
+      await within(dialog).findByText(
+        'Nội dung này đã có lịch xuất bản đang chờ. Hãy tải lại trang.',
+      ),
+    ).toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('shows the pending time (Q95) and reschedules with PATCH prefilled in VN time', async () => {
+    const fetchMock = stubFetch(200, { success: true, data: pendingRow });
+    renderStory([pendingRow]);
+    expect(
+      screen.getByText('Sẽ xuất bản lúc 12/12/2026 10:05'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Hẹn giờ xuất bản' }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Đổi giờ' }));
+    const dialog = screen.getByRole('dialog', { name: 'Đổi giờ xuất bản' });
+    const input = within(dialog).getByLabelText('Ngày giờ xuất bản');
+    expect(input).toHaveValue('2026-12-12T10:05');
+    const soon = new Date(Date.now() + 7 * 3_600_000 + 7_200_000)
+      .toISOString()
+      .slice(0, 16);
+    fireEvent.change(input, { target: { value: soon } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu lịch' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(fetchMock.mock.calls[0]![0]).toBe('/api/admin/schedules/5');
+    expect(fetchMock.mock.calls[0]![1].method).toBe('PATCH');
+    expect(
+      Object.keys(JSON.parse(String(fetchMock.mock.calls[0]![1].body))),
+    ).toEqual(['publishAt']);
+  });
+
+  it('cancels only after confirmation', async () => {
+    const fetchMock = stubFetch(200, {
+      success: true,
+      data: { ...pendingRow, status: 'cancelled' },
+    });
+    renderStory([pendingRow]);
+    fireEvent.click(screen.getByRole('button', { name: 'Huỷ hẹn giờ' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('dialog', {
+      name: 'Huỷ hẹn giờ xuất bản?',
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Huỷ hẹn giờ' }));
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Xác nhận huỷ' }),
+    );
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/admin/schedules/5/cancel',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('warns about the latest failed schedule with a Vietnamese reason', () => {
+    renderStory([
+      {
+        ...pendingRow,
+        status: 'failed',
+        lastError: { status: 401, code: null, message: 'x' },
+      },
+    ]);
+    expect(
+      screen.getByText(
+        'Lần hẹn giờ gần nhất không xuất bản được: Người hẹn giờ không còn quyền xuất bản.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Hẹn giờ xuất bản' }),
+    ).toBeInTheDocument();
   });
 });

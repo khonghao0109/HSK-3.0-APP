@@ -155,6 +155,13 @@ const CONTENT_CONFLICT_MESSAGE: Record<string, string> = {
   CONTENT_CONCURRENT_UPDATE:
     'Có người vừa cập nhật nội dung này. Tải lại trang rồi thử lại.',
   CONTENT_REVISION_INVALID: 'Bản sửa không hợp lệ. Tải lại trang rồi thử lại.',
+  // M5.4 (A.8j): 409 riêng của truyện.
+  STORY_LEVEL_NOT_PUBLISHED:
+    'Cấp độ của truyện chưa xuất bản nên chưa thể xuất bản truyện.',
+  STORY_LESSON_LEVEL_MISMATCH: 'Bài học đã chọn không thuộc cấp độ của truyện.',
+  // M5.4 (A.8f): 409 riêng của từ vựng.
+  WORD_NO_MEANING:
+    'Từ cần ít nhất một nghĩa (tự soạn hoặc từ nguồn) trước khi xuất bản.',
   // M5.1b1 (F5): 409 riêng của bài tập.
   TOPIC_LESSON_MISMATCH:
     'Chủ đề không thuộc bài học của bài tập hoặc chủ đề không còn hiệu lực.',
@@ -168,6 +175,16 @@ export function contentConflictMessage(
 ): string {
   if (!code) return CONTENT_CONFLICT_FALLBACK;
   return CONTENT_CONFLICT_MESSAGE[code] ?? CONTENT_CONFLICT_FALLBACK;
+}
+
+/**
+ * M5.4 (A.8f): với từ vựng, CONTENT_UNIQUE_CONFLICT là trùng chữ Hán + pinyin
+ * (khi tạo/lưu bản nháp hoặc khi xuất bản ghi vào Word).
+ */
+export function wordConflictMessage(code: string | null | undefined): string {
+  return code === 'CONTENT_UNIQUE_CONFLICT'
+    ? 'Đã có từ cùng chữ Hán và pinyin. Mở từ đó để sửa thay vì tạo trùng.'
+    : contentConflictMessage(code);
 }
 
 /**
@@ -259,7 +276,7 @@ const QUESTION_CONFLICT_MESSAGE: Record<string, string> = {
     'Dữ liệu câu hỏi hoặc chủ đề bị trùng. Kiểm tra lại rồi thử lại.',
   QUESTION_CONSTRAINT_CONFLICT:
     'Câu hỏi vi phạm ràng buộc dữ liệu. Kiểm tra lại các trường liên kết.',
-  QUESTION_CONCURRENT_UPDATE:
+  CONTENT_CONCURRENT_UPDATE:
     'Có người vừa cập nhật câu hỏi này. Tải lại trang rồi thử lại.',
   CONTENT_REVISION_INVALID: 'Bản sửa không hợp lệ. Tải lại trang rồi thử lại.',
 };
@@ -327,6 +344,29 @@ export function exerciseImportErrorLabel(code: string | null | undefined): {
   return {
     message,
     unknownCode: message === EXERCISE_VALIDATION_FALLBACK ? code : null,
+  };
+}
+
+/** M5.4 (A.8i): mã lỗi dòng riêng của nhập câu hỏi; mã còn lại dùng nhãn validator câu hỏi. */
+const QUESTION_IMPORT_MESSAGE: Record<string, string> = {
+  SOURCE_KEY_ALREADY_EXISTS: 'Nguồn đã có câu hỏi với mã nguồn này.',
+  LEVEL_NOT_FOUND: 'Cấp độ không tồn tại.',
+};
+
+export function questionImportErrorLabel(code: string | null | undefined): {
+  message: string;
+  unknownCode: string | null;
+} {
+  if (!code)
+    return { message: QUESTION_VALIDATION_FALLBACK, unknownCode: null };
+  const message =
+    QUESTION_IMPORT_MESSAGE[code] ??
+    (code === 'MEDIA_NOT_USABLE'
+      ? questionConflictMessage(code)
+      : questionValidationMessage(code));
+  return {
+    message,
+    unknownCode: message === QUESTION_VALIDATION_FALLBACK ? code : null,
   };
 }
 

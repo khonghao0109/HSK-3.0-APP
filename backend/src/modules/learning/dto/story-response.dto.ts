@@ -1,10 +1,36 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, type SchemaObject } from '@nestjs/swagger';
 
-import { JSON_OBJECT_SCHEMA } from '../../../common/openapi/json-schemas';
+/** Q458: legacy `text` blocks plus `paragraph` blocks with pinyin/meaning. */
+export type StoryContentBlock =
+  | { type: 'text'; value: string }
+  | {
+      type: 'paragraph';
+      hanzi: string;
+      pinyin?: string | null;
+      meaningVi?: string | null;
+    };
 
-export type StoryContentBlock = {
-  type: 'text';
-  value: string;
+export const STORY_CONTENT_BLOCK_SCHEMA: SchemaObject = {
+  oneOf: [
+    {
+      type: 'object',
+      required: ['type', 'value'],
+      properties: {
+        type: { type: 'string', enum: ['text'] },
+        value: { type: 'string' },
+      },
+    },
+    {
+      type: 'object',
+      required: ['type', 'hanzi'],
+      properties: {
+        type: { type: 'string', enum: ['paragraph'] },
+        hanzi: { type: 'string' },
+        pinyin: { type: 'string', nullable: true },
+        meaningVi: { type: 'string', nullable: true },
+      },
+    },
+  ],
 };
 
 export class StoryItemDto {
@@ -12,7 +38,7 @@ export class StoryItemDto {
   levelId!: number;
   title!: string;
 
-  @ApiProperty({ type: 'array', items: JSON_OBJECT_SCHEMA })
+  @ApiProperty({ type: 'array', items: STORY_CONTENT_BLOCK_SCHEMA })
   content!: StoryContentBlock[];
 
   slug!: string;

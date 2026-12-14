@@ -275,35 +275,16 @@ export class QuestionAuthoringService {
   ) {
     assertAdminActor(actor);
     const snapshot = createQuestionSnapshot(dto);
-    const tagNames = tagNamesFromDto(dto);
+    const tagNames = questionTagNames(dto.tags);
     return this.executeMutation(async () =>
       this.prisma.$transaction(async (tx) => {
         await lockActiveCmsActor(tx, actor.id);
-        await this.assertLevelExists(tx, snapshot.levelId);
-        await this.assertMedia(tx, snapshot);
-        const question = await tx.question.create({
-          data: {
-            ...questionPersistence(snapshot, {
-              version: 1,
-              status: ContentStatus.draft,
-            }),
-            createdById: actor.id,
-            updatedById: actor.id,
-          },
-          select: QUESTION_ADMIN_SELECT,
-        });
-        const revision = await tx.contentRevision.create({
-          data: {
-            entityType: ContentEntityType.question,
-            entityId: question.id,
-            revision: 1,
-            snapshot: toJson(snapshot),
-            contentHash: sha256CanonicalJson(snapshot),
-            authorId: actor.id,
-          },
-          select: QUESTION_REVISION_SELECT,
-        });
-        await this.syncQuestionTags(tx, question.id, snapshot.tags, tagNames);
+        const { question, revision } = await this.createDraftQuestionInTx(
+          tx,
+          actor.id,
+          snapshot,
+          tagNames,
+        );
         const created = await this.reloadQuestion(tx, question.id);
         await this.writeAudit(tx, actor.id, context, {
           action: 'question.created',
@@ -324,6 +305,46 @@ export class QuestionAuthoringService {
     );
   }
 
+  /**
+   * Draft question + ContentRevision 1 + tags inside the caller's transaction
+   * (the caller locks the actor and writes the audit). Shared with M5.4 import.
+   */
+  async createDraftQuestionInTx(
+    tx: Prisma.TransactionClient,
+    actorId: number,
+    snapshot: QuestionSnapshot,
+    tagNames: Map<string, string>,
+    provenance: { dataSourceId: number; sourceKey: string } | null = null,
+  ) {
+    await this.assertLevelExists(tx, snapshot.levelId);
+    await this.assertMedia(tx, snapshot);
+    const question = await tx.question.create({
+      data: {
+        ...questionPersistence(snapshot, {
+          version: 1,
+          status: ContentStatus.draft,
+        }),
+        ...provenance,
+        createdById: actorId,
+        updatedById: actorId,
+      },
+      select: { id: true },
+    });
+    const revision = await tx.contentRevision.create({
+      data: {
+        entityType: ContentEntityType.question,
+        entityId: question.id,
+        revision: 1,
+        snapshot: toJson(snapshot),
+        contentHash: sha256CanonicalJson(snapshot),
+        authorId: actorId,
+      },
+      select: QUESTION_REVISION_SELECT,
+    });
+    await this.syncQuestionTags(tx, question.id, snapshot.tags, tagNames);
+    return { question, revision };
+  }
+
   async createQuestionRevision(
     actor: CmsActor,
     questionId: number,
@@ -332,7 +353,7 @@ export class QuestionAuthoringService {
   ) {
     assertAdminActor(actor);
     const snapshot = createQuestionSnapshot(dto);
-    const tagNames = tagNamesFromDto(dto);
+    const tagNames = questionTagNames(dto.tags);
     return this.executeMutation(async () =>
       this.prisma.$transaction(async (tx) => {
         const question = await this.lockQuestion(
@@ -1105,7 +1126,7 @@ export class QuestionAuthoringService {
       }
       if (classification === 'concurrent_retry') {
         throw new ConflictException({
-          code: 'QUESTION_CONCURRENT_UPDATE',
+          code: 'CONTENT_CONCURRENT_UPDATE',
           message: 'Concurrent Question update detected; retry the request.',
         });
       }
@@ -1284,9 +1305,11 @@ function canonicalJsonOrNull(value: unknown): string {
   }
 }
 
-function tagNamesFromDto(dto: CreateQuestionRevisionDto): Map<string, string> {
+export function questionTagNames(
+  tags: readonly string[] | undefined,
+): Map<string, string> {
   const names = new Map<string, string>();
-  for (const raw of dto.tags ?? []) {
+  for (const raw of tags ?? []) {
     const name = normalizeQuestionTagName(raw);
     names.set(slugifyQuestionTag(name), name);
   }

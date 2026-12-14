@@ -1798,3 +1798,87 @@ Migration `20261213090000_user_profile_reminder_device` (chỉ thêm): cột
 - Kiểm sau chạy: `\d "UserProfile"` có cột `reminderDeviceSeenAt`.
 - Kiểm tự động: `test/user-profile.e2e-spec.ts` (route), `test/study-reminders.e2e-spec.ts` `[R8]`,
   `test/account-deletion.e2e-spec.ts` P7, `test/data-export.e2e-spec.ts` P3.
+
+## 49. Duyệt lô nghĩa qua admin — `ImportJob.reviewedById`/`reviewedAt`, `ImportJobStatus.rolled_back` (M1.2a, Q460)
+
+Migration `20261212090000_import_job_meaning_batch_review`:
+
+```sql
+ALTER TYPE "ImportJobStatus" ADD VALUE 'rolled_back';
+ALTER TABLE "ImportJob" ADD COLUMN "reviewedById" INTEGER, ADD COLUMN "reviewedAt" TIMESTAMP(3);
+CREATE INDEX "ImportJob_reviewedById_idx" ON "ImportJob"("reviewedById");
+-- FK ImportJob_reviewedById_fkey → User(id) ON DELETE SET NULL ON UPDATE CASCADE
+```
+
+- Additive thuần: một giá trị enum (không dùng trong cùng transaction), hai cột nullable, một index, một FK.
+  Không backfill, không preflight; mọi `ImportJob` cũ có hai cột mới `NULL`.
+- Khoá: `ALTER TYPE` khoá ngắn kiểu enum; `ADD COLUMN` nullable không rewrite bảng; FK quét `ImportJob`
+  (vài dòng import bài tập).
+- Ảnh hưởng API: route mới `admin/cms/meaning-batches*` (`docs/api/api.md` A.8g); route cũ không đổi.
+- Rollback: forward-only. App cũ không đọc hai cột mới; giá trị enum `rolled_back` để lại vô hại.
+
+## 50. Hẹn giờ xuất bản — `ScheduledPublish`, `ScheduledPublishStatus` (M5.4)
+
+Migration `20261212100000_scheduled_publish`:
+
+```sql
+CREATE TYPE "ScheduledPublishStatus" AS ENUM ('pending', 'done', 'failed', 'cancelled');
+CREATE TABLE "ScheduledPublish" (id SERIAL PK, "entityType" "ContentEntityType", "entityId" INT,
+  "revisionId" INT NULL, "expectedUpdatedAt" TIMESTAMP(3) NULL, "publishAt" TIMESTAMP(3),
+  status DEFAULT 'pending', "requestedById" INT, "lastError" JSONB NULL, attempts INT DEFAULT 0, "completedAt", "cancelledAt",
+  "createdAt", "updatedAt");
+CREATE INDEX "ScheduledPublish_status_publishAt_idx" ON "ScheduledPublish"(status, "publishAt");
+CREATE INDEX "ScheduledPublish_entityType_entityId_createdAt_idx" ...;
+CREATE INDEX "ScheduledPublish_requestedById_idx" ...;
+CREATE UNIQUE INDEX "ScheduledPublish_one_pending_per_entity_key"
+  ON "ScheduledPublish"("entityType", "entityId") WHERE status = 'pending';  -- SQL-only
+-- FK ScheduledPublish_requestedById_fkey → User(id) ON DELETE RESTRICT ON UPDATE RESTRICT (khuôn AuditLog actor)
+```
+
+- Additive thuần: một enum mới, một bảng mới rỗng. Không backfill, không preflight, không đụng bảng cũ.
+- Khoá: chỉ trên bảng mới; FK tới `User` lấy khoá ngắn `SHARE ROW EXCLUSIVE` trên `User` lúc tạo
+  constraint (bảng mới rỗng nên không quét).
+- Partial unique chỉ khai báo trong SQL (Prisma không biểu diễn được), ghi chú ở `schema.prisma`.
+- Job: queue pg-boss `cms.scheduled-publish` (policy `short`) và `cms.scheduled-publish-sweep` (cron mỗi
+  phút) tạo idempotent lúc API/worker khởi động như các queue khác; không đổi schema `pgboss`.
+- Ảnh hưởng API: route mới `admin/cms/scheduled-publishes*` (`docs/api/api.md` A.8h); route cũ không đổi.
+- Rollback: forward-only. App cũ không đọc bảng mới; job còn trong queue khi chạy app cũ không có
+  handler nên chờ tới khi hết hạn, không publish gì.
+
+## 51. Nhập câu hỏi — `Question.sourceKey` (M5.4, Q99/Q114)
+
+Migration `20261212110000_question_source_key`:
+
+```sql
+ALTER TABLE "Question" ADD COLUMN "sourceKey" TEXT;
+ALTER TABLE "Question" ADD CONSTRAINT "Question_sourceKey_check" CHECK ("sourceKey" IS NULL OR (
+  "dataSourceId" IS NOT NULL AND char_length("sourceKey") BETWEEN 1 AND 128
+  AND "sourceKey" = btrim("sourceKey") AND "sourceKey" !~ '[[:space:]]'));  -- như LessonExercise_sourceKey_check
+CREATE UNIQUE INDEX "Question_dataSourceId_sourceKey_key" ON "Question"("dataSourceId", "sourceKey");
+```
+
+- Additive thuần: một cột nullable, một CHECK, một unique index. Không backfill, không preflight: câu cũ có
+  `sourceKey` NULL, Postgres coi NULL khác nhau nên unique không đụng dữ liệu cũ và CHECK đúng ngay.
+- Khoá: `ADD COLUMN` nullable không rewrite bảng; `ADD CONSTRAINT CHECK` và `CREATE UNIQUE INDEX` quét
+  `Question` (ngân hàng câu cỡ nghìn dòng) dưới khoá ghi ngắn.
+- Ảnh hưởng API: route mới `admin/cms/question-imports*` (`docs/api/api.md` A.8i); route cũ không đổi,
+  `sourceKey` không có trong response câu hỏi hiện có.
+- Rollback: forward-only. App cũ không đọc cột mới.
+
+## 52. Tắt nhắc học một chạm — `StudyReminderDispatch.optOutTokenHash` (M5.8, Q480)
+
+Migration `20261212120000_reminder_opt_out_token`:
+
+```sql
+ALTER TABLE "StudyReminderDispatch" ADD COLUMN "optOutTokenHash" TEXT;
+CREATE UNIQUE INDEX "StudyReminderDispatch_optOutTokenHash_key" ON "StudyReminderDispatch"("optOutTokenHash");
+```
+
+- Additive thuần: một cột nullable, một unique index. Không backfill: dòng cũ NULL, email đã gửi giữ link
+  Hồ sơ cũ. Chỉ lưu sha256 hex của token (32 byte ngẫu nhiên, base64url); token thô chỉ nằm trong email.
+- Hạn token 30 ngày tính từ `createdAt`; dòng dispatch giữ 35 ngày (`DISPATCH_RETENTION_DAYS`) nên hash
+  bị xoá sau khi token đã hết hạn. Mail lỗi tạm thời xoá dòng thì token chết theo (mail chưa đi).
+- Xuất dữ liệu (`data-export.job.ts`) chọn cột tường minh nên không xuất hash.
+- Khoá: `ADD COLUMN` nullable không rewrite bảng; `CREATE UNIQUE INDEX` quét bảng nhỏ (≤ 35 ngày dòng).
+- Ảnh hưởng API: route công khai mới `POST /api/v1/reminders/opt-out` (`docs/api/api.md`); route cũ không đổi.
+- Rollback: forward-only. App cũ không đọc cột mới.

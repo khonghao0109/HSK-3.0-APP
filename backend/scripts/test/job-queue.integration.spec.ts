@@ -20,6 +20,10 @@ import { PG_BOSS_INSTANCE } from '../../src/infrastructure/jobs/jobs.module';
 import type { PgBoss } from 'pg-boss' with { 'resolution-mode': 'import' };
 import { describe, it, before, after } from 'node:test';
 import * as assert from 'node:assert';
+import { PrismaService } from '../../src/prisma/prisma.service';
+import { ScheduledPublishWorkerModule } from '../../src/modules/cms/scheduled-publish/scheduled-publish-worker.module';
+import { scheduledPublishJobKey } from '../../src/modules/cms/scheduled-publish/scheduled-publish.service';
+import { StoryAuthoringService } from '../../src/modules/cms/story-authoring.service';
 
 declare module '../../src/infrastructure/jobs/job-queue.port' {
   interface JobDataMap {
@@ -449,5 +453,171 @@ describe('Job Queue Integration (J1-J8)', () => {
       await apiApp.close();
       await stopped;
     });
+  });
+});
+
+describe('M5.4 scheduled publish over a worker restart (J12)', () => {
+  const workerModule = () =>
+    Test.createTestingModule({
+      imports: [
+        ConfigModule.forRoot({
+          isGlobal: true,
+          envFilePath: [],
+          ignoreEnvFile: true,
+        }),
+        PrismaModule,
+        JobsModule.register({ isWorker: true }),
+        ScheduledPublishWorkerModule,
+      ],
+    }).compile();
+
+  it('J12: job startAfter vài giây, dừng worker, worker mới xử lý đúng một lần', async () => {
+    const suffix = `${Date.now()}`;
+    const admin = await prisma.user.create({
+      data: {
+        email: `j12-admin-${suffix}@example.com`,
+        password: 'not-a-real-hash',
+        name: 'J12',
+        role: 'admin',
+      },
+      select: { id: true },
+    });
+    const level = await prisma.level.upsert({
+      where: { code: 'HSK3' },
+      update: { status: 'published', publishedAt: new Date(), deletedAt: null },
+      create: {
+        code: 'HSK3',
+        name: 'HSK3',
+        orderIndex: 3,
+        minBand: 3,
+        maxBand: 3,
+        status: 'published',
+        publishedAt: new Date(),
+      },
+      select: { id: true },
+    });
+
+    const first = await workerModule();
+    await first.init();
+    const actor = { id: admin.id, role: 'admin' };
+    const ctx = { correlationId: `j12-${suffix}` };
+    const stories = first.get(StoryAuthoringService);
+    const created = await stories.createStory(
+      actor,
+      {
+        levelId: level.id,
+        lessonId: null,
+        title: `J12 ${suffix}`,
+        slug: `j12-${suffix}`,
+        orderIndex: 1,
+        content: [{ type: 'paragraph', hanzi: '你好。' }],
+      },
+      ctx,
+    );
+    const storyId = created.data.story.id;
+    const revisionId = created.data.revision.id;
+    await stories.reviewStoryRevision(
+      actor,
+      storyId,
+      revisionId,
+      { decision: 'approved' },
+      ctx,
+    );
+    const firstPrisma = first.get(PrismaService);
+    const queue = first.get<JobQueuePort>(JobQueuePort);
+    const scheduleId = await firstPrisma.$transaction(async (tx) => {
+      const row = await tx.scheduledPublish.create({
+        data: {
+          entityType: 'story',
+          entityId: storyId,
+          revisionId,
+          publishAt: new Date(Date.now() + 4000),
+          requestedById: admin.id,
+        },
+      });
+      const key = scheduledPublishJobKey(row);
+      assert.ok(
+        await queue.send(
+          JOB_NAMES.CMS_SCHEDULED_PUBLISH,
+          { scheduleId: row.id },
+          { startAfter: row.publishAt, singletonKey: key, tx },
+        ),
+      );
+      return row.id;
+    });
+    // Same key while the job waits: not duplicated (queue policy short).
+    const again = await prisma.scheduledPublish.findUniqueOrThrow({
+      where: { id: scheduleId },
+    });
+    assert.strictEqual(
+      await queue.send(
+        JOB_NAMES.CMS_SCHEDULED_PUBLISH,
+        { scheduleId },
+        { singletonKey: scheduledPublishJobKey(again) },
+      ),
+      null,
+    );
+
+    // Restart before the job is due.
+    await first.close();
+    const waiting = await prisma.$queryRawUnsafe<{ state: string }[]>(
+      `SELECT state FROM pgboss.job WHERE name = $1 AND data->>'scheduleId' = $2`,
+      JOB_NAMES.CMS_SCHEDULED_PUBLISH,
+      String(scheduleId),
+    );
+    assert.deepStrictEqual(
+      waiting.map((j) => j.state),
+      ['created'],
+    );
+    const story = () =>
+      prisma.story.findUniqueOrThrow({
+        where: { id: storyId },
+        select: { status: true },
+      });
+    assert.strictEqual((await story()).status, 'draft');
+
+    const second = await workerModule();
+    await second.init();
+    try {
+      let status = 'pending';
+      for (let i = 0; i < 60 && status === 'pending'; i++) {
+        await new Promise((r) => setTimeout(r, 500));
+        status = (
+          await prisma.scheduledPublish.findUniqueOrThrow({
+            where: { id: scheduleId },
+          })
+        ).status;
+      }
+      assert.strictEqual(status, 'done');
+      assert.strictEqual((await story()).status, 'published');
+      const audits = await prisma.auditLog.groupBy({
+        by: ['action'],
+        where: { correlationId: `scheduled-publish:${scheduleId}` },
+        _count: true,
+      });
+      assert.deepStrictEqual(
+        Object.fromEntries(audits.map((a) => [a.action, a._count])),
+        { 'scheduled_publish.done': 1, 'story.published': 1 },
+      );
+      const jobs = await prisma.$queryRawUnsafe<{ state: string }[]>(
+        `SELECT state FROM pgboss.job WHERE name = $1 AND data->>'scheduleId' = $2`,
+        JOB_NAMES.CMS_SCHEDULED_PUBLISH,
+        String(scheduleId),
+      );
+      assert.deepStrictEqual(
+        jobs.map((j) => j.state),
+        ['completed'],
+      );
+      const sweep = await prisma.$queryRawUnsafe<{ cron: string }[]>(
+        `SELECT cron FROM pgboss.schedule WHERE name = $1`,
+        JOB_NAMES.CMS_SCHEDULED_PUBLISH_SWEEP,
+      );
+      assert.deepStrictEqual(
+        sweep.map((x) => x.cron),
+        ['* * * * *'],
+      );
+    } finally {
+      await second.close();
+    }
   });
 });

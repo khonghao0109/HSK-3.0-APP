@@ -745,6 +745,39 @@ test.describe('Trình xây dựng đề thi (M4.1b)', () => {
     await expect(opener).toBeFocused();
   });
 
+  test('T11: Sinh đề mở dialog, gửi qua BFF và báo lỗi tiếng Việt khi chưa có cấu trúc đề (Q357)', async ({
+    page,
+  }) => {
+    await loginAsAdmin(page);
+    await openList(page);
+    const opener = page.getByRole('button', { name: 'Sinh đề' });
+    await opener.click();
+    const dialog = page.getByRole('dialog', {
+      name: 'Sinh đề từ cấu trúc chuẩn',
+    });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel('Cấu trúc đề')).toBeFocused();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+    // The stack database imports no blueprint, so the real backend answers 404.
+    await dialog.getByLabel('Cấu trúc đề').selectOption('hsk1-reading');
+    const generated = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/admin/tests/generate') &&
+        response.request().method() === 'POST',
+    );
+    await dialog.getByRole('button', { name: 'Sinh đề nháp' }).click();
+    expect((await generated).status()).toBe(404);
+    await expect(dialog.getByRole('alert')).toHaveText(
+      'Không tìm thấy cấu trúc đề này.',
+    );
+    await expect(page).toHaveURL(/\/admin\/tests$/u);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+
   test('T7: responsive 390/768/1024/1440 và cột ngắn không bị cắt', async ({
     page,
   }, testInfo) => {

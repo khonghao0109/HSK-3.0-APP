@@ -137,4 +137,53 @@ describe('exam question files (Q357)', () => {
     expect(codesOf(fivePool(['hsk30']))).not.toContain('set_extra_option');
     expect(codesOf(fivePool([]))).toContain('set_extra_option');
   });
+
+  // r1/l3: bộ "chọn tranh" phải trỏ tới ảnh ghép có đủ ô cho mọi phương án.
+  it('checks the picture of a picture-choice set', () => {
+    const r1 = (
+      imageKey: string | undefined,
+      images: BankFile['images'],
+    ): BankFile => ({
+      test: { sourceKey: 't:r1' },
+      images,
+      sections: [
+        {
+          skill: 'reading',
+          parts: [
+            {
+              key: 'r1',
+              imageKey,
+              questions: ['a', 'b', 'c', 'd', 'e'].map((answer, index) => ({
+                sourceKey: `t:r1-${answer}`,
+                type: 'mcq',
+                prompt: `${'我你他她们'[index]}好。 (hǎo.)`,
+                options: ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({
+                  id: `opt-${id}`,
+                  text: id.toUpperCase(),
+                })),
+                answer: { optionId: `opt-${answer}` },
+                explanation: 'x',
+                difficulty: 2,
+                tags: ['doc-chon-tranh'],
+              })),
+            },
+          ],
+        },
+      ],
+    });
+    const panels = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({ label: 'ABCDEF'[i] ?? '' }));
+    const codesOf = (file: BankFile) =>
+      validateBankFiles([{ path: 'x', file }], blueprints, syllables).map(
+        (issue) => issue.code,
+      );
+    expect(codesOf(r1('img', [{ key: 'img', panels: panels(6) }]))).toEqual([]);
+    expect(codesOf(r1(undefined, []))).toEqual(['set_image_missing']);
+    expect(codesOf(r1('khac', [{ key: 'img', panels: panels(6) }]))).toEqual([
+      'set_image_missing',
+    ]);
+    expect(codesOf(r1('img', [{ key: 'img', panels: panels(5) }]))).toEqual([
+      'set_image_panels_mismatch',
+    ]);
+  });
 });

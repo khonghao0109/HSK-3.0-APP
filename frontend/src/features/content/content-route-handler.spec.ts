@@ -421,3 +421,55 @@ describe('Content BFF mutation boundary (M5.1a, F4)', () => {
     },
   );
 });
+
+describe('Content BFF — words (M5.4)', () => {
+  it('proxies word create, revision, review, publish and archive to admin/cms/words', async () => {
+    backendRequest.mockReset();
+    backendRequest.mockResolvedValue({
+      success: true,
+      data: { idempotent: false },
+    });
+    const origin = 'http://127.0.0.1:3200';
+    const base = `${origin}/api/admin/content/words`;
+    const body = { hanzi: '学', pinyin: 'xue', levelIds: [], meanings: [] };
+    const responses = [
+      await handleContentCreate(post(base, { origin, body }), 'words'),
+      await handleContentRevisionCreate(
+        post(`${base}/4/revisions`, { origin, body }),
+        'words',
+        '4',
+      ),
+      await handleContentRevisionAction(
+        post(`${base}/4/revisions/5/reviews`, {
+          origin,
+          body: { decision: 'approved' },
+        }),
+        'words',
+        '4',
+        '5',
+        'reviews',
+      ),
+      await handleContentRevisionAction(
+        post(`${base}/4/revisions/5/publish`, { origin }),
+        'words',
+        '4',
+        '5',
+        'publish',
+      ),
+      await handleContentArchive(
+        post(`${base}/4/archive`, { origin }),
+        'words',
+        '4',
+      ),
+    ];
+    expect(responses.map((r) => r.status)).toEqual([200, 200, 200, 200, 200]);
+    expect(backendRequest.mock.calls.map(([path]) => path)).toEqual([
+      '/api/v1/admin/cms/words',
+      '/api/v1/admin/cms/words/4/revisions',
+      '/api/v1/admin/cms/words/4/revisions/5/reviews',
+      '/api/v1/admin/cms/words/4/revisions/5/publish',
+      '/api/v1/admin/cms/words/4/archive',
+    ]);
+    expect(backendRequest.mock.calls[0]?.[1]).toMatchObject({ body });
+  });
+});

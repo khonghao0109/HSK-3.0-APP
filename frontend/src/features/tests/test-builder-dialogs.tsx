@@ -21,7 +21,7 @@ import {
  * Dialog native của builder (TL-108): focus vào phần tử đầu khi mở, Esc đóng,
  * trả focus về nút đã mở. Dùng chung hook để ba dialog có cùng hành vi.
  */
-function useNativeDialog(
+export function useNativeDialog(
   open: boolean,
   dialogRef: RefObject<HTMLDialogElement | null>,
   firstFocusRef: RefObject<HTMLElement | null>,
@@ -47,7 +47,7 @@ function useNativeDialog(
   }, [dialogRef, openerRef]);
 }
 
-function DialogShell({
+export function DialogShell({
   dialogRef,
   labelId,
   className,

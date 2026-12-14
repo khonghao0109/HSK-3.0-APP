@@ -80,6 +80,14 @@ export default async function QuestionsPage({
           </p>
         </div>
         <div className="adm-page-head__actions">
+          {/* M5.4 (Q114): nhập câu hỏi là loại dữ liệu ở trang Nhập dữ liệu. */}
+          <Link
+            className="adm-btn adm-btn--outline"
+            href="/admin/import?type=question"
+          >
+            <AdminIcon name="upload" className="adm-icon adm-icon--sm" />
+            Nhập câu hỏi
+          </Link>
           <Link
             className="adm-btn adm-btn--primary"
             href="/admin/questions/new"
