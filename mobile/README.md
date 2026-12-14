@@ -551,6 +551,60 @@ tăng 795.540 byte (Vision có sẵn trong iOS).
 xcrun simctl addmedia booted <ảnh 1>.jpg <ảnh 2>.jpg <ảnh 3>.jpg
 ```
 
+**Thu mẫu chữ viết tay thật** (Q512, chỉ bản `development`; bản release chuyển về trang chủ). Route
+`dev-handwriting-samples`: 150 chữ HSK 1–2 (`src/handwriting/sample-characters.ts`, trộn theo seed cố định nên ai cũng viết
+cùng thứ tự). Nét nằm trên máy, không gửi mạng; mẫu thật để ở `~/hsk-evidence/handwriting-samples/`, không commit, test
+không đọc.
+
+Cách thu:
+
+1. Cài APK `development`, mở app một lần, rồi mở màn thu mẫu. Cắm dây và chạy:
+
+   ```bash
+   adb shell am start -a android.intent.action.VIEW -d "hanlo://dev-handwriting-samples" vn.hanlo.app.dev
+   ```
+
+   Trên Simulator:
+
+   ```bash
+   xcrun simctl openurl booted "vn.hanlo.app.dev://dev-handwriting-samples"
+   ```
+
+2. Nhập mã do PO đặt cho từng người (một chữ cái và số từ 1 đến 99, ví dụ `P1`; app không nhận tên), chọn "Viết bình thường", bấm
+   "Bắt đầu viết". Viết bằng ngón tay như thường ngày, bấm "Lưu và chữ tiếp". Viết hỏng thì "Hoàn tác" hoặc "Xóa" rồi
+   viết lại; không biết viết thì "Bỏ qua".
+3. Nghỉ: bấm "Dừng" rồi để app mở. Nhập lại đúng mã và cách viết thì app đi tiếp từ chữ chưa viết. Trong lúc viết, nút
+   lùi của máy không có tác dụng. App bị tắt thì mẫu đã lưu vẫn còn, nhưng phải mở lại màn này bằng lệnh ở bước 1. Đổi
+   người viết thì luôn bấm "Dừng" trước; mã và cách viết đang dùng hiện ở đầu màn.
+4. Viết xong một lượt bình thường thì làm thêm lượt "Cố ý sai thứ tự nét": vẫn đúng chữ, chỉ đổi thứ tự nét.
+5. Lấy mẫu ra. Android: "Xuất tệp", chọn thư mục `Documents` (Android không cho chọn thư mục gốc), "USE THIS
+   FOLDER" rồi "ALLOW". Chép tệp `handwriting-samples-….json` (giờ trong tên là giờ UTC) sang máy tính bằng dây cáp, hoặc:
+
+   ```bash
+   adb shell 'ls /sdcard/Documents/handwriting-samples-*.json' | tr -d '\r' | xargs -I{} adb pull {} ~/hsk-evidence/handwriting-samples/
+   ```
+
+   Một tệp có mẫu của mọi người đã viết trên máy đó. "Sao chép JSON" là cách dự phòng khi còn ít mẫu. Simulator:
+
+   ```bash
+   open "$(xcrun simctl get_app_container booted vn.hanlo.app.dev data)/Documents/handwriting-samples"
+   ```
+
+6. Gỡ app hay xoá dữ liệu app là mất mẫu: lấy tệp ra trước.
+
+Định dạng (`src/handwriting/sample-format.ts`, `parseSamples` kiểm đúng từng trường, thừa trường cũng từ chối): tệp là một
+mảng JSON, mỗi phần tử là một mẫu đầy đủ, nên nối tệp của nhiều máy được.
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `schemaVersion` | `1` |
+| `hanzi` | chữ cần viết |
+| `writer` | mã người viết, `P1` |
+| `mode` | `normal` hoặc `wrong-order` (cố ý sai thứ tự nét) |
+| `platform` | `ios` hoặc `android`; không có tên máy hay mã máy |
+| `pad` | `width`, `height` của khung viết, đơn vị điểm của React Native |
+| `strokes` | các nét theo thứ tự viết; mỗi nét là các điểm `[x, y, t]`: gốc ở góc trên trái khung, y hướng xuống, `t` là ms từ lúc chạm đầu tiên của chữ. Ngón tay ra ngoài khung thì điểm cũng nằm ngoài khung |
+
 ## Icon và font (M7.7b Pha 1)
 
 - `src/ui/icon-paths.ts` sinh từ sprite của mockup (`docs/ui_reference/shared/js/icons*.js`, nét kiểu

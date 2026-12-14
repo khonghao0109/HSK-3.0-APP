@@ -216,6 +216,11 @@ describe('R19 mobile security gate', () => {
     expect(bench).toMatch(/export default function DevHandwritingBench\(\) \{\n  if \(!isDevelopmentVariant\(\)\) return <Redirect href="\/" \/>;\n  return <Bench \/>;\n\}/);
   });
 
+  it('keeps the handwriting sample screen out of the release too (Q512)', () => {
+    const collector = fs.readFileSync(path.join(root, 'src/app/dev-handwriting-samples.tsx'), 'utf8');
+    expect(collector).toMatch(/export default function DevHandwritingSamples\(\) \{\n  if \(!isDevelopmentVariant\(\)\) return <Redirect href="\/" \/>;\n  return <Collector \/>;\n\}/);
+  });
+
   it('keeps the OCR measuring screen out of the release: the route sends it home unless the build is the development variant', () => {
     // Rendered in dev-ocr-bench.test.tsx; here, the guard and the variant test it relies on, as source.
     const bench = fs.readFileSync(path.join(root, 'src/app/dev-ocr.tsx'), 'utf8');
