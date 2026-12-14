@@ -246,7 +246,7 @@ npm run migrate:deploy:production
 - Unique `(dataSourceId, sourceKey)` và CHECK source key/provenance ngăn duplicate/ambiguous source identity. `Media_url_nonblank_check` bắt buộc URL có ít nhất một ký tự và không chứa whitespace. Published Exercise bắt buộc có `publishedAt`; `status=archived` phải tương đương `deletedAt IS NOT NULL`; chỉ listening được có `mediaId`; revision `entityType=lesson_exercise` bắt buộc nonblank `contentHash`.
 - Trigger `LessonExercise_publish_readiness` từ chối `speaking_repeat` publish và chỉ cho listening publish khi media là audio `ready`, chưa soft-delete, URL nonempty/no-whitespace. Service khóa Media readiness bằng `FOR SHARE` trước publish. Trigger `LessonExercise_live_parent` chặn insert/move/publish dưới Lesson/Topic archived hoặc incoherent nhưng cho phép chuyển Exercise sang archived để cleanup. Trigger `ContentRevision_lesson_exercise_parent` chặn polymorphic revision dangling. Trigger `LessonExercise_revision_parent_restrict` từ chối mọi hard-delete Exercise.
 - Exercise create khóa `active admin actor User FOR SHARE → Lesson FOR UPDATE → Topic FOR UPDATE (nếu có)` rồi insert; mutation trên Exercise hiện hữu khóa tiếp `LessonExercise FOR UPDATE`. Publish listening khóa `Media FOR SHARE` sau Exercise. Actor phải đồng thời có `role=admin`, `status=active` và `deletedAt IS NULL`. Safety `Media UPDATE` chờ publish nhả SHARE lock rồi mới có thể quarantine/soft-archive; public query ẩn Exercise sau đó. Revision/review/publish recheck parent live sau lock, còn archive vẫn được phép để cleanup. Activity submit dùng `active User FOR UPDATE → Lesson/Topic/LessonExercise FOR SHARE → Progress/UserTopicProgress FOR UPDATE`. Nhờ cùng content hierarchy, publish và submit không tạo snapshot trộn hai version, kể cả khi admin actor và learner là cùng một User.
-- `npm run seed:learning` upsert hai Topic seed theo stable `(lessonId, orderIndex)` và cập nhật tại chỗ; không còn delete/recreate Topic, nên chạy lại không vi phạm FK `RESTRICT` hoặc làm đổi Topic ID đang được Exercise tham chiếu.
+- `npm run seed:learning` (chỉ DB dev/test từ M1.3, không thuộc đường bootstrap) upsert hai Topic seed theo stable `(lessonId, orderIndex)` và cập nhật tại chỗ; không còn delete/recreate Topic, nên chạy lại không vi phạm FK `RESTRICT` hoặc làm đổi Topic ID đang được Exercise tham chiếu.
 - Exercise version là revision đang materialize: draft revision cập nhật row; revision mới trên content đã published chưa đổi live row; publish latest-approved atomically copy snapshot và đặt `version = revision.revision`.
 - Public query chỉ trả bốn type publishable; listening mất media readiness bị ẩn ngay. Sau publish vẫn được phép quarantine/soft-archive Media vì lý do an toàn; public read không còn trả Exercise đó, còn immutable attempt snapshot cũ vẫn giữ safe media projection để replay. Exercise có `topicId` chỉ visible khi Topic đó cũng `published` và chưa soft-delete.
 - Import preview không ghi database và chỉ nhận 1–100 row. Commit xác minh `previewHash`, khóa theo `active admin actor User FOR SHARE → DataSource FOR UPDATE → Lesson IDs FOR UPDATE tăng dần → Topic IDs FOR UPDATE tăng dần`, kiểm tra idempotency/revalidate toàn bộ và ghi `ImportJob` + tất cả draft Exercise/revision + AuditLog trong một transaction all-or-nothing. Replay chỉ thành công sau khi current rows revalidate hợp lệ và job `completed` coherent: có started/completed timestamps, zero errors, exact counts, canonical sourceKey array khớp chính xác cả giá trị/thứ tự, đủ Exercise + revision 1 và đúng một completion audit; matching job `pending`/`failed`/incomplete trả safe `409` manual review. Interactive transaction đặt `maxWait=5.000 ms` (5 giây) và `timeout=30.000 ms` (30 giây). Invalid row, duplicate source key hoặc changed preview đều không được để lại partial write.
@@ -1906,3 +1906,89 @@ npm run dictionary:import:measure-words   # WordMeasureWord từ CL: của CC-CE
   `UPDATE "Character" SET "radicalId" = NULL, "hanViet" = NULL; UPDATE "Word" SET "hanViet" = NULL;` (lệnh sau xoá cả
   âm admin nhập; bản gốc còn trong `ContentRevision`).
 - Kiểm tự động: `test/hanzi-info-import.e2e-spec.ts`, `test/dictionary-characters.e2e-spec.ts`.
+
+## 54. Nguồn và cách đọc của danh sách từ HSK (M1.1, GĐ4-CLOSE)
+
+Hai migration chỉ đổi dữ liệu, không đổi schema.
+
+### 54.1. `20261214130000_hsk_word_list_provenance`
+
+- Điền `license`, `attribution`, `referenceUrl` (ghim commit) và `notes` cho 7 dòng `HSK_WORD_LIST_*`, chỉ khi `license` còn
+  `NULL`. `contentHash` giữ nguyên (hash file `.txt` đã import).
+- Kiểm sau chạy: `SELECT count(*) FROM "DataSource" WHERE code LIKE 'HSK_WORD_LIST_%' AND license IS NULL` ra `0`.
+
+### 54.2. `20261214130100_hsk2_9_reading_fix_gf0025`
+
+- 141 lệnh gỡ `WordLevel`, 217 lệnh sửa `Word.pinyinTone`, 20 lệnh gán `WordLevel`, theo thứ tự đó, và 11 lệnh sửa `Word.traditional`. Mỗi lệnh so giá trị cũ, nên
+  chạy lại không đổi gì và dòng admin đã sửa tay được giữ. Không thêm, không xoá dòng `Word`; thẻ ôn, tiến độ và Sổ từ của
+  người học giữ nguyên vì gắn với `Word.id`.
+- DB mới: migration chạy trước `seed:dictionary` nên không khớp dòng nào; `parsed/final_words.json` đã mang giá trị mới.
+- Ảnh hưởng người học: pinyin hiển thị của 217 từ đổi thanh; một số từ rời hoặc vào danh sách từ của cấp. Audio của từ không
+  đổi: từ đã có audio theo thanh cũ cần nghe lại (truy vấn bên dưới).
+
+  ```sql
+  SELECT id, hanzi, "pinyinTone" FROM "Word"
+   WHERE "audioId" IS NOT NULL AND "updatedAt" >= '<giờ chạy migration>';
+  ```
+- **Sau migration**, DB đã nạp lượng từ (M2.9b) phải chạy lại `npm run dictionary:import:measure-words`: bộ nạp chọn lượng từ theo
+  thanh điệu và cấp của từ. Lệnh chạy lại được nhiều lần.
+- Khoá: mỗi lệnh chạm 0–1 dòng qua index `Word(hanzi)`; toàn bộ chạy 0,2 giây trên DB có 121.857 từ.
+- Rollback: forward-only. Giá trị cũ của từng dòng nằm trong comment của migration và `docs/content/gf0025-level-audit.md`.
+- Kiểm tự động: `test/hsk-word-list-provenance.e2e-spec.ts`, `gf0025-reading-audit.spec.ts`.
+
+### 54.3. Lưu trữ bài tạm HSK2–HSK7_9 (Q503, chạy ở TN.1)
+
+Không phải migration: script gọi API CMS của backend đang chạy, nên có `AuditLog`.
+
+1. Điều kiện: bài pilot HSK1 đã xuất bản và `hsk1-archive-list.md` đã chạy xong. Thiếu bài HSK1 thì mọi cấp đều ẩn, bước chọn
+   mục tiêu trống và không ai tạo được kế hoạch học.
+2. Deploy bản có Q503 **trước**; nếu không, lộ trình hiện sáu cấp rỗng. Sao lưu DB.
+3. `API_BASE_URL=…/api/v1 ADMIN_TOKEN=… npm run content:archive:placeholders -- --levels HSK2,HSK3,HSK4,HSK5,HSK6,HSK7_9 --dry-run`:
+   phải in `"lessons": 30, "topics": 60, "skipped": []`. Có `skipped` thì bài đó đã có nội dung thật: dừng, hỏi biên tập viên.
+4. Chạy lại không có `--dry-run`. Chạy lần hai in `0` bài, `0` topic.
+5. Kiểm: `GET /learning/path` và `GET /onboarding/levels` chỉ còn `HSK1`; `GET /levels` vẫn đủ 7 cấp; `npm run content:check:release`
+   không còn dòng nào của sáu cấp này (bài tạm HSK1 nếu chưa lưu trữ theo `hsk1-archive-list.md`, và 14 Story tới khi lưu trữ ở màn Truyện của CMS, vẫn bị báo).
+- Ảnh hưởng: người học có mục tiêu ở sáu cấp này được đưa về bước chọn mục tiêu. Người học khoá giáo trình mà mục tiêu cũ nằm ở cấp bị ẩn cũng phải chọn lại mục tiêu một lần.
+  Xếp trình độ đề xuất một cấp bị ẩn thì không áp dụng được (`409`), app nói cấp đó có thể chưa có bài. Tiến độ và lịch sử giữ nguyên.
+- Rollback: CMS chưa có bỏ lưu trữ; khôi phục từ bản sao lưu.
+
+## 55. Đăng ký Điều khoản và Chính sách bảo mật 1.0 (M1.7b2, GĐ4-CLOSE)
+
+Tech Lead chạy, một lần cho mỗi phiên bản. Từ lúc hết hạn báo trước, mọi tài khoản chưa đồng ý nhận `403 CONSENT_REQUIRED` ở các
+route học cho tới khi bấm đồng ý. Diễn tập tự động: `test/legal-release.e2e-spec.ts` (cùng script, cùng file).
+
+1. PO duyệt và điền mọi `[CẦN PO: …]`: danh sách ở `docs/legal/data-inventory.md` mục 9.
+   Ngày hiệu lực trong văn bản phải trùng `--effective-at` ở bước 6.
+2. Kiểm không còn chỗ trống; lệnh phải không in gì:
+
+   ```bash
+   grep -n 'CẦN PO' docs/legal/terms-v1.0.md docs/legal/privacy-v1.0.md
+   ```
+3. `cd backend && npm run legal:generate`, rồi test `legal-text` của web và mobile. Commit bốn file cùng nhau:
+   hai file `.md` và hai file `legal-text.generated.ts`.
+4. GĐ78 M5.8 đã merge: bản deploy phải có trang `/reminders/off` (§52), vì văn bản hứa link đó trong mọi email nhắc học.
+5. Deploy web và mobile **trước**. Đăng ký trước khi deploy thì người học đồng ý với hash của văn bản họ chưa được thấy.
+6. Chạy từ `backend/` của một checkout có dev dependencies (image backend không có `docs/`), sau khi sao lưu. Script ghi vào
+   `DATABASE_URL` của shell và không in tên DB, nên đặt biến này tường minh rồi kiểm đúng DB trước:
+
+   ```bash
+   psql "$DATABASE_URL" -c 'SELECT current_database(), inet_server_addr()'
+   ```
+
+   ```bash
+   npm run legal:register-version -- --type terms --version 1.0 --file ../docs/legal/terms-v1.0.md --effective-at 2027-01-01T00:00:00+07:00
+   ```
+
+   ```bash
+   npm run legal:register-version -- --type privacy --version 1.0 --file ../docs/legal/privacy-v1.0.md --effective-at 2027-01-01T00:00:00+07:00
+   ```
+
+   Thay ngày bằng ngày hiệu lực thật. Mỗi lệnh in `"status":"created"` và `sha256`; chạy lại in `"unchanged"`.
+   Ngày hiệu lực cách hôm nay tối đa 14 ngày (`CONSENT_GRACE_DAYS`): trong thời gian đó app nhắc mà chưa chặn. Xa hơn thì app chưa
+   nhắc gì; ngày đã qua thì chặn ngay.
+7. Kiểm: `shasum -a 256` của hai file `.md` bằng `sha256` ở `GET /api/v1/legal/documents/current` (route này
+   trả cả văn bản sắp hiệu lực trong 14 ngày). Mở `/terms`, `/privacy` và hai màn trên app.
+   Sau ngày hiệu lực: một tài khoản cũ bị chặn, bấm đồng ý, vào học được.
+
+Sai sót: bảng `LegalDocumentVersion` chỉ thêm. Script từ chối (exit 1) khi cùng phiên bản mà khác hash hoặc khác ngày. Sửa câu chữ sau
+khi đăng ký thì phát hành 1.1, không sửa file 1.0.

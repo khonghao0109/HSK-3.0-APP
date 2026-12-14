@@ -1,5 +1,3 @@
-import type { PrismaClient } from '@prisma/client';
-
 import { ApiClient, PilotImportError } from './import-pilot-content';
 
 // M2.13h: the content importers wait out 429 and send the same request again.
@@ -24,7 +22,7 @@ describe('ApiClient (M2.13h)', () => {
       {
         apiBaseUrl: 'http://api/v1',
         adminToken: 't',
-        prisma: {} as PrismaClient,
+        prisma: {},
         fetchImpl,
         sleep,
       },

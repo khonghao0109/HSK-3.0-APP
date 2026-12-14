@@ -9,8 +9,12 @@ import {
 import { LearningPurpose, Prisma } from '@prisma/client';
 
 import { ApiSuccessResponse } from '../../common/interfaces/api-response.interface';
-import { buildLessonReadyWhere } from '../../common/policies/lesson-readiness.policy';
+import {
+  buildLessonReadyWhere,
+  PUBLIC_CONTENT_WHERE,
+} from '../../common/policies/lesson-readiness.policy';
 import { PrismaService } from '../../prisma/prisma.service';
+import { LevelItemDto } from '../learning/dto/level-response.dto';
 import {
   PLACEMENT_AVAILABILITY,
   type PlacementAvailability,
@@ -184,6 +188,30 @@ export class OnboardingService {
         nextStep,
       },
     };
+  }
+
+  /**
+   * Q503: the levels of the goal step, so only those with a ready lesson, as
+   * in `GET /learning/path`. `GET /levels` (dictionary, exams, videos) keeps
+   * every published level.
+   */
+  async getGoalLevels(): Promise<ApiSuccessResponse<LevelItemDto[]>> {
+    const levels = await this.prisma.level.findMany({
+      where: {
+        ...PUBLIC_CONTENT_WHERE,
+        lessons: { some: buildLessonReadyWhere() },
+      },
+      orderBy: { orderIndex: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        orderIndex: true,
+        code: true,
+        minBand: true,
+        maxBand: true,
+      },
+    });
+    return { success: true, data: levels };
   }
 
   async getCurrentGoal(

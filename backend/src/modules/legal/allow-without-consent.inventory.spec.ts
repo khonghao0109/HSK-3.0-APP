@@ -28,6 +28,9 @@ const REVIEWED_ALLOWLIST = [
   // M7.4c4: a learner always deletes their own chat history (chat-spec §1.2).
   'DELETE /ai/conversations',
   'DELETE /ai/conversations/:id',
+  // GĐ4-CLOSE FIX1: only to turn the study reminder off (Điều khoản mục 9).
+  'PUT /onboarding/goals/current/reminder',
+  'PUT /users/me/reminder-device',
 ].sort();
 
 type ControllerClass = abstract new (...args: never[]) => object;
@@ -74,10 +77,10 @@ function routes(): Array<{ key: string; allowed: boolean }> {
         found.push({
           key: `${RequestMethod[method]} ${joinPath(base, path)}`,
           allowed:
-            reflector.getAllAndOverride<boolean>(ALLOW_WITHOUT_CONSENT_KEY, [
+            reflector.getAllAndOverride<unknown>(ALLOW_WITHOUT_CONSENT_KEY, [
               handler,
               controller,
-            ]) === true,
+            ]) !== undefined,
         });
       }
     }

@@ -203,6 +203,237 @@ export function renderMigrationSql(audit: ReadingAudit): string {
   return `${lines.join('\n')}\n`;
 }
 
+export type LeveledReading = DbWordReading & { level: string | null };
+
+export type LevelFixPlan = {
+  corrections: (ReadingAudit['corrections'][number] & { level: string })[];
+  /** Cách đọc không thuộc cấp đang gán (kéo theo chữ Hán, hoặc chữ sai do OCR). */
+  unlink: (DbWordReading & { level: string })[];
+  /** `Word` đã có, chưa thuộc cấp nào, GF0025 xếp vào cấp này. */
+  link: (DbWordReading & { level: string; gfId: string })[];
+  /** Mục GF0025 không sửa tự động, kèm lý do. */
+  reported: {
+    level: string;
+    gfId: string;
+    hanzi: string;
+    pinyin: string;
+    reason:
+      | 'lower_level'
+      | 'variant'
+      | 'needs_split'
+      | 'other_reading'
+      | 'no_word';
+  }[];
+};
+
+/**
+ * GĐ4-CLOSE M1.1: kế hoạch sửa HSK2–HSK7-9 (cấp đầu của `gf` là HSK1, đã duyệt
+ * 17/11, chỉ dùng để biết từ đã thuộc cấp thấp hơn). Không tạo `Word` mới: mục
+ * cần tách dòng theo thanh (只 zhī cạnh 只 zhǐ) hay chưa có `Word` chỉ được báo.
+ */
+export function planLevelFixes(
+  gf: { level: string; readings: Gf0025Reading[] }[],
+  words: LeveledReading[],
+): LevelFixPlan {
+  const plan: LevelFixPlan = {
+    corrections: [],
+    unlink: [],
+    link: [],
+    reported: [],
+  };
+  const rows = words.map((word) => ({ ...word }));
+  const key = (hanzi: string, pinyin: string) =>
+    `${hanzi}\u0000${compactPinyin(pinyin)}`;
+  const rowsByKey = new Map<string, LeveledReading[]>();
+  for (const row of rows) {
+    const k = key(row.hanzi, row.pinyin);
+    rowsByKey.set(k, [...(rowsByKey.get(k) ?? []), row]);
+  }
+  const missing: { level: string; readings: Gf0025Reading[] }[] = [];
+  for (const { level, readings } of gf.slice(1)) {
+    const audit = auditReadings(
+      readings,
+      rows.filter((row) => row.level === level),
+    );
+    if (audit.ambiguous.length > 0) {
+      throw new Error(`Cần chọn tay: ${JSON.stringify(audit.ambiguous)}`);
+    }
+    for (const fix of audit.corrections) {
+      const same = rowsByKey.get(key(fix.hanzi, fix.pinyin)) ?? [];
+      if (same.some((row) => row.pinyinTone === fix.to)) {
+        throw new Error(`Trùng khoá Word: ${fix.hanzi} ${fix.to}`);
+      }
+      const row = same.find((r) => r.pinyinTone === fix.from);
+      if (row) row.pinyinTone = fix.to;
+      plan.corrections.push({ level, ...fix });
+    }
+    for (const row of rows) {
+      if (
+        row.level === level &&
+        audit.spurious.some(
+          (s) =>
+            s.hanzi === row.hanzi &&
+            s.pinyin === row.pinyin &&
+            s.pinyinTone === row.pinyinTone,
+        )
+      ) {
+        // GF0025 có từ này với cách đọc mà CC-CEDICT không có (出血 chūxiě):
+        // gỡ thì mất từ khỏi cấp, nên giữ và báo `other_reading`.
+        const listed = readings.filter((r) => r.hanzi === row.hanzi);
+        if (
+          listed.length > 0 &&
+          !listed.some((r) => rowsByKey.has(key(r.hanzi, r.pinyin)))
+        ) {
+          continue;
+        }
+        const { hanzi, pinyin, pinyinTone } = row;
+        plan.unlink.push({ level, hanzi, pinyin, pinyinTone });
+        row.level = null;
+      }
+    }
+    missing.push({ level, readings: audit.missing });
+  }
+  const tonesOf = (k: string, pinyin: string) =>
+    new Set(
+      gf
+        .flatMap((g) => g.readings)
+        .filter((r) => key(r.hanzi, r.pinyin) === k)
+        .map((r) => toNumberedTones(r.pinyin, pinyin)),
+    );
+  for (const { level, readings } of missing) {
+    const all = gf.find((g) => g.level === level)?.readings ?? [];
+    for (const reading of readings) {
+      const k = key(reading.hanzi, reading.pinyin);
+      const same = rowsByKey.get(k) ?? [];
+      const report = (reason: LevelFixPlan['reported'][number]['reason']) =>
+        plan.reported.push({
+          level,
+          gfId: reading.id,
+          hanzi: reading.hanzi,
+          pinyin: reading.pinyin,
+          reason,
+        });
+      const exact = same.find(
+        (row) => row.pinyinTone === toNumberedTones(reading.pinyin, row.pinyin),
+      );
+      if (exact?.level) {
+        report('lower_level');
+        continue;
+      }
+      const otherVariantLeveled = all.some(
+        (other) =>
+          other.id === reading.id &&
+          other !== reading &&
+          (rowsByKey.get(key(other.hanzi, other.pinyin)) ?? []).some(
+            (row) => row.level !== null,
+          ),
+      );
+      if (otherVariantLeveled) {
+        report('variant');
+        continue;
+      }
+      let row = exact;
+      if (!row && same.length === 1 && same[0].level === null) {
+        const [only] = same;
+        const to = toNumberedTones(reading.pinyin, only.pinyin);
+        if (to !== null && tonesOf(k, only.pinyin).size === 1) {
+          plan.corrections.push({
+            level,
+            hanzi: only.hanzi,
+            pinyin: only.pinyin,
+            from: only.pinyinTone,
+            to,
+            gfId: reading.id,
+          });
+          only.pinyinTone = to;
+          row = only;
+        }
+      }
+      if (!row) {
+        report(
+          same.length > 0
+            ? 'needs_split'
+            : rows.some((r) => r.hanzi === reading.hanzi && r.level === level)
+              ? 'other_reading'
+              : 'no_word',
+        );
+        continue;
+      }
+      row.level = level;
+      const { hanzi, pinyin, pinyinTone } = row;
+      plan.link.push({ level, gfId: reading.id, hanzi, pinyin, pinyinTone });
+    }
+  }
+  return plan;
+}
+
+/**
+ * Chữ phồn thể còn theo cách đọc cũ sau khi sửa thanh (脏 zāng là 髒, 臟 là zàng), theo CC-CEDICT.
+ * 几 sót từ bản sửa HSK1 17/11/2026. `tone` là thanh đã sửa.
+ */
+export const TRADITIONAL_FIXES: readonly {
+  hanzi: string;
+  tone: string;
+  from: string;
+  to: string;
+}[] = [
+  { hanzi: '几', tone: 'ji3', from: '几', to: '幾' },
+  { hanzi: '背', tone: 'bei4', from: '揹', to: '背' },
+  { hanzi: '脏', tone: 'zang1', from: '臟', to: '髒' },
+  { hanzi: '鲜', tone: 'xian1', from: '尟', to: '鮮' },
+  { hanzi: '尽可能', tone: 'jin4 ke3 neng2', from: '儘可能', to: '盡可能' },
+  { hanzi: '尽', tone: 'jin4', from: '儘', to: '盡' },
+  { hanzi: '杆', tone: 'gan3', from: '杆', to: '桿' },
+  { hanzi: '铺', tone: 'pu1', from: '舖', to: '鋪' },
+  { hanzi: '趟', tone: 'tang4', from: '䠀', to: '趟' },
+  { hanzi: '钻', tone: 'zuan1', from: '鑚', to: '鑽' },
+  { hanzi: '斗', tone: 'dou4', from: '斗', to: '鬥' },
+];
+
+/** SQL cho `planLevelFixes`: mỗi lệnh chỉ chạy khi giá trị cũ khớp; không thêm, không xoá dòng `Word`. */
+export function renderLevelFixSql(plan: LevelFixPlan): string {
+  const code = (level: string) => level.replace('-', '_');
+  const tone = (value: string | null) =>
+    value === null ? 'IS NULL' : `= ${sqlText(value)}`;
+  const word = (row: DbWordReading) =>
+    `w."hanzi" = ${sqlText(row.hanzi)} AND w."pinyin" = ${sqlText(row.pinyin)} AND w."pinyinTone" ${tone(row.pinyinTone)}`;
+  const lines = [
+    '-- GĐ4-CLOSE M1.1 (Q180, Q493): HSK2–HSK7_9 theo GF0025-2021: sửa dấu thanh, gỡ cấp của cách đọc',
+    '-- hay chữ không thuộc cấp, gán cấp cho Word đã có mà trước đây bỏ sót. Không thêm, không xoá dòng Word.',
+    '-- Sinh bởi scripts/dictionary/audit-gf0025-levels.ts; danh sách và người duyệt: docs/content/gf0025-level-audit.md.',
+    '-- DB chưa seed từ điển: mọi lệnh không khớp dòng nào.',
+    '',
+  ];
+  // Gỡ trước khi sửa thanh: 圈 juan1 rời HSK4 rồi mới thành juan4 ở HSK7_9.
+  for (const u of plan.unlink) {
+    lines.push(
+      `-- gỡ ${code(u.level)}: ${u.hanzi} ${u.pinyinTone ?? u.pinyin}`,
+      `DELETE FROM "WordLevel" wl USING "Word" w, "Level" l WHERE wl."wordId" = w."id" AND wl."levelId" = l."id" AND l."code" = ${sqlText(code(u.level))} AND ${word(u)};`,
+    );
+  }
+  lines.push('');
+  for (const c of plan.corrections) {
+    lines.push(
+      `-- ${c.gfId} ${c.hanzi}: ${c.from ?? 'NULL'} -> ${c.to}`,
+      `UPDATE "Word" SET "pinyinTone" = ${sqlText(c.to)}, "updatedAt" = CURRENT_TIMESTAMP WHERE "hanzi" = ${sqlText(c.hanzi)} AND "pinyin" = ${sqlText(c.pinyin)} AND "pinyinTone" ${tone(c.from)};`,
+    );
+  }
+  lines.push('', '-- Chữ phồn thể theo cách đọc vừa sửa (CC-CEDICT).');
+  for (const t of TRADITIONAL_FIXES) {
+    lines.push(
+      `UPDATE "Word" SET "traditional" = ${sqlText(t.to)}, "updatedAt" = CURRENT_TIMESTAMP WHERE "hanzi" = ${sqlText(t.hanzi)} AND "pinyinTone" = ${sqlText(t.tone)} AND "traditional" = ${sqlText(t.from)};`,
+    );
+  }
+  lines.push('');
+  for (const l of plan.link) {
+    lines.push(
+      `-- gán ${code(l.level)}: ${l.gfId} ${l.hanzi} ${l.pinyinTone ?? l.pinyin}`,
+      `INSERT INTO "WordLevel" ("wordId", "levelId", "dataSourceId") SELECT w."id", l."id", ds."id" FROM "Word" w JOIN "Level" l ON l."code" = ${sqlText(code(l.level))} LEFT JOIN "DataSource" ds ON ds."code" = ${sqlText(`HSK_WORD_LIST_${code(l.level)}`)} WHERE ${word(l)} ON CONFLICT ("wordId", "levelId") DO NOTHING;`,
+    );
+  }
+  return `${lines.join('\n')}\n`;
+}
+
 /** CSV RFC 4180 tối giản (dấu phẩy, ngoặc kép, `""` thoát), đủ cho `raw/gf0025-hsk1.csv`. */
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];

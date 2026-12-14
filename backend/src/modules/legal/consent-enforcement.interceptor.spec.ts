@@ -11,16 +11,23 @@ import { ConsentEnforcementInterceptor } from './consent-enforcement.interceptor
 
 function contextFor(
   user: { id: number; role: string } | undefined,
-  allowed = false,
+  allowed: boolean | ((body: Record<string, unknown>) => boolean) = false,
+  body?: unknown,
 ): ExecutionContext {
   const handler = () => undefined;
-  if (allowed) Reflect.defineMetadata(ALLOW_WITHOUT_CONSENT_KEY, true, handler);
+  if (allowed) {
+    Reflect.defineMetadata(
+      ALLOW_WITHOUT_CONSENT_KEY,
+      allowed === true ? () => true : allowed,
+      handler,
+    );
+  }
   class Target {}
   return {
     getType: () => 'http',
     getHandler: () => handler,
     getClass: () => Target,
-    switchToHttp: () => ({ getRequest: () => ({ user }) }),
+    switchToHttp: () => ({ getRequest: () => ({ user, body }) }),
   } as never;
 }
 
@@ -57,6 +64,20 @@ describe('ConsentEnforcementInterceptor', () => {
       'handled',
     );
     expect(hasBlockedDocument).not.toHaveBeenCalled();
+  });
+
+  it('exempts only the bodies of `when`; no body is not exempt', async () => {
+    hasBlockedDocument.mockResolvedValue(true);
+    const off = (body: Record<string, unknown>) => body.on === false;
+    const user = { id: 5, role: 'user' };
+    await expect(run(contextFor(user, off, { on: false }))).resolves.toBe(
+      'handled',
+    );
+    for (const body of [{ on: true }, { on: 'false' }, {}, undefined]) {
+      await expect(run(contextFor(user, off, body))).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+    }
   });
 
   it('lets a learner through when nothing is blocked', async () => {

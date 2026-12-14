@@ -135,6 +135,14 @@ describe('buildCoursePath', () => {
       ]);
     });
 
+    it('hides a level without lessons (Q503); a textbook unit stays', () => {
+      const withEmpty = [...units, { id: 99, orderIndex: 9, lessons: [] }];
+      const ids = (kind: 'topic' | 'textbook') =>
+        buildCoursePath(kind, withEmpty, progress([])).map((unit) => unit.id);
+      expect(ids('topic')).toEqual([10, 20]);
+      expect(ids('textbook')).toEqual([10, 20, 99]);
+    });
+
     it('matches buildLevelPath for every unit', () => {
       const map = progress([
         [1, 'done'],

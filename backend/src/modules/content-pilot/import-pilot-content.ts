@@ -283,7 +283,9 @@ export class ApiClient {
   private readonly fetchImpl: typeof fetch;
 
   constructor(
-    private readonly deps: PilotImportDependencies,
+    private readonly deps: Omit<PilotImportDependencies, 'prisma'> & {
+      prisma?: unknown;
+    },
     private readonly log: (line: string) => void,
   ) {
     this.fetchImpl = deps.fetchImpl ?? globalThis.fetch;

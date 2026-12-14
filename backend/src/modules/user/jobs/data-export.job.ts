@@ -360,11 +360,13 @@ export class DataExportJob implements OnApplicationBootstrap {
               id: number;
               email: string;
               name: string | null;
+              status: string;
               createdAt: Date;
               emailVerifiedAt: Date | null;
+              lastLoginAt: Date | null;
             }>
           >(Prisma.sql`
-            SELECT id, email, name, "createdAt", "emailVerifiedAt"
+            SELECT id, email, name, status, "createdAt", "emailVerifiedAt", "lastLoginAt"
             FROM "User"
             WHERE id = ${userId}
           `);
@@ -433,6 +435,7 @@ export class DataExportJob implements OnApplicationBootstrap {
           const placementRows = await tx.$queryRaw<
             Array<{
               id: number;
+              status: string;
               score: number;
               detailSnapshot: unknown;
               recommendedLevelId: number;
@@ -443,7 +446,10 @@ export class DataExportJob implements OnApplicationBootstrap {
               updatedAt: Date;
             }>
           >(Prisma.sql`
-            SELECT id, score, "detailSnapshot", "recommendedLevelId", "recommendedBand", "startedAt", "completedAt", "createdAt", "updatedAt"
+            SELECT id, status, score,
+                   -- The snapshot holds the answer key: only a finished test shows it (Q378).
+                   CASE WHEN status = 'completed' THEN "detailSnapshot" END AS "detailSnapshot",
+                   "recommendedLevelId", "recommendedBand", "startedAt", "completedAt", "createdAt", "updatedAt"
             FROM "PlacementAttempt"
             WHERE "userId" = ${userId}
             ORDER BY "createdAt" DESC
@@ -453,6 +459,7 @@ export class DataExportJob implements OnApplicationBootstrap {
           const planRows = await tx.$queryRaw<
             Array<{
               id: number;
+              status: string;
               targetLevelId: number;
               targetBand: number | null;
               generatedFromPlacementId: number | null;
@@ -462,7 +469,7 @@ export class DataExportJob implements OnApplicationBootstrap {
               updatedAt: Date;
             }>
           >(Prisma.sql`
-            SELECT id, "targetLevelId", "targetBand", "generatedFromPlacementId", "startDate", "endDate", "createdAt", "updatedAt"
+            SELECT id, status, "targetLevelId", "targetBand", "generatedFromPlacementId", "startDate", "endDate", "createdAt", "updatedAt"
             FROM "LearningPlan"
             WHERE "userId" = ${userId}
             ORDER BY "createdAt" DESC
@@ -545,6 +552,9 @@ export class DataExportJob implements OnApplicationBootstrap {
             Array<{
               id: number;
               status: string;
+              initiatedBy: string;
+              reason: string | null;
+              verifiedAt: Date | null;
               scheduledAt: Date;
               completedAt: Date | null;
               cancelledAt: Date | null;
@@ -552,7 +562,7 @@ export class DataExportJob implements OnApplicationBootstrap {
               updatedAt: Date;
             }>
           >(Prisma.sql`
-            SELECT id, status, "scheduledAt", "completedAt", "cancelledAt", "createdAt", "updatedAt"
+            SELECT id, status, "initiatedBy", reason, "verifiedAt", "scheduledAt", "completedAt", "cancelledAt", "createdAt", "updatedAt"
             FROM "AccountDeletionRequest"
             WHERE "userId" = ${userId}
             ORDER BY "createdAt" DESC
@@ -880,11 +890,12 @@ export class DataExportJob implements OnApplicationBootstrap {
               maxScore: number;
               snapshotVersion: number;
               scoringVersion: string;
+              invalidatedReason: string | null;
               createdAt: Date;
               updatedAt: Date;
             }>
           >(Prisma.sql`
-            SELECT id, "testId", status, "startedAt", "expiresAt", "submittedAt", "remainingSeconds", score, "maxScore", "snapshotVersion", "scoringVersion", "createdAt", "updatedAt"
+            SELECT id, "testId", status, "startedAt", "expiresAt", "submittedAt", "remainingSeconds", score, "maxScore", "snapshotVersion", "scoringVersion", "invalidatedReason", "createdAt", "updatedAt"
             FROM "ExamAttempt"
             WHERE "userId" = ${userId}
             ORDER BY "createdAt" DESC
@@ -1015,6 +1026,8 @@ export class DataExportJob implements OnApplicationBootstrap {
               testId: number;
               attemptId: number;
               score: number;
+              maxScore: number;
+              passed: boolean;
               awardedBand: number;
               scoringVersion: string;
               detailJson: unknown;
@@ -1022,7 +1035,7 @@ export class DataExportJob implements OnApplicationBootstrap {
               createdAt: Date;
             }>
           >(Prisma.sql`
-            SELECT id, "testId", "attemptId", score, "awardedBand", "scoringVersion", "detailJson", "publishedAt", "createdAt"
+            SELECT id, "testId", "attemptId", score, "maxScore", passed, "awardedBand", "scoringVersion", "detailJson", "publishedAt", "createdAt"
             FROM "Result"
             WHERE "userId" = ${userId}
             ORDER BY "createdAt" DESC
@@ -1111,13 +1124,14 @@ export class DataExportJob implements OnApplicationBootstrap {
           }
 
           // 4. Batch reading of LearningEvent (batches of 1000)
+          // BigInt id serialized to String
           const learningEvents: unknown[] = [];
-          let lastEventId = 0;
+          let lastEventId = 0n;
 
           while (true) {
             const eventBatch = await tx.$queryRaw<
               Array<{
-                id: number;
+                id: bigint;
                 type: string;
                 lessonId: number | null;
                 topicId: number | null;
@@ -1144,8 +1158,12 @@ export class DataExportJob implements OnApplicationBootstrap {
             }
 
             lastEventId = eventBatch[eventBatch.length - 1].id;
+            const events = eventBatch.map((event) => ({
+              ...event,
+              id: event.id.toString(),
+            }));
             const batchJsonBytes = Buffer.byteLength(
-              JSON.stringify(eventBatch),
+              JSON.stringify(events),
               'utf8',
             );
             estimatedBytes += batchJsonBytes;
@@ -1154,7 +1172,7 @@ export class DataExportJob implements OnApplicationBootstrap {
               return { tooLarge: true, exportPayload: null };
             }
 
-            learningEvents.push(...eventBatch);
+            learningEvents.push(...events);
           }
 
           const completePayload = {

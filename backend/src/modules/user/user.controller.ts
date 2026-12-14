@@ -87,6 +87,7 @@ export class UserController {
 
   /** M7.3 (Q485): stamps or clears "the app reminds"; idempotent; no device id is taken. */
   @Put('me/reminder-device')
+  @AllowWithoutConsent((body) => body.active === false)
   @ApiEnvelope(ReminderDeviceResponseDto)
   setReminderDevice(
     @Req() req: AuthenticatedRequest,

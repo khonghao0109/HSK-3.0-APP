@@ -275,6 +275,90 @@ describe('Consent enforcement E2E', () => {
         .expect(HttpStatus.NO_CONTENT);
     });
 
+    it('may turn the study reminder off, and nothing else (Điều khoản mục 9)', async () => {
+      const { token, userId } = await createUser('reminder_off');
+      const auth = { Authorization: `Bearer ${token}` };
+      const level = await prisma.level.upsert({
+        where: { code: 'HSK1' },
+        update: {},
+        create: {
+          code: 'HSK1',
+          name: 'HSK 1',
+          orderIndex: 1,
+          minBand: 1,
+          maxBand: 1,
+          status: 'published',
+          publishedAt: new Date(),
+        },
+        select: { id: true },
+      });
+      const goal = await prisma.userGoal.create({
+        data: {
+          userId,
+          targetLevelId: level.id,
+          targetBand: 1,
+          dailyMinutes: 15,
+          startDate: new Date('2026-12-12'),
+          reminderEnabled: true,
+          reminderTime: new Date('1970-01-01T19:00:00.000Z'),
+        },
+        select: { id: true },
+      });
+      await prisma.userProfile.upsert({
+        where: { userId },
+        update: { reminderDeviceSeenAt: new Date() },
+        create: { userId, reminderDeviceSeenAt: new Date() },
+      });
+      const reminder = (body: object) =>
+        http()
+          .put('/api/v1/onboarding/goals/current/reminder')
+          .set(auth)
+          .send(body);
+      const device = (body: object) =>
+        http().put('/api/v1/users/me/reminder-device').set(auth).send(body);
+      const state = async () => ({
+        goal: await prisma.userGoal.findUniqueOrThrow({
+          where: { id: goal.id },
+          select: { reminderEnabled: true },
+        }),
+        seen: (
+          await prisma.userProfile.findUniqueOrThrow({ where: { userId } })
+        ).reminderDeviceSeenAt,
+      });
+
+      // Turning on, a new time, or a body that is not "off" stays behind the consent.
+      for (const refused of [
+        reminder({ reminderEnabled: true, reminderTime: '06:30' }),
+        reminder({ reminderEnabled: 'false' }),
+        reminder({}),
+        device({ active: true }),
+        device({}),
+      ]) {
+        const response = await refused.expect(HttpStatus.FORBIDDEN);
+        expect(response.body.error.code).toBe('CONSENT_REQUIRED');
+      }
+      expect((await state()).goal.reminderEnabled).toBe(true);
+
+      await reminder({ reminderEnabled: false }).expect(HttpStatus.OK);
+      await device({ active: false }).expect(HttpStatus.OK);
+      expect(await state()).toEqual({
+        goal: { reminderEnabled: false },
+        seen: null,
+      });
+
+      for (const path of ['/onboarding/goals/current', '/learning/home']) {
+        await http()
+          .get(`/api/v1${path}`)
+          .set(auth)
+          .expect(HttpStatus.FORBIDDEN);
+      }
+      await http()
+        .post('/api/v1/onboarding/goals')
+        .set(auth)
+        .send({})
+        .expect(HttpStatus.FORBIDDEN);
+    });
+
     it('still accepts an account deletion request', async () => {
       const { token } = await createUser('deletion');
       await http()

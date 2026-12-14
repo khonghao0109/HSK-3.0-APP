@@ -481,22 +481,105 @@ describe('Learning path and sequential lesson lock (Q18) E2E', () => {
     });
   });
 
-  it('[P4] lists a published level without ready lessons and is not cached', async () => {
+  it('[P4] hides a published level without ready lessons (Q503) and is not cached', async () => {
     const learner = await register('p4');
     const response = await getPath(learner.token).expect(200);
     expect(response.headers['cache-control']).toBe('no-store');
-    const level = (response.body.data as PathBody).levels.find(
-      (item) => item.id === emptyLevelId,
-    );
-    expect(level).toEqual({
-      id: emptyLevelId,
-      code: 'HSK3',
-      name: 'HSK3',
-      orderIndex: 3,
-      lessonCount: 0,
-      completedCount: 0,
-      lessons: [],
+    const { levels } = response.body.data as PathBody;
+    expect(levels.map((level) => level.id)).toContain(pathLevelId);
+    expect(levels.map((level) => level.id)).not.toContain(emptyLevelId);
+  });
+
+  it('[P4b] the goal step offers the same levels; GET /levels keeps every published one (Q503)', async () => {
+    const learner = await register('p4b');
+    const get = (path: string) =>
+      request(app.getHttpServer())
+        .get(`/api/v1${path}`)
+        .set('Authorization', `Bearer ${learner.token}`)
+        .expect(200);
+    const ids = (response: { body: { data: { id: number }[] } }) =>
+      response.body.data.map((level) => level.id);
+
+    const path = (await getPath(learner.token).expect(200)).body
+      .data as PathBody;
+    const offered = await get('/onboarding/levels');
+    expect(ids(offered)).toEqual(path.levels.map((level) => level.id));
+    expect(ids(offered)).not.toContain(emptyLevelId);
+    expect(offered.body.data).toContainEqual({
+      id: pathLevelId,
+      name: 'HSK2',
+      code: 'HSK2',
+      orderIndex: 2,
+      minBand: 2,
+      maxBand: 2,
     });
+    expect(ids(await get('/levels'))).toContain(emptyLevelId);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/onboarding/levels')
+      .expect(401);
+  });
+
+  it('[P4c] a goal on a hidden level keeps the goal, sends the learner to choose again and breaks nothing (Q503)', async () => {
+    const learner = await register('p4c');
+    const auth = { Authorization: `Bearer ${learner.token}` };
+    const http = () => request(app.getHttpServer());
+    await http()
+      .post('/api/v1/onboarding/goals')
+      .set(auth)
+      .send({
+        targetLevelId: emptyLevelId,
+        dailyMinutes: 15,
+        reminderEnabled: false,
+        reminderTime: null,
+        startDate: '2026-10-07',
+      })
+      .expect(201);
+    // A lesson already started on a level that is still there.
+    await start(learner.token, lesson1Id, 'p4c-start').expect(201);
+
+    const status = await http()
+      .get('/api/v1/onboarding/status')
+      .set(auth)
+      .expect(200);
+    expect(status.body.data.nextStep).toBe('content_unavailable');
+    const path = (await getPath(learner.token).expect(200)).body.data;
+    expect(path).toMatchObject({
+      nextStep: 'content_unavailable',
+      goal: { targetLevelCode: 'HSK3' },
+      nextLesson: { lessonId: lesson1Id, levelCode: 'HSK2' },
+    });
+    const home = await http()
+      .get('/api/v1/learning/home')
+      .set(auth)
+      .expect(200);
+    expect(home.body.data.nextStep).toBe('content_unavailable');
+    expect(
+      await prisma.userGoal.count({
+        where: {
+          userId: learner.userId,
+          isActive: true,
+          targetLevelId: emptyLevelId,
+        },
+      }),
+    ).toBe(1);
+
+    // Choosing an offered level is all it takes.
+    await http()
+      .post('/api/v1/onboarding/goals')
+      .set(auth)
+      .send({
+        targetLevelId: pathLevelId,
+        dailyMinutes: 15,
+        reminderEnabled: false,
+        reminderTime: null,
+        startDate: '2026-10-07',
+      })
+      .expect(201);
+    await http().post('/api/v1/learning-plans').set(auth).expect(201);
+    expect((await getPath(learner.token).expect(200)).body.data.nextStep).toBe(
+      'ready',
+    );
   });
 
   it('[P5] reports goal, progress and nextLesson without writing', async () => {

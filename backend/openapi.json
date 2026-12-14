@@ -12142,6 +12142,62 @@
         ]
       }
     },
+    "/api/v1/onboarding/levels": {
+      "get": {
+        "operationId": "OnboardingController_getGoalLevels",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LevelItemDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "Q503: levels a learner can choose as the goal of the topic course.",
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
     "/api/v1/onboarding/goals/current": {
       "get": {
         "operationId": "OnboardingController_getCurrentGoal",

@@ -30,7 +30,8 @@ export type CoursePathUnit = {
  * the first lesson of every unit, exactly like the per-level path; `textbook`
  * and `specialty` courses chain lessons across units by
  * (unit.orderIndex, lesson.orderIndex). Lessons with Progress always open.
- * `position` restarts at 1 in each unit. Callers pass only ready lessons of
+ * `position` restarts at 1 in each unit. A topic unit is a level: without
+ * lessons it is hidden (Q503). Callers pass only ready lessons of
  * published units.
  */
 export function buildCoursePath(
@@ -49,10 +50,12 @@ export function buildCoursePath(
     }));
 
   if (kind === 'topic') {
-    return ordered.map((unit) => ({
-      ...unit,
-      lessons: buildLevelPath(unit.lessons, progressByLessonId),
-    }));
+    return ordered
+      .filter((unit) => unit.lessons.length > 0)
+      .map((unit) => ({
+        ...unit,
+        lessons: buildLevelPath(unit.lessons, progressByLessonId),
+      }));
   }
 
   const chained = buildOrderedPath(
