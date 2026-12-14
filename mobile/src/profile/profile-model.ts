@@ -37,11 +37,10 @@ const SWITCH_COPY = {
 } as const;
 export const SWITCHES_UNAVAILABLE = SWITCH_COPY.unavailable;
 
-/** Below 1024px the web pages are these placeholders (`(learner)/privacy/page.tsx:32-38`, `terms/page.tsx:39-45`). */
+/** Rows of Hồ sơ and the app bar of the two legal screens (`legal-screen.tsx`). */
 export const LEGAL = {
-  privacy: { row: 'Quyền riêng tư', helper: 'Xem chính sách bảo mật', bar: 'Bảo mật', title: 'Chính sách bảo mật' }, // PAGE:135-136
-  terms: { row: 'Điều khoản sử dụng', helper: 'Xem điều khoản sử dụng', bar: 'Điều khoản', title: 'Điều khoản sử dụng' }, // PAGE:147-148
-  body: 'Nội dung đang được cập nhật.',
+  privacy: { row: 'Quyền riêng tư', helper: 'Xem chính sách bảo mật', bar: 'Bảo mật' }, // PAGE:135-136
+  terms: { row: 'Điều khoản sử dụng', helper: 'Xem điều khoản sử dụng', bar: 'Điều khoản' }, // PAGE:147-148
   back: 'Quay lại', // learner-back-button.tsx:9
 } as const;
 

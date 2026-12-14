@@ -185,13 +185,12 @@ trong khay. Chạm thông báo mở trang chủ học, chưa đăng nhập thì 
   `GET /users/me/consents`, ghi qua `PUT /users/me/consents/optional/:type`. Công tắc đổi ngay khi
   bấm; ghi lỗi (kể cả 429, mất mạng) thì trở về giá trị của máy chủ và hiện lỗi ngay dưới công tắc
   đó. Công tắc chỉ ghi nhận lựa chọn, app không có mã theo dõi nào (Q200).
-- "Quyền riêng tư" và "Điều khoản sử dụng" mở hai màn tĩnh `src/app/privacy.tsx`, `terms.tsx` như web
-  dưới 1024px (PO 07/12/2026). "Điều khoản sử dụng" vẫn là "Nội dung đang được cập nhật."; "Quyền riêng
-  tư" (M7.5b Pha B2) có câu dẫn và khối "Các tính năng xử lý dữ liệu" với hai mục "Trợ lý AI" (12 câu,
-  câu 6 là Q404) và "Tra từ bằng camera" (6 câu Q446), chép nguyên văn từ
-  `frontend/src/features/privacy/privacy-feature-notes.ts` sang `src/privacy/privacy-notes.ts`;
-  `privacy-notes-web.test.js` đọc file web (có trong git) và so từng câu. Màn hiện cho mọi người (Q444),
-  không gọi máy chủ. Màn đăng ký giữ nguyên.
+- "Quyền riêng tư" và "Điều khoản sử dụng" mở hai màn tĩnh `src/app/privacy.tsx`, `terms.tsx`, hiện đúng
+  `docs/legal/privacy-v1.0.md` và `terms-v1.0.md` như web (M2.1f). Sửa câu chữ ở hai file `.md` rồi chạy
+  `npm run legal:generate` trong `backend/`; không sửa `src/legal/legal-text.generated.ts` bằng tay
+  (`legal-text.test.js` so từng byte). Màn không gọi máy chủ.
+- Màn đồng ý (`src/app/consent.tsx`) có nút đọc từng văn bản; khi đang bị chặn có thêm "Quyền của bạn"
+  (xuất dữ liệu, xoá tài khoản, đăng xuất) như web.
 - "Xuất dữ liệu": một hộp xác nhận rồi `POST /users/me/data-exports`; bấm đúp chỉ gửi một yêu cầu.
   Danh sách hiện trạng thái (Đang chuẩn bị, Sẵn sàng, Đã hết hạn, Không tạo được) theo giờ Việt Nam;
   đọc lại sau khi gửi và khi quay về tab. App không có nút "Tải về" (PO 07/12/2026): tệp tải ở bản

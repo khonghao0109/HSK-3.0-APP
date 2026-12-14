@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SvgXml } from 'react-native-svg';
 
 import { color, LEARNER_MAX_WIDTH, semantic, font, hanText } from '../theme/tokens';
 import { Button } from '../ui/button';
+import { WELCOME_ART } from '../ui/welcome-art';
 
 /** docs/ui_reference/mobile/welcome.html; positions are the mockup's `cqw` values. */
 export default function WelcomeScreen() {
@@ -23,12 +25,13 @@ export default function WelcomeScreen() {
     <View testID="welcome-root" style={[styles.safe, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       <ScrollView contentContainerStyle={styles.screen}>
         <View style={{ marginTop: 9.7 * cqw }}>
-          <Image
-            source={require('../../assets/welcome-illustration.png')}
-            style={{ width: 100 * cqw, height: (100 * cqw * 492) / 310 }}
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
             accessibilityIgnoresInvertColors
-            importantForAccessibility="no"
-          />
+          >
+            <SvgXml xml={WELCOME_ART} width={100 * cqw} height={(100 * cqw * 492) / 310} />
+          </View>
           <View
             accessible
             accessibilityRole="header"

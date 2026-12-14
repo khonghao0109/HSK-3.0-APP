@@ -6,7 +6,7 @@ import { requestJson } from '../../api/client';
 import { parseCurrentGoal, parseLevels } from '../../api/onboarding-contract';
 import { useResource } from '../../learn/use-resource';
 import { OnboardingFrame, obStyles } from '../../onboarding/frame';
-import { BANDS, isPurpose, levelForBand, PURPOSES } from '../../onboarding/goal-model';
+import { BANDS, isPurpose, levelForBand, offeredBand, PURPOSES } from '../../onboarding/goal-model';
 import { RadioCard } from '../../onboarding/option';
 import { color, font, fontSize, semantic } from '../../theme/tokens';
 import { Button } from '../../ui/button';
@@ -17,7 +17,8 @@ import { ScreenState } from '../../ui/screen-state';
 export default function OnboardingGoal() {
   const params = useLocalSearchParams<{ purpose?: string; band?: string; notice?: string }>();
   const { data, status, retry } = useResource(async (s) => ({
-    levels: await requestJson(s, '/levels', parseLevels),
+    // Q503: only levels with lessons.
+    levels: await requestJson(s, '/onboarding/levels', parseLevels),
     goal: await requestJson(s, '/onboarding/goals/current', parseCurrentGoal),
   }));
   const [purpose, setPurpose] = useState<string | null>(null);
@@ -25,7 +26,20 @@ export default function OnboardingGoal() {
 
   const chosenPurpose =
     purpose ?? (isPurpose(params.purpose) ? params.purpose : null) ?? data?.goal?.learningPurpose ?? 'communication';
-  const chosenBand = band ?? (Number(params.band) || null) ?? data?.goal?.targetBand ?? 3;
+  const bands = BANDS.filter((b) => data && levelForBand(data.levels, b.band) !== null);
+  const preset = (Number(params.band) || null) ?? data?.goal?.targetBand ?? 3;
+  const wanted = band ?? preset;
+  // HSK 7–9 is one card (band 7), but a saved band 8 or 9 stays the learner's own.
+  const cardOf = (b: number) => Math.min(b, 7);
+  // Back from the plan step the URL holds the last choice, so ask the goal too.
+  const bandOf = (card: number) => [preset, data?.goal?.targetBand].find((b) => b !== undefined && cardOf(b) === card) ?? card;
+  const chosenBand =
+    data && levelForBand(data.levels, wanted)
+      ? wanted
+      : offeredBand(
+          bands.map((b) => b.band),
+          wanted,
+        );
 
   return (
     <OnboardingFrame
@@ -71,23 +85,14 @@ export default function OnboardingGoal() {
           </Text>
           <Text style={styles.hint}>Chọn cấp độ mục tiêu</Text>
           <View style={styles.bands} accessibilityRole="radiogroup" accessibilityLabel="Cấp độ mục tiêu">
-            {BANDS.map((b) => {
-              const open = levelForBand(data.levels, b.band) !== null;
-              return (
-                <RadioCard
-                  key={b.band}
-                  label={open ? `${b.label}, ${b.words}` : `HSK ${b.band} chưa mở. Hãy chọn cấp độ khác.`}
-                  selected={b.band === chosenBand}
-                  disabled={!open}
-                  onPress={() => setBand(b.band)}
-                >
-                  <View style={styles.bandRow}>
-                    <Text style={styles.bandLabel}>{b.label}</Text>
-                    <Text style={styles.bandWords}>{open ? b.words : 'Chưa mở'}</Text>
-                  </View>
-                </RadioCard>
-              );
-            })}
+            {bands.map((b) => (
+              <RadioCard key={b.band} label={`${b.label}, ${b.words}`} selected={b.band === cardOf(chosenBand)} onPress={() => setBand(bandOf(b.band))}>
+                <View style={styles.bandRow}>
+                  <Text style={styles.bandLabel}>{b.label}</Text>
+                  <Text style={styles.bandWords}>{b.words}</Text>
+                </View>
+              </RadioCard>
+            ))}
           </View>
         </>
       )}

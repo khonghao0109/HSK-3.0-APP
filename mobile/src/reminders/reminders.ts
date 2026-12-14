@@ -10,7 +10,7 @@ import { Platform } from 'react-native';
 
 import { requestJson } from '../api/client';
 import { parseCurrentGoal } from '../api/onboarding-contract';
-import type { AuthSession } from '../auth/session';
+import { ApiError, type AuthSession } from '../auth/session';
 import { REMINDER_TITLE, reminderBody, reminderTimes } from './reminder-plan';
 import { studiedOn } from './studied';
 
@@ -73,6 +73,16 @@ export function stopReminders(session: Requester): Promise<void> {
     await tellServer(session, false).catch(() => undefined);
     await clearReminders();
   });
+}
+
+/** "Tắt nhắc học" of the consent screen: the goal's reminder goes off, then as at sign-out. No goal (404): nothing reminds. */
+export async function turnOffReminders(session: Requester): Promise<void> {
+  await requestJson(session, '/onboarding/goals/current/reminder', () => null, { method: 'PUT', body: { reminderEnabled: false } }).catch(
+    (error: unknown) => {
+      if (!(error instanceof ApiError && error.status === 404)) throw error;
+    },
+  );
+  await stopReminders(session);
 }
 
 /** Signed out: nothing more to come, and nothing left in the tray that would open the app's home. */

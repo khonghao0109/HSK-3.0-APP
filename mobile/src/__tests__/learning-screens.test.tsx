@@ -18,8 +18,13 @@ import { TabBar } from '../ui/tab-bar';
 import { semantic } from '../theme/tokens';
 
 jest.mock('expo-router', () => ({
-  router: { replace: jest.fn(), push: jest.fn(), navigate: jest.fn(), back: jest.fn(), canGoBack: () => true },
+  router: { replace: jest.fn(), push: jest.fn(), navigate: jest.fn(), back: jest.fn(), canGoBack: () => true, canDismiss: () => false },
   useLocalSearchParams: () => ({}),
+  useFocusEffect: () => undefined,
+}));
+jest.mock('expo-notifications', () => ({
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  dismissAllNotificationsAsync: jest.fn(async () => undefined),
 }));
 jest.mock('../config', () => ({ getApiBaseUrl: () => 'https://api.test' }));
 
@@ -150,6 +155,32 @@ describe('consent screen', () => {
     expect(JSON.parse(String(accept?.init?.body))).toEqual({
       documents: [{ type: 'terms', version: '2.0', sha256: 'a'.repeat(64) }],
     });
+  });
+
+  it('while blocked, lets the learner read the text, turn the reminder off, export, delete and sign out (Điều khoản mục 9)', async () => {
+    const session = fakeSession((path) => ok(path === '/users/me/consents' ? blocked : []));
+    await render(<ConsentScreen />, { wrapper: wrap(session) });
+    await fireEvent.press(await screen.findByRole('button', { name: /^Đọc Điều khoản sử dụng/ }));
+    expect(router.push).toHaveBeenCalledWith('/terms');
+    expect(screen.getByRole('button', { name: /^Xuất dữ liệu/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Xoá tài khoản/ })).toBeTruthy();
+    const sent = () =>
+      jest
+        .mocked(session.request)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([path, init]) => [path, JSON.parse(String(init?.body))]);
+    await fireEvent.press(screen.getByRole('button', { name: /^Tắt nhắc học/ }));
+    await screen.findByText('Đã tắt nhắc học.');
+    expect(sent()).toEqual([
+      ['/onboarding/goals/current/reminder', { reminderEnabled: false }],
+      ['/users/me/reminder-device', { active: false }],
+    ]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Đăng xuất' }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/welcome'));
+    expect(session.logout).toHaveBeenCalledTimes(1);
+    // M7.3: the phone stops reminding and says so before the token goes.
+    expect(sent().at(-1)).toEqual(['/users/me/reminder-device', { active: false }]);
+    expect(sent()).toHaveLength(3);
   });
 
   it('goes back when nothing is due and stops redirecting (no loop)', async () => {
