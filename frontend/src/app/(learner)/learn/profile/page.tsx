@@ -6,6 +6,7 @@ import { readAiStatus } from '@/features/learner-ai/ai-status-server';
 import { ProfileAi } from '@/features/learner-ai/profile-ai';
 import { LearnerLogoutButton } from '@/features/learner-auth/learner-logout-button';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
+import { SectionLoadError } from '@/features/learner-shell/section-load-error';
 import { LearnerWebTopbar } from '@/features/learner-shell/learner-web-topbar';
 import { getLearningHome } from '@/features/learner-home/learning-home-service';
 import { getOptionalConsents } from '@/features/legal/legal-documents-service';
@@ -87,7 +88,7 @@ export default async function LearnerProfilePage({
   );
   const placementRead = readPlacement(session.token);
   const aiRead = readAiStatus();
-  // F3: no active goal (or a failed read) hides "Nhắc học"; nothing to switch.
+  // F3: no active goal hides "Nhắc học"; nothing to switch.
   const goalRead = getCurrentGoal(session.token).then(
     (goal) => ({ goal, error: null }),
     (error: unknown) => ({ goal: null, error }),
@@ -152,10 +153,11 @@ export default async function LearnerProfilePage({
         {placement.section ? (
           <PlacementProfileSection latest={placement.section.latest} />
         ) : null}
-        {reminder.goal ? (
+        {reminder.goal || reminder.error !== null ? (
           <section
             className="profile__privacy profile__reminder"
             id="nhac-hoc"
+            tabIndex={-1}
             aria-labelledby="profile-reminder-title"
           >
             {/* Mẫu web/notifications.html "Tuỳ chọn thông báo": only "Nhắc học" (M5.x for the rest). */}
@@ -166,16 +168,21 @@ export default async function LearnerProfilePage({
               Chọn loại thông báo bạn muốn nhận. Thay đổi được lưu vào tài
               khoản.
             </p>
-            <StudyReminderSettings
-              initial={{
-                reminderEnabled: reminder.goal.reminderEnabled,
-                reminderTime: reminder.goal.reminderTime,
-              }}
-            />
+            {reminder.goal ? (
+              <StudyReminderSettings
+                initial={{
+                  reminderEnabled: reminder.goal.reminderEnabled,
+                  reminderTime: reminder.goal.reminderTime,
+                }}
+              />
+            ) : (
+              <SectionLoadError />
+            )}
           </section>
         ) : null}
         <section
           className="profile__privacy"
+          tabIndex={-1}
           aria-labelledby="profile-privacy-title"
         >
           <h2 className="profile__h2" id="profile-privacy-title">

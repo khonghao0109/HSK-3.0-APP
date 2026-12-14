@@ -116,6 +116,112 @@ describe('PrivacyRightsPanel (M1.7b2 B2b, Q189)', () => {
     expect(screen.queryByRole('link', { name: 'Tải về' })).toBeNull();
   });
 
+  it.each([
+    ['a 503', () => Promise.resolve(failure(503))],
+    ['a network failure', () => Promise.reject(new TypeError('offline'))],
+  ])(
+    'shows the shared load error after %s; "Thử lại" loads the list with focus on "Xuất dữ liệu" (UI-UP 2b3, Q436)',
+    async (_name, answer) => {
+      fetchMock.mockImplementationOnce(answer);
+      render(<PrivacyRightsPanel variant="profile" />);
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Không tải được nội dung. Vui lòng thử lại.',
+      );
+      let finish: (response: Response) => void = () => {};
+      fetchMock.mockImplementationOnce(
+        () => new Promise<Response>((resolve) => (finish = resolve)),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByText('Đang tải nội dung')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /Xuất dữ liệu/ }),
+      ).toHaveFocus();
+
+      await act(async () => finish(list([READY])));
+      expect(screen.queryByText('Đang tải nội dung')).toBeNull();
+      expect(screen.getByRole('link', { name: 'Tải về' })).toBeVisible();
+    },
+  );
+
+  it('keeps the list quiet on the first read: no loading row for a list most learners do not have (UI-UP 2b3)', () => {
+    fetchMock.mockReturnValueOnce(new Promise(() => {}));
+    render(<PrivacyRightsPanel variant="profile" />);
+    expect(screen.queryByText('Đang tải nội dung')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('leaves a lost session to sign-in only when the learner retries; the first read stays quiet (sign-out may be leaving the page)', async () => {
+    fetchMock.mockResolvedValueOnce(failure(401));
+    const { unmount } = render(<PrivacyRightsPanel variant="profile" />);
+    await act(async () => {});
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+    unmount();
+
+    fetchMock.mockResolvedValueOnce(failure(503));
+    render(<PrivacyRightsPanel variant="profile" />);
+    await screen.findByRole('alert');
+    fetchMock.mockResolvedValueOnce(failure(401));
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith('/sign-in'),
+    );
+  });
+
+  it('keeps the rows it has when the list fails to reload after a request (UI-UP 2b3)', async () => {
+    await renderPanel([READY]);
+    await screen.findByRole('link', { name: 'Tải về' });
+    fireEvent.click(screen.getByRole('button', { name: /Xuất dữ liệu/ }));
+    fetchMock
+      .mockResolvedValueOnce(
+        Response.json({ success: true, data: {} }, { status: 202 }),
+      )
+      .mockResolvedValueOnce(failure(503));
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' })),
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Đã gửi yêu cầu');
+    expect(screen.getByRole('link', { name: 'Tải về' })).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a late first read does not replace the list of a newer one (UI-UP 2b3)', async () => {
+    let finishFirst: (response: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(
+      () => new Promise<Response>((resolve) => (finishFirst = resolve)),
+    );
+    render(<PrivacyRightsPanel variant="profile" />);
+    fireEvent.click(screen.getByRole('button', { name: /Xuất dữ liệu/ }));
+    fetchMock
+      .mockResolvedValueOnce(
+        Response.json({ success: true, data: {} }, { status: 202 }),
+      )
+      .mockResolvedValueOnce(list([WAITING]));
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
+    expect(await screen.findByRole('listitem')).toHaveTextContent(
+      'Đang chuẩn bị',
+    );
+    await act(async () => finishFirst(failure(503)));
+    expect(screen.getByRole('listitem')).toHaveTextContent('Đang chuẩn bị');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('still says the request was sent when only the new list fails to load (UI-UP 2b3)', async () => {
+    await renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: /Xuất dữ liệu/ }));
+    fetchMock
+      .mockResolvedValueOnce(
+        Response.json({ success: true, data: {} }, { status: 202 }),
+      )
+      .mockResolvedValueOnce(failure(503));
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Không tải được nội dung.',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Đã gửi yêu cầu');
+  });
+
   it('requests an export from its dialog, then shows it waiting', async () => {
     await renderPanel();
     const opener = screen.getByRole('button', { name: /Xuất dữ liệu/ });

@@ -11,6 +11,7 @@ import {
 
 import { useRouter } from 'next/navigation';
 
+import { ErrorState, loadErrorKind, LoadingState } from '@/components/ui/state';
 import { LearnerLogoutButton } from '@/features/learner-auth/learner-logout-button';
 
 import type { DataExportItem } from './privacy-values';
@@ -28,7 +29,6 @@ const COPY = {
   exportLimited:
     'Bạn đã yêu cầu xuất dữ liệu trong 24 giờ qua. Hãy tải tệp đã có hoặc thử lại sau.',
   exportFailed: 'Chưa gửi được yêu cầu. Thử lại sau ít phút.',
-  listFailed: 'Chưa tải được danh sách tệp xuất. Thử lại sau ít phút.',
   network: 'Không kết nối được. Kiểm tra mạng rồi thử lại.',
   passwordMissing: 'Nhập mật khẩu hiện tại để xác nhận.',
   passwordWrong: 'Mật khẩu không đúng.',
@@ -67,6 +67,24 @@ async function errorCode(response: Response): Promise<string | undefined> {
       ? (body as { error?: { code?: unknown } }).error?.code
       : undefined;
   return typeof code === 'string' ? code : undefined;
+}
+
+/** The learner's exports, or the kind of the shared load error (Q436). */
+type Exports =
+  DataExportItem[] | ReturnType<typeof loadErrorKind> | 'signed-out';
+
+async function readExports(): Promise<Exports> {
+  try {
+    const response = await fetch('/api/learner/data-exports', {
+      cache: 'no-store',
+    });
+    if (response.status === 401) return 'signed-out';
+    if (response.ok)
+      return ((await response.json()) as { data: DataExportItem[] }).data;
+  } catch {
+    // network, or an unreadable answer
+  }
+  return loadErrorKind();
 }
 
 function DownloadIcon() {
@@ -133,7 +151,8 @@ export function PrivacyRightsPanel({
   const titleId = useId();
   const passwordId = useId();
   const passwordErrorId = useId();
-  const [exports, setExports] = useState<DataExportItem[] | null>(null);
+  /** null: first read, kept quiet (most learners have no export). */
+  const [exports, setExports] = useState<Exports | 'loading' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [password, setPassword] = useState('');
@@ -141,6 +160,7 @@ export function PrivacyRightsPanel({
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'export' | 'delete' | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
+  const exportButton = useRef<HTMLButtonElement>(null);
 
   function openDialog(which: 'export' | 'delete', button: HTMLButtonElement) {
     opener.current = button;
@@ -152,25 +172,20 @@ export function PrivacyRightsPanel({
     opener.current?.focus();
   }
 
-  function readExports(): Promise<string | DataExportItem[]> {
-    return fetch('/api/learner/data-exports', { cache: 'no-store' })
-      .then(async (response) =>
-        response.ok
-          ? ((await response.json()) as { data: DataExportItem[] }).data
-          : COPY.listFailed,
-      )
-      .catch(() => COPY.network);
-  }
-
-  function showExports(result: string | DataExportItem[]) {
-    if (typeof result === 'string') setNotice(result);
-    else setExports(result);
-  }
+  useEffect(() => {
+    // Read once on mount; a new request refreshes it, and then this older
+    // answer is late. A lost session stays quiet: sign-out may be leaving.
+    void readExports().then((read) =>
+      setExports((current) =>
+        current === null && read !== 'signed-out' ? read : current,
+      ),
+    );
+  }, []);
 
   useEffect(() => {
-    // Read once on mount; a new request refreshes it.
-    void readExports().then(showExports);
-  }, []);
+    // The BFF cleared the session: a retry could not work.
+    if (exports === 'signed-out') router.replace('/sign-in');
+  }, [exports, router]);
 
   async function requestExport() {
     if (sending) return;
@@ -182,7 +197,14 @@ export function PrivacyRightsPanel({
       closeDialog();
       if (response.ok) {
         setNotice(COPY.exportRequested);
-        showExports(await readExports());
+        const read = await readExports();
+        // Rows with their "Tải về" beat an error; the notice says to reload.
+        const failed = read === 'load' || read === 'offline';
+        setExports((current) =>
+          failed && Array.isArray(current) && current.length > 0
+            ? current
+            : read,
+        );
       } else if (
         response.status === 429 &&
         (await errorCode(response)) === 'EXPORT_RATE_LIMITED'
@@ -252,6 +274,7 @@ export function PrivacyRightsPanel({
         </>
       )}
       <button
+        ref={exportButton}
         className="privacy-rights__link"
         type="button"
         onClick={(event) => openDialog('export', event.currentTarget)}
@@ -265,7 +288,19 @@ export function PrivacyRightsPanel({
           <use href="#i-chevron-right" />
         </svg>
       </button>
-      {exports && exports.length > 0 && (
+      {exports === 'loading' && <LoadingState />}
+      {(exports === 'offline' || exports === 'load') && (
+        <ErrorState
+          kind={exports}
+          onRetry={() => {
+            // The button goes while the list loads; focus stays next to it.
+            exportButton.current?.focus();
+            setExports('loading');
+            void readExports().then(setExports);
+          }}
+        />
+      )}
+      {Array.isArray(exports) && exports.length > 0 && (
         <ul className="privacy-rights__exports">
           {exports.map((item) => (
             <li key={item.id}>

@@ -1571,4 +1571,146 @@ test.describe('Hồ sơ layout', () => {
     });
     await expectProfileInsideGutters(page);
   });
+
+  // UI-UP 2b3 (W-13, W-34, 44px): what the cards look like at every viewport.
+  test('cards share both edges; names stop at 600; controls are 44px tall', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn/profile');
+    await expect(page.getByRole('switch', { name: 'Nhắc học' })).toBeVisible();
+    const found = await page.locator('main.profile').evaluate((main) => {
+      const width = (selector: string) =>
+        main.querySelector(selector)?.getBoundingClientRect().width ?? 0;
+      // From 1024px the name card is drawn by ::before, behind its parts.
+      const hero =
+        parseFloat(getComputedStyle(main, '::before').width) ||
+        width('.profile__card');
+      return {
+        heroGap: Math.round(width('.profile__reminder') - hero),
+        heavy: [...main.querySelectorAll('h1, h2, b, dt, dd, button, label')]
+          .filter((el) => Number(getComputedStyle(el).fontWeight) > 600)
+          .map((el) => el.textContent?.trim()),
+        small: [...main.querySelectorAll('a, button, select, .switch')]
+          .filter((el) => {
+            const box = el.getBoundingClientRect();
+            return box.width < 44 || box.height < 44;
+          })
+          .map((el) => el.outerHTML),
+      };
+    });
+    expect(found).toEqual({ heroGap: 0, heavy: [], small: [] });
+
+    // A long sign-out error takes its own lines, not those of the email.
+    await page.route('**/api/learner/session/logout', (route) => route.abort());
+    const email = page.locator('.profile__row + .profile__row dd');
+    const before = (await email.boundingBox())?.width ?? 0;
+    await page.getByRole('button', { name: 'Đăng xuất' }).click();
+    const error = page.locator('.alert--error');
+    await expect(error).toBeVisible();
+    const gap = await error.evaluate((el) => {
+      const button = el.nextElementSibling?.getBoundingClientRect();
+      return (button?.top ?? 0) - el.getBoundingClientRect().bottom;
+    });
+    expect(gap).toBeGreaterThanOrEqual(8);
+    const after = (await email.boundingBox())?.width ?? 0;
+    expect(Math.min(before, 300)).toBeLessThanOrEqual(after);
+    await expectProfileInsideGutters(page);
+  });
+
+  // W-22: the link of the reminder email (Q468).
+  test('#nhac-hoc lands below the top bar and Tab stays clear of the tab bar', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn/profile?anchor=nhac-hoc#nhac-hoc');
+    await expect(page.getByRole('switch', { name: 'Nhắc học' })).toBeVisible();
+    /** From the bar to the section: 16px of air where the page can scroll so far. */
+    const gap = () =>
+      page.evaluate(() => {
+        const bar = document.querySelector('.w-top')?.getBoundingClientRect();
+        const top = document
+          .getElementById('nhac-hoc')
+          ?.getBoundingClientRect().top;
+        return (top ?? -1) - (bar?.height ? bar.bottom : 0);
+      });
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    // The browser rounds the scroll position: half a pixel either way.
+    await expect.poll(gap).toBeGreaterThanOrEqual(-1);
+    if ((page.viewportSize()?.width ?? 0) >= 1024)
+      expect(await gap()).toBeLessThanOrEqual(17);
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.getByRole('button', { name: 'Đăng xuất' }).focus();
+    const under: string[] = [];
+    for (let step = 0; step < 12; step += 1) {
+      await page.keyboard.press('Tab');
+      const name = await page.evaluate(() => {
+        const focused = document.activeElement;
+        const bar = document.querySelector('.tabbar')?.getBoundingClientRect();
+        if (!focused?.closest('main') || !bar?.height) return null;
+        const box = (
+          focused.closest('.switch') ?? focused
+        ).getBoundingClientRect();
+        return box.bottom > bar.top + 0.5 ? focused.outerHTML : null;
+      });
+      if (name) under.push(name);
+    }
+    expect(under).toEqual([]);
+  });
+
+  test('a failed export list shows the shared error; "Thử lại" loads it (Q436)', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    let status = 503;
+    await page.route('**/api/learner/data-exports', (route) =>
+      route.fulfill({
+        status,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          status === 200
+            ? {
+                success: true,
+                data: [
+                  {
+                    id: 4,
+                    status: 'completed',
+                    createdAt: '2026-12-11T01:00:00.000Z',
+                    completedAt: '2026-12-11T01:05:00.000Z',
+                    outputExpiresAt: '2026-12-12T01:05:00.000Z',
+                    downloadable: true,
+                  },
+                ],
+              }
+            : { success: false, error: { code: 'X', message: 'x' } },
+        ),
+      }),
+    );
+    await page.goto('/learn/profile');
+    const section = page.getByRole('region', {
+      name: 'Quyền riêng tư & dữ liệu',
+    });
+    await expect(section.getByRole('alert')).toContainText(
+      'Không tải được nội dung. Vui lòng thử lại.',
+    );
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(AXE_TAGS)
+      .analyze();
+    expect(violations.map(({ id }) => id)).toEqual([]);
+
+    status = 200;
+    await section.getByRole('button', { name: 'Thử lại' }).click();
+    const download = section.getByRole('link', { name: 'Tải về' });
+    await expect(download).toBeVisible();
+    expect((await download.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expect(section.getByRole('alert')).toHaveCount(0);
+    await expect(
+      section.getByRole('button', { name: /Xuất dữ liệu/ }),
+    ).toBeFocused();
+    await expectProfileInsideGutters(page);
+  });
 });

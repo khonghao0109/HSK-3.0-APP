@@ -4,6 +4,8 @@ import { useId, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
+import { SectionLoadError } from '@/features/learner-shell/section-load-error';
+
 import type {
   OptionalConsentState,
   OptionalConsentType,
@@ -37,7 +39,6 @@ const COPY = {
   failed: 'Chưa lưu được lựa chọn. Thử lại sau ít phút.',
   limited: 'Bạn đổi lựa chọn quá nhanh. Thử lại sau một phút.',
   network: 'Không kết nối được. Kiểm tra mạng rồi thử lại.',
-  unavailable: 'Chưa tải được lựa chọn của bạn. Tải lại trang để thử lại.',
 } as const;
 
 export function OptionalConsentSwitches({
@@ -55,13 +56,9 @@ export function OptionalConsentSwitches({
     Partial<Record<OptionalConsentType, string>>
   >({});
 
-  if (!state) {
-    return (
-      <p className="consent__fine" role="status">
-        {COPY.unavailable}
-      </p>
-    );
-  }
+  // "Thử lại" re-reads on the server: take what it brings.
+  if (!state && initial) setState(initial);
+  if (!state) return <SectionLoadError />;
 
   async function toggle(type: OptionalConsentType, granted: boolean) {
     if (saving[type]) return;
