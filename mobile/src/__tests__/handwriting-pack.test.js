@@ -6,6 +6,10 @@
 const { MEDIANS_PACK } = require('../handwriting/medians-pack');
 const { packMedians, unpackMedians } = require('../handwriting/pack');
 
+const fs = require('node:fs');
+const path = require('node:path');
+
+const { SAMPLE_CHARACTERS } = require('../handwriting/sample-characters');
 const { readStrokeRows } = require('../../scripts/stroke-source.cjs');
 
 const rows = readStrokeRows();
@@ -25,4 +29,9 @@ describe('the medians pack of the handwriting matcher', () => {
   it('stays small: under 0.5 MB of text in the bundle', () => {
     expect(MEDIANS_PACK.length).toBeLessThan(500_000);
   });
+});
+
+it('takes every character of the handwriting samples from the HSK 1-2 word lists (Q512)', () => {
+  const lists = [1, 2].map((level) => fs.readFileSync(path.resolve(__dirname, `../../../backend/scripts/dictionary/raw/gf0025-hsk${level}.csv`), 'utf8')).join('');
+  expect(SAMPLE_CHARACTERS.filter(({ hanzi }) => !lists.includes(hanzi))).toEqual([]);
 });
