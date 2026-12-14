@@ -233,12 +233,14 @@ Quên mật khẩu, đặt lại mật khẩu và xác thực email của learne
 
 - `backend/scripts/dictionary/`: `raw/` (HSK 1–7-9 txt/json, `cedict_ts.u8` CC BY-SA
   4.0), `parse.ts`, `normalize.ts`, `map-level.ts`, `build-final.ts`, `convert-hsk.ts`,
-  `seed.ts`; output `parsed/` (121.856 word, 200.156 nghĩa tiếng Anh, 11.086 mapping
-  word-level). Nghĩa tiếng Việt và license HSK list chưa xác minh (roadmap R1).
+  `seed.ts`; output `parsed/` (121.857 word, 200.156 nghĩa tiếng Anh, 10.934 mapping
+  word-level). Danh sách HSK theo GF0025-2021, nguồn và giấy phép ở `raw/gf0025-*.SOURCE.md` (M1.1).
 - Thứ tự seed: `npm run seed:dictionary` (upsert 7 Level rồi insert Word, WordMeaning,
   WordSource, WordLevel theo batch 1.000 từ `parsed/final_words.json`; phần Word không
-  idempotent, chỉ chạy trên DB chưa có Word) → `npm run seed:learning` (5 lesson
-  placeholder mỗi level, 20 từ mỗi lesson, 2 topic và story mẫu; upsert theo slug).
+  idempotent, chỉ chạy trên DB chưa có Word). Bài học nạp bằng các lệnh `content:import:*`
+  (`docs/process/content-pipeline.md`). `npm run seed:learning` **không** thuộc đường bootstrap: nó xuất bản
+  bài tạm "Temporary …" và chỉ chạy được trên DB có tên kết thúc bằng `dev`, `test`, `e2e`, `verify`,
+  `disposable` hoặc `hardening` (M1.3). Kiểm bản phát hành: `npm run content:check:release`.
   Không có script seed Level riêng: `backend/scripts/levels/seed.ts` là file rỗng.
   `backend/scripts/test/seed-frontend-admin-console.ts` là fixture cho Playwright.
 - `backend/scripts/operations/`: wrapper `prisma migrate deploy` có timeout,
@@ -273,7 +275,9 @@ Backend (`cd backend`):
 | `npm run test:db:p0`, `test:db:concurrency`, `test:db:cms-concurrency`, `test:db:activity-*`, `test:db:exercise-*`, `test:db:media-*` | có, fresh migration-only | runner concurrency để lại fixture; mỗi lần chạy lại cần DB mới |
 | `npm run test:ops:media:unit`, `npm run test:security:secrets` | không | node:test |
 | `npm run test:ops:media` | tải tool | release harness, chỉ PASS ở profile linux-amd64 |
-| `npm run seed:dictionary`, `npm run seed:learning`, `npm run test:seed:frontend-console` | có | seed; dictionary trước, learning sau |
+| `npm run seed:dictionary`, `npm run test:seed:frontend-console` | có | seed |
+| `npm run seed:learning` | chỉ DB dev/test | bài tạm để thử giao diện; từ chối DB khác (M1.3) |
+| `npm run content:check:release` | có, chỉ đọc | exit 1 nếu còn Lesson, Topic, Story "Temporary" đã xuất bản |
 
 Frontend (`cd frontend`): `npm run dev`, `npm run lint`, `npm run typecheck`
 (chạy `next typegen` trước), `npm test` (vitest), `npm run test:e2e` (build + Playwright,

@@ -401,7 +401,7 @@ khuyến nghị (để learner không thấy bài thiếu nội dung): **Topic �
 không có `WHERE deletedAt IS NULL` (migration `20260513101532`…`:22`, `:31`; `20260513095839`…`:365`);
 archive là UPDATE chứ không DELETE (`cms.service.ts:487-495`); admin list không lọc `deletedAt`
 (`cms.service.ts:172-183`; `backend/src/modules/cms/dto/admin-lessons-query.dto.ts:19-22`).
-Ngược lại, chạy lại `seed:learning` sẽ **hồi sinh** placeholder đã archive (upsert theo slug rồi set
+Ngược lại, chạy lại `seed:learning` (chỉ trên DB dev/test) sẽ **hồi sinh** placeholder đã archive (upsert theo slug rồi set
 `status: 'published'`, `deletedAt: null` — `backend/scripts/learning/seed-learning.ts:123-134`).
 
 **`orderIndex` cho pilot:** seed dùng 1..5 (`seed-learning.ts:131`, `:140`). Pilot dùng
@@ -857,10 +857,11 @@ trình HSK1 vẫn có 5 bài placeholder đứng trước bài pilot (orderIndex
 bài placeholder và không tới được bài pilot.
 
 **Rollback (bắt buộc biết trước khi chạy 5.3):** CMS **không có** endpoint unarchive/restore
-(K-F), nên nếu 5.4 lỗi sau khi 5.3 đã archive thì HSK1 tạm thời không còn bài publish. Đường lùi
-duy nhất: chạy lại `npm run seed:learning` cho đúng 5 slug placeholder — script upsert theo `slug`
-và set `status: 'published'`, `deletedAt: null` nên hồi sinh placeholder (K-H, `:123-134`) — rồi
-sửa lỗi publish và lặp lại 5.3–5.4. Phải kiểm lại 5 slug sau khi re-seed trước khi thử tiếp.
+(K-F), nên nếu 5.4 lỗi sau khi 5.3 đã archive thì HSK1 tạm thời không còn bài publish. Từ 12/12/2026
+`seed:learning` chỉ chạy trên DB dev/test (M1.3), nên không còn dùng nó để hồi sinh placeholder trên
+DB demo hay production. Trước 5.3: sao lưu DB, và kiểm Lesson pilot đã `approved`, Topic đã publish để
+5.4 chỉ còn một lệnh. 5.4 lỗi thì sửa lỗi publish rồi chạy lại 5.4; không sửa nhanh được thì khôi phục
+bản sao lưu.
 
 Lỗi thường gặp: `LESSON_NO_PUBLISHED_CHILD` (chưa publish Topic), `REVIEW_NOT_APPROVED` /
 `REVISION_NOT_LATEST` (review không phải bản mới nhất), `CONTENT_ARCHIVED`
