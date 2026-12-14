@@ -32,12 +32,19 @@ export const importRowErrorSchema = z.object({
  * schema preview KHÔNG đặt `.max(100)`; route handler validate từng phần tử,
  * cắt 100 lỗi đầu (thứ tự backend) và thêm `errorsTotal`.
  */
+const rowCountSchema = z.number().int().min(0).max(EXERCISE_IMPORT_MAX_ROWS);
+
 const exerciseImportPreviewDataSchema = z.object({
-  totalRows: z.number().int().min(0).max(EXERCISE_IMPORT_MAX_ROWS),
-  validRows: z.number().int().min(0).max(EXERCISE_IMPORT_MAX_ROWS),
-  invalidRows: z.number().int().min(0).max(EXERCISE_IMPORT_MAX_ROWS),
+  totalRows: rowCountSchema,
+  validRows: rowCountSchema,
+  invalidRows: rowCountSchema,
   errors: z.array(z.unknown()),
   previewHash: z.string().regex(/^[a-f0-9]{64}$/u),
+  // M5.4 (A.8k): chỉ nhập từ vựng trả bốn số này.
+  newWords: rowCountSchema.optional(),
+  updatedWords: rowCountSchema.optional(),
+  unchangedWords: rowCountSchema.optional(),
+  hanVietKept: rowCountSchema.optional(),
 });
 
 export const exerciseImportPreviewEnvelopeSchema = backendEnvelope(
@@ -88,6 +95,21 @@ export const questionImportCommitSchema = backendEnvelope(
         id: z.number().int().positive(),
         sourceKey: z.string().min(1).max(128),
         status: z.string().min(1),
+      }),
+    ),
+    importedRows: z.number().int().min(0),
+    idempotent: z.boolean(),
+  }),
+);
+
+/** M5.4 (A.8k): commit nhập từ vựng trả `words`. */
+export const wordImportCommitSchema = backendEnvelope(
+  z.object({
+    importJob: importJobSchema,
+    words: z.array(
+      z.object({
+        id: z.number().int().positive(),
+        action: z.enum(['created', 'updated', 'unchanged']),
       }),
     ),
     importedRows: z.number().int().min(0),

@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'Nhập dữ liệu' };
  * M5.1b2 (TL-29/TL-33) — trang Nhập dữ liệu bài tập JSON. Server Component đọc
  * danh sách nguồn dữ liệu (Q97) rồi giao màn nhập cho client component; layout
  * admin không render lại khi điều hướng client nên trang tự map 401/403.
- * M5.4: `?type=question` mở sẵn loại Câu hỏi (Q99/Q114).
+ * M5.4: `?type=question` và `?type=word` mở sẵn loại Câu hỏi, Từ vựng (Q99).
  */
 export default async function ImportPage({
   searchParams,

@@ -30,6 +30,8 @@ import { StoryAuthoringService } from './story-authoring.service';
 import { TestAuthoringService } from './test-authoring.service';
 import { WordAuthoringController } from './word-authoring.controller';
 import { WordAuthoringService } from './word-authoring.service';
+import { WordImportController } from './word-import.controller';
+import { WordImportService } from './word-import.service';
 import { ExamGenerationService } from './exam-generation/exam-generation.service';
 import { MediaIngestionService } from './media-ingestion/media-ingestion.service';
 import { MediaIngestionBoundaryInterceptor } from './media-ingestion/media-ingestion-boundary.interceptor';
@@ -53,6 +55,7 @@ import { VideoSubtitlesService } from './video/video-subtitles.service';
     StoryAuthoringController,
     VideoAuthoringController,
     WordAuthoringController,
+    WordImportController,
   ],
   providers: [
     CmsService,
@@ -63,6 +66,7 @@ import { VideoSubtitlesService } from './video/video-subtitles.service';
     ScheduledPublishService,
     StoryAuthoringService,
     WordAuthoringService,
+    WordImportService,
     CmsTransactionCoordinator,
     DataSourcesService,
     ExerciseAuthoringService,

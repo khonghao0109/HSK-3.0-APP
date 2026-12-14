@@ -60,7 +60,7 @@ export function AdminShell({
         id={SIDEBAR_ID}
         aria-label="Điều hướng quản trị"
       >
-        <Link className="adm-brand" href="/admin/exercises">
+        <Link className="adm-brand" href="/admin">
           <span className="adm-brand__mark">
             <AdminIcon name="leaf" className="adm-icon adm-icon--sm" />
           </span>

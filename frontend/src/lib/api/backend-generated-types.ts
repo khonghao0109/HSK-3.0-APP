@@ -278,6 +278,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminDashboardController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -1750,6 +1766,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["WordAuthoringController_archiveWord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cms/word-imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WordImportController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cms/word-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WordImportController_commit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3387,6 +3435,104 @@ export interface components {
         SetOptionalConsentDto: {
             granted: boolean;
         };
+        DashboardScoreBucketDto: {
+            /** @enum {string} */
+            bucket: "90-100" | "80-89" | "70-79" | "60-69" | "0-59";
+            count: number;
+        };
+        DashboardSkillDto: {
+            /** @enum {string} */
+            skill: "listening" | "reading" | "writing" | "speaking";
+            questions: number;
+            correct: number;
+            /** @description 0–1, four decimals. */
+            correctRate: number;
+        };
+        DashboardActivityDto: {
+            /** @enum {string} */
+            action: "lesson_completed" | "exam_submitted" | "login";
+            levelCode: string | null;
+            content: string | null;
+            score: number | null;
+            maxScore: number | null;
+            /** Format: date-time */
+            occurredAt: string;
+            /** @description Masked (Q495): "Nguyễn M. A."; never an email, id or IP. */
+            learner: string;
+        };
+        DashboardRangeDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date */
+            previousFrom: string;
+            /** Format: date */
+            previousTo: string;
+            timezone: string;
+        };
+        DashboardLearnersDto: {
+            activationRate: number | null;
+            lessonCompletionRate: number | null;
+            activeLearners: number;
+            signups: number;
+            onboarded: number;
+            activationEligible: number;
+            activated: number;
+            lessonsStarted: number;
+            lessonsCompleted: number;
+            completingLearners: number;
+        };
+        DashboardExamsDto: {
+            /** @description Percent of the maximum score, one decimal; null without a result. */
+            averageScore: number | null;
+            submissions: number;
+        };
+        DashboardWordLevelDto: {
+            levelCode: string;
+            total: number;
+            missingVi: number;
+        };
+        DashboardStatusCountDto: {
+            draft: number;
+            published: number;
+        };
+        DashboardContentDto: {
+            words: components["schemas"]["DashboardWordLevelDto"][];
+            lessons: components["schemas"]["DashboardStatusCountDto"];
+            exercises: components["schemas"]["DashboardStatusCountDto"];
+            listeningQuestionsWithoutAudio: number;
+            failedImports: number;
+            failedSchedules: number;
+        };
+        DashboardNamedCountDto: {
+            name: string;
+            count: number;
+        };
+        DashboardDayCountDto: {
+            /** Format: date */
+            date: string;
+            count: number;
+        };
+        DashboardOperationsDto: {
+            failedJobs: components["schemas"]["DashboardNamedCountDto"][];
+            reminderEmails: components["schemas"]["DashboardDayCountDto"][];
+            stuckMedia: number;
+            mediaCleanupRequired: number;
+            reminderOptOuts: number;
+        };
+        AdminDashboardDto: {
+            scoreDistribution: components["schemas"]["DashboardScoreBucketDto"][];
+            skills: components["schemas"]["DashboardSkillDto"][];
+            activity: components["schemas"]["DashboardActivityDto"][];
+            range: components["schemas"]["DashboardRangeDto"];
+            learners: components["schemas"]["DashboardLearnersDto"];
+            previousLearners: components["schemas"]["DashboardLearnersDto"];
+            exams: components["schemas"]["DashboardExamsDto"];
+            previousExams: components["schemas"]["DashboardExamsDto"];
+            content: components["schemas"]["DashboardContentDto"];
+            operations: components["schemas"]["DashboardOperationsDto"];
+        };
         AdminUserDto: {
             id: number;
             email: string;
@@ -4449,6 +4595,21 @@ export interface components {
             hanViet?: string | null;
             levelIds: number[];
             meanings: components["schemas"]["WordMeaningInputDto"][];
+        };
+        PreviewWordImportDto: {
+            rows: {
+                [key: string]: unknown;
+            }[];
+            dataSourceId: number;
+            fileName: string;
+        };
+        CommitWordImportDto: {
+            rows: {
+                [key: string]: unknown;
+            }[];
+            dataSourceId: number;
+            fileName: string;
+            previewHash: string;
         };
         UserProfileResponseDto: {
             /**
@@ -6842,6 +7003,37 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["OptionalConsentStateDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AdminDashboardController_get: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AdminDashboardDto"];
                         meta: components["schemas"]["ApiResponseMetaDto"];
                     };
                 };
@@ -10315,6 +10507,72 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    WordImportController_preview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewWordImportDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    WordImportController_commit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Replaying a key with the same request returns the original result. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitWordImportDto"];
+            };
+        };
         responses: {
             201: {
                 headers: {

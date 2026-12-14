@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import {
   exerciseImportErrorLabel,
   questionImportErrorLabel,
+  wordImportErrorLabel,
 } from '@/features/admin-shell/admin-labels';
 
 import {
@@ -21,8 +22,9 @@ import {
   IMPORT_KINDS,
   IMPORT_STEPS,
   IMPORT_TEXT,
-  QUESTION_IMPORT_RESULT_LINK,
   formatImportBytes,
+  parseImportKind,
+  wordImportSummary,
   type ExerciseImportDataSource,
   type ExerciseImportPreview,
   type ExerciseImportResult,
@@ -34,6 +36,12 @@ type SelectedFile = { name: string; size: number; rows: unknown[] };
 type Pending = 'preview' | 'commit' | null;
 type ImportFailure = { message: string; errors: ExerciseImportRowError[] };
 type Step = 1 | 2 | 3;
+
+const ERROR_LABELS = {
+  exercise: exerciseImportErrorLabel,
+  question: questionImportErrorLabel,
+  word: wordImportErrorLabel,
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -79,6 +87,7 @@ function readPreview(value: unknown): ExerciseImportPreview | null {
     return null;
   }
   const errors = readRowErrors(data.errors);
+  const newWords = asNumber(data.newWords);
   const errorsTotal = asNumber(data.errorsTotal);
   return {
     totalRows,
@@ -88,12 +97,22 @@ function readPreview(value: unknown): ExerciseImportPreview | null {
     // Z1: BFF luôn gửi errorsTotal; fallback cho phản hồi cũ/giả lập.
     errorsTotal: errorsTotal ?? errors.length,
     previewHash,
+    ...(newWords === null
+      ? {}
+      : {
+          words: {
+            newWords,
+            updatedWords: asNumber(data.updatedWords) ?? 0,
+            unchangedWords: asNumber(data.unchangedWords) ?? 0,
+            hanVietKept: asNumber(data.hanVietKept) ?? 0,
+          },
+        }),
   };
 }
 
 function readCommitResult(
   value: unknown,
-  resultKey: 'exercises' | 'questions',
+  resultKey: 'exercises' | 'questions' | 'words',
 ): ExerciseImportResult | null {
   if (!isRecord(value) || value.success !== true || !isRecord(value.data))
     return null;
@@ -439,14 +458,13 @@ export function ExerciseImportScreen({
 
   /** M5.4: đổi loại xoá tệp/preview/hash/key như "Nhập tệp khác", giữ nguồn. */
   function onKindChange(event: ChangeEvent<HTMLSelectElement>) {
-    const next = event.target.value === 'question' ? 'question' : 'exercise';
+    const next = parseImportKind(event.target.value);
     resetForAnotherFile();
     setKind(next);
     router.replace(IMPORT_KINDS[next].href, { scroll: false });
   }
 
-  const errorLabel =
-    kind === 'question' ? questionImportErrorLabel : exerciseImportErrorLabel;
+  const errorLabel = ERROR_LABELS[kind];
   const previewing = pending === 'preview';
   const committing = pending === 'commit';
   const canPreview =
@@ -544,7 +562,7 @@ export function ExerciseImportScreen({
             onChange={onKindChange}
             disabled={pending !== null}
           >
-            {(['exercise', 'question'] as const).map((value) => (
+            {(['exercise', 'question', 'word'] as const).map((value) => (
               <option key={value} value={value}>
                 {IMPORT_KINDS[value].label}
               </option>
@@ -681,6 +699,13 @@ export function ExerciseImportScreen({
               <dd>{preview.invalidRows}</dd>
             </div>
           </dl>
+          {preview.words
+            ? wordImportSummary(preview.words).map((line) => (
+                <p className="adm-import-hint" key={line}>
+                  {line}
+                </p>
+              ))
+            : null}
         </section>
       ) : null}
 
@@ -754,11 +779,9 @@ export function ExerciseImportScreen({
           <div aria-live="polite">
             <p role="status">{config.successStatus(result.importedRows)}</p>
           </div>
-          {kind === 'question' ? (
+          {config.resultLink ? (
             <p>
-              <a href={QUESTION_IMPORT_RESULT_LINK.href}>
-                {QUESTION_IMPORT_RESULT_LINK.label}
-              </a>
+              <a href={config.resultLink.href}>{config.resultLink.label}</a>
             </p>
           ) : (
             <>

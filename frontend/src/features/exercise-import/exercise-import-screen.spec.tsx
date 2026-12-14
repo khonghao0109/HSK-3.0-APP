@@ -816,7 +816,7 @@ describe('ExerciseImportScreen — loại dữ liệu Câu hỏi (M5.4)', () => 
       within(kindSelect())
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Bài tập', 'Câu hỏi']);
+    ).toEqual(['Bài tập', 'Câu hỏi', 'Từ vựng']);
     document.body.innerHTML = '';
     renderQuestion();
     expect(kindSelect()).toHaveValue('question');
@@ -916,5 +916,104 @@ describe('ExerciseImportScreen — loại dữ liệu Câu hỏi (M5.4)', () => 
       within(table).getByText('Cấp độ không tồn tại.'),
     ).toBeInTheDocument();
     expect(commitButton()).toBeDisabled();
+  });
+
+  it('Từ vựng: đếm từ mới/bản sửa/âm Hán Việt giữ lại, nhập xong có link Xem từ vựng', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<ExerciseImportScreen dataSources={SOURCES} initialKind="word" />);
+    expect(kindSelect()).toHaveValue('word');
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse(
+          previewBody({
+            newWords: 3,
+            updatedWords: 2,
+            unchangedWords: 1,
+            hanVietKept: 1,
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          data: {
+            importedRows: 5,
+            words: [{ id: 7 }, { id: 8 }],
+          },
+        }),
+      );
+    const user = await chooseSourceAndFile(
+      fileOf([{ hanzi: '好', pinyin: 'hǎo' }], 'tu-vung.json'),
+    );
+    await user.click(previewButton());
+    expect(
+      await screen.findByText(
+        '3 từ mới, 2 từ đã có sẽ thêm bản sửa nháp, 1 từ không thay đổi.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Giữ âm Hán Việt đã nhập trong trang quản trị của 1 từ; tệp không ghi đè.',
+      ),
+    ).toBeInTheDocument();
+    await user.click(commitButton());
+    expect(fetchMock.mock.calls.map(([url]) => url as string)).toEqual([
+      '/api/admin/word-imports/preview',
+      '/api/admin/word-imports',
+    ]);
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Đã nhập 5 từ ở dạng bản nháp, chờ duyệt.',
+    );
+    expect(screen.getByRole('link', { name: 'Xem từ vựng' })).toHaveAttribute(
+      'href',
+      '/admin/words',
+    );
+  });
+
+  it('lỗi dòng của từ vựng hiện nhãn từ vựng; mã lạ kèm mã gốc', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<ExerciseImportScreen dataSources={SOURCES} initialKind="word" />);
+    const codes = [
+      'DUPLICATE_WORD_IN_BATCH',
+      'WORD_ARCHIVED',
+      'WORD_TONE_AMBIGUOUS',
+      'WORD_MATCH_AMBIGUOUS',
+      'REQUIRED_FIELD',
+      'INVALID_VALUE',
+      'WEIRD',
+    ];
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(
+        previewBody({
+          validRows: 0,
+          invalidRows: codes.length,
+          errorsTotal: codes.length,
+          errors: codes.map((code, index) => ({
+            rowNumber: index + 1,
+            code,
+            path: 'hanzi',
+          })),
+        }),
+      ),
+    );
+    const user = await chooseSourceAndFile();
+    await user.click(previewButton());
+    const table = await screen.findByRole('table');
+    expect(
+      within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.lastElementChild?.textContent),
+    ).toEqual([
+      'Từ này có nhiều dòng trong tệp.',
+      'Từ này đã lưu trữ, không nhập được.',
+      'Đã có từ cùng chữ và pinyin nhưng thiếu thanh điệu ở một bên. Ghi đủ pinyinTone trong tệp, hoặc sửa từ đó trước.',
+      'Từ điển đang có nhiều từ trùng chữ và cách đọc này. Sửa từng từ ở màn Từ vựng.',
+      'Thiếu trường bắt buộc.',
+      'Giá trị không hợp lệ hoặc quá dài.',
+      'Dữ liệu từ vựng không hợp lệ. (WEIRD)',
+    ]);
   });
 });

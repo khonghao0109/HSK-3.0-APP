@@ -40,6 +40,9 @@ export const ADMIN_ICON_NAMES = [
   'layers',
   'languages',
   'volume',
+  'calendar',
+  'download',
+  'info',
 ] as const;
 
 export type AdminIconName = (typeof ADMIN_ICON_NAMES)[number];

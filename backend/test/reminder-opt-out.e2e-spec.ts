@@ -162,8 +162,17 @@ describe('Reminder opt-out (M5.8) E2E', () => {
       reminderEnabled: false,
       reminderTime: null,
     });
+    // M5.5: the dashboard counts this once, however often the link is opened.
+    const dispatch = () =>
+      prisma.studyReminderDispatch.findFirstOrThrow({
+        where: { userId: id },
+        select: { optedOutAt: true },
+      });
+    const { optedOutAt } = await dispatch();
+    expect(optedOutAt).toBeInstanceOf(Date);
     const again = await optOut(token).expect(HttpStatus.OK);
     expect(again.body.data).toEqual({ reminderEnabled: false });
+    expect(await dispatch()).toEqual({ optedOutAt });
   });
 
   it('[O3] answers one error for an unknown token', async () => {

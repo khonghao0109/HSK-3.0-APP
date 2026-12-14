@@ -168,7 +168,9 @@ Bằng chứng dùng để quyết định:
 - **Không dùng analytics bên thứ ba trong MVP.** Sự kiện sản phẩm P0
   (activation, lesson completion) lấy từ bảng first-party đã có
   (`LearningEvent`, `Progress`) cộng bảng `ProductEvent` nhỏ có `consentVersion`.
-- BI: **Metabase** self-hosted đọc replica/read-only role. Warehouse không thêm.
+- BI: **dashboard trong app** (trang admin Tổng quan, M5.5), SQL chỉ đọc trên bảng có sẵn, không thêm service hay warehouse.
+  (PO 12/12/2026, Q495; thay quyết định cũ: Metabase self-hosted đọc replica/read-only role.) Không hiện IP, tên người học che
+  bớt ở server. Định nghĩa chỉ số và SQL đối chiếu: `docs/database/P0_SCHEMA_MIGRATION_RUNBOOK.md` §56.
 - PostHog xem lại khi cần funnel/session replay và consent UX đã có (M5).
 - (PO 13/10/2026, Q75) MVP không tạo `ProductEvent`: chỉ số P0 tính từ `User`, onboarding, `LearningEvent`, `Progress`; `ProductEvent` có `consentVersion` làm khi có consent (M1.7b2) hoặc cần event không phải học tập. Activation (Q76): ≥ 1 `lesson_completed` trong 7 ngày đầu sau đăng ký. Định nghĩa: `docs/analytics/P0_PRODUCT_METRICS.md`.
 

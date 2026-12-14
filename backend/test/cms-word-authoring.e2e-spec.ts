@@ -6,13 +6,11 @@ import { sha256CanonicalJson } from '../src/common/utils/canonical-json';
 import { WordAuthoringService } from '../src/modules/cms/word-authoring.service';
 import { wordSnapshot } from '../src/modules/cms/word-snapshot';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { CmsAdminE2e, describeActorRecheck } from './utils/cms-admin-e2e';
-
-/** Three random common Han characters: unique per run, pure Han (isPure). */
-const randomHanzi = () =>
-  Array.from({ length: 3 }, () =>
-    String.fromCodePoint(0x4e00 + Math.floor(Math.random() * 0x51a5)),
-  ).join('');
+import {
+  CmsAdminE2e,
+  describeActorRecheck,
+  randomHanzi,
+} from './utils/cms-admin-e2e';
 
 type Meaning = {
   meaningVi?: string | null;

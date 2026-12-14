@@ -506,6 +506,8 @@ model StudyReminderDispatch {
   /// M5.8 (Q480): sha256 hex of the one-click "Tắt nhắc nhở" token of this
   /// mail (the raw token is only in the email); valid 30 days from createdAt.
   optOutTokenHash String?              @unique
+  /// M5.5: when that link first turned the reminders off.
+  optedOutAt      DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

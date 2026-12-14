@@ -591,9 +591,25 @@ describe('CMS meaning batches (M1.2a, Q460) E2E', () => {
       }),
     ).toBe(2);
 
+    // A word import (M5.4) on the same source is no meaning batch.
+    const wordImport = await t.prisma.importJob.create({
+      data: {
+        entityType: 'word',
+        status: 'completed',
+        idempotencyKey: `mb-word-import-${t.suffix}`,
+        fileName: 'words.json',
+        fileChecksum: 'f'.repeat(64),
+        dataSource: { connect: { code } },
+        summary: { contractVersion: 'word-import-v1', words: [] },
+      },
+      select: { id: true },
+    });
     const rolled = await admin('post', '/admin/cms/meaning-batches/rollback')
       .send({ dataSourceCode: code, reason: 'gỡ hết' })
       .expect(201);
+    await expect(
+      t.prisma.importJob.findUniqueOrThrow({ where: { id: wordImport.id } }),
+    ).resolves.toMatchObject({ status: 'completed' });
     expect(rolled.body.data.importJobId).toBe(yId);
     const jobs = await t.prisma.importJob.findMany({
       where: { id: { in: [xId, yId] } },

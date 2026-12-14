@@ -42,6 +42,9 @@ const ALLOWED_PATHS = [
   // M5.4: hai bước nhập câu hỏi.
   /^\/api\/v1\/admin\/cms\/question-imports\/preview$/,
   /^\/api\/v1\/admin\/cms\/question-imports$/,
+  // M5.4: hai bước nhập từ vựng.
+  /^\/api\/v1\/admin\/cms\/word-imports\/preview$/,
+  /^\/api\/v1\/admin\/cms\/word-imports$/,
   /^\/api\/v1\/admin\/cms\/lessons(?:\?.*)?$/,
   /^\/api\/v1\/admin\/cms\/lessons\/\d+$/,
   /^\/api\/v1\/admin\/cms\/lessons\/\d+\/revisions$/,
@@ -104,6 +107,8 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/admin\/cms\/tests\/\d+$/,
   /^\/api\/v1\/admin\/cms\/tests\/\d+\/structure$/,
   /^\/api\/v1\/admin\/cms\/tests\/\d+\/(?:publish|archive|duplicate)$/,
+  // M5.5: số liệu trang Tổng quan, chỉ nhận from/to.
+  /^\/api\/v1\/admin\/dashboard(?:\?[^#]*)?$/,
   // M5.3 (TL-70): quản lý người dùng admin + nhật ký audit.
   /^\/api\/v1\/admin\/users(?:\?[^#]*)?$/,
   /^\/api\/v1\/admin\/users\/\d+\/(?:role|suspend|unsuspend|deletion-request)$/,

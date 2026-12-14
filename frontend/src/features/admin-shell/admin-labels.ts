@@ -370,6 +370,34 @@ export function questionImportErrorLabel(code: string | null | undefined): {
   };
 }
 
+const WORD_IMPORT_FALLBACK = 'Dữ liệu từ vựng không hợp lệ.';
+
+/** M5.4 (A.8k): mã lỗi dòng của nhập từ vựng. */
+const WORD_IMPORT_MESSAGE: Record<string, string> = {
+  DUPLICATE_WORD_IN_BATCH: 'Từ này có nhiều dòng trong tệp.',
+  WORD_ARCHIVED: 'Từ này đã lưu trữ, không nhập được.',
+  WORD_TONE_AMBIGUOUS:
+    'Đã có từ cùng chữ và pinyin nhưng thiếu thanh điệu ở một bên. Ghi đủ pinyinTone trong tệp, hoặc sửa từ đó trước.',
+  WORD_MATCH_AMBIGUOUS:
+    'Từ điển đang có nhiều từ trùng chữ và cách đọc này. Sửa từng từ ở màn Từ vựng.',
+  LEVEL_NOT_FOUND: 'Cấp độ không tồn tại.',
+  REQUIRED_FIELD: 'Thiếu trường bắt buộc.',
+  INVALID_VALUE: 'Giá trị không hợp lệ hoặc quá dài.',
+  UNEXPECTED_FIELD: 'Dòng có trường không được hỗ trợ.',
+  OBJECT_REQUIRED: 'Dòng dữ liệu không hợp lệ.',
+};
+
+export function wordImportErrorLabel(code: string | null | undefined): {
+  message: string;
+  unknownCode: string | null;
+} {
+  const message = code ? WORD_IMPORT_MESSAGE[code] : undefined;
+  return {
+    message: message ?? WORD_IMPORT_FALLBACK,
+    unknownCode: message ? null : (code ?? null),
+  };
+}
+
 /**
  * TL-41 (M5.2a): nhãn tiếng Việt cho mọi mã lỗi tải media (media-file.processor,
  * media-ingestion.service, guard, boundary interceptor, filter, BFF). Mã lạ →

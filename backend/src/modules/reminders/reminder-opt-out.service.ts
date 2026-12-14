@@ -46,10 +46,17 @@ export class ReminderOptOutService {
       if (rows.length !== 1) {
         throw new BadRequestException(REMINDER_LINK_INVALID);
       }
-      await tx.userGoal.updateMany({
+      const turnedOff = await tx.userGoal.updateMany({
         where: { userId: rows[0].id, isActive: true, reminderEnabled: true },
         data: { reminderEnabled: false, reminderTime: null },
       });
+      // M5.5: counted on the admin dashboard, once per email.
+      if (turnedOff.count > 0) {
+        await tx.studyReminderDispatch.updateMany({
+          where: { optOutTokenHash: hash, optedOutAt: null },
+          data: { optedOutAt: new Date() },
+        });
+      }
       return {
         success: true as const,
         data: { reminderEnabled: false as const },

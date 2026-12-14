@@ -16,6 +16,8 @@ import {
   handleExerciseImportPreview,
   handleQuestionImportCommit,
   handleQuestionImportPreview,
+  handleWordImportCommit,
+  handleWordImportPreview,
 } from './exercise-import-route-handler';
 
 const ORIGIN = 'http://127.0.0.1:3200';
@@ -446,5 +448,83 @@ describe('question import BFF boundary (M5.4)', () => {
     await expect(response.json()).resolves.toMatchObject({
       error: { code: 'IMPORT_VALIDATION_FAILED', details: { errors } },
     });
+  });
+});
+
+/** M5.4 (Q99): cùng handler, loại Từ vựng (backend A.8k). */
+describe('word import BFF boundary (M5.4)', () => {
+  beforeEach(() => backendRequest.mockReset());
+  const W_PREVIEW_URL = `${ORIGIN}/api/admin/word-imports/preview`;
+  const W_COMMIT_URL = `${ORIGIN}/api/admin/word-imports`;
+
+  it('chặn Origin lạ (403), thiếu cookie (401), thiếu Idempotency-Key (400) trước backend', async () => {
+    const statuses = [
+      await handleWordImportPreview(
+        post(W_PREVIEW_URL, { origin: 'https://attacker.example' }),
+      ),
+      await handleWordImportCommit(
+        post(W_COMMIT_URL, { cookie: null, idempotencyKey: 'import-key-0001' }),
+      ),
+      await handleWordImportCommit(post(W_COMMIT_URL)),
+    ].map((response) => response.status);
+    expect(statuses).toEqual([403, 401, 400]);
+    expect(backendRequest).not.toHaveBeenCalled();
+  });
+
+  it('preview chuyển số từ mới/bản sửa/âm Hán Việt giữ lại', async () => {
+    const envelope = previewEnvelope([], 1);
+    backendRequest.mockResolvedValueOnce({
+      ...envelope,
+      data: {
+        ...envelope.data,
+        newWords: 1,
+        updatedWords: 0,
+        unchangedWords: 0,
+        hanVietKept: 0,
+      },
+    });
+    const response = await handleWordImportPreview(post(W_PREVIEW_URL));
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      data: { newWords: 1, updatedWords: 0, hanVietKept: 0, errorsTotal: 0 },
+    });
+    expect(backendRequest).toHaveBeenCalledWith(
+      '/api/v1/admin/cms/word-imports/preview',
+      expect.objectContaining({ method: 'POST', body: validBody }),
+    );
+  });
+
+  it('commit trả words; phản hồi thiếu words → fail closed 503', async () => {
+    backendRequest.mockResolvedValueOnce({
+      success: true,
+      data: {
+        importJob: commitEnvelope.data.importJob,
+        words: [
+          {
+            id: 9,
+            hanzi: '好',
+            pinyin: 'hao',
+            status: 'draft',
+            action: 'created',
+            revisionId: 3,
+          },
+        ],
+        importedRows: 1,
+        idempotent: false,
+      },
+      meta: meta('req-w-commit'),
+    });
+    const ok = await handleWordImportCommit(
+      post(W_COMMIT_URL, { idempotencyKey: 'import-key-0001' }),
+    );
+    expect(ok.status).toBe(200);
+    await expect(ok.json()).resolves.toMatchObject({
+      data: { words: [{ id: 9, action: 'created' }] },
+    });
+    backendRequest.mockResolvedValueOnce(commitEnvelope);
+    const bad = await handleWordImportCommit(
+      post(W_COMMIT_URL, { idempotencyKey: 'import-key-0001' }),
+    );
+    expect(bad.status).toBe(503);
   });
 });

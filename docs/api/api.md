@@ -828,7 +828,7 @@ Token có hạn 30 ngày từ lúc gửi mail. Đặt `reminderEnabled = false`,
 đang active (như `UpdateReminder` khi tắt): **tắt cả nhắc trên ứng dụng** vì dùng chung cờ
 `reminderEnabled`, nhưng có độ trễ: nhắc trên mobile là thông báo cục bộ app tự đặt lịch (Q484), nên
 chỉ bị huỷ khi app đọc lại cờ (lần mở app tới); câu trên trang web nói đúng như vậy. Gọi lại khi đã tắt, hoặc khi không có goal active → vẫn 200. Không đổi gì khác, không
-ghi AuditLog (giống `UpdateReminder`).
+ghi AuditLog (giống `UpdateReminder`). Lần tắt đầu tiên từ một email ghi `StudyReminderDispatch.optedOutAt` để đếm trên dashboard (A.15).
 
 Lỗi: `400 REMINDER_LINK_INVALID` dùng chung một câu cho token sai, hết hạn, hay tài khoản không còn
 `active` (không lộ tài khoản có tồn tại); token sai định dạng → `400` validation (không lặp lại giá trị);
@@ -1949,6 +1949,40 @@ xuất bản; public (đề thi, placement) chỉ thấy câu `published`. Duy�
 - Gửi lại cùng key + cùng payload → `201`, `idempotent: true`, không tạo thêm; cùng key, payload khác →
   `409`. Unique `(dataSourceId, sourceKey)` ở DB chặn câu trùng khi chạy đồng thời (→ `409`/`422`).
 
+### A.8k Admin CMS — Nhập từ vựng (M5.4, Q99)
+
+Loại "Từ vựng" ở trang "Nhập dữ liệu" (`?type=word`). Cùng khuôn nhập câu hỏi (A.8i): guard admin, tối đa **150 dòng**, preview
+không ghi gì, commit là **một transaction all-or-nothing**. Chỉ tạo bản nháp; duyệt và xuất bản theo A.8f, route public vẫn chỉ
+trả từ `published`.
+
+| Method | Path | Header | Body | `data` |
+| --- | --- | --- | --- | --- |
+| `POST` | `/admin/cms/word-imports/preview` | — | `{ dataSourceId, fileName, rows }` | `{ totalRows, validRows, invalidRows, errors: [{ rowNumber, code, path }], newWords, updatedWords, unchangedWords, hanVietKept, previewHash }` |
+| `POST` | `/admin/cms/word-imports` | `Idempotency-Key` (bắt buộc) | `{ dataSourceId, fileName, rows, previewHash }` | `{ importJob, words: [{ id, hanzi, pinyin, status, revisionId, action }], importedRows, idempotent }` |
+
+- Mỗi dòng như body `POST /admin/cms/words` (A.8f): `{ hanzi, pinyin, pinyinTone?, traditional?, hanViet?, levelIds?, meanings? }`.
+- Khoá là `hanzi + pinyin + pinyinTone`, không phân biệt khoảng trắng (`xuesheng` = `xue sheng`) và cách gõ thanh: `nü3`, `nv3`
+  = `nu:3`, âm tiết thiếu số = thanh nhẹ (`xue2 sheng` = `xue2 sheng5`). `pinyinTone` không có số nào (`xue sheng`) tính như bỏ trống. `pinyinTone` được lưu theo dạng CC-CEDICT đó. Chưa có từ → từ mới ở `draft`
+  kèm revision 1 (`action: created`). Đã có → thêm một revision nháp (`updated`), kể cả khi từ đang `published`: người học vẫn thấy
+  bản cũ tới khi duyệt và xuất bản. Nội dung giống bản mới nhất → `unchanged`, không thêm revision. `importedRows` = created + updated.
+- Với từ đã có, trường **bỏ trống giữ giá trị** của revision mới nhất. Riêng khoá (`hanzi`, `pinyin`, `pinyinTone`) luôn là của từ
+  đang chạy, và `traditional`, `hanViet` lấy từ từ đang chạy trừ khi có revision đang chờ xuất bản (script nạp sửa thẳng từ, không
+  tạo revision); trường có trong dòng
+  thay **cả trường** (`meanings`, `levelIds` thay cả danh sách, như A.8f).
+- **Âm Hán Việt:** khi đã có revision CMS mang `hanViet` thì tệp không ghi đè (cùng luật với lô M3.4d); số từ được giữ ở
+  `hanVietKept`. Sửa thì dùng form soạn từ. Vì revision do lần nhập tạo ra cũng là revision CMS, nhập lại không sửa được âm Hán Việt
+  của lần nhập trước.
+- Lỗi dòng: `OBJECT_REQUIRED`, `REQUIRED_FIELD`, `INVALID_VALUE`, `UNEXPECTED_FIELD`, `DUPLICATE_WORD_IN_BATCH` (mọi dòng trùng),
+  `LEVEL_NOT_FOUND`, `WORD_ARCHIVED`, `WORD_MATCH_AMBIGUOUS` (đã có nhiều từ đang dùng trùng khoá), `WORD_TONE_AMBIGUOUS` (đã có từ cùng chữ và pinyin nhưng một trong hai bên thiếu
+  `pinyinTone`: không đoán, để khỏi tạo từ trùng).
+- `previewHash`, `409` khi payload đổi, `422` khi thiếu `Idempotency-Key` hoặc có dòng lỗi (`IMPORT_VALIDATION_FAILED`), gửi lại cùng
+  key: như A.8i. `contractVersion: 'word-import-v1'`.
+- Thứ tự khoá: actor → `DataSource` `FOR UPDATE` → Level `FOR SHARE` → Word `FOR UPDATE`. Một `ImportJob` (`entityType: word`,
+  `summary { contractVersion, atomicity, duplicatePolicy: 'revision', words }`) và một AuditLog `word.import_completed`
+  (`targetType = word_import_job`). `DataSource` đã chọn chỉ nằm ở `ImportJob`: nghĩa nhập vào là nghĩa do admin sở hữu
+  (`WordMeaning.dataSourceId` NULL khi xuất bản). Lô nghĩa (A.8g) cũng dùng `entityType: word`; màn Duyệt nghĩa chỉ lấy job có
+  `summary.batch`.
+
 ### A.8c Admin CMS — Video YouTube: phụ đề (M3.8a Pha A1)
 
 Hai route chỉ đọc cho màn soạn video: kiểm phụ đề, tách từ theo từ điển, **không ghi gì**.
@@ -3005,6 +3039,8 @@ thêm `meta` là object phân trang; `meta` của backend không ra browser.
 | `/api/admin/videos`, `/api/admin/videos/:videoId` (`PATCH`), `/subtitles/parse`, `/subtitles/preview`, `/:videoId/revisions`, `/:videoId/revisions/:revisionId/reviews`, `/:videoId/revisions/:revisionId/publish`, `/:videoId/archive` | `POST`/`PATCH` | Video CMS (M3.8a Pha B, A.8c/A.8d): kiểm `Origin` → 403, id `^[1-9]\d{0,9}$` và ≤ 2 147 483 647 → 400, cookie admin → 401, body > 102 400 byte (như giới hạn JSON của backend; `Content-Length` khai báo hoặc đọc thật) → `413 PAYLOAD_TOO_LARGE` (M3.8b C0 V1), JSON hỏng hay Zod strict sai → 400, rồi chuyển tiếp. Trả `{ videoId, revisionId?, idempotent }`, `{ idempotent }` (đánh giá) hoặc `{ lines, words }` (tách SRT/xem trước); giữ status và `code` của backend. Màn soạn đo `TextEncoder` trên đúng JSON sẽ gửi (gửi duyệt, xem trước, tách SRT) và chặn trước với câu "Bản sửa vượt 100 KB. Hãy rút gọn nghĩa hoặc chia video thành nhiều phần." |
 | `/api/admin/videos/dictionary?q=` | `GET` | Bộ chọn gắn tay (Q467): cookie admin → 401, `q` 1–64 ký tự sau trim → 400, rồi `GET /dictionary?query=`; trả `[{ wordId, hanzi, pinyin, meaningVi, levelCode }]` (chỉ từ công khai) |
 | `/api/admin/exercise-imports` | `POST` | Commit nhập bài tập: như route preview, thêm header `Idempotency-Key` bắt buộc đúng `IDEMPOTENCY_KEY_PATTERN` (sai/thiếu → 400) và body > 102 400 byte → 413; chuyển key qua `RequestOptions.idempotencyKey` |
+| `/api/admin/word-imports/preview`, `/api/admin/word-imports` | `POST` | Nhập từ vựng (M5.4, A.8k): như hai route nhập bài tập; preview chuyển thêm `newWords`, `updatedWords`, `unchangedWords`, `hanVietKept` |
+| `/api/admin/dashboard/export?from=&to=` | `GET` | "Xuất báo cáo" (M5.5): cookie admin → 401, chỉ chuyển `from`/`to` tới `/admin/dashboard`, giữ `400`/`403` của backend. Trả CSV UTF-8 có BOM, `attachment`, `no-store`: cùng các số của trang, không có bảng hoạt động. Ô chữ mở đầu bằng `=`, `+`, `-`, `@` được thêm dấu nháy đơn |
 | `/api/admin/users/:id/role` | `PATCH` | Đổi vai trò (M5.3, TL-70): kiểm `Origin` → 403, id `^[1-9]\d{0,9}$` và ≤ 2 147 483 647 → 400, cookie admin → 401, JSON body 400 nếu không phải object có `role` là `user`/`admin`; chỉ chuyển tiếp đúng `{ role }`, trả `200` + `no-store`, giữ `code` lỗi backend |
 | `/api/admin/users/:id/suspend` | `POST` | Khoá tài khoản (M5.3): như route role, body phải có `reason` là string (backend tự trim/kiểm 1–500 → 400); chỉ chuyển tiếp đúng `{ reason }`, trả `201` + `no-store`, giữ `code` lỗi backend |
 | `/api/admin/users/:id/unsuspend` | `POST` | Mở khoá (M5.3): như route role nhưng không đọc body, chuyển tiếp `POST /admin/users/:id/unsuspend`, trả `201` + `no-store`, giữ `code` lỗi backend |
@@ -3579,6 +3615,29 @@ Lỗi:
 | `UNAUTHORIZED` | 401 | Thiếu/sai token; tài khoản bị khoá hoặc chờ xoá (JWT) |
 | `REQUEST_VALIDATION_FAILED` | 400 | Body hoặc query sai |
 
+### A.15 Admin — Tổng quan (M5.5, Q495)
+
+| Method | Path | Query | `data` |
+| --- | --- | --- | --- |
+| `GET` | `/admin/dashboard` | `from?`, `to?` (`YYYY-MM-DD`) | `AdminDashboard` |
+
+Chỉ admin (`401`/`403`), `Cache-Control: no-store`. Một transaction `READ ONLY` + `REPEATABLE READ`, chỉ đọc bảng có sẵn, không
+cache. Định nghĩa từng số và SQL đối chiếu:
+[runbook §56](../database/P0_SCHEMA_MIGRATION_RUNBOOK.md).
+
+- `from`, `to` là ngày ở `Asia/Ho_Chi_Minh`, gồm cả hai đầu. Bỏ trống: 30 ngày tới hôm nay. Ngày không có thật, `from > to`, `from`
+  trước 2000-01-01, `to` sau hôm nay (giờ Việt Nam), hơn 366 ngày → `400 DASHBOARD_RANGE_INVALID`; không tự kéo `to` về hôm nay, vì kỳ
+  chưa hết sẽ bị so với một kỳ trước đủ ngày. Sai định dạng hay tham số lạ → `400 REQUEST_VALIDATION_FAILED`.
+- `range { from, to, previousFrom, previousTo, timezone }`: kỳ trước cùng số ngày, liền ngay trước.
+- `learners`, `previousLearners`: chỉ số P0 (M2.8) + `activeLearners`. Tỷ lệ là 0–1, `null` khi mẫu bằng 0.
+- `exams`, `previousExams { submissions, averageScore }` (thang 100, 1 chữ số, `null` khi chưa có bài).
+- `scoreDistribution [{ bucket, count }]` luôn đủ 5 khoảng; `skills [{ skill, questions, correct, correctRate }]` chỉ kỹ năng có câu.
+- `content { words [{ levelCode, total, missingVi }], lessons { draft, published }, exercises { draft, published },
+  listeningQuestionsWithoutAudio, failedImports, failedSchedules }`.
+- `operations { stuckMedia, mediaCleanupRequired, failedJobs [{ name, count }], reminderEmails [{ date, count }], reminderOptOuts }`.
+- `activity` tối đa 10 dòng `{ occurredAt, learner, action, levelCode, content, score, maxScore }`, `action` ∈ `lesson_completed`,
+  `exam_submitted`, `login`. `learner` đã che ở server ("Nguyễn M. A.", hoặc "Học viên"); không trả id, email, IP.
+
 ## Part B — Dự kiến
 
 Chưa có controller. Cột milestone theo roadmap §6. Endpoint đã triển khai: Part A và
@@ -3597,7 +3656,7 @@ code sẽ tự vào spec đó.
 | CRUD | `/admin/cms/tests` (đã có ở A.9c); `/admin/cms/questions` (đã có ở A.9b) | Exam authoring | M4 |
 | `PUT/POST/GET` | `PUT` `/exam/attempts/:id/answers/:key` (submit, result, review đã có ở A.9d) | Exam attempt flow (snapshot, autosave, resume, submit, result, review) | M4 |
 | CMS | Level/Story/Word/Question/Test mutation; generic import; scheduled publish | CMS completion | M5 |
-| `GET` | `/admin/dashboard`, `/analytics/*` | Analytics first-party | M5 |
+| `GET` | `/analytics/*` | Analytics first-party | M5 |
 | `POST` | `/support/tickets`, `/reports` | Support / Trust & Safety | M5 |
 | CRUD | `/materials`, `/materials/upload` | Tài liệu học | M7+ |
 

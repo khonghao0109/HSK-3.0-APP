@@ -56,7 +56,7 @@ const PUBLIC_CODES: Record<string, string> = {
   duplicate_source_key: 'DUPLICATE_SOURCE_KEY_IN_BATCH',
 };
 
-const IMPORT_JOB_SELECT = {
+export const IMPORT_JOB_SELECT = {
   id: true,
   dataSourceId: true,
   createdById: true,
