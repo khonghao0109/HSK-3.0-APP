@@ -375,6 +375,7 @@ Cập nhật: 03/12/2026 (thêm Q372–Q381 ngày 03/12/2026, placement M2.3a; t
 | Q508 | **TTS dùng Kokoro v1.1-zh thay Azure** (PO 14/12/2026): giọng tổng hợp offline, trọng số Apache-2.0, chạy qua `sherpa-onnx` đã duyệt ở Q500 (không thêm dependency); sinh audio ở máy dev rồi nạp qua media pipeline như cũ (provider mới của `content:tts`). Chữ đa âm phải ép cách đọc (lexicon hoặc phoneme). Kiểm thanh điệu tự động bằng bộ chấm M7.2, PO nghe mẫu ngẫu nhiên. Attribution ghi "giọng đọc tổng hợp (Kokoro)". | Audio đề HSK1, khoá chủ đề HSK1, câu ví dụ, M2.9. | Thay Q348 (Azure). |
 | Q509 | **Charsiu chỉ đo thử ngoài sản phẩm** (PO 14/12/2026): trọng số tiếng Trung không có giấy phép (tác giả xác nhận "vùng xám", dữ liệu CC BY-NC-ND), chỉ có PyTorch; không đưa vào repo hay image. Có thể đo so sánh ngoài repo sau 21/12 để viết luận văn. | M7.2. | — |
 | Q510 | **Trước 21/12 ưu tiên dashboard và hạ tầng demo** (PO 14/12/2026): hàng đợi tuần tự GĐ6 FIX1 → GĐ4 FIX2 → M5.5 dashboard → chuẩn bị TN.1 (Dockerfile, compose, script nạp demo) → CONTENT reconcile → các việc còn lại. | M5.5, TN.1. | — |
+| Q511 | **Không dùng Charsiu, kể cả đo thử** (PO 14/12/2026). Chấm phát âm chỉ theo hướng `sherpa-onnx` + cao độ (Q500, Q505). | M7.2. | Thay Q509. |
 
 Ghi chú: **Q129** để dành cho chính sách khoá đăng nhập (login lockout), chờ PO; không dùng cho M4.2c.
 
