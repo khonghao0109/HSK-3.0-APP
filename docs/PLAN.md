@@ -71,12 +71,12 @@ foundation và beta (GĐ11) làm sau bảo vệ.
 | GĐ6 | SRS + Dictionary completion (M3) | Ôn đúng hạn, lịch sử bất biến | 7 / 12 | 3–4 tuần | 🟡 |
 | GĐ7 | Exam Engine (M4) | Thi trọn flow, kết quả bất biến | 7 / 11 | 4–6 tuần | 🟡 |
 | GĐ8 | Admin ops, analytics, support, trust (M5) | Mutation nhạy cảm có audit; support có SLA | 12 / 17 | 4–6 tuần | 🟡 |
-| GĐ9 | Đồ án: Mobile, AI và nhận diện (M7) | App đủ vòng học; chat AI có trích nguồn; phát âm, viết tay, OCR chạy trên app | 4 / 17 | 4 tuần | 🟡 |
+| GĐ9 | Đồ án: Mobile, AI và nhận diện (M7) | App đủ vòng học; chat AI có trích nguồn; phát âm, viết tay, OCR chạy trên app | 4 / 18 | 4 tuần | 🟡 |
 | GĐ10 | Đồ án: Deploy demo và bảo vệ (TN) | Hội đồng mở được web, cài được app; bảo vệ 17/01/2027 | 0 / 6 | 2 tuần | ⬜ |
 | GĐ11 | Production foundation + Beta (M6), sau bảo vệ | Promote, rollback, restore có bằng chứng; beta go | 0 / 9 | 4–6 tuần | 🟡 (⛔ M6.3, M6.9) |
 | GĐ12 | Sau beta: reader, payment, community (M7+) | Theo outcome beta | 0 / 3 | — | ⬜ |
 
-Tổng: **136 / 205 task**. Đường găng tới bảo vệ đồ án: GĐ5 → GĐ6 → GĐ7 → GĐ9 → GĐ10; đường
+Tổng: **136 / 206 task**. Đường găng tới bảo vệ đồ án: GĐ5 → GĐ6 → GĐ7 → GĐ9 → GĐ10; đường
 găng tới beta sau bảo vệ: GĐ4 → GĐ11. GĐ3 chạy
 ngay sau GĐ1; GĐ8 (M5.1, M5.2) có thể chạy song song GĐ5 vì cần để soạn nội dung thật;
 GĐ6 và GĐ7 có thể đổi chỗ theo ưu tiên sản phẩm. Ba bước sản xuất nội dung M1.2b, M2.9,
@@ -414,6 +414,7 @@ Vào: web đủ vòng học (GĐ5 M2.5, M2.6; GĐ6; GĐ7); tiền đề mobile M
 | M7.5a | Thứ tự nét, luyện viết, nhận dạng chữ viết tay trên thiết bị (chỉ app; web hiện "Dùng trên app") | ✅ | tuần 13; dữ liệu nét phải kiểm license; mockup `05-ai-hanzi-support/03`; cải tiến R18 (mục 5.1); 11/12/2026: Pha 1–5 xong, chờ TL review (Q465, Q466); việc sau (TL 11/12): bộ mẫu chữ viết tay thật (~100 chữ, chữ in lẫn chữ khải) để đo lại bộ so nét, vì bộ đo tổng hợp sinh nét từ chính dữ liệu khải thư |
 | UI-UP | Nâng cấp giao diện toàn bộ trên nền Hán Lộ (web người học, admin, trang công khai, mobile; Q422, Q423, Q428–Q441) | 🟡 | Pha 0 ✅ (audit, merge `18669ab`); Pha 1 ✅ (token và nền chuyển động, merge `9886336`); Pha 2a1 ✅ (trạng thái lỗi giữ khung, vạch chờ điều hướng, Trang chủ và lộ trình, 11/12); Pha 2a2 ✅ (bài, đơn vị bài, luyện tập, hoàn thành, Q430, Q457, `ce9d642`, 11/12); Pha 2b1 ✅ (Ôn tập lật thẻ Q431, Từ điển, `d2baf52`, 11/12); Pha 2b2 ✅ (thi thử, xếp trình độ, trợ lý AI, khoá học web; Q437, Q479; 12/12); kế hoạch pha 2b, 3, 4a, 4b ở `docs/reviews/ui-upgrade-2026-12/proposal.md` §4 |
 | M7.5b | Tra từ bằng camera: OCR chữ Hán trên thiết bị, chạm để tra từ điển (chỉ app; web hiện "Dùng trên app") | 🟡 phải xong trước bảo vệ (PO 04/12/2026) | tuần 13; mockup `05-ai-hanzi-support/04`; 09/12/2026: Pha A ✅ (`expo-camera`, `expo-image-picker`, local module `hanzi-ocr` nhận chữ trên máy, đo độ chính xác; Q417, Q418, Q421); 10/12/2026: Pha B1 ✅ (màn tra từ bằng camera, chụp hoặc chọn ảnh, chọn chữ rồi tra); 11/12/2026: Pha B2 ✅ (mục "Tra từ bằng camera" Q446 trên `/privacy` web và màn Quyền riêng tư mobile, nit a11y của B1) |
+| M7.9 | Nhận diện đồ vật và con vật trực tiếp qua camera, hiện từ tiếng Trung (chỉ app) | ⬜ | Q517 (PO 14/12/2026): xếp sau bản demo TN.1; bản thử trên Android thật trước, PO xem số đo rồi mới quyết làm thật; không thuộc điều kiện ra M7.E; chưa có code; số đo trên Mac ở `~/hsk-evidence/object-cam-proto` |
 | M7.E | Demo trên bản build: app đủ vòng học, chat AI có trích nguồn, phát âm, viết tay, OCR | ⬜ | |
 
 ### GĐ10 — Đồ án: Deploy demo và bảo vệ, TN (tuần 14–15)
@@ -464,7 +465,7 @@ Vào: GĐ10, GĐ4 M1.8 và quyết định #8 (hosting). Ra: promote theo digest
 | M3 SRS + Dictionary completion | Ôn đúng hạn, lịch sử bất biến | 🟡 | 4 / 8 |
 | M4 Exam Engine | Thi trọn flow, kết quả bất biến | 🟡 | 4 / 6 |
 | M5 Admin Ops, Analytics, Support, Trust | Vận hành nội dung/người dùng an toàn | 🟡 | 9 / 14 |
-| M7 Đồ án: Mobile, AI, nhận diện | App đủ vòng học, chat AI có trích nguồn, phát âm, viết tay, OCR | 🟡 | 4 / 15 |
+| M7 Đồ án: Mobile, AI, nhận diện | App đủ vòng học, chat AI có trích nguồn, phát âm, viết tay, OCR | 🟡 | 4 / 16 |
 | TN Đồ án: Deploy demo và bảo vệ | Web và app chạy trên bản deploy, bảo vệ 17/01/2027 | ⬜ | 0 / 5 |
 | M6 Production foundation + Beta (sau bảo vệ) | Promote, quan sát, rollback, phục hồi | 🟡 (⛔ M6.3, M6.9) | 0 / 9 |
 | M7+ Later | Reader, payment, community | ⬜ | 0 / 3 |
@@ -741,6 +742,7 @@ Checklist go-live và rollback chi tiết: archive master plan §27, §34, §35.
 | M7.5 | Hán tự nâng cao: viết tay và OCR | 🟡 | bước cha của M7.5a–b; TL rà 11/12/2026: M7.5b đang làm (Pha A `6acf3cc`, B1 `eea0a3e` đã merge); M7.5a ✅ (11/12, `cf36957`…`e41f950`) |
 | M7.5a | Thứ tự nét, luyện viết, nhận dạng chữ viết tay trên thiết bị (chỉ app; web hiện "Dùng trên app") | ✅ | tuần 13; dữ liệu nét phải kiểm license; mockup `05-ai-hanzi-support/03`; cải tiến R18 (mục 5.1); 11/12/2026: Pha 1–5 xong, chờ TL review (Q465, Q466); việc sau (TL 11/12): bộ mẫu chữ viết tay thật (~100 chữ, chữ in lẫn chữ khải) để đo lại bộ so nét, vì bộ đo tổng hợp sinh nét từ chính dữ liệu khải thư |
 | M7.5b | Tra từ bằng camera: OCR chữ Hán trên thiết bị, chạm để tra từ điển (chỉ app; web hiện "Dùng trên app") | 🟡 phải xong trước bảo vệ (PO 04/12/2026) | tuần 13; mockup `05-ai-hanzi-support/04`; 09/12/2026: Pha A ✅ (`expo-camera`, `expo-image-picker`, local module `hanzi-ocr` nhận chữ trên máy, đo độ chính xác; Q417, Q418, Q421); 10/12/2026: Pha B1 ✅ (màn tra từ bằng camera, chụp hoặc chọn ảnh, chọn chữ rồi tra); 11/12/2026: Pha B2 ✅ (mục "Tra từ bằng camera" Q446 trên `/privacy` web và màn Quyền riêng tư mobile, nit a11y của B1) |
+| M7.9 | Nhận diện đồ vật và con vật trực tiếp qua camera, hiện từ tiếng Trung (chỉ app) | ⬜ | Q517 (PO 14/12/2026): xếp sau bản demo TN.1; bản thử trên Android thật trước, PO xem số đo rồi mới quyết làm thật; không thuộc điều kiện ra M7.E; chưa có code; số đo trên Mac ở `~/hsk-evidence/object-cam-proto` |
 | M7.E | Demo trên bản build: app đủ vòng học, chat AI có trích nguồn, phát âm, viết tay, OCR | ⬜ | |
 
 ### TN — Đồ án: Deploy demo và bảo vệ (GĐ10)
@@ -1079,3 +1081,4 @@ Chỉ đưa vào mục 1 khi có lý do sản phẩm hoặc evidence; không tí
 
 | 14/12/2026 | TL review PASS và merge macdev: GĐ78-CLOSE + FIX1 (M1.2a, M4.6a, M5.8 ✅; M5.4 còn nhập Từ vựng), GĐ6-DATA + FIX1 (M3.4d ✅: bộ thủ Unihan theo dạng trong chữ, âm Hán Việt 2959/2970 chữ, lượng từ 1487 cặp, trang Hán tự web và mobile; M2.9b phần lượng từ và sửa mock-01/bài 11; Pha 2c lối vào Sổ lỗi). Hàng đợi tuần tự Q510; viết tay theo vị trí nét và bộ kiện (Q512, Q513). |
 | 12/12/2026 | GĐ4: GĐ4-CLOSE ✅ (TL review PASS 14/12/2026, FIX1–FIX2) — M1.1 (nguồn gốc 7 danh sách từ, sửa cách đọc HSK2–HSK7–9 theo GF0025), M1.3 (script archive placeholder, lệnh kiểm bản phát hành, chặn `seed:learning`), M2.1f (Điều khoản và Chính sách bảo mật 1.0, một nguồn `.md` cho web và mobile), M1.7b2 (diễn tập đăng ký văn bản, runbook §55), M1.E (bằng chứng xuất và xoá dữ liệu theo từng bảng), M2.1g (hình trang chào SVG). FIX1: người bị chặn consent tắt được nhắc học, công tắc "Nhắc học" ở Hồ sơ web lưu được (trước đó thiếu đường dẫn trong allowlist BFF), bản xuất chỉ kèm đáp án của lượt xếp trình độ đã xong, ẩn cấp rỗng (Q503). FIX2: rebase (migration `20261214130000`, `20261214130100`, runbook §54–§55), mobile giữ band 8/9 của HSK 7–9 ở bước chọn mục tiêu, văn bản nói đúng lúc điện thoại ngừng nhắc. Chờ PO: 5 chỗ `[CẦN PO]` của hai văn bản. |
+| 14/12/2026 | Thêm M7.9 nhận diện đồ vật qua camera (Q517): chỉ là quyết định và số đo ngoài repo, chưa có code; xếp sau dashboard và TN.1 theo Q510. GĐ9 17 → 18 dòng, tổng 205 → 206. |
