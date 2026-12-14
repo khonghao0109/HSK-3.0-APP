@@ -369,6 +369,9 @@ Cập nhật: 03/12/2026 (thêm Q372–Q381 ngày 03/12/2026, placement M2.3a; t
 | Q502 | **Nhắc học giữ bật sẵn** ở màn Kế hoạch học trên web và mobile (PO 12/12/2026); văn bản pháp lý nói đúng như vậy. | M2.B7, M7.3, M2.1f. | — |
 | Q503 | **Lưu trữ bài tạm HSK2–HSK7_9 và ẩn cấp rỗng** (PO 12/12/2026): lưu trữ 30 bài, 60 topic tạm của `seed:learning`; cấp nào của khoá chủ đề chưa có bài đã xuất bản thì ẩn khỏi lộ trình và màn chọn cấp, có bài thật thì tự hiện lại. Khoá giáo trình không đổi. | M1.3. | — |
 | Q504 | **Duyệt hình trang chào vẽ lại bằng SVG** (PO 12/12/2026), web và mobile. | M2.1g. | — |
+| Q505 | **M7.2 Pha 1 giới hạn từ 1–2 âm tiết** (PO 14/12/2026): Pha 0 đạt 4 ngưỡng trên một giọng chuẩn (seeddata), câu người thật duy nhất cho kết quả xấu. Làm phần app (ghi âm, đồng ý riêng, giao diện) và chỉ chấm từ 1–2 âm tiết; T2/T3 ghi "nghe gần giống thanh …" thay vì khẳng định sai; nhãn "thử nghiệm". Câu dài không chấm. Bộ ghi âm người thật làm sau nếu có. | M7.2, Q500. | — |
+| Q506 | **M4.4 đo lại sau khi có máy Oracle** (PO 14/12/2026): đo tải bài thi trên máy demo TN.1, PO ký phiếu P19 sau đó; M4.4 giữ 🟡 tới khi đó. | M4.4, TN.1. | — |
+| Q507 | **Duyệt câu chữ admin GĐ78** (PO 14/12/2026): toàn bộ danh sách `CAU-CHU-CHO-PO.md` của GĐ78-CLOSE (Cấp độ, Truyện, Từ, Khoá học, Lịch xuất bản, Duyệt nghĩa, Sinh đề, trang tắt nhắc học một chạm), như Q461; sửa sau nếu thấy không ổn. | M5.4, M1.2a, M4.6a, M5.8. | — |
 
 Ghi chú: **Q129** để dành cho chính sách khoá đăng nhập (login lockout), chờ PO; không dùng cho M4.2c.
 
