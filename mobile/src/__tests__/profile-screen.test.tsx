@@ -342,7 +342,7 @@ describe('Hồ sơ: data exports', () => {
 
   it('shows no list and no sentence when there is no export yet', async () => {
     await showServer();
-    expect(screen.queryByText(/^Yêu cầu /)).toBeNull();
+    expect(screen.queryByText(/^Yêu cầu (?!hỗ trợ)/)).toBeNull();
     expect(screen.queryByText(LIST_FAILED)).toBeNull();
     expect(screen.getByRole('button', { name: EXPORT_ROW })).toBeTruthy();
     expect(screen.getByRole('button', { name: DELETE_ROW })).toBeTruthy();
@@ -355,7 +355,7 @@ describe('Hồ sơ: data exports', () => {
     let broken = true;
     await showServer((call) => (call.path === EXPORTS && broken ? reply() : undefined), { exports: [exportItem(1)] });
     expect(screen.getByText(text)).toBeTruthy();
-    expect(screen.queryByText(/^Yêu cầu /)).toBeNull();
+    expect(screen.queryByText(/^Yêu cầu (?!hỗ trợ)/)).toBeNull();
     broken = false;
     await refocus();
     expect(screen.getByText('Đang chuẩn bị')).toBeTruthy();

@@ -202,6 +202,14 @@
   padding-bottom: var(--sp-6);
   min-width: 0;
 }
+/* The fixed tab bar is there below 1024px: the end of the page stays above it. */
+@media (max-width: 1023px) {
+  .learner-app .vidp-body {
+    padding-bottom: calc(
+      var(--tabbar-height) + var(--sp-6) + env(safe-area-inset-bottom)
+    );
+  }
+}
 .learner-app .vidp-left,
 .learner-app .vidp-right {
   display: grid;

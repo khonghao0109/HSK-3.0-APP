@@ -61,6 +61,7 @@ export const DASHBOARD: Dashboard = {
       count: index + 1,
     })),
     reminderOptOuts: 5,
+    overdueContentReports: 3,
   },
   activity: [
     {

@@ -36,6 +36,13 @@ afterEach(() => {
 });
 
 describe('VideoPlayer facade', () => {
+  it('has "Báo lỗi nội dung" with the video as its content (Q519)', () => {
+    render(<VideoPlayer video={video} />);
+    expect(
+      screen.getAllByRole('button', { name: 'Báo lỗi nội dung' }),
+    ).toHaveLength(1);
+  });
+
   it('asks nothing of Google until "Phát video" is pressed (khảo sát §2.1)', async () => {
     const user = userEvent.setup();
     render(<VideoPlayer video={video} />);

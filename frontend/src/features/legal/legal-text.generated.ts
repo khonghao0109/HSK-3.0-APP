@@ -28,6 +28,16 @@ Một số tính năng nêu dưới đây chỉ có khi phiên bản bạn đang
 - **Nhận xét tự động có thể sai:** câu trả lời của trợ lý AI, kết quả chấm phát âm, nhận chữ từ ảnh và nhận chữ viết tay do máy tạo ra, chỉ để tham khảo.
 - **Không bảo đảm kết quả học:** chúng tôi không cam kết bạn đạt một cấp HSK hay đỗ kỳ thi nào.
 
+### Báo lỗi nội dung và khiếu nại
+
+**Nội dung trên Hán Lộ.** Chúng tôi biên soạn và kiểm tra bài học, từ vựng, đề thi trước khi xuất bản, nhưng vẫn có thể sai. Thấy lỗi, bạn bấm "Báo lỗi nội dung" ngay tại nội dung đó.
+
+**Chúng tôi gỡ hoặc sửa** nội dung sai kiến thức, đáp án sai, không phù hợp với người học, hoặc vi phạm bản quyền. Nội dung bị báo có căn cứ có thể được tạm ẩn trong khi kiểm tra.
+
+**Thời gian.** Chúng tôi phản hồi trong 2 ngày làm việc. Kết quả hiện ở mục "Yêu cầu hỗ trợ của bạn".
+
+**Nếu bạn không đồng ý** với kết quả, hãy gửi khiếu nại một lần trong 30 ngày và nêu lý do. Chúng tôi xem lại và trả lời trong 5 ngày làm việc. Kết quả khiếu nại là kết quả cuối.
+
 ## 3. Trợ lý AI
 
 - Trợ lý AI chỉ mở cho tài khoản thử của **người lớn** do quản trị viên cấp quyền từng tài khoản.
@@ -204,6 +214,13 @@ Trên web, mã đăng nhập nằm trong cookie HttpOnly mà JavaScript không �
 - Khi bạn dùng chấm phát âm, bản ghi được gửi tới máy chủ của Hán Lộ để chấm thanh điệu. Máy chủ chấm xong thì bỏ bản ghi, không lưu thành tệp và không gửi cho bên thứ ba; chúng tôi chỉ lưu kết quả chấm.
 - Chúng tôi xin bạn đồng ý riêng trước lần gửi bản ghi đầu tiên. Không đồng ý thì bạn vẫn ghi âm để tự nghe lại được.
 
+### Báo lỗi nội dung
+
+- Khi bạn báo lỗi một từ, bài học, câu hỏi hay video, chúng tôi lưu loại lỗi, mô tả bạn viết (tối đa 1.000 ký tự), nội dung bị báo và phiên bản của nó, thời điểm gửi, kết quả và câu trả lời. Khi bạn khiếu nại, chúng tôi lưu thêm lý do bạn viết.
+- Chúng tôi không lưu địa chỉ IP, thiết bị hay ảnh chụp kèm báo lỗi. Đừng ghi thông tin cá nhân vào mô tả.
+- Quản trị viên đọc mô tả và lý do bạn viết để xử lý; màn xử lý không hiện tên hay email của bạn. Riêng khi bạn gửi khiếu nại, nhật ký kiểm toán ghi tài khoản của bạn là người gửi, nhưng không chép lại lý do.
+- Bạn xem kết quả ở Hồ sơ, mục "Yêu cầu hỗ trợ của bạn"; chúng tôi không gửi email về kết quả. Báo lỗi và khiếu nại có trong tệp xuất dữ liệu của bạn.
+
 ### Video YouTube
 
 - Trước khi bạn bấm "Phát video", trang không gửi yêu cầu nào tới Google.
@@ -215,6 +232,7 @@ Trên web, mã đăng nhập nằm trong cookie HttpOnly mà JavaScript không �
 | Mục đích | Căn cứ |
 | --- | --- |
 | Tạo và vận hành tài khoản; lộ trình, bài học, ôn tập, thi thử; email về tài khoản | Cần để cung cấp dịch vụ bạn yêu cầu, và sự đồng ý của bạn với văn bản này |
+| Báo lỗi nội dung và khiếu nại | Sửa nội dung sai và trả lời bạn, theo yêu cầu bạn gửi |
 | Nhắc học | Một phần của Kế hoạch học bạn lập; tắt được bất cứ lúc nào |
 | Chống lạm dụng, bảo vệ tài khoản, nhật ký kiểm toán | Bảo vệ bạn và hệ thống |
 | Thống kê tổng hợp về việc dùng ứng dụng (chỉ là con số, không chỉ ra ai) | Đánh giá và cải thiện đồ án |
@@ -242,6 +260,7 @@ Hai công tắc tuỳ chọn về phân tích và email giới thiệu nằm ở
 | Email, tên hiển thị, mật khẩu, liên kết Google hoặc Facebook | Tới khi bạn xoá tài khoản và hết 7 ngày chờ |
 | Dữ liệu học, bài thi, bản ghi đồng ý, nhật ký kiểm toán; ngôn ngữ, múi giờ, các mốc thời gian và số lần đăng nhập sai của tài khoản | Giữ lại sau khi tài khoản bị ẩn danh, gắn với một mã số, không còn email hay tên |
 | Lịch sử trợ lý AI | Tới khi bạn xoá, hoặc tới khi tài khoản bị ẩn danh; số lượt đã dùng tối đa 30 ngày |
+| Báo lỗi nội dung và khiếu nại | 24 tháng sau khi đóng; khi tài khoản bị ẩn danh, mô tả và lý do khiếu nại bị xoá ngay; nội dung bị báo, loại lỗi, thời điểm, kết quả và câu trả lời được giữ tới hết hạn đó, gắn với một mã số |
 | Phiên đăng nhập | Hết hạn sau 30 ngày; bị dọn khoảng 30 ngày sau khi hết hạn |
 | Tệp xuất dữ liệu | Tải được trong 24 giờ; bị xoá sau 7 ngày |
 | Nhật ký truy cập của máy chủ | Tối đa 30 ngày |

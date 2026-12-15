@@ -30,6 +30,8 @@ import {
 } from './exam-review-model';
 import { Icon } from '@/components/ui/icon';
 import { EmptyState } from '@/components/ui/state';
+import { ReportContentButton } from '@/features/content-report/report-dialog';
+import { REPORT_COPY } from '@/features/content-report/report-values';
 import { askExamHref } from '@/features/learner-ai/ai-ask';
 import { AI_CHAT } from '@/features/learner-ai/ai-values';
 import { isLetterOnlyOption } from './option-label';
@@ -360,6 +362,15 @@ function QuestionPanel({
           {AI_CHAT.askAi}
         </Link>
       ) : null}
+      <ReportContentButton
+        target={{
+          targetType: 'question',
+          attemptId,
+          questionKey: question.key,
+        }}
+        label={question.content}
+        ariaLabel={`${REPORT_COPY.button} câu ${String(question.orderIndex)}`}
+      />
       {isCurrent ? (
         <QuestionNav
           attemptId={attemptId}

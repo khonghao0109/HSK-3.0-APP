@@ -1,6 +1,6 @@
 /** Chi tiết từ (mockups word.html + word-full.html, merged as the web page; Q62–Q70, Q196), M7.7c Pha C. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Dimensions, Linking, Platform, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Dimensions, Linking, Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import WordScreen from '../app/dictionary/[id]';
@@ -463,13 +463,44 @@ describe('the app bar', () => {
     expect(screen.getByText('Không sao chép được.')).toBeTruthy();
   });
 
-  it('closes the menu on a tap outside, and says reporting is coming', async () => {
+  it('closes the menu on a tap outside', async () => {
     await show();
     await menu();
     await press('Đóng tuỳ chọn');
     expect(screen.queryByRole('button', { name: 'Báo lỗi nội dung' })).toBeNull();
+  });
+
+  it('"Báo lỗi nội dung" reports this word, once the menu has left on iOS (Q519)', async () => {
+    writes = async () => ok({ alreadyReported: false }, 201);
+    await show();
     await menu();
     await press('Báo lỗi nội dung');
-    expect(screen.getByText('Tính năng sắp ra mắt.')).toBeTruthy();
+    // iOS drops a modal that opens while another is still leaving.
+    expect(screen.queryByText('Nội dung bị lỗi')).toBeNull();
+    await menuGone();
+    expect(screen.getByText(/^学习 \(xué ?xí\)$/)).toBeTruthy();
+    await press('Gửi báo lỗi');
+    expect(sent().map((call) => [call.path, JSON.parse(String(call.init?.body))])).toEqual([
+      ['/content-reports', { targetType: 'word', targetId: 12, category: 'wrong_meaning' }],
+    ]);
+    expect(screen.getByText('Đã gửi báo lỗi. Chúng tôi sẽ phản hồi trong 2 ngày làm việc.')).toBeTruthy();
+    expect(screen.queryByText('Nội dung bị lỗi')).toBeNull();
+  });
+
+  it('on Android the report opens at once and nothing under it takes the screen reader', async () => {
+    jest.useFakeTimers();
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => undefined);
+    await show();
+    await press('Tuỳ chọn khác');
+    await press('Báo lỗi nội dung');
+    expect(screen.getByText('Nội dung bị lỗi')).toBeTruthy();
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    expect(focus).not.toHaveBeenCalled();
+    await press('Huỷ');
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    expect(focus).toHaveBeenCalledTimes(1);
+    jest.restoreAllMocks();
+    jest.useRealTimers();
   });
 });

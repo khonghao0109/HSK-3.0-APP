@@ -105,6 +105,10 @@ export function profileServer(route: (call: ProfileCall) => Reply = () => undefi
       state.revoked = true;
       return ok({ requestId: 1, scheduledAt: '2026-12-14T02:00:00.000Z' }, 202);
     }
+    // Q519: an account that sent no report.
+    if (at === 'GET /content-reports?page=1&limit=10') {
+      return new Response(JSON.stringify({ success: true, data: [], meta: { ...meta, pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } } }));
+    }
     throw new Error(`unexpected ${at}`);
   });
   const of = (method: string, path: string) => calls.filter((call) => call.method === method && call.path === path);

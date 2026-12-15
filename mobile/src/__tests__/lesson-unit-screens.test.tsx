@@ -157,6 +157,17 @@ function show(Screen: () => React.JSX.Element, request: AuthSession['request']) 
 beforeEach(() => jest.clearAllMocks());
 
 describe('open lesson lists its "Đơn vị học" (lesson-units.html)', () => {
+  it('has "Báo lỗi nội dung" for this lesson (Q519)', async () => {
+    mockParams.value = { id: '7' };
+    await show(LessonScreen, backend().request);
+    await screen.findByText('Đơn vị học');
+    fireEvent.press(screen.getByRole('button', { name: 'Báo lỗi nội dung' }));
+    // The lesson takes every category.
+    expect(await screen.findAllByRole('radio')).toHaveLength(7);
+    // The dialog is inside the page: with the keyboard open, the first tap on its buttons must reach them.
+    expect(screen.getByTestId('lesson-body').props.keyboardShouldPersistTaps).toBe('handled');
+  });
+
   it('shows the units with their state and opens the first unfinished one from "Tiếp tục học"', async () => {
     mockParams.value = { id: '7' };
     await show(LessonScreen, backend().request);

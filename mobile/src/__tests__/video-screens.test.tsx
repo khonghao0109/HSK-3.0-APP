@@ -234,6 +234,14 @@ describe('the video player', () => {
   };
   const injected = () => mockWebView.inject.mock.calls.map(([script]) => script);
 
+  it('has "Báo lỗi nội dung" for this video (Q519)', async () => {
+    await show(VideoScreen);
+    await press('Báo lỗi nội dung');
+    expect(within(screen.getByTestId('report-dialog')).getByText(detail.title)).toBeTruthy();
+    // The dialog is inside the page: with the keyboard open, the first tap on its buttons must reach them.
+    expect(screen.getByTestId('video-body').props.keyboardShouldPersistTaps).toBe('handled');
+  });
+
   it('asks Google for nothing before "Phát video"; then runs the checked page at the app origin', async () => {
     await show(VideoScreen);
     expect(screen.queryByTestId('video-webview')).toBeNull();

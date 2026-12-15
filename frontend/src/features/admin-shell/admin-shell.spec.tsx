@@ -50,7 +50,7 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
     ).toBeInTheDocument();
   });
 
-  it('liệt kê đủ 19 mục sidebar theo thứ tự TL-6, mục đang chọn có aria-current', () => {
+  it('liệt kê đủ 20 mục sidebar theo thứ tự TL-6, mục đang chọn có aria-current', () => {
     renderShell();
 
     const sidebar = screen.getByRole('complementary', {
@@ -87,6 +87,8 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
       // M7.4d1: "AI Ops" và "Phản hồi AI" đã có trang.
       'AI Ops',
       'Phản hồi AI',
+      // M5.6 (Q519).
+      'Báo lỗi nội dung',
       'Cài đặt hệ thống (Sắp có)',
     ]);
 
@@ -155,6 +157,7 @@ describe('AdminShell (M5.0 — khung "Hán Lộ Admin")', () => {
   it.each([
     ['/admin/ai', 'AI Ops', 'Phản hồi AI'],
     ['/admin/ai-feedback', 'Phản hồi AI', 'AI Ops'],
+    ['/admin/content-reports', 'Báo lỗi nội dung', 'Phản hồi AI'],
   ])(
     'M7.4d1: trên %s chỉ mục "%s" có aria-current',
     (pathname, current, other) => {

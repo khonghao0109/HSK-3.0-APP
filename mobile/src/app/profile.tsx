@@ -13,10 +13,12 @@ import { useSession } from '../auth/session-context';
 import { useRefocus } from '../learn/use-refocus';
 import { useResource } from '../learn/use-resource';
 import { LEGAL, PROFILE } from '../profile/profile-model';
+import { MY_REPORTS } from '../reports/report-model';
 import { REMINDER_COPY } from '../reminders/reminder-plan';
 import { stopReminders } from '../reminders/reminders';
 import { color, font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../theme/tokens';
 import { Button } from '../ui/button';
+import { MyReports } from '../ui/my-reports';
 import { PlacementProfileSection, Row } from '../ui/placement-profile-section';
 import { ProfileAi } from '../ui/profile-ai';
 import { BlockLoading, ProfileConsentSwitches } from '../ui/profile-consent-switches';
@@ -74,6 +76,14 @@ export default function ProfileTab() {
             <Row icon="lock" title={LEGAL.privacy.row} detail={LEGAL.privacy.helper} onPress={() => router.push('/privacy')} />
             <Row icon="file-text" title={LEGAL.terms.row} detail={LEGAL.terms.helper} onPress={() => router.push('/terms')} divided />
             <ProfilePrivacyRights />
+          </View>
+        </View>
+        <View style={styles.column}>
+          <Text accessibilityRole="header" style={styles.heading}>
+            {MY_REPORTS.title}
+          </Text>
+          <View style={styles.card}>
+            <MyReports />
           </View>
         </View>
       </ScrollView>

@@ -26,6 +26,42 @@ export const REPORT_OUTCOMES = Object.values(ContentReportOutcome);
 export const REPORT_PRIORITIES = ['high', 'normal'] as const;
 export type ReportPriority = (typeof REPORT_PRIORITIES)[number];
 
+/**
+ * Q519 §1: the categories each content takes. Published in openapi.json as
+ * `x-categories-by-target`; web and mobile test their own copy against it.
+ */
+export const CATEGORIES_BY_TARGET: Record<
+  ReportTargetType,
+  readonly ContentReportCategory[]
+> = {
+  word: [
+    'wrong_meaning',
+    'wrong_pinyin',
+    'audio_problem',
+    'inappropriate',
+    'copyright',
+    'other',
+  ],
+  lesson: [
+    'wrong_meaning',
+    'wrong_pinyin',
+    'audio_problem',
+    'wrong_answer',
+    'inappropriate',
+    'copyright',
+    'other',
+  ],
+  question: [
+    'wrong_meaning',
+    'audio_problem',
+    'wrong_answer',
+    'inappropriate',
+    'copyright',
+    'other',
+  ],
+  video: ['audio_problem', 'inappropriate', 'copyright', 'other'],
+};
+
 export const HIGH_PRIORITY_CATEGORIES: readonly ContentReportCategory[] = [
   'inappropriate',
   'wrong_answer',
@@ -143,6 +179,16 @@ export function descriptionRequired(): BadRequestException {
     code: 'CONTENT_REPORT_DESCRIPTION_REQUIRED',
     message: 'Category "other" needs a description.',
     field: 'description',
+  });
+}
+
+export function categoryNotAllowed(
+  targetType: ReportTargetType,
+): BadRequestException {
+  return new BadRequestException({
+    code: 'CONTENT_REPORT_CATEGORY_NOT_ALLOWED',
+    message: `Expected one of: ${CATEGORIES_BY_TARGET[targetType].join(', ')}.`,
+    field: 'category',
   });
 }
 

@@ -15198,7 +15198,40 @@
         "summary": "Always `201`, also when it answers the caller's earlier open report.",
         "tags": [
           "ContentReport"
-        ]
+        ],
+        "x-categories-by-target": {
+          "word": [
+            "wrong_meaning",
+            "wrong_pinyin",
+            "audio_problem",
+            "inappropriate",
+            "copyright",
+            "other"
+          ],
+          "lesson": [
+            "wrong_meaning",
+            "wrong_pinyin",
+            "audio_problem",
+            "wrong_answer",
+            "inappropriate",
+            "copyright",
+            "other"
+          ],
+          "question": [
+            "wrong_meaning",
+            "audio_problem",
+            "wrong_answer",
+            "inappropriate",
+            "copyright",
+            "other"
+          ],
+          "video": [
+            "audio_problem",
+            "inappropriate",
+            "copyright",
+            "other"
+          ]
+        }
       },
       "get": {
         "operationId": "ContentReportController_list",
@@ -27654,6 +27687,11 @@
             "type": "string",
             "description": "Name of the content when the report was sent."
           },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Last change of the report or of its appeal."
+          },
           "canAppeal": {
             "type": "boolean"
           },
@@ -27675,6 +27713,7 @@
           "appeal",
           "id",
           "targetLabel",
+          "updatedAt",
           "canAppeal",
           "createdAt"
         ]

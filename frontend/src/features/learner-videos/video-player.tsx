@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { Icon } from '@/components/ui/icon';
+import { ReportContentButton } from '@/features/content-report/report-dialog';
 import { levelLabel } from '@/features/learner-home/level-label';
 
 import { VideoShadowing } from './video-shadowing';
@@ -395,6 +396,10 @@ export function VideoPlayer({ video }: { video: LearnerVideoDetail }) {
           {video.channel ? <span>{video.channel}</span> : null}
         </p>
         <VideoWords words={video.words} />
+        <ReportContentButton
+          target={{ targetType: 'video', targetId: video.id }}
+          label={video.title}
+        />
       </aside>
     </main>
   );

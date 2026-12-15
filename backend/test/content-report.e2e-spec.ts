@@ -357,6 +357,7 @@ describe('Content reports (M5.6, M5.7) E2E', () => {
           reply: null,
           createdAt: expect.any(String) as string,
           closedAt: null,
+          updatedAt: expect.any(String) as string,
           canAppeal: false,
           appealUntil: null,
           appeal: null,
@@ -408,7 +409,7 @@ describe('Content reports (M5.6, M5.7) E2E', () => {
         const response = await send(learner.token, {
           targetType,
           targetId,
-          category: 'wrong_meaning',
+          category: 'audio_problem',
         }).expect(404);
         expect(response.body.error).toEqual({
           code: 'CONTENT_REPORT_TARGET_NOT_FOUND',
@@ -436,7 +437,7 @@ describe('Content reports (M5.6, M5.7) E2E', () => {
             await send(learner.token, {
               targetType,
               targetId: id,
-              category: 'wrong_pinyin',
+              category: 'audio_problem',
             }).expect(404);
           }
         } finally {
@@ -533,6 +534,60 @@ describe('Content reports (M5.6, M5.7) E2E', () => {
       expect(response.body.data.report.description).toBe('sai thanh');
     });
 
+    it('takes only the categories that fit the content (Q519)', async () => {
+      // Written out from the approved table, not read from the code.
+      const all: ContentReportCategory[] = [
+        'wrong_meaning',
+        'wrong_pinyin',
+        'audio_problem',
+        'wrong_answer',
+        'inappropriate',
+        'copyright',
+        'other',
+      ];
+      const refused: Record<string, ContentReportCategory[]> = {
+        word: ['wrong_answer'],
+        lesson: [],
+        question: ['wrong_pinyin'],
+        video: ['wrong_meaning', 'wrong_pinyin', 'wrong_answer'],
+      };
+      const targets = {
+        word: { targetId: wordId },
+        lesson: { targetId: lessonId },
+        video: { targetId: videoId },
+        question: { attemptId: question.attempts.submitted, questionKey: 'q1' },
+      };
+      for (const [targetType, target] of Object.entries(targets)) {
+        for (const category of all) {
+          // A learner each: 25 accepted reports pass the daily limit of one.
+          const { id, token } =
+            targetType === 'question' ? learner : await register();
+          const response = await send(token, {
+            targetType,
+            ...target,
+            category,
+            description: 'x',
+          });
+          const bad = refused[targetType].includes(category);
+          expect([targetType, category, response.status]).toEqual([
+            targetType,
+            category,
+            bad ? 400 : 201,
+          ]);
+          if (!bad) continue;
+          expect(response.body.error).toMatchObject({
+            code: 'CONTENT_REPORT_CATEGORY_NOT_ALLOWED',
+            details: { field: 'category' },
+          });
+          if (targetType !== 'question') {
+            expect(
+              await t.prisma.contentReport.count({ where: { userId: id } }),
+            ).toBe(0);
+          }
+        }
+      }
+    });
+
     it('"other" needs a description that is not blank', async () => {
       const body = { targetType: 'word', targetId: wordId, category: 'other' };
       for (const description of [undefined, '  \n ']) {
@@ -607,7 +662,7 @@ describe('Content reports (M5.6, M5.7) E2E', () => {
         'wrong_pinyin',
         'audio_problem',
         'inappropriate',
-        'wrong_answer',
+        'copyright',
       ];
       const bodies = words.flatMap((w) => categories.map((c) => word(w, c)));
       // 06:00 in Viet Nam on the 10th is still the 9th in UTC.
@@ -617,7 +672,7 @@ describe('Content reports (M5.6, M5.7) E2E', () => {
         reports.create(id, bodies[0], morning),
       ).resolves.toMatchObject({ alreadyReported: true });
 
-      const extra = word(words[0], 'copyright');
+      const extra = { ...word(words[0], 'other'), description: 'x' };
       // 08:00: another day in UTC, the same day in Viet Nam.
       for (const now of [
         vn('2026-11-10T08:00:00'),
@@ -774,6 +829,14 @@ describe('Content reports (M5.6, M5.7) E2E', () => {
         .send({ status: 'in_progress' })
         .expect(409);
       expect(conflict.body.error.code).toBe('CONTENT_REPORT_STATE_CONFLICT');
+
+      // A claim is a change the learner sees the time of.
+      const inProgress = (
+        await as(a.token, `/content-reports/${first.id}`).expect(200)
+      ).body.data as { updatedAt: string };
+      expect(Date.parse(inProgress.updatedAt)).toBeGreaterThan(
+        first.updatedAt.getTime(),
+      );
 
       const third = await seedReport(late.id, target);
       expect(await rowsOf(target, '&status=new')).toMatchObject([

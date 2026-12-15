@@ -1,0 +1,164 @@
+/*
+ * M5.6, M5.7 (Q519): "Báo lỗi nội dung" and "Yêu cầu hỗ trợ của bạn". The
+ * dialog is .privacy-dialog of learner-web-legal.css; the ticket rows follow
+ * .sp-ticket of mobile/support.html at the app's own type scale.
+ */
+.learner-app .report-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.learner-app .report-btn:hover {
+  color: var(--text-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.learner-app .report-target {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+}
+
+.learner-app .report-target__name {
+  color: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+.learner-app .report-text {
+  min-height: 96px;
+  padding-block: var(--sp-3);
+  line-height: 1.45;
+  resize: vertical;
+}
+
+/* The card of .profile__privacy, not its class: those rules place one card in
+   row 3, 4 or 5 by what else the page shows. */
+.learner-app .my-reports {
+  display: grid;
+  gap: var(--sp-3);
+  align-content: start;
+  padding: var(--sp-5);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+}
+
+.learner-app .my-reports__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learner-app .my-report {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4) 0;
+  border-top: 1px solid var(--border-default);
+}
+
+.learner-app .my-report__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.learner-app .my-report__title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+.learner-app .my-report__meta {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.learner-app .my-report__text {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.learner-app .my-report__reply {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--cream-100);
+}
+
+.learner-app .my-report__appeal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.learner-app .my-report__appeal .btn,
+.learner-app .my-reports__more {
+  min-height: 44px;
+}
+
+.learner-app .my-reports__more {
+  justify-self: start;
+}
+
+/* After every other card of the profile grid (learner-web-onboarding.css). */
+@media (min-width: 1024px) {
+  .learner-app .my-reports {
+    grid-column: 1 / -1;
+    grid-row: 6;
+    margin-top: var(--sp-6);
+    padding: var(--sp-6);
+  }
+}
+
+/* Same pairs as the app's other chips: amber text is --text-on-amber (Q154). */
+.learner-app .my-report__status {
+  flex: none;
+  padding: 2px var(--sp-2);
+  border-radius: 6px;
+  background: var(--cream-200);
+  color: var(--stone-700);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.learner-app .my-report__status--in_progress {
+  background: var(--amber-100);
+  color: var(--text-on-amber);
+}
+
+.learner-app .my-report__status--resolved {
+  background: var(--jade-100);
+  color: var(--jade-800);
+}
+
+.learner-app :is(.my-reports, .my-reports__list):focus {
+  outline: none;
+}

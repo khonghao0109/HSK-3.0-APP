@@ -70,6 +70,7 @@ export const dashboardSchema = backendEnvelope(
       failedJobs: z.array(z.object({ name: z.string().min(1), count })),
       reminderEmails: z.array(z.object({ date: day, count })),
       reminderOptOuts: count,
+      overdueContentReports: count,
     }),
     activity: z.array(
       z.object({

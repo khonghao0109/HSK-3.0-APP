@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
+import { MyReports } from '@/features/content-report/my-reports';
+import { getMyReports } from '@/features/content-report/report-service';
+import { MY_REPORTS_COPY } from '@/features/content-report/report-values';
 import { readAiStatus } from '@/features/learner-ai/ai-status-server';
 import { ProfileAi } from '@/features/learner-ai/profile-ai';
 import { LearnerLogoutButton } from '@/features/learner-auth/learner-logout-button';
@@ -88,6 +91,10 @@ export default async function LearnerProfilePage({
   );
   const placementRead = readPlacement(session.token);
   const aiRead = readAiStatus();
+  const reportsRead = getMyReports(session.token).then(
+    (page) => ({ page, error: null }),
+    (error: unknown) => ({ page: null, error }),
+  );
   // F3: no active goal hides "Nhắc học"; nothing to switch.
   const goalRead = getCurrentGoal(session.token).then(
     (goal) => ({ goal, error: null }),
@@ -117,6 +124,11 @@ export default async function LearnerProfilePage({
   if (reminder.error !== null) {
     redirectIfConsentRequired(reminder.error, here);
     if (isAuthFailure(reminder.error)) authFailed = true;
+  }
+  const reports = await reportsRead;
+  if (reports.error !== null) {
+    redirectIfConsentRequired(reports.error, here);
+    if (isAuthFailure(reports.error)) authFailed = true;
   }
   if (authFailed) {
     redirect(signIn);
@@ -221,6 +233,22 @@ export default async function LearnerProfilePage({
             </Link>
           </div>
           <PrivacyRightsPanel variant="profile" />
+        </section>
+        {/* Q519 (mẫu mobile/support.html "Yêu cầu hỗ trợ của bạn"). */}
+        <section
+          className="my-reports"
+          id="yeu-cau-ho-tro"
+          tabIndex={-1}
+          aria-labelledby="profile-reports-title"
+        >
+          <h2 className="profile__h2" id="profile-reports-title">
+            {MY_REPORTS_COPY.title}
+          </h2>
+          {reports.page ? (
+            <MyReports initial={reports.page} />
+          ) : (
+            <SectionLoadError />
+          )}
         </section>
       </main>
     </>
