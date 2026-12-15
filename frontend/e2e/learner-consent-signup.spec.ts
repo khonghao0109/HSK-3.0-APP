@@ -43,6 +43,12 @@ test.describe('sign-up legal checkbox (M1.7b2, Q188)', () => {
     const submit = page.getByRole('button', { name: 'Tạo tài khoản' });
     await expect(checkbox).not.toBeChecked();
     await expect(submit).toBeDisabled();
+    // Q439: right above the button, so the reason it is locked is in sight.
+    const box = await checkbox.boundingBox();
+    const button = await submit.boundingBox();
+    const gap = (button?.y ?? 0) - ((box?.y ?? 0) + (box?.height ?? 0));
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(40);
     await expect(
       page.getByRole('link', { name: 'Điều khoản sử dụng' }),
     ).toHaveAttribute('href', '/terms');

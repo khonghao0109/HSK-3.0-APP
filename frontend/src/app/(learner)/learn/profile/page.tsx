@@ -169,7 +169,6 @@ export default async function LearnerProfilePage({
           <section
             className="profile__privacy profile__reminder"
             id="nhac-hoc"
-            tabIndex={-1}
             aria-labelledby="profile-reminder-title"
           >
             {/* Mẫu web/notifications.html "Tuỳ chọn thông báo": only "Nhắc học" (M5.x for the rest). */}
@@ -194,7 +193,6 @@ export default async function LearnerProfilePage({
         ) : null}
         <section
           className="profile__privacy"
-          tabIndex={-1}
           aria-labelledby="profile-privacy-title"
         >
           <h2 className="profile__h2" id="profile-privacy-title">
@@ -238,7 +236,6 @@ export default async function LearnerProfilePage({
         <section
           className="my-reports"
           id="yeu-cau-ho-tro"
-          tabIndex={-1}
           aria-labelledby="profile-reports-title"
         >
           <h2 className="profile__h2" id="profile-reports-title">

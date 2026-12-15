@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import Link from 'next/link';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LearnerAuthAlternatives } from './learner-auth-alternatives';
@@ -93,7 +94,7 @@ describe('LearnerAuthAlternatives — slot switchLink (M2.10c)', () => {
       <LearnerAuthAlternatives
         switchLink={
           <p className="wa-switch w-only">
-            Chưa có tài khoản? <a href="/sign-up">Tạo tài khoản</a>
+            Chưa có tài khoản? <Link href="/sign-up">Tạo tài khoản</Link>
           </p>
         }
       />,

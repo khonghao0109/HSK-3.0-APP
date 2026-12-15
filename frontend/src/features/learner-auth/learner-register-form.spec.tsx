@@ -341,6 +341,16 @@ describe('LearnerRegisterForm — một bản control cho bản web (M2.10c)', (
       vi.restoreAllMocks();
     });
 
+    it('sits right above the submit button it unlocks, which points at it (Q439)', () => {
+      render(<LearnerRegisterForm legalDocuments={CURRENT_DOCUMENTS} />);
+      const checkbox = screen.getByRole('checkbox', { name: CONSENT_LABEL });
+      const submit = screen.getByRole('button', { name: 'Tạo tài khoản' });
+      expect(submit.previousElementSibling).toBe(checkbox.closest('p'));
+      expect(submit).toHaveAccessibleDescription(CONSENT_LABEL);
+      // The passive line of sign-in does not come back in its old place.
+      expect(screen.queryByText(/Bằng việc tiếp tục/u)).toBeNull();
+    });
+
     it('starts unticked and keeps the submit button disabled until ticked', async () => {
       const fetchSpy = vi.spyOn(globalThis, 'fetch');
       render(<LearnerRegisterForm legalDocuments={CURRENT_DOCUMENTS} />);

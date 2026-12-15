@@ -6,10 +6,10 @@ import './styles.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'HSK Content Workbench',
-    template: '%s · HSK Content Workbench',
+    default: 'Hán Lộ',
+    template: '%s',
   },
-  description: 'Operational content console for the HSK 3.0 learning platform.',
+  description: 'Con đường chinh phục tiếng Trung',
 };
 
 export default async function RootLayout({

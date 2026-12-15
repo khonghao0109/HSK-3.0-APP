@@ -759,9 +759,24 @@ describe('UI-UP 2b3: Hồ sơ W-xx', () => {
       )
       .map(({ decl }) => decl);
 
-  it('W-13: the section headings of Hồ sơ stop at 600, over the 700 of learner-web-legal.css (Pha 3)', () => {
-    expect(of('.learner-app .profile .profile__h2')).toEqual([
-      'font-weight: 600',
+  it('W-13, P-04: no 700 or uppercase on Hồ sơ headings and the consent kicker (Q435)', () => {
+    const legal = allLearnerCss.find(
+      ({ file }) => file === 'learner-web-legal.css',
+    );
+    expect(
+      declarations(legal?.source ?? '')
+        .filter(({ decl }) =>
+          /^(font-weight: 700|text-transform: uppercase|letter-spacing)/u.test(
+            decl,
+          ),
+        )
+        .map(({ selector }) => selector),
+    ).toEqual([]);
+  });
+
+  it('P-06: the placeholder of every input reaches 4,5:1', () => {
+    expect(ruleDecls('.learner-app .input::placeholder')).toEqual([
+      'color: var(--text-muted)',
     ]);
   });
 

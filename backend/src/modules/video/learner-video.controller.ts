@@ -17,11 +17,11 @@ import { LearnerVideoService } from './learner-video.service';
 
 type AuthenticatedRequest = Request & { user: { id: number } };
 
-/** Video reads (M3.8b V3), fixed in every environment like the course reads. */
+/** Video reads (M3.8b V3), 60/min; only the test environment raises it. */
 export const VIDEO_READ_LIMIT_PER_MINUTE = 60;
 
 export function videoReadLimit(): number {
-  return VIDEO_READ_LIMIT_PER_MINUTE;
+  return process.env.NODE_ENV === 'test' ? 1_000 : VIDEO_READ_LIMIT_PER_MINUTE;
 }
 
 /**

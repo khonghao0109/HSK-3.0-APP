@@ -166,8 +166,8 @@ export function LearnerRegisterForm({
     }
   }
 
-  // Q188: mandatory, never pre-ticked; it takes the place of the passive line
-  // of sign-up.html, and the submit button stays disabled until it is ticked.
+  // Q188: mandatory, never pre-ticked; the submit button stays disabled until
+  // it is ticked, so it sits right above that button (Q439).
   const consentLine = (
     <p className="auth__terms auth__consent" id="accept-legal-line">
       <input
@@ -249,6 +249,8 @@ export function LearnerRegisterForm({
           )}
         </div>
 
+        {consentLine}
+
         <button
           className="btn btn--primary btn--block auth__submit"
           type="submit"
@@ -262,7 +264,7 @@ export function LearnerRegisterForm({
 
       <LearnerAuthAlternatives
         switchLink={switchLink}
-        terms={consentLine}
+        terms={null}
         oauth={{
           intent: 'signup',
           consented: agreed,

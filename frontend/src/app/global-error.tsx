@@ -1,47 +1,37 @@
 'use client';
 
-type GlobalErrorRecovery = {
-  reset: () => void;
-  retry?: () => void;
-  unstableRetry?: () => void;
-};
+import { LOAD_ERRORS, loadErrorKind } from '@/components/ui/state';
 
-export function selectGlobalErrorRecovery({
-  reset,
-  retry,
-  unstableRetry,
-}: GlobalErrorRecovery): () => void {
-  return unstableRetry ?? retry ?? reset;
-}
+// It replaces the root layout, so it loads its own styles.
+import './styles.css';
 
+/** Q436, Q438: the last boundary. Readable as plain HTML if the CSS fails too. */
 export default function GlobalError({
-  reset,
+  error,
   retry,
-  unstable_retry: unstableRetry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
-  retry?: () => void;
-  unstable_retry?: () => void;
+  retry: () => void;
 }) {
-  const recover = selectGlobalErrorRecovery({ reset, retry, unstableRetry });
+  const offline = loadErrorKind() === 'offline';
+  const server = !offline && error.digest !== undefined;
+  const { text } =
+    LOAD_ERRORS[offline ? 'offline' : server ? 'server' : 'load'];
 
   return (
-    <html lang="en">
+    <html lang="vi">
       <body>
+        <title>Đã có lỗi xảy ra · Hán Lộ</title>
         <main className="state-page">
           <div className="state-card">
-            <div className="state-card__mark" aria-hidden="true">
-              !
+            <p className="state-card__brand">Hán Lộ</p>
+            <h1>Đã có lỗi xảy ra</h1>
+            <div role="alert">
+              <p>{text}</p>
+              {server ? <p>Mã lỗi: {error.digest}</p> : null}
             </div>
-            <h1>Console unavailable</h1>
-            <p>An unexpected problem interrupted the workspace.</p>
-            <button
-              className="button button--primary"
-              type="button"
-              onClick={recover}
-            >
-              Try again
+            <button className="state-card__cta" type="button" onClick={retry}>
+              Thử lại
             </button>
           </div>
         </main>

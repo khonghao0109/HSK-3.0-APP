@@ -266,13 +266,13 @@
   align-items: center;
   gap: var(--sp-2);
   font-size: var(--fs-sm);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--jade-800);
 }
 
 .learner-app .consent__title {
   font-size: var(--fs-xl);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
   color: var(--ink-900);
 }
@@ -423,11 +423,6 @@
     font-weight: 600;
     font-size: var(--fs-2xl);
     color: var(--text-strong);
-  }
-
-  .learner-app .w-public .consent__kicker {
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 
   .learner-app .w-public .consent__h2 {
@@ -678,7 +673,6 @@
 .learner-app .profile__h2 {
   margin: 0;
   font-size: var(--fs-lg);
-  font-weight: 700;
   line-height: 1.35;
   color: var(--text-strong);
 }

@@ -143,14 +143,19 @@ describe('learner route limits', () => {
     }
   });
 
-  it('resolves the M3.8b video and level read limits in every environment', () => {
-    for (const nodeEnv of ['production', 'test']) {
+  it.each([
+    ['production', 60],
+    ['development', 60],
+    ['test', 1_000],
+  ])(
+    'resolves the M3.8b video and level read limits under NODE_ENV=%s',
+    (nodeEnv, limit) => {
       withNodeEnv(nodeEnv, () => {
-        expect(videoReadLimit()).toBe(60);
-        expect(levelsReadLimit()).toBe(60);
+        expect(videoReadLimit()).toBe(limit);
+        expect(levelsReadLimit()).toBe(limit);
       });
-    }
-  });
+    },
+  );
 
   it('resolves the ADR-009 C3a course limits in every environment', () => {
     for (const nodeEnv of ['production', 'test']) {

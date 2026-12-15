@@ -5,11 +5,11 @@ import { ApiEnvelope } from '../../common/openapi/api-envelope.decorator';
 import { LevelItemDto } from './dto/level-response.dto';
 import { LearningService } from './learning.service';
 
-/** Level reads (M3.8b V3): every learner page that lists levels reads them; 60/min like the other reads. */
+/** Level reads (M3.8b V3): every learner page that lists levels reads them; 60/min; only the test environment raises it. */
 export const LEVELS_READ_LIMIT_PER_MINUTE = 60;
 
 export function levelsReadLimit(): number {
-  return LEVELS_READ_LIMIT_PER_MINUTE;
+  return process.env.NODE_ENV === 'test' ? 1_000 : LEVELS_READ_LIMIT_PER_MINUTE;
 }
 
 @Controller('levels')
