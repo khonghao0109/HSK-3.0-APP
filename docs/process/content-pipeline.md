@@ -1322,3 +1322,39 @@ cuối, không tính là lỗi.
   nạp vào DB trống. Nếu phải giữ DB cũ, chép sổ đề cũ vào `<work-dir>/exam-ledger.json`: đề mẫu chạy tiếp được,
   còn `bank-reading-01` sẽ dừng ở `question_changed` (mục 4 của
   [hsk30-exam-tags.md](../content/hsk30-exam-tags.md)).
+
+## 13. Audio giọng đọc tổng hợp (`content:tts`, Kokoro, Q508)
+
+Chạy offline trên máy dev, không gọi mạng. Cần `ffmpeg` và model ở `~/hsk-models/kokoro-multi-lang-v1_1` (nguồn, sha256,
+giấy phép, số đo: [tts-provider-comparison.md](../content/tts-provider-comparison.md), mục "Kokoro").
+
+```bash
+cd backend
+npx ts-node scripts/content/build-kokoro-manifests.ts        # dựng lại manifest khi bài hay đề đổi; review về pending
+npm run content:tts -- --manifest content/hsk1/audio/kokoro-slice-01.json --dry-run
+npm run content:tts -- --manifest content/hsk1/audio/kokoro-slice-01.json --draft   # bản nghe thử
+npm run content:tts -- --manifest content/hsk1/audio/kokoro-slice-01.json           # chỉ chạy khi đã duyệt
+```
+
+Cờ khác: `--model-dir <thư mục>`, `--out <thư mục>` (mặc định `~/hsk-media/kokoro/<tên manifest>`), `--checksums <file>`
+(mặc định `checksums.json` trong thư mục ra).
+
+**Thứ tự:** sinh `--draft` → chấm thanh điệu và PO nghe → ghi `review` (người duyệt, ngày, `contentSha256`) → chạy lại không có
+`--draft`. Trước lượt cuối, chạy `--dry-run` và chỉ đi tiếp khi `planned=0`: file PO đã nghe được giữ nguyên. `planned` khác 0 nghĩa là cách đọc,
+giọng hoặc code sinh âm đã đổi, phải nghe lại. Đừng xoá thư mục ra giữa hai bước, vì sinh lại cho bản
+khác (model có nhiễu). Không dùng chung `--out` cho hai manifest: 20 câu Nghe trùng `sourceKey` nên sẽ ghi đè nhau. Chưa có lệnh nạp các file này vào CMS.
+
+**Cách đọc.** Mỗi mục hoặc lượt thoại có `voice` (speaker id: 3–57 nữ, 58–102 nam), `text` và `pinyinTone`:
+
+- `pinyinTone` là cách đọc **sau biến điệu**, thanh nhẹ là 5, khoảng trắng giữa các từ: 我想买一个书包 →
+  `wo2 xiang2 mai3 yi2 ge5 shu1bao1`; 哪儿 → `nar3`; ü viết `v`.
+- Thiếu cách đọc cho bất kỳ chữ nào, thừa âm tiết, hoặc văn bản có số hay chữ Latin thì manifest bị từ chối, kể cả với `--draft`. Nhờ
+  vậy không cần danh sách chữ đa âm riêng. Script **không** biết cách đọc có đúng nghĩa hay không (长 ghi nhầm `zhang3` vẫn
+  qua): người duyệt manifest kiểm.
+- `spokenPinyin()` (`kokoro-phones.ts`) đổi pinyin đã duyệt thành `pinyinTone`: biến điệu 一, 不 và chuỗi thanh 3. Phải sửa tay: 一
+  giữa động từ lặp (看一看), 一 chỉ thứ tự (一楼, 一年级) hoặc tách khỏi từ của nó (`xīngqī yī`), 一 trong số ghép (一百一十), và thanh 3 trước thanh 3
+  đã thành thanh nhẹ (哪里).
+- `repeat: { times, pauseMs }` đọc cả mục nhiều lần; `breakMs` là nghỉ giữa hai lượt thoại.
+
+**Văn bản 1–3 âm tiết** không có dấu câu ở giữa được đọc giữa hai câu dẫn rồi cắt ra. Nếu mọi câu dẫn đều không cắt được, lệnh dừng với
+`không cắt được "…"`: đổi `voice` của mục đó.

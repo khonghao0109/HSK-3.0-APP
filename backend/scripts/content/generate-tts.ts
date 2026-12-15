@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 
 import {
-  azureProvider,
+  kokoroProvider,
+  loadKokoro,
+  PROVIDER_NAME,
   runTts,
   TtsError,
   type TtsManifest,
@@ -11,12 +13,14 @@ import {
 } from '../../src/modules/content-tts/tts-manifest';
 
 /**
- * Sinh audio offline từ manifest đã duyệt (Q348).
+ * Sinh audio offline từ manifest bằng Kokoro v1.1-zh (Q508). Không gọi mạng; cần `ffmpeg`.
  *
- *   npm run content:tts -- --manifest content/hsk1/audio/slice-01.json [--dry-run]
- *     [--out ~/hsk-media/hsk1-slice/audio] [--checksums content/hsk1/audio/checksums.json]
+ *   npm run content:tts -- --manifest content/hsk1/audio/kokoro-slice-01.json
+ *     [--model-dir ~/hsk-models/kokoro-multi-lang-v1_1] [--dry-run | --draft]
+ *     [--out ~/hsk-media/kokoro/<tên manifest>] [--checksums <file>]
  *
- * Key/region đọc từ AZURE_SPEECH_KEY, AZURE_SPEECH_REGION; không in ra, không ghi file.
+ * `--draft` sinh bản nghe thử từ manifest chưa duyệt. Hai lượt sinh không giống nhau từng byte (nhiễu
+ * trong model), nên `checksums.json` nằm cạnh audio: chạy lại sau khi duyệt sẽ giữ đúng file đã nghe.
  */
 function arg(args: readonly string[], flag: string): string | undefined {
   const index = args.indexOf(flag);
@@ -33,35 +37,34 @@ async function main() {
   const manifest = JSON.parse(
     readFileSync(manifestPath, 'utf8'),
   ) as TtsManifest;
+  const draft = args.includes('--draft');
+  const name = basename(manifestPath, '.json');
   const outputDir = resolve(
-    arg(args, '--out') ?? join(homedir(), 'hsk-media/hsk1-slice/audio'),
+    arg(args, '--out') ?? join(homedir(), 'hsk-media/kokoro', name),
   );
   const checksumsPath = resolve(
-    arg(args, '--checksums') ??
-      join(resolve(manifestPath, '..'), 'checksums.json'),
+    arg(args, '--checksums') ?? join(outputDir, 'checksums.json'),
   );
-  let provider: TtsProvider = {
-    name: 'dry-run',
-    synthesize: () =>
-      Promise.reject(new TtsError('dry-run không gọi provider')),
+  // Chỉ nạp model (vài giây) khi thật sự có file phải sinh.
+  let kokoro: Promise<TtsProvider> | undefined;
+  const provider: TtsProvider = {
+    name: PROVIDER_NAME,
+    async synthesize(item) {
+      kokoro ??= loadKokoro(
+        arg(args, '--model-dir') ??
+          join(homedir(), 'hsk-models/kokoro-multi-lang-v1_1'),
+      ).then((engine) => kokoroProvider(engine));
+      return (await kokoro).synthesize(item);
+    },
   };
-  if (!dryRun) {
-    const key = process.env.AZURE_SPEECH_KEY;
-    const region = process.env.AZURE_SPEECH_REGION;
-    if (!key || !region) {
-      throw new TtsError(
-        'Thiếu AZURE_SPEECH_KEY / AZURE_SPEECH_REGION trong environment',
-      );
-    }
-    provider = azureProvider(key, region);
-  }
   console.log(
-    `manifest=${manifestPath} out=${outputDir} dry-run=${dryRun ? 'yes' : 'no'}`,
+    `manifest=${manifestPath} out=${outputDir} dry-run=${dryRun ? 'yes' : 'no'} draft=${draft ? 'yes' : 'no'}`,
   );
   const result = await runTts(manifest, provider, {
     outputDir,
     checksumsPath,
     dryRun,
+    draft,
     now: () => new Date(),
     log: (line) => console.log(line),
   });

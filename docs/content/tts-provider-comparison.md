@@ -1,9 +1,80 @@
 # Nhà cung cấp TTS cho audio HSK (Pha 5b, Q184)
 
-**Kết luận: Azure AI Speech, giọng zh-CN neural dựng sẵn (prebuilt).** PO chọn 17/11/2026 và chấp nhận
-điều khoản ngày 18/11/2026 (Q348). Dự phòng: PO tự thu âm nếu điều khoản thay đổi.
+**Kết luận hiện hành: Kokoro v1.1-zh, chạy offline (Q508, PO 14/12/2026).** Thay Azure AI Speech (Q348), chưa từng có
+key và chưa từng sinh file nào. Mục 1–2 giữ lại làm hồ sơ của quyết định cũ.
 
-Ngày đọc mọi trang dưới đây: **18/11/2026**.
+## Kokoro (Q508)
+
+### Model và giấy phép
+
+Gói `kokoro-multi-lang-v1_1.tar.bz2` (364.855.331 byte, sha256
+`b78e1ac42b852e839cceaafbe88f66806bf5860992d1d7b9a3f2ad1198427aed`) từ release chính thức
+<https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_1.tar.bz2>, tải 15/12/2026,
+giải nén vào `~/hsk-models/kokoro-multi-lang-v1_1` (ngoài repo, không commit). Chạy bằng `sherpa-onnx-node` 2.0.4
+(Apache-2.0, `devDependencies`: chỉ script trên máy dev dùng, image production không có).
+
+Ba file được dùng; script từ chối chạy nếu sha256 khác:
+
+| File | sha256 | Giấy phép |
+|---|---|---|
+| `model.onnx` | `99db0bc8fd0c5033d249fe922db16768b71b4a6b26cfd93d206fbf66c76efb5f` | Apache-2.0: [Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) và `LICENSE` trong gói |
+| `voices.bin` | `e64a5a581d8c2a350d848f51c3121657cd83aa07ed6109172177345874a7244c` | như trên |
+| `tokens.txt` | `931ab2df2400cd65d580a22402024c2347ced8ae9ea300e545144b1aacc48e14` | như trên |
+
+Các file còn lại có trong gói nhưng **không được đọc**, vì cách đọc lấy từ manifest:
+
+| File | sha256 | Giấy phép |
+|---|---|---|
+| `lexicon-zh.txt` | `fea060803db3e59193987f1a3436f56917bda09f3b3595b6588e46ae60cebf93` | Không ghi riêng; k2-fsa sinh bằng [generate_lexicon_zh.py](https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.4/scripts/kokoro/v1.1-zh/generate_lexicon_zh.py) từ `misaki` (Apache-2.0) và `pypinyin` (MIT) |
+| `lexicon-us-en.txt` | `7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14` | Không ghi riêng; chưa kiểm nguồn |
+| `lexicon-gb-en.txt` | `c4cbb37316f62210dff52718a7afcaae24f50c032cc75ab47ae67b831d1049e7` | Không ghi riêng; chưa kiểm nguồn |
+| `date-zh.fst` | `eb8aa079ae3cb81d8f4404992f39d61a0cb990947512b5b8d1e54d1f6980e718` | Không ghi riêng (k2-fsa) |
+| `number-zh.fst` | `743f402181fcfebf76cc2f0546b71fa26476e626fbe4e460fb7b4c3a7a8bd5bd` | Không ghi riêng (k2-fsa) |
+| `phone-zh.fst` | `1ac2b6fa56b1442320c4de7db08353bab8963a2b57f365eebcdd3a2d3562f8d7` | Không ghi riêng (k2-fsa) |
+| `dict/` (cppjieba) | xem `SHA256SUMS` | MIT ([cppjieba](https://github.com/yanyiwu/cppjieba)) |
+| `espeak-ng-data/` | xem `SHA256SUMS` | **GPL-3.0** ([espeak-ng](https://github.com/espeak-ng/espeak-ng)); `sherpa-onnx` ≥ 2.0.0 bỏ qua thư mục này |
+
+sha256 của từng file trong gói (kể cả `espeak-ng-data/`): `~/hsk-evidence/kokoro/SHA256SUMS`, ngoài repo.
+Bảng phone trong `kokoro-phones.ts` theo `ZH_MAP` của [misaki](https://github.com/hexgrad/misaki/blob/main/misaki/zh_frontend.py)
+(Apache-2.0).
+
+### Cách đọc và giọng
+
+- Mọi chữ có cách đọc ép (`pinyinTone`), nên chữ đa âm không bao giờ đọc theo mặc định. Mặc định của gói đọc 地 là `de5`,
+  还 là `hai2`, 长 là `zhang3` ở mọi chỗ không khớp từ trong lexicon.
+- Giọng: nữ `zf_093` (id 55), nam `zm_089` (id 96). Chọn bằng bộ chấm thanh điệu M7.2 Pha 0: sàng 100 giọng trên 12 từ
+  HSK1, rồi kiểm lại 8 giọng trên 40 từ khác (giọng 55: 57 đúng, 3 sai, 6 chưa chắc, từ 元 không cắt được; giọng 96: 48, 0, 19);
+  cả hai tập không có từ nào của Bài 1.
+- **Văn bản 1–3 âm tiết được đọc giữa hai câu dẫn rồi cắt ra ở quãng nghỉ**, tốc độ 0,8. Đọc lẻ thì Kokoro làm bẹt thanh
+  điệu. Văn bản dài hơn, hoặc có dấu câu ở giữa (好，再见！), đọc nguyên ở tốc độ 1.
+- Không tất định: model có nút sinh nhiễu, `onnxruntime` gieo seed theo tiến trình và API không cho đặt. Hai lượt cùng đầu vào
+  cho cùng độ dài nhưng khác byte. `checksums.json` vì vậy ghi cả `inputSha256` (định danh) và sha256 của file (phát hiện sửa).
+
+### Số đo (15/12/2026, bộ chấm M7.2 Pha 0 đóng băng)
+
+Mỗi ô: âm tiết đúng / sai / chưa chắc.
+
+| Tập | Đọc lẻ | Cách hiện dùng |
+|---|---|---|
+| 20 từ Bài 1 (32 âm tiết), giọng 55 | 19 / 5 / 8 | **25 / 2 / 5** (hai lượt sinh trước: 25 / 1 / 6 và 23 / 2 / 7) |
+| 21 từ ba âm tiết, giọng 55 | 47 / 13 / 3 | 51 / 7 / 5 |
+| 21 từ ba âm tiết, giọng 96 | 37 / 13 / 13 | 41 / 5 / 17 |
+| 30 câu một lượt (159 âm tiết) | 89 / 30 / 40 | 91 / 29 / 39 (hai lượt trước: 94 / 28 / 37 và 89 / 31 / 39): không đổi đáng kể, vì 27 câu đọc theo cùng một cách |
+
+Từ ba âm tiết đo với ba câu dẫn và luật cắt cũ, trước vòng review. Âm tiết còn sai ở từ: 我 trong 我们 (thanh 3 nghe như
+thanh 4; hai lượt trước là "chưa chắc" hoặc không sai) và 什 trong 什么 (thanh 2 nghe như thanh 3, cả ba lượt); thử 6 giọng nữ thì 5 giọng sai, 1 giọng "chưa chắc". Số của câu chỉ để tham
+khảo: bộ chấm Pha 0 chỉ tin cậy với từ 1–2 âm tiết (Q505). **Chưa có người nghe; PO nghe 20 mẫu rồi mới nạp.**
+
+### Ghi công
+
+`DataSource`: license "Apache-2.0 (Kokoro v1.1-zh)", attribution "Âm thanh được tạo bằng giọng đọc tổng hợp (Kokoro)."
+Cách chạy: [content-pipeline.md](../process/content-pipeline.md) mục 13.
+
+---
+
+# Hồ sơ cũ: Azure AI Speech (Q348, đã thay bằng Q508)
+
+PO chọn 17/11/2026 và chấp nhận điều khoản ngày 18/11/2026. Ngày đọc mọi trang dưới đây: **18/11/2026**.
 
 ## 1. Điều khoản Azure đã trích
 
@@ -23,7 +94,7 @@ Ngày đọc mọi trang dưới đây: **18/11/2026**.
   Microsoft không giữ bản sao (1, 2). Câu (4) nằm ở mục "Generative AI Services"; trang không nói rõ dịch vụ Speech
   có thuộc nhóm này không.
 - **Ghi công:** không thấy yêu cầu ghi công Microsoft hay tên giọng.
-- **Công bố giọng tổng hợp:** có yêu cầu (7). Ứng dụng hiện dòng "Âm thanh được tạo bằng giọng đọc tổng hợp
+- **Công bố giọng tổng hợp:** có yêu cầu (7). Dự kiến khi đó: ứng dụng hiện dòng "Âm thanh được tạo bằng giọng đọc tổng hợp
   (Azure AI Speech)." ở trình phát audio (Q349).
 - **Chưa đọc được:** [Microsoft Product Terms — Azure](https://www.microsoft.com/licensing/terms/productoffering/MicrosoftAzure/MCA)
   (trang quá lớn với công cụ của agent). PO chấp nhận rủi ro này (18/11/2026).
@@ -42,13 +113,3 @@ Ngày đọc mọi trang dưới đây: **18/11/2026**.
 Chỉ cột Azure được kiểm với nguồn chính thức; hai cột còn lại để tham khảo, không dùng làm căn cứ. Khối lượng
 lát cắt Bài 1 + đề thử khoảng vài nghìn ký tự; HSK1 đầy đủ (≈ 500 từ + câu ví dụ + bài nghe) ước dưới 100 nghìn
 ký tự. Giá theo bảng giá Azure tại thời điểm sinh, PO kiểm trên hoá đơn.
-
-## 3. Cách dùng trong repo
-
-- Key và region đọc từ biến môi trường `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` trên máy chạy script; không ghi
-  vào repo, log hay `.env` được commit.
-- Script `npm run content:tts -- --manifest <file> [--dry-run]` (backend), chạy offline, không thêm service runtime
-  (ADR-008). Đầu ra mp3 (media pipeline chỉ nhận mp3/wav) ở `~/hsk-media/hsk1-slice/`, `checksums.json` commit
-  vào repo.
-- Mỗi lô audio có `DataSource` riêng ghi nhà cung cấp, giọng, ngày sinh.
-- Tốc độ chuẩn; bản 0,75x do trình phát xử lý, không sinh riêng.
