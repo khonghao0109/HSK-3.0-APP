@@ -12,7 +12,7 @@ import {
 } from './learner-video.dto';
 
 /** Published, not soft-deleted, on a published Level that is not deleted. */
-const LEARNER_VIDEO_WHERE = {
+export const LEARNER_VIDEO_WHERE = {
   ...PUBLIC_CONTENT_WHERE,
   level: { is: PUBLIC_CONTENT_WHERE },
 } satisfies Prisma.VideoWhereInput;

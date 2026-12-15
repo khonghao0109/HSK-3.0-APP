@@ -2032,6 +2032,7 @@ Quy ước chung:
 | Job nền lỗi | `pgboss.job.state = 'failed'` theo `completed_on` (đã hết lượt thử lại). pg-boss xoá job sau 7 ngày nên kỳ cũ hơn luôn là 0 | Trong kỳ |
 | Email nhắc học mỗi ngày | `StudyReminderDispatch` có `sentAt`, theo `localDate` của người học. Giữ 35 ngày | Trong kỳ |
 | Lượt tắt nhắc học từ email | `StudyReminderDispatch.optedOutAt`. Giữ 35 ngày | Trong kỳ |
+| Báo lỗi nội dung quá hạn | Số dòng quá hạn của hàng đợi `/admin/content-reports` (Q519): một dòng cho mỗi (nội dung, loại) còn mở, mỗi khiếu nại một dòng; `new` quá `firstResponseDueAt`, hoặc chưa đóng mà quá `resolveDueAt` | Hiện tại |
 | Hoạt động gần đây | 10 dòng mới nhất: hoàn thành bài, nộp đề, lần đăng nhập cuối của mỗi người (`User.lastLoginAt`). Tên che ở backend: "Nguyễn M. A."; tên rỗng hoặc chứa `@` thành "Học viên". Không email, id hay IP | Trong kỳ |
 
 ### Đối chiếu với bảng gốc
@@ -2126,7 +2127,16 @@ UNION ALL
 SELECT 'Email nhắc học ' || "localDate", count("sentAt") FROM "StudyReminderDispatch"
 WHERE "localDate" BETWEEN :'tu_ngay' AND :'den_ngay' GROUP BY "localDate" HAVING count("sentAt") > 0
 UNION ALL
-SELECT 'Tắt nhắc học từ email', count("optedOutAt") FROM "StudyReminderDispatch" WHERE "optedOutAt" >= :'tu' AND "optedOutAt" < :'den';
+SELECT 'Tắt nhắc học từ email', count("optedOutAt") FROM "StudyReminderDispatch" WHERE "optedOutAt" >= :'tu' AND "optedOutAt" < :'den'
+UNION ALL
+SELECT 'Báo lỗi nội dung quá hạn', (
+  SELECT count(*) FROM (SELECT DISTINCT "targetType", "targetId", category FROM "ContentReport"
+    WHERE (status = 'new' AND "firstResponseDueAt" <= now() AT TIME ZONE 'UTC')
+       OR (status IN ('new', 'in_progress') AND "resolveDueAt" <= now() AT TIME ZONE 'UTC')) bao_cao
+) + (
+  SELECT count(*) FROM "ContentReportAppeal"
+  WHERE (status = 'new' AND "firstResponseDueAt" <= now() AT TIME ZONE 'UTC')
+     OR (status IN ('new', 'in_progress') AND "resolveDueAt" <= now() AT TIME ZONE 'UTC'));
 
 COMMIT;
 ```
@@ -2179,3 +2189,23 @@ báo các mục "cần dòng `Word` riêng theo thanh"; migration này tạo cá
 - Nghĩa tiếng Việt do biên tập viên nhập cho 只, 背, 为 mà không có nghĩa tiếng Anh tương ứng ở lại dòng cũ; kiểm tay nếu có.
 - Rollback: forward-only. Sao lưu trước khi chạy; muốn gộp lại thì viết migration mới chuyển tham chiếu của 8 dòng về dòng cũ.
 - Kiểm tự động: `test/hsk-reading-split.e2e-spec.ts`, `gf0025-reading-audit.spec.ts`.
+
+## 58. Báo lỗi nội dung — `ContentReport`, `ContentReportAppeal` (M5.6, M5.7, Q519)
+
+Migration `20261216090000_content_report`: enum `ContentReportCategory`, `ContentReportStatus`, `ContentReportOutcome`; hai bảng mới rỗng.
+
+- Additive thuần: không backfill, không preflight, không đổi bảng cũ. FK tới `User` lấy khoá ngắn `SHARE ROW EXCLUSIVE` lúc tạo.
+- `targetType` dùng lại `ContentEntityType`, không có FK tới nội dung: nội dung chỉ xoá mềm, và `targetLabel` giữ tên lúc gửi.
+- SQL-only (Prisma không biểu diễn được):
+  - partial unique `ContentReport_one_open_per_user_target_key` trên `(userId, targetType, targetId, category)` `WHERE status IN ('new','in_progress')`;
+  - `ContentReport_targetType_check`: chỉ `word`, `lesson`, `question`, `video`;
+  - `*_text_length_check` (≤ 1000), `*_closed_check` (đóng ⇔ có `closedAt` ⇔ có `outcome`), `*_rejected_reply_check` (từ chối phải có câu trả lời).
+- Một khiếu nại mỗi báo cáo: unique `ContentReportAppeal.reportId`.
+- **Giữ 24 tháng sau khi đóng** (có khiếu nại thì tính từ lúc đóng khiếu nại; còn mở thì không xoá): job pg-boss
+  `content-report.purge-closed`, 04:17 hằng ngày, đăng ký khi worker khởi động. Chọn job vì worker đã có sẵn cơ chế lịch cho việc dọn dữ liệu;
+  không cần lệnh npm hay cron riêng. `AuditLog` không xoá (bất biến) và không chứa chữ người học viết.
+  Chi tiết: `docs/operations/WORKER_JOB_PROCESSING.md`.
+- Ẩn danh tài khoản: `description` và `reason` thành `NULL`; loại, kết quả, câu trả lời giữ nguyên.
+- Ảnh hưởng API: route mới ở `docs/api/api.md` A.16; `GET /admin/dashboard` thêm `operations.overdueContentReports`.
+- Rollback: forward-only. App cũ không đọc hai bảng. Worker cũ không có handler cho lịch đã đăng ký nên job chờ tới khi hết hạn, không xoá gì.
+- Kiểm tự động: `test/content-report.e2e-spec.ts`, `test/privacy-evidence.e2e-spec.ts`.

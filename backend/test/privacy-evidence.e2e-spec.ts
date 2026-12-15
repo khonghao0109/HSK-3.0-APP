@@ -37,6 +37,7 @@ const PARENT: Record<string, [table: string, key: string]> = {
   ExamAttemptSnapshot: ['ExamAttempt', 'attemptId'],
   ResultSkillScore: ['Result', 'resultId'],
   AiMessage: ['AiConversation', 'conversationId'],
+  ContentReportAppeal: ['ContentReport', 'reportId'],
 };
 const DELETED = [
   'UserSession',
@@ -52,7 +53,14 @@ const DELETED = [
   'AiUsageDay',
 ];
 /** ADR-001: rewritten by the worker, everything else is kept byte for byte. */
-const REWRITTEN = ['User', 'UserProfile', 'AccountDeletionRequest', 'AuditLog'];
+const REWRITTEN = [
+  'User',
+  'UserProfile',
+  'AccountDeletionRequest',
+  'AuditLog',
+  'ContentReport',
+  'ContentReportAppeal',
+];
 /** Where each exported table is in the file: a missing SELECT is a red test. */
 const EXPORT_KEY: Record<string, string> = {
   User: 'user',
@@ -91,6 +99,8 @@ const EXPORT_KEY: Record<string, string> = {
   AiFeedback: 'aiChat.conversations.0.messages.0.feedback',
   AiTurn: 'aiChat.turns',
   AiUsageDay: 'aiChat.usageDays',
+  ContentReport: 'contentReports',
+  ContentReportAppeal: 'contentReports.0.appeal',
 };
 
 describe('privacy evidence: export and deletion over every user table (M1.E) E2E', () => {
@@ -499,6 +509,30 @@ describe('privacy evidence: export and deletion over every user table (M1.E) E2E
       },
     });
     await prisma.aiUsageDay.create({ data: { ...user, day, used: 1 } });
+    const closedReport = {
+      status: 'rejected' as const,
+      outcome: 'not_an_error' as const,
+      reply: 'Nghĩa này đúng.',
+      firstResponseDueAt: now,
+      resolveDueAt: now,
+      closedAt: now,
+      handledById: admin.id,
+    };
+    await prisma.contentReport.create({
+      data: {
+        ...user,
+        targetType: 'word',
+        targetId: word.id,
+        contentVersion: 0,
+        targetLabel: word.hanzi,
+        category: 'wrong_meaning',
+        description: `Mô tả riêng ${stamp}`,
+        ...closedReport,
+        appeal: {
+          create: { reason: `Khiếu nại riêng ${stamp}`, ...closedReport },
+        },
+      },
+    });
     // A past request the learner took back, with words of their own.
     await prisma.accountDeletionRequest.create({
       data: {
@@ -609,6 +643,16 @@ describe('privacy evidence: export and deletion over every user table (M1.E) E2E
         skillScores: [expect.objectContaining({ skill: 'reading', score: 70 })],
       },
       auditLogs: {},
+      contentReports: {
+        category: 'wrong_meaning',
+        description: `Mô tả riêng ${stamp}`,
+        outcome: 'not_an_error',
+        reply: 'Nghĩa này đúng.',
+        appeal: expect.objectContaining({
+          reason: `Khiếu nại riêng ${stamp}`,
+          outcome: 'not_an_error',
+        }),
+      },
     };
     for (const [key, expected] of Object.entries(one)) {
       expect({ [key]: data[key] }).toEqual({
@@ -642,6 +686,7 @@ describe('privacy evidence: export and deletion over every user table (M1.E) E2E
       stamp.padStart(64, 'e'),
       '$argon2',
       'codeVerifier',
+      'handledBy',
     ]) {
       expect(file.text).not.toContain(secret);
     }
@@ -698,6 +743,16 @@ describe('privacy evidence: export and deletion over every user table (M1.E) E2E
         ({ reason }) => reason,
       ),
     ).toEqual([null, null]);
+    // Q519: the learner's words go, everything else of the report stays.
+    for (const [table, text] of [
+      ['ContentReport', 'description'],
+      ['ContentReportAppeal', 'reason'],
+    ]) {
+      const updated = { updatedAt: expect.any(String), [text]: null };
+      expect(after[table]).toEqual(
+        (before[table] as object[]).map((row) => ({ ...row, ...updated })),
+      );
+    }
     const left = JSON.stringify(after);
     for (const personal of [
       email,
@@ -705,6 +760,8 @@ describe('privacy evidence: export and deletion over every user table (M1.E) E2E
       `google-sub-${stamp}`,
       `Nghỉ học ${stamp}`,
       `Lý do riêng ${stamp}`,
+      `Mô tả riêng ${stamp}`,
+      `Khiếu nại riêng ${stamp}`,
     ]) {
       expect(left).not.toContain(personal);
     }

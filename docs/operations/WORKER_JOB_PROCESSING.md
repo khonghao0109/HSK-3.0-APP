@@ -184,6 +184,16 @@ kill -SIGTERM <worker-pid>
   - Mỗi bảng xoá theo lô 1.000 dòng (một hằng số `AI_LEDGER_PURGE_BATCH` cho cả `LIMIT` và điều kiện dừng), tối đa 1.000 lô mỗi lần chạy; chạy lại không có tác dụng phụ.
   - Log chỉ ghi số dòng đã xoá.
 
+### `content-report.purge-closed` (Hằng số `JOB_NAMES.PURGE_CLOSED_CONTENT_REPORTS`)
+- **Mục đích**: Xoá báo lỗi nội dung và khiếu nại đã đóng quá 24 tháng (Q519, runbook §58).
+- **Lịch chạy**: Hằng ngày lúc 04:17 (`17 4 * * *`), đăng ký khi worker boot (`PurgeClosedContentReportsJob`).
+- **Payload**: `null`.
+- **Chính sách**:
+  - `retryLimit: 3`, `retryBackoff: true`.
+  - Xoá `ContentReport` có `closedAt` quá 24 tháng; `ContentReportAppeal` đi theo (FK cascade). Có khiếu nại thì tính từ `closedAt` của khiếu nại; khiếu nại còn mở thì giữ cả hai.
+  - Một câu `DELETE`, không chia lô (mỗi người tối đa 10 báo cáo một ngày); chạy lại không có tác dụng phụ. Không xoá `AuditLog`.
+  - Log chỉ ghi số dòng đã xoá.
+
 ### Xử lý sự cố: Export kẹt ở trạng thái `processing`
 - **Nguyên nhân**: Tiến trình worker bị tắt đột ngột (crash, OOM, node reboot) trong lúc đang xử lý snapshot hoặc upload storage, khiến `status` của `DataExportJob` vẫn giữ `processing` dù pg-boss job có thể đã kết thúc hoặc chuyển sang retry.
 - **Phát hiện**:

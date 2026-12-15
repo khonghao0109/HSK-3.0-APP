@@ -220,7 +220,7 @@ describe('AnonymizeAccountJob', () => {
       mockTx.user.count.mockResolvedValue(1);
 
       await expect(job.process({ requestId: 10 })).resolves.toBe(true);
-      expect(mockTx.$executeRaw).toHaveBeenCalledTimes(14);
+      expect(mockTx.$executeRaw).toHaveBeenCalledTimes(16);
     });
   });
 
@@ -232,8 +232,8 @@ describe('AnonymizeAccountJob', () => {
       const result = await job.process({ requestId: 10 });
 
       expect(result).toBe(true);
-      // Admin-users advisory lock, user update, profile update, session delete, reset token delete, verification token delete, AuthIdentity and OAuthLoginState deletes (M2.1e), 4 AI chat deletes (M7.4c2: conversations, turns, usage days, access), request update, reason of every request = 14 executeRaw calls
-      expect(mockTx.$executeRaw).toHaveBeenCalledTimes(14);
+      // Admin-users advisory lock, user update, profile update, session delete, reset token delete, verification token delete, AuthIdentity and OAuthLoginState deletes (M2.1e), 4 AI chat deletes (M7.4c2: conversations, turns, usage days, access), 2 content report updates (Q519: description, appeal reason), request update, reason of every request = 16 executeRaw calls
+      expect(mockTx.$executeRaw).toHaveBeenCalledTimes(16);
       const deletes = (
         mockTx.$executeRaw.mock.calls as Array<[{ strings?: string[] }]>
       ).map(([query]) => (query.strings ?? []).join('?'));
@@ -263,7 +263,7 @@ describe('AnonymizeAccountJob', () => {
       expect(result).toBe(true);
       // The worker does not branch on `initiatedBy`: the deletion lifecycle is
       // identical once the request is due.
-      expect(mockTx.$executeRaw).toHaveBeenCalledTimes(14);
+      expect(mockTx.$executeRaw).toHaveBeenCalledTimes(16);
       expect(mockTx.auditLog.create).toHaveBeenCalledWith({
         data: {
           actorId: 5,

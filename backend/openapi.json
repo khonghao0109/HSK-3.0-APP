@@ -15137,6 +15137,595 @@
           "LearnerVideo"
         ]
       }
+    },
+    "/api/v1/content-reports": {
+      "post": {
+        "operationId": "ContentReportController_create",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContentReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CreatedContentReportDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "Always `201`, also when it answers the caller's earlier open report.",
+        "tags": [
+          "ContentReport"
+        ]
+      },
+      "get": {
+        "operationId": "ContentReportController_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ContentReportDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiPageResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "ContentReport"
+        ]
+      }
+    },
+    "/api/v1/content-reports/{reportId}": {
+      "get": {
+        "operationId": "ContentReportController_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ContentReportDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "ContentReport"
+        ]
+      }
+    },
+    "/api/v1/content-reports/{reportId}/appeal": {
+      "post": {
+        "operationId": "ContentReportController_appeal",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContentReportAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ContentReportDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "ContentReport"
+        ]
+      }
+    },
+    "/api/v1/admin/content-reports": {
+      "get": {
+        "operationId": "AdminContentReportController_queue",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Default: every open row (`new` and `in_progress`).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "in_progress",
+                "resolved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "wrong_meaning",
+                "wrong_pinyin",
+                "audio_problem",
+                "inappropriate",
+                "wrong_answer",
+                "copyright",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "overdue",
+            "required": false,
+            "in": "query",
+            "description": "`true`: late rows only.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminContentReportRowDto"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiPageResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "AdminContentReport"
+        ]
+      }
+    },
+    "/api/v1/admin/content-reports/{reportId}": {
+      "get": {
+        "operationId": "AdminContentReportController_detail",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AdminContentReportDetailDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "AdminContentReport"
+        ]
+      }
+    },
+    "/api/v1/admin/content-reports/{reportId}/status": {
+      "patch": {
+        "operationId": "AdminContentReportController_transition",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionContentReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AdminContentReportDetailDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "AdminContentReport"
+        ]
+      }
+    },
+    "/api/v1/admin/content-reports/{reportId}/appeal/status": {
+      "patch": {
+        "operationId": "AdminContentReportController_transitionAppeal",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionContentReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AdminContentReportDetailDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "tags": [
+          "AdminContentReport"
+        ]
+      }
     }
   },
   "info": {
@@ -15970,6 +16559,10 @@
           },
           "reminderOptOuts": {
             "type": "number"
+          },
+          "overdueContentReports": {
+            "type": "number",
+            "description": "Late rows of the content report queue now (Q519), appeals included."
           }
         },
         "required": [
@@ -15977,7 +16570,8 @@
           "reminderEmails",
           "stuckMedia",
           "mediaCleanupRequired",
-          "reminderOptOuts"
+          "reminderOptOuts",
+          "overdueContentReports"
         ]
       },
       "AdminDashboardDto": {
@@ -26922,6 +27516,631 @@
           "youtubeVideoId",
           "level",
           "lineCount"
+        ]
+      },
+      "ContentReportAppealDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "new",
+              "in_progress",
+              "resolved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "outcome": {
+            "nullable": true,
+            "enum": [
+              "fixed",
+              "not_an_error",
+              "duplicate",
+              "cannot_reproduce",
+              "removed"
+            ],
+            "type": "string"
+          },
+          "reply": {
+            "type": "string",
+            "nullable": true,
+            "description": "The admin's answer."
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "outcome",
+          "reply",
+          "closedAt",
+          "reason",
+          "createdAt"
+        ]
+      },
+      "ContentReportDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "new",
+              "in_progress",
+              "resolved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "outcome": {
+            "nullable": true,
+            "enum": [
+              "fixed",
+              "not_an_error",
+              "duplicate",
+              "cannot_reproduce",
+              "removed"
+            ],
+            "type": "string"
+          },
+          "reply": {
+            "type": "string",
+            "nullable": true,
+            "description": "The admin's answer."
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "targetType": {
+            "enum": [
+              "word",
+              "lesson",
+              "question",
+              "video"
+            ],
+            "type": "string"
+          },
+          "targetId": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null for a question, whose id is never public."
+          },
+          "category": {
+            "enum": [
+              "wrong_meaning",
+              "wrong_pinyin",
+              "audio_problem",
+              "inappropriate",
+              "wrong_answer",
+              "copyright",
+              "other"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "appealUntil": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "End of the 30-day window; null while the report is open."
+          },
+          "appeal": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContentReportAppealDto"
+              }
+            ]
+          },
+          "id": {
+            "type": "number"
+          },
+          "targetLabel": {
+            "type": "string",
+            "description": "Name of the content when the report was sent."
+          },
+          "canAppeal": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "outcome",
+          "reply",
+          "closedAt",
+          "targetType",
+          "targetId",
+          "category",
+          "description",
+          "appealUntil",
+          "appeal",
+          "id",
+          "targetLabel",
+          "canAppeal",
+          "createdAt"
+        ]
+      },
+      "CreatedContentReportDto": {
+        "type": "object",
+        "properties": {
+          "alreadyReported": {
+            "type": "boolean",
+            "description": "True when `report` is the caller's earlier, still open report."
+          },
+          "report": {
+            "$ref": "#/components/schemas/ContentReportDto"
+          }
+        },
+        "required": [
+          "alreadyReported",
+          "report"
+        ]
+      },
+      "CreateContentReportDto": {
+        "type": "object",
+        "properties": {
+          "targetType": {
+            "enum": [
+              "word",
+              "lesson",
+              "question",
+              "video"
+            ],
+            "type": "string"
+          },
+          "targetId": {
+            "type": "integer",
+            "description": "Id of the word, lesson or video.",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "attemptId": {
+            "type": "integer",
+            "description": "`question` only: the caller's finished attempt.",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "questionKey": {
+            "type": "string",
+            "description": "`question` only: `questions[].key` of the attempt review.",
+            "maxLength": 64
+          },
+          "category": {
+            "enum": [
+              "wrong_meaning",
+              "wrong_pinyin",
+              "audio_problem",
+              "inappropriate",
+              "wrong_answer",
+              "copyright",
+              "other"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "description": "Required for `other`.",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "targetType",
+          "category"
+        ]
+      },
+      "CreateContentReportAppealDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "AdminContentReportRowDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "report",
+              "appeal"
+            ],
+            "type": "string"
+          },
+          "targetType": {
+            "enum": [
+              "word",
+              "lesson",
+              "question",
+              "video"
+            ],
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "wrong_meaning",
+              "wrong_pinyin",
+              "audio_problem",
+              "inappropriate",
+              "wrong_answer",
+              "copyright",
+              "other"
+            ],
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "high",
+              "normal"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "new",
+              "in_progress",
+              "resolved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Nearest deadline; null once closed."
+          },
+          "reportId": {
+            "type": "number",
+            "description": "Latest report of the row: the id for the detail and the actions."
+          },
+          "targetId": {
+            "type": "number"
+          },
+          "targetLabel": {
+            "type": "string"
+          },
+          "reporterCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Oldest report of the row."
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "targetType",
+          "category",
+          "priority",
+          "status",
+          "dueAt",
+          "reportId",
+          "targetId",
+          "targetLabel",
+          "reporterCount",
+          "createdAt",
+          "overdue"
+        ]
+      },
+      "ContentReportHandlerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "id"
+        ]
+      },
+      "AdminContentReportAppealDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "new",
+              "in_progress",
+              "resolved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "outcome": {
+            "nullable": true,
+            "enum": [
+              "fixed",
+              "not_an_error",
+              "duplicate",
+              "cannot_reproduce",
+              "removed"
+            ],
+            "type": "string"
+          },
+          "reply": {
+            "type": "string",
+            "nullable": true,
+            "description": "The admin's answer."
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "handledBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContentReportHandlerDto"
+              }
+            ]
+          },
+          "firstRespondedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "sameReviewer": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Q519: the appeal is handled by the admin who closed the report; null before it is claimed."
+          },
+          "firstResponseDueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "resolveDueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "outcome",
+          "reply",
+          "closedAt",
+          "handledBy",
+          "firstRespondedAt",
+          "reason",
+          "sameReviewer",
+          "firstResponseDueAt",
+          "resolveDueAt",
+          "overdue",
+          "createdAt"
+        ]
+      },
+      "AdminContentReportItemDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "new",
+              "in_progress",
+              "resolved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "outcome": {
+            "nullable": true,
+            "enum": [
+              "fixed",
+              "not_an_error",
+              "duplicate",
+              "cannot_reproduce",
+              "removed"
+            ],
+            "type": "string"
+          },
+          "reply": {
+            "type": "string",
+            "nullable": true,
+            "description": "The admin's answer."
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "handledBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContentReportHandlerDto"
+              }
+            ]
+          },
+          "firstRespondedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "appeal": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminContentReportAppealDto"
+              }
+            ]
+          },
+          "id": {
+            "type": "number"
+          },
+          "contentVersion": {
+            "type": "number",
+            "description": "Question: version in the exam snapshot. Others: live CMS revision, 0 when never published there."
+          },
+          "firstResponseDueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "resolveDueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "outcome",
+          "reply",
+          "closedAt",
+          "handledBy",
+          "firstRespondedAt",
+          "description",
+          "appeal",
+          "id",
+          "contentVersion",
+          "firstResponseDueAt",
+          "resolveDueAt",
+          "overdue",
+          "createdAt"
+        ]
+      },
+      "AdminContentReportDetailDto": {
+        "type": "object",
+        "properties": {
+          "targetType": {
+            "enum": [
+              "word",
+              "lesson",
+              "question",
+              "video"
+            ],
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "wrong_meaning",
+              "wrong_pinyin",
+              "audio_problem",
+              "inappropriate",
+              "wrong_answer",
+              "copyright",
+              "other"
+            ],
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "high",
+              "normal"
+            ],
+            "type": "string"
+          },
+          "reports": {
+            "description": "The requested report first, then earlier ones in the same state, at most 50.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminContentReportItemDto"
+            }
+          },
+          "targetId": {
+            "type": "number"
+          },
+          "targetLabel": {
+            "type": "string"
+          },
+          "reporterCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "targetType",
+          "category",
+          "priority",
+          "reports",
+          "targetId",
+          "targetLabel",
+          "reporterCount"
+        ]
+      },
+      "TransitionContentReportDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "in_progress",
+              "resolved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "outcome": {
+            "description": "`resolved`: fixed, removed, duplicate. `rejected`: not_an_error, cannot_reproduce.",
+            "enum": [
+              "fixed",
+              "not_an_error",
+              "duplicate",
+              "cannot_reproduce",
+              "removed"
+            ],
+            "type": "string"
+          },
+          "reply": {
+            "type": "string",
+            "description": "Shown to the learner; required for `rejected`.",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "ApiResponseMetaDto": {

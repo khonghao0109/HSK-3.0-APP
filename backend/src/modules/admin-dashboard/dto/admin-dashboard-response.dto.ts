@@ -104,6 +104,8 @@ export class DashboardOperationsDto {
   @ApiProperty({ type: [DashboardDayCountDto] })
   reminderEmails!: DashboardDayCountDto[];
   reminderOptOuts!: number;
+  /** Late rows of the content report queue now (Q519), appeals included. */
+  overdueContentReports!: number;
 }
 
 export class DashboardActivityDto {

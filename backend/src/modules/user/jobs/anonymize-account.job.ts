@@ -14,6 +14,7 @@ import {
 } from '../../../infrastructure/jobs/job-queue.port';
 import type { PgBoss } from 'pg-boss' with { 'resolution-mode': 'import' };
 import { deleteAiDataOfUser } from '../../ai/ai-chat-data';
+import { eraseContentReportTextOfUser } from '../../content-report/content-report-data';
 import { hashPasswordWithPepper } from '../../auth/utils/password-hasher';
 import {
   countActiveAdmins,
@@ -209,6 +210,9 @@ export class AnonymizeAccountJob implements OnApplicationBootstrap {
       // immutable learning fact (ADR-001), so it is hard-deleted here.
       // Messages and feedback go with their conversation (FK cascade).
       await deleteAiDataOfUser(tx, request.userId);
+
+      // M5.6 (Q519): what the learner wrote in content reports and appeals.
+      await eraseContentReportTextOfUser(tx, request.userId);
 
       await tx.$executeRaw(Prisma.sql`
         UPDATE "AccountDeletionRequest"

@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 
-/** Viet Nam has no daylight saving: a fixed offset is the zone. */
-const OFFSET = '+07:00';
+import { addDays, today } from '../../common/utils/vietnam-day';
+
 const DAY_MS = 86_400_000;
 export const DASHBOARD_TIMEZONE = 'Asia/Ho_Chi_Minh';
 export const DASHBOARD_DEFAULT_DAYS = 30;
@@ -15,21 +15,6 @@ export type DashboardRange = {
   previousFrom: string;
   previousTo: string;
 };
-
-/** Start of a VN day as an instant. */
-export function dayStart(day: string): Date {
-  return new Date(`${day}T00:00:00${OFFSET}`);
-}
-
-export function addDays(day: string, days: number): string {
-  return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS)
-    .toISOString()
-    .slice(0, 10);
-}
-
-function today(now: Date): string {
-  return new Date(now.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
-}
 
 /** Both days included; the previous period has the same number of days. */
 export function dashboardRange(
