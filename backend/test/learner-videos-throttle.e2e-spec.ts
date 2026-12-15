@@ -10,8 +10,9 @@ import { assertDisposableTestDatabase } from './utils/assert-disposable-database
 
 /**
  * M3.8b V3: learner video reads and `/levels` have their own read limit of
- * 60 per minute in every environment, so browsing the video list does not
- * hit the global 20 per minute. Own file: counters are per handler and tracker.
+ * 60 per minute, so browsing the video list does not hit the global 20 per
+ * minute. Only NODE_ENV=test raises it (UI-UP 3b), and the limit is resolved
+ * per request, so the cases below read as production. Own file: counters are per handler and tracker.
  * 61 requests per case in a row: each case gets 30 s, not jest's 5 s.
  */
 describe('Learner video read limits E2E', () => {
@@ -52,6 +53,14 @@ describe('Learner video read limits E2E', () => {
 
   afterAll(async () => {
     await app?.close();
+  });
+
+  const nodeEnv = process.env.NODE_ENV;
+  beforeEach(() => {
+    process.env.NODE_ENV = 'production';
+  });
+  afterEach(() => {
+    process.env.NODE_ENV = nodeEnv;
   });
 
   it('1. lets a learner read the video list 60 times a minute, then answers 429', async () => {

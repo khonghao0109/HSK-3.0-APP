@@ -547,7 +547,7 @@ một Topic hoặc Story published. Topic `key_text` của bài thuộc khoá c�
 | `GET` | `/learning/test` | — | `"Learning module working"` (smoke, sẽ xoá — B-10) |
 
 Hai bộ route (`/levels` và `/learning/levels`…) gọi cùng service; sẽ giữ một bộ (D-07). `GET /levels` có throttle riêng 60 lượt/phút
-(theo IP khi không đăng nhập), mọi môi trường (M3.8b V3, `LEVELS_READ_LIMIT_PER_MINUTE`): trang danh sách video
+(theo IP khi không đăng nhập; riêng `NODE_ENV=test` là 1.000) (M3.8b V3, `LEVELS_READ_LIMIT_PER_MINUTE`): trang danh sách video
 đọc `/levels` mỗi lần mở nên hạn mức chung 20/phút không đủ; `/learning/levels` giữ hạn mức chung.
 
 Lesson detail `data`:
@@ -2145,7 +2145,7 @@ API người học ở A.8e.
 ### A.8e Video YouTube — người học (M3.8a Pha A3)
 
 Hai route chỉ đọc, JWT (mọi vai trò; admin đọc đúng như người học, không có biến thể admin), throttle riêng
-60 lượt/phút mỗi người học cho từng route, mọi môi trường (M3.8b V3, `VIDEO_READ_LIMIT_PER_MINUTE`, như
+60 lượt/phút mỗi người học cho từng route; riêng `NODE_ENV=test` là 1.000 (M3.8b V3, `VIDEO_READ_LIMIT_PER_MINUTE`, như
 `COURSE_READ_LIMIT_PER_MINUTE`); quá hạn mức → `429`. Nằm sau consent gate như các route học khác (A.3b): người học `blocked` nhận `403
 CONSENT_REQUIRED`; không thuộc allowlist. Không ghi `LearningEvent` hay tiến độ. Hệ thống không gọi
 YouTube: không có thời lượng thật, lượt xem (Q424) hay URL thumbnail; client dựng URL nhúng/ảnh từ
