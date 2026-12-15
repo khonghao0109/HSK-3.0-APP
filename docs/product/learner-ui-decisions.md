@@ -387,6 +387,7 @@ Cập nhật: 03/12/2026 (thêm Q372–Q381 ngày 03/12/2026, placement M2.3a; t
 | Q520 | **Duyệt câu lỗi màn Duyệt nghĩa khi tải lô không phải HSK1** (PO 15/12/2026): "Màn này hiện chỉ nhận lô nghĩa HSK1. Nạp lô HSK2, HSK3 bằng lệnh content:import:meanings." (mã `MEANING_BATCH_LEVEL_MISMATCH`, 400). | CONTENT-CLOSE, M1.2b. | — |
 | Q521 | **Câu hướng dẫn đề thi thử HSK1 `mock-01`** (PO 15/12/2026): "Đề gồm 20 câu phần Đọc của HSK 3.0 cấp 1. Mỗi câu chọn một đáp án." (bỏ "cấu trúc tạm… chờ chốt #15" vì bộ tag #15 đã duyệt). | M4.6. | Q351. |
 | Q522 | **Câu chữ thêm cho báo lỗi nội dung ngoài bản nháp Q519 và bài khoá trên mobile** (PO 15/12/2026): duyệt "Hãy mô tả lỗi bạn gặp.", "Nội dung này không còn nữa nên không báo lỗi được.", "Bạn chưa gửi báo lỗi nào.", "Chưa tải thêm được. Hãy thử lại.", "Hãy nêu lý do khiếu nại.", "Bạn đã khiếu nại báo lỗi này rồi." (web thêm "Hãy tải lại trang."). Bài học đang khoá trên mobile không có nút "Báo lỗi nội dung" vì người học chưa xem được nội dung. | M5.6, M5.7. | Bổ sung Q519. |
+| Q523 | **Câu chữ trang không tìm thấy và trang lỗi ngoài Q414/Q436** (PO 15/12/2026, UI-UP Pha 3): duyệt nút "Về trang Tổng quan" ở trang không tìm thấy của admin; tiêu đề "Đã có lỗi xảy ra" ở trang lỗi toàn cục và trang lỗi admin; dòng "Mã lỗi: …" dưới câu báo máy chủ gặp sự cố; mô tả trang (meta description) "Con đường chinh phục tiếng Trung". | UI-UP 3a (`7c8309a1`), 3b (`8c7b4b61`). | Bổ sung Q414, Q436, Q438. |
 
 Ghi chú: **Q129** để dành cho chính sách khoá đăng nhập (login lockout), chờ PO; không dùng cho M4.2c.
 
