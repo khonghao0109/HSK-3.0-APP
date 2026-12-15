@@ -1,3 +1,4 @@
+import { normalizeMeaning } from '../../common/utils/normalize-meaning';
 import { normalizePinyin } from '../../common/utils/normalize-pinyin';
 
 /**
@@ -432,6 +433,98 @@ export function renderLevelFixSql(plan: LevelFixPlan): string {
     );
   }
   return `${lines.join('\n')}\n`;
+}
+
+export type CedictReading = {
+  hanzi: string;
+  traditional: string;
+  tone: string;
+  meanings: string[];
+};
+
+/** Mục CC-CEDICT (`繁 简 [pin1 yin1] /nghĩa/…/`) theo chữ giản thể. */
+export function readingsFromCedict(text: string): Map<string, CedictReading[]> {
+  const out = new Map<string, CedictReading[]>();
+  for (const line of text.split(/\r?\n/u)) {
+    const match = /^(\S+) (\S+) \[([^\]]+)\] \/(.*)\/$/u.exec(line);
+    if (!match) continue;
+    const [, traditional, hanzi, tone, meanings] = match;
+    const bucket = out.get(hanzi) ?? [];
+    bucket.push({
+      hanzi,
+      traditional,
+      tone: tone.toLowerCase(),
+      meanings: meanings.split('/'),
+    });
+    out.set(hanzi, bucket);
+  }
+  return out;
+}
+
+export type SplitReading = {
+  level: string;
+  gfId: string;
+  hanzi: string;
+  traditional: string;
+  pinyin: string;
+  /** Cách đọc chưa có dòng `Word`. */
+  tone: string;
+  /** Dòng đang có, cùng pinyin bỏ dấu; seed cũ gộp nhầm nghĩa của `tone` vào dòng này. */
+  baseTone: string;
+  meanings: string[];
+};
+
+/**
+ * Phần `needs_split` mà `planLevelFixes` chỉ báo (Q358: 干 gān / gàn): mỗi cách đọc một dòng `Word`,
+ * nghĩa theo đúng mục CC-CEDICT. Mục không có trong CC-CEDICT thì bỏ qua (P6), trả ở `skipped`.
+ */
+export function planSplitReadings(
+  reported: LevelFixPlan['reported'],
+  words: readonly DbWordReading[],
+  cedict: ReadonlyMap<string, CedictReading[]>,
+): { split: SplitReading[]; skipped: LevelFixPlan['reported'] } {
+  const split: SplitReading[] = [];
+  const skipped: LevelFixPlan['reported'] = [];
+  for (const item of reported.filter((r) => r.reason === 'needs_split')) {
+    const base = words.find(
+      (w) =>
+        w.hanzi === item.hanzi &&
+        compactPinyin(w.pinyin) === compactPinyin(item.pinyin),
+    );
+    const tone = base ? toNumberedTones(item.pinyin, base.pinyin) : null;
+    const entries = (cedict.get(item.hanzi) ?? []).filter(
+      (entry) => entry.tone === tone,
+    );
+    // `只 只 [zhi1] /variant of 隻|只/` chỉ tới chữ phồn thể của mục chính.
+    const target = entries
+      .map((e) => /^(?:old )?variant of ([^|[]+)/u.exec(e.meanings[0])?.[1])
+      .find(Boolean);
+    const main = entries.find((e) => e.traditional === target) ?? entries[0];
+    if (!base?.pinyinTone || !tone || !main) skipped.push(item);
+    else
+      split.push({
+        level: item.level,
+        gfId: item.gfId,
+        hanzi: item.hanzi,
+        traditional: main.traditional,
+        pinyin: base.pinyin,
+        tone,
+        baseTone: base.pinyinTone,
+        meanings: main.meanings,
+      });
+  }
+  return { split, skipped };
+}
+
+/** Một dòng `(VALUES …)` cho mỗi cách đọc trong migration `20261215100000_hsk2_hsk3_reading_split`. */
+export function renderSplitRows(split: readonly SplitReading[]): string {
+  const list = (items: string[]) => `ARRAY[${items.map(sqlText).join(', ')}]`;
+  return split
+    .map(
+      (s) =>
+        `(${[s.hanzi, s.traditional, s.pinyin, s.tone, s.baseTone, s.level.replace('-', '_')].map(sqlText).join(', ')}, ${list(s.meanings)}, ${list(s.meanings.map(normalizeMeaning))})`,
+    )
+    .join(',\n');
 }
 
 /** CSV RFC 4180 tối giản (dấu phẩy, ngoặc kép, `""` thoát), đủ cho `raw/gf0025-hsk1.csv`. */

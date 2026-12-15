@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import {
   ExamImportError,
   importExam,
+  publishExam,
   type ExamFile,
 } from '../../src/modules/content-hsk1/import-exam';
 
@@ -37,21 +38,42 @@ async function main() {
       'Cần --file, --ledger và API_BASE_URL, ADMIN_TOKEN trong environment',
     );
   }
-  const result = await importExam(
-    { apiBaseUrl, adminToken, log: (line) => console.log(line) },
-    {
-      file: JSON.parse(readFileSync(file, 'utf8')) as ExamFile,
-      imagesDir: resolve(
-        arg(args, '--images') ?? join(homedir(), 'hsk-media/hsk1-slice/images'),
-      ),
-      ledgerPath: resolve(ledger),
-      dataSourceCode:
-        arg(args, '--data-source') ?? 'HSK30_IMG_FIGMA_AI_SLICE01',
-      levelCode: arg(args, '--level') ?? 'HSK1',
-      dryRun: args.includes('--dry-run'),
-    },
+  const publish = args.includes('--publish');
+  const dryRun = args.includes('--dry-run');
+  if (publish && dryRun)
+    throw new ExamImportError('usage', '--publish không đi cùng --dry-run');
+  const deps = {
+    apiBaseUrl,
+    adminToken,
+    log: (line: string) => console.log(line),
+  };
+  const exam = JSON.parse(readFileSync(file, 'utf8')) as ExamFile;
+  const dataSourceCode =
+    arg(args, '--data-source') ?? 'HSK30_IMG_FIGMA_AI_SLICE01';
+  const result = await importExam(deps, {
+    file: exam,
+    imagesDir: resolve(
+      arg(args, '--images') ?? join(homedir(), 'hsk-media/hsk1-slice/images'),
+    ),
+    ledgerPath: resolve(ledger),
+    dataSourceCode,
+    levelCode: arg(args, '--level') ?? 'HSK1',
+    dryRun,
+  });
+  const published = publish
+    ? await publishExam(deps, {
+        file: exam,
+        ledgerPath: resolve(ledger),
+        dataSourceCode,
+      })
+    : null;
+  console.log(
+    JSON.stringify(
+      { created: result.created, published, ids: result },
+      null,
+      2,
+    ),
   );
-  console.log(JSON.stringify(result, null, 2));
 }
 
 main().catch((error: unknown) => {

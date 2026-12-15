@@ -1,0 +1,1197 @@
+{
+  "schemaVersion": 1,
+  "batchId": "hsk3-vi-06",
+  "lessons": [],
+  "dataSource": {
+    "code": "HSK30_VI_HSK3_B06",
+    "name": "Nghĩa tiếng Việt và câu ví dụ HSK3, lô 06 (nghĩa điền trước từ giáo trình HSK 2.0)",
+    "version": "1",
+    "license": "Meanings based on the HSK 2.0 textbook vocabulary provided by the product owner for HSK 3.0 APP (Q494); examples original",
+    "attribution": "Nghĩa điền trước từ từ vựng giáo trình HSK 2.0 (seeddata, nguồn HSK20_TEXTBOOK_PO_V1), agent AI chuẩn hoá và soạn câu ví dụ, một agent khác duyệt theo uỷ quyền của PO (Q182, Q183, Q493)",
+    "notes": "Nghĩa lấy từ seeddata HSK 2.0 làm gốc, sửa khi sai hoặc thiếu nghĩa thông dụng ở cấp (Q494). Câu ví dụ tự soạn. Danh sách từ theo GF0025-2021."
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "Claude (AI), agent duyệt độc lập review:hsk3-vi-06, theo uỷ quyền của PO (Q493)",
+    "reviewedAt": "2026-12-12",
+    "contentSha256": "b932d205c9bc42302e8917ce4dc618efc6673e5360b2cec333413fa445b26324",
+    "notes": [
+      "2 vòng duyệt, mỗi vòng đọc đủ 90 từ.",
+      "Vòng 1: trả về 突然 (pinyin), đã sửa và duyệt lại",
+      "Vòng review cuối: thống nhất pinyin ở 印象 (dấu nháy ngăn âm tiết, 留下 liúxia)."
+    ]
+  },
+  "properNames": [],
+  "entries": [
+    {
+      "hanzi": "死",
+      "pinyin": "sǐ",
+      "partOfSpeech": "động từ, tính từ",
+      "meaningVi": "chết, (tính từ) cứng nhắc, cố định, (sau tính từ, động từ) vô cùng, chết đi được",
+      "examples": [
+        {
+          "hanzi": "这条鱼已经死了。",
+          "pinyin": "Zhè tiáo yú yǐjīng sǐ le.",
+          "translationVi": "Con cá này đã chết rồi."
+        }
+      ]
+    },
+    {
+      "hanzi": "速度",
+      "pinyin": "sùdù",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "tốc độ",
+      "examples": [
+        {
+          "hanzi": "火车的速度越来越快。",
+          "pinyin": "Huǒchē de sùdù yuè lái yuè kuài.",
+          "translationVi": "Tốc độ của tàu hỏa ngày càng nhanh."
+        }
+      ]
+    },
+    {
+      "hanzi": "所",
+      "pinyin": "suǒ",
+      "partOfSpeech": "lượng từ, trợ từ, danh từ",
+      "meaningVi": "(lượng từ) ngôi, dùng cho trường học, bệnh viện, nhà ở, (đặt trước động từ) điều mà, cái mà, (danh từ) sở, viện",
+      "examples": [
+        {
+          "hanzi": "这所学校是去年建成的。",
+          "pinyin": "Zhè suǒ xuéxiào shì qùnián jiànchéng de.",
+          "translationVi": "Ngôi trường này được xây xong vào năm ngoái."
+        }
+      ]
+    },
+    {
+      "hanzi": "台",
+      "pinyin": "tái",
+      "partOfSpeech": "lượng từ, danh từ",
+      "meaningVi": "(lượng từ) chiếc, cái, dùng cho máy móc, thiết bị, (danh từ) bục, sân khấu",
+      "examples": [
+        {
+          "hanzi": "我想买一台新电脑。",
+          "pinyin": "Wǒ xiǎng mǎi yī tái xīn diànnǎo.",
+          "translationVi": "Tôi muốn mua một chiếc máy tính mới."
+        }
+      ]
+    },
+    {
+      "hanzi": "谈",
+      "pinyin": "tán",
+      "partOfSpeech": "động từ",
+      "meaningVi": "nói chuyện, bàn bạc, thảo luận",
+      "examples": [
+        {
+          "hanzi": "他不愿意谈自己的工作。",
+          "pinyin": "Tā bù yuànyì tán zìjǐ de gōngzuò.",
+          "translationVi": "Anh ấy không muốn nói về công việc của mình."
+        }
+      ]
+    },
+    {
+      "hanzi": "汤",
+      "pinyin": "tāng",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "canh, súp",
+      "examples": [
+        {
+          "hanzi": "冬天喝热汤很舒服。",
+          "pinyin": "Dōngtiān hē rè tāng hěn shūfu.",
+          "translationVi": "Mùa đông uống canh nóng rất dễ chịu."
+        }
+      ]
+    },
+    {
+      "hanzi": "糖",
+      "pinyin": "táng",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "đường, kẹo",
+      "examples": [
+        {
+          "hanzi": "咖啡里别放太多糖。",
+          "pinyin": "Kāfēi li bié fàng tài duō táng.",
+          "translationVi": "Đừng cho quá nhiều đường vào cà phê."
+        }
+      ]
+    },
+    {
+      "hanzi": "特色",
+      "pinyin": "tèsè",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "nét đặc sắc, nét đặc trưng riêng",
+      "examples": [
+        {
+          "hanzi": "这家饭馆的菜很有特色。",
+          "pinyin": "Zhè jiā fànguǎn de cài hěn yǒu tèsè.",
+          "translationVi": "Món ăn của quán này rất có nét riêng."
+        }
+      ]
+    },
+    {
+      "hanzi": "提前",
+      "pinyin": "tíqián",
+      "partOfSpeech": "động từ",
+      "meaningVi": "làm sớm hơn dự định, dời lên sớm hơn, trước thời hạn",
+      "examples": [
+        {
+          "hanzi": "如果不能来，请提前告诉我。",
+          "pinyin": "Rúguǒ bù néng lái, qǐng tíqián gàosu wǒ.",
+          "translationVi": "Nếu không đến được, xin hãy báo trước cho tôi."
+        }
+      ]
+    },
+    {
+      "hanzi": "提问",
+      "pinyin": "tíwèn",
+      "partOfSpeech": "động từ",
+      "meaningVi": "đặt câu hỏi, nêu câu hỏi",
+      "examples": [
+        {
+          "hanzi": "上课时，老师经常向学生提问。",
+          "pinyin": "Shàngkè shí, lǎoshī jīngcháng xiàng xuéshēng tíwèn.",
+          "translationVi": "Trong giờ học, giáo viên thường đặt câu hỏi cho học sinh."
+        }
+      ]
+    },
+    {
+      "hanzi": "题目",
+      "pinyin": "tímù",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "đề bài, câu hỏi (trong bài tập, bài thi), đầu đề, tiêu đề",
+      "examples": [
+        {
+          "hanzi": "这道题目太难了，我不会做。",
+          "pinyin": "Zhè dào tímù tài nán le, wǒ bù huì zuò.",
+          "translationVi": "Câu này khó quá, tôi không biết làm."
+        }
+      ]
+    },
+    {
+      "hanzi": "体会",
+      "pinyin": "tǐhuì",
+      "partOfSpeech": "động từ, danh từ",
+      "meaningVi": "cảm nhận, thấu hiểu (qua trải nghiệm thực tế), điều cảm nhận được",
+      "examples": [
+        {
+          "hanzi": "当了妈妈以后，她才体会到父母的爱。",
+          "pinyin": "Dāng le māma yǐhòu, tā cái tǐhuì dào fùmǔ de ài.",
+          "translationVi": "Sau khi làm mẹ, cô ấy mới cảm nhận được tình yêu thương của cha mẹ."
+        }
+      ]
+    },
+    {
+      "hanzi": "体现",
+      "pinyin": "tǐxiàn",
+      "partOfSpeech": "động từ",
+      "meaningVi": "thể hiện, phản ánh",
+      "examples": [
+        {
+          "hanzi": "这个决定体现了公司对员工的关心。",
+          "pinyin": "Zhè ge juédìng tǐxiàn le gōngsī duì yuángōng de guānxīn.",
+          "translationVi": "Quyết định này thể hiện sự quan tâm của công ty đối với nhân viên."
+        }
+      ]
+    },
+    {
+      "hanzi": "体验",
+      "pinyin": "tǐyàn",
+      "partOfSpeech": "động từ",
+      "meaningVi": "trải nghiệm",
+      "examples": [
+        {
+          "hanzi": "很多游客来这里体验农村生活。",
+          "pinyin": "Hěn duō yóukè lái zhèlǐ tǐyàn nóngcūn shēnghuó.",
+          "translationVi": "Nhiều du khách đến đây để trải nghiệm cuộc sống nông thôn."
+        }
+      ]
+    },
+    {
+      "hanzi": "天空",
+      "pinyin": "tiānkōng",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "bầu trời",
+      "examples": [
+        {
+          "hanzi": "雨后的天空特别蓝。",
+          "pinyin": "Yǔ hòu de tiānkōng tèbié lán.",
+          "translationVi": "Bầu trời sau cơn mưa đặc biệt xanh."
+        }
+      ]
+    },
+    {
+      "hanzi": "甜",
+      "pinyin": "tián",
+      "partOfSpeech": "tính từ",
+      "meaningVi": "ngọt",
+      "examples": [
+        {
+          "hanzi": "这种苹果又大又甜。",
+          "pinyin": "Zhè zhǒng píngguǒ yòu dà yòu tián.",
+          "translationVi": "Loại táo này vừa to vừa ngọt."
+        }
+      ]
+    },
+    {
+      "hanzi": "调整",
+      "pinyin": "tiáozhěng",
+      "partOfSpeech": "động từ",
+      "meaningVi": "điều chỉnh",
+      "examples": [
+        {
+          "hanzi": "由于天气原因，我们调整了旅行计划。",
+          "pinyin": "Yóuyú tiānqì yuányīn, wǒmen tiáozhěng le lǚxíng jìhuà.",
+          "translationVi": "Vì lý do thời tiết, chúng tôi đã điều chỉnh kế hoạch du lịch."
+        }
+      ]
+    },
+    {
+      "hanzi": "跳舞",
+      "pinyin": "tiàowǔ",
+      "partOfSpeech": "động từ",
+      "meaningVi": "nhảy múa, khiêu vũ",
+      "examples": [
+        {
+          "hanzi": "她一边唱歌一边跳舞。",
+          "pinyin": "Tā yībiān chànggē yībiān tiàowǔ.",
+          "translationVi": "Cô ấy vừa hát vừa nhảy múa."
+        }
+      ]
+    },
+    {
+      "hanzi": "通常",
+      "pinyin": "tōngcháng",
+      "partOfSpeech": "tính từ, phó từ",
+      "meaningVi": "thường, thông thường",
+      "examples": [
+        {
+          "hanzi": "周末我通常在家看书。",
+          "pinyin": "Zhōumò wǒ tōngcháng zài jiā kàn shū.",
+          "translationVi": "Cuối tuần tôi thường ở nhà đọc sách."
+        }
+      ]
+    },
+    {
+      "hanzi": "通信",
+      "pinyin": "tōngxìn",
+      "partOfSpeech": "động từ",
+      "meaningVi": "trao đổi thư từ, liên lạc, truyền thông tin",
+      "examples": [
+        {
+          "hanzi": "我和一个中国朋友通信很多年了。",
+          "pinyin": "Wǒ hé yī ge Zhōngguó péngyou tōngxìn hěn duō nián le.",
+          "translationVi": "Tôi và một người bạn Trung Quốc đã thư từ qua lại nhiều năm rồi."
+        }
+      ]
+    },
+    {
+      "hanzi": "同意",
+      "pinyin": "tóngyì",
+      "partOfSpeech": "động từ",
+      "meaningVi": "đồng ý, tán thành",
+      "examples": [
+        {
+          "hanzi": "我不同意你的看法。",
+          "pinyin": "Wǒ bùtóngyì nǐ de kànfǎ.",
+          "translationVi": "Tôi không đồng ý với quan điểm của bạn."
+        }
+      ]
+    },
+    {
+      "hanzi": "痛苦",
+      "pinyin": "tòngkǔ",
+      "partOfSpeech": "tính từ",
+      "meaningVi": "đau khổ, đau đớn",
+      "examples": [
+        {
+          "hanzi": "离婚以后，他心里非常痛苦。",
+          "pinyin": "Líhūn yǐhòu, tā xīnli fēicháng tòngkǔ.",
+          "translationVi": "Sau khi ly hôn, trong lòng anh ấy vô cùng đau khổ."
+        }
+      ]
+    },
+    {
+      "hanzi": "头脑",
+      "pinyin": "tóunǎo",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "đầu óc, trí óc",
+      "examples": [
+        {
+          "hanzi": "他很有商业头脑，生意越做越好。",
+          "pinyin": "Tā hěn yǒu shāngyè tóunǎo, shēngyi yuè zuò yuè hǎo.",
+          "translationVi": "Anh ấy rất có đầu óc kinh doanh, làm ăn ngày càng phát đạt."
+        }
+      ]
+    },
+    {
+      "hanzi": "突出",
+      "pinyin": "tūchū",
+      "partOfSpeech": "tính từ, động từ",
+      "meaningVi": "nổi bật, nổi trội, làm nổi bật",
+      "examples": [
+        {
+          "hanzi": "她在这次比赛中表现很突出。",
+          "pinyin": "Tā zài zhè cì bǐsài zhōng biǎoxiàn hěn tūchū.",
+          "translationVi": "Cô ấy thể hiện rất nổi bật trong cuộc thi lần này."
+        }
+      ]
+    },
+    {
+      "hanzi": "突然",
+      "pinyin": "tūrán",
+      "partOfSpeech": "tính từ, phó từ",
+      "meaningVi": "đột ngột, bất ngờ, bỗng nhiên",
+      "examples": [
+        {
+          "hanzi": "刚才还是晴天，突然下起雨来了。",
+          "pinyin": "Gāngcái hái shì qíngtiān, tūrán xiàqǐ yǔ lái le.",
+          "translationVi": "Vừa nãy trời còn nắng, bỗng nhiên đổ mưa."
+        }
+      ]
+    },
+    {
+      "hanzi": "图",
+      "pinyin": "tú",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "hình vẽ, tranh, sơ đồ, bản đồ",
+      "examples": [
+        {
+          "hanzi": "请看图回答下面的问题。",
+          "pinyin": "Qǐng kàn tú huídá xiàmiàn de wèntí.",
+          "translationVi": "Hãy nhìn hình và trả lời các câu hỏi dưới đây."
+        }
+      ]
+    },
+    {
+      "hanzi": "推广",
+      "pinyin": "tuīguǎng",
+      "partOfSpeech": "động từ",
+      "meaningVi": "phổ biến, mở rộng, quảng bá",
+      "examples": [
+        {
+          "hanzi": "公司打算推广这种新技术。",
+          "pinyin": "Gōngsī dǎsuàn tuīguǎng zhè zhǒng xīn jìshù.",
+          "translationVi": "Công ty dự định phổ biến công nghệ mới này."
+        }
+      ]
+    },
+    {
+      "hanzi": "退休",
+      "pinyin": "tuìxiū",
+      "partOfSpeech": "động từ",
+      "meaningVi": "nghỉ hưu, về hưu",
+      "examples": [
+        {
+          "hanzi": "爷爷退休以后学会了用电脑。",
+          "pinyin": "Yéye tuìxiū yǐhòu xuéhuì le yòng diànnǎo.",
+          "translationVi": "Sau khi nghỉ hưu, ông tôi đã học được cách dùng máy tính."
+        }
+      ]
+    },
+    {
+      "hanzi": "外交",
+      "pinyin": "wàijiāo",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "ngoại giao",
+      "examples": [
+        {
+          "hanzi": "两国去年建立了外交关系。",
+          "pinyin": "Liǎng guó qùnián jiànlì le wàijiāo guānxì.",
+          "translationVi": "Hai nước đã thiết lập quan hệ ngoại giao vào năm ngoái."
+        }
+      ]
+    },
+    {
+      "hanzi": "外面",
+      "pinyin": "wàimiàn",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "bên ngoài, phía ngoài",
+      "examples": [
+        {
+          "hanzi": "外面正在下雪，我们别出去了。",
+          "pinyin": "Wàimiàn zhèngzài xià xuě, wǒmen bié chūqù le.",
+          "translationVi": "Bên ngoài đang có tuyết rơi, chúng ta đừng ra ngoài nữa."
+        }
+      ]
+    },
+    {
+      "hanzi": "完美",
+      "pinyin": "wánměi",
+      "partOfSpeech": "tính từ",
+      "meaningVi": "hoàn hảo, hoàn mỹ",
+      "examples": [
+        {
+          "hanzi": "世界上没有完美的人。",
+          "pinyin": "Shìjiè shang méiyǒu wánměi de rén.",
+          "translationVi": "Trên đời không có ai hoàn hảo."
+        }
+      ]
+    },
+    {
+      "hanzi": "完善",
+      "pinyin": "wánshàn",
+      "partOfSpeech": "tính từ, động từ",
+      "meaningVi": "hoàn thiện, đầy đủ, (động từ) làm cho hoàn thiện hơn",
+      "examples": [
+        {
+          "hanzi": "我们还要进一步完善这个计划。",
+          "pinyin": "Wǒmen hái yào jìnyībù wánshàn zhè ge jìhuà.",
+          "translationVi": "Chúng ta còn phải hoàn thiện thêm kế hoạch này."
+        }
+      ]
+    },
+    {
+      "hanzi": "完整",
+      "pinyin": "wánzhěng",
+      "partOfSpeech": "tính từ",
+      "meaningVi": "hoàn chỉnh, đầy đủ, nguyên vẹn",
+      "examples": [
+        {
+          "hanzi": "这本旧书保存得很完整。",
+          "pinyin": "Zhè běn jiù shū bǎocún de hěn wánzhěng.",
+          "translationVi": "Cuốn sách cũ này được giữ gìn rất nguyên vẹn."
+        }
+      ]
+    },
+    {
+      "hanzi": "往往",
+      "pinyin": "wǎngwǎng",
+      "partOfSpeech": "phó từ",
+      "meaningVi": "thường, thường hay",
+      "examples": [
+        {
+          "hanzi": "人们往往只看到别人的成功。",
+          "pinyin": "Rénmen wǎngwǎng zhǐ kàndào biérén de chénggōng.",
+          "translationVi": "Người ta thường chỉ nhìn thấy thành công của người khác."
+        }
+      ]
+    },
+    {
+      "hanzi": "危害",
+      "pinyin": "wēihài",
+      "partOfSpeech": "động từ, danh từ",
+      "meaningVi": "gây hại, làm hại, mối nguy hại, tác hại",
+      "examples": [
+        {
+          "hanzi": "长期喝酒会危害健康。",
+          "pinyin": "Chángqī hē jiǔ huì wēihài jiànkāng.",
+          "translationVi": "Uống rượu lâu ngày sẽ gây hại cho sức khỏe."
+        }
+      ]
+    },
+    {
+      "hanzi": "危险",
+      "pinyin": "wēixiǎn",
+      "partOfSpeech": "tính từ, danh từ",
+      "meaningVi": "nguy hiểm, mối nguy hiểm",
+      "examples": [
+        {
+          "hanzi": "开车时看手机非常危险。",
+          "pinyin": "Kāichē shí kàn shǒujī fēicháng wēixiǎn.",
+          "translationVi": "Xem điện thoại khi lái xe vô cùng nguy hiểm."
+        }
+      ]
+    },
+    {
+      "hanzi": "为",
+      "pinyin": "wéi",
+      "partOfSpeech": "động từ",
+      "meaningVi": "làm, là, trở thành, coi là",
+      "examples": [
+        {
+          "hanzi": "大家选他为队长。",
+          "pinyin": "Dàjiā xuǎn tā wéi duìzhǎng.",
+          "translationVi": "Mọi người bầu anh ấy làm đội trưởng."
+        }
+      ]
+    },
+    {
+      "hanzi": "卫生间",
+      "pinyin": "wèishēngjiān",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "nhà vệ sinh",
+      "examples": [
+        {
+          "hanzi": "请问，卫生间在几楼？",
+          "pinyin": "Qǐngwèn, wèishēngjiān zài jǐ lóu?",
+          "translationVi": "Xin hỏi, nhà vệ sinh ở tầng mấy?"
+        }
+      ]
+    },
+    {
+      "hanzi": "为了",
+      "pinyin": "wèile",
+      "partOfSpeech": "giới từ",
+      "meaningVi": "để, vì (chỉ mục đích)",
+      "examples": [
+        {
+          "hanzi": "为了健康，他每天早上跑步。",
+          "pinyin": "Wèile jiànkāng, tā měi tiān zǎoshang pǎobù.",
+          "translationVi": "Để khỏe mạnh, sáng nào anh ấy cũng chạy bộ."
+        }
+      ]
+    },
+    {
+      "hanzi": "温暖",
+      "pinyin": "wēnnuǎn",
+      "partOfSpeech": "tính từ, động từ",
+      "meaningVi": "ấm áp, sưởi ấm, làm ấm lòng",
+      "examples": [
+        {
+          "hanzi": "春天的阳光让人感到很温暖。",
+          "pinyin": "Chūntiān de yángguāng ràng rén gǎndào hěn wēnnuǎn.",
+          "translationVi": "Nắng xuân khiến người ta cảm thấy rất ấm áp."
+        }
+      ]
+    },
+    {
+      "hanzi": "文化",
+      "pinyin": "wénhuà",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "văn hóa",
+      "examples": [
+        {
+          "hanzi": "不同国家有不同的文化。",
+          "pinyin": "Bùtóng guójiā yǒu bùtóng de wénhuà.",
+          "translationVi": "Các nước khác nhau có nền văn hóa khác nhau."
+        }
+      ]
+    },
+    {
+      "hanzi": "文明",
+      "pinyin": "wénmíng",
+      "partOfSpeech": "danh từ, tính từ",
+      "meaningVi": "nền văn minh, văn minh, lịch sự",
+      "examples": [
+        {
+          "hanzi": "在公共场所大声说话不文明。",
+          "pinyin": "Zài gōnggòng chǎngsuǒ dàshēng shuōhuà bù wénmíng.",
+          "translationVi": "Nói chuyện lớn tiếng ở nơi công cộng là không văn minh."
+        }
+      ]
+    },
+    {
+      "hanzi": "文章",
+      "pinyin": "wénzhāng",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "bài văn, bài viết, bài báo",
+      "examples": [
+        {
+          "hanzi": "这篇文章是谁写的？",
+          "pinyin": "Zhè piān wénzhāng shì shéi xiě de?",
+          "translationVi": "Bài viết này do ai viết?"
+        }
+      ]
+    },
+    {
+      "hanzi": "文字",
+      "pinyin": "wénzì",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "chữ viết, văn tự, câu chữ",
+      "examples": [
+        {
+          "hanzi": "有些民族没有自己的文字。",
+          "pinyin": "Yǒuxiē mínzú méiyǒu zìjǐ de wénzì.",
+          "translationVi": "Một số dân tộc không có chữ viết riêng."
+        }
+      ]
+    },
+    {
+      "hanzi": "武器",
+      "pinyin": "wǔqì",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "vũ khí",
+      "examples": [
+        {
+          "hanzi": "古代人用石头做武器。",
+          "pinyin": "Gǔdài rén yòng shítou zuò wǔqì.",
+          "translationVi": "Người thời cổ dùng đá làm vũ khí."
+        }
+      ]
+    },
+    {
+      "hanzi": "希望",
+      "pinyin": "xīwàng",
+      "partOfSpeech": "động từ, danh từ",
+      "meaningVi": "hy vọng, mong, niềm hy vọng",
+      "examples": [
+        {
+          "hanzi": "我希望你能来参加我的生日晚会。",
+          "pinyin": "Wǒ xīwàng nǐ néng lái cānjiā wǒ de shēngrì wǎnhuì.",
+          "translationVi": "Tôi hy vọng bạn có thể đến dự tiệc sinh nhật của tôi."
+        }
+      ]
+    },
+    {
+      "hanzi": "系",
+      "pinyin": "xì",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "khoa (của trường đại học)",
+      "examples": [
+        {
+          "hanzi": "我们系有三百多个学生。",
+          "pinyin": "Wǒmen xì yǒu sānbǎi duō ge xuéshēng.",
+          "translationVi": "Khoa chúng tôi có hơn ba trăm sinh viên."
+        }
+      ]
+    },
+    {
+      "hanzi": "先进",
+      "pinyin": "xiānjìn",
+      "partOfSpeech": "tính từ",
+      "meaningVi": "tiên tiến, hiện đại",
+      "examples": [
+        {
+          "hanzi": "这家工厂的设备非常先进。",
+          "pinyin": "Zhè jiā gōngchǎng de shèbèi fēicháng xiānjìn.",
+          "translationVi": "Thiết bị của nhà máy này rất tiên tiến."
+        }
+      ]
+    },
+    {
+      "hanzi": "显得",
+      "pinyin": "xiǎnde",
+      "partOfSpeech": "động từ",
+      "meaningVi": "tỏ ra, trông có vẻ",
+      "examples": [
+        {
+          "hanzi": "短头发让她显得更年轻。",
+          "pinyin": "Duǎn tóufa ràng tā xiǎnde gèng niánqīng.",
+          "translationVi": "Mái tóc ngắn khiến cô ấy trông trẻ hơn."
+        }
+      ]
+    },
+    {
+      "hanzi": "显然",
+      "pinyin": "xiǎnrán",
+      "partOfSpeech": "tính từ, phó từ",
+      "meaningVi": "rõ ràng, hiển nhiên",
+      "examples": [
+        {
+          "hanzi": "他显然没听懂老师的问题。",
+          "pinyin": "Tā xiǎnrán méi tīngdǒng lǎoshī de wèntí.",
+          "translationVi": "Rõ ràng là cậu ấy không hiểu câu hỏi của thầy giáo."
+        }
+      ]
+    },
+    {
+      "hanzi": "显示",
+      "pinyin": "xiǎnshì",
+      "partOfSpeech": "động từ",
+      "meaningVi": "cho thấy, thể hiện, hiển thị",
+      "examples": [
+        {
+          "hanzi": "调查结果显示，多数学生喜欢运动。",
+          "pinyin": "Diàochá jiéguǒ xiǎnshì, duōshù xuéshēng xǐhuan yùndòng.",
+          "translationVi": "Kết quả khảo sát cho thấy đa số học sinh thích vận động."
+        }
+      ]
+    },
+    {
+      "hanzi": "现场",
+      "pinyin": "xiànchǎng",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "hiện trường, nơi diễn ra sự việc, tại chỗ",
+      "examples": [
+        {
+          "hanzi": "几分钟后，警察赶到了事故现场。",
+          "pinyin": "Jǐ fēnzhōng hòu, jǐngchá gǎndào le shìgù xiànchǎng.",
+          "translationVi": "Vài phút sau, cảnh sát đã có mặt tại hiện trường vụ tai nạn."
+        }
+      ]
+    },
+    {
+      "hanzi": "现代",
+      "pinyin": "xiàndài",
+      "partOfSpeech": "danh từ, tính từ",
+      "meaningVi": "thời hiện đại, hiện đại",
+      "examples": [
+        {
+          "hanzi": "她喜欢古代文学，我喜欢现代文学。",
+          "pinyin": "Tā xǐhuan gǔdài wénxué, wǒ xǐhuan xiàndài wénxué.",
+          "translationVi": "Cô ấy thích văn học cổ, còn tôi thích văn học hiện đại."
+        }
+      ]
+    },
+    {
+      "hanzi": "现金",
+      "pinyin": "xiànjīn",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "tiền mặt",
+      "examples": [
+        {
+          "hanzi": "我没带现金，可以用手机支付吗？",
+          "pinyin": "Wǒ méi dài xiànjīn, kěyǐ yòng shǒujī zhīfù ma?",
+          "translationVi": "Tôi không mang tiền mặt, có thể thanh toán bằng điện thoại không?"
+        }
+      ]
+    },
+    {
+      "hanzi": "现实",
+      "pinyin": "xiànshí",
+      "partOfSpeech": "danh từ, tính từ",
+      "meaningVi": "hiện thực, thực tế",
+      "examples": [
+        {
+          "hanzi": "他努力让理想变成现实。",
+          "pinyin": "Tā nǔlì ràng lǐxiǎng biànchéng xiànshí.",
+          "translationVi": "Anh ấy nỗ lực để biến lý tưởng thành hiện thực."
+        }
+      ]
+    },
+    {
+      "hanzi": "现象",
+      "pinyin": "xiànxiàng",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "hiện tượng",
+      "examples": [
+        {
+          "hanzi": "雨和雪都是自然现象。",
+          "pinyin": "Yǔ hé xuě dōu shì zìrán xiànxiàng.",
+          "translationVi": "Mưa và tuyết đều là hiện tượng tự nhiên."
+        }
+      ]
+    },
+    {
+      "hanzi": "相当",
+      "pinyin": "xiāngdāng",
+      "partOfSpeech": "phó từ, động từ",
+      "meaningVi": "khá, tương đối, (động từ) tương đương, ngang nhau",
+      "examples": [
+        {
+          "hanzi": "他的汉语说得相当流利。",
+          "pinyin": "Tā de Hànyǔ shuō de xiāngdāng liúlì.",
+          "translationVi": "Anh ấy nói tiếng Trung khá lưu loát."
+        }
+      ]
+    },
+    {
+      "hanzi": "相关",
+      "pinyin": "xiāngguān",
+      "partOfSpeech": "động từ",
+      "meaningVi": "liên quan, có liên quan với nhau",
+      "examples": [
+        {
+          "hanzi": "请到相关部门办理手续。",
+          "pinyin": "Qǐng dào xiāngguān bùmén bànlǐ shǒuxù.",
+          "translationVi": "Xin hãy đến bộ phận liên quan để làm thủ tục."
+        }
+      ]
+    },
+    {
+      "hanzi": "香",
+      "pinyin": "xiāng",
+      "partOfSpeech": "tính từ",
+      "meaningVi": "thơm, thơm ngon, (ăn, ngủ) ngon",
+      "examples": [
+        {
+          "hanzi": "妈妈做的菜真香。",
+          "pinyin": "Māma zuò de cài zhēn xiāng.",
+          "translationVi": "Món mẹ nấu thơm thật."
+        }
+      ]
+    },
+    {
+      "hanzi": "香蕉",
+      "pinyin": "xiāngjiāo",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "chuối, quả chuối",
+      "examples": [
+        {
+          "hanzi": "这些香蕉还没熟，过两天再吃吧。",
+          "pinyin": "Zhèxiē xiāngjiāo hái méi shú, guò liǎng tiān zài chī ba.",
+          "translationVi": "Mấy quả chuối này chưa chín, để vài hôm nữa hãy ăn."
+        }
+      ]
+    },
+    {
+      "hanzi": "消费",
+      "pinyin": "xiāofèi",
+      "partOfSpeech": "động từ",
+      "meaningVi": "tiêu dùng, chi tiêu",
+      "examples": [
+        {
+          "hanzi": "年轻人更喜欢在网上消费。",
+          "pinyin": "Niánqīng rén gèng xǐhuan zài wǎngshang xiāofèi.",
+          "translationVi": "Người trẻ thích mua sắm trên mạng hơn."
+        }
+      ]
+    },
+    {
+      "hanzi": "消失",
+      "pinyin": "xiāoshī",
+      "partOfSpeech": "động từ",
+      "meaningVi": "biến mất",
+      "examples": [
+        {
+          "hanzi": "那个人很快消失在人群中。",
+          "pinyin": "Nà ge rén hěn kuài xiāoshī zài rénqún zhōng.",
+          "translationVi": "Người đó nhanh chóng biến mất trong đám đông."
+        }
+      ]
+    },
+    {
+      "hanzi": "消息",
+      "pinyin": "xiāoxi",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "tin tức, tin, tin nhắn",
+      "examples": [
+        {
+          "hanzi": "我有一个好消息要告诉你。",
+          "pinyin": "Wǒ yǒu yī ge hǎo xiāoxi yào gàosu nǐ.",
+          "translationVi": "Tôi có một tin vui muốn báo cho bạn."
+        }
+      ]
+    },
+    {
+      "hanzi": "效果",
+      "pinyin": "xiàoguǒ",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "hiệu quả, tác dụng",
+      "examples": [
+        {
+          "hanzi": "这种学习方法效果很明显。",
+          "pinyin": "Zhè zhǒng xuéxí fāngfǎ xiàoguǒ hěn míngxiǎn.",
+          "translationVi": "Phương pháp học này có hiệu quả rất rõ rệt."
+        }
+      ]
+    },
+    {
+      "hanzi": "写作",
+      "pinyin": "xiězuò",
+      "partOfSpeech": "động từ",
+      "meaningVi": "viết văn, sáng tác",
+      "examples": [
+        {
+          "hanzi": "她从小就热爱写作。",
+          "pinyin": "Tā cóngxiǎo jiù rè'ài xiězuò.",
+          "translationVi": "Cô ấy đã say mê viết văn từ nhỏ."
+        }
+      ]
+    },
+    {
+      "hanzi": "信封",
+      "pinyin": "xìnfēng",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "phong bì",
+      "examples": [
+        {
+          "hanzi": "信封里有两张电影票。",
+          "pinyin": "Xìnfēng li yǒu liǎng zhāng diànyǐng piào.",
+          "translationVi": "Trong phong bì có hai tấm vé xem phim."
+        }
+      ]
+    },
+    {
+      "hanzi": "形成",
+      "pinyin": "xíngchéng",
+      "partOfSpeech": "động từ",
+      "meaningVi": "hình thành, tạo thành",
+      "examples": [
+        {
+          "hanzi": "这个湖是几万年前形成的。",
+          "pinyin": "Zhè ge hú shì jǐ wàn nián qián xíngchéng de.",
+          "translationVi": "Hồ này được hình thành từ mấy vạn năm trước."
+        }
+      ]
+    },
+    {
+      "hanzi": "形式",
+      "pinyin": "xíngshì",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "hình thức",
+      "examples": [
+        {
+          "hanzi": "老师用游戏的形式教孩子们学汉语。",
+          "pinyin": "Lǎoshī yòng yóuxì de xíngshì jiāo háizimen xué Hànyǔ.",
+          "translationVi": "Cô giáo dạy bọn trẻ học tiếng Trung dưới hình thức trò chơi."
+        }
+      ]
+    },
+    {
+      "hanzi": "形象",
+      "pinyin": "xíngxiàng",
+      "partOfSpeech": "danh từ, tính từ",
+      "meaningVi": "hình ảnh, hình tượng, (tính từ) sinh động",
+      "examples": [
+        {
+          "hanzi": "工作时要注意个人形象。",
+          "pinyin": "Gōngzuò shí yào zhùyì gèrén xíngxiàng.",
+          "translationVi": "Khi làm việc cần chú ý đến hình ảnh cá nhân."
+        }
+      ]
+    },
+    {
+      "hanzi": "形状",
+      "pinyin": "xíngzhuàng",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "hình dạng",
+      "examples": [
+        {
+          "hanzi": "这些石头的形状都不一样。",
+          "pinyin": "Zhèxiē shítou de xíngzhuàng dōu bù yīyàng.",
+          "translationVi": "Hình dạng của những hòn đá này đều khác nhau."
+        }
+      ]
+    },
+    {
+      "hanzi": "幸福",
+      "pinyin": "xìngfú",
+      "partOfSpeech": "tính từ, danh từ",
+      "meaningVi": "hạnh phúc, niềm hạnh phúc",
+      "examples": [
+        {
+          "hanzi": "祝你们永远幸福！",
+          "pinyin": "Zhù nǐmen yǒngyuǎn xìngfú!",
+          "translationVi": "Chúc hai bạn mãi mãi hạnh phúc!"
+        }
+      ]
+    },
+    {
+      "hanzi": "幸运",
+      "pinyin": "xìngyùn",
+      "partOfSpeech": "tính từ",
+      "meaningVi": "may mắn",
+      "examples": [
+        {
+          "hanzi": "能认识你，我觉得很幸运。",
+          "pinyin": "Néng rènshi nǐ, wǒ juéde hěn xìngyùn.",
+          "translationVi": "Được quen biết bạn, tôi thấy mình rất may mắn."
+        }
+      ]
+    },
+    {
+      "hanzi": "性别",
+      "pinyin": "xìngbié",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "giới tính",
+      "examples": [
+        {
+          "hanzi": "表格上要写清楚姓名和性别。",
+          "pinyin": "Biǎogé shang yào xiě qīngchu xìngmíng hé xìngbié.",
+          "translationVi": "Trên mẫu đơn phải ghi rõ họ tên và giới tính."
+        }
+      ]
+    },
+    {
+      "hanzi": "性格",
+      "pinyin": "xìnggé",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "tính cách, tính nết",
+      "examples": [
+        {
+          "hanzi": "我和弟弟的性格完全不同。",
+          "pinyin": "Wǒ hé dìdi de xìnggé wánquán bùtóng.",
+          "translationVi": "Tính cách của tôi và em trai hoàn toàn khác nhau."
+        }
+      ]
+    },
+    {
+      "hanzi": "需求",
+      "pinyin": "xūqiú",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "nhu cầu",
+      "examples": [
+        {
+          "hanzi": "我们要尽量满足顾客的需求。",
+          "pinyin": "Wǒmen yào jǐnliàng mǎnzú gùkè de xūqiú.",
+          "translationVi": "Chúng ta phải cố gắng hết mức đáp ứng nhu cầu của khách hàng."
+        }
+      ]
+    },
+    {
+      "hanzi": "需要",
+      "pinyin": "xūyào",
+      "partOfSpeech": "động từ, danh từ",
+      "meaningVi": "cần, cần phải, nhu cầu",
+      "examples": [
+        {
+          "hanzi": "学好一门外语需要很长时间。",
+          "pinyin": "Xuéhǎo yī mén wàiyǔ xūyào hěn cháng shíjiān.",
+          "translationVi": "Học giỏi một ngoại ngữ cần nhiều thời gian."
+        }
+      ]
+    },
+    {
+      "hanzi": "宣传",
+      "pinyin": "xuānchuán",
+      "partOfSpeech": "động từ, danh từ",
+      "meaningVi": "tuyên truyền, quảng bá, sự tuyên truyền",
+      "examples": [
+        {
+          "hanzi": "演员们正在宣传新电影。",
+          "pinyin": "Yǎnyuánmen zhèngzài xuānchuán xīn diànyǐng.",
+          "translationVi": "Các diễn viên đang quảng bá bộ phim mới."
+        }
+      ]
+    },
+    {
+      "hanzi": "训练",
+      "pinyin": "xùnliàn",
+      "partOfSpeech": "động từ, danh từ",
+      "meaningVi": "huấn luyện, tập luyện, sự huấn luyện",
+      "examples": [
+        {
+          "hanzi": "队员们每天训练六个小时。",
+          "pinyin": "Duìyuánmen měi tiān xùnliàn liù ge xiǎoshí.",
+          "translationVi": "Các đội viên tập luyện sáu tiếng mỗi ngày."
+        }
+      ]
+    },
+    {
+      "hanzi": "压力",
+      "pinyin": "yālì",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "áp lực, sức ép",
+      "examples": [
+        {
+          "hanzi": "考试前，学生们都觉得压力很大。",
+          "pinyin": "Kǎoshì qián, xuéshēngmen dōu juéde yālì hěn dà.",
+          "translationVi": "Trước kỳ thi, các học sinh đều cảm thấy áp lực rất lớn."
+        }
+      ]
+    },
+    {
+      "hanzi": "演出",
+      "pinyin": "yǎnchū",
+      "partOfSpeech": "động từ, danh từ",
+      "meaningVi": "biểu diễn, buổi biểu diễn",
+      "examples": [
+        {
+          "hanzi": "演出马上就要开始了。",
+          "pinyin": "Yǎnchū mǎshàng jiùyào kāishǐ le.",
+          "translationVi": "Buổi biểu diễn sắp bắt đầu rồi."
+        }
+      ]
+    },
+    {
+      "hanzi": "演员",
+      "pinyin": "yǎnyuán",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "diễn viên",
+      "examples": [
+        {
+          "hanzi": "她的愿望是当一名电影演员。",
+          "pinyin": "Tā de yuànwàng shì dāng yī míng diànyǐng yǎnyuán.",
+          "translationVi": "Ước mơ của cô ấy là trở thành một diễn viên điện ảnh."
+        }
+      ]
+    },
+    {
+      "hanzi": "阳光",
+      "pinyin": "yángguāng",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "ánh nắng, ánh mặt trời",
+      "examples": [
+        {
+          "hanzi": "早晨的阳光照进了屋子。",
+          "pinyin": "Zǎochen de yángguāng zhàojìn le wūzi.",
+          "translationVi": "Ánh nắng ban mai chiếu vào căn phòng."
+        }
+      ]
+    },
+    {
+      "hanzi": "要是",
+      "pinyin": "yàoshi",
+      "partOfSpeech": "liên từ",
+      "meaningVi": "nếu, nếu như (khẩu ngữ)",
+      "examples": [
+        {
+          "hanzi": "要是明天下雨，我们就不去爬山了。",
+          "pinyin": "Yàoshi míngtiān xiàyǔ, wǒmen jiù bù qù páshān le.",
+          "translationVi": "Nếu ngày mai mưa thì chúng ta không đi leo núi nữa."
+        }
+      ]
+    },
+    {
+      "hanzi": "一切",
+      "pinyin": "yīqiè",
+      "partOfSpeech": "đại từ",
+      "meaningVi": "tất cả, mọi, mọi thứ",
+      "examples": [
+        {
+          "hanzi": "一切都准备好了，我们出发吧。",
+          "pinyin": "Yīqiè dōu zhǔnbèi hǎo le, wǒmen chūfā ba.",
+          "translationVi": "Mọi thứ đã chuẩn bị xong, chúng ta xuất phát thôi."
+        }
+      ]
+    },
+    {
+      "hanzi": "以来",
+      "pinyin": "yǐlái",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "từ … đến nay, kể từ khi (đặt sau từ chỉ thời gian hoặc sự việc)",
+      "examples": [
+        {
+          "hanzi": "参加工作以来，他进步很大。",
+          "pinyin": "Cānjiā gōngzuò yǐlái, tā jìnbù hěn dà.",
+          "translationVi": "Từ khi đi làm đến nay, anh ấy tiến bộ rất nhiều."
+        }
+      ]
+    },
+    {
+      "hanzi": "艺术",
+      "pinyin": "yìshù",
+      "partOfSpeech": "danh từ, tính từ",
+      "meaningVi": "nghệ thuật, có tính nghệ thuật",
+      "examples": [
+        {
+          "hanzi": "说话也是一门艺术。",
+          "pinyin": "Shuōhuà yě shì yī mén yìshù.",
+          "translationVi": "Nói chuyện cũng là một nghệ thuật."
+        }
+      ]
+    },
+    {
+      "hanzi": "意外",
+      "pinyin": "yìwài",
+      "partOfSpeech": "tính từ, danh từ",
+      "meaningVi": "bất ngờ, ngoài dự đoán, (danh từ) sự cố bất ngờ, tai nạn",
+      "examples": [
+        {
+          "hanzi": "听到这个消息，大家都很意外。",
+          "pinyin": "Tīngdào zhè ge xiāoxi, dàjiā dōu hěn yìwài.",
+          "translationVi": "Nghe tin này, mọi người đều rất bất ngờ."
+        }
+      ]
+    },
+    {
+      "hanzi": "意义",
+      "pinyin": "yìyì",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "ý nghĩa, tầm quan trọng",
+      "examples": [
+        {
+          "hanzi": "这次活动对我很有意义。",
+          "pinyin": "Zhè cì huódòng duì wǒ hěn yǒu yìyì.",
+          "translationVi": "Hoạt động lần này rất có ý nghĩa đối với tôi."
+        }
+      ]
+    },
+    {
+      "hanzi": "因此",
+      "pinyin": "yīncǐ",
+      "partOfSpeech": "liên từ",
+      "meaningVi": "do đó, vì vậy",
+      "examples": [
+        {
+          "hanzi": "他工作认真，因此同事们都信任他。",
+          "pinyin": "Tā gōngzuò rènzhēn, yīncǐ tóngshìmen dōu xìnrèn tā.",
+          "translationVi": "Anh ấy làm việc nghiêm túc, vì vậy các đồng nghiệp đều tin tưởng anh ấy."
+        }
+      ]
+    },
+    {
+      "hanzi": "印象",
+      "pinyin": "yìnxiàng",
+      "partOfSpeech": "danh từ",
+      "meaningVi": "ấn tượng",
+      "examples": [
+        {
+          "hanzi": "这座城市给我留下了很深的印象。",
+          "pinyin": "Zhè zuò chéngshì gěi wǒ liúxia le hěn shēn de yìnxiàng.",
+          "translationVi": "Thành phố này để lại cho tôi ấn tượng rất sâu sắc."
+        }
+      ]
+    }
+  ]
+}

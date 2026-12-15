@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
-import { PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 
 import { normalizeMeaning } from '../../common/utils/normalize-meaning';
 import { normalizePinyin } from '../../common/utils/normalize-pinyin';
@@ -494,14 +494,14 @@ async function resolveTextbookWords(
   };
 }
 
-async function createDraftWords(
-  prisma: PrismaClient,
+export async function createDraftWords(
+  prisma: PrismaClient | Prisma.TransactionClient,
   words: readonly TextbookWord[],
   indexes: readonly number[],
   dataSourceId: number,
 ): Promise<Map<number, number>> {
   const ids = new Map<number, number>();
-  await prisma.$transaction(async (tx) => {
+  const run = async (tx: Prisma.TransactionClient) => {
     for (const index of indexes) {
       const word = words[index];
       const pinyin = normalizePinyin(word.pinyin);
@@ -533,7 +533,8 @@ async function createDraftWords(
       });
       ids.set(index, created.id);
     }
-  });
+  };
+  await ('$transaction' in prisma ? prisma.$transaction(run) : run(prisma));
   return ids;
 }
 

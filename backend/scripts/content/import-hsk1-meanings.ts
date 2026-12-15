@@ -8,12 +8,13 @@ import {
   rollbackMeaningBatch,
 } from '../../src/modules/content-hsk1/import-meaning-batch';
 import {
-  loadHsk1Lexicon,
+  batchLevel,
+  loadMeaningLexicon,
   type MeaningBatch,
 } from '../../src/modules/content-hsk1/meaning-batch';
 
 /**
- * Nạp hoặc gỡ một lô nghĩa tiếng Việt HSK1 (P1–P2, PO 17/11/2026).
+ * Nạp hoặc gỡ một lô nghĩa tiếng Việt HSK1–HSK3 (P1–P2, PO 17/11/2026; Q493). Cấp lấy từ `batchId`.
  *
  *   npm run content:import:meanings -- --file content/hsk1/meanings/batch-01.json [--dry-run]
  *   npm run content:import:meanings -- --rollback HSK30_VI_HSK1_B01 [--dry-run]
@@ -43,10 +44,12 @@ async function main() {
     }
     const path = resolve(process.cwd(), file as string);
     const batch = JSON.parse(readFileSync(path, 'utf8')) as MeaningBatch;
+    const level = batchLevel(batch);
+    if (!level) throw new MeaningImportError(`batchId sai: ${batch.batchId}`);
     const plan = await importMeaningBatch(
       prisma,
       batch,
-      loadHsk1Lexicon(resolve(__dirname, '../..')),
+      loadMeaningLexicon(resolve(__dirname, '../..'), level),
       {
         fileName: basename(path),
         dryRun,

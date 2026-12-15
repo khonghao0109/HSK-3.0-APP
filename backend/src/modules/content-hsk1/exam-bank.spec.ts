@@ -8,30 +8,35 @@ import {
   type BankQuestion,
   validateBankFiles,
 } from './exam-bank';
-import { loadHsk1Lexicon } from './meaning-batch';
+import { loadMeaningLexicon } from './meaning-batch';
 
 const root = join(__dirname, '../../..');
 const read = <T>(name: string) =>
   JSON.parse(readFileSync(join(root, 'content/hsk1/exam', name), 'utf8')) as T;
-const syllables = loadHsk1Lexicon(root).syllables;
+const syllables = loadMeaningLexicon(root, 'HSK1').syllables;
 const blueprints = read<BlueprintFile>('blueprint-hsk1.json');
 
 describe('exam question files (Q357)', () => {
-  it('mock-01 and bank-reading-01 are valid together', () => {
-    const files = ['mock-01.json', 'bank-reading-01.json'].map((path) => ({
+  it('mock-01 and both reading banks are valid together', () => {
+    const files = [
+      'mock-01.json',
+      'bank-reading-01.json',
+      'bank-reading-02.json',
+    ].map((path) => ({
       path,
       file: read<BankFile>(path),
     }));
     expect(validateBankFiles(files, blueprints, syllables)).toEqual([]);
-    const bank = files[1]?.file;
-    const byPart = new Map<string, number>();
-    for (const part of bank?.sections[0]?.parts ?? [])
-      byPart.set(
-        part.blueprintPart ?? part.key,
-        (byPart.get(part.blueprintPart ?? part.key) ?? 0) +
-          part.questions.length,
-      );
-    expect(Object.fromEntries(byPart)).toEqual({ r2: 15, r3: 15, r4: 15 });
+    const byPart = (file: BankFile | undefined) => {
+      const counts: Record<string, number> = {};
+      for (const part of file?.sections[0]?.parts ?? []) {
+        const key = part.blueprintPart ?? part.key;
+        counts[key] = (counts[key] ?? 0) + part.questions.length;
+      }
+      return counts;
+    };
+    expect(byPart(files[1]?.file)).toEqual({ r2: 15, r3: 15, r4: 15 });
+    expect(byPart(files[2]?.file)).toEqual({ r2: 20, r3: 20, r4: 24 });
   });
 
   it('checks pinyin syllables against Han characters', () => {
@@ -94,6 +99,8 @@ describe('exam question files (Q357)', () => {
       expect.arrayContaining([
         'prompt_duplicate',
         'format_tag_missing',
+        // #15: câu đúng tag blueprint nhưng thiếu mã dạng câu.
+        'form_tag_missing',
         'set_size',
         'set_answer_reused',
         'set_extra_option',
@@ -164,7 +171,7 @@ describe('exam question files (Q357)', () => {
                 answer: { optionId: `opt-${answer}` },
                 explanation: 'x',
                 difficulty: 2,
-                tags: ['doc-chon-tranh'],
+                tags: ['doc-chon-tranh', 'pm-02'],
               })),
             },
           ],

@@ -310,8 +310,9 @@ export function normalizePinyinForCompare(value: string): string {
       .toLowerCase()
       .replace(/ü/gu, 'u:')
       .replace(/\s+/gu, '')
-      // Dấu cách âm tiết (女儿 nǚ'ér) không tham gia so khớp.
-      .replace(/['’]/gu, '')
+      // Dấu cách âm tiết (女儿 nǚ'ér) và dấu nối của thành ngữ (yāquè-wúshēng)
+      // không tham gia so khớp.
+      .replace(/['’-]/gu, '')
       .replace(/u:/gu, 'v')
   );
 }

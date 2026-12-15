@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { canonicalJson } from '../../common/utils/canonical-json';
@@ -65,6 +65,8 @@ export interface ExamAudio {
   readonly sha256: string;
 }
 export interface ExamFile {
+  /** Câu tự soạn: người duyệt ghi `approved` (Q493); đề mẫu không có. */
+  readonly review?: { readonly status: string };
   readonly test: { readonly sourceKey: string };
   readonly demoTests: readonly DemoTest[];
   readonly images: readonly ExamImage[];
@@ -151,7 +153,9 @@ export function readLedger(path: string): ExamLedger {
 }
 
 function writeLedger(path: string, ledger: ExamLedger) {
-  writeFileSync(path, `${JSON.stringify(ledger, null, 2)}\n`);
+  // Ghi rồi đổi tên: tiến trình bị dừng giữa chừng không làm hỏng sổ.
+  writeFileSync(`${path}.tmp`, `${JSON.stringify(ledger, null, 2)}\n`);
+  renameSync(`${path}.tmp`, path);
 }
 
 /** Body `POST /admin/cms/questions`; câu chọn tranh gắn ảnh riêng qua `imageId`. */
@@ -526,4 +530,103 @@ export async function importExam(
   }
 
   return { media: mediaIds, questions: questionIds, tests: testIds, created };
+}
+
+/** Q371: PO duyệt cả nguồn đề mẫu HSK 3.0, từng file không có phần `review`. */
+const APPROVED_SAMPLE_SOURCE = 'HSK30_EXAM_SAMPLE_V1';
+
+/**
+ * M4.6: duyệt và xuất bản câu hỏi rồi đề của một file đã nạp, qua đúng route CMS
+ * (review `approved` → publish). Chạy lại bỏ qua phần đã xuất bản; câu đã archive thì dừng.
+ */
+export async function publishExam(
+  deps: ExamImportDeps,
+  options: {
+    readonly file: ExamFile;
+    readonly ledgerPath: string;
+    readonly dataSourceCode: string;
+  },
+): Promise<{ questions: number; tests: number }> {
+  if (
+    options.file.review?.status !== 'approved' &&
+    options.dataSourceCode !== APPROVED_SAMPLE_SOURCE
+  )
+    throw new ExamImportError(
+      'file_not_approved',
+      'Chỉ xuất bản file có review.status = approved',
+    );
+  const api = new Api(deps);
+  const ledger = readLedger(options.ledgerPath);
+  const published = { questions: 0, tests: 0 };
+  const read = async (path: string, sourceKey: string) => {
+    const data = await api.request('GET', path);
+    if (!isRecord(data) || typeof data.status !== 'string')
+      throw new ExamImportError(
+        'invalid_api_response',
+        `${sourceKey}: ${path}`,
+      );
+    return data;
+  };
+  // Phần không nằm trong đề nào giữ nháp (mock-01: câu Nghe chưa có audio); ngân hàng câu không có đề thì lấy hết.
+  const { demoTests } = options.file;
+  const sections = options.file.sections.filter(
+    ({ skill }) =>
+      demoTests.length === 0 ||
+      demoTests.some((demo) => demo.sections.includes(skill)),
+  );
+  for (const question of sections.flatMap((section) =>
+    section.parts.flatMap((part) => part.questions),
+  )) {
+    const { sourceKey } = question;
+    const id = ledger.questions[sourceKey]?.id;
+    if (id === undefined)
+      throw new ExamImportError('question_missing', `${sourceKey} chưa nạp`);
+    const current = await read(`/admin/cms/questions/${id}`, sourceKey);
+    if (current.status === 'published') continue;
+    // Mới nhất trước (AdminQuestionDetailDto).
+    const revisions: unknown[] = Array.isArray(current.revisions)
+      ? current.revisions
+      : [];
+    const latest = revisions[0];
+    if (
+      current.status !== 'draft' ||
+      !isRecord(latest) ||
+      typeof latest.id !== 'number'
+    )
+      throw new ExamImportError(
+        'question_not_publishable',
+        `${sourceKey} (id ${id}): ${String(current.status)}`,
+      );
+    const reviews: unknown[] = Array.isArray(latest.reviews)
+      ? latest.reviews
+      : [];
+    const decision = isRecord(reviews[0]) ? reviews[0].decision : undefined;
+    if (decision !== undefined && decision !== 'approved')
+      throw new ExamImportError(
+        'question_changes_requested',
+        `${sourceKey} (id ${id}): ${JSON.stringify(decision)}`,
+      );
+    const base = `/admin/cms/questions/${id}/revisions/${latest.id}`;
+    if (decision !== 'approved')
+      await api.request('POST', `${base}/reviews`, { decision: 'approved' });
+    await api.request('POST', `${base}/publish`, {});
+    published.questions += 1;
+  }
+  for (const demo of options.file.demoTests) {
+    const id = ledger.tests[demo.sourceKey]?.id;
+    if (id === undefined)
+      throw new ExamImportError('test_missing', `${demo.sourceKey} chưa nạp`);
+    const current = await read(`/admin/cms/tests/${id}`, demo.sourceKey);
+    if (current.status === 'published') continue;
+    if (current.status !== 'draft')
+      throw new ExamImportError(
+        'test_not_publishable',
+        `${demo.sourceKey} (id ${id}): ${String(current.status)}`,
+      );
+    await api.request('POST', `/admin/cms/tests/${id}/publish`, {
+      expectedUpdatedAt: current.updatedAt,
+    });
+    published.tests += 1;
+  }
+  return published;
 }

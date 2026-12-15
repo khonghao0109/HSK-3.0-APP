@@ -1,10 +1,14 @@
 import { join } from 'node:path';
 
 import {
+  batchIdOfDataSource,
+  batchLevel,
+  checkMeaningBatches,
   exampleStatusFor,
   hanOnly,
-  type Hsk1Lexicon,
-  loadHsk1Lexicon,
+  type MeaningLexicon,
+  loadMeaningLexicon,
+  MAX_EXAMPLE_HAN,
   type MeaningBatch,
   meaningBatchContentSha256,
   segmentWords,
@@ -12,7 +16,10 @@ import {
   validateMeaningBatch,
 } from './meaning-batch';
 
-const lexicon: Hsk1Lexicon = loadHsk1Lexicon(join(__dirname, '../../..'));
+const lexicon: MeaningLexicon = loadMeaningLexicon(
+  join(__dirname, '../../..'),
+  'HSK1',
+);
 
 function batch(overrides: Partial<MeaningBatch> = {}): MeaningBatch {
   return {
@@ -106,7 +113,7 @@ describe('meaning batch validator (P1–P2)', () => {
     ];
     expect(codes(b, new Set(['我是学生']))).toEqual(
       expect.arrayContaining([
-        'example_not_hsk1',
+        'example_above_level',
         'example_missing_word',
         'example_pinyin_count',
         'example_duplicate',
@@ -163,7 +170,7 @@ describe('meaning batch validator (P1–P2)', () => {
           properNames: [{ hanzi: '咖啡', pinyin: 'Kāfēi', note: 'tên riêng' }],
         }),
       ),
-    ).toContain('proper_name_not_hsk1');
+    ).toContain('proper_name_above_level');
   });
 
   it('publishes examples only for an approved batch with reviewer, date and matching hash', () => {
@@ -192,5 +199,99 @@ describe('meaning batch validator (P1–P2)', () => {
     b.review = approved();
     b.entries[0].meaningVi = '(lượng từ) cái';
     expect(exampleStatusFor(b)).toBe('draft');
+  });
+
+  describe('HSK2–HSK3 (M1.2b)', () => {
+    const root = join(__dirname, '../../..');
+    const hsk2 = loadMeaningLexicon(root, 'HSK2');
+    const hsk3 = loadMeaningLexicon(root, 'HSK3');
+    const level2 = (over: Partial<MeaningBatch> = {}): MeaningBatch => ({
+      ...batch(),
+      batchId: 'hsk2-vi-01',
+      lessons: [],
+      dataSource: { ...batch().dataSource, code: 'HSK30_VI_HSK2_B01' },
+      properNames: [],
+      entries: [
+        {
+          hanzi: '得',
+          pinyin: 'de',
+          partOfSpeech: 'trợ từ',
+          meaningVi: 'đặt sau động từ, tính từ để nối với bổ ngữ',
+          examples: [
+            {
+              hanzi: '他跑得很快。',
+              pinyin: 'Tā pǎo de hěn kuài.',
+              translationVi: 'Anh ấy chạy rất nhanh.',
+            },
+          ],
+        },
+      ],
+      ...over,
+    });
+
+    it('reads the level from the batch id and binds the DataSource code to it', () => {
+      expect(batchLevel(level2())).toBe('HSK2');
+      expect(batchLevel(batch())).toBe('HSK1');
+      expect(validateMeaningBatch(level2(), hsk2)).toEqual([]);
+      const wrong = level2();
+      wrong.dataSource.code = 'HSK30_VI_HSK1_B01';
+      expect(validateMeaningBatch(wrong, hsk2).map((i) => i.code)).toEqual([
+        'data_source_code_invalid',
+      ]);
+      expect(
+        validateMeaningBatch(level2(), hsk3).map((issue) => issue.code),
+      ).toEqual(['batch_level_mismatch']);
+    });
+
+    it('takes only words of its own level, and examples of that level or below', () => {
+      expect(hsk2.readings.has('学生')).toBe(false);
+      expect(hsk2.vocabulary.has('学生')).toBe(true);
+      expect(hsk2.vocabulary.has('代表')).toBe(false);
+      expect(hsk3.vocabulary.has('代表')).toBe(true);
+      const b = level2();
+      b.entries[0].hanzi = '学生';
+      b.entries[0].pinyin = 'xuéshēng';
+      expect(validateMeaningBatch(b, hsk2).map((i) => i.code)).toContain(
+        'word_not_found',
+      );
+      const above = level2();
+      above.entries[0].examples[0] = {
+        hanzi: '代表跑得很快。',
+        pinyin: 'Dàibiǎo pǎo de hěn kuài.',
+        translationVi: 'Đại biểu chạy rất nhanh.',
+      };
+      expect(validateMeaningBatch(above, hsk2).map((i) => i.code)).toEqual([
+        'example_above_level',
+      ]);
+    });
+
+    it('allows longer examples at higher levels', () => {
+      expect([
+        MAX_EXAMPLE_HAN.HSK1,
+        MAX_EXAMPLE_HAN.HSK2,
+        MAX_EXAMPLE_HAN.HSK3,
+      ]).toEqual([12, 16, 20]);
+    });
+  });
+
+  it('names a batch by the level in its data source code', () => {
+    expect(batchIdOfDataSource('HSK30_VI_HSK1_B03')).toBe('hsk1-vi-03');
+    expect(batchIdOfDataSource('HSK30_VI_HSK2_B01')).toBe('hsk2-vi-01');
+    expect(batchIdOfDataSource('HSK20_TEXTBOOK_PO_V1')).toBe(
+      'HSK20_TEXTBOOK_PO_V1',
+    );
+  });
+
+  it('committed batches are valid, approved, and cover every HSK1–HSK3 reading once', () => {
+    const root = join(__dirname, '../../..');
+    const report = checkMeaningBatches(root);
+    expect(report.issues).toEqual([]);
+    expect(report.pending).toEqual([]);
+    expect(report.coverage).toEqual({
+      // 干 gān (khô) vào từ điển sau khi HSK1 được duyệt (Q358); lô HSK1 chỉ có 干 gàn.
+      HSK1: { words: 499, covered: 498, missing: ['干 gān'], repeated: [] },
+      HSK2: { words: 748, covered: 748, missing: [], repeated: [] },
+      HSK3: { words: 955, covered: 955, missing: [], repeated: [] },
+    });
   });
 });

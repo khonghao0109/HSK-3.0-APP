@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -14,9 +15,10 @@ import {
   rollbackMeaningBatch,
 } from '../content-hsk1/import-meaning-batch';
 import {
+  batchIdOfDataSource,
   comparablePinyin,
   hanOnly,
-  type Hsk1Lexicon,
+  type MeaningLexicon,
   type MeaningBatch,
   meaningBatchContentSha256,
   type MeaningBatchIssue,
@@ -211,10 +213,9 @@ export class MeaningBatchAdminService {
           ),
         ];
         const last = reviews[reviews.length - 1];
-        const number = /_B(\d{2})$/u.exec(source.code);
         return {
           id: null,
-          batchId: number ? `hsk1-vi-${number[1]}` : source.code,
+          batchId: batchIdOfDataSource(source.code),
           dataSourceCode: source.code,
           fileName: null,
           entries: source._count.wordMeanings,
@@ -277,6 +278,13 @@ export class MeaningBatchAdminService {
           await loadHsk1LexiconFromDb(tx),
           await loadedExampleKeys(tx, batch.dataSource.code),
         );
+        if (issues.some((issue) => issue.code === 'batch_level_mismatch')) {
+          throw new BadRequestException({
+            code: 'MEANING_BATCH_LEVEL_MISMATCH',
+            message:
+              'This screen only takes HSK1 batches. Load other levels with content:import:meanings.',
+          });
+        }
         if (issues.length === 0) {
           const [job, source] = await Promise.all([
             tx.importJob.findFirst({
@@ -688,7 +696,7 @@ export class MeaningBatchAdminService {
   }
 
   /** Từng từ: nghĩa hiện có (mọi nguồn) cạnh nghĩa đề xuất của lô. */
-  private async diff(batch: MeaningBatch, lexicon: Hsk1Lexicon) {
+  private async diff(batch: MeaningBatch, lexicon: MeaningLexicon) {
     const words = await this.prisma.word.findMany({
       where: {
         hanzi: { in: batch.entries.map((entry) => entry.hanzi) },

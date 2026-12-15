@@ -49,7 +49,8 @@ export interface TextbookWord {
   readonly pinyin: string;
   readonly meaningVi: string;
   readonly partOfSpeech: string | null;
-  readonly audioRef: string;
+  /** `null`: the overlay dropped it (`dropAudio`). */
+  readonly audioRef: string | null;
   readonly topicKey: 'vocabulary';
 }
 
@@ -209,6 +210,7 @@ export class TextbookSeeddataError extends Error {
 
 export interface ConvertTextbookInput {
   readonly vocab: unknown;
+  /** `null`: vocabulary only, no key text or grammar yet (grade 6, Q497). */
   readonly lessons: unknown;
   readonly grade: number;
   readonly from: number;
@@ -903,7 +905,7 @@ function buildFile(
       pinyin: word.pinyin,
       meaningVi: word.vi,
       partOfSpeech: word.pos.trim() === '' ? null : word.pos,
-      audioRef: word.audio_file,
+      audioRef: word.audio_file === NO_AUDIO ? null : word.audio_file,
       topicKey: 'vocabulary',
     })),
     classroomPhrases,
@@ -1001,14 +1003,21 @@ const OVERLAY_VOCAB_FIX_FIELDS = [
   'to',
   'pinyinFrom',
   'pinyinTo',
+  'meaningFrom',
+  'meaningTo',
+  'dropAudio',
   'note',
 ];
+/** Marks a word whose audio file reads another word; never a seeddata value. */
+const NO_AUDIO = '-';
 
 /**
  * PO 30/11/2026: an overlay may correct one vocabulary hanzi (`vocabFixes`:
  * lesson, word index, the exact source hanzi, the replacement and a mandatory
  * note with the reason), and since PO 01/12 optionally its pinyin
- * (`pinyinFrom`/`pinyinTo`). A changed source is refused, never guessed.
+ * (`pinyinFrom`/`pinyinTo`). Q497: also its meaning (`meaningFrom`/`meaningTo`),
+ * and `dropAudio: true` when the hanzi was misread, as the audio file reads the
+ * misread hanzi. A changed source is refused, never guessed.
  */
 function applyVocabFixes(
   rawVocab: unknown,
@@ -1050,7 +1059,13 @@ function applyVocabFixes(
       (entry.pinyinTo !== undefined &&
         (typeof entry.pinyinFrom !== 'string' ||
           typeof entry.pinyinTo !== 'string' ||
-          entry.pinyinTo.trim() === ''))
+          entry.pinyinTo.trim() === '')) ||
+      (entry.meaningFrom === undefined) !== (entry.meaningTo === undefined) ||
+      (entry.meaningTo !== undefined &&
+        (typeof entry.meaningFrom !== 'string' ||
+          typeof entry.meaningTo !== 'string' ||
+          entry.meaningTo.trim() === '')) ||
+      (entry.dropAudio !== undefined && entry.dropAudio !== true)
     ) {
       check.issues.push({ code: 'overlay_invalid', path: at });
       return;
@@ -1069,13 +1084,16 @@ function applyVocabFixes(
     }
     if (
       word.han !== entry.from ||
-      (entry.pinyinFrom !== undefined && word.pinyin !== entry.pinyinFrom)
+      (entry.pinyinFrom !== undefined && word.pinyin !== entry.pinyinFrom) ||
+      (entry.meaningFrom !== undefined && word.vi !== entry.meaningFrom)
     ) {
       check.issues.push({ code: 'overlay_hash_mismatch', path: at });
       return;
     }
     word.han = entry.to;
     if (entry.pinyinTo !== undefined) word.pinyin = entry.pinyinTo;
+    if (entry.meaningTo !== undefined) word.vi = entry.meaningTo;
+    if (entry.dropAudio === true) word.audio_file = NO_AUDIO;
     fixed.set(entry.bai, (fixed.get(entry.bai) ?? 0) + 1);
   });
   return { vocab, fixed };
@@ -1293,7 +1311,7 @@ export function convertTextbookSeeddataEach(input: ConvertTextbookInput): {
   const vocabFixes = applyVocabFixes(input.vocab, input.overlay, check);
   const vocab = readVocab(vocabFixes.vocab, check);
   const overlaid = applyOverlay(
-    input.lessons,
+    input.lessons ?? vocabularyOnlyLessons(vocab),
     input.overlay,
     input.grade,
     check,
@@ -1409,6 +1427,17 @@ export function convertTextbookSeeddataEach(input: ConvertTextbookInput): {
     files.push({ fileName: `lesson-${pad(bai)}.json`, content });
   }
   return { files, failures };
+}
+
+/** Q497: the lesson file a grade without key texts would have. */
+function vocabularyOnlyLessons(vocab: ReadonlyMap<number, VocabLesson>) {
+  return [...vocab.values()].map(({ bai, ten, ten_vi }) => ({
+    bai,
+    ten,
+    ten_vi,
+    bai_khoa: [],
+    ngu_phap: [],
+  }));
 }
 
 /** Stable bytes for hashing: insertion-ordered keys, 2-space indent, final LF. */

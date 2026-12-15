@@ -7,6 +7,9 @@ import {
   expandGfRow,
   parseCsv,
   planLevelFixes,
+  planSplitReadings,
+  readingsFromCedict,
+  renderSplitRows,
   readingsFromGfCsv,
   renderLevelFixSql,
   renderMigrationSql,
@@ -310,7 +313,13 @@ describe('gf0025 reading audit', () => {
       expect(deletes).toHaveLength(32);
       for (const [, to, hanzi, pinyin, from] of updates) {
         expect(from).not.toBe(to);
-        expect(byKey.get(`${hanzi}\u0000${pinyin}`)?.pinyin_tone).toBe(to);
+        // Một (hanzi, pinyin) có thể có dòng khác thanh (过 guò / guo).
+        expect(
+          finalWords.some(
+            (w) =>
+              w.hanzi === hanzi && w.pinyin === pinyin && w.pinyin_tone === to,
+          ),
+        ).toBe(true);
       }
       for (const [, hanzi, pinyin] of deletes) {
         // GĐ4-CLOSE M1.1 có thể gán lại cấp cao hơn (了 liǎo là HSK3), không bao giờ HSK1.
@@ -409,5 +418,101 @@ describe('gf0025 reading audit', () => {
         ).toBe(code.replace('_', '-'));
       }
     });
+  });
+});
+
+describe('split readings (Q358)', () => {
+  const cedict = readingsFromCedict(
+    [
+      '隻 只 [zhi1] /classifier for birds/',
+      '只 只 [zhi1] /variant of 隻|只[zhi1]/',
+      '只 只 [zhi3] /only/',
+    ].join('\n'),
+  );
+  const item = (
+    hanzi: string,
+    pinyin: string,
+    reason: 'needs_split' | 'no_word',
+  ) => ({
+    level: 'HSK3',
+    gfId: 'L3-1',
+    hanzi,
+    pinyin,
+    reason,
+  });
+  const words = [
+    { hanzi: '只', pinyin: 'zhi', pinyinTone: 'zhi3' },
+    { hanzi: '实在', pinyin: 'shi zai', pinyinTone: 'shi2 zai4' },
+  ];
+
+  it('builds the missing row from its own CC-CEDICT entry and skips what CC-CEDICT lacks', () => {
+    const { split, skipped } = planSplitReadings(
+      [
+        item('只', 'zhī', 'needs_split'),
+        item('实在', 'shízai', 'needs_split'),
+        item('不太', 'bù tài', 'no_word'),
+      ],
+      words,
+      cedict,
+    );
+    expect(split).toEqual([
+      {
+        level: 'HSK3',
+        gfId: 'L3-1',
+        hanzi: '只',
+        traditional: '隻',
+        pinyin: 'zhi',
+        tone: 'zhi1',
+        baseTone: 'zhi3',
+        meanings: ['classifier for birds'],
+      },
+    ]);
+    expect(skipped.map((s) => s.hanzi)).toEqual(['实在']);
+  });
+
+  it('the committed migration and final_words.json carry the same eight rows', () => {
+    const sql = readFileSync(
+      join(
+        root,
+        'prisma/migrations/20261215100000_hsk2_hsk3_reading_split/migration.sql',
+      ),
+      'utf8',
+    );
+    const rows = JSON.parse(
+      readFileSync(join(dictionaryDir, 'parsed/final_words.json'), 'utf8'),
+    ) as (FinalWord & { traditional: string; meaning_en: string[] })[];
+    const keys = [
+      ...sql.matchAll(/^ +\('(.+?)', '.+?', '(.+?)', '(.+?)', '(.+?)'/gmu),
+    ];
+    expect(keys).toHaveLength(8);
+    for (const [, hanzi, pinyin, tone, baseTone] of keys) {
+      const row = rows.find(
+        (w) =>
+          w.hanzi === hanzi && w.pinyin === pinyin && w.pinyin_tone === tone,
+      )!;
+      expect(sql).toContain(
+        renderSplitRows([
+          {
+            level: row.level!,
+            gfId: '',
+            hanzi,
+            traditional: row.traditional,
+            pinyin,
+            tone,
+            baseTone,
+            meanings: row.meaning_en,
+          },
+        ]),
+      );
+      const base = rows.find(
+        (w) =>
+          w.hanzi === hanzi &&
+          w.pinyin === pinyin &&
+          w.pinyin_tone === baseTone,
+      )!;
+      expect(base.meaning_en.some((m) => row.meaning_en.includes(m))).toBe(
+        false,
+      );
+    }
   });
 });

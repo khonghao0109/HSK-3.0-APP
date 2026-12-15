@@ -98816,7 +98816,17 @@
       "to overthrow",
       "to change (trains or buses)",
       "to move around",
-      "to resell at a profit",
+      "to resell at a profit"
+    ],
+    "is_pure": true,
+    "level": "HSK2"
+  },
+  {
+    "hanzi": "倒",
+    "traditional": "倒",
+    "pinyin": "dao",
+    "pinyin_tone": "dao4",
+    "meaning_en": [
       "to invert; to place upside down or frontside back",
       "to pour out",
       "to tip out; to dump",
@@ -218106,11 +218116,21 @@
       "variant of 隻|只[zhi1]",
       "only; merely; just",
       "variant of 只[zhi3]",
-      "grain that has begun to ripen",
-      "classifier for birds and certain animals, one of a pair, some utensils, vessels etc"
+      "grain that has begun to ripen"
     ],
     "is_pure": true,
     "level": "HSK2"
+  },
+  {
+    "hanzi": "只",
+    "traditional": "隻",
+    "pinyin": "zhi",
+    "pinyin_tone": "zhi1",
+    "meaning_en": [
+      "classifier for birds and certain animals, one of a pair, some utensils, vessels etc"
+    ],
+    "is_pure": true,
+    "level": "HSK3"
   },
   {
     "hanzi": "只不过",
@@ -457683,7 +457703,17 @@
       "to permit",
       "ready",
       "finished",
-      "used in 得瑟[de4 se5]",
+      "used in 得瑟[de4 se5]"
+    ],
+    "is_pure": true,
+    "level": "HSK2"
+  },
+  {
+    "hanzi": "得",
+    "traditional": "得",
+    "pinyin": "de",
+    "pinyin_tone": "de5",
+    "meaning_en": [
       "structural particle: used after a verb (or adjective as main verb), linking it to following phrase indicating effect, degree, possibility etc"
     ],
     "is_pure": true,
@@ -553949,8 +553979,6 @@
     "pinyin_tone": "bei4",
     "meaning_en": [
       "variant of 背[bei1]",
-      "to carry on one's back",
-      "(fig.) to bear; to shoulder (a burden, blame etc)",
       "the back of a body or object",
       "to turn one's back",
       "to hide something from",
@@ -553961,6 +553989,18 @@
     ],
     "is_pure": true,
     "level": "HSK2"
+  },
+  {
+    "hanzi": "背",
+    "traditional": "背",
+    "pinyin": "bei",
+    "pinyin_tone": "bei1",
+    "meaning_en": [
+      "to carry on one's back",
+      "(fig.) to bear; to shoulder (a burden, blame etc)"
+    ],
+    "is_pure": true,
+    "level": "HSK3"
   },
   {
     "hanzi": "背债",
@@ -789745,15 +789785,6 @@
     "pinyin": "wei",
     "pinyin_tone": "wei4",
     "meaning_en": [
-      "as (in the capacity of)",
-      "to take sth as",
-      "to act as",
-      "to serve as",
-      "to behave as",
-      "to become",
-      "to be",
-      "to do",
-      "by (in the passive voice)",
       "because of",
       "for",
       "to",
@@ -789762,6 +789793,25 @@
     ],
     "is_pure": true,
     "level": "HSK2"
+  },
+  {
+    "hanzi": "为",
+    "traditional": "為",
+    "pinyin": "wei",
+    "pinyin_tone": "wei2",
+    "meaning_en": [
+      "as (in the capacity of)",
+      "to take sth as",
+      "to act as",
+      "to serve as",
+      "to behave as",
+      "to become",
+      "to be",
+      "to do",
+      "by (in the passive voice)"
+    ],
+    "is_pure": true,
+    "level": "HSK3"
   },
   {
     "hanzi": "为上",
@@ -956642,7 +956692,17 @@
       "psychological",
       "essence",
       "gist",
-      "CL:個|个[ge4]",
+      "CL:個|个[ge4]"
+    ],
+    "is_pure": true,
+    "level": "HSK3"
+  },
+  {
+    "hanzi": "精神",
+    "traditional": "精神",
+    "pinyin": "jing shen",
+    "pinyin_tone": "jing1 shen5",
+    "meaning_en": [
       "vigor; vitality",
       "spirited",
       "good-looking"
@@ -1231416,11 +1231476,21 @@
       "to live",
       "to get along",
       "excessively",
-      "too-",
-      "(experienced action marker)"
+      "too-"
     ],
     "is_pure": true,
     "level": "HSK1"
+  },
+  {
+    "hanzi": "过",
+    "traditional": "過",
+    "pinyin": "guo",
+    "pinyin_tone": "guo5",
+    "meaning_en": [
+      "(experienced action marker)"
+    ],
+    "is_pure": true,
+    "level": "HSK2"
   },
   {
     "hanzi": "过一会儿",
@@ -1348704,7 +1348774,17 @@
       "first",
       "leading",
       "classifier for pigs or livestock",
-      "CL:個|个[ge4]",
+      "CL:個|个[ge4]"
+    ],
+    "is_pure": true,
+    "level": "HSK2"
+  },
+  {
+    "hanzi": "头",
+    "traditional": "頭",
+    "pinyin": "tou",
+    "pinyin_tone": "tou5",
+    "meaning_en": [
       "suffix for nouns"
     ],
     "is_pure": true,

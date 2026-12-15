@@ -1,10 +1,18 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { LESSON_EXERCISE_IMPORT_MAX_ROWS } from '../../common/validation/lesson-exercise-authoring.validator';
 import { validateTopicContentBlocks } from '../../common/validation/topic-content-blocks';
 
+import { readTextbookSeeddata } from './import-textbook-grade';
 import {
   convertTextbookSeeddata,
   fixBrevePinyin,
@@ -44,6 +52,88 @@ function issuesOf(run: () => unknown): string[] {
   }
   throw new Error('expected TextbookSeeddataError');
 }
+
+describe('vocabulary-only grade (Q497: HSK 2.0 grade 6 has no key text yet)', () => {
+  it('builds every lesson from the vocabulary alone: words and the same exercises, no key_text or grammar topic', () => {
+    const input = { vocab: load('hsk1-vocab.json'), grade: 1, from: 1, to: 2 };
+    const files = convertTextbookSeeddata({ ...input, lessons: null });
+    const full = convertTextbookSeeddata({
+      ...input,
+      lessons: load('hsk1-lessons.json'),
+    });
+    expect(files.map((file) => file.fileName)).toEqual([
+      'lesson-01.json',
+      'lesson-02.json',
+    ]);
+    for (const [index, { content }] of files.entries()) {
+      expect(content.topics.map((topic) => topic.type)).toEqual(['vocabulary']);
+      expect(content.keyTexts).toEqual([]);
+      expect(content.lesson).toEqual(full[index].content.lesson);
+      expect(content.words).toEqual(full[index].content.words);
+      expect(content.exercises).toEqual(full[index].content.exercises);
+    }
+  });
+
+  it('still generates the exercises of a lesson', () => {
+    const word = (id: number, han: string, pinyin: string, vi: string) => ({
+      id,
+      han,
+      pinyin,
+      vi,
+      pos: 'Danh từ',
+      audio: `${han}.mp3`,
+      audio_file: `audio/${han}.mp3`,
+    });
+    const [{ content }] = convertTextbookSeeddata({
+      vocab: [
+        {
+          bai: 'Bài 1',
+          ten: '犇',
+          ten_vi: 'Thử',
+          tu_vung: [
+            word(1, '犇', 'bēn', 'một'),
+            word(2, '骉', 'biāo', 'hai'),
+            word(3, '猋', 'bāo', 'ba'),
+            word(4, '麤', 'cū', 'bốn'),
+          ],
+        },
+      ],
+      lessons: null,
+      grade: 6,
+      from: 1,
+    });
+    // One matching, then one meaning and one hanzi question a word.
+    expect(content.exercises.map((exercise) => exercise.type)).toEqual([
+      'matching',
+      ...Array<string>(8).fill('mcq'),
+    ]);
+  });
+});
+
+describe('readTextbookSeeddata', () => {
+  const root = mkdtempSync(join(tmpdir(), 'hsk-textbook-'));
+  const write = (grade: number) => {
+    const dir = join(root, `TuVung_nguphap_baikhoa/HSK${grade}_TuVung`);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `HSK${grade}_TuVung.json`), '[]');
+  };
+  afterAll(() => rmSync(root, { recursive: true }));
+
+  it('reads grade 6 without a lesson file, and takes the file once it exists', () => {
+    write(6);
+    expect(readTextbookSeeddata(root, 6)).toEqual({ vocab: [], lessons: null });
+    const dir = join(root, 'TuVung_nguphap_baikhoa/HSK6');
+    mkdirSync(dir);
+    writeFileSync(join(dir, 'HSK6_data.json'), '[{}]');
+    expect(readTextbookSeeddata(root, 6).lessons).toEqual([{}]);
+  });
+
+  it('still refuses another grade without its lesson file', () => {
+    write(5);
+    expect(() => readTextbookSeeddata(root, 5)).toThrow(/bài học/);
+    expect(() => readTextbookSeeddata(root, 4)).toThrow(/từ vựng/);
+  });
+});
 
 describe('convertTextbookSeeddata (M2.13a)', () => {
   it('builds one textbook file per lesson with the agreed shape', () => {
@@ -850,7 +940,48 @@ describe('grades 3–5 rules (M2.13f)', () => {
         expect(file.overlayVocabFixed).toBe(1);
       });
 
+      it('corrects a misread meaning and leaves out the audio of a misread word (Q497)', () => {
+        const { vocab, lessons } = fixture();
+        const word = firstWord(vocab);
+        const file = run(
+          vocab,
+          lessons,
+          withFixes([
+            {
+              bai: 1,
+              word: 0,
+              from: String(word.han),
+              to: '免疫',
+              meaningFrom: String(word.vi),
+              meaningTo: 'miễn dịch',
+              dropAudio: true,
+              note: 'Đọc nhầm chữ; audio đọc chữ cũ.',
+            },
+          ]),
+        );
+        expect(file.words.find((w) => w.hanzi === '免疫')).toMatchObject({
+          meaningVi: 'miễn dịch',
+          audioRef: null,
+        });
+        expect(file.words.filter((w) => w.audioRef === null)).toHaveLength(1);
+      });
+
       it.each<[string, Record<string, unknown>, string]>([
+        [
+          'a source meaning that changed',
+          { meaningFrom: 'khác', meaningTo: 'miễn dịch' },
+          'overlay_hash_mismatch overlay.vocabFixes[0]',
+        ],
+        [
+          'a meaning target without its source',
+          { meaningTo: 'miễn dịch' },
+          'overlay_invalid overlay.vocabFixes[0]',
+        ],
+        [
+          'a dropAudio that is not true',
+          { dropAudio: 'yes' },
+          'overlay_invalid overlay.vocabFixes[0]',
+        ],
         [
           'a source pinyin that changed',
           { pinyinFrom: 'yǎinbiàn', pinyinTo: 'yǎnbiàn' },

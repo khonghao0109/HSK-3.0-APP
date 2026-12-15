@@ -2,9 +2,9 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 
 import { normalizeMeaning } from '../../common/utils/normalize-meaning';
 import {
-  buildHsk1Lexicon,
+  buildMeaningLexicon,
   comparablePinyin,
-  type Hsk1Lexicon,
+  type MeaningLexicon,
   exampleStatusFor,
   type MeaningBatch,
   meaningBatchContentSha256,
@@ -44,11 +44,11 @@ function inTransaction<T>(
 }
 
 /**
- * Lexicon như `loadHsk1Lexicon` nhưng đọc từ DB (image Docker không có
+ * Lexicon như `loadMeaningLexicon` nhưng đọc từ DB (image Docker không có
  * `final_words.json`): cách đọc = Word HSK1 `published` chưa xoá có `pinyinTone`;
  * âm tiết = mọi âm tiết trong `Word.pinyinTone` chưa xoá.
  */
-export async function loadHsk1LexiconFromDb(db: Db): Promise<Hsk1Lexicon> {
+export async function loadHsk1LexiconFromDb(db: Db): Promise<MeaningLexicon> {
   const words = await db.word.findMany({
     where: {
       status: 'published',
@@ -63,20 +63,23 @@ export async function loadHsk1LexiconFromDb(db: Db): Promise<Hsk1Lexicon> {
     SELECT DISTINCT s AS syllable
     FROM "Word", regexp_split_to_table(lower("pinyinTone"), '[[:space:]]+') AS s
     WHERE "pinyinTone" IS NOT NULL AND "deletedAt" IS NULL`;
-  return buildHsk1Lexicon([
-    ...syllables.map(({ syllable }) => ({
-      hanzi: '',
-      pinyin: '',
-      pinyin_tone: syllable,
-      level: null,
-    })),
-    ...words.map((w) => ({
-      hanzi: w.hanzi,
-      pinyin: w.pinyin,
-      pinyin_tone: w.pinyinTone,
-      level: 'HSK1',
-    })),
-  ]);
+  return buildMeaningLexicon(
+    [
+      ...syllables.map(({ syllable }) => ({
+        hanzi: '',
+        pinyin: '',
+        pinyin_tone: syllable,
+        level: null,
+      })),
+      ...words.map((w) => ({
+        hanzi: w.hanzi,
+        pinyin: w.pinyin,
+        pinyin_tone: w.pinyinTone,
+        level: 'HSK1',
+      })),
+    ],
+    'HSK1',
+  );
 }
 
 function sourceNotes(
@@ -86,12 +89,16 @@ function sourceNotes(
 ): string {
   return [
     batch.dataSource.notes,
-    `Lô ${batch.batchId} (${fileName}), bài ${batch.lessons.join(', ')}.`,
+    `Lô ${batch.batchId} (${fileName})${batch.lessons.length > 0 ? `, bài ${batch.lessons.join(', ')}` : ''}.`,
     `Người duyệt: ${batch.review.reviewer}; ngày duyệt: ${batch.review.reviewedAt}; contentSha256: ${sha}.`,
   ].join('\n');
 }
 
-async function resolveWords(db: Db, batch: MeaningBatch, lexicon: Hsk1Lexicon) {
+async function resolveWords(
+  db: Db,
+  batch: MeaningBatch,
+  lexicon: MeaningLexicon,
+) {
   const resolved: { wordId: number; entryIndex: number }[] = [];
   for (const [entryIndex, entry] of batch.entries.entries()) {
     const reading = lexicon.readings
@@ -107,14 +114,14 @@ async function resolveWords(db: Db, batch: MeaningBatch, lexicon: Hsk1Lexicon) {
             // Q358: cùng pinyin bỏ dấu có thể nhiều dòng (干 gān / gàn).
             pinyinTone: reading.tone,
             deletedAt: null,
-            wordLevels: { some: { level: { code: 'HSK1' } } },
+            wordLevels: { some: { level: { code: lexicon.level } } },
           },
           select: { id: true },
         })
       : null;
     if (!word) {
       throw new MeaningImportError(
-        `Không resolve được Word HSK1 (${entry.hanzi}, ${entry.pinyin}); không tự tạo Word (TL-219)`,
+        `Không resolve được Word ${lexicon.level} (${entry.hanzi}, ${entry.pinyin}); không tự tạo Word (TL-219)`,
       );
     }
     resolved.push({ wordId: word.id, entryIndex });
@@ -125,7 +132,7 @@ async function resolveWords(db: Db, batch: MeaningBatch, lexicon: Hsk1Lexicon) {
 export async function importMeaningBatch(
   db: Db,
   batch: MeaningBatch,
-  lexicon: Hsk1Lexicon,
+  lexicon: MeaningLexicon,
   options: { fileName: string; dryRun: boolean },
 ): Promise<MeaningImportPlan> {
   const issues = validateMeaningBatch(batch, lexicon);

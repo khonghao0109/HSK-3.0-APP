@@ -48,6 +48,21 @@ export interface BankIssue {
   readonly message: string;
 }
 
+/**
+ * #15 (Q492, `docs/content/hsk30-exam-tags.md`): bộ tag dạng câu là mã dạng câu của đề HSK 3.0.
+ * Câu tự soạn mang cả tag blueprint (khoá) và mã này; câu nhập từ đề mẫu mang mã của nguồn.
+ */
+export const HSK30_FORM_TAGS: Readonly<Record<string, string>> = {
+  'nghe-chon-tranh': 'sc-01',
+  'nghe-chon-cau-tra-loi': 'sc-11',
+  'nghe-doan-chon-dap-an': 'sc-13',
+  'nghe-hoi-thoai-chon-tranh': 'pm-01',
+  'doc-chon-tranh': 'pm-02',
+  'doc-ghep-cau': 'pm-03',
+  'chon-tu-dien': 'pm-04',
+  'doc-hieu-doan': 'sc-08',
+};
+
 /** Tag của câu nhập từ đề mẫu HSK 3.0 chính thức (Q369/Q370). */
 export const IMPORTED_EXAM_TAG = 'hsk30';
 
@@ -127,6 +142,11 @@ export function validateBankFiles(
             add('type_unsupported', qat, question.type);
           if (!question.tags.includes(spec.format))
             add('format_tag_missing', qat, `thiếu tag ${spec.format}`);
+          const form = HSK30_FORM_TAGS[spec.format];
+          if (!form)
+            add('form_unknown', qat, `${spec.format} chưa có mã dạng câu`);
+          else if (!question.tags.includes(form))
+            add('form_tag_missing', qat, `thiếu tag ${form}`);
           if (!question.explanation?.trim())
             add('explanation_missing', qat, 'trống');
           if (

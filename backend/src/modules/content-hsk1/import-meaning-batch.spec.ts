@@ -1,5 +1,5 @@
 import { loadHsk1LexiconFromDb } from './import-meaning-batch';
-import { buildHsk1Lexicon } from './meaning-batch';
+import { buildMeaningLexicon } from './meaning-batch';
 
 describe('loadHsk1LexiconFromDb (M1.2a admin)', () => {
   it('reads published HSK1 words and every Word syllable, like the file lexicon', async () => {
@@ -29,17 +29,20 @@ describe('loadHsk1LexiconFromDb (M1.2a admin)', () => {
       }),
     );
     expect(lexicon).toEqual(
-      buildHsk1Lexicon([
-        {
-          hanzi: '学生',
-          pinyin: 'xue sheng',
-          pinyin_tone: 'xue2 sheng1',
-          level: 'HSK1',
-        },
-        { hanzi: '干', pinyin: 'gan', pinyin_tone: 'gan4', level: 'HSK1' },
-        { hanzi: '猫', pinyin: 'mao', pinyin_tone: 'mao1', level: null },
-        { hanzi: 'T恤', pinyin: 'T xu', pinyin_tone: 'T xu4', level: null },
-      ]),
+      buildMeaningLexicon(
+        [
+          {
+            hanzi: '学生',
+            pinyin: 'xue sheng',
+            pinyin_tone: 'xue2 sheng1',
+            level: 'HSK1',
+          },
+          { hanzi: '干', pinyin: 'gan', pinyin_tone: 'gan4', level: 'HSK1' },
+          { hanzi: '猫', pinyin: 'mao', pinyin_tone: 'mao1', level: null },
+          { hanzi: 'T恤', pinyin: 'T xu', pinyin_tone: 'T xu4', level: null },
+        ],
+        'HSK1',
+      ),
     );
     expect(lexicon.readings.get('学生')).toEqual([
       { pinyin: 'xue sheng', marked: 'xuéshēng', tone: 'xue2 sheng1' },

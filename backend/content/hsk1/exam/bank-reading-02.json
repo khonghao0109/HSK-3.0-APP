@@ -1,0 +1,2603 @@
+{
+  "schemaVersion": 1,
+  "status": "approved",
+  "notice": "Ngân hàng câu Đọc HSK1 số 02, soạn 12/12/2026 cho M4.6, duyệt theo Q493. 4 bộ r2, 4 bộ r3, 24 câu r4, chỉ chữ (không tranh, không audio).",
+  "test": {
+    "sourceKey": "hsk1:bank-reading-02"
+  },
+  "demoTests": [],
+  "images": [],
+  "sections": [
+    {
+      "skill": "reading",
+      "title": "Đọc",
+      "instruction": "Ngân hàng câu phần Đọc.",
+      "parts": [
+        {
+          "key": "r2-s01",
+          "blueprintPart": "r2",
+          "title": "Phần 2",
+          "instruction": "Đọc câu hỏi, chọn câu trả lời phù hợp trong A–F. Mỗi đáp án dùng một lần, có một đáp án thừa.",
+          "imageKey": null,
+          "questions": [
+            {
+              "sourceKey": "hsk1:b02:q001",
+              "type": "mcq",
+              "prompt": "你爸爸做什么工作？ (Nǐ bàba zuò shénme gōngzuò?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "下个月。 (Xià ge yuè.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "不能用，坏了。 (Bù néng yòng, huài le.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "在三楼左边的房间。 (Zài sān lóu zuǒbian de fángjiān.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "他是工人。 (Tā shì gōngrén.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "我生病了，在家休息。 (Wǒ shēngbìng le, zài jiā xiūxi.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "一块钱。 (Yī kuài qián.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-d"
+              },
+              "transcript": null,
+              "explanation": "\"Bố bạn làm nghề gì?\" – Câu trả lời phù hợp: 他是工人。 (Tā shì gōngrén.) – \"Ông ấy là công nhân.\" Câu hỏi về nghề nghiệp nên trả lời bằng 是 + nghề. (Phương án C không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q002",
+              "type": "mcq",
+              "prompt": "一个鸡蛋多少钱？ (Yī ge jīdàn duōshao qián?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "下个月。 (Xià ge yuè.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "不能用，坏了。 (Bù néng yòng, huài le.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "在三楼左边的房间。 (Zài sān lóu zuǒbian de fángjiān.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "他是工人。 (Tā shì gōngrén.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "我生病了，在家休息。 (Wǒ shēngbìng le, zài jiā xiūxi.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "一块钱。 (Yī kuài qián.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-f"
+              },
+              "transcript": null,
+              "explanation": "\"Một quả trứng gà bao nhiêu tiền?\" – Câu trả lời phù hợp: 一块钱。 (Yī kuài qián.) – \"Một đồng.\" 多少钱 hỏi giá nên trả lời bằng số tiền. (Phương án C không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q003",
+              "type": "mcq",
+              "prompt": "你什么时候回国？ (Nǐ shénme shíhou huí guó?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "下个月。 (Xià ge yuè.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "不能用，坏了。 (Bù néng yòng, huài le.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "在三楼左边的房间。 (Zài sān lóu zuǒbian de fángjiān.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "他是工人。 (Tā shì gōngrén.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "我生病了，在家休息。 (Wǒ shēngbìng le, zài jiā xiūxi.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "一块钱。 (Yī kuài qián.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "\"Khi nào bạn về nước?\" – Câu trả lời phù hợp: 下个月。 (Xià ge yuè.) – \"Tháng sau.\" 什么时候 hỏi thời gian nên trả lời bằng thời điểm. (Phương án C không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q004",
+              "type": "mcq",
+              "prompt": "昨天你怎么没来上课？ (Zuótiān nǐ zěnme méi lái shàngkè?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "下个月。 (Xià ge yuè.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "不能用，坏了。 (Bù néng yòng, huài le.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "在三楼左边的房间。 (Zài sān lóu zuǒbian de fángjiān.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "他是工人。 (Tā shì gōngrén.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "我生病了，在家休息。 (Wǒ shēngbìng le, zài jiā xiūxi.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "一块钱。 (Yī kuài qián.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-e"
+              },
+              "transcript": null,
+              "explanation": "\"Hôm qua sao bạn không đến lớp?\" – Câu trả lời phù hợp: 我生病了，在家休息。 (Wǒ shēngbìng le, zài jiā xiūxi.) – \"Tôi bị ốm, ở nhà nghỉ.\" 怎么没 hỏi lý do vắng mặt: vì bị ốm. (Phương án C không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q005",
+              "type": "mcq",
+              "prompt": "这个电脑能用吗？ (Zhè ge diànnǎo néng yòng ma?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "下个月。 (Xià ge yuè.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "不能用，坏了。 (Bù néng yòng, huài le.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "在三楼左边的房间。 (Zài sān lóu zuǒbian de fángjiān.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "他是工人。 (Tā shì gōngrén.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "我生病了，在家休息。 (Wǒ shēngbìng le, zài jiā xiūxi.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "一块钱。 (Yī kuài qián.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "\"Máy tính này dùng được không?\" – Câu trả lời phù hợp: 不能用，坏了。 (Bù néng yòng, huài le.) – \"Không dùng được, hỏng rồi.\" Câu hỏi dùng 能…吗 nên câu phủ định là 不能. (Phương án C không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r2-s02",
+          "blueprintPart": "r2",
+          "title": "Phần 2",
+          "instruction": "Đọc câu hỏi, chọn câu trả lời phù hợp trong A–F. Mỗi đáp án dùng một lần, có một đáp án thừa.",
+          "imageKey": null,
+          "questions": [
+            {
+              "sourceKey": "hsk1:b02:q006",
+              "type": "mcq",
+              "prompt": "请问，洗手间在哪儿？ (Qǐngwèn, xǐshǒujiān zài nǎr?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "是我姐姐。 (Shì wǒ jiějie.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "明年九月。 (Míngnián jiǔyuè.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "没关系，下次再来。 (Méi guānxi, xià cì zài lái.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "在一楼，门口旁边。 (Zài yī lóu, ménkǒu pángbiān.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "坐火车吧，不贵。 (Zuò huǒchē ba, bù guì.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "不会，明天天气很好。 (Bù huì, míngtiān tiānqì hěn hǎo.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-d"
+              },
+              "transcript": null,
+              "explanation": "\"Xin hỏi, nhà vệ sinh ở đâu?\" – Câu trả lời phù hợp: 在一楼，门口旁边。 (Zài yī lóu, ménkǒu pángbiān.) – \"Ở tầng một, bên cạnh cửa ra vào.\" 在哪儿 hỏi nơi chốn nên trả lời bằng vị trí. (Phương án C không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q007",
+              "type": "mcq",
+              "prompt": "明天会下雨吗？ (Míngtiān huì xià yǔ ma?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "是我姐姐。 (Shì wǒ jiějie.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "明年九月。 (Míngnián jiǔyuè.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "没关系，下次再来。 (Méi guānxi, xià cì zài lái.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "在一楼，门口旁边。 (Zài yī lóu, ménkǒu pángbiān.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "坐火车吧，不贵。 (Zuò huǒchē ba, bù guì.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "不会，明天天气很好。 (Bù huì, míngtiān tiānqì hěn hǎo.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-f"
+              },
+              "transcript": null,
+              "explanation": "\"Ngày mai trời có mưa không?\" – Câu trả lời phù hợp: 不会，明天天气很好。 (Bù huì, míngtiān tiānqì hěn hǎo.) – \"Không đâu, ngày mai thời tiết rất đẹp.\" Câu hỏi dùng 会…吗 nên câu phủ định là 不会. (Phương án C không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q008",
+              "type": "mcq",
+              "prompt": "谁在唱歌？ (Shéi zài chànggē?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "是我姐姐。 (Shì wǒ jiějie.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "明年九月。 (Míngnián jiǔyuè.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "没关系，下次再来。 (Méi guānxi, xià cì zài lái.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "在一楼，门口旁边。 (Zài yī lóu, ménkǒu pángbiān.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "坐火车吧，不贵。 (Zuò huǒchē ba, bù guì.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "不会，明天天气很好。 (Bù huì, míngtiān tiānqì hěn hǎo.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "\"Ai đang hát vậy?\" – Câu trả lời phù hợp: 是我姐姐。 (Shì wǒ jiějie.) – \"Là chị gái tôi.\" 谁 hỏi người nên trả lời bằng một người. (Phương án C không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q009",
+              "type": "mcq",
+              "prompt": "他哪年上大学？ (Tā nǎ nián shàng dàxué?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "是我姐姐。 (Shì wǒ jiějie.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "明年九月。 (Míngnián jiǔyuè.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "没关系，下次再来。 (Méi guānxi, xià cì zài lái.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "在一楼，门口旁边。 (Zài yī lóu, ménkǒu pángbiān.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "坐火车吧，不贵。 (Zuò huǒchē ba, bù guì.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "不会，明天天气很好。 (Bù huì, míngtiān tiānqì hěn hǎo.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "\"Năm nào cậu ấy vào đại học?\" – Câu trả lời phù hợp: 明年九月。 (Míngnián jiǔyuè.) – \"Tháng chín năm sau.\" 哪年 hỏi năm nên trả lời bằng thời gian. (Phương án C không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q010",
+              "type": "mcq",
+              "prompt": "我们坐火车还是坐飞机去？ (Wǒmen zuò huǒchē háishi zuò fēijī qù?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "是我姐姐。 (Shì wǒ jiějie.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "明年九月。 (Míngnián jiǔyuè.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "没关系，下次再来。 (Méi guānxi, xià cì zài lái.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "在一楼，门口旁边。 (Zài yī lóu, ménkǒu pángbiān.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "坐火车吧，不贵。 (Zuò huǒchē ba, bù guì.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "不会，明天天气很好。 (Bù huì, míngtiān tiānqì hěn hǎo.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-e"
+              },
+              "transcript": null,
+              "explanation": "\"Chúng ta đi tàu hỏa hay đi máy bay?\" – Câu trả lời phù hợp: 坐火车吧，不贵。 (Zuò huǒchē ba, bù guì.) – \"Đi tàu hỏa nhé, không đắt.\" Câu hỏi lựa chọn 还是: chọn một trong hai phương tiện. (Phương án C không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r2-s03",
+          "blueprintPart": "r2",
+          "title": "Phần 2",
+          "instruction": "Đọc câu hỏi, chọn câu trả lời phù hợp trong A–F. Mỗi đáp án dùng một lần, có một đáp án thừa.",
+          "imageKey": null,
+          "questions": [
+            {
+              "sourceKey": "hsk1:b02:q011",
+              "type": "mcq",
+              "prompt": "这个菜好吃吗？ (Zhè ge cài hǎochī ma?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "会，我常常开车去上班。 (Huì, wǒ chángcháng kāichē qù shàngbān.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "很远，要坐一个小时的车。 (Hěn yuǎn, yào zuò yī ge xiǎoshí de chē.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "我找你们的老师。 (Wǒ zhǎo nǐmen de lǎoshī.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "很好吃，你也吃点儿吧。 (Hěn hǎochī, nǐ yě chī diǎnr ba.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "三本，都是中文书。 (Sān běn, dōu shì Zhōngwén shū.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "六岁，明年上小学。 (Liù suì, míngnián shàng xiǎoxué.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-d"
+              },
+              "transcript": null,
+              "explanation": "\"Món này có ngon không?\" – Câu trả lời phù hợp: 很好吃，你也吃点儿吧。 (Hěn hǎochī, nǐ yě chī diǎnr ba.) – \"Rất ngon, bạn cũng ăn một chút đi.\" Hỏi món ăn có ngon không thì trả lời 很好吃. (Phương án E không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q012",
+              "type": "mcq",
+              "prompt": "你弟弟几岁了？ (Nǐ dìdi jǐ suì le?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "会，我常常开车去上班。 (Huì, wǒ chángcháng kāichē qù shàngbān.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "很远，要坐一个小时的车。 (Hěn yuǎn, yào zuò yī ge xiǎoshí de chē.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "我找你们的老师。 (Wǒ zhǎo nǐmen de lǎoshī.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "很好吃，你也吃点儿吧。 (Hěn hǎochī, nǐ yě chī diǎnr ba.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "三本，都是中文书。 (Sān běn, dōu shì Zhōngwén shū.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "六岁，明年上小学。 (Liù suì, míngnián shàng xiǎoxué.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-f"
+              },
+              "transcript": null,
+              "explanation": "\"Em trai bạn mấy tuổi rồi?\" – Câu trả lời phù hợp: 六岁，明年上小学。 (Liù suì, míngnián shàng xiǎoxué.) – \"Sáu tuổi, sang năm vào tiểu học.\" 几岁 hỏi tuổi nên trả lời bằng số + 岁. (Phương án E không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q013",
+              "type": "mcq",
+              "prompt": "你会开车吗？ (Nǐ huì kāichē ma?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "会，我常常开车去上班。 (Huì, wǒ chángcháng kāichē qù shàngbān.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "很远，要坐一个小时的车。 (Hěn yuǎn, yào zuò yī ge xiǎoshí de chē.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "我找你们的老师。 (Wǒ zhǎo nǐmen de lǎoshī.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "很好吃，你也吃点儿吧。 (Hěn hǎochī, nǐ yě chī diǎnr ba.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "三本，都是中文书。 (Sān běn, dōu shì Zhōngwén shū.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "六岁，明年上小学。 (Liù suì, míngnián shàng xiǎoxué.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "\"Bạn biết lái xe không?\" – Câu trả lời phù hợp: 会，我常常开车去上班。 (Huì, wǒ chángcháng kāichē qù shàngbān.) – \"Biết, tôi thường lái xe đi làm.\" Câu hỏi dùng 会…吗 nên trả lời khẳng định là 会. (Phương án E không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q014",
+              "type": "mcq",
+              "prompt": "你找谁？ (Nǐ zhǎo shéi?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "会，我常常开车去上班。 (Huì, wǒ chángcháng kāichē qù shàngbān.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "很远，要坐一个小时的车。 (Hěn yuǎn, yào zuò yī ge xiǎoshí de chē.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "我找你们的老师。 (Wǒ zhǎo nǐmen de lǎoshī.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "很好吃，你也吃点儿吧。 (Hěn hǎochī, nǐ yě chī diǎnr ba.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "三本，都是中文书。 (Sān běn, dōu shì Zhōngwén shū.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "六岁，明年上小学。 (Liù suì, míngnián shàng xiǎoxué.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-c"
+              },
+              "transcript": null,
+              "explanation": "\"Bạn tìm ai?\" – Câu trả lời phù hợp: 我找你们的老师。 (Wǒ zhǎo nǐmen de lǎoshī.) – \"Tôi tìm giáo viên của các bạn.\" 谁 hỏi người cần tìm nên trả lời 我找 + người. (Phương án E không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q015",
+              "type": "mcq",
+              "prompt": "从你家到学校远吗？ (Cóng nǐ jiā dào xuéxiào yuǎn ma?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "会，我常常开车去上班。 (Huì, wǒ chángcháng kāichē qù shàngbān.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "很远，要坐一个小时的车。 (Hěn yuǎn, yào zuò yī ge xiǎoshí de chē.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "我找你们的老师。 (Wǒ zhǎo nǐmen de lǎoshī.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "很好吃，你也吃点儿吧。 (Hěn hǎochī, nǐ yě chī diǎnr ba.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "三本，都是中文书。 (Sān běn, dōu shì Zhōngwén shū.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "六岁，明年上小学。 (Liù suì, míngnián shàng xiǎoxué.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "\"Từ nhà bạn đến trường có xa không?\" – Câu trả lời phù hợp: 很远，要坐一个小时的车。 (Hěn yuǎn, yào zuò yī ge xiǎoshí de chē.) – \"Rất xa, phải ngồi xe một tiếng.\" Hỏi xa hay gần thì trả lời 很远. (Phương án E không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r2-s04",
+          "blueprintPart": "r2",
+          "title": "Phần 2",
+          "instruction": "Đọc câu hỏi, chọn câu trả lời phù hợp trong A–F. Mỗi đáp án dùng một lần, có một đáp án thừa.",
+          "imageKey": null,
+          "questions": [
+            {
+              "sourceKey": "hsk1:b02:q016",
+              "type": "mcq",
+              "prompt": "你哪天过生日？ (Nǐ nǎ tiān guò shēngrì?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "他说没事儿，多休息。 (Tā shuō méishìr, duō xiūxi.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "不在，她出去了。 (Bù zài, tā chūqù le.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "五月四号。 (Wǔyuè sì hào.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "我的爱好是唱歌。 (Wǒ de àihào shì chànggē.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "二十三个，女老师很多。 (Èrshísān ge, nǚ lǎoshī hěn duō.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "看见了，在你的床上。 (Kànjiàn le, zài nǐ de chuáng shang.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-c"
+              },
+              "transcript": null,
+              "explanation": "\"Sinh nhật bạn vào ngày nào?\" – Câu trả lời phù hợp: 五月四号。 (Wǔyuè sì hào.) – \"Ngày mùng bốn tháng năm.\" 哪天 hỏi ngày nên trả lời bằng tháng + ngày. (Phương án D không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q017",
+              "type": "mcq",
+              "prompt": "你看见我的钱包了吗？ (Nǐ kànjiàn wǒ de qiánbāo le ma?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "他说没事儿，多休息。 (Tā shuō méishìr, duō xiūxi.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "不在，她出去了。 (Bù zài, tā chūqù le.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "五月四号。 (Wǔyuè sì hào.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "我的爱好是唱歌。 (Wǒ de àihào shì chànggē.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "二十三个，女老师很多。 (Èrshísān ge, nǚ lǎoshī hěn duō.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "看见了，在你的床上。 (Kànjiàn le, zài nǐ de chuáng shang.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-f"
+              },
+              "transcript": null,
+              "explanation": "\"Bạn có thấy ví của tôi không?\" – Câu trả lời phù hợp: 看见了，在你的床上。 (Kànjiàn le, zài nǐ de chuáng shang.) – \"Thấy rồi, ở trên giường của bạn.\" Câu hỏi dùng 看见了吗 nên trả lời 看见了 và nói chỗ để ví. (Phương án D không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q018",
+              "type": "mcq",
+              "prompt": "你妈妈在家吗？ (Nǐ māma zài jiā ma?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "他说没事儿，多休息。 (Tā shuō méishìr, duō xiūxi.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "不在，她出去了。 (Bù zài, tā chūqù le.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "五月四号。 (Wǔyuè sì hào.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "我的爱好是唱歌。 (Wǒ de àihào shì chànggē.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "二十三个，女老师很多。 (Èrshísān ge, nǚ lǎoshī hěn duō.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "看见了，在你的床上。 (Kànjiàn le, zài nǐ de chuáng shang.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "\"Mẹ bạn có nhà không?\" – Câu trả lời phù hợp: 不在，她出去了。 (Bù zài, tā chūqù le.) – \"Không có nhà, bà ấy ra ngoài rồi.\" Câu hỏi dùng 在家吗 nên câu phủ định là 不在; 她 chỉ người mẹ. (Phương án D không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q019",
+              "type": "mcq",
+              "prompt": "你们学院有多少老师？ (Nǐmen xuéyuàn yǒu duōshao lǎoshī?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "他说没事儿，多休息。 (Tā shuō méishìr, duō xiūxi.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "不在，她出去了。 (Bù zài, tā chūqù le.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "五月四号。 (Wǔyuè sì hào.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "我的爱好是唱歌。 (Wǒ de àihào shì chànggē.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "二十三个，女老师很多。 (Èrshísān ge, nǚ lǎoshī hěn duō.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "看见了，在你的床上。 (Kànjiàn le, zài nǐ de chuáng shang.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-e"
+              },
+              "transcript": null,
+              "explanation": "\"Học viện của các bạn có bao nhiêu giáo viên?\" – Câu trả lời phù hợp: 二十三个，女老师很多。 (Èrshísān ge, nǚ lǎoshī hěn duō.) – \"Hai mươi ba người, có nhiều cô giáo.\" 多少 hỏi số lượng nên trả lời bằng số + 个. (Phương án D không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q020",
+              "type": "mcq",
+              "prompt": "医生说什么了？ (Yīshēng shuō shénme le?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "他说没事儿，多休息。 (Tā shuō méishìr, duō xiūxi.)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "不在，她出去了。 (Bù zài, tā chūqù le.)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "五月四号。 (Wǔyuè sì hào.)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "我的爱好是唱歌。 (Wǒ de àihào shì chànggē.)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "二十三个，女老师很多。 (Èrshísān ge, nǚ lǎoshī hěn duō.)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "看见了，在你的床上。 (Kànjiàn le, zài nǐ de chuáng shang.)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "\"Bác sĩ nói gì thế?\" – Câu trả lời phù hợp: 他说没事儿，多休息。 (Tā shuō méishìr, duō xiūxi.) – \"Bác sĩ bảo không sao, nghỉ ngơi nhiều vào.\" Hỏi lời bác sĩ nên trả lời 他说…. (Phương án D không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "doc-ghep-cau",
+                "pm-03",
+                "ngu-phap"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r3-s01",
+          "blueprintPart": "r3",
+          "title": "Phần 3",
+          "instruction": "Chọn từ thích hợp trong A–F điền vào chỗ trống. Mỗi từ dùng một lần, có một từ thừa.",
+          "imageKey": null,
+          "questions": [
+            {
+              "sourceKey": "hsk1:b02:q021",
+              "type": "mcq",
+              "prompt": "请（ ）我一下儿，我马上来。 (Qǐng ( ) wǒ yīxiàr, wǒ mǎshàng lái.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "两 (liǎng)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "贵 (guì)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "洗 (xǐ)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "生日 (shēngrì)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "从 (cóng)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "等 (děng)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-f"
+              },
+              "transcript": null,
+              "explanation": "Làm ơn đợi tôi một chút, tôi đến ngay. Chỗ trống cần 等 (děng) – đợi: sau 请 cần một động từ hợp với “tôi đến ngay”. (Từ 洗 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q022",
+              "type": "mcq",
+              "prompt": "今天是奶奶的（ ），我们去她家吃饭。 (Jīntiān shì nǎinai de ( ), wǒmen qù tā jiā chīfàn.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "两 (liǎng)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "贵 (guì)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "洗 (xǐ)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "生日 (shēngrì)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "从 (cóng)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "等 (děng)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-d"
+              },
+              "transcript": null,
+              "explanation": "Hôm nay là sinh nhật bà, chúng tôi đến nhà bà ăn cơm. Chỗ trống cần 生日 (shēngrì) – sinh nhật: sau 奶奶的 cần một danh từ chỉ dịp trong ngày hôm nay. (Từ 洗 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q023",
+              "type": "mcq",
+              "prompt": "我（ ）学校走路回家，要半个小时。 (Wǒ ( ) xuéxiào zǒulù huí jiā, yào bàn ge xiǎoshí.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "两 (liǎng)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "贵 (guì)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "洗 (xǐ)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "生日 (shēngrì)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "从 (cóng)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "等 (děng)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-e"
+              },
+              "transcript": null,
+              "explanation": "Tôi đi bộ từ trường về nhà, mất nửa tiếng. Chỗ trống cần 从 (cóng) – từ: trước 学校 cần giới từ chỉ điểm xuất phát. (Từ 洗 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q024",
+              "type": "mcq",
+              "prompt": "这个手机太（ ）了，我不买。 (Zhè ge shǒujī tài ( ) le, wǒ bù mǎi.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "两 (liǎng)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "贵 (guì)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "洗 (xǐ)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "生日 (shēngrì)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "从 (cóng)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "等 (děng)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "Chiếc điện thoại này đắt quá, tôi không mua. Chỗ trống cần 贵 (guì) – đắt: trong 太…了 cần một tính từ, và đây là lý do không mua. (Từ 洗 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q025",
+              "type": "mcq",
+              "prompt": "我买了（ ）个面包，一个给你，一个给我。 (Wǒ mǎi le ( ) ge miànbāo, yī ge gěi nǐ, yī ge gěi wǒ.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "两 (liǎng)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "贵 (guì)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "洗 (xǐ)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "生日 (shēngrì)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "从 (cóng)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "等 (děng)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "Tôi mua hai cái bánh mì, một cái cho bạn, một cái cho tôi. Chỗ trống cần 两 (liǎng) – hai: trước lượng từ 个 cần số từ; một cái cho bạn và một cái cho tôi là hai cái. (Từ 洗 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r3-s02",
+          "blueprintPart": "r3",
+          "title": "Phần 3",
+          "instruction": "Chọn từ thích hợp trong A–F điền vào chỗ trống. Mỗi từ dùng một lần, có một từ thừa.",
+          "imageKey": null,
+          "questions": [
+            {
+              "sourceKey": "hsk1:b02:q026",
+              "type": "mcq",
+              "prompt": "我不（ ）他叫什么名字。 (Wǒ bù ( ) tā jiào shénme míngzi.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "唱歌 (chànggē)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "知道 (zhīdào)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "远 (yuǎn)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "给 (gěi)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "岁 (suì)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "旁边 (pángbiān)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "Tôi không biết anh ấy tên là gì. Chỗ trống cần 知道 (zhīdào) – biết: sau 不 cần một động từ, tân ngữ là “anh ấy tên là gì”. (Từ 岁 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q027",
+              "type": "mcq",
+              "prompt": "书店在图书馆（ ），不在里边。 (Shūdiàn zài túshūguǎn ( ), bù zài lǐbian.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "唱歌 (chànggē)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "知道 (zhīdào)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "远 (yuǎn)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "给 (gěi)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "岁 (suì)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "旁边 (pángbiān)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-f"
+              },
+              "transcript": null,
+              "explanation": "Hiệu sách ở bên cạnh thư viện, không ở bên trong. Chỗ trống cần 旁边 (pángbiān) – bên cạnh: sau 在图书馆 cần từ chỉ vị trí, trái với 里边. (Từ 岁 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q028",
+              "type": "mcq",
+              "prompt": "妹妹很喜欢（ ），她的歌很好听。 (Mèimei hěn xǐhuan ( ), tā de gē hěn hǎotīng.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "唱歌 (chànggē)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "知道 (zhīdào)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "远 (yuǎn)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "给 (gěi)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "岁 (suì)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "旁边 (pángbiān)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "Em gái rất thích hát, bài hát của em ấy rất hay. Chỗ trống cần 唱歌 (chànggē) – hát: sau 喜欢 cần một hoạt động hợp với “bài hát của em ấy rất hay”. (Từ 岁 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q029",
+              "type": "mcq",
+              "prompt": "机场很（ ），我们打车去吧。 (Jīchǎng hěn ( ), wǒmen dǎchē qù ba.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "唱歌 (chànggē)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "知道 (zhīdào)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "远 (yuǎn)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "给 (gěi)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "岁 (suì)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "旁边 (pángbiān)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-c"
+              },
+              "transcript": null,
+              "explanation": "Sân bay rất xa, chúng ta bắt taxi đi nhé. Chỗ trống cần 远 (yuǎn) – xa: sau 很 cần một tính từ, và đây là lý do phải bắt taxi. (Từ 岁 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q030",
+              "type": "mcq",
+              "prompt": "请（ ）我一杯水。 (Qǐng ( ) wǒ yī bēi shuǐ.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "唱歌 (chànggē)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "知道 (zhīdào)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "远 (yuǎn)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "给 (gěi)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "岁 (suì)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "旁边 (pángbiān)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-d"
+              },
+              "transcript": null,
+              "explanation": "Làm ơn cho tôi một cốc nước. Chỗ trống cần 给 (gěi) – đưa, cho: động từ có hai tân ngữ: đưa cho ai (我) cái gì (一杯水). (Từ 岁 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r3-s03",
+          "blueprintPart": "r3",
+          "title": "Phần 3",
+          "instruction": "Chọn từ thích hợp trong A–F điền vào chỗ trống. Mỗi từ dùng một lần, có một từ thừa.",
+          "imageKey": null,
+          "questions": [
+            {
+              "sourceKey": "hsk1:b02:q031",
+              "type": "mcq",
+              "prompt": "早饭我吃了一个（ ）和一个包子。 (Zǎofàn wǒ chī le yī ge ( ) hé yī ge bāozi.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "号 (hào)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "干净 (gānjìng)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "正在 (zhèngzài)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "起床 (qǐchuáng)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "穿 (chuān)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "鸡蛋 (jīdàn)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-f"
+              },
+              "transcript": null,
+              "explanation": "Bữa sáng tôi ăn một quả trứng gà và một cái bánh bao. Chỗ trống cần 鸡蛋 (jīdàn) – trứng gà: sau 一个 cần danh từ chỉ món ăn. (Từ 号 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q032",
+              "type": "mcq",
+              "prompt": "他今天（ ）了新衣服，很好看。 (Tā jīntiān ( ) le xīn yīfu, hěn hǎokàn.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "号 (hào)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "干净 (gānjìng)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "正在 (zhèngzài)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "起床 (qǐchuáng)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "穿 (chuān)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "鸡蛋 (jīdàn)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-e"
+              },
+              "transcript": null,
+              "explanation": "Hôm nay anh ấy mặc quần áo mới, rất đẹp. Chỗ trống cần 穿 (chuān) – mặc: trước 了 cần động từ đi với tân ngữ 衣服. (Từ 号 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q033",
+              "type": "mcq",
+              "prompt": "你的房间真（ ）！ (Nǐ de fángjiān zhēn ( )!)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "号 (hào)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "干净 (gānjìng)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "正在 (zhèngzài)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "起床 (qǐchuáng)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "穿 (chuān)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "鸡蛋 (jīdàn)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "Phòng của bạn sạch thật! Chỗ trống cần 干净 (gānjìng) – sạch sẽ: sau 真 cần một tính từ tả căn phòng. (Từ 号 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q034",
+              "type": "mcq",
+              "prompt": "弟弟还没（ ），他昨天很晚睡觉。 (Dìdi hái méi ( ), tā zuótiān hěn wǎn shuìjiào.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "号 (hào)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "干净 (gānjìng)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "正在 (zhèngzài)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "起床 (qǐchuáng)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "穿 (chuān)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "鸡蛋 (jīdàn)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-d"
+              },
+              "transcript": null,
+              "explanation": "Em trai vẫn chưa dậy, hôm qua em ấy ngủ rất muộn. Chỗ trống cần 起床 (qǐchuáng) – ngủ dậy: sau 还没 cần một động từ; vì ngủ muộn nên giờ vẫn chưa dậy. (Từ 号 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q035",
+              "type": "mcq",
+              "prompt": "别说话，孩子（ ）睡觉呢。 (Bié shuōhuà, háizi ( ) shuìjiào ne.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "号 (hào)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "干净 (gānjìng)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "正在 (zhèngzài)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "起床 (qǐchuáng)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "穿 (chuān)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "鸡蛋 (jīdàn)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-c"
+              },
+              "transcript": null,
+              "explanation": "Đừng nói chuyện, con đang ngủ đấy. Chỗ trống cần 正在 (zhèngzài) – đang: trước động từ 睡觉 và cuối câu có 呢 cần từ chỉ hành động đang diễn ra. (Từ 号 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r3-s04",
+          "blueprintPart": "r3",
+          "title": "Phần 3",
+          "instruction": "Chọn từ thích hợp trong A–F điền vào chỗ trống. Mỗi từ dùng một lần, có một từ thừa.",
+          "imageKey": null,
+          "questions": [
+            {
+              "sourceKey": "hsk1:b02:q036",
+              "type": "mcq",
+              "prompt": "今天（ ）昨天热，你别穿太多衣服。 (Jīntiān ( ) zuótiān rè, nǐ bié chuān tài duō yīfu.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "认真 (rènzhēn)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "比 (bǐ)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "忘 (wàng)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "放假 (fàngjià)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "票 (piào)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "怎么 (zěnme)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "Hôm nay nóng hơn hôm qua, bạn đừng mặc nhiều quần áo quá. Chỗ trống cần 比 (bǐ) – so với, hơn: giữa hai vế so sánh 今天 và 昨天, cần từ dùng để so sánh; cấu trúc: A + 比 + B + tính từ. (Từ 放假 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q037",
+              "type": "mcq",
+              "prompt": "对不起，我（ ）了你的名字。 (Duìbuqǐ, wǒ ( ) le nǐ de míngzi.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "认真 (rènzhēn)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "比 (bǐ)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "忘 (wàng)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "放假 (fàngjià)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "票 (piào)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "怎么 (zěnme)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-c"
+              },
+              "transcript": null,
+              "explanation": "Xin lỗi, tôi quên mất tên bạn rồi. Chỗ trống cần 忘 (wàng) – quên: trước 了 cần động từ đi với tân ngữ 你的名字 và hợp với lời xin lỗi. (Từ 放假 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q038",
+              "type": "mcq",
+              "prompt": "请在网上买（ ），车站人很多。 (Qǐng zài wǎng shang mǎi ( ), chēzhàn rén hěn duō.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "认真 (rènzhēn)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "比 (bǐ)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "忘 (wàng)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "放假 (fàngjià)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "票 (piào)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "怎么 (zěnme)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-e"
+              },
+              "transcript": null,
+              "explanation": "Hãy mua vé trên mạng, ở nhà ga đông người lắm. Chỗ trống cần 票 (piào) – vé: sau 买 cần một danh từ, là thứ người ta mua ở nhà ga. (Từ 放假 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q039",
+              "type": "mcq",
+              "prompt": "这个汉字（ ）读？我不认识。 (Zhè ge Hànzì ( ) dú? Wǒ bù rènshi.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "认真 (rènzhēn)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "比 (bǐ)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "忘 (wàng)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "放假 (fàngjià)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "票 (piào)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "怎么 (zěnme)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-f"
+              },
+              "transcript": null,
+              "explanation": "Chữ Hán này đọc thế nào? Tôi không biết chữ này. Chỗ trống cần 怎么 (zěnme) – thế nào, làm sao: trước động từ 读 cần từ để hỏi cách đọc. (Từ 放假 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q040",
+              "type": "mcq",
+              "prompt": "妹妹学习很（ ），她想上一个好大学。 (Mèimei xuéxí hěn ( ), tā xiǎng shàng yī ge hǎo dàxué.)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "认真 (rènzhēn)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "比 (bǐ)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "忘 (wàng)"
+                },
+                {
+                  "id": "opt-d",
+                  "text": "放假 (fàngjià)"
+                },
+                {
+                  "id": "opt-e",
+                  "text": "票 (piào)"
+                },
+                {
+                  "id": "opt-f",
+                  "text": "怎么 (zěnme)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "Em gái học rất chăm chỉ, em ấy muốn vào một trường đại học tốt. Chỗ trống cần 认真 (rènzhēn) – chăm chỉ, nghiêm túc: sau 很 cần một tính từ tả cách học. (Từ 放假 không dùng.)",
+              "difficulty": 2,
+              "tags": [
+                "chon-tu-dien",
+                "pm-04",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "r4-b01",
+          "blueprintPart": "r4",
+          "title": "Phần 4",
+          "instruction": "Đọc đoạn văn ngắn rồi trả lời câu hỏi có dấu ★.",
+          "imageKey": null,
+          "questions": [
+            {
+              "sourceKey": "hsk1:b02:q041",
+              "type": "mcq",
+              "prompt": "我有一个姐姐和一个弟弟。姐姐是大学生，弟弟是小学生。 (Wǒ yǒu yī ge jiějie hé yī ge dìdi. Jiějie shì dàxuéshēng, dìdi shì xiǎoxuéshēng.) ★ 谁是大学生？ (Shéi shì dàxuéshēng?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "弟弟 (dìdi)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "姐姐 (jiějie)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "姐姐和弟弟 (jiějie hé dìdi)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "Tôi có một chị gái và một em trai. Chị gái là sinh viên, em trai là học sinh tiểu học. ★ Ai là sinh viên? → 姐姐 (chị gái). Em trai là học sinh tiểu học nên không chọn được cả hai người.",
+              "difficulty": 2,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q042",
+              "type": "mcq",
+              "prompt": "那个书包很好看，要三百块钱，小雨觉得太贵了，没买。 (Nà ge shūbāo hěn hǎokàn, yào sānbǎi kuài qián, Xiǎoyǔ juéde tài guì le, méi mǎi.) ★ 小雨怎么没买书包？ (Xiǎoyǔ zěnme méi mǎi shūbāo?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "太贵了 (tài guì le)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "不好看 (bù hǎokàn)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "没有时间 (méiyǒu shíjiān)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "Chiếc cặp sách đó rất đẹp, giá ba trăm đồng, Tiểu Vũ thấy đắt quá nên không mua. ★ Sao Tiểu Vũ không mua cặp sách? → 太贵了 (đắt quá). Trong bài cặp sách rất đẹp, nên 不好看 sai; bài không nói về thời gian.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q043",
+              "type": "mcq",
+              "prompt": "前天天气很好，昨天下雨了，很冷。今天不下雨，我们出去走走吧。 (Qiántiān tiānqì hěn hǎo, zuótiān xià yǔ le, hěn lěng. Jīntiān bù xià yǔ, wǒmen chūqù zǒuzou ba.) ★ 哪天下雨了？ (Nǎ tiān xià yǔ le?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "前天 (qiántiān)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "今天 (jīntiān)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "昨天 (zuótiān)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-c"
+              },
+              "transcript": null,
+              "explanation": "Hôm kia thời tiết rất đẹp, hôm qua trời mưa, rất lạnh. Hôm nay không mưa, chúng ta ra ngoài đi dạo nhé. ★ Hôm nào trời mưa? → 昨天 (hôm qua). Hôm kia trời đẹp, hôm nay không mưa.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q044",
+              "type": "mcq",
+              "prompt": "我们班有十个女生，八个男生，老师很喜欢我们。 (Wǒmen bān yǒu shí ge nǚshēng, bā ge nánshēng, lǎoshī hěn xǐhuan wǒmen.) ★ 他们班有多少男生？ (Tāmen bān yǒu duōshao nánshēng?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "八个 (bā ge)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "十个 (shí ge)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "十八个 (shíbā ge)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "Lớp chúng tôi có mười bạn nữ, tám bạn nam, giáo viên rất quý chúng tôi. ★ Lớp họ có bao nhiêu bạn nam? → 八个 (tám bạn). Mười là số bạn nữ, mười tám là số học sinh cả lớp.",
+              "difficulty": 2,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q045",
+              "type": "mcq",
+              "prompt": "去那个地方，坐飞机要两个小时，坐火车要八个小时，我想坐飞机。 (Qù nà ge dìfang, zuò fēijī yào liǎng ge xiǎoshí, zuò huǒchē yào bā ge xiǎoshí, wǒ xiǎng zuò fēijī.) ★ 坐火车要几个小时？ (Zuò huǒchē yào jǐ ge xiǎoshí?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "两个小时 (liǎng ge xiǎoshí)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "六个小时 (liù ge xiǎoshí)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "八个小时 (bā ge xiǎoshí)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-c"
+              },
+              "transcript": null,
+              "explanation": "Đến nơi đó, đi máy bay mất hai tiếng, đi tàu hỏa mất tám tiếng, tôi muốn đi máy bay. ★ Đi tàu hỏa mất mấy tiếng? → 八个小时 (tám tiếng). Hai tiếng là thời gian đi máy bay.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q046",
+              "type": "mcq",
+              "prompt": "这个饭店的面条儿很好吃，包子不好吃，我们吃面条儿吧。 (Zhè ge fàndiàn de miàntiáor hěn hǎochī, bāozi bù hǎochī, wǒmen chī miàntiáor ba.) ★ 他觉得什么好吃？ (Tā juéde shénme hǎochī?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "包子 (bāozi)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "面条儿 (miàntiáor)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "米饭 (mǐfàn)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "Mì của nhà hàng này rất ngon, bánh bao không ngon, chúng ta ăn mì đi. ★ Anh ấy thấy món gì ngon? → 面条儿 (mì). Anh ấy nói bánh bao không ngon, còn cơm thì không nhắc đến.",
+              "difficulty": 2,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q047",
+              "type": "mcq",
+              "prompt": "弟弟生病了，今天没去上学。下午妈妈请假，和他一起去看医生。 (Dìdi shēngbìng le, jīntiān méi qù shàngxué. Xiàwǔ māma qǐngjià, hé tā yīqǐ qù kàn yīshēng.) ★ 谁生病了？ (Shéi shēngbìng le?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "妈妈 (māma)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "医生 (yīshēng)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "弟弟 (dìdi)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-c"
+              },
+              "transcript": null,
+              "explanation": "Em trai bị ốm, hôm nay không đi học. Buổi chiều mẹ xin nghỉ, cùng em đi khám bác sĩ. ★ Ai bị ốm? → 弟弟 (em trai). Mẹ chỉ xin nghỉ để đi khám cùng em.",
+              "difficulty": 2,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q048",
+              "type": "mcq",
+              "prompt": "姐姐爱唱歌，我爱打球，我们都喜欢看电影。 (Jiějie ài chànggē, wǒ ài dǎqiú, wǒmen dōu xǐhuan kàn diànyǐng.) ★ 他们都喜欢什么？ (Tāmen dōu xǐhuan shénme?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "看电影 (kàn diànyǐng)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "唱歌 (chànggē)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "打球 (dǎqiú)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "Chị gái thích hát, tôi thích chơi bóng, chúng tôi đều thích xem phim. ★ Họ đều thích gì? → 看电影 (xem phim). 都 nghĩa là cả hai đều thích; hát là sở thích của chị, chơi bóng là sở thích của anh ấy.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q049",
+              "type": "mcq",
+              "prompt": "我们学校有一个很大的图书馆，图书馆后边是教学楼，前边有很多树。 (Wǒmen xuéxiào yǒu yī ge hěn dà de túshūguǎn, túshūguǎn hòubian shì jiàoxuélóu, qiánbian yǒu hěn duō shù.) ★ 教学楼在哪儿？ (Jiàoxuélóu zài nǎr?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "图书馆前边 (túshūguǎn qiánbian)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "图书馆后边 (túshūguǎn hòubian)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "图书馆里边 (túshūguǎn lǐbian)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "Trường chúng tôi có một thư viện rất lớn, phía sau thư viện là tòa nhà dạy học, phía trước có rất nhiều cây. ★ Tòa nhà dạy học ở đâu? → 图书馆后边 (phía sau thư viện). Phía trước thư viện là cây.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q050",
+              "type": "mcq",
+              "prompt": "我们到车站了。现在是九点，火车十点开，我们吃点儿东西吧。 (Wǒmen dào chēzhàn le. Xiànzài shì jiǔ diǎn, huǒchē shí diǎn kāi, wǒmen chī diǎnr dōngxi ba.) ★ 他们现在在哪儿？ (Tāmen xiànzài zài nǎr?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "机场 (jīchǎng)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "饭店 (fàndiàn)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "车站 (chēzhàn)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-c"
+              },
+              "transcript": null,
+              "explanation": "Chúng ta đến ga rồi. Bây giờ là chín giờ, mười giờ tàu chạy, chúng ta ăn chút gì đi. ★ Bây giờ họ ở đâu? → 车站 (nhà ga). 到车站了 nghĩa là đã đến ga; họ đi tàu hỏa nên không phải ở sân bay, và bài không nhắc đến nhà hàng.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q051",
+              "type": "mcq",
+              "prompt": "今天是三月六号，后天是爷爷的生日，我们都要回家吃饭。 (Jīntiān shì sānyuè liù hào, hòutiān shì yéye de shēngrì, wǒmen dōu yào huí jiā chīfàn.) ★ 爷爷的生日是哪天？ (Yéye de shēngrì shì nǎ tiān?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "三月六号 (sānyuè liù hào)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "三月八号 (sānyuè bā hào)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "三月九号 (sānyuè jiǔ hào)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "Hôm nay là ngày mùng sáu tháng ba, ngày kia là sinh nhật ông, chúng tôi đều sẽ về nhà ăn cơm. ★ Sinh nhật ông vào ngày nào? → 三月八号 (mùng tám tháng ba). Hôm nay là mùng sáu, 后天 là hai ngày sau nên là mùng tám.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q052",
+              "type": "mcq",
+              "prompt": "我会说一点儿中文，我觉得汉字很难，有很多字我不认识。 (Wǒ huì shuō yīdiǎnr Zhōngwén, wǒ juéde Hànzì hěn nán, yǒu hěn duō zì wǒ bù rènshi.) ★ 他觉得什么很难？ (Tā juéde shénme hěn nán?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "汉字 (Hànzì)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "听写 (tīngxiě)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "考试 (kǎoshì)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "Tôi biết nói một chút tiếng Trung, tôi thấy chữ Hán rất khó, có nhiều chữ tôi không biết. ★ Anh ấy thấy cái gì khó? → 汉字 (chữ Hán). Bài không nhắc đến nghe viết hay thi.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q053",
+              "type": "mcq",
+              "prompt": "我哥哥在机场工作，他今天不上班，在家休息。 (Wǒ gēge zài jīchǎng gōngzuò, tā jīntiān bù shàngbān, zài jiā xiūxi.) ★ 哥哥今天在哪儿？ (Gēge jīntiān zài nǎr?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "机场 (jīchǎng)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "家里 (jiāli)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "车站 (chēzhàn)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "Anh trai tôi làm việc ở sân bay, hôm nay anh ấy không đi làm, ở nhà nghỉ. ★ Hôm nay anh trai ở đâu? → 家里 (ở nhà). Sân bay là nơi anh ấy làm việc, nhưng hôm nay anh ấy không đi làm.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q054",
+              "type": "mcq",
+              "prompt": "我家在三楼，我朋友的家在五楼，我常常去他家玩儿。 (Wǒ jiā zài sān lóu, wǒ péngyou de jiā zài wǔ lóu, wǒ chángcháng qù tā jiā wánr.) ★ 他朋友的家在几楼？ (Tā péngyou de jiā zài jǐ lóu?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "三楼 (sān lóu)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "四楼 (sì lóu)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "五楼 (wǔ lóu)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-c"
+              },
+              "transcript": null,
+              "explanation": "Nhà tôi ở tầng ba, nhà bạn tôi ở tầng năm, tôi thường sang nhà bạn ấy chơi. ★ Nhà bạn của anh ấy ở tầng mấy? → 五楼 (tầng năm). Tầng ba là nhà của người nói.",
+              "difficulty": 2,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q055",
+              "type": "mcq",
+              "prompt": "我忘了拿手机，手机还在书店。我现在回去找。 (Wǒ wàng le ná shǒujī, shǒujī hái zài shūdiàn. Wǒ xiànzài huíqù zhǎo.) ★ 他回书店做什么？ (Tā huí shūdiàn zuò shénme?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "找手机 (zhǎo shǒujī)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "买书 (mǎi shū)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "找朋友 (zhǎo péngyou)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "Tôi quên cầm điện thoại, điện thoại vẫn ở hiệu sách. Bây giờ tôi quay lại tìm. ★ Anh ấy quay lại hiệu sách làm gì? → 找手机 (tìm điện thoại). Điện thoại còn ở hiệu sách nên anh ấy quay lại tìm, không phải để mua sách.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q056",
+              "type": "mcq",
+              "prompt": "一杯牛奶五块钱，一个面包八块钱，我都买了。 (Yī bēi niúnǎi wǔ kuài qián, yī ge miànbāo bā kuài qián, wǒ dōu mǎi le.) ★ 他用了多少钱？ (Tā yòng le duōshao qián?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "五块 (wǔ kuài)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "八块 (bā kuài)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "十三块 (shísān kuài)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-c"
+              },
+              "transcript": null,
+              "explanation": "Một cốc sữa năm đồng, một cái bánh mì tám đồng, tôi mua cả hai. ★ Anh ấy đã tiêu bao nhiêu tiền? → 十三块 (mười ba đồng). 都买了 nghĩa là mua cả hai: 5 + 8 = 13.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q057",
+              "type": "mcq",
+              "prompt": "小雨是我的中学同学，她现在在国外学习。明年她回国，我们在北京见面。 (Xiǎoyǔ shì wǒ de zhōngxué tóngxué, tā xiànzài zài guówài xuéxí. Míngnián tā huí guó, wǒmen zài Běijīng jiànmiàn.) ★ 小雨现在在哪儿？ (Xiǎoyǔ xiànzài zài nǎr?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "国外 (guówài)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "北京 (Běijīng)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "中学 (zhōngxué)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "Tiểu Vũ là bạn học thời trung học của tôi, bây giờ cô ấy học ở nước ngoài. Năm sau cô ấy về nước, chúng tôi gặp nhau ở Bắc Kinh. ★ Bây giờ Tiểu Vũ ở đâu? → 国外 (nước ngoài). Bắc Kinh là nơi họ sẽ gặp nhau vào năm sau.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q058",
+              "type": "mcq",
+              "prompt": "我哥哥二十岁，姐姐二十三岁，我十八岁，我们都是大学生。 (Wǒ gēge èrshí suì, jiějie èrshísān suì, wǒ shíbā suì, wǒmen dōu shì dàxuéshēng.) ★ 谁最大？ (Shéi zuì dà?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "哥哥 (gēge)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "姐姐 (jiějie)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "他 (tā)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "Anh trai tôi hai mươi tuổi, chị gái hai mươi ba tuổi, tôi mười tám tuổi, chúng tôi đều là sinh viên. ★ Ai lớn tuổi nhất? → 姐姐 (chị gái). Hai mươi ba là số tuổi lớn nhất trong ba người.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q059",
+              "type": "mcq",
+              "prompt": "今天很冷，外边风也很大，我们别出去玩儿了，在家看电视吧。 (Jīntiān hěn lěng, wàibian fēng yě hěn dà, wǒmen bié chūqù wánr le, zài jiā kàn diànshì ba.) ★ 今天外边怎么了？ (Jīntiān wàibian zěnme le?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "风很大 (fēng hěn dà)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "下雨了 (xià yǔ le)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "很热 (hěn rè)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "Hôm nay rất lạnh, bên ngoài gió cũng rất to, chúng ta đừng ra ngoài chơi nữa, ở nhà xem ti vi đi. ★ Hôm nay bên ngoài thế nào? → 风很大 (gió rất to). Trời lạnh chứ không nóng, và bài không nói trời mưa.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q060",
+              "type": "mcq",
+              "prompt": "我有一个外国网友，他会说中文，不会写汉字。 (Wǒ yǒu yī ge wàiguó wǎngyǒu, tā huì shuō Zhōngwén, bù huì xiě Hànzì.) ★ 他的网友会做什么？ (Tā de wǎngyǒu huì zuò shénme?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "写汉字 (xiě Hànzì)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "唱中文歌 (chàng Zhōngwén gē)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "说中文 (shuō Zhōngwén)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-c"
+              },
+              "transcript": null,
+              "explanation": "Tôi có một người bạn trên mạng là người nước ngoài, anh ấy biết nói tiếng Trung, không biết viết chữ Hán. ★ Bạn trên mạng của anh ấy biết làm gì? → 说中文 (nói tiếng Trung). 不会写汉字 nghĩa là không biết viết chữ Hán; bài không nói đến hát.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q061",
+              "type": "mcq",
+              "prompt": "早上我吃了面包和鸡蛋，没吃包子。包子我中午吃。 (Zǎoshang wǒ chī le miànbāo hé jīdàn, méi chī bāozi. Bāozi wǒ zhōngwǔ chī.) ★ 他早上没吃什么？ (Tā zǎoshang méi chī shénme?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "面包 (miànbāo)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "包子 (bāozi)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "鸡蛋 (jīdàn)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "Buổi sáng tôi ăn bánh mì và trứng gà, không ăn bánh bao. Bánh bao để trưa tôi ăn. ★ Buổi sáng anh ấy không ăn gì? → 包子 (bánh bao). Bánh mì và trứng gà anh ấy đã ăn rồi.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung",
+                "ngu-phap"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q062",
+              "type": "mcq",
+              "prompt": "商店上午九点开门，晚上十点关门。现在八点半，我们等一会儿吧。 (Shāngdiàn shàngwǔ jiǔ diǎn kāi mén, wǎnshang shí diǎn guān mén. Xiànzài bā diǎn bàn, wǒmen děng yīhuìr ba.) ★ 商店几点开门？ (Shāngdiàn jǐ diǎn kāi mén?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "八点半 (bā diǎn bàn)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "九点 (jiǔ diǎn)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "十点 (shí diǎn)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-b"
+              },
+              "transcript": null,
+              "explanation": "Cửa hàng mở cửa lúc chín giờ sáng, đóng cửa lúc mười giờ tối. Bây giờ là tám rưỡi, chúng ta đợi một lát nhé. ★ Mấy giờ cửa hàng mở cửa? → 九点 (chín giờ). Tám rưỡi là giờ hiện tại, mười giờ là giờ đóng cửa.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q063",
+              "type": "mcq",
+              "prompt": "明天学校放假，我不用上课，我想坐车去看爷爷奶奶。 (Míngtiān xuéxiào fàngjià, wǒ bùyòng shàngkè, wǒ xiǎng zuò chē qù kàn yéye nǎinai.) ★ 明天他想去哪儿？ (Míngtiān tā xiǎng qù nǎr?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "学校 (xuéxiào)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "电影院 (diànyǐngyuàn)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "爷爷奶奶家 (yéye nǎinai jiā)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-c"
+              },
+              "transcript": null,
+              "explanation": "Ngày mai trường được nghỉ, tôi không phải lên lớp, tôi muốn đi xe đến thăm ông bà. ★ Ngày mai anh ấy muốn đi đâu? → 爷爷奶奶家 (nhà ông bà). 看爷爷奶奶 nghĩa là đến thăm ông bà; trường nghỉ nên anh ấy không đến trường.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung"
+              ]
+            },
+            {
+              "sourceKey": "hsk1:b02:q064",
+              "type": "mcq",
+              "prompt": "爸爸的车坏了，今天不能开。他给朋友打电话，请朋友来帮忙。 (Bàba de chē huài le, jīntiān bù néng kāi. Tā gěi péngyou dǎ diànhuà, qǐng péngyou lái bāngmáng.) ★ 谁来帮忙？ (Shéi lái bāngmáng?)",
+              "imageKey": null,
+              "options": [
+                {
+                  "id": "opt-a",
+                  "text": "爸爸的朋友 (bàba de péngyou)"
+                },
+                {
+                  "id": "opt-b",
+                  "text": "妈妈 (māma)"
+                },
+                {
+                  "id": "opt-c",
+                  "text": "爸爸的老师 (bàba de lǎoshī)"
+                }
+              ],
+              "answer": {
+                "optionId": "opt-a"
+              },
+              "transcript": null,
+              "explanation": "Xe của bố bị hỏng, hôm nay không lái được. Bố gọi điện cho bạn, nhờ bạn đến giúp. ★ Ai đến giúp? → 爸爸的朋友 (bạn của bố). Bố gọi điện nhờ bạn; bài không nhắc đến mẹ hay thầy giáo.",
+              "difficulty": 3,
+              "tags": [
+                "doc-hieu-doan",
+                "sc-08",
+                "tu-vung"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "review": {
+    "status": "approved",
+    "reviewer": "Claude (AI), agent duyệt độc lập review:bank-02, theo uỷ quyền của PO (Q493)",
+    "reviewedAt": "2026-12-12",
+    "notes": [
+      "2 vòng duyệt, mỗi vòng đọc và tự giải đủ 64 câu không xem đáp án.",
+      "Vòng 1 trả về q020 (bản dịch), q036 (câu và điểm ngữ pháp), q050 (đáp án không có căn cứ trong đoạn); đã sửa và duyệt lại."
+    ]
+  }
+}

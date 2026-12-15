@@ -1803,6 +1803,7 @@ chưa xoá có `pinyinTone`; âm tiết từ mọi `Word.pinyinTone`), vì image
 
 **Tải lên.** `batch` đúng shape file `backend/content/hsk1/meanings/batch-NN.json` (1–200 `entries`;
 shape sai → `400 REQUEST_VALIDATION_FAILED`; body tối đa theo giới hạn JSON mặc định của app).
+Lô của cấp khác HSK1 → `400 MEANING_BATCH_LEVEL_MISMATCH`, không tạo `ImportJob` (nạp bằng CLI `content:import:meanings`).
 `review` trong body bị bỏ qua, luôn lưu `pending`. Lô lưu thành `ImportJob` (`entityType = word`,
 `fileChecksum = contentSha256`, `summary = { batch, contentSha256, issues, ... }`): `ready` khi không
 có lỗi, `failed` kèm `issues[{ code, path, message }]` (mã lỗi như `content:check:meanings`, gồm
