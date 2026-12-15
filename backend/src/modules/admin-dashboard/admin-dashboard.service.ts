@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 import type { ApiSuccessResponse } from '../../common/interfaces/api-response.interface';
+import { addDays, dayStart } from '../../common/utils/vietnam-day';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertAdminActor, CmsActor } from '../cms/cms-workflow';
 
@@ -14,12 +15,7 @@ import {
   recentActivity,
   skillRates,
 } from './dashboard-queries';
-import {
-  addDays,
-  DASHBOARD_TIMEZONE,
-  dashboardRange,
-  dayStart,
-} from './dashboard-range';
+import { DASHBOARD_TIMEZONE, dashboardRange } from './dashboard-range';
 import { AdminDashboardQueryDto } from './dto/admin-dashboard-query.dto';
 import { AdminDashboardDto } from './dto/admin-dashboard-response.dto';
 import { maskLearnerName } from './mask-learner-name';
@@ -65,7 +61,7 @@ export class AdminDashboardService {
           scoreDistribution: current.distribution,
           skills: await skillRates(tx, period),
           content: await contentQuality(tx, period),
-          operations: await operations(tx, period, range),
+          operations: await operations(tx, period, range, now),
           activity: activity.map(({ name, ...row }) => ({
             ...row,
             learner: maskLearnerName(name),

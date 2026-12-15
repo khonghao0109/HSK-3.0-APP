@@ -32,6 +32,7 @@ khoá hay quên câu `SELECT` thì E đỏ. Phân loại "không xuất" thì kh
 | Kết quả luyện phát âm | `PronunciationAttempt` | `pronunciationAttempts` | giữ | E |
 | File ghi âm phát âm | không có bảng, không có file (Q500) | — | — | không áp dụng; M7.2 phải bổ sung test khi có route chấm |
 | Chat AI | `AiChatAccess`, `AiConversation`, `AiMessage`, `AiFeedback`, `AiTurn`, `AiUsageDay` | `aiChat` | xoá | E; `ai-chat-data.e2e-spec.ts` |
+| Báo lỗi nội dung, khiếu nại | `ContentReport`, `ContentReportAppeal` | `contentReports` (`appeal`), không có admin đã xử lý | giữ dòng, xoá mô tả và lý do khiếu nại; job xoá dòng sau 24 tháng kể từ lúc đóng | E; `content-report.e2e-spec.ts` |
 | Lượt thi, câu trả lời, nhật ký thi, Sổ lỗi | `ExamAttempt`, `ExamAnswer`, `ExamAttemptEvent` | `examAttempts` (`answers`, `events`) | giữ | E |
 | Đề đã chốt lúc thi | `ExamAttemptSnapshot` | không xuất (nội dung đề, không phải dữ liệu người học) | giữ | E |
 | Kết quả thi | `Result`, `ResultSkillScore` | `results` (`skillScores`) | giữ | E |

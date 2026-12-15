@@ -358,6 +358,9 @@ model User {
   aiTurns                  AiTurn[]
   aiUsageDays              AiUsageDay[]
   aiRuntimeStateUpdates    AiRuntimeState[]         @relation("AiRuntimeStateUpdatedBy")
+  contentReports           ContentReport[]
+  handledContentReports    ContentReport[]          @relation("ContentReportHandler")
+  handledReportAppeals     ContentReportAppeal[]    @relation("ContentReportAppealHandler")
 
   @@index([role])
   @@index([status, deletedAt])
@@ -2615,4 +2618,93 @@ model AiRuntimeState {
   updatedAt    DateTime  @default(now()) @updatedAt
 
   updatedBy User? @relation("AiRuntimeStateUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+}
+
+/// M5.6 (Q519): 7 loại lỗi; ưu tiên Cao = inappropriate, wrong_answer, copyright.
+enum ContentReportCategory {
+  wrong_meaning
+  wrong_pinyin
+  audio_problem
+  inappropriate
+  wrong_answer
+  copyright
+  other
+}
+
+/// Nhãn người học thấy: Đã nhận, Đang xử lý, Đã giải quyết, Không phải lỗi.
+/// `new` và `in_progress` là đang mở.
+enum ContentReportStatus {
+  new
+  in_progress
+  resolved
+  rejected
+}
+
+enum ContentReportOutcome {
+  fixed
+  not_an_error
+  duplicate
+  cannot_reproduce
+  removed
+}
+
+/// M5.6 (Q519): báo lỗi nội dung của người học. `targetType` chỉ nhận word,
+/// lesson, question, video (CHECK). `targetLabel` là tên nội dung lúc gửi.
+/// Không lưu IP, thiết bị, ảnh. Hai hạn tính sẵn lúc gửi; "quá hạn" tính lúc
+/// truy vấn. Xoá sau 24 tháng kể từ lúc đóng (`content-report.purge-closed`).
+/// SQL-only: các CHECK và partial unique index
+/// "ContentReport_one_open_per_user_target_key" (userId, targetType, targetId,
+/// category) WHERE status IN ('new', 'in_progress').
+model ContentReport {
+  id                 Int                   @id @default(autoincrement())
+  userId             Int
+  targetType         ContentEntityType
+  targetId           Int
+  /// Câu hỏi: `questionVersion` trong bản chụp đề. Loại khác: số revision CMS
+  /// đang xuất bản lúc gửi, 0 khi nội dung chưa từng xuất bản qua CMS.
+  contentVersion     Int
+  targetLabel        String
+  category           ContentReportCategory
+  /// Chữ người học viết; NULL sau khi ẩn danh tài khoản.
+  description        String?
+  status             ContentReportStatus   @default(new)
+  outcome            ContentReportOutcome?
+  reply              String?
+  handledById        Int?
+  createdAt          DateTime              @default(now())
+  firstResponseDueAt DateTime
+  resolveDueAt       DateTime
+  firstRespondedAt   DateTime?
+  closedAt           DateTime?
+  updatedAt          DateTime              @updatedAt
+
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  handledBy User?                @relation("ContentReportHandler", fields: [handledById], references: [id], onDelete: Restrict)
+  appeal    ContentReportAppeal?
+
+  @@index([status, targetType, targetId, category])
+  @@index([userId, createdAt])
+}
+
+/// M5.7 (Q519): một khiếu nại cho mỗi báo cáo, trong 30 ngày sau khi đóng.
+model ContentReportAppeal {
+  id                 Int                   @id @default(autoincrement())
+  reportId           Int                   @unique
+  /// Chữ người học viết; NULL sau khi ẩn danh tài khoản.
+  reason             String?
+  status             ContentReportStatus   @default(new)
+  outcome            ContentReportOutcome?
+  reply              String?
+  handledById        Int?
+  createdAt          DateTime              @default(now())
+  firstResponseDueAt DateTime
+  resolveDueAt       DateTime
+  firstRespondedAt   DateTime?
+  closedAt           DateTime?
+  updatedAt          DateTime              @updatedAt
+
+  report    ContentReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  handledBy User?         @relation("ContentReportAppealHandler", fields: [handledById], references: [id], onDelete: Restrict)
+
+  @@index([status])
 }

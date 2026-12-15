@@ -1,6 +1,7 @@
 import { Prisma, Skill } from '@prisma/client';
 
 import { MEDIA_INGESTION_STUCK_PROCESSING_SQL } from '../cms/media-ingestion/media-ingestion.policy';
+import { queueTotal } from '../content-report/content-report-queue';
 
 import {
   ACTIVITY_ACTIONS,
@@ -172,6 +173,7 @@ export async function operations(
   tx: Tx,
   period: Period,
   days: { from: string; to: string },
+  now: Date,
 ): Promise<DashboardOperationsDto> {
   const [media] = await tx.$queryRaw<[{ stuck: number; cleanup: number }]>`
     SELECT
@@ -206,6 +208,7 @@ export async function operations(
     failedJobs,
     reminderEmails,
     reminderOptOuts: optOuts.count,
+    overdueContentReports: await queueTotal(tx, { overdue: true }, now),
   };
 }
 

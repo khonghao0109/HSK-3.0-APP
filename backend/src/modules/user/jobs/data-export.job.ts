@@ -18,6 +18,7 @@ import {
 } from '../../../infrastructure/storage/object-storage.port';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { readAiChatExport } from '../../ai/ai-chat-data';
+import { readContentReportExport } from '../../content-report/content-report-data';
 import type { PgBoss } from 'pg-boss' with { 'resolution-mode': 'import' };
 
 export interface DataExportJobPayload {
@@ -72,6 +73,8 @@ export const EXPORT_COVERAGE: ExportCoverage = {
     'AiFeedback',
     'AiTurn',
     'AiUsageDay',
+    'ContentReport',
+    'ContentReportAppeal',
   ],
   excluded: [
     {
@@ -122,6 +125,16 @@ export const EXPORT_COVERAGE: ExportCoverage = {
       model: 'AiFeedback.answerText',
       reason:
         'Bản chép câu trả lời cho trang báo cáo của admin; nội dung gốc đã có trong tin nhắn được xuất',
+    },
+    {
+      model: 'ContentReport.handledById',
+      reason:
+        'Định danh của admin đã xử lý báo lỗi, không phải dữ liệu của người học',
+    },
+    {
+      model: 'ContentReportAppeal.handledById',
+      reason:
+        'Định danh của admin đã xử lý khiếu nại, không phải dữ liệu của người học',
     },
     {
       model: 'AiRuntimeState',
@@ -1086,6 +1099,9 @@ export class DataExportJob implements OnApplicationBootstrap {
           // M7.4c2 (Q391): AI chat history, feedback, access and quota
           const aiChat = await readAiChatExport(tx, userId);
 
+          // M5.6 (Q519): content reports with their appeal
+          const contentReports = await readContentReportExport(tx, userId);
+
           // Base data snapshot
           const staticExportData = {
             user,
@@ -1113,6 +1129,7 @@ export class DataExportJob implements OnApplicationBootstrap {
             results: enrichedResults,
             auditLogs: auditLogRows,
             aiChat,
+            contentReports,
           };
 
           estimatedBytes = Buffer.byteLength(

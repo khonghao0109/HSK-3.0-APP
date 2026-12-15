@@ -12,6 +12,7 @@ import { PurgeAiQuotaLedgerJob } from './modules/ai/jobs/purge-ai-quota-ledger.j
 import { PurgeExpiredSessionsJob } from './modules/auth/jobs/purge-expired-sessions.job';
 import { SendEmailVerificationJob } from './modules/auth/jobs/send-email-verification.job';
 import { SendPasswordResetJob } from './modules/auth/jobs/send-password-reset.job';
+import { PurgeClosedContentReportsJob } from './modules/content-report/jobs/purge-closed-content-reports.job';
 import { AnonymizeAccountJob } from './modules/user/jobs/anonymize-account.job';
 import { SendAccountDeletionScheduledJob } from './modules/user/jobs/send-account-deletion-scheduled.job';
 import { DataExportJob } from './modules/user/jobs/data-export.job';
@@ -41,6 +42,7 @@ import { ScheduledPublishWorkerModule } from './modules/cms/scheduled-publish/sc
     DataExportJob,
     PurgeExpiredExportsJob,
     PurgeAiQuotaLedgerJob,
+    PurgeClosedContentReportsJob,
     SendStudyRemindersJob,
   ],
 })

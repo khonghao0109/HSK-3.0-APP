@@ -24,6 +24,7 @@ import { AdminUsersModule } from './modules/admin-users/admin-users.module';
 import { AiModule } from './modules/ai/ai.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CmsModule } from './modules/cms/cms.module';
+import { ContentReportModule } from './modules/content-report/content-report.module';
 import { DictionaryModule } from './modules/dictionary/dictionary.module';
 import { ExamModule } from './modules/exam/exam.module';
 import { HealthModule } from './modules/health/health.module';
@@ -96,6 +97,7 @@ import { PrismaModule } from './prisma/prisma.module';
     RemindersModule,
     AiModule,
     LearnerVideoModule,
+    ContentReportModule,
   ],
   controllers: [],
   providers: [

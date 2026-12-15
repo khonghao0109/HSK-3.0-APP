@@ -1,4 +1,6 @@
-import { dashboardRange, dayStart } from './dashboard-range';
+import { dayStart } from '../../common/utils/vietnam-day';
+
+import { dashboardRange } from './dashboard-range';
 
 describe('dashboardRange', () => {
   // 00:30 on 15/12 in Viet Nam, still 14/12 in UTC.

@@ -76,6 +76,7 @@ describe('DataExportJob', () => {
     let mockTx: {
       $queryRaw: jest.Mock;
       $executeRaw: jest.Mock;
+      contentReport: { findMany: jest.Mock };
     };
     let mockPrisma: {
       $transaction: jest.Mock;
@@ -88,6 +89,7 @@ describe('DataExportJob', () => {
       mockTx = {
         $queryRaw: jest.fn(),
         $executeRaw: jest.fn().mockResolvedValue(1),
+        contentReport: { findMany: jest.fn().mockResolvedValue([]) },
       };
 
       mockPrisma = {

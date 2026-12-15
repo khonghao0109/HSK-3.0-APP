@@ -3263,6 +3263,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/content-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ContentReportController_list"];
+        put?: never;
+        /** Always `201`, also when it answers the caller's earlier open report. */
+        post: operations["ContentReportController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content-reports/{reportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ContentReportController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content-reports/{reportId}/appeal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ContentReportController_appeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminContentReportController_queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content-reports/{reportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminContentReportController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content-reports/{reportId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["AdminContentReportController_transition"];
+        trace?: never;
+    };
+    "/api/v1/admin/content-reports/{reportId}/appeal/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["AdminContentReportController_transitionAppeal"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3520,6 +3633,8 @@ export interface components {
             stuckMedia: number;
             mediaCleanupRequired: number;
             reminderOptOuts: number;
+            /** @description Late rows of the content report queue now (Q519), appeals included. */
+            overdueContentReports: number;
         };
         AdminDashboardDto: {
             scoreDistribution: components["schemas"]["DashboardScoreBucketDto"][];
@@ -6415,6 +6530,174 @@ export interface components {
             youtubeVideoId: string;
             level: components["schemas"]["LearnerVideoLevelDto"];
             lineCount: number;
+        };
+        ContentReportAppealDto: {
+            /** @enum {string} */
+            status: "new" | "in_progress" | "resolved" | "rejected";
+            /** @enum {string|null} */
+            outcome: "fixed" | "not_an_error" | "duplicate" | "cannot_reproduce" | "removed" | null;
+            /** @description The admin's answer. */
+            reply: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            reason: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ContentReportDto: {
+            /** @enum {string} */
+            status: "new" | "in_progress" | "resolved" | "rejected";
+            /** @enum {string|null} */
+            outcome: "fixed" | "not_an_error" | "duplicate" | "cannot_reproduce" | "removed" | null;
+            /** @description The admin's answer. */
+            reply: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            /** @enum {string} */
+            targetType: "word" | "lesson" | "question" | "video";
+            /** @description Null for a question, whose id is never public. */
+            targetId: number | null;
+            /** @enum {string} */
+            category: "wrong_meaning" | "wrong_pinyin" | "audio_problem" | "inappropriate" | "wrong_answer" | "copyright" | "other";
+            description: string | null;
+            /**
+             * Format: date-time
+             * @description End of the 30-day window; null while the report is open.
+             */
+            appealUntil: string | null;
+            appeal: components["schemas"]["ContentReportAppealDto"] | null;
+            id: number;
+            /** @description Name of the content when the report was sent. */
+            targetLabel: string;
+            canAppeal: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreatedContentReportDto: {
+            /** @description True when `report` is the caller's earlier, still open report. */
+            alreadyReported: boolean;
+            report: components["schemas"]["ContentReportDto"];
+        };
+        CreateContentReportDto: {
+            /** @enum {string} */
+            targetType: "word" | "lesson" | "question" | "video";
+            /** @description Id of the word, lesson or video. */
+            targetId?: number;
+            /** @description `question` only: the caller's finished attempt. */
+            attemptId?: number;
+            /** @description `question` only: `questions[].key` of the attempt review. */
+            questionKey?: string;
+            /** @enum {string} */
+            category: "wrong_meaning" | "wrong_pinyin" | "audio_problem" | "inappropriate" | "wrong_answer" | "copyright" | "other";
+            /** @description Required for `other`. */
+            description?: string;
+        };
+        CreateContentReportAppealDto: {
+            reason: string;
+        };
+        AdminContentReportRowDto: {
+            /** @enum {string} */
+            kind: "report" | "appeal";
+            /** @enum {string} */
+            targetType: "word" | "lesson" | "question" | "video";
+            /** @enum {string} */
+            category: "wrong_meaning" | "wrong_pinyin" | "audio_problem" | "inappropriate" | "wrong_answer" | "copyright" | "other";
+            /** @enum {string} */
+            priority: "high" | "normal";
+            /** @enum {string} */
+            status: "new" | "in_progress" | "resolved" | "rejected";
+            /**
+             * Format: date-time
+             * @description Nearest deadline; null once closed.
+             */
+            dueAt: string | null;
+            /** @description Latest report of the row: the id for the detail and the actions. */
+            reportId: number;
+            targetId: number;
+            targetLabel: string;
+            reporterCount: number;
+            /**
+             * Format: date-time
+             * @description Oldest report of the row.
+             */
+            createdAt: string;
+            overdue: boolean;
+        };
+        ContentReportHandlerDto: {
+            name: string | null;
+            id: number;
+        };
+        AdminContentReportAppealDto: {
+            /** @enum {string} */
+            status: "new" | "in_progress" | "resolved" | "rejected";
+            /** @enum {string|null} */
+            outcome: "fixed" | "not_an_error" | "duplicate" | "cannot_reproduce" | "removed" | null;
+            /** @description The admin's answer. */
+            reply: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            handledBy: components["schemas"]["ContentReportHandlerDto"] | null;
+            /** Format: date-time */
+            firstRespondedAt: string | null;
+            reason: string | null;
+            /** @description Q519: the appeal is handled by the admin who closed the report; null before it is claimed. */
+            sameReviewer: boolean | null;
+            /** Format: date-time */
+            firstResponseDueAt: string;
+            /** Format: date-time */
+            resolveDueAt: string;
+            overdue: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminContentReportItemDto: {
+            /** @enum {string} */
+            status: "new" | "in_progress" | "resolved" | "rejected";
+            /** @enum {string|null} */
+            outcome: "fixed" | "not_an_error" | "duplicate" | "cannot_reproduce" | "removed" | null;
+            /** @description The admin's answer. */
+            reply: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            handledBy: components["schemas"]["ContentReportHandlerDto"] | null;
+            /** Format: date-time */
+            firstRespondedAt: string | null;
+            description: string | null;
+            appeal: components["schemas"]["AdminContentReportAppealDto"] | null;
+            id: number;
+            /** @description Question: version in the exam snapshot. Others: live CMS revision, 0 when never published there. */
+            contentVersion: number;
+            /** Format: date-time */
+            firstResponseDueAt: string;
+            /** Format: date-time */
+            resolveDueAt: string;
+            overdue: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminContentReportDetailDto: {
+            /** @enum {string} */
+            targetType: "word" | "lesson" | "question" | "video";
+            /** @enum {string} */
+            category: "wrong_meaning" | "wrong_pinyin" | "audio_problem" | "inappropriate" | "wrong_answer" | "copyright" | "other";
+            /** @enum {string} */
+            priority: "high" | "normal";
+            /** @description The requested report first, then earlier ones in the same state, at most 50. */
+            reports: components["schemas"]["AdminContentReportItemDto"][];
+            targetId: number;
+            targetLabel: string;
+            reporterCount: number;
+        };
+        TransitionContentReportDto: {
+            /** @enum {string} */
+            status: "in_progress" | "resolved" | "rejected";
+            /**
+             * @description `resolved`: fixed, removed, duplicate. `rejected`: not_an_error, cannot_reproduce.
+             * @enum {string}
+             */
+            outcome?: "fixed" | "not_an_error" | "duplicate" | "cannot_reproduce" | "removed";
+            /** @description Shown to the learner; required for `rejected`. */
+            reply?: string;
         };
         ApiResponseMetaDto: {
             /** Format: date-time */
@@ -13665,6 +13948,267 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["LearnerVideoDetailDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    ContentReportController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ContentReportDto"][];
+                        meta: components["schemas"]["ApiPageResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    ContentReportController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateContentReportDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["CreatedContentReportDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    ContentReportController_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                reportId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ContentReportDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    ContentReportController_appeal: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                reportId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateContentReportAppealDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["ContentReportDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AdminContentReportController_queue: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Default: every open row (`new` and `in_progress`). */
+                status?: "new" | "in_progress" | "resolved" | "rejected";
+                category?: "wrong_meaning" | "wrong_pinyin" | "audio_problem" | "inappropriate" | "wrong_answer" | "copyright" | "other";
+                /** @description `true`: late rows only. */
+                overdue?: "true";
+            };
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AdminContentReportRowDto"][];
+                        meta: components["schemas"]["ApiPageResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AdminContentReportController_detail: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                reportId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AdminContentReportDetailDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AdminContentReportController_transition: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                reportId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionContentReportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AdminContentReportDetailDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    AdminContentReportController_transitionAppeal: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                reportId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionContentReportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["AdminContentReportDetailDto"];
                         meta: components["schemas"]["ApiResponseMetaDto"];
                     };
                 };
