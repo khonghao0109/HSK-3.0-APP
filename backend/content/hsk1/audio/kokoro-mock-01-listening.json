@@ -1,0 +1,371 @@
+{
+  "schemaVersion": 1,
+  "manifestId": "kokoro-mock-01-listening",
+  "provider": "kokoro",
+  "language": "zh-CN",
+  "dataSource": {
+    "code": "HSK30_TTS_KOKORO_MOCK01",
+    "name": "Audio Kokoro phần Nghe đề thi thử HSK1 số 1, giọng zf_093 (55) và zm_089 (96)",
+    "version": "1",
+    "license": "Apache-2.0 (Kokoro v1.1-zh)",
+    "attribution": "Âm thanh được tạo bằng giọng đọc tổng hợp (Kokoro)."
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "reviewedAt": null,
+    "contentSha256": null
+  },
+  "items": [
+    {
+      "sourceKey": "hsk1:q0001",
+      "turns": [
+        {
+          "voice": 55,
+          "text": "我在喝茶。",
+          "pinyinTone": "wo3 zai4 he1 cha2"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0002",
+      "turns": [
+        {
+          "voice": 96,
+          "text": "今天下雨了。",
+          "pinyinTone": "jin1tian1 xia4 yu3 le5"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0003",
+      "turns": [
+        {
+          "voice": 55,
+          "text": "他在开车。",
+          "pinyinTone": "ta1 zai4 kai1che1"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0004",
+      "turns": [
+        {
+          "voice": 96,
+          "text": "我想买一个书包。",
+          "pinyinTone": "wo2 xiang2 mai3 yi2 ge5 shu1bao1"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0005",
+      "turns": [
+        {
+          "voice": 55,
+          "text": "妈妈在睡觉。",
+          "pinyinTone": "ma1ma5 zai4 shui4jiao4"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0006",
+      "turns": [
+        {
+          "voice": 96,
+          "text": "你叫什么名字？",
+          "pinyinTone": "ni3 jiao4 shen2me5 ming2zi5"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0007",
+      "turns": [
+        {
+          "voice": 55,
+          "text": "你今天去哪儿？",
+          "pinyinTone": "ni3 jin1tian1 qu4 nar3"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0008",
+      "turns": [
+        {
+          "voice": 96,
+          "text": "你喝茶还是喝水？",
+          "pinyinTone": "ni3 he1 cha2 hai2shi5 he1 shui3"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0009",
+      "turns": [
+        {
+          "voice": 55,
+          "text": "你家有几个人？",
+          "pinyinTone": "ni3 jia1 you2 ji3 ge5 ren2"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0010",
+      "turns": [
+        {
+          "voice": 96,
+          "text": "谢谢你！",
+          "pinyinTone": "xie4xie5 ni3"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0011",
+      "turns": [
+        {
+          "voice": 96,
+          "text": "你在做什么？",
+          "pinyinTone": "ni3 zai4 zuo4 shen2me5"
+        },
+        {
+          "voice": 55,
+          "text": "我在写汉字。",
+          "pinyinTone": "wo3 zai4 xie3 han4zi4"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0012",
+      "turns": [
+        {
+          "voice": 55,
+          "text": "你身体好吗？",
+          "pinyinTone": "ni3 shen1ti2 hao3 ma5"
+        },
+        {
+          "voice": 96,
+          "text": "我病了，想去医院看医生。",
+          "pinyinTone": "wo3 bing4 le5 xiang3 qu4 yi1yuan4 kan4 yi1sheng1"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0013",
+      "turns": [
+        {
+          "voice": 96,
+          "text": "这些水果多少钱？",
+          "pinyinTone": "zhe4xie1 shui2guo3 duo1shao5 qian2"
+        },
+        {
+          "voice": 55,
+          "text": "十块钱。",
+          "pinyinTone": "shi2 kuai4 qian2"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0014",
+      "turns": [
+        {
+          "voice": 55,
+          "text": "我们几点的火车？",
+          "pinyinTone": "wo3men5 ji2 dian3 de5 huo3che1"
+        },
+        {
+          "voice": 96,
+          "text": "九点，我们快走吧。",
+          "pinyinTone": "jiu2 dian3 wo3men5 kuai4 zou3 ba5"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0015",
+      "turns": [
+        {
+          "voice": 96,
+          "text": "这个饭店的菜很好吃。",
+          "pinyinTone": "zhe4ge5 fan4dian4 de5 cai4 hen2 hao3chi1"
+        },
+        {
+          "voice": 55,
+          "text": "是，我们明天再来吃吧。",
+          "pinyinTone": "shi4 wo3men5 ming2tian1 zai4 lai2 chi1 ba5"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0016",
+      "turns": [
+        {
+          "voice": 55,
+          "text": "我今天很忙，没有时间看电影。",
+          "pinyinTone": "wo3 jin1tian1 hen3 mang2 mei2you3 shi2jian1 kan4 dian4ying3"
+        },
+        {
+          "voice": 96,
+          "text": "问：她今天怎么不看电影？",
+          "pinyinTone": "wen4 ta1 jin1tian1 zen3me5 bu2 kan4 dian4ying3"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0017",
+      "turns": [
+        {
+          "voice": 96,
+          "text": "我儿子今年七岁，他是小学生。",
+          "pinyinTone": "wo3 er2zi5 jin1nian2 qi1 sui4 ta1 shi4 xiao3xue2sheng1"
+        },
+        {
+          "voice": 55,
+          "text": "问：他儿子多大了？",
+          "pinyinTone": "wen4 ta1 er2zi5 duo1 da4 le5"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0018",
+      "turns": [
+        {
+          "voice": 55,
+          "text": "明天是星期天，我想在家看书。",
+          "pinyinTone": "ming2tian1 shi4 xing1qi1tian1 wo2 xiang3 zai4 jia1 kan4 shu1"
+        },
+        {
+          "voice": 96,
+          "text": "问：她明天想做什么？",
+          "pinyinTone": "wen4 ta1 ming2tian1 xiang3 zuo4 shen2me5"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0019",
+      "turns": [
+        {
+          "voice": 96,
+          "text": "我的手机在桌子上，电脑在书包里。",
+          "pinyinTone": "wo3 de5 shou3ji1 zai4 zhuo1zi5 shang5 dian4nao3 zai4 shu1bao1 li5"
+        },
+        {
+          "voice": 55,
+          "text": "问：他的电脑在哪儿？",
+          "pinyinTone": "wen4 ta1 de5 dian4nao3 zai4 nar3"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    },
+    {
+      "sourceKey": "hsk1:q0020",
+      "turns": [
+        {
+          "voice": 55,
+          "text": "我坐飞机去北京，下午三点到。",
+          "pinyinTone": "wo3 zuo4 fei1ji1 qu4 bei3jing1 xia4wu3 san1 dian3 dao4"
+        },
+        {
+          "voice": 96,
+          "text": "问：她怎么去北京？",
+          "pinyinTone": "wen4 ta1 zen3me5 qu4 bei3jing1"
+        }
+      ],
+      "breakMs": 600,
+      "repeat": {
+        "times": 2,
+        "pauseMs": 2000
+      }
+    }
+  ]
+}

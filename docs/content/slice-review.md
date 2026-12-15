@@ -8,7 +8,11 @@ Người duyệt: PO (Q353). Agent không approve hay publish. File này đượ
 
 Nguồn: `backend/content/hsk1/exam/mock-01.json`. Giọng nữ `zh-CN-XiaoxiaoNeural`, nam `zh-CN-YunxiNeural`, tốc độ chuẩn,
 nghỉ 600 ms giữa các lượt; câu "问：…" ở Phần 4 đọc bằng giọng dẫn `zh-CN-YunyangNeural` (🎙). Manifest: `backend/content/hsk1/audio/slice-01.json` (60 file: 20 câu nghe, 20 từ, 20 câu
-ví dụ Bài 1). Dry-run: `npm run content:tts -- --manifest content/hsk1/audio/slice-01.json --dry-run` → 60 file sẽ sinh.
+ví dụ Bài 1). Dry-run: `npm run content:tts -- --manifest content/hsk1/audio/slice-01.json --dry-run` → 60 file sẽ sinh (kết quả 18/11, nay lệnh từ chối manifest này).
+
+**Từ 15/12/2026 audio dùng Kokoro (Q508), chờ PO nghe:** `kokoro-slice-01.json` (cùng 60 câu chữ) và
+`kokoro-mock-01-listening.json` (20 câu Nghe, đọc hai lần). Manifest Azure ở trên chưa từng chạy và không còn chạy được;
+giữ lại làm hồ sơ duyệt câu chữ. Cách chạy: [content-pipeline.md](../process/content-pipeline.md) mục 13.
 
 Checklist mỗi câu: đúng chữ Hán, đúng pinyin và thanh, câu tự nhiên, bản dịch đúng, đáp án duy nhất.
 

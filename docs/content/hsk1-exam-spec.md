@@ -54,7 +54,7 @@ Ghi chú:
 **"Đề thi thử HSK1 – Đọc"** gồm 20 câu phần Đọc (4 phần × 5 câu), có ảnh ghép và alt tiếng Việt.
 - `duration` = **20 phút**, tối đa 100 điểm, **điểm đỗ tạm 60/100** (tạm, chờ chốt #15).
 - 20 câu Nghe vẫn nạp vào ngân hàng câu hỏi ở trạng thái **draft**, không gắn vào đề nào,
-  chưa có audio. Manifest TTS đã duyệt (`backend/content/hsk1/audio/slice-01.json`) giữ nguyên để sinh sau.
+  chưa có audio. Manifest audio hiện tại: `backend/content/hsk1/audio/kokoro-mock-01-listening.json` (Q508, chờ PO nghe).
 - Nạp: `npm run content:import:exam -- --file content/hsk1/exam/mock-01.json --ledger <ledger>`
   (đề demo khai báo ở `demoTests` trong file nguồn). Câu và đề tạo ra ở draft; duyệt và xuất bản do người duyệt làm trong CMS.
 
@@ -68,4 +68,4 @@ Ghi chú:
   `doc-chon-tranh`, `doc-ghep-cau`, `chon-tu-dien`, `doc-hieu-doan`; kèm đúng một mã dạng câu HSK 3.0 tương ứng
   (`sc-01`, `pm-03`…, bảng ở [hsk30-exam-tags.md](./hsk30-exam-tags.md) mục 2).
 - Dữ liệu nguồn: `backend/content/hsk1/exam/mock-01.json` (nháp, `status: draft`).
-- Audio: Azure AI Speech (Q348), giọng `zh-CN-XiaoxiaoNeural` (nữ), `zh-CN-YunxiNeural` (nam). Ảnh: Figma AI (Q350).
+- Audio: Kokoro v1.1-zh (Q508), giọng `zf_093` (nữ, id 55), `zm_089` (nam, id 96); câu "问：…" đọc bằng giọng còn lại. Ảnh: Figma AI (Q350).
