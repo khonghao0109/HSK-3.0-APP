@@ -627,7 +627,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .input::placeholder {
-  color: var(--text-subtle);
+  color: var(--text-muted);
 }
 
 .learner-app .input:focus {
@@ -1087,7 +1087,7 @@ html:has(.learner-app) {
   text-decoration: underline;
 }
 
-/* M1.7b2 (Q188): sign-up's mandatory checkbox takes the passive line's place.
+/* Q188, Q439: sign-up's mandatory checkbox, right above the submit button.
    The row is ≥ 44px so the box and its label are easy to hit. */
 .learner-app .auth__consent {
   display: flex;
@@ -2697,11 +2697,6 @@ html:has(.learner-app) {
 
 .learner-app .profile .alert + .auth__submit {
   margin-top: var(--sp-3);
-}
-
-/* W-13: over the 700 of learner-web-legal.css, a file of UI-UP pha 3. */
-.learner-app .profile .profile__h2 {
-  font-weight: 600;
 }
 
 /* A hint of three lines (390px) keeps off the divider. */

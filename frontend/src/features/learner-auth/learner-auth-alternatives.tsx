@@ -27,8 +27,8 @@ export function LearnerAuthAlternatives({
   oauth,
 }: {
   switchLink?: ReactNode;
-  /** Replaces the passive legal line; sign-up passes its mandatory checkbox
-   *  here so it keeps the line's place in the sample (Q188). */
+  /** Replaces the passive legal line; sign-up passes null, its mandatory
+   *  checkbox sits above the submit button (Q439). */
   terms?: ReactNode;
   /**
    * M2.1e: Google/Facebook. `consented` is the sign-up checkbox (Q451: the
@@ -185,7 +185,9 @@ export function LearnerAuthAlternatives({
 
       {switchLink}
 
-      {terms ?? (
+      {terms !== undefined ? (
+        terms
+      ) : (
         <p className="auth__terms">
           {/* `{' '}` giữ đúng khoảng cách của mẫu khi bản web ẩn `<br>`; trên
             mobile khoảng trắng cuối dòng bị CSS bỏ nên không xê dịch pixel. */}

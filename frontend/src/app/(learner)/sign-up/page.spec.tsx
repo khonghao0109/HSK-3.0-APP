@@ -89,11 +89,10 @@ describe('sign-up page — khung công khai bản web (M2.10c, Q81)', () => {
     const children = [
       ...container.querySelector('main')!.querySelectorAll('*'),
     ];
+    // Q439: the mandatory checkbox comes first, above the submit button.
+    expect(children.indexOf(terms)).toBeLessThan(children.indexOf(social));
     expect(children.indexOf(social)).toBeLessThan(
       children.indexOf(switchLine as Element),
-    );
-    expect(children.indexOf(switchLine as Element)).toBeLessThan(
-      children.indexOf(terms),
     );
   });
   it('reads the current legal versions on the server (M1.7b2)', async () => {

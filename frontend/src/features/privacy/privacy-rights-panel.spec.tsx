@@ -239,6 +239,29 @@ describe('PrivacyRightsPanel (M1.7b2 B2b, Q189)', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('a late "Thử lại" answer does not replace the list of a newer request (UI-UP 3b)', async () => {
+    fetchMock.mockResolvedValueOnce(failure(503));
+    render(<PrivacyRightsPanel variant="profile" />);
+    let finishRetry: (response: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(
+      () => new Promise<Response>((resolve) => (finishRetry = resolve)),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Thử lại' }));
+    fireEvent.click(screen.getByRole('button', { name: /Xuất dữ liệu/ }));
+    fetchMock
+      .mockResolvedValueOnce(
+        Response.json({ success: true, data: {} }, { status: 202 }),
+      )
+      .mockResolvedValueOnce(list([WAITING]));
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
+    expect(await screen.findByRole('listitem')).toHaveTextContent(
+      'Đang chuẩn bị',
+    );
+    await act(async () => finishRetry(list([READY])));
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByRole('listitem')).toHaveTextContent('Đang chuẩn bị');
+  });
+
   it('still says the request was sent when only the new list fails to load (UI-UP 2b3)', async () => {
     await renderPanel();
     fireEvent.click(screen.getByRole('button', { name: /Xuất dữ liệu/ }));

@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => router }));
 beforeEach(() => {
   router.refresh.mockClear();
   render(
-    <section aria-label="Khối" tabIndex={-1}>
+    <section aria-label="Khối">
       <SectionLoadError />
     </section>,
   );
@@ -34,6 +34,16 @@ describe('SectionLoadError (UI-UP 2b3, Q436)', () => {
     retry();
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('region', { name: 'Khối' })).toHaveFocus();
+    // Only while parked: a click on a section must not focus it (forced colors
+    // would draw its ring).
+    const section = screen.getByRole('region', { name: 'Khối' });
+    fireEvent.blur(section); // another window: still parked
+    expect(section).toHaveFocus();
+    expect(section).toHaveAttribute('tabindex', '-1');
+    section.blur();
+    expect(screen.getByRole('region', { name: 'Khối' })).not.toHaveAttribute(
+      'tabindex',
+    );
     // Failed again: a new alert, so it is read again.
     expect(screen.getByRole('alert')).not.toBe(alert);
   });

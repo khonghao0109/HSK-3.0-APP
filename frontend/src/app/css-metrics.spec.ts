@@ -113,8 +113,8 @@ describe('cssMetrics', () => {
 const CEILING: Metrics = {
   spacing: 57, // 2b2 pha 2: the course .crs-state card went to the shared state; 3a: as measured on 293420c1
   hex: 15, // 2a2: unit-screen hex to tokens (W-18); 2b1: the .fc-say #fff; 2b2: .crs-state #b3261e
-  weight: 43, // 3a: two AI Ops headings (A-05); 2a1: path trail; 2a2: 17 unit-screen 700s on Latin text (W-13); 2b2: placement kickers + picked label (Q435); assistant + course kickers, .crs-state h2
-  upper: 1, // UI-UP 2a2: the unit kicker; 2b2: placement kickers, then the two assistant ones (Q435)
+  weight: 40, // 3b: consent kicker and title, .profile__h2 (P-04); 3a: two AI Ops headings (A-05); 2a1: path trail; 2a2: 17 unit-screen 700s on Latin text (W-13); 2b2: placement kickers + picked label (Q435); assistant + course kickers, .crs-state h2
+  upper: 0, // 3b: the consent kicker (P-04); UI-UP 2a2: the unit kicker; 2b2: placement kickers, then the two assistant ones (Q435)
   fontSize: 3, // UI-UP 2a2: .done-stat h2 0.71rem (W-15)
   transitionAll: 0,
 };

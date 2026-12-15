@@ -160,104 +160,62 @@ h3 {
   transform: translateY(0);
 }
 
-.button {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  padding: 8px 16px;
-  text-decoration: none;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease;
-}
-.button:hover {
-  border-color: var(--jade-600);
-}
-.button:disabled {
-  cursor: wait;
-  opacity: 0.68;
-}
-.button--primary {
-  color: var(--white);
-  background: var(--jade-700);
-  border-color: var(--jade-700);
-}
-.button--primary:hover {
-  background: var(--jade-800);
-}
-.button--ghost {
-  color: var(--ink-800);
-  background: var(--white);
-  border-color: var(--border-default);
-}
-.button--ghost:hover {
-  background: var(--slate-50);
-  border-color: var(--slate-300);
-}
-.button--danger {
-  color: var(--white);
-  background: var(--red-700);
-  border-color: var(--red-700);
-}
-.button--danger:hover {
-  background: var(--red-800);
-  border-color: var(--red-800);
-}
-.button--full {
-  width: 100%;
-}
-
-/* States */
+/* 404 gốc và lỗi toàn cục (Q438). Hai trang này không có layout người học nên
+   mang theo vài token Hán Lộ của learner.css, không dùng bảng màu :root cũ. */
 .state-page {
+  --state-navy: #0b1c46;
+  --state-jade: #067a60;
+  --state-canvas: #fefaf2;
+  --state-card: #ffffff;
+  --state-text: #2a2f45;
   min-height: 100svh;
   display: grid;
   place-items: center;
   padding: 24px;
-  background: var(--ink-950);
+  color: var(--state-text);
+  background: var(--state-canvas);
 }
 .state-card {
-  width: min(100%, 480px);
-  position: relative;
-  border-top: 4px solid var(--jade-600);
-  padding: 44px;
-  background: var(--white);
-  box-shadow: 0 30px 80px rgb(0 0 0 / 25%);
+  width: min(100%, 420px);
+  border-radius: 16px;
+  padding: 32px 24px;
+  background: var(--state-card);
+  box-shadow:
+    0 1px 2px rgb(20 24 43 / 4%),
+    0 4px 14px rgb(20 24 43 / 5%);
   text-align: center;
 }
-.state-card__code {
-  position: absolute;
-  top: 14px;
-  right: 16px;
-  color: var(--slate-300);
+.state-card__brand {
+  margin-bottom: 24px;
+  color: var(--state-jade);
+  font-family: 'Noto Serif', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 600;
 }
-.state-card__mark {
-  width: 60px;
-  height: 60px;
-  margin: 0 auto 20px;
-  display: grid;
-  place-items: center;
-  color: var(--jade-700);
-  background: var(--jade-50);
-  font-family: var(--font-serif);
-  font-size: 2rem;
+.state-card h1 {
+  color: var(--state-navy);
+  font-family: inherit;
+  font-size: 1.375rem;
+  line-height: 1.25;
 }
-.state-card p {
-  margin: 0 auto 24px;
-  color: var(--text-secondary);
+.state-card__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 24px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 8px 16px;
+  color: var(--state-card);
+  background: var(--state-jade);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
 }
-
-@media (max-width: 760px) {
-  .state-card {
-    padding: 40px 24px;
-  }
+.state-card__cta:focus-visible {
+  outline-color: var(--state-navy);
 }
 
 @media (prefers-reduced-motion: reduce) {

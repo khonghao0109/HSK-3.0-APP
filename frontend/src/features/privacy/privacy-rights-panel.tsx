@@ -171,6 +171,14 @@ export function PrivacyRightsPanel({
   const [dialog, setDialog] = useState<'export' | 'delete' | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const exportButton = useRef<HTMLButtonElement>(null);
+  const reads = useRef(0);
+
+  /** Newest read wins: undefined when another one started meanwhile. */
+  async function readNewest(): Promise<Exports | undefined> {
+    const id = (reads.current += 1);
+    const read = await readExports();
+    return id === reads.current ? read : undefined;
+  }
 
   function openDialog(which: 'export' | 'delete', button: HTMLButtonElement) {
     opener.current = button;
@@ -183,13 +191,11 @@ export function PrivacyRightsPanel({
   }
 
   useEffect(() => {
-    // Read once on mount; a new request refreshes it, and then this older
-    // answer is late. A lost session stays quiet: sign-out may be leaving.
-    void readExports().then((read) =>
-      setExports((current) =>
-        current === null && read !== 'signed-out' ? read : current,
-      ),
-    );
+    // Read once on mount; a new request refreshes it. A lost session stays
+    // quiet: sign-out may be leaving.
+    void readNewest().then((read) => {
+      if (read && read !== 'signed-out') setExports(read);
+    });
   }, []);
 
   useEffect(() => {
@@ -207,14 +213,15 @@ export function PrivacyRightsPanel({
       closeDialog();
       if (response.ok) {
         setNotice(COPY.exportRequested);
-        const read = await readExports();
+        const read = await readNewest();
         // Rows with their "Tải về" beat an error; the notice says to reload.
         const failed = read === 'load' || read === 'offline';
-        setExports((current) =>
-          failed && Array.isArray(current) && current.length > 0
-            ? current
-            : read,
-        );
+        if (read)
+          setExports((current) =>
+            failed && Array.isArray(current) && current.length > 0
+              ? current
+              : read,
+          );
       } else if (
         response.status === 429 &&
         (await errorCode(response)) === 'EXPORT_RATE_LIMITED'
@@ -328,7 +335,9 @@ export function PrivacyRightsPanel({
             // The button goes while the list loads; focus stays next to it.
             exportButton.current?.focus();
             setExports('loading');
-            void readExports().then(setExports);
+            void readNewest().then((read) => {
+              if (read) setExports(read);
+            });
           }}
         />
       )}

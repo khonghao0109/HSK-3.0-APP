@@ -1714,3 +1714,38 @@ test.describe('Hồ sơ layout', () => {
     await expectProfileInsideGutters(page);
   });
 });
+
+// UI-UP 3b (Q414, Q438): every viewport. The /admin side is in admin-console.spec.ts.
+test('an unknown URL outside /admin is the Vietnamese learner 404', async ({
+  page,
+}) => {
+  const response = await page.goto('/khong-co-trang-nay');
+  expect(response?.status()).toBe(404);
+  await expect(page).toHaveTitle('Hán Lộ');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Không tìm thấy trang',
+  );
+  await expect(
+    page.getByText('Trang bạn mở không tồn tại hoặc đã bị gỡ.'),
+  ).toBeVisible();
+  const home = page.getByRole('link', { name: 'Về Trang chủ' });
+  await expect(home).toHaveAttribute('href', '/learn');
+  expect((await home.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(AXE_TAGS)
+    .analyze();
+  expect(violations.map(({ id }) => id)).toEqual([]);
+});
+
+test('a click on a Hồ sơ section does not focus it (forced colors ring)', async ({
+  page,
+  baseURL,
+}) => {
+  await registerReadyLearner(page, baseURL);
+  await page.goto('/learn/profile');
+  await page.emulateMedia({ forcedColors: 'active' });
+  const section = page.locator('#nhac-hoc');
+  await section.getByRole('heading').click();
+  await expect(section).not.toBeFocused();
+  await expect(section).toHaveCSS('outline-style', 'none');
+});
