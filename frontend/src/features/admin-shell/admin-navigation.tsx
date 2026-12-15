@@ -102,6 +102,13 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     icon: 'message-circle',
     href: '/admin/ai-feedback',
   },
+  // M5.6 (Q519): báo lỗi của người học, khác "Phản hồi AI" ở trên.
+  {
+    key: 'content-reports',
+    label: 'Báo lỗi nội dung',
+    icon: 'alert-triangle',
+    href: '/admin/content-reports',
+  },
   { key: 'settings', label: 'Cài đặt hệ thống', icon: 'settings' },
 ];
 

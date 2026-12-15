@@ -15,6 +15,8 @@ import {
   alreadyAppealed,
   appealExpired,
   appealUntil,
+  CATEGORIES_BY_TARGET,
+  categoryNotAllowed,
   DAILY_REPORT_LIMIT,
   dailyLimitReached,
   descriptionRequired,
@@ -45,6 +47,7 @@ const REPORT_SELECT = {
   reply: true,
   createdAt: true,
   closedAt: true,
+  updatedAt: true,
   appeal: {
     select: {
       reason: true,
@@ -53,6 +56,7 @@ const REPORT_SELECT = {
       reply: true,
       createdAt: true,
       closedAt: true,
+      updatedAt: true,
     },
   },
 } satisfies Prisma.ContentReportSelect;
@@ -71,6 +75,9 @@ export class ContentReportService {
     dto: CreateContentReportDto,
     now = new Date(),
   ): Promise<CreatedContentReportDto> {
+    if (!CATEGORIES_BY_TARGET[dto.targetType].includes(dto.category)) {
+      throw categoryNotAllowed(dto.targetType);
+    }
     if (dto.category === 'other' && dto.description === undefined) {
       throw descriptionRequired();
     }
@@ -244,8 +251,21 @@ function view(row: ReportRow, now: Date): ContentReportDto {
   // The CHECK on "targetType" rules this out.
   if (targetType === undefined) throw new Error('Unexpected report target.');
   const until = row.closedAt === null ? null : appealUntil(row.closedAt);
+  const { appeal, ...report } = row;
   return {
-    ...row,
+    ...report,
+    updatedAt:
+      appeal && appeal.updatedAt > row.updatedAt
+        ? appeal.updatedAt
+        : row.updatedAt,
+    appeal: appeal && {
+      reason: appeal.reason,
+      status: appeal.status,
+      outcome: appeal.outcome,
+      reply: appeal.reply,
+      createdAt: appeal.createdAt,
+      closedAt: appeal.closedAt,
+    },
     targetType,
     targetId: targetType === 'question' ? null : row.targetId,
     canAppeal:

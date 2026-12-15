@@ -3041,6 +3041,9 @@ thêm `meta` là object phân trang; `meta` của backend không ra browser.
 | `/api/admin/videos/dictionary?q=` | `GET` | Bộ chọn gắn tay (Q467): cookie admin → 401, `q` 1–64 ký tự sau trim → 400, rồi `GET /dictionary?query=`; trả `[{ wordId, hanzi, pinyin, meaningVi, levelCode }]` (chỉ từ công khai) |
 | `/api/admin/exercise-imports` | `POST` | Commit nhập bài tập: như route preview, thêm header `Idempotency-Key` bắt buộc đúng `IDEMPOTENCY_KEY_PATTERN` (sai/thiếu → 400) và body > 102 400 byte → 413; chuyển key qua `RequestOptions.idempotencyKey` |
 | `/api/admin/word-imports/preview`, `/api/admin/word-imports` | `POST` | Nhập từ vựng (M5.4, A.8k): như hai route nhập bài tập; preview chuyển thêm `newWords`, `updatedWords`, `unchangedWords`, `hanVietKept` |
+| `/api/learner/content-reports` | `GET`, `POST` | M5.6 (Q519): cookie học viên. `GET ?page=` trả `{ items, total }`, 10 dòng mỗi trang; `POST` kiểm Origin, body và cặp loại lỗi × nội dung, rồi gọi A.16. Giữ mã `CONTENT_REPORT_DAILY_LIMIT` để phân biệt với throttle (cùng `429`) |
+| `/api/learner/content-reports/:id/appeal` | `POST` | M5.7: gửi khiếu nại; giữ các mã `409` của A.16 |
+| `/api/admin/content-reports/:id/status`, `…/:id/appeal/status` | `PATCH` | M5.6, M5.7: cookie admin, Origin; body dựng lại từ `status`, `outcome`, `reply`; giữ mã lỗi của backend. Danh sách và chi tiết đọc bằng Server Component |
 | `/api/admin/dashboard/export?from=&to=` | `GET` | "Xuất báo cáo" (M5.5): cookie admin → 401, chỉ chuyển `from`/`to` tới `/admin/dashboard`, giữ `400`/`403` của backend. Trả CSV UTF-8 có BOM, `attachment`, `no-store`: cùng các số của trang, không có bảng hoạt động. Ô chữ mở đầu bằng `=`, `+`, `-`, `@` được thêm dấu nháy đơn |
 | `/api/admin/users/:id/role` | `PATCH` | Đổi vai trò (M5.3, TL-70): kiểm `Origin` → 403, id `^[1-9]\d{0,9}$` và ≤ 2 147 483 647 → 400, cookie admin → 401, JSON body 400 nếu không phải object có `role` là `user`/`admin`; chỉ chuyển tiếp đúng `{ role }`, trả `200` + `no-store`, giữ `code` lỗi backend |
 | `/api/admin/users/:id/suspend` | `POST` | Khoá tài khoản (M5.3): như route role, body phải có `reason` là string (backend tự trim/kiểm 1–500 → 400); chỉ chuyển tiếp đúng `{ reason }`, trả `201` + `no-store`, giữ `code` lỗi backend |
@@ -3659,8 +3662,18 @@ báo cáo của chính người gọi. Route admin: thiếu/sai token → `401`,
 **Gửi.** `targetType` ∈ `word`, `lesson`, `video` (kèm `targetId`) hoặc `question` (kèm `attemptId`, `questionKey`: route xem lại đề không
 trả `questionId`, nên báo lỗi cũng không nhận và không trả). Nội dung phải đọc được ở route chi tiết tương ứng (published, chưa xoá mềm);
 câu hỏi phải nằm trong lượt thi `submitted`/`timed_out` **của chính người gọi** và còn published. Mọi trường hợp khác đều trả cùng một
-`404 CONTENT_REPORT_TARGET_NOT_FOUND`. `description` ≤ 1000 ký tự, cắt khoảng trắng hai đầu, bắt buộc với `category = other`. Mọi `category` nhận được ở mọi `targetType`;
-việc ẩn loại không hợp (ví dụ `wrong_answer` ở trang từ) là của giao diện.
+`404 CONTENT_REPORT_TARGET_NOT_FOUND`. `description` ≤ 1000 ký tự, cắt khoảng trắng hai đầu, bắt buộc với `category = other`. `category` phải hợp với `targetType`, không thì `400 CONTENT_REPORT_CATEGORY_NOT_ALLOWED`:
+
+| `category` | `word` | `lesson` | `question` | `video` |
+| --- | --- | --- | --- | --- |
+| `wrong_meaning` | ✓ | ✓ | ✓ | |
+| `wrong_pinyin` | ✓ | ✓ | | |
+| `audio_problem` | ✓ | ✓ | ✓ | ✓ |
+| `wrong_answer` | | ✓ | ✓ | |
+| `inappropriate`, `copyright`, `other` | ✓ | ✓ | ✓ | ✓ |
+
+Nguồn của bảng là `CATEGORIES_BY_TARGET` ở backend, có trong `openapi.json` (`x-categories-by-target` của `POST /content-reports`); web và
+mobile giữ một hằng số và có test đối chiếu với file đó.
 
 - **Báo trùng:** cùng người, cùng nội dung, cùng loại, mà báo cáo cũ (hoặc khiếu nại của nó) còn mở → trả báo cáo cũ với
   `alreadyReported: true`, không tạo mới, không lưu mô tả mới, không tính vào hạn mức.
@@ -3699,6 +3712,8 @@ thứ N sau đó (gửi thứ Sáu, thứ Bảy hay Chủ Nhật, hạn 1 ngày 
 
 Hai mốc hạn lưu lúc gửi; `overdue` tính lúc đọc: `new` quá hạn phản hồi đầu, hoặc chưa đóng mà quá hạn xử lý.
 
+`updatedAt` trong `ContentReport` là lần thay đổi gần nhất của báo cáo hoặc của khiếu nại, kể cả lúc admin nhận xử lý.
+
 **Khiếu nại.** Một lần mỗi báo cáo, khi đã đóng, trong 30 ngày (`appealUntil`); `canAppeal` cho biết còn gửi được. Kết quả nằm ở `appeal`,
 kết quả ban đầu giữ nguyên. Admin đã đóng báo cáo được xử lý khiếu nại; khi trùng người thì `sameReviewer: true` ở chi tiết và ở audit.
 
@@ -3718,6 +3733,7 @@ mô tả, lý do hay câu trả lời. Không gửi email (Q519).
 | `CONTENT_REPORT_TARGET_NOT_FOUND` | 404 | Nội dung không báo được (mọi lý do) |
 | `CONTENT_REPORT_NOT_FOUND` | 404 | Báo cáo không tồn tại, của người khác, hoặc chưa có khiếu nại |
 | `CONTENT_REPORT_DESCRIPTION_REQUIRED` | 400 | `other` thiếu mô tả |
+| `CONTENT_REPORT_CATEGORY_NOT_ALLOWED` | 400 | `category` không hợp `targetType` |
 | `CONTENT_REPORT_TRANSITION_INVALID` | 400 | `outcome`/`reply` không hợp `status` |
 | `CONTENT_REPORT_DAILY_LIMIT` | 429 | Đã gửi 10 báo cáo hôm nay |
 | `CONTENT_REPORT_STATE_CONFLICT` | 409 | Đã có người xử lý, đã đóng, hoặc khiếu nại báo cáo chưa đóng |

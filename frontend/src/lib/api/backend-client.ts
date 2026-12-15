@@ -109,6 +109,12 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/admin\/cms\/tests\/\d+\/(?:publish|archive|duplicate)$/,
   // M5.5: số liệu trang Tổng quan, chỉ nhận from/to.
   /^\/api\/v1\/admin\/dashboard(?:\?[^#]*)?$/,
+  // M5.6, M5.7 (A.16): báo lỗi nội dung; chỉ GET danh sách nhận query.
+  /^\/api\/v1\/content-reports(?:\?[^#]*)?$/,
+  /^\/api\/v1\/content-reports\/\d+\/appeal$/,
+  /^\/api\/v1\/admin\/content-reports(?:\?[^#]*)?$/,
+  /^\/api\/v1\/admin\/content-reports\/\d+$/,
+  /^\/api\/v1\/admin\/content-reports\/\d+\/(?:appeal\/)?status$/,
   // M5.3 (TL-70): quản lý người dùng admin + nhật ký audit.
   /^\/api\/v1\/admin\/users(?:\?[^#]*)?$/,
   /^\/api\/v1\/admin\/users\/\d+\/(?:role|suspend|unsuspend|deletion-request)$/,

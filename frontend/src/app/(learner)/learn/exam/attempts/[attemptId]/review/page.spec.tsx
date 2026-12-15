@@ -178,6 +178,19 @@ describe('LearnerExamReviewPage (M4.5 B2b)', () => {
     vi.mocked(readAiAvailable).mockResolvedValue(false);
   });
 
+  it('every question has its own "Báo lỗi nội dung" (Q519)', async () => {
+    await renderPage();
+    expect(
+      screen
+        .getAllByRole('button', { name: /^Báo lỗi nội dung câu/u })
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(
+      review().questions.map(
+        (question) => `Báo lỗi nội dung câu ${question.orderIndex}`,
+      ),
+    );
+  });
+
   // M7.4d2 B2 (Q388): every graded question, filled when wrong or blank.
   describe('Hỏi AI', () => {
     const blank = { learnerAnswer: null, isCorrect: false };

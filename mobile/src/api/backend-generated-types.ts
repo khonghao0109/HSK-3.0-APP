@@ -6569,6 +6569,11 @@ export interface components {
             id: number;
             /** @description Name of the content when the report was sent. */
             targetLabel: string;
+            /**
+             * Format: date-time
+             * @description Last change of the report or of its appeal.
+             */
+            updatedAt: string;
             canAppeal: boolean;
             /** Format: date-time */
             createdAt: string;

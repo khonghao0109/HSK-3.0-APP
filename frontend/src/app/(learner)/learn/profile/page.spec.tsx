@@ -16,6 +16,7 @@ import {
   getOnboardingStatus,
 } from '@/features/onboarding/onboarding-service';
 
+import { getMyReports } from '@/features/content-report/report-service';
 import { readAiStatus } from '@/features/learner-ai/ai-status-server';
 
 import LearnerProfilePage, { metadata } from './page';
@@ -59,6 +60,16 @@ vi.mock('@/features/learner-ai/profile-ai', () => ({
   ),
 }));
 
+// Its own behaviour is proven in my-reports.spec.tsx.
+vi.mock('@/features/content-report/my-reports', () => ({
+  MyReports: ({ initial }: { initial: { total: number } }) => (
+    <div data-testid="my-reports" data-total={initial.total} />
+  ),
+}));
+vi.mock('@/features/content-report/report-service', () => ({
+  getMyReports: vi.fn(),
+}));
+
 const home: LearningHome = {
   nextStep: 'ready',
   greetingName: 'Minh',
@@ -100,6 +111,43 @@ describe('LearnerProfilePage', () => {
     vi.mocked(getCurrentGoal).mockResolvedValue(null);
     vi.mocked(getLatestPlacementResult).mockResolvedValue(null);
     vi.mocked(readAiStatus).mockResolvedValue(null);
+    vi.mocked(getMyReports).mockResolvedValue({ items: [], total: 0 });
+  });
+
+  it('has "Yêu cầu hỗ trợ của bạn"; a failed read only empties that section (Q519)', async () => {
+    vi.mocked(getLearningHome).mockResolvedValue(home);
+    vi.mocked(getMyReports).mockResolvedValueOnce({ items: [], total: 3 });
+    const show = async () =>
+      render(
+        <LearnerToastProvider>
+          {await LearnerProfilePage()}
+        </LearnerToastProvider>,
+      );
+    const view = await show();
+    const name = 'Yêu cầu hỗ trợ của bạn';
+    expect(
+      within(screen.getByRole('region', { name })).getByTestId('my-reports'),
+    ).toHaveAttribute('data-total', '3');
+    view.unmount();
+
+    vi.mocked(getMyReports).mockRejectedValueOnce(
+      new BackendRequestError(normalizeApiFailure({ status: 503 })),
+    );
+    await show();
+    expect(
+      within(screen.getByRole('region', { name })).queryByTestId('my-reports'),
+    ).toBeNull();
+    expect(screen.getByText('learner@example.com')).toBeInTheDocument();
+  });
+
+  it('a session lost while reading the reports goes to sign-in', async () => {
+    vi.mocked(getLearningHome).mockResolvedValue(home);
+    vi.mocked(getMyReports).mockRejectedValueOnce(
+      new BackendRequestError(normalizeApiFailure({ status: 401 })),
+    );
+    await expect(LearnerProfilePage()).rejects.toThrow(
+      'NEXT_REDIRECT:/sign-in?next=/learn/profile',
+    );
   });
 
   it('has a "Nhắc học" section, anchor #nhac-hoc, with the saved reminder (F3, Q468)', async () => {

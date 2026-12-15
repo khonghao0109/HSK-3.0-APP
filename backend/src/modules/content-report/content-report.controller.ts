@@ -10,7 +10,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiExtension } from '@nestjs/swagger';
 import type { Request } from 'express';
 
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
@@ -20,6 +20,7 @@ import { OPENAPI_BEARER_AUTH } from '../../common/openapi/openapi.constants';
 import { ParsePositiveSafeIntegerPipe } from '../../common/pipes/parse-positive-safe-integer.pipe';
 import { correlationId } from '../../common/utils/request-correlation';
 
+import { CATEGORIES_BY_TARGET } from './content-report.policy';
 import { ContentReportService } from './content-report.service';
 import {
   CreateContentReportAppealDto,
@@ -43,6 +44,7 @@ export class ContentReportController {
   @Post()
   @Header('Cache-Control', 'no-store')
   @ApiEnvelope(CreatedContentReportDto)
+  @ApiExtension('x-categories-by-target', CATEGORIES_BY_TARGET)
   create(
     @Req() request: AuthenticatedRequest,
     @Body() dto: CreateContentReportDto,

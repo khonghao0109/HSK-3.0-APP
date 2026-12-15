@@ -496,6 +496,12 @@ function MoreNumbers({ data }: { data: Dashboard }) {
       <Card id="dash-ops" title="Vận hành">
         <dl className="dash-facts">
           <Fact
+            label="Báo lỗi nội dung quá hạn"
+            value={formatCount(operations.overdueContentReports)}
+            alert={operations.overdueContentReports > 0}
+            href="/admin/content-reports?overdue=true"
+          />
+          <Fact
             label="Media xử lý bị kẹt quá 15 phút"
             value={formatCount(operations.stuckMedia)}
             alert={operations.stuckMedia > 0}

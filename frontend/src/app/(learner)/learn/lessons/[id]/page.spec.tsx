@@ -208,6 +208,13 @@ describe('LearnerLessonPage', () => {
     expect(getLessonWords).toHaveBeenCalledWith('learner-token', 2147483647);
   });
 
+  it('has one "Báo lỗi nội dung" (Q519)', async () => {
+    await renderLesson(current);
+    expect(
+      screen.getAllByRole('button', { name: 'Báo lỗi nội dung' }),
+    ).toHaveLength(1);
+  });
+
   it('calls notFound when the backend has no ready lesson', async () => {
     vi.mocked(getLessonActivity).mockRejectedValue(backendError(404));
     await expect(page('999999')).rejects.toThrow('NEXT_NOT_FOUND');

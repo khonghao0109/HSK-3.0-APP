@@ -101,6 +101,12 @@ export function dashboardCsv(data: Dashboard): string {
       data.operations.reminderOptOuts,
       null,
     ],
+    [
+      'Vận hành',
+      'Báo lỗi nội dung quá hạn',
+      data.operations.overdueContentReports,
+      null,
+    ],
   ];
   return `﻿${rows.map((row) => row.map(cell).join(',')).join('\r\n')}\r\n`;
 }

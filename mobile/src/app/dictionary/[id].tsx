@@ -16,6 +16,7 @@ import { color, font, hanText, MIN_TOUCH, semantic, space } from '../../theme/to
 import { Button } from '../../ui/button';
 import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
 import { Icon } from '../../ui/icon';
+import { ReportDialog } from '../../ui/report-dialog';
 import { ScreenState, StateBlock } from '../../ui/screen-state';
 import { focusForScreenReader } from '../../ui/screen-reader-focus';
 import { useToast } from '../../ui/toast';
@@ -93,6 +94,8 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
   const more = useRef<ComponentRef<typeof View>>(null);
   // iOS: the practice screen opens once the menu has left (it drops what comes while a modal is still leaving).
   const writeNext = useRef(false);
+  const reportNext = useRef(false);
+  const [reporting, setReporting] = useState(false);
   const large = useLargeText();
   const headword = traditional && word.traditional ? word.traditional : word.hanzi;
 
@@ -114,6 +117,12 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
     stop();
     if (Platform.OS === 'ios') writeNext.current = true;
     else write();
+  };
+  const report = () => {
+    // Not closeMenu: on Android its late focus on ⋮ would land under the dialog. Closing the dialog gives it.
+    setMenu(false);
+    if (Platform.OS === 'ios') reportNext.current = true;
+    else setReporting(true);
   };
   const soon = () => announce(TOAST_COMING_SOON);
 
@@ -169,6 +178,10 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
         open={menu}
         onClose={closeMenu}
         onGone={() => {
+          if (reportNext.current) {
+            reportNext.current = false;
+            setReporting(true);
+          }
           if (!writeNext.current) return;
           writeNext.current = false;
           write();
@@ -179,12 +192,19 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
           {
             icon: 'flag',
             label: 'Báo lỗi nội dung',
-            onPress: () => {
-              closeMenu();
-              soon();
-            },
+            onPress: report,
           },
         ]}
+      />
+      <ReportDialog
+        open={reporting}
+        onClose={() => {
+          setReporting(false);
+          focusForScreenReader(more.current);
+        }}
+        target={{ targetType: 'word', targetId: word.id }}
+        label={`${word.hanzi} (${word.pinyin})`}
+        onDone={announce}
       />
       {toast}
     </Frame>

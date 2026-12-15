@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { ReportContentButton } from '@/features/content-report/report-dialog';
 import { LearnerBackButton } from '@/features/learner-auth/learner-back-button';
 import { LearnerSidebarSection } from '@/features/learner-shell/learner-sidebar';
 import {
@@ -177,6 +178,10 @@ export default async function LearnerLessonPage({
               </li>
             ))}
           </ul>
+          <ReportContentButton
+            target={{ targetType: 'lesson', targetId: lessonId }}
+            label={lesson.title}
+          />
         </section>
 
         {/* M2.10b: the web progress card (mẫu lesson.html `.learn-prog`).

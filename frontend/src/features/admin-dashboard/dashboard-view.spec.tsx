@@ -93,11 +93,16 @@ describe('DashboardView (M5.5, dashboard.html)', () => {
       'Câu nghe thiếu audio4',
       'Lịch xuất bản lỗi trong kỳ1',
       'HSK 15003',
+      'Báo lỗi nội dung quá hạn3',
       'Job nền lỗi (giữ 7 ngày)3',
     ]);
     expect(
       screen.getByRole('link', { name: 'Lịch xuất bản lỗi trong kỳ' }),
     ).toHaveAttribute('href', '/admin/schedules?status=failed');
+    // Q519: the number opens the queue it was counted on.
+    expect(
+      screen.getByRole('link', { name: 'Báo lỗi nội dung quá hạn' }),
+    ).toHaveAttribute('href', '/admin/content-reports?overdue=true');
     // Chỉ 7 ngày gửi gần nhất.
     expect(screen.queryByText('02/12/2026')).toBeNull();
     expect(screen.getByText('03/12/2026')).toBeInTheDocument();

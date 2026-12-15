@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 
+import { ReportDialog } from '@/features/content-report/report-dialog';
 import { LearnerBackButton } from '@/features/learner-auth/learner-back-button';
 import {
   ToastButton,
@@ -177,6 +178,8 @@ export function WordDetail({
     }
   };
 
+  const [reporting, setReporting] = useState(false);
+
   // M3.4d (replaces the Q327 toast): one link per character of the word.
   const hanziPages = word.characters.filter(hasHanziPage);
   const hanziLinks = hanziPages.map((char) => (
@@ -230,7 +233,7 @@ export function WordDetail({
         type="button"
         onClick={() => {
           closeMenu();
-          showToast(TOAST_COMING_SOON);
+          setReporting(true);
         }}
       >
         <Icon name="flag" />
@@ -290,6 +293,16 @@ export function WordDetail({
       >
         {menuItems}
       </div>
+      {/* Q519: outside the menu, which closes when the dialog opens. */}
+      <ReportDialog
+        open={reporting}
+        onClose={() => {
+          setReporting(false);
+          (openerRef.current ?? moreRef.current)?.focus();
+        }}
+        target={{ targetType: 'word', targetId: word.id }}
+        label={`${word.hanzi} (${word.pinyin})`}
+      />
 
       <main className="word">
         {/* M2.10b: web breadcrumbs replace the mobile app bar (mẫu

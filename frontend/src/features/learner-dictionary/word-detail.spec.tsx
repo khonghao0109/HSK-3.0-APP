@@ -583,6 +583,31 @@ describe('WordDetail', () => {
     expect(more).toHaveFocus();
   });
 
+  it('"Báo lỗi nội dung" reports this word; focus goes back to ⋮ (Q519)', () => {
+    for (const name of ['showModal', 'close'] as const) {
+      Object.defineProperty(HTMLDialogElement.prototype, name, {
+        configurable: true,
+        value(this: HTMLDialogElement) {
+          this.open = name === 'showModal';
+        },
+      });
+    }
+    renderWord();
+    const more = moreButton();
+    fireEvent.click(more);
+    fireEvent.click(menuItem('Báo lỗi nội dung'));
+    expect(document.getElementById('word-menu')).toHaveAttribute('hidden');
+    expect(
+      screen.getByRole('dialog', { name: 'Báo lỗi nội dung' }),
+    ).toHaveAccessibleDescription(
+      `Nội dung bị lỗi ${xuexi.hanzi} (${xuexi.pinyin})`,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Huỷ' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(more).toHaveFocus();
+    expect(toasts()).toEqual([]);
+  });
+
   /* M2.10d (F7): the same behaviours for the web hero card's ⋮ copy
      ('.word-web__more' + '#word-menu-web'); both copies render in jsdom, so
      the specs pick them by their web-only selectors. */

@@ -26,6 +26,16 @@ Một số tính năng nêu dưới đây chỉ có khi phiên bản bạn đang
 - **Nhận xét tự động có thể sai:** câu trả lời của trợ lý AI, kết quả chấm phát âm, nhận chữ từ ảnh và nhận chữ viết tay do máy tạo ra, chỉ để tham khảo.
 - **Không bảo đảm kết quả học:** chúng tôi không cam kết bạn đạt một cấp HSK hay đỗ kỳ thi nào.
 
+### Báo lỗi nội dung và khiếu nại
+
+**Nội dung trên Hán Lộ.** Chúng tôi biên soạn và kiểm tra bài học, từ vựng, đề thi trước khi xuất bản, nhưng vẫn có thể sai. Thấy lỗi, bạn bấm "Báo lỗi nội dung" ngay tại nội dung đó.
+
+**Chúng tôi gỡ hoặc sửa** nội dung sai kiến thức, đáp án sai, không phù hợp với người học, hoặc vi phạm bản quyền. Nội dung bị báo có căn cứ có thể được tạm ẩn trong khi kiểm tra.
+
+**Thời gian.** Chúng tôi phản hồi trong 2 ngày làm việc. Kết quả hiện ở mục "Yêu cầu hỗ trợ của bạn".
+
+**Nếu bạn không đồng ý** với kết quả, hãy gửi khiếu nại một lần trong 30 ngày và nêu lý do. Chúng tôi xem lại và trả lời trong 5 ngày làm việc. Kết quả khiếu nại là kết quả cuối.
+
 ## 3. Trợ lý AI
 
 - Trợ lý AI chỉ mở cho tài khoản thử của **người lớn** do quản trị viên cấp quyền từng tài khoản.

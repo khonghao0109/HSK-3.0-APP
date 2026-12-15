@@ -1,0 +1,118 @@
+/*
+ * M5.6, M5.7 (Q519, no mockup): the queue reuses .adm-table /
+ * .adm-record-list, the dialog .uo-dialog of admin-users.css. Only layout here.
+ */
+.admin-app .crp-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--adm-sp-1);
+}
+.admin-app .crp-title {
+  display: block;
+  max-width: 28rem;
+  overflow-wrap: anywhere;
+}
+.admin-app .crp-kind {
+  display: block;
+  font-size: var(--adm-fs-sm);
+}
+.admin-app .crp-cardtitle {
+  min-width: 0;
+}
+.admin-app .crp-nowrap {
+  white-space: nowrap;
+}
+.admin-app .crp-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--adm-sp-2);
+  min-height: 44px;
+  font-weight: 500;
+}
+.admin-app .crp-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--adm-jade-700);
+}
+.admin-app .crp-open {
+  justify-self: start;
+}
+.admin-app .crp-h2,
+.admin-app .crp-h3 {
+  margin: 0;
+  font-size: var(--adm-fs-lg);
+}
+.admin-app .crp-h3 {
+  font-size: var(--adm-fs-md);
+}
+.admin-app .crp-facts {
+  display: grid;
+  gap: var(--adm-sp-2);
+  margin: 0;
+}
+.admin-app .crp-facts > div {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: var(--adm-sp-3);
+}
+.admin-app .crp-facts dt {
+  color: var(--adm-slate-700);
+}
+.admin-app .crp-facts dd {
+  margin: 0;
+  white-space: pre-line;
+}
+.admin-app .crp-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-app .crp-item {
+  display: grid;
+  gap: var(--adm-sp-3);
+  padding: var(--adm-sp-4) 0;
+  border-top: 1px solid var(--adm-slate-200);
+}
+.admin-app .crp-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--adm-sp-3);
+}
+.admin-app .crp-appeal {
+  display: grid;
+  gap: var(--adm-sp-3);
+  padding: var(--adm-sp-4);
+  border: 1px solid var(--adm-slate-200);
+  border-radius: var(--adm-r-md);
+}
+.admin-app .crp-note {
+  margin: 0;
+  font-weight: 600;
+}
+.admin-app .crp-actions {
+  display: grid;
+  gap: var(--adm-sp-2);
+}
+.admin-app .crp-actions__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--adm-sp-2);
+}
+.admin-app .crp-actions > [role='status']:empty {
+  display: none;
+}
+@media (max-width: 600px) {
+  .admin-app .crp-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+.admin-app .crp-panel {
+  display: grid;
+  gap: var(--adm-sp-4);
+}
+.admin-app .crp-panel > p {
+  margin: 0;
+}

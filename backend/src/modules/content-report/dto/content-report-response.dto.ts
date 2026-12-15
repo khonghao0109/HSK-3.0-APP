@@ -49,6 +49,8 @@ export class ContentReportDto extends ContentReportProgressDto {
   category!: ContentReportCategory;
   @ApiProperty({ type: String, nullable: true })
   description!: string | null;
+  /** Last change of the report or of its appeal. */
+  updatedAt!: Date;
   canAppeal!: boolean;
   /** End of the 30-day window; null while the report is open. */
   @ApiProperty({ type: Date, nullable: true })

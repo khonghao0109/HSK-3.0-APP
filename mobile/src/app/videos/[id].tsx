@@ -26,6 +26,7 @@ import { DictionaryBar } from '../../ui/dictionary-bar';
 import { ExamChip } from '../../ui/exam-chip';
 import { Icon, type IconName } from '../../ui/icon';
 import { MIC_DENIED, MIC_FAILED } from '../../ui/practice-sheet';
+import { ReportButton } from '../../ui/report-dialog';
 import { ScreenState, StateBlock } from '../../ui/screen-state';
 import { useToast } from '../../ui/toast';
 import { useAnnounce } from '../../ui/use-announce';
@@ -232,7 +233,7 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
 
   return (
     <>
-      <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: space[6] + insets.bottom }}>
+      <ScrollView testID="video-body" keyboardShouldPersistTaps="handled" style={styles.body} contentContainerStyle={{ paddingBottom: space[6] + insets.bottom }}>
         <View style={styles.column}>
           {failure ? (
             <StateBlock icon="alert-triangle" tone="warn" text={failure}>
@@ -404,6 +405,7 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
             ) : null}
 
             <Words words={video.words} announce={announce} whileSaving={whileSaving} />
+            <ReportButton target={{ targetType: 'video', targetId: video.id }} label={video.title} onDone={announce} />
           </View>
         </View>
       </ScrollView>
