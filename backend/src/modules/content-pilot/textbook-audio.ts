@@ -2,6 +2,7 @@ import {
   existsSync,
   readFileSync,
   realpathSync,
+  renameSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
@@ -345,7 +346,9 @@ async function ingestAudio(
     );
   }
   ledger.media[digest] = media.id;
-  writeFileSync(ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`);
+  // Temp file then rename: a crash mid-write must not corrupt the ledger.
+  writeFileSync(`${ledgerPath}.tmp`, `${JSON.stringify(ledger, null, 2)}\n`);
+  renameSync(`${ledgerPath}.tmp`, ledgerPath);
   return { mediaId: media.id, uploaded: true };
 }
 
