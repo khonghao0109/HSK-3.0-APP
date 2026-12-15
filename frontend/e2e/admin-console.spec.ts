@@ -1033,3 +1033,39 @@ test('P-b: transparently refreshes expired session on navigation and revokes on 
   );
   expect(reason).toBe('logout');
 });
+
+// UI-UP 3a (Q438, A-01, A-03).
+test('an unknown /admin URL keeps the console, focus shows in forced colors, and a slow section shows its skeleton', async ({
+  page,
+}) => {
+  await login(page);
+  const response = await page.goto('/admin/khong-co-trang-nay');
+  expect(response?.status()).toBe(404);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Không tìm thấy trang' }),
+  ).toBeVisible();
+  await expect(page.getByRole('banner')).toBeVisible();
+
+  await page.emulateMedia({ forcedColors: 'active' });
+  const home = page.getByRole('link', { name: 'Về trang Tổng quan' });
+  await page.keyboard.press('Tab');
+  await home.focus();
+  await expect(home).toHaveCSS('outline-style', 'solid');
+  await page.emulateMedia({ forcedColors: 'none' });
+
+  // Held, never answered: the list stays in its loading state.
+  await page.route('**/api/admin/ai/feedback*', () => undefined);
+  await page.goto('/admin/ai-feedback');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Phản hồi AI' }),
+  ).toBeVisible();
+  await expect(page.getByText('Đang tải nội dung')).toBeAttached();
+  const shimmer = () =>
+    page
+      .locator('.adm-skeleton')
+      .first()
+      .evaluate((el) => getComputedStyle(el, '::after').animationName);
+  expect(await shimmer()).toBe('adm-shimmer');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await shimmer()).toBe('none');
+});

@@ -56,7 +56,7 @@
   gap: var(--adm-sp-3);
 }
 .admin-app .crp-facts dt {
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }
 .admin-app .crp-facts dd {
   margin: 0;
@@ -72,7 +72,7 @@
   display: grid;
   gap: var(--adm-sp-3);
   padding: var(--adm-sp-4) 0;
-  border-top: 1px solid var(--adm-slate-200);
+  border-top: 1px solid var(--adm-border-default);
 }
 .admin-app .crp-item__head {
   display: flex;
@@ -84,7 +84,7 @@
   display: grid;
   gap: var(--adm-sp-3);
   padding: var(--adm-sp-4);
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-md);
 }
 .admin-app .crp-note {

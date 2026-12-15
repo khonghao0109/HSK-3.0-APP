@@ -75,6 +75,7 @@
   --adm-sp-6: 24px;
   --adm-r-sm: 8px;
   --adm-r-md: 12px;
+  --adm-r-pill: 999px;
   --adm-dur-fast: 150ms;
   --adm-dur: 200ms;
   /* UI-UP Pha 1: cùng thang với learner.css (thời lượng, easing, elevation). */
@@ -93,6 +94,14 @@
   --adm-elev-3: 0 10px 30px rgb(11 28 70 / 16%);
   /* Q429: viền ô nhập 5,39:1 trên trắng (slate-200 chỉ 1,24:1, WCAG 1.4.11). */
   --adm-border-control: var(--adm-slate-500);
+  /* A-04: lớp semantic, cùng tên với learner.css (tiền tố --adm-). */
+  --adm-text-strong: var(--adm-navy-900);
+  --adm-text-body: var(--adm-slate-700);
+  --adm-text-muted: var(--adm-slate-500);
+  --adm-surface-card: var(--adm-paper);
+  --adm-surface-canvas: var(--adm-slate-50);
+  --adm-border-default: var(--adm-slate-200);
+  --adm-shadow-knob: 0 1px 2px rgb(0 0 0 / 20%);
 
   /* Font: đúng họ/weight learner nạp (Inter + Noto Sans SC), biến do
      admin-fonts.ts (next/font) đặt lên wrapper. */
@@ -111,8 +120,8 @@
   --adm-topbar-h: 60px;
 
   /* ----- Nền móng trong phạm vi admin ----- */
-  background: var(--adm-slate-50);
-  color: var(--adm-slate-700);
+  background: var(--adm-surface-canvas);
+  color: var(--adm-text-body);
   font-family: var(--adm-font-sans);
   font-size: var(--adm-fs-md);
   line-height: 1.5;
@@ -135,8 +144,9 @@
 .admin-app textarea {
   font-family: inherit;
 }
+/* A-01: forced colors bỏ box-shadow và vẽ outline trong suốt bằng màu hệ thống. */
 .admin-app :focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: var(--adm-focus-ring);
   border-radius: var(--adm-r-sm);
 }
@@ -161,7 +171,7 @@
   letter-spacing: 0.015em;
 }
 .admin-app .adm-muted {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
 }
 .admin-app .adm-break-anywhere {
   overflow-wrap: anywhere;
@@ -306,8 +316,8 @@
   gap: var(--adm-sp-3);
   min-height: var(--adm-topbar-h);
   padding: 0 var(--adm-sp-6);
-  background: var(--adm-paper);
-  border-bottom: 1px solid var(--adm-slate-200);
+  background: var(--adm-surface-card);
+  border-bottom: 1px solid var(--adm-border-default);
 }
 .admin-app .adm-topbar__end {
   display: flex;
@@ -325,7 +335,7 @@
   height: 2.25rem;
   border-radius: 50%;
   background: var(--adm-navy-100);
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   display: grid;
   place-items: center;
   flex: none;
@@ -337,12 +347,12 @@
 }
 .admin-app .adm-user__name {
   font-weight: 600;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-size: var(--adm-fs-sm);
 }
 .admin-app .adm-user__role {
   font-size: var(--adm-fs-xs);
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
 }
 
 .admin-app .adm-main {
@@ -387,17 +397,17 @@
   border-color: var(--adm-jade-700);
 }
 .admin-app .adm-btn--outline {
-  background: var(--adm-paper);
-  color: var(--adm-navy-900);
-  border-color: var(--adm-slate-200);
+  background: var(--adm-surface-card);
+  color: var(--adm-text-strong);
+  border-color: var(--adm-border-default);
 }
 .admin-app .adm-btn--outline:hover {
   border-color: var(--adm-slate-300);
-  background: var(--adm-slate-50);
+  background: var(--adm-surface-canvas);
 }
 .admin-app .adm-btn--ghost {
   background: transparent;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
 }
 .admin-app .adm-btn--ghost:hover {
   background: var(--adm-slate-100);
@@ -410,7 +420,7 @@
 /* Nút xoá ở mỗi dòng: chữ red-text trên trắng 6,54:1; nút đỏ đặc chỉ dùng
    trong hộp xác nhận. */
 .admin-app .adm-btn--danger-outline {
-  background: var(--adm-paper);
+  background: var(--adm-surface-card);
   border-color: var(--adm-alert-error-border);
   color: var(--adm-red-text);
 }
@@ -437,7 +447,7 @@
   width: 2.5rem;
   height: 2.5rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--adm-r-pill);
   background: transparent;
   color: inherit;
   text-decoration: none;
@@ -463,18 +473,18 @@
   padding: 0 var(--adm-sp-3);
   border: 1px solid var(--adm-border-control);
   border-radius: var(--adm-r-sm);
-  background: var(--adm-paper);
-  color: var(--adm-navy-900);
+  background: var(--adm-surface-card);
+  color: var(--adm-text-strong);
   font-size: var(--adm-fs-sm);
   transition:
     border-color var(--adm-dur-fast),
     box-shadow var(--adm-dur-fast);
 }
 .admin-app .adm-input::placeholder {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
 }
 .admin-app .adm-input:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--adm-jade-600);
   box-shadow: var(--adm-focus-ring);
 }
@@ -492,15 +502,16 @@
 .admin-app .adm-field__label {
   font-size: var(--adm-fs-xs);
   font-weight: 600;
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }
 
 /* Thẻ và panel */
 .admin-app .adm-card {
-  background: var(--adm-paper);
-  border: 1px solid var(--adm-slate-200);
+  background: var(--adm-surface-card);
+  /* Q433: bóng thay viền; viền trong suốt còn hiện ở forced colors. */
+  border: 1px solid transparent;
   border-radius: var(--adm-r-md);
-  box-shadow: 0 1px 2px rgb(16 24 40 / 4%);
+  box-shadow: var(--adm-elev-1);
 }
 .admin-app .adm-panel {
   padding: var(--adm-sp-5);
@@ -510,7 +521,7 @@
 }
 .admin-app .adm-panel__title {
   font-size: var(--adm-fs-md);
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-weight: 600;
 }
 
@@ -527,22 +538,22 @@
 .admin-app .adm-table th {
   text-align: left;
   font-weight: 600;
-  color: var(--adm-slate-700);
-  background: var(--adm-slate-50);
+  color: var(--adm-text-body);
+  background: var(--adm-surface-canvas);
   padding: var(--adm-sp-3) var(--adm-sp-3);
-  border-bottom: 1px solid var(--adm-slate-200);
+  border-bottom: 1px solid var(--adm-border-default);
   white-space: nowrap;
 }
 .admin-app .adm-table td {
   padding: var(--adm-sp-3) var(--adm-sp-3);
   border-bottom: 1px solid var(--adm-slate-100);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }
 .admin-app .adm-table tbody tr:hover {
   background: var(--adm-table-hover);
 }
 .admin-app .adm-table__strong {
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-weight: 500;
   /* Một tiêu đề dài không có khoảng trắng không được đẩy các cột ra ngoài. */
   overflow-wrap: anywhere;
@@ -554,7 +565,7 @@
 .admin-app .adm-table__sub {
   display: block;
   margin-top: 2px;
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
 }
 
@@ -589,7 +600,7 @@
   background: var(--adm-amber-100);
 }
 .admin-app .adm-badge--muted {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   background: var(--adm-slate-100);
 }
 .admin-app .adm-badge--danger {
@@ -630,7 +641,7 @@
   left: 0.7rem;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   pointer-events: none;
 }
 
@@ -643,7 +654,7 @@
   gap: var(--adm-sp-3);
   flex-wrap: wrap;
   font-size: var(--adm-fs-sm);
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   padding: var(--adm-sp-3) var(--adm-sp-4);
 }
 .admin-app .adm-pagination__info {
@@ -662,10 +673,10 @@
   min-width: 2.25rem;
   height: 2.25rem;
   padding: 0 var(--adm-sp-3);
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-sm);
-  background: var(--adm-paper);
-  color: var(--adm-navy-900);
+  background: var(--adm-surface-card);
+  color: var(--adm-text-strong);
   font-size: var(--adm-fs-sm);
   text-decoration: none;
   cursor: pointer;
@@ -676,8 +687,8 @@
 }
 .admin-app .adm-page-btn--disabled,
 .admin-app .adm-page-btn--disabled:hover {
-  color: var(--adm-slate-500);
-  border-color: var(--adm-slate-200);
+  color: var(--adm-text-muted);
+  border-color: var(--adm-border-default);
   cursor: default;
 }
 
@@ -691,11 +702,11 @@
 }
 .admin-app .adm-page-head h1 {
   font-size: var(--adm-fs-xl);
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-weight: 600;
 }
 .admin-app .adm-page-head p {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-sm);
   margin-top: 2px;
 }
@@ -719,7 +730,7 @@
   align-items: center;
   gap: var(--adm-sp-2);
   font-size: var(--adm-fs-xs);
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
 }
 .admin-app .adm-breadcrumb a {
   color: inherit;
@@ -773,7 +784,7 @@
   padding: var(--adm-sp-2);
   display: grid;
   gap: 2px;
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-md);
 }
 .admin-app .adm-flow__step {
@@ -793,7 +804,7 @@
   left: 23px;
   top: -36px;
   height: 50px;
-  border-left: 2px solid var(--adm-slate-200);
+  border-left: 2px solid var(--adm-border-default);
   z-index: 0;
 }
 .admin-app .adm-flow__step.is-done + .adm-flow__step::before,
@@ -807,7 +818,7 @@
   height: 20px;
   border-radius: 50%;
   background: var(--adm-slate-200);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
   display: grid;
   place-items: center;
   font-size: var(--adm-fs-xs);
@@ -821,14 +832,14 @@
 .admin-app .adm-flow__step b {
   display: block;
   font-size: var(--adm-fs-xs);
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-weight: 600;
   line-height: 1.3;
 }
 .admin-app .adm-flow__step small {
   display: block;
   font-size: var(--adm-fs-xs);
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   margin-top: var(--adm-sp-1);
 }
 .admin-app .adm-flow__step[aria-current='step'] {
@@ -846,14 +857,14 @@
 .admin-app .adm-flow-current {
   padding: var(--adm-sp-4) var(--adm-sp-4);
   text-align: center;
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-md);
 }
 .admin-app .adm-flow-current h3 {
   text-align: left;
   font-size: var(--adm-fs-xs);
   font-weight: 500;
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
   margin-bottom: var(--adm-sp-3);
 }
 .admin-app .adm-flow-current__state {
@@ -870,13 +881,13 @@
 }
 .admin-app .adm-flow-current__meta {
   font-size: var(--adm-fs-xs);
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   line-height: 1.6;
 }
 .admin-app .adm-review-form {
   margin: 0;
   padding: var(--adm-sp-3);
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-md);
   display: grid;
   gap: var(--adm-sp-3);
@@ -885,7 +896,7 @@
   padding: 0 var(--adm-sp-1);
   font-size: var(--adm-fs-sm);
   font-weight: 600;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
 }
 .admin-app .adm-review-form:disabled {
   opacity: 0.6;
@@ -900,7 +911,7 @@
   align-items: center;
   gap: var(--adm-sp-2);
   font-size: var(--adm-fs-sm);
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   cursor: pointer;
 }
 /* TL-17: lỗi chưa chọn quyết định, cạnh nhóm radio. */
@@ -927,7 +938,7 @@
   align-items: center;
   gap: var(--adm-sp-2);
   flex-wrap: wrap;
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
   font-size: var(--adm-fs-xs);
   margin-top: var(--adm-sp-1);
 }
@@ -940,12 +951,21 @@
   gap: var(--adm-sp-3);
   flex-wrap: wrap;
   padding: 40px var(--adm-sp-4);
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-sm);
   text-align: center;
 }
 .admin-app .adm-empty .adm-icon {
   color: var(--adm-slate-300);
+}
+/* Dạng cột cho trang không tìm thấy của từng khu. */
+.admin-app .adm-empty--stack {
+  flex-direction: column;
+}
+.admin-app .adm-empty h1 {
+  font-size: var(--adm-fs-xl);
+  color: var(--adm-text-strong);
+  font-weight: 600;
 }
 
 /* Link trong nội dung/bảng */
@@ -962,26 +982,32 @@
 
 /* Skeleton tải trang */
 .admin-app .adm-skeleton {
+  position: relative;
+  overflow: hidden;
   border-radius: var(--adm-r-sm);
+  background: var(--adm-slate-200);
+}
+.admin-app .adm-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: linear-gradient(
     90deg,
-    var(--adm-slate-100),
-    var(--adm-slate-200),
-    var(--adm-slate-100)
+    transparent,
+    var(--adm-slate-50),
+    transparent
   );
-  background-size: 200% 100%;
-  animation: adm-shimmer 1.2s linear infinite;
+  transform: translateX(-100%);
 }
 @keyframes adm-shimmer {
   to {
-    background-position: -200% 0;
+    transform: translateX(100%);
   }
 }
-/* Lượt 9: the shimmer is a real loading state, but it stays still when the
-   viewer asks for reduced motion (styles.css only shortens it). */
-@media (prefers-reduced-motion: reduce) {
-  .admin-app .adm-skeleton {
-    animation: none;
+/* A-06 (Q423): dải sáng trượt bằng transform, đứng yên khi giảm chuyển động. */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-app .adm-skeleton::after {
+    animation: adm-shimmer 1.2s linear infinite;
   }
 }
 .admin-app .adm-skeleton--title {
@@ -1005,25 +1031,26 @@
   display: grid;
   place-items: center;
   padding: var(--adm-sp-6);
-  background: var(--adm-slate-50);
+  background: var(--adm-surface-canvas);
 }
 .admin-app .adm-state-card {
   width: min(100%, 430px);
+  justify-self: center;
   display: grid;
   gap: var(--adm-sp-3);
   justify-items: center;
   text-align: center;
   padding: 32px;
-  background: var(--adm-paper);
-  border: 1px solid var(--adm-slate-200);
+  background: var(--adm-surface-card);
+  border: 1px solid transparent;
   border-radius: var(--adm-r-md);
-  box-shadow: 0 1px 2px rgb(16 24 40 / 4%);
+  box-shadow: var(--adm-elev-1);
 }
 .admin-app .adm-state-card__brand {
   display: flex;
   align-items: center;
   gap: var(--adm-sp-2);
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-weight: 600;
   font-size: var(--adm-fs-lg);
   text-decoration: none;
@@ -1043,11 +1070,11 @@
 }
 .admin-app .adm-state-card h1 {
   font-size: var(--adm-fs-xl);
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-weight: 600;
 }
 .admin-app .adm-state-card p {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-sm);
 }
 .admin-app .adm-state-card__actions {
@@ -1069,19 +1096,19 @@
   align-items: flex-start;
   gap: var(--adm-sp-6);
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--adm-slate-200);
+  border-bottom: 1px solid var(--adm-border-default);
   padding-bottom: var(--adm-sp-5);
 }
 .admin-app .adm-hero h1 {
   font-size: var(--adm-fs-xl);
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .admin-app .adm-hero__prompt {
   max-width: 800px;
   margin-top: var(--adm-sp-1);
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-md);
 }
 .admin-app .adm-hero__meta {
@@ -1114,12 +1141,12 @@
   padding-top: 0;
 }
 .admin-app .adm-facts dt {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
 }
 .admin-app .adm-facts dd {
   margin: 0;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-size: var(--adm-fs-sm);
   text-align: right;
   overflow-wrap: anywhere;
@@ -1193,7 +1220,7 @@
   flex-wrap: wrap;
 }
 .admin-app .adm-timeline__title span {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
 }
 
@@ -1205,7 +1232,7 @@
   list-style: none;
 }
 .admin-app .adm-record-list > li {
-  border-top: 1px solid var(--adm-slate-200);
+  border-top: 1px solid var(--adm-border-default);
   padding: var(--adm-sp-4);
   display: grid;
   /* minmax(0, 1fr): chặn grid blowout, thẻ không rộng hơn viewport ở 390px. */
@@ -1231,12 +1258,12 @@
   margin: 0;
 }
 .admin-app .adm-record-list__facts dt {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
 }
 .admin-app .adm-record-list__facts dd {
   margin: 0;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-size: var(--adm-fs-sm);
   overflow-wrap: anywhere;
 }
@@ -1301,8 +1328,8 @@
     color: var(--adm-on-navy-muted);
   }
   .admin-app .adm-avatar {
-    background: var(--adm-paper);
-    color: var(--adm-navy-900);
+    background: var(--adm-surface-card);
+    color: var(--adm-text-strong);
   }
   .admin-app .adm-topbar__logout {
     background: transparent;

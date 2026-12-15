@@ -72,14 +72,14 @@
 }
 .dash-kpi__value {
   margin-top: var(--adm-sp-2);
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-size: 1.875rem;
   font-weight: 600;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 .dash-kpi__value small {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-md);
   font-weight: 500;
 }
@@ -98,7 +98,7 @@
 }
 .dash-kpi__trend--flat,
 .dash-kpi__foot {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
 }
 .dash-kpi__foot {
   font-size: var(--adm-fs-xs);
@@ -115,7 +115,7 @@
 }
 .admin-app .dash-card-head h2,
 .admin-app .dash-subhead {
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-size: var(--adm-fs-md);
   font-weight: 600;
 }
@@ -209,7 +209,7 @@
   font-variant-numeric: tabular-nums;
 }
 .dash-legend small {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
 }
 
@@ -256,7 +256,7 @@
 /* Hoạt động gần đây */
 .admin-app .dash-activity .adm-table th {
   background: transparent;
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-weight: 500;
 }
 .admin-app .dash-activity .adm-table td {
@@ -289,7 +289,7 @@
 .dash-facts dd {
   flex: none;
   margin: 0;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

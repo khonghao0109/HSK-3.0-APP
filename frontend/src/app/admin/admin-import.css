@@ -18,10 +18,10 @@
   align-items: center;
   gap: var(--adm-sp-2, 8px);
   padding: 8px 12px;
-  border: 1px solid var(--adm-slate-200);
-  border-radius: 999px;
-  background: var(--adm-paper);
-  color: var(--adm-slate-500);
+  border: 1px solid var(--adm-border-default);
+  border-radius: var(--adm-r-pill);
+  background: var(--adm-surface-card);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-sm);
 }
 
@@ -40,7 +40,7 @@
   height: 22px;
   border-radius: 50%;
   background: var(--adm-slate-100);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
   font-size: var(--adm-fs-xs);
 }
 
@@ -59,7 +59,7 @@
 .adm-import-field__label {
   font-size: var(--adm-fs-sm);
   font-weight: 600;
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }
 
 .adm-import-select {
@@ -67,16 +67,16 @@
   width: 100%;
   max-inline-size: 40rem;
   padding: 8px 12px;
-  border: 1px solid var(--adm-slate-300);
+  border: 1px solid var(--adm-border-control);
   border-radius: var(--adm-r-sm);
-  background: var(--adm-paper);
-  color: var(--adm-slate-700);
+  background: var(--adm-surface-card);
+  color: var(--adm-text-body);
   font-size: var(--adm-fs-md);
 }
 
 .adm-import-select:disabled {
-  background: var(--adm-slate-50);
-  color: var(--adm-slate-500);
+  background: var(--adm-surface-canvas);
+  color: var(--adm-text-muted);
   cursor: not-allowed;
 }
 
@@ -85,9 +85,9 @@
   flex-direction: column;
   gap: var(--adm-sp-2, 8px);
   padding: var(--adm-sp-4, 16px);
-  border: 1px dashed var(--adm-slate-300);
+  border: 1px dashed var(--adm-border-control);
   border-radius: var(--adm-r-md);
-  background: var(--adm-slate-50);
+  background: var(--adm-surface-canvas);
 }
 
 .adm-import-drop.is-over {
@@ -101,7 +101,7 @@
 
 .adm-import-drop__label {
   display: block;
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-sm);
 }
 
@@ -111,7 +111,7 @@
   align-items: center;
   gap: var(--adm-sp-2, 8px);
   font-size: var(--adm-fs-sm);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }
 
 .adm-import-file__name {
@@ -126,7 +126,7 @@
 
 .adm-import-help {
   margin: 0;
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-sm);
 }
 
@@ -139,7 +139,7 @@
 
 .adm-import-hint {
   margin: 0;
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-sm);
 }
 
@@ -152,19 +152,19 @@
 
 .adm-import-stats__item {
   padding: var(--adm-sp-3, 12px);
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-md);
-  background: var(--adm-paper);
+  background: var(--adm-surface-card);
 }
 
 .adm-import-stats dt {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
 }
 
 .adm-import-stats dd {
   margin: 4px 0 0;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-size: var(--adm-fs-xl);
   font-weight: 600;
 }
@@ -186,7 +186,7 @@
 
 .adm-import-table caption {
   padding-bottom: 8px;
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
   text-align: left;
 }
@@ -194,13 +194,13 @@
 .adm-import-table th,
 .adm-import-table td {
   padding: var(--adm-sp-2) var(--adm-sp-3);
-  border-bottom: 1px solid var(--adm-slate-200);
+  border-bottom: 1px solid var(--adm-border-default);
   text-align: left;
   vertical-align: top;
 }
 
 .adm-import-table th {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
   font-weight: 500;
 }

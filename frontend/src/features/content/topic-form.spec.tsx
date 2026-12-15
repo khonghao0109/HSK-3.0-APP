@@ -248,7 +248,7 @@ describe('TopicForm (M5.1a, Q90)', () => {
 
   it('có link quay về bài học', () => {
     render(<TopicForm mode="create" lessonId={41} />);
-    expect(screen.getByRole('link', { name: '← Bài học' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Bài học' })).toHaveAttribute(
       'href',
       '/admin/content/lessons/41',
     );

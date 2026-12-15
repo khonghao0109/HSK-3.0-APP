@@ -76,7 +76,7 @@ afterEach(() => {
 });
 
 describe('AiFeedbackList — filter', () => {
-  it('opens on "Báo cáo": requests rating=report and shows the loading text first', async () => {
+  it('opens on "Báo cáo": requests rating=report and shows the skeleton first', async () => {
     const first = deferred();
     fetchMock.mockReturnValueOnce(first.promise);
     render(<AiFeedbackList />);
@@ -84,14 +84,14 @@ describe('AiFeedbackList — filter', () => {
     expect(urls()).toEqual([`${BASE}?rating=report`]);
     expect(filter('Báo cáo')).toHaveAttribute('aria-pressed', 'true');
     expect(filter('Tất cả')).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByText('Đang tải…')).toBeInTheDocument();
+    expect(screen.getByText('Đang tải nội dung')).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
 
     first.resolve(ok({ items: [item(5), item(4)], nextCursor: null }));
     await waitFor(() =>
       expect(questions()).toEqual(['câu hỏi 5', 'câu hỏi 4']),
     );
-    expect(screen.queryByText('Đang tải…')).toBeNull();
+    expect(screen.queryByText('Đang tải nội dung')).toBeNull();
   });
 
   it('shows the six columns, the rating label, the time and "—" for empty cells', async () => {

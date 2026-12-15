@@ -12,24 +12,24 @@
   gap: var(--adm-sp-3);
 }
 .admin-app .adm-level-stats > div {
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-md);
-  background: var(--adm-paper);
+  background: var(--adm-surface-card);
   padding: var(--adm-sp-3) var(--adm-sp-4);
 }
 .admin-app .adm-level-stats dt {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
 }
 .admin-app .adm-level-stats dd {
   margin: var(--adm-sp-1) 0 0;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-size: var(--adm-fs-lg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .admin-app .adm-level-stats small {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
   font-weight: 400;
 }
@@ -48,13 +48,13 @@
 
 /* Dialog sửa/lưu trữ cấp (mẫu .tst-dialog của Đề thi). */
 .admin-app .adm-level-dialog {
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-md);
   padding: 0;
   max-width: min(30rem, calc(100vw - 2rem));
   width: 100%;
-  background: var(--adm-paper);
-  color: var(--adm-navy-900);
+  background: var(--adm-surface-card);
+  color: var(--adm-text-strong);
 }
 .admin-app .adm-level-dialog::backdrop {
   background: var(--adm-backdrop-bg);

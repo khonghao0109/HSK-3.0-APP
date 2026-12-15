@@ -34,7 +34,7 @@
   min-height: 2.5rem;
   display: flex;
   align-items: center;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-size: var(--adm-fs-sm);
 }
 

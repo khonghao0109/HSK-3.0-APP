@@ -229,8 +229,8 @@ test.describe('M5.1a — trang Nội dung (CMS lesson/topic)', () => {
     await page.getByRole('button', { name: 'Tạo chủ đề' }).click();
     await page.waitForURL(/\/admin\/content\/topics\/\d+/u);
 
-    // Link ← Bài học quay lại đúng trang lesson, bảng chủ đề có bản ghi mới.
-    await page.getByRole('link', { name: '← Bài học' }).click();
+    // Link Bài học quay lại đúng trang lesson, bảng chủ đề có bản ghi mới.
+    await page.locator('.adm-topic-form__back a').click();
     await expect(page).toHaveURL(
       new RegExp(`/admin/content/lessons/${lessonId}`, 'u'),
     );
@@ -375,12 +375,12 @@ test.describe('M5.1a — trang Nội dung (CMS lesson/topic)', () => {
     await expect(
       page.getByRole('button', { name: 'Lưu bản sửa' }),
     ).toBeHidden();
-    const archivedNew = await page.goto(
-      `/admin/content/topics/new?lessonId=${lessonId}`,
-    );
-    // Root not-found toàn cục: segment topics/new không có not-found riêng.
+    await page.goto(`/admin/content/topics/new?lessonId=${lessonId}`);
+    // not-found của admin (Q438): segment topics/new không có not-found riêng.
     // (Next streaming trả HTTP 200 — nhận biết bằng nội dung 404.)
-    expect(await archivedNew?.text()).toContain('Page not found');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Không tìm thấy trang' }),
+    ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Tạo chủ đề' })).toHaveCount(
       0,
     );

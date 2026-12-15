@@ -10,7 +10,7 @@
 .admin-app .uo-tabs {
   display: flex;
   gap: 0;
-  border-bottom: 1px solid var(--adm-slate-200);
+  border-bottom: 1px solid var(--adm-border-default);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -23,16 +23,16 @@
   align-items: center;
   min-height: 44px;
   padding: 0 var(--adm-sp-4);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
 }
 .admin-app .uo-tab:hover {
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
 }
 .admin-app .uo-tab[aria-current='page'] {
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-weight: 600;
 }
 .admin-app .uo-tab[aria-current='page']::after {
@@ -77,7 +77,7 @@
   min-width: 0;
 }
 .admin-app .uo-user-cell strong {
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-weight: 500;
   overflow-wrap: anywhere;
 }
@@ -124,11 +124,15 @@
   align-items: center;
   gap: var(--adm-sp-1);
 }
+/* Nút hàng cao 44px (ảnh đề xuất UI-UP, Q433). */
+.admin-app .uo-actions .adm-btn {
+  min-height: 2.75rem;
+}
 .admin-app .uo-action-note {
   flex-basis: 100%;
   margin: 0;
   font-size: var(--adm-fs-xs);
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
 }
 
 /* Vùng live cho kết quả/lỗi thao tác (TL-72). */
@@ -153,12 +157,12 @@
 /* Dialog native (TL-72); nền mờ bằng --adm-backdrop-bg. */
 .admin-app .uo-dialog {
   width: min(92vw, 32rem);
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-md);
   padding: 0;
-  color: var(--adm-navy-900);
-  background: var(--adm-paper);
-  box-shadow: 0 24px 64px rgb(7 20 48 / 24%);
+  color: var(--adm-text-strong);
+  background: var(--adm-surface-card);
+  box-shadow: var(--adm-elev-3);
 }
 .admin-app .uo-dialog::backdrop {
   background: var(--adm-backdrop-bg);
@@ -181,7 +185,7 @@
 }
 .admin-app .uo-dialog__text {
   margin: 0;
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
   font-size: var(--adm-fs-sm);
 }
 .admin-app .uo-field {
@@ -203,7 +207,7 @@
 .admin-app .uo-hint {
   margin: 0;
   text-align: right;
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
 }
 .admin-app .uo-warning {
@@ -271,12 +275,12 @@
   min-width: 44rem;
 }
 .admin-app .uo-audit-table td {
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }
 .admin-app .uo-audit-empty {
   margin: 0;
   font-size: var(--adm-fs-sm);
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
 }
 .admin-app .uo-break-anywhere {
   overflow-wrap: anywhere;

@@ -18,7 +18,7 @@ describe('Exercise route states', () => {
 
   it('renders a safe retry state without reflecting the raw error', () => {
     const secret = 'postgresql://admin:password@production/hsk';
-    render(<ExercisesError error={new Error(secret)} reset={vi.fn()} />);
+    render(<ExercisesError error={new Error(secret)} retry={vi.fn()} />);
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Không tải được danh sách bài tập',
     );

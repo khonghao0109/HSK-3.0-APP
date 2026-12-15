@@ -34,7 +34,7 @@
 .admin-app .adm-story-part {
   display: grid;
   gap: var(--adm-sp-3);
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-md);
   padding: var(--adm-sp-3) var(--adm-sp-4);
 }
@@ -46,7 +46,7 @@
 }
 .admin-app .adm-story-part__n {
   font-weight: 600;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
 }
 .admin-app .adm-story-part__order {
   display: flex;

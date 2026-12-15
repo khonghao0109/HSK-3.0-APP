@@ -11,13 +11,13 @@
   min-height: 2.75rem;
   align-self: end;
   font-size: var(--adm-fs-sm);
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   cursor: pointer;
 }
 
 .admin-app .adm-course-hint {
   margin: var(--adm-sp-1) 0 0;
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
 }
 

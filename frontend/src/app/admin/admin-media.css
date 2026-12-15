@@ -103,9 +103,9 @@
   min-inline-size: calc(var(--adm-sp-6) * 5);
   min-block-size: calc(var(--adm-sp-6) * 5);
   max-width: 100%;
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-sm);
-  background: var(--adm-slate-50);
+  background: var(--adm-surface-canvas);
   padding: var(--adm-sp-2);
 }
 .admin-app .adm-media-preview__frame img {

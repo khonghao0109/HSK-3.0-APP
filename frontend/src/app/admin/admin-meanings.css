@@ -10,7 +10,7 @@
 }
 .admin-app .adm-mb-hint {
   margin: 0;
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-sm);
 }
 .admin-app .adm-mb-done {
@@ -62,13 +62,13 @@
 
 /* Dialog duyệt/từ chối/hoàn tác (mẫu .adm-level-dialog). */
 .admin-app .adm-mb-dialog {
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-md);
   padding: 0;
   max-width: min(32rem, calc(100vw - 2rem));
   width: 100%;
-  background: var(--adm-paper);
-  color: var(--adm-navy-900);
+  background: var(--adm-surface-card);
+  color: var(--adm-text-strong);
 }
 .admin-app .adm-mb-dialog::backdrop {
   background: var(--adm-backdrop-bg);

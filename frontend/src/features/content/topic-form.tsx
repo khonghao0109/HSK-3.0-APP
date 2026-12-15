@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useRef, useState, useTransition } from 'react';
 
+import { AdminIcon } from '@/features/admin-shell/admin-icon';
 import {
   contentConflictMessage,
   topicTypeLabel,
@@ -236,7 +237,8 @@ export function TopicForm({
     <div className="adm-topic-form-stack">
       <p className="adm-topic-form__back">
         <Link className="adm-link" href={`/admin/content/lessons/${lessonId}`}>
-          ← Bài học
+          <AdminIcon name="chevron-left" className="adm-icon adm-icon--sm" />
+          Bài học
         </Link>
       </p>
       {archived ? (
