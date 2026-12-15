@@ -65,6 +65,7 @@ Ghi chú:
   `difficulty` 1–3 (giới hạn của DTO câu hỏi).
 - Câu nghe lưu kèm **lời thoại văn bản** (chữ Hán, pinyin, bản dịch, giọng nam/nữ) để duyệt và làm lời giải.
 - Tag dạng câu: `nghe-chon-tranh`, `nghe-chon-cau-tra-loi`, `nghe-hoi-thoai-chon-tranh`, `nghe-doan-chon-dap-an`,
-  `doc-chon-tranh`, `doc-ghep-cau`, `chon-tu-dien`, `doc-hieu-doan`.
+  `doc-chon-tranh`, `doc-ghep-cau`, `chon-tu-dien`, `doc-hieu-doan`; kèm đúng một mã dạng câu HSK 3.0 tương ứng
+  (`sc-01`, `pm-03`…, bảng ở [hsk30-exam-tags.md](./hsk30-exam-tags.md) mục 2).
 - Dữ liệu nguồn: `backend/content/hsk1/exam/mock-01.json` (nháp, `status: draft`).
 - Audio: Azure AI Speech (Q348), giọng `zh-CN-XiaoxiaoNeural` (nữ), `zh-CN-YunxiNeural` (nam). Ảnh: Figma AI (Q350).

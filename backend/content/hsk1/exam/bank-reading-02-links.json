@@ -1,0 +1,622 @@
+{
+  "schemaVersion": 1,
+  "exam": "content/hsk1/exam/bank-reading-02.json",
+  "grammar": "content/hsk1/grammar/points.json",
+  "notice": "Từ đích và điểm ngữ pháp cho 64 câu bank-reading-02 (12/12/2026, M4.6), agent soạn, agent khác duyệt theo Q493.",
+  "review": {
+    "status": "approved",
+    "reviewer": "Claude (AI), agent duyệt độc lập review:bank-02, theo uỷ quyền của PO (Q493)",
+    "reviewedAt": "2026-12-12",
+    "contentSha256": "cd87ee50ecd8d06cfb53ff40a513e3aff86822d8161693c745efb9ec5b721400",
+    "notes": [
+      "Duyệt cùng bank-reading-02; vòng 1 sửa điểm ngữ pháp của q036, q050."
+    ]
+  },
+  "questions": {
+    "hsk1:b02:q001": {
+      "targetWords": [
+        "工作"
+      ],
+      "grammar": [
+        "HSK1-G003",
+        "HSK1-G031"
+      ]
+    },
+    "hsk1:b02:q002": {
+      "targetWords": [
+        "鸡蛋",
+        "多少"
+      ],
+      "grammar": [
+        "HSK1-G011"
+      ]
+    },
+    "hsk1:b02:q003": {
+      "targetWords": [
+        "时候"
+      ],
+      "grammar": [
+        "HSK1-G003",
+        "HSK1-G014"
+      ]
+    },
+    "hsk1:b02:q004": {
+      "targetWords": [
+        "上课",
+        "生病"
+      ],
+      "grammar": [
+        "HSK1-G016",
+        "HSK1-G025"
+      ]
+    },
+    "hsk1:b02:q005": {
+      "targetWords": [
+        "电脑",
+        "用"
+      ],
+      "grammar": [
+        "HSK1-G028",
+        "HSK1-G036"
+      ]
+    },
+    "hsk1:b02:q006": {
+      "targetWords": [
+        "洗手间"
+      ],
+      "grammar": [
+        "HSK1-G004",
+        "HSK1-G013"
+      ]
+    },
+    "hsk1:b02:q007": {
+      "targetWords": [
+        "下雨"
+      ],
+      "grammar": [
+        "HSK1-G028",
+        "HSK1-G036"
+      ]
+    },
+    "hsk1:b02:q008": {
+      "targetWords": [
+        "唱歌",
+        "谁"
+      ],
+      "grammar": [
+        "HSK1-G003",
+        "HSK1-G020"
+      ]
+    },
+    "hsk1:b02:q009": {
+      "targetWords": [
+        "大学"
+      ],
+      "grammar": [
+        "HSK1-G014"
+      ]
+    },
+    "hsk1:b02:q010": {
+      "targetWords": [
+        "还是",
+        "火车"
+      ],
+      "grammar": [
+        "HSK1-G030",
+        "HSK1-G035",
+        "HSK1-G027"
+      ]
+    },
+    "hsk1:b02:q011": {
+      "targetWords": [
+        "好吃"
+      ],
+      "grammar": [
+        "HSK1-G028",
+        "HSK1-G033"
+      ]
+    },
+    "hsk1:b02:q012": {
+      "targetWords": [
+        "岁"
+      ],
+      "grammar": [
+        "HSK1-G005",
+        "HSK1-G009"
+      ]
+    },
+    "hsk1:b02:q013": {
+      "targetWords": [
+        "开车"
+      ],
+      "grammar": [
+        "HSK1-G028",
+        "HSK1-G036"
+      ]
+    },
+    "hsk1:b02:q014": {
+      "targetWords": [
+        "找",
+        "谁"
+      ],
+      "grammar": [
+        "HSK1-G003",
+        "HSK1-G024"
+      ]
+    },
+    "hsk1:b02:q015": {
+      "targetWords": [
+        "远",
+        "从"
+      ],
+      "grammar": [
+        "HSK1-G028",
+        "HSK1-G033"
+      ]
+    },
+    "hsk1:b02:q016": {
+      "targetWords": [
+        "生日"
+      ],
+      "grammar": [
+        "HSK1-G012"
+      ]
+    },
+    "hsk1:b02:q017": {
+      "targetWords": [
+        "看见",
+        "钱包"
+      ],
+      "grammar": [
+        "HSK1-G025",
+        "HSK1-G028"
+      ]
+    },
+    "hsk1:b02:q018": {
+      "targetWords": [
+        "出去",
+        "妈妈"
+      ],
+      "grammar": [
+        "HSK1-G028",
+        "HSK1-G015"
+      ]
+    },
+    "hsk1:b02:q019": {
+      "targetWords": [
+        "多少",
+        "老师"
+      ],
+      "grammar": [
+        "HSK1-G005",
+        "HSK1-G032"
+      ]
+    },
+    "hsk1:b02:q020": {
+      "targetWords": [
+        "医生"
+      ],
+      "grammar": [
+        "HSK1-G003",
+        "HSK1-G025"
+      ]
+    },
+    "hsk1:b02:q021": {
+      "targetWords": [
+        "等"
+      ],
+      "grammar": [
+        "HSK1-G037"
+      ]
+    },
+    "hsk1:b02:q022": {
+      "targetWords": [
+        "生日"
+      ],
+      "grammar": [
+        "HSK1-G024",
+        "HSK1-G031"
+      ]
+    },
+    "hsk1:b02:q023": {
+      "targetWords": [
+        "从"
+      ],
+      "grammar": [
+        "HSK1-G035"
+      ]
+    },
+    "hsk1:b02:q024": {
+      "targetWords": [
+        "贵"
+      ],
+      "grammar": [
+        "HSK1-G017",
+        "HSK1-G015"
+      ]
+    },
+    "hsk1:b02:q025": {
+      "targetWords": [
+        "两"
+      ],
+      "grammar": [
+        "HSK1-G007",
+        "HSK1-G008",
+        "HSK1-G026"
+      ]
+    },
+    "hsk1:b02:q026": {
+      "targetWords": [
+        "知道"
+      ],
+      "grammar": [
+        "HSK1-G015",
+        "HSK1-G003"
+      ]
+    },
+    "hsk1:b02:q027": {
+      "targetWords": [
+        "旁边"
+      ],
+      "grammar": [
+        "HSK1-G013"
+      ]
+    },
+    "hsk1:b02:q028": {
+      "targetWords": [
+        "唱歌"
+      ],
+      "grammar": [
+        "HSK1-G038"
+      ]
+    },
+    "hsk1:b02:q029": {
+      "targetWords": [
+        "远"
+      ],
+      "grammar": [
+        "HSK1-G033",
+        "HSK1-G027"
+      ]
+    },
+    "hsk1:b02:q030": {
+      "targetWords": [
+        "给"
+      ],
+      "grammar": [
+        "HSK1-G037"
+      ]
+    },
+    "hsk1:b02:q031": {
+      "targetWords": [
+        "鸡蛋"
+      ],
+      "grammar": [
+        "HSK1-G008",
+        "HSK1-G023",
+        "HSK1-G026"
+      ]
+    },
+    "hsk1:b02:q032": {
+      "targetWords": [
+        "穿"
+      ],
+      "grammar": [
+        "HSK1-G026"
+      ]
+    },
+    "hsk1:b02:q033": {
+      "targetWords": [
+        "干净"
+      ],
+      "grammar": [
+        "HSK1-G024"
+      ]
+    },
+    "hsk1:b02:q034": {
+      "targetWords": [
+        "起床"
+      ],
+      "grammar": [
+        "HSK1-G016"
+      ]
+    },
+    "hsk1:b02:q035": {
+      "targetWords": [
+        "正在"
+      ],
+      "grammar": [
+        "HSK1-G020"
+      ]
+    },
+    "hsk1:b02:q036": {
+      "targetWords": [
+        "比"
+      ],
+      "grammar": [
+        "HSK1-G033"
+      ]
+    },
+    "hsk1:b02:q037": {
+      "targetWords": [
+        "忘"
+      ],
+      "grammar": [
+        "HSK1-G026",
+        "HSK1-G024"
+      ]
+    },
+    "hsk1:b02:q038": {
+      "targetWords": [
+        "票"
+      ],
+      "grammar": [
+        "HSK1-G037",
+        "HSK1-G021"
+      ]
+    },
+    "hsk1:b02:q039": {
+      "targetWords": [
+        "怎么"
+      ],
+      "grammar": [
+        "HSK1-G006"
+      ]
+    },
+    "hsk1:b02:q040": {
+      "targetWords": [
+        "认真"
+      ],
+      "grammar": [
+        "HSK1-G033",
+        "HSK1-G036"
+      ]
+    },
+    "hsk1:b02:q041": {
+      "targetWords": [
+        "大学生",
+        "姐姐"
+      ],
+      "grammar": [
+        "HSK1-G031",
+        "HSK1-G032"
+      ]
+    },
+    "hsk1:b02:q042": {
+      "targetWords": [
+        "贵"
+      ],
+      "grammar": [
+        "HSK1-G017",
+        "HSK1-G016",
+        "HSK1-G011"
+      ]
+    },
+    "hsk1:b02:q043": {
+      "targetWords": [
+        "下雨",
+        "昨天"
+      ],
+      "grammar": [
+        "HSK1-G025",
+        "HSK1-G014"
+      ]
+    },
+    "hsk1:b02:q044": {
+      "targetWords": [
+        "男生"
+      ],
+      "grammar": [
+        "HSK1-G005",
+        "HSK1-G008",
+        "HSK1-G032"
+      ]
+    },
+    "hsk1:b02:q045": {
+      "targetWords": [
+        "火车",
+        "小时"
+      ],
+      "grammar": [
+        "HSK1-G035",
+        "HSK1-G005"
+      ]
+    },
+    "hsk1:b02:q046": {
+      "targetWords": [
+        "面条儿",
+        "好吃"
+      ],
+      "grammar": [
+        "HSK1-G033",
+        "HSK1-G024",
+        "HSK1-G027"
+      ]
+    },
+    "hsk1:b02:q047": {
+      "targetWords": [
+        "生病"
+      ],
+      "grammar": [
+        "HSK1-G025",
+        "HSK1-G016",
+        "HSK1-G022"
+      ]
+    },
+    "hsk1:b02:q048": {
+      "targetWords": [
+        "电影",
+        "喜欢"
+      ],
+      "grammar": [
+        "HSK1-G018",
+        "HSK1-G038"
+      ]
+    },
+    "hsk1:b02:q049": {
+      "targetWords": [
+        "教学楼",
+        "后边"
+      ],
+      "grammar": [
+        "HSK1-G013",
+        "HSK1-G004"
+      ]
+    },
+    "hsk1:b02:q050": {
+      "targetWords": [
+        "车站",
+        "火车"
+      ],
+      "grammar": [
+        "HSK1-G025",
+        "HSK1-G010",
+        "HSK1-G027"
+      ]
+    },
+    "hsk1:b02:q051": {
+      "targetWords": [
+        "后天",
+        "生日"
+      ],
+      "grammar": [
+        "HSK1-G012"
+      ]
+    },
+    "hsk1:b02:q052": {
+      "targetWords": [
+        "汉字",
+        "难"
+      ],
+      "grammar": [
+        "HSK1-G036",
+        "HSK1-G033"
+      ]
+    },
+    "hsk1:b02:q053": {
+      "targetWords": [
+        "休息",
+        "上班"
+      ],
+      "grammar": [
+        "HSK1-G021",
+        "HSK1-G015"
+      ]
+    },
+    "hsk1:b02:q054": {
+      "targetWords": [
+        "楼"
+      ],
+      "grammar": [
+        "HSK1-G005",
+        "HSK1-G019",
+        "HSK1-G024"
+      ]
+    },
+    "hsk1:b02:q055": {
+      "targetWords": [
+        "手机",
+        "找"
+      ],
+      "grammar": [
+        "HSK1-G026",
+        "HSK1-G034"
+      ]
+    },
+    "hsk1:b02:q056": {
+      "targetWords": [
+        "钱",
+        "买"
+      ],
+      "grammar": [
+        "HSK1-G011",
+        "HSK1-G018",
+        "HSK1-G007"
+      ]
+    },
+    "hsk1:b02:q057": {
+      "targetWords": [
+        "国外",
+        "现在"
+      ],
+      "grammar": [
+        "HSK1-G021",
+        "HSK1-G014"
+      ]
+    },
+    "hsk1:b02:q058": {
+      "targetWords": [
+        "岁",
+        "最"
+      ],
+      "grammar": [
+        "HSK1-G009",
+        "HSK1-G018"
+      ]
+    },
+    "hsk1:b02:q059": {
+      "targetWords": [
+        "风",
+        "外边"
+      ],
+      "grammar": [
+        "HSK1-G017",
+        "HSK1-G018",
+        "HSK1-G027"
+      ]
+    },
+    "hsk1:b02:q060": {
+      "targetWords": [
+        "中文",
+        "会"
+      ],
+      "grammar": [
+        "HSK1-G036",
+        "HSK1-G015"
+      ]
+    },
+    "hsk1:b02:q061": {
+      "targetWords": [
+        "包子",
+        "早上"
+      ],
+      "grammar": [
+        "HSK1-G016",
+        "HSK1-G023",
+        "HSK1-G026"
+      ]
+    },
+    "hsk1:b02:q062": {
+      "targetWords": [
+        "商店",
+        "开"
+      ],
+      "grammar": [
+        "HSK1-G010",
+        "HSK1-G014",
+        "HSK1-G027"
+      ]
+    },
+    "hsk1:b02:q063": {
+      "targetWords": [
+        "爷爷",
+        "放假"
+      ],
+      "grammar": [
+        "HSK1-G004",
+        "HSK1-G035",
+        "HSK1-G036"
+      ]
+    },
+    "hsk1:b02:q064": {
+      "targetWords": [
+        "帮忙",
+        "朋友"
+      ],
+      "grammar": [
+        "HSK1-G003",
+        "HSK1-G036"
+      ]
+    }
+  }
+}

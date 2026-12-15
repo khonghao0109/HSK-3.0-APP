@@ -10,7 +10,7 @@ import {
   type BankFile,
   validateBankFiles,
 } from '../../src/modules/content-hsk1/exam-bank';
-import { loadHsk1Lexicon } from '../../src/modules/content-hsk1/meaning-batch';
+import { loadMeaningLexicon } from '../../src/modules/content-hsk1/meaning-batch';
 
 /**
  * Q357: kiểm mọi file câu hỏi thi HSK1 (`content/hsk1/exam/mock-*.json`, `bank-*.json`),
@@ -29,7 +29,7 @@ const issues = [
   ...validateBankFiles(
     names.map((path) => ({ path, file: read<BankFile>(path) })),
     read<BlueprintFile>('blueprint-hsk1.json'),
-    loadHsk1Lexicon(root).syllables,
+    loadMeaningLexicon(root, 'HSK1').syllables,
   ),
   ...checkFilesLevel(
     names.map((path) => ({ path, value: read<unknown>(path) })),

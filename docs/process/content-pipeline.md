@@ -1045,8 +1045,9 @@ API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=<token> DATABASE_URL=<db
   (`KEY_TEXT_AUDIO_MAX_BYTES`, TL 01/12/2026) thay vì 2 MiB của audio từ vựng. Ref từng
   dòng chỉ là tên file trần, seeddata không có file: chỉ đếm vào `lineAudioUnavailable`.
 - Ghép bài khoá với block: trong topic `key_text` của bài (theo slug), block `dialogue` có hanzi
-  các dòng trùng đúng thứ tự với bài khoá. Không khớp, hoặc khớp nhiều block → `blockNotFound`
-  (không đoán theo vị trí). Block đã có `audioMediaId` → `skippedHasAudio`.
+  các dòng trùng đúng thứ tự với bài khoá. Dòng dẫn không có người nói cắt hội thoại thành nhiều
+  block (cấp 4 bài 19): nhận dãy `dialogue` có đúng một block `text` xen giữa, gắn audio vào block
+  đầu. Không khớp, hoặc khớp nhiều chỗ → `blockNotFound` (không đoán theo vị trí). Block đã có `audioMediaId` → `skippedHasAudio`.
 - Bài khoá đoạn văn (M2.13g, Q366, `type: paragraph`): bộ chuyển tạo một block `text` mỗi dòng
   (`hanzi\npinyin\nnghĩa`). Importer tìm **đúng một** dãy block `text` liên tiếp có dòng đầu của
   `value` (phần trước `\n` đầu tiên) trùng các dòng của đoạn, đúng thứ tự, rồi gắn `audioMediaId`
@@ -1143,7 +1144,9 @@ API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=<token> DATABASE_URL=<db
   để sửa chữ Hán (và pinyin, PO 01/12/2026) của một từ vựng (ví dụ cấp 4 bài 14 丟 → 丢, PO
   30/11/2026; cấp 5 bài 5, 6, 7, 21, 27, 28, 29 như `(躲) 藏` → 躲藏 `duǒcáng`, PO 01/12/2026);
   `from` và `pinyinFrom` phải khớp đúng nguồn, `pinyinFrom`/`pinyinTo` đi cùng nhau, `note` bắt
-  buộc ghi lý do; đếm ở `overlayVocabFixed`.
+  buộc ghi lý do; đếm ở `overlayVocabFixed`. Từ Q497 còn có `meaningFrom`/`meaningTo` (cùng luật) và
+  `dropAudio: true`: không nạp audio của từ đó, dùng khi chữ Hán bị nhận nhầm vì file audio đọc theo
+  chữ nhầm.
   Overlay có thể thêm `keyTextAudioFixes: [{"bai","text","from","to","sha256","note"}]` để trỏ
   audio cả bài của một bài khoá sang file thay thế (Q367, PO 02/12/2026). `from` và `to` là đường
   dẫn tương đối như `audio_file`, không tuyệt đối, không ra ngoài thư mục cấp; `from` phải bằng
@@ -1165,6 +1168,17 @@ API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=<token> DATABASE_URL=<db
 - Importer (`pickTextbookWordCandidate`): khi pinyin nguồn không khớp, chấp nhận ứng viên từ
   điển duy nhất nếu hai bên chỉ khác đúng một `n`↔`ng` ở cuối một âm tiết (cùng thanh khi từ điển
   có thanh); hai ứng viên, khác chỗ khác hay khác hai chỗ thì không. Đếm ở `pinyinNgNormalized`.
+
+**Cấp 6: bài chỉ có từ vựng (Q497, PO 12/12/2026).** Chưa có bài khoá và ngữ pháp cấp 6, nên
+`import-textbook-grade --grade 6` chỉ đọc file từ vựng (`VOCABULARY_ONLY_GRADES`): mỗi bài có một topic
+từ vựng, bài tập sinh như các cấp khác, không có topic `key_text`. Audio từ vựng nạp bằng lệnh audio
+như trên; `--key-text` không áp dụng. Thành ngữ ghi dấu nối (`yāquè-wúshēng`) khớp từ điển như viết liền. Các cấp khác vẫn báo `lesson_missing_in_*` khi thiếu file bài học.
+Danh sách từ cấp 6 trong seeddata có nhiều chỗ nhận nhầm chữ, pinyin hoặc nghĩa (ví dụ 决赛 mang nghĩa
+của 决策). Bản sửa nằm ở `backend/content/textbook/hsk2-grade-6.overlay.json`: 183 dòng, trong đó 68 dòng
+đổi chữ Hán; một agent soát cả 1.960 dòng, một agent khác soát lại độc lập, rồi đối chiếu máy pinyin với từ điển (12/12/2026). Luôn truyền
+`--overlay` file này khi nạp cấp 6; lệnh nạp demo (§12) tự truyền. 67 từ đổi chữ không lấy audio seeddata.
+Khi PO gửi bài khoá cấp 6 thì bỏ cấp 6 khỏi danh sách đó và nạp bằng revision CMS, vì bài đã xuất bản
+không bị ghi đè.
 
 ## 10. Đề mẫu HSK 3.0 (M4.6b, Q369/Q370; phần Nghe M4.6c, Q387)
 
@@ -1191,8 +1205,11 @@ API_BASE_URL=... ADMIN_TOKEN=... npm run content:import:exam -- --file /tmp/hsk-
 ```
 
 Chạy cho từng file của 18 đề với **cùng** một ledger. Importer kiểm sha256 của png theo
-manifest (`images[].sha256`, `audios[].sha256`) trước khi tải lên. Importer chưa có `--publish`; duyệt và xuất bản
-qua CMS như mọi câu khác.
+manifest (`images[].sha256`, `audios[].sha256`) trước khi tải lên. Thêm `--publish` để xuất bản mọi câu
+trong sổ (review `approved` rồi publish) rồi tới đề; cần `--ledger` và file đã duyệt
+(`review.status = approved`, nếu không thì `file_not_approved`; riêng nguồn `HSK30_EXAM_SAMPLE_V1` đã được PO
+duyệt cả bộ ở Q371). Câu hoặc đề đã published thì bỏ qua; đã archive, hoặc câu đang bị yêu cầu sửa, thì lệnh
+dừng và không ghi đè quyết định đó.
 
 **Ánh xạ nguồn → hệ thống**
 
@@ -1232,3 +1249,76 @@ giấy phép chưa xác minh, chỉ dùng cho demo và đồ án; trước khi p
 thay ảnh.
 
 **Còn mở:** player phần Nghe (Q387); giấy phép đề, ảnh và audio trước khi phát hành (Q371).
+
+**Tag dạng câu (#15):** xem [hsk30-exam-tags.md](../content/hsk30-exam-tags.md).
+
+## 11. Nghĩa tiếng Việt HSK1–HSK3 (M1.2a, M1.2b)
+
+Lô nằm ở `backend/content/hsk<N>/meanings/batch-NN.json`, mã nguồn `HSK30_VI_HSK<N>_B<NN>`. Mỗi từ có
+nghĩa, từ loại và một câu ví dụ chỉ dùng từ cùng cấp hoặc thấp hơn (tối đa 12, 16, 20 chữ Hán cho cấp 1,
+2, 3). Một agent soạn, một agent khác duyệt; `review` ghi người duyệt, ngày và hash nội dung (Q493).
+
+```bash
+npm run content:check:meanings     # luật từng lô, độ phủ từng cấp, in hash cho người duyệt
+npm run content:import:meanings -- --file content/hsk2/meanings/batch-01.json [--dry-run]
+npm run content:import:meanings -- --rollback HSK30_VI_HSK2_B01 [--dry-run]
+```
+
+- Chỉ nạp lô `approved` có hash khớp. Sửa nội dung sau duyệt làm hash lệch: phải duyệt lại phần đã sửa.
+- Danh sách từ và cách đọc lấy từ `scripts/dictionary/parsed/final_words.json`. Nguồn sự thật về cấp và thanh của
+  HSK2–HSK7–9 là `audit-gf0025-levels.ts` ([gf0025-level-audit.md](../content/gf0025-level-audit.md)), của HSK1 là
+  `audit-hsk1-readings.ts`. Cách đọc thiếu dòng `Word` riêng thì thêm bằng `split-gf0025-readings.ts` và một
+  migration (Q358, runbook P0 §57), không đưa vào lô nghĩa.
+- Lô điền trước từ nghĩa seeddata HSK 2.0 ghi rõ ở `dataSource` (Q494).
+
+## 12. Nạp toàn bộ dữ liệu demo bằng một lệnh
+
+DB đích phải đã migrate và seed từ điển (`npm run seed:dictionary`); backend đích đang chạy, có MinIO và
+trình quét như khi nạp media.
+
+```bash
+DATABASE_URL=... API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=... \
+  npm run content:load:demo -- --seeddata-root <seeddata> --work-dir <thư mục ngoài repo> \
+  [--images-root <demo/images>] [--no-sample-exams]
+```
+
+**Bản demo công khai phải có `--no-sample-exams`.** 18 đề mẫu HSK 3.0 lấy từ seeddata chỉ được dùng cho dev và test (PO
+04/12/2026). Với cờ này, HSK1 còn ngân hàng Đọc tự soạn (109 câu) và đề Đọc `mock-01` (20 câu, cần `--images-root`); HSK2 và HSK3 không có câu hỏi đề,
+và không cấp nào có đề đủ phần Nghe.
+
+Thứ tự: giáo trình HSK 2.0 cấp 1–6 (mỗi cấp: bài, audio từ vựng, audio bài khoá) → nghĩa HSK1–3 → khoá chủ đề HSK1
+→ 18 đề HSK 3.0 cấp 1–3 kèm phần Nghe → ngân hàng Đọc HSK1 → ngữ pháp HSK1 → âm Hán Việt và lượng từ. Mọi thứ được xuất
+bản, trừ bài 25 của khoá chủ đề (chủ đề và bài tập đã xuất bản, bài chờ duyệt) và 20 câu Nghe của `mock-01` (chưa có audio).
+
+| Nhóm (`--only`) | Nội dung |
+| --- | --- |
+| `textbook`, `textbook-audio`, `key-text-audio` | giáo trình HSK 2.0, audio từ vựng, audio bài khoá |
+| `meanings` | 25 lô nghĩa HSK1–3 |
+| `hsk1-topic` | 25 bài khoá chủ đề, 5 lô nghĩa HSK1, ảnh Bài 1, đề `mock-01`, 38 điểm ngữ pháp và liên kết câu hỏi. Thiếu nhóm này thì bước chọn mục tiêu trống (runbook P0 §54.3) |
+| `exams` | 18 đề mẫu (trừ khi có `--no-sample-exams`), ngân hàng Đọc HSK1 |
+| `dictionary-extras` | âm Hán Việt, lượng từ; luôn chạy cuối và chạy lại ở mọi lượt, vì giáo trình thêm từ mới |
+
+Bước thuộc hai nhóm (lô nghĩa HSK1) chỉ chạy một lần. Thiếu `--images-root` thì bỏ qua ảnh Bài 1 và `mock-01`, in `BỎ QUA …` ở
+cuối, không tính là lỗi.
+
+- **Sổ** `<work-dir>/load-ledger.json` ghi bước đã xong; sổ audio và sổ đề nằm cạnh đó, log từng bước ở
+  `<work-dir>/logs/`. Bước lỗi dừng lệnh; chạy lại đúng lệnh cũ thì đi tiếp từ bước đó. Bước chạy xong
+  nhưng còn bỏ sót (bài bị chặn vì từ nháp, thiếu file audio…) ghi `incomplete`: lệnh vẫn đi tiếp, in
+  `CÒN THIẾU …` ở cuối, thoát 1, và lượt sau chạy lại bước đó. File lô, đề hay overlay đổi nội dung, hoặc file seeddata và
+  ảnh mà bước đọc đổi kích thước hay giờ sửa, thì bước của nó chạy lại, nhưng không ghi đè nội dung đã xuất bản: overlay chỉ tác động bài chưa xuất bản (bài đã
+  xuất bản thì sửa bằng revision CMS hoặc nạp DB trống); lô nghĩa phải `--rollback <mã lô>` trước, không thì
+  bước đó lỗi; câu hỏi dừng ở `question_changed`.
+- Sổ gắn với một API và một DB cụ thể. DB khác, hoặc DB xoá rồi tạo lại cùng tên, thì lệnh từ chối
+  (`ledger_environment_mismatch`): dùng `work-dir` mới. Với cùng DB thì **giữ `work-dir`**: mất sổ đề mà nạp lại
+  sẽ tạo câu trùng.
+- `--only <nhóm>[,<nhóm>…]` chọn nhóm bước ở bảng trên. `--counts` chỉ in số
+  đếm, chỉ cần `DATABASE_URL`.
+- **Thời gian:** media ingestion nhận 5 file/phút cho mỗi admin, trong khi trọn bộ có hơn 5.000 file, nên
+  phần audio mất nhiều giờ. Có thể nạp `textbook,meanings,hsk1-topic,exams,dictionary-extras` trước rồi chạy hai nhóm audio sau.
+- `seed:dictionary` chạy lại sau khi nạp giáo trình là an toàn: chỉ từ của CC-CEDICT mới được gắn nguồn CC-CEDICT.
+- **Token:** `JWT_EXPIRES_IN` mặc định 15 phút. Đặt dài hơn ở backend đích trong lúc nạp, hoặc lấy token
+  mới rồi chạy lại.
+- DB đã có `bank-reading-01` hay đề mẫu từ lần nạp cũ: lệnh này dùng sổ mới nên sẽ tạo bản thứ hai. Nên
+  nạp vào DB trống. Nếu phải giữ DB cũ, chép sổ đề cũ vào `<work-dir>/exam-ledger.json`: đề mẫu chạy tiếp được,
+  còn `bank-reading-01` sẽ dừng ở `question_changed` (mục 4 của
+  [hsk30-exam-tags.md](../content/hsk30-exam-tags.md)).

@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { canonicalJson } from '../../common/utils/canonical-json';
 import { toneMarkedPinyin } from '../content-pilot/pilot-content.validator';
 
 /**
- * M1.2a/M1.2b (PO 17/11/2026, P1–P2): lô nghĩa tiếng Việt + câu ví dụ HSK1.
+ * M1.2a/M1.2b (PO 17/11/2026, P1–P2; HSK2–HSK3: Q493, Q494): lô nghĩa tiếng Việt + câu ví dụ.
  *
- * Một file `backend/content/hsk1/meanings/batch-NN.json` là một lô; trạng thái
+ * Một file `backend/content/hsk<cấp>/meanings/batch-NN.json` là một lô; trạng thái
  * duyệt nằm trong `review` của file (P1, không migration). Người duyệt điền
  * `reviewer`, `reviewedAt` và `contentSha256` (= `meaningBatchContentSha256`)
  * khi duyệt, nên bản duyệt gắn chặt với nội dung. Module thuần, chỉ đọc file
@@ -17,10 +17,18 @@ import { toneMarkedPinyin } from '../content-pilot/pilot-content.validator';
 
 export const MEANING_BATCH_LIMITS = {
   maxMeaningLength: 200,
-  maxExampleHan: 12,
   maxTranslationLength: 300,
   maxExamples: 3,
 } as const;
+
+export const MEANING_LEVELS = ['HSK1', 'HSK2', 'HSK3'] as const;
+export type MeaningLevel = (typeof MEANING_LEVELS)[number];
+/** Số chữ Hán tối đa của một câu ví dụ theo cấp. */
+export const MAX_EXAMPLE_HAN: Record<MeaningLevel, number> = {
+  HSK1: 12,
+  HSK2: 16,
+  HSK3: 20,
+};
 
 export const PARTS_OF_SPEECH = [
   'danh từ',
@@ -54,7 +62,9 @@ export type MeaningBatchEntry = {
 };
 export type MeaningBatch = {
   schemaVersion: 1;
+  /** `hsk<cấp>-vi-NN`. */
   batchId: string;
+  /** Bài của khoá chủ đề dùng lô này; rỗng khi lô chưa gắn với bài nào (HSK2–HSK3). */
   lessons: number[];
   dataSource: {
     code: string;
@@ -78,37 +88,58 @@ export type MeaningBatch = {
 
 export type MeaningBatchIssue = { code: string; path: string; message: string };
 
-export type Hsk1Lexicon = {
-  /** hanzi → các cách đọc HSK1 (pinyin bỏ dấu như `Word.pinyin`, pinyin có dấu). */
+export type MeaningLexicon = {
+  level: MeaningLevel;
+  /** hanzi → các cách đọc của đúng cấp (pinyin bỏ dấu như `Word.pinyin`, pinyin có dấu). */
   readings: Map<string, { pinyin: string; marked: string; tone: string }[]>;
+  /** Từ được dùng trong câu ví dụ: cấp này và các cấp thấp hơn. */
+  vocabulary: Set<string>;
   /** Mọi âm tiết pinyin bỏ dấu có trong `final_words.json` (để đếm âm tiết). */
   syllables: Set<string>;
 };
 
-export type Hsk1LexiconRow = {
+/** Cấp của lô theo `batchId`; `null` khi id sai dạng. */
+export function batchLevel(batch: MeaningBatch): MeaningLevel | null {
+  const match = /^hsk([123])-vi-\d{2}$/u.exec(batch.batchId ?? '');
+  return match ? (`HSK${match[1]}` as MeaningLevel) : null;
+}
+
+/** `HSK30_VI_HSK2_B01` → `hsk2-vi-01`; mã khác dạng giữ nguyên. */
+export function batchIdOfDataSource(code: string): string {
+  const match = /^HSK30_VI_HSK([123])_B(\d{2})$/u.exec(code);
+  return match ? `hsk${match[1]}-vi-${match[2]}` : code;
+}
+
+export type LexiconRow = {
   hanzi: string;
   pinyin: string;
   pinyin_tone?: string | null;
   level: string | null;
 };
+const finalWordsCache = new Map<string, LexiconRow[]>();
 
-export function loadHsk1Lexicon(backendRoot: string): Hsk1Lexicon {
-  return buildHsk1Lexicon(
-    JSON.parse(
-      readFileSync(
-        join(backendRoot, 'scripts/dictionary/parsed/final_words.json'),
-        'utf8',
-      ),
-    ) as Hsk1LexiconRow[],
-  );
+export function loadMeaningLexicon(
+  backendRoot: string,
+  level: MeaningLevel,
+): MeaningLexicon {
+  const path = join(backendRoot, 'scripts/dictionary/parsed/final_words.json');
+  const rows =
+    finalWordsCache.get(path) ??
+    (JSON.parse(readFileSync(path, 'utf8')) as LexiconRow[]);
+  finalWordsCache.set(path, rows);
+  return buildMeaningLexicon(rows, level);
 }
 
 /** Lexicon từ các dòng dạng `final_words.json` (file cho CLI, DB cho admin). */
-export function buildHsk1Lexicon(rows: Hsk1LexiconRow[]): Hsk1Lexicon {
-  const readings = new Map<
-    string,
-    { pinyin: string; marked: string; tone: string }[]
-  >();
+export function buildMeaningLexicon(
+  rows: readonly LexiconRow[],
+  level: MeaningLevel,
+): MeaningLexicon {
+  const allowed = new Set<string | null>(
+    MEANING_LEVELS.slice(0, MEANING_LEVELS.indexOf(level) + 1),
+  );
+  const readings: MeaningLexicon['readings'] = new Map();
+  const vocabulary = new Set<string>();
   const syllables = new Set<string>();
   for (const row of rows) {
     // Chỉ âm tiết Hán có số thanh: loại chữ Latin trong mục CC-CEDICT (`T恤` → `T`).
@@ -118,7 +149,9 @@ export function buildHsk1Lexicon(rows: Hsk1LexiconRow[]): Hsk1Lexicon {
       const match = /^([a-z:]+)[1-5]$/u.exec(syllable);
       if (match) syllables.add(match[1].replace(/u:/gu, 'v'));
     }
-    if (row.level !== 'HSK1' || !row.pinyin_tone) continue;
+    if (!allowed.has(row.level) || !row.pinyin_tone) continue;
+    vocabulary.add(row.hanzi);
+    if (row.level !== level) continue;
     const bucket = readings.get(row.hanzi) ?? [];
     bucket.push({
       pinyin: row.pinyin,
@@ -127,7 +160,7 @@ export function buildHsk1Lexicon(rows: Hsk1LexiconRow[]): Hsk1Lexicon {
     });
     readings.set(row.hanzi, bucket);
   }
-  return { readings, syllables };
+  return { level, readings, vocabulary, syllables };
 }
 
 /** Hash nội dung được duyệt (không gồm `review`). */
@@ -239,21 +272,31 @@ export function syllableCounts(
 
 export function validateMeaningBatch(
   batch: MeaningBatch,
-  lexicon: Hsk1Lexicon,
+  lexicon: MeaningLexicon,
   seenExamples: ReadonlySet<string> = new Set(),
 ): MeaningBatchIssue[] {
   const issues: MeaningBatchIssue[] = [];
   const add = (code: string, path: string, message: string) =>
     issues.push({ code, path, message });
-  const number = /^hsk1-vi-(\d{2})$/u.exec(batch.batchId ?? '');
+  const level = batchLevel(batch);
+  const number = (batch.batchId ?? '').slice(-2);
+  if (level && level !== lexicon.level) {
+    // Mọi lỗi khác (từ ngoài cấp…) chỉ là hệ quả của việc này.
+    add(
+      'batch_level_mismatch',
+      'batchId',
+      `lô ${batch.batchId} là ${level}, cần ${lexicon.level}`,
+    );
+    return issues;
+  }
   if (batch.schemaVersion !== 1)
     add('schema_invalid', 'schemaVersion', 'phải là 1');
-  if (!number) add('batch_id_invalid', 'batchId', '= hsk1-vi-NN');
-  else if (batch.dataSource?.code !== `HSK30_VI_HSK1_B${number[1]}`) {
+  if (!level) add('batch_id_invalid', 'batchId', '= hsk<1–3>-vi-NN');
+  else if (batch.dataSource?.code !== `HSK30_VI_${level}_B${number}`) {
     add(
       'data_source_code_invalid',
       'dataSource.code',
-      `phải là HSK30_VI_HSK1_B${number[1]}`,
+      `phải là HSK30_VI_${level}_B${number}`,
     );
   }
   for (const key of [
@@ -295,14 +338,14 @@ export function validateMeaningBatch(
     }
   }
 
-  const vocabulary = new Set<string>(lexicon.readings.keys());
+  const vocabulary = new Set(lexicon.vocabulary);
   for (const [index, name] of (batch.properNames ?? []).entries()) {
     const han = hanOnly(name.hanzi);
     if (!han || !segmentWords(han, vocabulary)) {
       add(
-        'proper_name_not_hsk1',
+        'proper_name_above_level',
         `properNames[${index}]`,
-        `${name.hanzi} phải ghép từ từ HSK1`,
+        `${name.hanzi} phải ghép từ từ ≤ ${lexicon.level}`,
       );
     }
     if (!name.note?.trim())
@@ -327,7 +370,7 @@ export function validateMeaningBatch(
       add(
         'word_not_found',
         at,
-        `(${entry.hanzi}, ${entry.pinyin}) không phải cách đọc HSK1 trong Word`,
+        `(${entry.hanzi}, ${entry.pinyin}) không phải cách đọc ${lexicon.level} trong Word`,
       );
     }
     const key = `${entry.hanzi}\u0000${comparablePinyin(entry.pinyin)}`;
@@ -387,20 +430,20 @@ export function validateMeaningBatch(
         add('example_invalid_chars', `${ep}.hanzi`, 'chỉ chữ Hán và dấu câu');
         continue;
       }
-      if ([...han].length > MEANING_BATCH_LIMITS.maxExampleHan) {
+      if ([...han].length > MAX_EXAMPLE_HAN[lexicon.level]) {
         add(
           'example_too_long',
           `${ep}.hanzi`,
-          `> ${MEANING_BATCH_LIMITS.maxExampleHan} chữ Hán`,
+          `> ${MAX_EXAMPLE_HAN[lexicon.level]} chữ Hán`,
         );
       }
       if (!example.hanzi.includes(entry.hanzi))
         add('example_missing_word', `${ep}.hanzi`, `không chứa ${entry.hanzi}`);
       if (!segmentWords(han, vocabulary))
         add(
-          'example_not_hsk1',
+          'example_above_level',
           `${ep}.hanzi`,
-          `${example.hanzi} có từ ngoài HSK1`,
+          `${example.hanzi} có từ vượt ${lexicon.level}`,
         );
       if (
         !syllableCounts(example.pinyin ?? '', lexicon.syllables).has(
@@ -441,4 +484,73 @@ export function batchExampleKeys(batch: MeaningBatch): string[] {
   return batch.entries.flatMap((entry) =>
     entry.examples.map((example) => hanOnly(example.hanzi) ?? example.hanzi),
   );
+}
+
+export type MeaningBatchReport = {
+  batches: {
+    level: MeaningLevel;
+    file: string;
+    batch: MeaningBatch;
+    issues: MeaningBatchIssue[];
+  }[];
+  issues: string[];
+  /** Lô chưa `approved`. */
+  pending: string[];
+  coverage: Record<
+    MeaningLevel,
+    { words: number; covered: number; missing: string[]; repeated: string[] }
+  >;
+};
+
+/** Kiểm mọi lô đã có của HSK1–HSK3: từng lô, câu ví dụ trùng giữa các lô, độ phủ từng cấp. */
+export function checkMeaningBatches(backendRoot: string): MeaningBatchReport {
+  const none = { words: 0, covered: 0, missing: [], repeated: [] };
+  const report: MeaningBatchReport = {
+    batches: [],
+    issues: [],
+    pending: [],
+    coverage: { HSK1: none, HSK2: none, HSK3: none },
+  };
+  const seen = new Set<string>();
+  for (const level of MEANING_LEVELS) {
+    const lexicon = loadMeaningLexicon(backendRoot, level);
+    const key = (hanzi: string, pinyin: string) =>
+      `${hanzi} ${comparablePinyin(pinyin)}`;
+    const wanted = new Set(
+      [...lexicon.readings].flatMap(([hanzi, readings]) =>
+        readings.map((reading) => key(hanzi, reading.marked)),
+      ),
+    );
+    const covered = new Set<string>();
+    const repeated: string[] = [];
+    const dir = join(backendRoot, `content/${level.toLowerCase()}/meanings`);
+    const files = existsSync(dir)
+      ? readdirSync(dir).filter((f) => /^batch-\d{2}\.json$/u.test(f))
+      : [];
+    for (const file of files.sort()) {
+      const batch = JSON.parse(
+        readFileSync(join(dir, file), 'utf8'),
+      ) as MeaningBatch;
+      const issues = validateMeaningBatch(batch, lexicon, seen);
+      for (const example of batchExampleKeys(batch)) seen.add(example);
+      for (const entry of batch.entries) {
+        const word = key(entry.hanzi, entry.pinyin);
+        if (covered.has(word)) repeated.push(word);
+        covered.add(word);
+      }
+      const name = `${level}/${file}`;
+      if (batch.review?.status !== 'approved') report.pending.push(name);
+      report.issues.push(
+        ...issues.map((i) => `${name} ${i.code} ${i.path} ${i.message}`),
+      );
+      report.batches.push({ level, file, batch, issues });
+    }
+    report.coverage[level] = {
+      words: wanted.size,
+      covered: [...covered].filter((word) => wanted.has(word)).length,
+      missing: [...wanted].filter((word) => !covered.has(word)),
+      repeated,
+    };
+  }
+  return report;
 }

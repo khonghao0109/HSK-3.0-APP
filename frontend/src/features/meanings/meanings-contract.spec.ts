@@ -112,6 +112,9 @@ describe('meaning batch values (M1.2a)', () => {
     expect(meaningBatchErrorMessage(409, 'MEANING_BATCH_DUPLICATE')).toMatch(
       /cùng nội dung/u,
     );
+    expect(meaningBatchErrorMessage(400, 'MEANING_BATCH_LEVEL_MISMATCH')).toBe(
+      'Màn này hiện chỉ nhận lô nghĩa HSK1. Nạp lô HSK2, HSK3 bằng lệnh content:import:meanings.',
+    );
     expect(meaningBatchErrorMessage(413, undefined)).toBe(
       MEANINGS_TEXT.tooLarge,
     );

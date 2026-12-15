@@ -16,6 +16,7 @@ import {
   type PilotReferenceData,
   stripToneMarks,
   toneMarkedPinyin,
+  normalizePinyinForCompare,
 } from './pilot-content.validator';
 
 /**
@@ -1088,5 +1089,16 @@ describe('bài tập matching trong pilot (Pha G4b)', () => {
 
   it('bài không có matching vẫn đủ 3 loại bắt buộc (matching không bắt buộc)', () => {
     expect(issuesOf(structuredClone(base))).toEqual([]);
+  });
+});
+
+describe('normalizePinyinForCompare', () => {
+  it('ignores the hyphen of an idiom and the syllable apostrophe', () => {
+    expect(normalizePinyinForCompare('yaque-wusheng')).toBe(
+      normalizePinyinForCompare('ya que wu sheng'),
+    );
+    expect(normalizePinyinForCompare("nü'er")).toBe(
+      normalizePinyinForCompare('nu: er'),
+    );
   });
 });

@@ -43,29 +43,35 @@ describe('grammar points and question links (Q357)', () => {
       validateQuestionLinks(links, examQuestionTexts(exam), grammar, lexicon),
     ).toEqual([]);
     expect(Object.keys(links.questions)).toHaveLength(40);
-    const bankLinks = read<QuestionLinksFile>(
-      'content/hsk1/exam/bank-reading-01-links.json',
-    );
-    const bank = read<Parameters<typeof examQuestionTexts>[0]>(
-      'content/hsk1/exam/bank-reading-01.json',
-    );
-    expect(
-      validateQuestionLinks(
-        bankLinks,
-        examQuestionTexts(bank),
-        grammar,
-        lexicon,
-      ),
-    ).toEqual([]);
-    expect(Object.keys(bankLinks.questions)).toHaveLength(45);
+    for (const [name, count] of [
+      ['bank-reading-01', 45],
+      ['bank-reading-02', 64],
+    ] as const) {
+      const bankLinks = read<QuestionLinksFile>(
+        `content/hsk1/exam/${name}-links.json`,
+      );
+      const bank = read<Parameters<typeof examQuestionTexts>[0]>(
+        `content/hsk1/exam/${name}.json`,
+      );
+      expect(
+        validateQuestionLinks(
+          bankLinks,
+          examQuestionTexts(bank),
+          grammar,
+          lexicon,
+        ),
+      ).toEqual([]);
+      expect(Object.keys(bankLinks.questions)).toHaveLength(count);
+      // Q358, Q493: Claude duyệt theo uỷ quyền của PO; hash khớp nội dung.
+      expect(isApproved(bankLinks.review, linksContentSha256(bankLinks))).toBe(
+        true,
+      );
+    }
     // Q358: PO uỷ quyền cho Claude duyệt 18/11/2026; hash khớp nội dung.
     expect(isApproved(grammar.review, grammarContentSha256(grammar))).toBe(
       true,
     );
     expect(isApproved(links.review, linksContentSha256(links))).toBe(true);
-    expect(isApproved(bankLinks.review, linksContentSha256(bankLinks))).toBe(
-      true,
-    );
   });
 
   const lexicon = buildLevelLexicon({

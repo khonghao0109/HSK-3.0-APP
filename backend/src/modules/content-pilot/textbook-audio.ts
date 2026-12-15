@@ -25,7 +25,10 @@ import {
   sha256,
   type ExamImportDeps,
 } from '../content-hsk1/import-exam';
-import { textbookSeeddataPaths } from './import-textbook-grade';
+import {
+  isVocabularyOnly,
+  textbookSeeddataPaths,
+} from './import-textbook-grade';
 import {
   convertTextbookSeeddataEach,
   TEXTBOOK_DATA_SOURCE,
@@ -190,7 +193,9 @@ export function readTextbookAudioLessons(
   };
   const { files, failures } = convertTextbookSeeddataEach({
     vocab: read(paths.vocab, 'từ vựng'),
-    lessons: read(paths.lessons, 'bài học'),
+    lessons: isVocabularyOnly(grade, paths.lessons)
+      ? null
+      : read(paths.lessons, 'bài học'),
     grade,
     from: 1,
     ...(overlayPath === undefined
@@ -210,11 +215,9 @@ export function readTextbookAudioLessons(
     lessons: files.map(({ fileName, content }) => ({
       fileName,
       slug: content.lesson.slug,
-      words: content.words.map(({ hanzi, pinyin, audioRef }) => ({
-        hanzi,
-        pinyin,
-        audioRef,
-      })),
+      words: content.words.flatMap(({ hanzi, pinyin, audioRef }) =>
+        audioRef === null ? [] : [{ hanzi, pinyin, audioRef }],
+      ),
       keyTexts: content.keyTexts,
     })),
     audioBaseDir: dirname(paths.vocab),
@@ -546,21 +549,43 @@ export async function importTextbookAudio(
 }
 
 /**
- * Index of the one `dialogue` block whose line hanzi are exactly `hanzi`
- * (same order), else -1: no match, or several (never guess).
+ * Index of the first `dialogue` block of the one text whose line hanzi are
+ * exactly `hanzi` (same order), else -1: no match, or several (never guess).
+ * A text is one block, or several with one narration `text` block between
+ * them: a line without a speaker splits the dialogue (HSK 4 lesson 19).
  */
 export function findDialogueBlock(
   content: unknown,
   hanzi: readonly string[],
 ): number {
   if (!Array.isArray(content)) return -1;
-  const matches = (content as unknown[]).flatMap((block, index) => {
-    if (!isRecord(block) || block.type !== 'dialogue') return [];
-    const lines = Array.isArray(block.lines) ? (block.lines as unknown[]) : [];
+  const blocks = content as unknown[];
+  const typeAt = (index: number): unknown => {
+    const block = blocks[index];
+    return isRecord(block) ? block.type : undefined;
+  };
+  const linesAt = (index: number): unknown[] => {
+    const block = blocks[index];
+    if (!isRecord(block) || !Array.isArray(block.lines)) return [];
+    return (block.lines as unknown[]).map((line) =>
+      isRecord(line) ? line.hanzi : undefined,
+    );
+  };
+  const matches = blocks.flatMap((_, start) => {
+    if (typeAt(start) !== 'dialogue') return [];
+    const lines = linesAt(start);
+    let last = start;
+    while (
+      lines.length < hanzi.length &&
+      typeAt(last + 1) === 'text' &&
+      typeAt(last + 2) === 'dialogue'
+    ) {
+      last += 2;
+      lines.push(...linesAt(last));
+    }
     const same =
-      lines.length === hanzi.length &&
-      lines.every((line, i) => isRecord(line) && line.hanzi === hanzi[i]);
-    return same ? [index] : [];
+      lines.length === hanzi.length && lines.every((l, i) => l === hanzi[i]);
+    return same ? [start] : [];
   });
   return matches.length === 1 ? matches[0] : -1;
 }

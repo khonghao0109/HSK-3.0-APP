@@ -1,0 +1,1737 @@
+{
+  "format": "textbook-overlay",
+  "formatVersion": 1,
+  "grade": 6,
+  "lines": [],
+  "vocabFixes": [
+    {
+      "bai": 1,
+      "word": 0,
+      "from": "巴不得",
+      "to": "巴不得",
+      "pinyinFrom": "bābùdé",
+      "pinyinTo": "bābude",
+      "note": "Từ điển ghi 不 và 得 đều đọc thanh nhẹ: bābude."
+    },
+    {
+      "bai": 1,
+      "word": 2,
+      "from": "嘲笑",
+      "to": "嘲笑",
+      "meaningFrom": "chế cười, chế nhạo",
+      "meaningTo": "chê cười, chế nhạo",
+      "note": "Đọc sai dấu: \"chê cười\" thành \"chế cười\"."
+    },
+    {
+      "bai": 1,
+      "word": 7,
+      "from": "反驳",
+      "to": "反驳",
+      "meaningFrom": "phản bác, bật bẻ",
+      "meaningTo": "phản bác, bắt bẻ",
+      "note": "\"bật bẻ\" không có nghĩa, đọc sai từ \"bắt bẻ\"."
+    },
+    {
+      "bai": 1,
+      "word": 22,
+      "from": "人家",
+      "to": "人家",
+      "pinyinFrom": "rénjiā",
+      "pinyinTo": "rénjia",
+      "note": "Nghĩa \"người ta, người khác\" đọc rénjia; rénjiā là hộ gia đình."
+    },
+    {
+      "bai": 1,
+      "word": 36,
+      "from": "意味",
+      "to": "意味着",
+      "pinyinFrom": "yìwèizhē",
+      "pinyinTo": "yìwèizhe",
+      "dropAudio": true,
+      "note": "Thiếu chữ 着 (từ HSK 6 là 意味着), và 着 đọc thanh nhẹ zhe."
+    },
+    {
+      "bai": 1,
+      "word": 38,
+      "from": "争先恐后",
+      "to": "争先恐后",
+      "meaningFrom": "tranh lấn trước sợ vật lại phía sau",
+      "meaningTo": "tranh lên trước, sợ rớt lại phía sau",
+      "note": "Đọc sai \"lên\" thành \"lấn\", \"rớt\" thành \"vật\"."
+    },
+    {
+      "bai": 2,
+      "word": 4,
+      "from": "不由得",
+      "to": "不由得",
+      "pinyinFrom": "bùyóudé",
+      "pinyinTo": "bùyóude",
+      "note": "Chữ 得 trong 不由得 đọc thanh nhẹ."
+    },
+    {
+      "bai": 2,
+      "word": 6,
+      "from": "诧异",
+      "to": "诧异",
+      "pinyinFrom": "cháyì",
+      "pinyinTo": "chàyì",
+      "note": "诧 đọc thanh 4."
+    },
+    {
+      "bai": 2,
+      "word": 16,
+      "from": "和气",
+      "to": "和气",
+      "pinyinFrom": "héqì",
+      "pinyinTo": "héqi",
+      "note": "Từ điển ghi 气 trong 和气 đọc thanh nhẹ."
+    },
+    {
+      "bai": 3,
+      "word": 7,
+      "from": "摧毁",
+      "to": "摧毁",
+      "meaningFrom": "xóa, vò",
+      "meaningTo": "tàn phá, hủy hoại",
+      "note": "Nghĩa bị đổi chỗ với 搓 (bài 30); chữ, pinyin và thứ tự vần đều là 摧毁."
+    },
+    {
+      "bai": 3,
+      "word": 14,
+      "from": "骨干",
+      "to": "骨干",
+      "meaningFrom": "trụ cột, nường cột",
+      "meaningTo": "trụ cột, rường cột",
+      "note": "Đọc sai \"rường cột\" thành \"nường cột\"."
+    },
+    {
+      "bai": 3,
+      "word": 29,
+      "from": "斯文",
+      "to": "斯文",
+      "pinyinFrom": "sīwén",
+      "pinyinTo": "sīwen",
+      "note": "Nghĩa tính từ \"nhã nhặn\" từ điển ghi sīwen; sīwén là danh từ chỉ văn nhân, văn hóa."
+    },
+    {
+      "bai": 3,
+      "word": 44,
+      "from": "月饼",
+      "to": "月饼",
+      "pinyinFrom": "yuèbǐng",
+      "pinyinTo": "yuèbing",
+      "note": "Từ điển ghi 饼 trong 月饼 đọc thanh nhẹ."
+    },
+    {
+      "bai": 4,
+      "word": 8,
+      "from": "尝",
+      "to": "尝试",
+      "dropAudio": true,
+      "note": "Thiếu chữ 试; pinyin và nghĩa đều là của 尝试."
+    },
+    {
+      "bai": 4,
+      "word": 11,
+      "from": "迟",
+      "to": "迟",
+      "meaningFrom": "tàn nhẫn",
+      "meaningTo": "chậm, muộn",
+      "note": "Nghĩa \"tàn nhẫn\" bị lẫn từ 残忍 (4/6); chữ 迟 có thể còn bị cắt, cần đối chiếu sách."
+    },
+    {
+      "bai": 4,
+      "word": 14,
+      "from": "打捞",
+      "to": "打猎",
+      "pinyinFrom": "dǎ lāo",
+      "pinyinTo": "dǎ liè",
+      "dropAudio": true,
+      "note": "Nghĩa \"đi săn\" là của 打猎 (từ HSK 6); 打捞 nghĩa là trục vớt, nên đối chiếu sách."
+    },
+    {
+      "bai": 4,
+      "word": 25,
+      "from": "可悲",
+      "to": "可恶",
+      "pinyinFrom": "kěbēi",
+      "pinyinTo": "kěwù",
+      "dropAudio": true,
+      "note": "Nghĩa \"đáng ghét\" là của 可恶 (từ HSK 6); 可悲 nghĩa là đáng buồn."
+    },
+    {
+      "bai": 4,
+      "word": 26,
+      "from": "善良",
+      "to": "良心",
+      "pinyinFrom": "liángshàn",
+      "pinyinTo": "liángxīn",
+      "dropAudio": true,
+      "note": "Nghĩa \"lương tâm\", âm đầu liáng và thứ tự chữ cái đều chỉ 良心 (từ loại đúng là danh từ)."
+    },
+    {
+      "bai": 4,
+      "word": 36,
+      "from": "耍",
+      "to": "耍",
+      "pinyinFrom": "shù",
+      "pinyinTo": "shuǎ",
+      "meaningFrom": "giờ trò",
+      "meaningTo": "giở trò",
+      "note": "耍 đọc shuǎ; \"giở trò\" bị đọc sai thành \"giờ trò\"."
+    },
+    {
+      "bai": 5,
+      "word": 14,
+      "from": "鬼祟",
+      "to": "鬼祟",
+      "meaningFrom": "quỷ quyệt, xiên quyệt",
+      "meaningTo": "quỷ quyệt, xảo quyệt",
+      "note": "\"xiên quyệt\" không có nghĩa, đọc sai từ \"xảo quyệt\"."
+    },
+    {
+      "bai": 5,
+      "word": 21,
+      "from": "勉强",
+      "to": "勉强",
+      "pinyinFrom": "miǎnqiáng",
+      "pinyinTo": "miǎnqiǎng",
+      "note": "强 trong 勉强 đọc thanh 3: miǎnqiǎng."
+    },
+    {
+      "bai": 5,
+      "word": 30,
+      "from": "薪水",
+      "to": "薪水",
+      "pinyinFrom": "xīnshuǐ",
+      "pinyinTo": "xīnshui",
+      "note": "Từ điển ghi 水 trong 薪水 đọc thanh nhẹ."
+    },
+    {
+      "bai": 5,
+      "word": 31,
+      "from": "兴致勃勃",
+      "to": "兴致勃勃",
+      "pinyinFrom": "xìngzhì bó bō",
+      "pinyinTo": "xìngzhì bóbó",
+      "note": "Cả hai chữ 勃 đều đọc bó, thanh 2."
+    },
+    {
+      "bai": 5,
+      "word": 35,
+      "from": "崭新巍铁",
+      "to": "斩钉截铁",
+      "pinyinFrom": "zhǎndìng-jié",
+      "pinyinTo": "zhǎndīng-jiétiě",
+      "meaningFrom": "như định đóng cột, cương quyết",
+      "meaningTo": "như đinh đóng cột, cương quyết",
+      "dropAudio": true,
+      "note": "Thành ngữ đúng là 斩钉截铁; pinyin sai thanh và thiếu tiě, \"đinh\" bị đọc thành \"định\"."
+    },
+    {
+      "bai": 6,
+      "word": 1,
+      "from": "不停",
+      "to": "不像话",
+      "pinyinFrom": "bùtíng",
+      "pinyinTo": "bùxiànghuà",
+      "dropAudio": true,
+      "note": "Nghĩa \"vô lý, kỳ cục\" và từ loại tính từ là của 不像话 (từ HSK 6), không phải 不停."
+    },
+    {
+      "bai": 6,
+      "word": 6,
+      "from": "凑合",
+      "to": "凑合",
+      "pinyinFrom": "còuhé",
+      "pinyinTo": "còuhe",
+      "note": "Chữ 合 trong 凑合 đọc thanh nhẹ."
+    },
+    {
+      "bai": 6,
+      "word": 15,
+      "from": "公道",
+      "to": "公道",
+      "pinyinFrom": "gōngdao",
+      "pinyinTo": "gōngdào",
+      "note": "Danh từ \"lẽ phải\" đọc gōngdào; gōngdao là tính từ \"công bằng, phải chăng\"."
+    },
+    {
+      "bai": 7,
+      "word": 9,
+      "from": "风光",
+      "to": "风光",
+      "pinyinFrom": "fēngguāng",
+      "pinyinTo": "fēngguang",
+      "note": "Tính từ \"vẻ vang\" đọc fēngguang; fēngguāng là danh từ \"phong cảnh\"."
+    },
+    {
+      "bai": 7,
+      "word": 10,
+      "from": "顾虑",
+      "to": "顾虑",
+      "pinyinFrom": "gùlù",
+      "pinyinTo": "gùlǜ",
+      "note": "虑 đọc lǜ; mất hai chấm của ü."
+    },
+    {
+      "bai": 7,
+      "word": 15,
+      "from": "急躁",
+      "to": "急躁",
+      "pinyinFrom": "jízaò",
+      "pinyinTo": "jízào",
+      "note": "Dấu thanh phải đặt trên chữ a: zào."
+    },
+    {
+      "bai": 7,
+      "word": 19,
+      "from": "决赛",
+      "to": "决策",
+      "pinyinFrom": "juésài",
+      "pinyinTo": "juécè",
+      "dropAudio": true,
+      "note": "Nghĩa là của 决策 (từ HSK 6); 决赛 nghĩa là trận chung kết."
+    },
+    {
+      "bai": 7,
+      "word": 23,
+      "from": "勉强",
+      "to": "免疫",
+      "pinyinFrom": "miǎnqiáng",
+      "pinyinTo": "miǎnyì",
+      "dropAudio": true,
+      "note": "Nghĩa \"miễn dịch\" là của 免疫; 勉强 đã có ở 5/22."
+    },
+    {
+      "bai": 8,
+      "word": 4,
+      "from": "沉着",
+      "to": "沉重",
+      "pinyinFrom": "chénzháo",
+      "pinyinTo": "chénzhòng",
+      "meaningFrom": "nững nề, nặng trĩu",
+      "meaningTo": "nặng nề, nặng trĩu",
+      "dropAudio": true,
+      "note": "Nghĩa \"nặng nề, nặng trĩu\" là của 沉重; \"nững nề\" là đọc sai."
+    },
+    {
+      "bai": 8,
+      "word": 10,
+      "from": "各抒己见",
+      "to": "各抒己见",
+      "pinyinFrom": "gèshū-jìjiàn",
+      "pinyinTo": "gèshū-jǐjiàn",
+      "note": "己 đọc thanh 3: jǐ."
+    },
+    {
+      "bai": 8,
+      "word": 15,
+      "from": "杰出",
+      "to": "杰出",
+      "meaningFrom": "tác dụng, hiệu lực, hiệu quả",
+      "meaningTo": "kiệt xuất, xuất chúng",
+      "note": "Nghĩa bị lẫn của 功效 (12/10); chữ, pinyin, từ loại và thứ tự chữ cái đều khớp 杰出."
+    },
+    {
+      "bai": 8,
+      "word": 24,
+      "from": "通缉",
+      "to": "通缉",
+      "pinyinFrom": "tōngjí",
+      "pinyinTo": "tōngjī",
+      "note": "缉 đọc jī, thanh 1."
+    },
+    {
+      "bai": 8,
+      "word": 32,
+      "from": "演奏",
+      "to": "演变",
+      "pinyinFrom": "yǎnzòu",
+      "pinyinTo": "yǎnbiàn",
+      "dropAudio": true,
+      "note": "Nghĩa là của 演变 (từ HSK 6); 演奏 nghĩa là biểu diễn nhạc cụ."
+    },
+    {
+      "bai": 8,
+      "word": 39,
+      "from": "酒窝",
+      "to": "酒窝",
+      "meaningFrom": "lõm đồng tiền",
+      "meaningTo": "lúm đồng tiền",
+      "note": "Đọc sai \"lúm đồng tiền\" thành \"lõm đồng tiền\"."
+    },
+    {
+      "bai": 9,
+      "word": 9,
+      "from": "伺候",
+      "to": "伺候",
+      "pinyinFrom": "cíhou",
+      "pinyinTo": "cìhou",
+      "note": "Sai thanh: 伺 trong 伺候 đọc cì."
+    },
+    {
+      "bai": 9,
+      "word": 31,
+      "from": "袭击",
+      "to": "袭击",
+      "pinyinFrom": "xíjí",
+      "pinyinTo": "xíjī",
+      "note": "Pinyin sai thanh so với từ điển."
+    },
+    {
+      "bai": 9,
+      "word": 34,
+      "from": "谣言",
+      "to": "摇滚",
+      "pinyinFrom": "yáoyán",
+      "pinyinTo": "yáogǔn",
+      "dropAudio": true,
+      "note": "Nghĩa là nhạc rock nên từ gốc là 摇滚 (từ HSK 6, đúng thứ tự trước 要命); nên đối chiếu sách vì chữ và pinyin đều ghi 谣言 (tin đồn)."
+    },
+    {
+      "bai": 9,
+      "word": 40,
+      "from": "智能",
+      "to": "智能",
+      "pinyinFrom": "zhīnéng",
+      "pinyinTo": "zhìnéng",
+      "note": "Pinyin sai thanh so với từ điển."
+    },
+    {
+      "bai": 10,
+      "word": 11,
+      "from": "湖泊",
+      "to": "湖泊",
+      "pinyinFrom": "húbó",
+      "pinyinTo": "húpō",
+      "note": "泊 trong 湖泊 đọc pō."
+    },
+    {
+      "bai": 10,
+      "word": 14,
+      "from": "即使",
+      "to": "即便",
+      "dropAudio": true,
+      "note": "Pinyin jíbiàn và nghĩa ứng với 即便 (từ HSK 6)."
+    },
+    {
+      "bai": 10,
+      "word": 20,
+      "from": "坑",
+      "to": "坑",
+      "meaningFrom": "hố, hở",
+      "meaningTo": "hố, lỗ",
+      "note": "\"hở\" là chữ đọc sai, 坑 nghĩa là hố, lỗ."
+    },
+    {
+      "bai": 10,
+      "word": 25,
+      "from": "培育",
+      "to": "培育",
+      "meaningFrom": "chăm chú, gây giống",
+      "meaningTo": "chăm chút, gây giống",
+      "note": "\"chăm chú\" là đọc sai của \"chăm chút\"."
+    },
+    {
+      "bai": 10,
+      "word": 47,
+      "from": "栽培",
+      "to": "栽培",
+      "meaningFrom": "trồng trọt, uơm bón",
+      "meaningTo": "trồng trọt, ươm bón",
+      "note": "Sai dấu chữ: \"uơm\" phải là \"ươm\"."
+    },
+    {
+      "bai": 10,
+      "word": 50,
+      "from": "蒸馏",
+      "to": "正经",
+      "pinyinFrom": "zhēngliú",
+      "pinyinTo": "zhèngjing",
+      "meaningFrom": "dừng đắn, nghiêm chỉnh, chính đáng",
+      "meaningTo": "đứng đắn, nghiêm chỉnh, chính đáng",
+      "dropAudio": true,
+      "note": "Nghĩa là của 正经 (từ HSK 6, đúng thứ tự giữa 折 và 种植), không phải 蒸馏 (chưng cất); \"dừng\" là \"đứng\"."
+    },
+    {
+      "bai": 11,
+      "word": 4,
+      "from": "储存",
+      "to": "储存",
+      "pinyinFrom": "chúcún",
+      "pinyinTo": "chǔcún",
+      "note": "Sai thanh: 储 đọc chǔ."
+    },
+    {
+      "bai": 11,
+      "word": 5,
+      "from": "动静",
+      "to": "动静",
+      "pinyinFrom": "dòngjìng",
+      "pinyinTo": "dòngjing",
+      "note": "静 trong 动静 đọc thanh nhẹ theo 现代汉语词典."
+    },
+    {
+      "bai": 11,
+      "word": 9,
+      "from": "急切",
+      "to": "急切",
+      "pinyinFrom": "jíqiē",
+      "pinyinTo": "jíqiè",
+      "note": "切 trong 急切 đọc qiè."
+    },
+    {
+      "bai": 11,
+      "word": 17,
+      "from": "军备",
+      "to": "君子",
+      "pinyinFrom": "jūnbèi",
+      "pinyinTo": "jūnzǐ",
+      "meaningFrom": "quân tư",
+      "meaningTo": "quân tử",
+      "dropAudio": true,
+      "note": "\"quân tư\" là \"quân tử\" mất dấu, từ gốc là 君子 (từ HSK 6)."
+    },
+    {
+      "bai": 11,
+      "word": 18,
+      "from": "愉快",
+      "to": "快活",
+      "pinyinFrom": "kuàihuài",
+      "pinyinTo": "kuàihuo",
+      "dropAudio": true,
+      "note": "Pinyin bắt đầu bằng kuàihu và thứ tự vần K cho thấy từ gốc là 快活."
+    },
+    {
+      "bai": 11,
+      "word": 27,
+      "from": "凝视",
+      "to": "凝视",
+      "meaningFrom": "nhìn chằm chằm, nhìn chằm chằm",
+      "meaningTo": "nhìn chăm chú, nhìn chằm chằm",
+      "note": "Nghĩa bị lặp, cụm đầu là \"nhìn chăm chú\" như ở 注视."
+    },
+    {
+      "bai": 11,
+      "word": 29,
+      "from": "朴",
+      "to": "扑",
+      "pinyinFrom": "pō",
+      "pinyinTo": "pū",
+      "dropAudio": true,
+      "note": "Nghĩa bổ nhào là của 扑 (pū), không phải 朴."
+    },
+    {
+      "bai": 11,
+      "word": 38,
+      "from": "虚构",
+      "to": "序言",
+      "pinyinFrom": "xūgòu",
+      "pinyinTo": "xùyán",
+      "dropAudio": true,
+      "note": "Danh từ nghĩa lời tựa là 序言 (từ HSK 6), không phải 虚构 (hư cấu)."
+    },
+    {
+      "bai": 11,
+      "word": 39,
+      "from": "遥远",
+      "to": "遥控",
+      "pinyinFrom": "yáoyuǎn",
+      "pinyinTo": "yáokòng",
+      "dropAudio": true,
+      "note": "Động từ nghĩa điều khiển từ xa là 遥控, không phải 遥远 (xa xôi)."
+    },
+    {
+      "bai": 12,
+      "word": 16,
+      "from": "僵尸",
+      "to": "鉴于",
+      "pinyinFrom": "jiāngshī",
+      "pinyinTo": "jiànyú",
+      "meaningFrom": "đôi vờ, xét thấy",
+      "meaningTo": "đối với, xét thấy",
+      "dropAudio": true,
+      "note": "Nghĩa \"xét thấy\" là của 鉴于 (từ HSK 6, đúng thứ tự giữa 给予 và 解除); \"đôi vờ\" là \"đối với\"."
+    },
+    {
+      "bai": 12,
+      "word": 22,
+      "from": "嘛",
+      "to": "嘛",
+      "meaningFrom": "(biểu thị lý lẽ rõ ràng) dì, mà...",
+      "meaningTo": "(biểu thị lý lẽ rõ ràng) đi, mà...",
+      "note": "\"dì\" là đọc sai của trợ từ \"đi\"."
+    },
+    {
+      "bai": 12,
+      "word": 29,
+      "from": "世代",
+      "to": "世代",
+      "pinyinFrom": "shídài",
+      "pinyinTo": "shìdài",
+      "note": "Pinyin sai thanh so với từ điển."
+    },
+    {
+      "bai": 12,
+      "word": 30,
+      "from": "耍",
+      "to": "竖",
+      "pinyinFrom": "shǔ",
+      "pinyinTo": "shù",
+      "meaningFrom": "đừng thẳng",
+      "meaningTo": "dựng thẳng",
+      "dropAudio": true,
+      "note": "Pinyin shu và nghĩa dựng thẳng ứng với 竖 (shù), không phải 耍 (shuǎ)."
+    },
+    {
+      "bai": 12,
+      "word": 37,
+      "from": "遗憾",
+      "to": "遗留",
+      "pinyinFrom": "yíhàn",
+      "pinyinTo": "yíliú",
+      "dropAudio": true,
+      "note": "Động từ nghĩa để lại, truyền lại là 遗留 (từ HSK 6), không phải 遗憾 (đáng tiếc)."
+    },
+    {
+      "bai": 13,
+      "word": 7,
+      "from": "导轨",
+      "to": "导航",
+      "pinyinFrom": "dǎoguǐ",
+      "pinyinTo": "dǎoháng",
+      "dropAudio": true,
+      "note": "Động từ nghĩa dẫn đường là 导航 (từ HSK 6), 导轨 là thanh ray dẫn hướng."
+    },
+    {
+      "bai": 13,
+      "word": 15,
+      "from": "经常",
+      "to": "经费",
+      "pinyinFrom": "jīngcháng",
+      "pinyinTo": "jīngfèi",
+      "dropAudio": true,
+      "note": "Danh từ nghĩa kinh phí là 经费, không phải 经常."
+    },
+    {
+      "bai": 13,
+      "word": 19,
+      "from": "码头",
+      "to": "码头",
+      "meaningFrom": "bến đó, bến cảng",
+      "meaningTo": "bến đò, bến cảng",
+      "pinyinFrom": "mǎtóu",
+      "pinyinTo": "mǎtou",
+      "note": "\"bến đó\" là đọc sai của \"bến đò\". Pinyin sai thanh."
+    },
+    {
+      "bai": 13,
+      "word": 33,
+      "from": "闻世",
+      "to": "问世",
+      "pinyinFrom": "wénshì",
+      "pinyinTo": "wènshì",
+      "dropAudio": true,
+      "note": "Từ nghĩa ra mắt, được xuất bản là 问世 (wènshì)."
+    },
+    {
+      "bai": 13,
+      "word": 47,
+      "from": "种子",
+      "to": "种子",
+      "pinyinFrom": "zhǒngzǐ",
+      "pinyinTo": "zhǒngzi",
+      "note": "子 trong 种子 đọc thanh nhẹ."
+    },
+    {
+      "bai": 13,
+      "word": 50,
+      "from": "综旨",
+      "to": "宗旨",
+      "dropAudio": true,
+      "note": "综 là đọc sai của 宗; sau khi sửa, hàng này trùng với 13/50."
+    },
+    {
+      "bai": 14,
+      "word": 8,
+      "from": "储蓄",
+      "to": "储蓄",
+      "pinyinFrom": "chúxù",
+      "pinyinTo": "chǔxù",
+      "note": "Sai thanh: 储 đọc chǔ."
+    },
+    {
+      "bai": 14,
+      "word": 21,
+      "from": "惊奇",
+      "to": "惊奇",
+      "meaningFrom": "kinh ngạc, sững sốt",
+      "meaningTo": "kinh ngạc, sửng sốt",
+      "note": "Sai dấu: \"sững sốt\" phải là \"sửng sốt\"."
+    },
+    {
+      "bai": 15,
+      "word": 1,
+      "from": "彩集",
+      "to": "采集",
+      "dropAudio": true,
+      "note": "彩 là đọc sai của 采."
+    },
+    {
+      "bai": 15,
+      "word": 17,
+      "from": "掷",
+      "to": "撇",
+      "pinyinFrom": "piē",
+      "pinyinTo": "piě",
+      "dropAudio": true,
+      "note": "Pinyin pie và thứ tự vần P ứng với 撇; nghĩa quăng, ném đọc piě."
+    },
+    {
+      "bai": 15,
+      "word": 26,
+      "from": "时尚",
+      "to": "时而",
+      "pinyinFrom": "shíshàng",
+      "pinyinTo": "shí'ér",
+      "meaningFrom": "đổi lúc, thỉnh thoảng",
+      "meaningTo": "đôi lúc, thỉnh thoảng",
+      "dropAudio": true,
+      "note": "Phó từ nghĩa thỉnh thoảng là 时而, không phải 时尚 (thời trang); \"đổi lúc\" là \"đôi lúc\"."
+    },
+    {
+      "bai": 15,
+      "word": 27,
+      "from": "陶醉",
+      "to": "陶醉",
+      "pinyinFrom": "táozùi",
+      "pinyinTo": "táozuì",
+      "note": "Dấu thanh của zui phải đặt trên i."
+    },
+    {
+      "bai": 15,
+      "word": 36,
+      "from": "拥有",
+      "to": "拥有",
+      "pinyinFrom": "yǒngyǒu",
+      "pinyinTo": "yōngyǒu",
+      "note": "Pinyin sai thanh so với từ điển."
+    },
+    {
+      "bai": 15,
+      "word": 38,
+      "from": "帐篷",
+      "to": "帐篷",
+      "pinyinFrom": "zhàngpéng",
+      "pinyinTo": "zhàngpeng",
+      "note": "篷 trong 帐篷 đọc thanh nhẹ."
+    },
+    {
+      "bai": 16,
+      "word": 9,
+      "from": "队伍",
+      "to": "队伍",
+      "pinyinFrom": "duìwǔ",
+      "pinyinTo": "duìwu",
+      "note": "伍 trong 队伍 đọc thanh nhẹ."
+    },
+    {
+      "bai": 16,
+      "word": 25,
+      "from": "浓厚",
+      "to": "浓厚",
+      "meaningFrom": "đậm đà, nồng rệt",
+      "meaningTo": "đậm đà, nồng nhiệt",
+      "note": "\"nồng rệt\" vô nghĩa, là đọc sai của \"nồng nhiệt\"."
+    },
+    {
+      "bai": 16,
+      "word": 37,
+      "from": "用户",
+      "to": "用户",
+      "pinyinFrom": "yǒnghù",
+      "pinyinTo": "yònghù",
+      "note": "Sai thanh: 用 đọc yòng."
+    },
+    {
+      "bai": 16,
+      "word": 45,
+      "from": "琢磨",
+      "to": "琢磨",
+      "pinyinFrom": "zuómó",
+      "pinyinTo": "zuómo",
+      "note": "Nghĩa suy nghĩ, cân nhắc đọc zuómo với thanh nhẹ."
+    },
+    {
+      "bai": 17,
+      "word": 1,
+      "from": "笨拙",
+      "to": "笨拙",
+      "pinyinFrom": "běnzhuō",
+      "pinyinTo": "bènzhuō",
+      "note": "笨 đọc thanh 4."
+    },
+    {
+      "bai": 17,
+      "word": 11,
+      "from": "动手",
+      "to": "动手",
+      "meaningFrom": "ra tay, bắt đầu làm, giơ tay đánh/đấp",
+      "meaningTo": "ra tay, bắt đầu làm, giơ tay đánh/đập",
+      "note": "OCR đọc sai \"đập\" thành \"đấp\"."
+    },
+    {
+      "bai": 17,
+      "word": 26,
+      "from": "能量",
+      "to": "能量",
+      "pinyinFrom": "néngliáng",
+      "pinyinTo": "néngliàng",
+      "note": "Pinyin sai thanh so với từ điển."
+    },
+    {
+      "bai": 17,
+      "word": 29,
+      "from": "欠",
+      "to": "犬",
+      "pinyinFrom": "quán",
+      "pinyinTo": "quǎn",
+      "meaningFrom": "chớ/(khuyên)",
+      "meaningTo": "chó/(khuyển)",
+      "dropAudio": true,
+      "note": "Pinyin quan, danh từ, nghĩa \"chó (khuyển)\" là 犬, từ HSK 6."
+    },
+    {
+      "bai": 17,
+      "word": 36,
+      "from": "事必",
+      "to": "势必",
+      "pinyinFrom": "shíbì",
+      "pinyinTo": "shìbì",
+      "dropAudio": true,
+      "note": "Phó từ nghĩa \"ắt phải\" là 势必 shìbì."
+    },
+    {
+      "bai": 17,
+      "word": 42,
+      "from": "无能为力",
+      "to": "无能为力",
+      "pinyinFrom": "wúněngwéilì",
+      "pinyinTo": "wúnéngwéilì",
+      "note": "能 đọc thanh 2."
+    },
+    {
+      "bai": 17,
+      "word": 45,
+      "from": "一举两得",
+      "to": "一举两得",
+      "pinyinFrom": "yìjǔ-liǎngdé",
+      "pinyinTo": "yījǔ-liǎngdé",
+      "note": "Ghi thanh gốc của 一, không ghi biến điệu."
+    },
+    {
+      "bai": 18,
+      "word": 1,
+      "from": "拔苗助长",
+      "to": "拔苗助长",
+      "meaningFrom": "(kéo cây lúa non để cho lúa mau lớn) nóng vội hòng việc, đốt cháy giai đoạn",
+      "meaningTo": "(kéo cây lúa non để cho lúa mau lớn) nóng vội hỏng việc, đốt cháy giai đoạn",
+      "note": "OCR đọc sai \"hỏng\" thành \"hòng\"."
+    },
+    {
+      "bai": 18,
+      "word": 9,
+      "from": "兜",
+      "to": "陡",
+      "pinyinFrom": "dōu",
+      "pinyinTo": "dǒu",
+      "dropAudio": true,
+      "note": "Tính từ nghĩa \"dốc đứng\" là 陡 dǒu, từ HSK 6."
+    },
+    {
+      "bai": 18,
+      "word": 15,
+      "from": "呵",
+      "to": "呵",
+      "meaningFrom": "(chỉ sự kinh ngạc) a, ơ, ôi, ù chà",
+      "meaningTo": "(chỉ sự kinh ngạc) a, ơ, ôi, úi chà",
+      "note": "Thán từ tiếng Việt là \"úi chà\", \"ù chà\" là lỗi dấu."
+    },
+    {
+      "bai": 18,
+      "word": 20,
+      "from": "节制",
+      "to": "节制",
+      "pinyinFrom": "jiézhī",
+      "pinyinTo": "jiézhì",
+      "note": "制 đọc thanh 4."
+    },
+    {
+      "bai": 18,
+      "word": 27,
+      "from": "排徊",
+      "to": "徘徊",
+      "dropAudio": true,
+      "note": "OCR nhầm 徘 thành 排."
+    },
+    {
+      "bai": 18,
+      "word": 42,
+      "from": "与日俱增",
+      "to": "与日俱增",
+      "pinyinFrom": "yŭrì-jùzēng",
+      "pinyinTo": "yǔrì-jùzēng",
+      "note": "Dấu thanh 3 bị ghi bằng ký tự ŭ (breve) thay vì ǔ."
+    },
+    {
+      "bai": 19,
+      "word": 18,
+      "from": "具备",
+      "to": "据悉",
+      "pinyinFrom": "jùbèi",
+      "pinyinTo": "jùxī",
+      "dropAudio": true,
+      "note": "Nghĩa \"theo nguồn tin\" là 据悉 (HSK 6), còn 具备 là từ HSK 5 nghĩa \"có đủ\"."
+    },
+    {
+      "bai": 19,
+      "word": 23,
+      "from": "偏僻",
+      "to": "偏偏",
+      "pinyinFrom": "piānpì",
+      "pinyinTo": "piānpiān",
+      "meaningFrom": "lại, vãn cứ, nhượng, riêng",
+      "meaningTo": "lại, vẫn cứ, nhưng, riêng",
+      "dropAudio": true,
+      "note": "Phó từ với nghĩa này là 偏偏, còn 偏僻 đã học ở bài 13; nghĩa cũng sai dấu."
+    },
+    {
+      "bai": 19,
+      "word": 38,
+      "from": "有条不紊",
+      "to": "有条不紊",
+      "pinyinFrom": "yǒutiáo-bùwèn",
+      "pinyinTo": "yǒutiáo-bùwěn",
+      "note": "Pinyin sai thanh so với từ điển."
+    },
+    {
+      "bai": 19,
+      "word": 39,
+      "from": "造诣",
+      "to": "造型",
+      "pinyinFrom": "zàoyì",
+      "pinyinTo": "zàoxíng",
+      "dropAudio": true,
+      "note": "Nghĩa \"hình dáng, sự tạo hình\" là 造型 (HSK 6), không phải 造诣."
+    },
+    {
+      "bai": 20,
+      "word": 29,
+      "from": "设施",
+      "to": "设置",
+      "pinyinFrom": "shèshī",
+      "pinyinTo": "shèzhì",
+      "dropAudio": true,
+      "note": "Động từ \"thiết lập\" là 设置 (HSK 6); 设施 là danh từ, còn 设立 đã có ở bài 39."
+    },
+    {
+      "bai": 20,
+      "word": 43,
+      "from": "砸",
+      "to": "砸",
+      "meaningFrom": "đập, đánh, nén",
+      "meaningTo": "đập, đánh, nện",
+      "note": "OCR đọc sai \"nện\" thành \"nén\"."
+    },
+    {
+      "bai": 20,
+      "word": 46,
+      "from": "扎",
+      "to": "扎",
+      "pinyinFrom": "zhá",
+      "pinyinTo": "zhā",
+      "meaningFrom": "chui vào, lùi vào, lặn, dăm",
+      "meaningTo": "chui vào, lủi vào, lặn, đâm",
+      "note": "扎 nghĩa \"đâm, chui vào\" đọc zhā; nghĩa tiếng Việt bị sai dấu và chữ."
+    },
+    {
+      "bai": 20,
+      "word": 49,
+      "from": "注",
+      "to": "拄",
+      "pinyinFrom": "zhù",
+      "pinyinTo": "zhǔ",
+      "dropAudio": true,
+      "note": "Động từ \"chống gậy\" là 拄 zhǔ, từ HSK 6."
+    },
+    {
+      "bai": 21,
+      "word": 0,
+      "from": "把关",
+      "to": "把关",
+      "pinyinFrom": "bã guān",
+      "pinyinTo": "bǎ guān",
+      "note": "Dấu thanh 3 bị đọc nhầm thành dấu ngã (ã thay vì ǎ)."
+    },
+    {
+      "bai": 21,
+      "word": 50,
+      "from": "着重",
+      "to": "着重",
+      "pinyinFrom": "zhuózòng",
+      "pinyinTo": "zhuózhòng",
+      "note": "重 đọc zhòng, OCR thiếu chữ h."
+    },
+    {
+      "bai": 22,
+      "word": 0,
+      "from": "帮助",
+      "to": "伴侣",
+      "pinyinFrom": "bāngzhù",
+      "pinyinTo": "bànlǚ",
+      "dropAudio": true,
+      "note": "Nghĩa \"bạn đồng hành\" và vị trí đầu bảng (trước 保障) khớp với 伴侣, từ HSK 6."
+    },
+    {
+      "bai": 22,
+      "word": 6,
+      "from": "并列",
+      "to": "丙",
+      "pinyinFrom": "bìngliè",
+      "pinyinTo": "bǐng",
+      "meaningFrom": "Thứ ba/Bình",
+      "meaningTo": "Thứ ba/Bính",
+      "dropAudio": true,
+      "note": "Danh từ nghĩa \"thứ ba/Bính\" là 丙 bǐng, từ HSK 6."
+    },
+    {
+      "bai": 23,
+      "word": 11,
+      "from": "交叉",
+      "to": "交叉",
+      "pinyinFrom": "jiāochá",
+      "pinyinTo": "jiāochā",
+      "note": "Pinyin sai thanh so với từ điển."
+    },
+    {
+      "bai": 23,
+      "word": 22,
+      "from": "翘",
+      "to": "翘",
+      "pinyinFrom": "qiáo",
+      "pinyinTo": "qiào",
+      "note": "Nghĩa \"vểnh, vênh một đầu lên\" đọc qiào; qiáo chủ yếu là ngẩng (đầu) hoặc cong do khô, nên đối chiếu trang sách."
+    },
+    {
+      "bai": 23,
+      "word": 23,
+      "from": "锲",
+      "to": "切实",
+      "pinyinFrom": "qièshǐ",
+      "pinyinTo": "qièshí",
+      "dropAudio": true,
+      "note": "Pinyin hai âm tiết và nghĩa \"thiết thực\" là 切实 qièshí."
+    },
+    {
+      "bai": 24,
+      "word": 6,
+      "from": "冲击",
+      "to": "冲击",
+      "pinyinFrom": "chōngjí",
+      "pinyinTo": "chōngjī",
+      "note": "Pinyin sai thanh so với từ điển."
+    },
+    {
+      "bai": 24,
+      "word": 14,
+      "from": "防毒",
+      "to": "防守",
+      "pinyinFrom": "fángdú",
+      "pinyinTo": "fángshǒu",
+      "dropAudio": true,
+      "note": "Nghĩa \"phòng thủ\" trong bài thể thao là 防守 (HSK 6); cũng có thể là 防御, nên đối chiếu trang sách."
+    },
+    {
+      "bai": 24,
+      "word": 17,
+      "from": "横",
+      "to": "横",
+      "pinyinFrom": "hèng",
+      "pinyinTo": "héng",
+      "note": "横 nghĩa \"ngang\" đọc héng; hèng nghĩa là ngang ngược."
+    },
+    {
+      "bai": 24,
+      "word": 21,
+      "from": "警觉",
+      "to": "警告",
+      "pinyinFrom": "jǐngjué",
+      "pinyinTo": "jǐnggào",
+      "dropAudio": true,
+      "note": "Động từ \"cảnh cáo\" là 警告 (HSK 6), không phải 警觉."
+    },
+    {
+      "bai": 24,
+      "word": 25,
+      "from": "蔓延",
+      "to": "蔓延",
+      "pinyinFrom": "mányán",
+      "pinyinTo": "mànyán",
+      "note": "蔓 trong 蔓延 đọc thanh 4."
+    },
+    {
+      "bai": 24,
+      "word": 33,
+      "from": "胜负",
+      "to": "胜负",
+      "pinyinFrom": "shèngfú",
+      "pinyinTo": "shèngfù",
+      "note": "Pinyin sai thanh so với từ điển."
+    },
+    {
+      "bai": 24,
+      "word": 48,
+      "from": "争议",
+      "to": "争议",
+      "meaningFrom": "bản cải, tranh luận",
+      "meaningTo": "bàn cãi, tranh luận",
+      "note": "OCR đọc sai \"bàn cãi\" thành \"bản cải\"."
+    },
+    {
+      "bai": 24,
+      "word": 56,
+      "from": "电钻",
+      "to": "电钻",
+      "pinyinFrom": "diànzuān",
+      "pinyinTo": "diànzuàn",
+      "note": "钻 chỉ dụng cụ khoan đọc zuàn."
+    },
+    {
+      "bai": 25,
+      "word": 2,
+      "from": "舱面",
+      "to": "舱",
+      "dropAudio": true,
+      "note": "Pinyin và nghĩa chỉ ứng với 舱, chữ 面 bị lẫn từ dòng dưới (侧面)."
+    },
+    {
+      "bai": 25,
+      "word": 7,
+      "from": "大意",
+      "to": "大意",
+      "pinyinFrom": "dàyì",
+      "pinyinTo": "dàyi",
+      "note": "Tính từ nghĩa 'sơ suất' đọc dàyi (thanh nhẹ); dàyì là danh từ 'đại ý'."
+    },
+    {
+      "bai": 25,
+      "word": 17,
+      "from": "涵养",
+      "to": "寒暄",
+      "pinyinFrom": "hányǎng",
+      "pinyinTo": "hánxuān",
+      "dropAudio": true,
+      "note": "Nghĩa 'hàn huyên, chào hỏi' và từ loại động từ là của 寒暄; 涵养 là danh từ, nghĩa 'hàm dưỡng'."
+    },
+    {
+      "bai": 25,
+      "word": 22,
+      "from": "窘迫",
+      "to": "紧迫",
+      "pinyinFrom": "jiǒngpò",
+      "pinyinTo": "jǐnpò",
+      "dropAudio": true,
+      "note": "Nghĩa 'cấp bách, khẩn cấp' là của 紧迫 (từ HSK 6); 窘迫 nghĩa là túng quẫn, khó xử."
+    },
+    {
+      "bai": 25,
+      "word": 36,
+      "from": "妥当",
+      "to": "妥当",
+      "pinyinFrom": "tuǒdàng",
+      "pinyinTo": "tuǒdang",
+      "note": "Pinyin sai thanh so với từ điển."
+    },
+    {
+      "bai": 25,
+      "word": 50,
+      "from": "探听",
+      "to": "探听",
+      "meaningFrom": "thăm thính, dò hỏi, dò xét",
+      "meaningTo": "thám thính, dò hỏi, dò xét",
+      "note": "Đọc nhầm 'thám thính' thành 'thăm thính'."
+    },
+    {
+      "bai": 26,
+      "word": 29,
+      "from": "情形",
+      "to": "情形",
+      "pinyinFrom": "qíngxíng",
+      "pinyinTo": "qíngxing",
+      "note": "形 trong 情形 đọc thanh nhẹ theo CEDICT; độ chắc chắn thấp hơn các dòng khác, nên đối chiếu 现代汉语词典."
+    },
+    {
+      "bai": 26,
+      "word": 40,
+      "from": "熄灭",
+      "to": "熄灭",
+      "pinyinFrom": "xímiè",
+      "pinyinTo": "xīmiè",
+      "note": "熄 đọc thanh 1 (xī), không phải thanh 2."
+    },
+    {
+      "bai": 27,
+      "word": 1,
+      "from": "边缘",
+      "to": "边境",
+      "pinyinFrom": "biānyuán",
+      "pinyinTo": "biānjìng",
+      "dropAudio": true,
+      "note": "边缘 (rìa) đã có ở 6/1; nghĩa 'biên giới' trong bài 完璧归赵 ứng với 边境, nên đối chiếu sách vì 边界 cũng cùng nghĩa."
+    },
+    {
+      "bai": 28,
+      "word": 18,
+      "from": "坎坷",
+      "to": "坎坷",
+      "meaningFrom": "chật, dồn",
+      "meaningTo": "gập ghềnh, trắc trở",
+      "note": "'chật, dồn' là chữ đọc sai, không phải nghĩa của 坎坷; nghĩa sửa theo từ điển."
+    },
+    {
+      "bai": 28,
+      "word": 47,
+      "from": "壮观",
+      "to": "壮观",
+      "meaningFrom": "hùng tráng, ngợi nga",
+      "meaningTo": "hùng tráng, nguy nga",
+      "note": "Đọc nhầm 'nguy nga' thành 'ngợi nga'."
+    },
+    {
+      "bai": 29,
+      "word": 36,
+      "from": "循坏",
+      "to": "循环",
+      "dropAudio": true,
+      "note": "Đọc nhầm chữ 环 thành 坏."
+    },
+    {
+      "bai": 30,
+      "word": 3,
+      "from": "搓",
+      "to": "搓",
+      "meaningFrom": "tản phá, hủy hoại",
+      "meaningTo": "xoa, vò",
+      "note": "Nghĩa bị đổi chỗ với 摧毁 (bài 3); chữ, pinyin và thứ tự vần đều là 搓."
+    },
+    {
+      "bai": 30,
+      "word": 11,
+      "from": "分歧",
+      "to": "分歧",
+      "meaningFrom": "tiết ra, bài tiết",
+      "meaningTo": "sự bất đồng, sự chia rẽ",
+      "note": "Nghĩa bị hoán đổi với 分泌 ở 36/14; từ loại danh từ khớp với 分歧."
+    },
+    {
+      "bai": 30,
+      "word": 20,
+      "from": "记性",
+      "to": "记性",
+      "pinyinFrom": "jìxìng",
+      "pinyinTo": "jìxing",
+      "note": "Từ điển ghi 性 trong 记性 là thanh nhẹ."
+    },
+    {
+      "bai": 30,
+      "word": 27,
+      "from": "芒然",
+      "to": "茫然",
+      "meaningFrom": "ngây dại, đờ đẫn, lo đãng",
+      "meaningTo": "ngây dại, đờ đẫn, lơ đãng",
+      "dropAudio": true,
+      "note": "Đọc nhầm 茫 thành 芒 và 'lơ đãng' thành 'lo đãng'."
+    },
+    {
+      "bai": 30,
+      "word": 45,
+      "from": "糟蹋",
+      "to": "糟蹋",
+      "meaningFrom": "lãng phí, lầm hại, làm hư",
+      "meaningTo": "lãng phí, làm hại, làm hư",
+      "note": "Đọc nhầm 'làm hại' thành 'lầm hại'."
+    },
+    {
+      "bai": 31,
+      "word": 3,
+      "from": "不愧",
+      "to": "不愧",
+      "pinyinFrom": "búkuì",
+      "pinyinTo": "bùkuì",
+      "note": "Ghi thanh gốc của 不, không ghi biến điệu."
+    },
+    {
+      "bai": 31,
+      "word": 4,
+      "from": "不敢当",
+      "to": "不敢当",
+      "pinyinFrom": "búgǎndāng",
+      "pinyinTo": "bùgǎndāng",
+      "note": "不 đứng trước thanh 3 vẫn đọc bù."
+    },
+    {
+      "bai": 31,
+      "word": 18,
+      "from": "嫉妒",
+      "to": "急于求成",
+      "pinyinFrom": "jídù",
+      "pinyinTo": "jíyúqiúchéng",
+      "dropAudio": true,
+      "note": "嫉妒 đã có ở 1/13 với nghĩa ghen tỵ; nghĩa 'nóng lòng muốn thành công' là của 急于求成 (từ HSK 6)."
+    },
+    {
+      "bai": 31,
+      "word": 19,
+      "from": "坚守",
+      "to": "坚定",
+      "pinyinFrom": "jiānshǒu",
+      "pinyinTo": "jiāndìng",
+      "dropAudio": true,
+      "note": "Nghĩa và từ loại tính từ là của 坚定 (từ HSK 6); 坚守 là động từ 'kiên trì giữ vững'."
+    },
+    {
+      "bai": 31,
+      "word": 20,
+      "from": "坚忍",
+      "to": "坚韧",
+      "pinyinFrom": "jiānrěn",
+      "pinyinTo": "jiānrèn",
+      "dropAudio": true,
+      "note": "Từ HSK 6 là 坚韧 jiānrèn, khớp nghĩa 'vững chắc'; 坚忍 không có trong danh sách."
+    },
+    {
+      "bai": 31,
+      "word": 22,
+      "from": "健",
+      "to": "剑",
+      "meaningFrom": "thành gươm, thanh kiếm",
+      "meaningTo": "thanh gươm, thanh kiếm",
+      "dropAudio": true,
+      "note": "Nghĩa 'thanh kiếm' là của 剑, đọc nhầm thành 健; 'thành gươm' là lỗi dấu."
+    },
+    {
+      "bai": 31,
+      "word": 32,
+      "from": "潜移默化",
+      "to": "潜移默化",
+      "meaningFrom": "biến đổi ngấm, thay đổi một cách vô tri vô giác, âm thầm",
+      "meaningTo": "biến đổi ngầm, thay đổi một cách vô tri vô giác, âm thầm",
+      "note": "Đọc nhầm 'ngầm' thành 'ngấm'."
+    },
+    {
+      "bai": 31,
+      "word": 35,
+      "from": "生锈",
+      "to": "生锈",
+      "meaningFrom": "bị gỉ/trị độn",
+      "meaningTo": "bị gỉ/trì độn",
+      "note": "Đọc nhầm 'trì độn' thành 'trị độn'."
+    },
+    {
+      "bai": 32,
+      "word": 5,
+      "from": "鞭策",
+      "to": "鞭策",
+      "meaningFrom": "thúc giục, giúp giả",
+      "meaningTo": "thúc giục, giục giã",
+      "note": "Đọc nhầm 'giục giã' thành 'giúp giả'."
+    },
+    {
+      "bai": 32,
+      "word": 12,
+      "from": "恶心",
+      "to": "恶心",
+      "pinyinFrom": "ěxīn",
+      "pinyinTo": "ěxin",
+      "note": "Từ điển ghi 心 trong 恶心 (buồn nôn) là thanh nhẹ."
+    },
+    {
+      "bai": 32,
+      "word": 31,
+      "from": "上进",
+      "to": "上进",
+      "meaningFrom": "nâng động, nâng nổ",
+      "meaningTo": "năng động, năng nổ",
+      "note": "Đọc nhầm 'năng' thành 'nâng'."
+    },
+    {
+      "bai": 33,
+      "word": 4,
+      "from": "不屑一顾",
+      "to": "不屑一顾",
+      "pinyinFrom": "búxièyīgù",
+      "pinyinTo": "bùxièyīgù",
+      "note": "Trả 不 về thanh gốc bù, không ghi biến điệu."
+    },
+    {
+      "bai": 33,
+      "word": 6,
+      "from": "丞包",
+      "to": "承包",
+      "dropAudio": true,
+      "note": "Chữ 承 bị đọc nhầm thành 丞."
+    },
+    {
+      "bai": 33,
+      "word": 25,
+      "from": "漫漫",
+      "to": "漫画",
+      "pinyinFrom": "mànmàn",
+      "pinyinTo": "mànhuà",
+      "dropAudio": true,
+      "note": "Nghĩa truyện tranh là của 漫画 (từ HSK 6); 漫长 đã có ở 6/26."
+    },
+    {
+      "bai": 33,
+      "word": 40,
+      "from": "嫌恶",
+      "to": "贤惠",
+      "pinyinFrom": "xiánwù",
+      "pinyinTo": "xiánhuì",
+      "meaningFrom": "cổ đức hạnh, hiền hậu",
+      "meaningTo": "có đức hạnh, hiền hậu",
+      "dropAudio": true,
+      "note": "Nghĩa hiền hậu là của 贤惠 (từ HSK 6); chữ \"có\" bị đọc nhầm thành \"cổ\"."
+    },
+    {
+      "bai": 33,
+      "word": 43,
+      "from": "薪郎",
+      "to": "新郎",
+      "pinyinFrom": "xīnniáng",
+      "pinyinTo": "xīnláng",
+      "dropAudio": true,
+      "note": "Chú rể là 新郎 xīnláng; pinyin bị lẫn với 新娘."
+    },
+    {
+      "bai": 34,
+      "word": 2,
+      "from": "采购",
+      "to": "采购",
+      "pinyinFrom": "cáigòu",
+      "pinyinTo": "cǎigòu",
+      "note": "采 đọc thanh 3."
+    },
+    {
+      "bai": 34,
+      "word": 9,
+      "from": "颠簸",
+      "to": "颠簸",
+      "meaningFrom": "trồng trành, lắc lư, nghiêng ngả",
+      "meaningTo": "tròng trành, lắc lư, nghiêng ngả",
+      "note": "\"tròng trành\" bị đọc nhầm thành \"trồng trành\"."
+    },
+    {
+      "bai": 34,
+      "word": 24,
+      "from": "络绎不绝",
+      "to": "络绎不绝",
+      "meaningFrom": "dòng trẩy hội, nườm nượp không ngớt",
+      "meaningTo": "đông như trẩy hội, nườm nượp không ngớt",
+      "note": "\"đông như trẩy hội\" bị đọc sót và nhầm thành \"dòng trẩy hội\"."
+    },
+    {
+      "bai": 34,
+      "word": 38,
+      "from": "微信",
+      "to": "威信",
+      "dropAudio": true,
+      "note": "Nghĩa uy tín là của 威信, không phải 微信 (WeChat)."
+    },
+    {
+      "bai": 35,
+      "word": 14,
+      "from": "默哀",
+      "to": "墨水",
+      "pinyinFrom": "mòshuì",
+      "pinyinTo": "mòshuǐ",
+      "meaningFrom": "mặc (để viết)",
+      "meaningTo": "mực (để viết)",
+      "dropAudio": true,
+      "note": "Pinyin và nghĩa \"mực để viết\" chỉ 墨水 mòshuǐ."
+    },
+    {
+      "bai": 35,
+      "word": 17,
+      "from": "切切实实",
+      "to": "切切实实",
+      "pinyinFrom": "qièqiè shīshī",
+      "pinyinTo": "qièqiè shíshí",
+      "note": "实 đọc thanh 2."
+    },
+    {
+      "bai": 35,
+      "word": 21,
+      "from": "任重道远",
+      "to": "任重道远",
+      "pinyinFrom": "rènzhòng-dàoyǎn",
+      "pinyinTo": "rènzhòng-dàoyuǎn",
+      "note": "远 đọc là yuǎn, không phải yǎn."
+    },
+    {
+      "bai": 35,
+      "word": 22,
+      "from": "散发",
+      "to": "散发",
+      "pinyinFrom": "sǎnfā",
+      "pinyinTo": "sànfā",
+      "note": "Nghĩa tỏa ra thì 散 đọc thanh 4."
+    },
+    {
+      "bai": 35,
+      "word": 23,
+      "from": "神气",
+      "to": "神气",
+      "meaningFrom": "oai vệ, tay nghi",
+      "meaningTo": "oai vệ, uy nghi",
+      "note": "\"uy nghi\" bị đọc nhầm thành \"tay nghi\"."
+    },
+    {
+      "bai": 35,
+      "word": 27,
+      "from": "耸",
+      "to": "耸",
+      "meaningFrom": "nhúm (vai)",
+      "meaningTo": "nhún (vai)",
+      "note": "\"nhún vai\" bị đọc nhầm thành \"nhúm vai\"."
+    },
+    {
+      "bai": 35,
+      "word": 29,
+      "from": "涂抹",
+      "to": "涂抹",
+      "pinyinFrom": "túmò",
+      "pinyinTo": "túmǒ",
+      "note": "Pinyin sai thanh so với từ điển."
+    },
+    {
+      "bai": 35,
+      "word": 31,
+      "from": "吞吞吐吐",
+      "to": "吞吞吐吐",
+      "pinyinFrom": "túntuntǔtǔ",
+      "pinyinTo": "tūntūntǔtǔ",
+      "note": "吞 đọc thanh 1 ở cả hai âm tiết."
+    },
+    {
+      "bai": 35,
+      "word": 36,
+      "from": "谐谑",
+      "to": "谢绝",
+      "pinyinFrom": "xiéxuè",
+      "pinyinTo": "xièjué",
+      "dropAudio": true,
+      "note": "Nghĩa từ chối khéo là của 谢绝 (từ HSK 6)."
+    },
+    {
+      "bai": 36,
+      "word": 2,
+      "from": "卑鄙",
+      "to": "卑鄙",
+      "meaningFrom": "đê tiện, hèn hạ, bi ổi",
+      "meaningTo": "đê tiện, hèn hạ, bỉ ổi",
+      "note": "\"bỉ ổi\" bị mất dấu hỏi."
+    },
+    {
+      "bai": 36,
+      "word": 13,
+      "from": "分泌",
+      "to": "分泌",
+      "meaningFrom": "sự bất đồng, sự chia rẽ",
+      "meaningTo": "tiết ra, bài tiết",
+      "note": "Nghĩa bị đổi chỗ với 分歧 (bài 30); chữ, pinyin, từ loại đều là 分泌."
+    },
+    {
+      "bai": 36,
+      "word": 20,
+      "from": "规范",
+      "to": "规章",
+      "dropAudio": true,
+      "note": "Pinyin và nghĩa đều chỉ 规章; 规范 đã có ở 22/22."
+    },
+    {
+      "bai": 36,
+      "word": 25,
+      "from": "较量",
+      "to": "较量",
+      "pinyinFrom": "jiǎoliàng",
+      "pinyinTo": "jiàoliàng",
+      "note": "较 đọc thanh 4."
+    },
+    {
+      "bai": 36,
+      "word": 33,
+      "from": "沦陷",
+      "to": "论坛",
+      "pinyinFrom": "lúnxiàn",
+      "pinyinTo": "lùntán",
+      "dropAudio": true,
+      "note": "Nghĩa diễn đàn là của 论坛 (từ HSK 6)."
+    },
+    {
+      "bai": 37,
+      "word": 0,
+      "from": "扒",
+      "to": "扒",
+      "pinyinFrom": "bà",
+      "pinyinTo": "bā",
+      "note": "Nghĩa cào bới, gạt ra thì 扒 đọc bā."
+    },
+    {
+      "bai": 37,
+      "word": 2,
+      "from": "波动",
+      "to": "并列",
+      "pinyinFrom": "bōdòng",
+      "pinyinTo": "bìngliè",
+      "dropAudio": true,
+      "note": "Nghĩa đặt song song, ngang hàng là của 并列 (từ HSK 6), cũng khớp thứ tự chữ cái trong bài."
+    },
+    {
+      "bai": 37,
+      "word": 6,
+      "from": "查获",
+      "to": "查获",
+      "pinyinFrom": "cháhùo",
+      "pinyinTo": "cháhuò",
+      "note": "Dấu thanh phải đặt trên chữ o: huò."
+    },
+    {
+      "bai": 37,
+      "word": 11,
+      "from": "耽误",
+      "to": "胆怯",
+      "pinyinFrom": "dānwu",
+      "pinyinTo": "dǎnqiè",
+      "meaningFrom": "nhỡ nhái, sơ sệt",
+      "meaningTo": "nhút nhát, sợ sệt",
+      "dropAudio": true,
+      "note": "Tính từ nghĩa nhút nhát, sợ sệt là 胆怯 (từ HSK 6); nghĩa tiếng Việt cũng bị đọc nhầm."
+    },
+    {
+      "bai": 37,
+      "word": 22,
+      "from": "狠毒",
+      "to": "痕迹",
+      "pinyinFrom": "hěndú",
+      "pinyinTo": "hénjì",
+      "dropAudio": true,
+      "note": "Nghĩa vết tích, dấu vết là của 痕迹 (từ HSK 6)."
+    },
+    {
+      "bai": 37,
+      "word": 30,
+      "from": "考验",
+      "to": "考验",
+      "meaningFrom": "khảo nghiệm, thi thách",
+      "meaningTo": "khảo nghiệm, thử thách",
+      "note": "\"thử thách\" bị đọc nhầm thành \"thi thách\"."
+    },
+    {
+      "bai": 37,
+      "word": 31,
+      "from": "恐慌",
+      "to": "恐慌",
+      "pinyinFrom": "kǒnghuáng",
+      "pinyinTo": "kǒnghuāng",
+      "note": "慌 đọc thanh 1."
+    },
+    {
+      "bai": 38,
+      "word": 1,
+      "from": "博览",
+      "to": "博览会",
+      "pinyinFrom": "bólǎn",
+      "pinyinTo": "bólǎnhuì",
+      "dropAudio": true,
+      "note": "Danh từ nghĩa hội chợ, triển lãm là 博览会 (từ HSK 6); chữ 会 bị cắt mất."
+    },
+    {
+      "bai": 38,
+      "word": 16,
+      "from": "环节",
+      "to": "环节",
+      "meaningFrom": "khâu, mắc xích",
+      "meaningTo": "khâu, mắt xích",
+      "note": "\"mắt xích\" bị đọc nhầm thành \"mắc xích\"."
+    },
+    {
+      "bai": 38,
+      "word": 25,
+      "from": "扩张",
+      "to": "扩张",
+      "pinyinFrom": "kuòchāng",
+      "pinyinTo": "kuòzhāng",
+      "note": "张 đọc là zhāng."
+    },
+    {
+      "bai": 38,
+      "word": 29,
+      "from": "墨水",
+      "to": "魔术",
+      "pinyinFrom": "mòshǔ",
+      "pinyinTo": "móshù",
+      "meaningFrom": "áo thuật",
+      "meaningTo": "ảo thuật",
+      "dropAudio": true,
+      "note": "Nghĩa ảo thuật là của 魔术 móshù; 墨水 thuộc dòng 35/15."
+    },
+    {
+      "bai": 38,
+      "word": 38,
+      "from": "通宵膨胀",
+      "to": "通货膨胀",
+      "pinyinFrom": "tōngxiāo péngzhàng",
+      "pinyinTo": "tōnghuò péngzhàng",
+      "dropAudio": true,
+      "note": "Lạm phát là 通货膨胀."
+    },
+    {
+      "bai": 38,
+      "word": 53,
+      "from": "不屑",
+      "to": "不屑",
+      "pinyinFrom": "búxiè",
+      "pinyinTo": "bùxiè",
+      "note": "Trả 不 về thanh gốc bù, không ghi biến điệu."
+    },
+    {
+      "bai": 39,
+      "word": 16,
+      "from": "合伙",
+      "to": "合伙",
+      "meaningFrom": "hùn vốn, kề bè hối phải",
+      "meaningTo": "hùn vốn, chung vốn, hợp tác làm ăn",
+      "note": "\"kề bè hối phải\" là đọc sai không khôi phục được; dùng nghĩa từ điển."
+    },
+    {
+      "bai": 39,
+      "word": 26,
+      "from": "苦尽甘来",
+      "to": "苦尽甘来",
+      "pinyinFrom": "kǔjìn-gānlai",
+      "pinyinTo": "kǔjìn-gānlái",
+      "note": "来 trong thành ngữ này đọc thanh 2, không phải thanh nhẹ."
+    },
+    {
+      "bai": 40,
+      "word": 16,
+      "from": "歧视",
+      "to": "歧视",
+      "meaningFrom": "kì thị, tầm gương",
+      "meaningTo": "kì thị, xem thường",
+      "note": "\"tầm gương\" vô nghĩa với 歧视; phỏng đoán gốc là \"xem thường\", nên đối chiếu bản in."
+    }
+  ]
+}

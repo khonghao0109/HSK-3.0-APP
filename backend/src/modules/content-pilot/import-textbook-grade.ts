@@ -1,4 +1,5 @@
 import {
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -172,6 +173,28 @@ export function textbookSeeddataPaths(
   };
 }
 
+/** Q497: grades the PO has sent vocabulary for but no key text or grammar yet. */
+const VOCABULARY_ONLY_GRADES: ReadonlySet<number> = new Set([6]);
+
+/** True while such a grade has no lesson file; once the file exists it is used like any other grade. */
+export function isVocabularyOnly(grade: number, lessonsPath: string): boolean {
+  return VOCABULARY_ONLY_GRADES.has(grade) && !existsSync(lessonsPath);
+}
+
+/** The converter input of one grade; `lessons` is `null` for a vocabulary-only grade. */
+export function readTextbookSeeddata(
+  seeddataRoot: string,
+  grade: number,
+): { vocab: unknown; lessons: unknown } {
+  const paths = textbookSeeddataPaths(seeddataRoot, grade);
+  return {
+    vocab: readJson(paths.vocab, 'từ vựng'),
+    lessons: isVocabularyOnly(grade, paths.lessons)
+      ? null
+      : readJson(paths.lessons, 'bài học'),
+  };
+}
+
 function readJson(path: string, what: string): unknown {
   let text: string;
   try {
@@ -285,10 +308,12 @@ async function publishCourseAndUnit(
 }
 
 /** Topics → exercises → lesson (CMS publish order, content-pipeline §7 Bước 5). */
-async function publishLesson(
+export async function publishLesson(
   dependencies: PilotImportDependencies,
   api: ApiClient,
   lessonId: number,
+  /** `false`: chỉ xuất bản chủ đề và bài tập, bài giữ nháp. */
+  withLesson = true,
 ): Promise<{
   status: 'published' | 'blocked_draft_words';
   draftWords: number;
@@ -330,6 +355,7 @@ async function publishLesson(
       latest.decision,
     );
   }
+  if (!withLesson) return { status: 'published', draftWords: 0 };
   const revisions = asArray(detail.revisions, 'lesson.revisions').map((row) =>
     asRecord(row, 'lesson.revisions[]'),
   );
@@ -370,10 +396,8 @@ export async function importTextbookGrade(
   options: TextbookGradeOptions,
 ): Promise<TextbookGradeLesson[]> {
   const log = dependencies.logger ?? (() => undefined);
-  const paths = textbookSeeddataPaths(options.seeddataRoot, options.grade);
   const { files, failures } = convertTextbookSeeddataEach({
-    vocab: readJson(paths.vocab, 'từ vựng'),
-    lessons: readJson(paths.lessons, 'bài học'),
+    ...readTextbookSeeddata(options.seeddataRoot, options.grade),
     grade: options.grade,
     from: 1,
     ...(options.overlayPath === undefined

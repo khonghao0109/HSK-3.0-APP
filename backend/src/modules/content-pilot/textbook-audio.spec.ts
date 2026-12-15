@@ -264,6 +264,19 @@ describe('textbook audio (M2.13c)', () => {
       expect(findDialogueBlock([...content, content[2]], ['谢谢'])).toBe(-1);
       expect(findDialogueBlock({ legacy: true }, ['谢谢'])).toBe(-1);
     });
+
+    it('finds a text that a narration line splits into two dialogues', () => {
+      const split = [
+        { type: 'dialogue', lines: lines(['你好']) },
+        { type: 'text', value: '(老师打印。)\np\nv' },
+        { type: 'dialogue', lines: lines(['再见', '谢谢']) },
+        { type: 'dialogue', lines: lines(['好']) },
+      ];
+      expect(findDialogueBlock(split, ['你好', '再见', '谢谢'])).toBe(0);
+      expect(findDialogueBlock(split, ['你好', '再见'])).toBe(-1);
+      // Two texts next to each other are never joined.
+      expect(findDialogueBlock(split, ['再见', '谢谢', '好'])).toBe(-1);
+    });
   });
   describe('findParagraphBlock (M2.13g, Q366)', () => {
     const text = (hanzi: string) => ({

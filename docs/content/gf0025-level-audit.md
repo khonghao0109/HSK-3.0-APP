@@ -31,6 +31,18 @@ Thứ tự áp dụng là gỡ, sửa thanh, gán: một cách đọc có thể 
 Việc còn lại ngoài bản sửa này: 47 cách đọc cần dòng `Word` riêng theo thanh (只 zhī cạnh 只 zhǐ, 为 wéi, 得 de, …, cách làm như
 干 ở Q358), 27 mục không có trong CC-CEDICT, và 3 từ chỉ có cách đọc khác (出血, 献血, 泄露).
 
+## Nguồn sự thật
+
+| Việc | Script | Phạm vi |
+| --- | --- | --- |
+| Cấp và thanh | `audit-gf0025-levels.ts` | HSK2–HSK7–9; danh sách bên dưới |
+| Cấp và thanh | `audit-hsk1-readings.ts` | HSK1 (17/11/2026) |
+| Tách dòng `Word` theo thanh | `split-gf0025-readings.ts` | chỉ HSK2–HSK3, đọc mục `needs_split` của `audit-gf0025-levels.ts`, không tự so lại cấp |
+
+15/12/2026: 8 trong 9 mục HSK2–HSK3 cần tách đã có dòng riêng (migration `20261215100000_hsk2_hsk3_reading_split`, runbook P0 §57):
+倒 dào, 得 de, 过 guo, 头 tou, 背 bēi, 为 wéi, 只 zhī, 精神 jīngshen. Còn 实在 shízai (CC-CEDICT không có) và các mục
+HSK4–HSK7–9, làm khi soạn nghĩa các cấp đó. Danh sách bên dưới giữ nguyên như lúc duyệt 12/12/2026.
+
 ## Danh sách
 
 ### HSK2

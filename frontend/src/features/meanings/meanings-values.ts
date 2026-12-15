@@ -309,6 +309,8 @@ export const MEANINGS_TEXT = {
 const CONFLICT_MESSAGE: Record<string, string> = {
   MEANING_BATCH_DUPLICATE:
     'Lô có cùng nội dung đang chờ duyệt hoặc đã được nạp. Không cần tải lên lại.',
+  MEANING_BATCH_LEVEL_MISMATCH:
+    'Màn này hiện chỉ nhận lô nghĩa HSK1. Nạp lô HSK2, HSK3 bằng lệnh content:import:meanings.',
   MEANING_BATCH_HASH_MISMATCH:
     'Nội dung lô khác với bản bạn đang xem. Tải lại trang rồi kiểm tra lại.',
   MEANING_BATCH_NOT_READY:

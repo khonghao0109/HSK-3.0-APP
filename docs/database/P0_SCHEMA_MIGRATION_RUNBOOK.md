@@ -2130,3 +2130,52 @@ SELECT 'Tắt nhắc học từ email', count("optedOutAt") FROM "StudyReminderD
 
 COMMIT;
 ```
+
+## 57. Mỗi cách đọc một dòng `Word`: HSK2–HSK3 (Q358, M1.2b)
+
+Migration `20261215100000_hsk2_hsk3_reading_split` (chỉ dữ liệu), chạy sau §54.2. §54.2 đổi thanh ngay trên dòng cũ và chỉ
+báo các mục "cần dòng `Word` riêng theo thanh"; migration này tạo các dòng đó cho HSK2–HSK3.
+
+| Cấp | Dòng mới | Dòng đã có |
+| --- | --- | --- |
+| HSK2 | 倒 dào, 得 de, 过 guo, 头 tou | 倒 dǎo, 得 dé, 过 guò, 头 tóu |
+| HSK3 | 背 bēi, 为 wéi, 只 zhī, 精神 jīngshen | 背 bèi, 为 wèi, 只 zhǐ, 精神 jīngshén |
+
+- Dòng mới chép `pinyin`, `hanViet`, `isPure`, trạng thái, ngày và người xuất bản, hoạt hình nét chữ của dòng cũ; chữ phồn thể
+  và nghĩa theo mục CC-CEDICT của chính cách đọc đó. Nghĩa đang nằm nhầm ở dòng cũ được **chuyển** sang (câu ví dụ gắn nghĩa
+  đi theo). Không chép ảnh minh hoạ. Dòng cũ giữ `id` và cấp.
+- 只, 背, 为: §54.2 đã đổi dòng cũ từ zhī, bēi, wéi thành zhǐ, bèi, wèi. Ai đã thấy từ đó **trước** khi §54.2 chạy
+  (`createdAt` trước `_prisma_migrations.finished_at`, giờ UTC) thì tham chiếu chuyển sang dòng mới để vẫn thấy cách đọc cũ; tham chiếu
+  tạo sau thì ở lại. Không có bản ghi §54.2 (DB baseline) thì coi mọi tham chiếu là tạo trước.
+
+| Bảng | Chuyển? | Lý do |
+| --- | --- | --- |
+| `UserWord`, `PronunciationPractice` | Có, theo mốc thời gian | trạng thái hiện tại của người học |
+| `ReviewCard`, `UserWordProgress` | Có, đi cùng `UserWord` của người đó; không còn lưu từ thì theo mốc thời gian | bỏ lưu rồi lưu lại vẫn dùng thẻ cũ, nên tách hai dòng sẽ làm thẻ rời hàng ôn |
+| `QuestionWord` | Có, theo `Question.createdAt` | từ đích soạn khi dòng đó mang cách đọc cũ |
+| `LessonWord` | Giáo trình HSK 2.0: theo bài dạy; bài khác (chỉ 只, 背, 为): theo `Lesson.createdAt` | bài dạy cách đọc của dòng mới: 得 cấp 2 bài 12; 倒 cấp 4 bài 17, cấp 5 bài 8; 只 cấp 3 bài 18; 为 cấp 3 bài 5, cấp 5 bài 5, 14; 背 cấp 5 bài 4. Cấp 3 bài 3 dạy 只 zhǐ nên ở lại |
+| `WordMeaning`, `WordExample` | Nghĩa của cách đọc mới và ví dụ của nghĩa đó; ví dụ không gắn nghĩa theo mốc thời gian | đúng cách đọc |
+| `WordMeasureWord.measureWordId` | Có, chỉ 只 | lượng từ 只 luôn đọc zhī (隻) |
+| `Word.audioId` | Audio của giáo trình (得, 倒, 只, 为, 背); audio có trước mốc (chỉ 只, 背, 为) | audio đọc theo bài dạy hoặc theo cách đọc cũ; riêng 只 giữ ở cả hai dòng vì hai bài giáo trình dùng chung file |
+| `ReviewEvent` | Không | sự kiện bất biến (ADR-001); vẫn gắn với thẻ ôn cũ qua `cardId` |
+| Bản chụp đề, bài làm, `ContentRevision`, `VideoRevision`, `AuditLog`, trích dẫn trong lịch sử chat AI | Không | JSON bất biến (ADR-001) |
+| `VideoWord` | Không | bản chiếu của `VideoRevision` bất biến, chỉ gắn theo mặt chữ và cấp thấp nhất |
+| `WordRelation`, `WordMeasureWord.wordId`, `WordLevel`, `WordSource` của dòng cũ | Không | thuộc dòng cũ; dòng mới có `WordLevel`, `WordSource` riêng |
+
+- Dòng mới đã có sẵn (admin tạo qua CMS): dùng lại dòng đó, cho hiện như dòng cũ (trạng thái, bỏ xoá mềm), thêm cấp, nguồn và nghĩa
+  còn thiếu. Người học hay bài đã có cả hai dòng thì giữ nguyên cả hai, không gộp. Nghĩa tiếng Anh
+  đã có ở dòng đó thì giữ một bản, ưu tiên bản có nguồn CC-CEDICT; ví dụ gắn vào bản đó. Bản thừa có nghĩa tiếng Việt thì giữ phần tiếng Việt, bản
+  thừa chỉ có tiếng Anh bị xoá. Ví dụ chuyển sang được xếp sau ví dụ có sẵn.
+- Chạy lại: không còn gì để chuyển nên không đổi gì. DB chưa seed từ điển: không khớp dòng nào; `parsed/final_words.json` đã có 8 dòng này.
+- **Sau migration**, DB đã nạp lượng từ chạy lại `npm run dictionary:import:measure-words` (như §54.2).
+  `content:load:demo` tự chạy lệnh này ở cuối mỗi lượt.
+- Kiểm sau chạy: câu dưới ra 8 dòng; `WordLevel` HSK2 là 748, HSK3 là 955.
+
+  ```sql
+  SELECT w.hanzi, w."pinyinTone", l.code FROM "Word" w JOIN "WordLevel" x ON x."wordId" = w.id JOIN "Level" l ON l.id = x."levelId"
+   WHERE (w.hanzi, w."pinyinTone") IN (('倒','dao4'),('得','de5'),('过','guo5'),('头','tou5'),('背','bei1'),('为','wei2'),('只','zhi1'),('精神','jing1 shen5'));
+  ```
+- Khoá: mỗi mục chạm vài dòng qua index `wordId`; cả migration là một transaction.
+- Nghĩa tiếng Việt do biên tập viên nhập cho 只, 背, 为 mà không có nghĩa tiếng Anh tương ứng ở lại dòng cũ; kiểm tay nếu có.
+- Rollback: forward-only. Sao lưu trước khi chạy; muốn gộp lại thì viết migration mới chuyển tham chiếu của 8 dòng về dòng cũ.
+- Kiểm tự động: `test/hsk-reading-split.e2e-spec.ts`, `gf0025-reading-audit.spec.ts`.

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { PrismaClient } from '@prisma/client';
@@ -37,6 +37,7 @@ const grammar = read<GrammarPointFile>('content/hsk1/grammar/points.json');
 const pairs = [
   'content/hsk1/exam/mock-01.json',
   'content/hsk1/exam/bank-reading-01.json',
+  'content/hsk1/exam/bank-reading-02.json',
 ].map((examPath) => ({
   examPath,
   links: read<QuestionLinksFile>(examPath.replace(/\.json$/u, '-links.json')),
@@ -67,13 +68,17 @@ async function importAll() {
     if (isApproved(grammar.review, grammarSha))
       console.log(JSON.stringify(await importGrammarPoints(prisma, grammar)));
     else console.log('grammar: chưa duyệt, bỏ qua');
-    if (!ledgerPath) return;
+    if (!ledgerPath || !existsSync(ledgerPath)) return;
     const ledger = JSON.parse(readFileSync(resolve(ledgerPath), 'utf8')) as {
       questions: Record<string, { id: number }>;
     };
     for (const { examPath, links } of pairs) {
       if (!isApproved(links.review, linksContentSha256(links))) {
         console.log(`links ${examPath}: chưa duyệt, bỏ qua`);
+        continue;
+      }
+      if (!Object.keys(links.questions).some((key) => ledger.questions[key])) {
+        console.log(`links ${examPath}: đề chưa nạp, bỏ qua`);
         continue;
       }
       console.log(

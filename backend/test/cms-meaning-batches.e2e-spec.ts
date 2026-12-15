@@ -1,5 +1,7 @@
 /// <reference types="jest" />
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import request from 'supertest';
 
 import { MeaningBatchAdminService } from '../src/modules/cms/meaning-batch-admin.service';
@@ -9,7 +11,7 @@ import {
   rollbackMeaningBatch,
 } from '../src/modules/content-hsk1/import-meaning-batch';
 import {
-  buildHsk1Lexicon,
+  buildMeaningLexicon,
   type MeaningBatch,
   meaningBatchContentSha256,
   validateMeaningBatch,
@@ -193,6 +195,23 @@ describe('CMS meaning batches (M1.2a, Q460) E2E', () => {
     recheck.jobId = (ready as { data: { id: number } }).data.id;
   });
 
+  it('refuses a batch of another level with 400 and its own code; HSK1 still passes', async () => {
+    const hsk2 = JSON.parse(
+      readFileSync(
+        join(__dirname, '../content/hsk2/meanings/batch-01.json'),
+        'utf8',
+      ),
+    ) as MeaningBatch;
+    const refused = await upload(hsk2).expect(400);
+    expect(refused.body.error.code).toBe('MEANING_BATCH_LEVEL_MISMATCH');
+    expect(
+      await t.prisma.importJob.count({
+        where: { fileName: 'hsk2-vi-01.json' },
+      }),
+    ).toBe(0);
+    await upload(makeBatch('88', [HAO])).expect(201);
+  });
+
   it('guards every route: 401 anonymous, 403 learner', async () => {
     await t.expectGuarded([
       ['get', '/admin/cms/meaning-batches'],
@@ -206,13 +225,14 @@ describe('CMS meaning batches (M1.2a, Q460) E2E', () => {
 
   it('builds the lexicon from DB like the file lexicon of the same rows', async () => {
     const fromDb = await loadHsk1LexiconFromDb(t.prisma);
-    const fromFile = buildHsk1Lexicon(
+    const fromFile = buildMeaningLexicon(
       WORDS.map(([hanzi, pinyin, tone]) => ({
         hanzi,
         pinyin,
         pinyin_tone: tone,
         level: 'HSK1',
       })),
+      'HSK1',
     );
     for (const [hanzi] of WORDS) {
       expect(fromDb.readings.get(hanzi)).toEqual(fromFile.readings.get(hanzi));

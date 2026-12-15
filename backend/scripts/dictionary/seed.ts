@@ -1,10 +1,8 @@
-import { PrismaClient } from '@prisma/client';
+import { type Prisma, PrismaClient } from '@prisma/client';
 import * as fs from 'fs';
 import * as path from 'path';
 import { normalizeMeaning } from '../../src/common/utils/normalize-meaning';
 import { normalizePinyin } from '../../src/common/utils/normalize-pinyin';
-
-const prisma = new PrismaClient();
 
 type FinalWord = {
   hanzi: string;
@@ -29,11 +27,12 @@ const LEVELS = [
   { name: 'HSK7-9', code: 'HSK7_9', minBand: 7, maxBand: 9 },
 ] as const;
 
-async function main() {
-  console.log('🚀 Start seeding...');
-
-  const raw = fs.readFileSync(inputPath, 'utf-8');
-  const words: FinalWord[] = JSON.parse(raw) as FinalWord[];
+export async function seedDictionary(
+  prisma: PrismaClient | Prisma.TransactionClient,
+  words: readonly FinalWord[],
+  log: (line: string) => void = (line) => console.log(line),
+): Promise<void> {
+  log('🚀 Start seeding...');
 
   // =========================
   // 1. SEED LEVEL
@@ -70,7 +69,7 @@ async function main() {
     }
   }
 
-  console.log('✅ Levels ready');
+  log('✅ Levels ready');
 
   // =========================
   // 2. INSERT WORD (batch)
@@ -92,10 +91,10 @@ async function main() {
       skipDuplicates: true,
     });
 
-    console.log(`📦 Word batch ${i} → ${i + BATCH_SIZE}`);
+    log(`📦 Word batch ${i} → ${i + BATCH_SIZE}`);
   }
 
-  console.log('✅ Words inserted');
+  log('✅ Words inserted');
 
   // =========================
   // 3. WORD MAP — FIX BUG
@@ -114,7 +113,7 @@ async function main() {
     wordMap.set(key, w.id); // không cần check has() vì key là unique
   }
 
-  console.log('✅ Word map ready');
+  log('✅ Word map ready');
 
   // =========================
   // 4. PREPARE DATA
@@ -138,6 +137,12 @@ async function main() {
 
   // Track (wordId, meaningEn) đã thêm để tránh duplicate meanings
   const addedMeanings = new Set<string>();
+  // Nghĩa đã có trong DB cũng bỏ qua: migration tách cách đọc để lại chỗ trống ở `meaningOrder`.
+  for (const row of await prisma.wordMeaning.findMany({
+    where: { meaningEn: { not: null } },
+    select: { wordId: true, meaningEn: true },
+  }))
+    addedMeanings.add(`${row.wordId}-${row.meaningEn}`);
 
   for (const w of words) {
     // FIX: dùng composite key để lookup đúng word
@@ -181,15 +186,22 @@ async function main() {
       data: meaningsData.slice(i, i + BATCH_SIZE),
       skipDuplicates: true,
     });
-    console.log(`📦 Meaning batch ${i} → ${i + BATCH_SIZE}`);
+    log(`📦 Meaning batch ${i} → ${i + BATCH_SIZE}`);
   }
 
-  console.log('✅ Meanings inserted');
+  log('✅ Meanings inserted');
 
   if (cedictSource) {
-    for (let i = 0; i < dbWords.length; i += BATCH_SIZE) {
+    // Chỉ từ của file này: từ do bộ nhập giáo trình hay CMS tạo có nguồn riêng.
+    const seeded = new Set(
+      words.map((w) => `${w.hanzi}-${w.pinyin}-${w.pinyin_tone ?? ''}`),
+    );
+    const ownWords = dbWords.filter((w) =>
+      seeded.has(`${w.hanzi}-${w.pinyin}-${w.pinyinTone ?? ''}`),
+    );
+    for (let i = 0; i < ownWords.length; i += BATCH_SIZE) {
       await prisma.wordSource.createMany({
-        data: dbWords.slice(i, i + BATCH_SIZE).map((word) => ({
+        data: ownWords.slice(i, i + BATCH_SIZE).map((word) => ({
           wordId: word.id,
           dataSourceId: cedictSource.id,
           sourceKey: `${word.hanzi}:${word.pinyin}`, // khoá cũ giữ nguyên; 干 gàn dùng '干:gan:gan4' (migration Q358)
@@ -210,12 +222,19 @@ async function main() {
     });
   }
 
-  console.log('✅ Levels mapped');
-  console.log('🎉 SEED COMPLETED');
+  log('✅ Levels mapped');
+  log('🎉 SEED COMPLETED');
 }
 
-main()
-  .catch(console.error)
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+if (require.main === module) {
+  const prisma = new PrismaClient();
+  seedDictionary(
+    prisma,
+    JSON.parse(fs.readFileSync(inputPath, 'utf-8')) as FinalWord[],
+  )
+    .catch((error: unknown) => {
+      console.error(error);
+      process.exitCode = 1;
+    })
+    .finally(() => void prisma.$disconnect());
+}
