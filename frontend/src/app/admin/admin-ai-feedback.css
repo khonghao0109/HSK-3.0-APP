@@ -6,9 +6,9 @@
  */
 .admin-app .aif-filter {
   display: flex;
-  border-bottom: 1px solid var(--adm-slate-200);
-  overflow-x: auto;
-  scrollbar-width: none;
+  /* A-09: màn hẹp thì xuống dòng, không giấu nút nào ngoài mép. */
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--adm-border-default);
 }
 .admin-app .aif-filter__btn {
   position: relative;
@@ -17,7 +17,7 @@
   padding: 0 var(--adm-sp-4);
   border: 0;
   background: none;
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
   font: inherit;
   font-weight: 500;
   white-space: nowrap;
@@ -25,7 +25,7 @@
 }
 .admin-app .aif-filter__btn:hover,
 .admin-app .aif-filter__btn[aria-pressed='true'] {
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
 }
 .admin-app .aif-filter__btn[aria-pressed='true'] {
   font-weight: 600;
@@ -41,7 +41,7 @@
   background: var(--adm-jade-700);
 }
 .admin-app .aif-filter__btn:focus-visible {
-  outline: 0;
+  outline: 2px solid transparent;
   box-shadow: inset var(--adm-focus-ring);
 }
 
@@ -59,7 +59,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .admin-app .aif-more {
-  min-height: 24px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -74,14 +74,14 @@
   text-underline-offset: 3px;
 }
 .admin-app .aif-more:focus-visible {
-  outline: 0;
+  outline: 2px solid transparent;
   border-radius: var(--adm-r-sm);
   box-shadow: var(--adm-focus-ring);
 }
 .admin-app .aif-live {
   margin: 0;
   padding: var(--adm-sp-2) var(--adm-sp-4);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
   font-size: var(--adm-fs-sm);
 }
 .admin-app .aif-live:empty {

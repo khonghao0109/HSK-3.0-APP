@@ -222,13 +222,18 @@ export function AiFeedbackList() {
               ))}
             </ol>
           </>
-        ) : status === 'error' ? null : (
+        ) : status === 'error' ? null : status === 'loading' ? (
+          <div className="adm-panel" role="status">
+            <span className="sr-only">Đang tải nội dung</span>
+            {Array.from({ length: 4 }, (_, index) => (
+              <div className="adm-skeleton adm-skeleton--row" key={index} />
+            ))}
+          </div>
+        ) : (
           <p className="adm-empty">
-            {status === 'loading'
-              ? 'Đang tải…'
-              : filter === 'all'
-                ? 'Chưa có phản hồi nào.'
-                : 'Không có phản hồi nào khớp bộ lọc.'}
+            {filter === 'all'
+              ? 'Chưa có phản hồi nào.'
+              : 'Không có phản hồi nào khớp bộ lọc.'}
           </p>
         )}
 

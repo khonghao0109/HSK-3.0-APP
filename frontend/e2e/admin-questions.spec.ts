@@ -668,18 +668,18 @@ test.describe('Ngân hàng câu hỏi (M4.1a)', () => {
     // G5 (desktop-1440): radio dùng accent jade của house pattern, không phải
     // màu mặc định `auto`, và không bị phóng to quá 24px.
     if (testInfo.project.name === 'desktop-1440') {
-      const radioStyle = await page
-        .locator('.qn-option__radio input')
-        .first()
-        .evaluate((element) => {
-          const style = getComputedStyle(element);
-          const box = element.getBoundingClientRect();
-          return {
-            accent: style.accentColor,
-            width: box.width,
-            height: box.height,
-          };
-        });
+      // The page streams in behind its skeleton: styles apply once it is shown.
+      const radio = page.locator('.qn-option__radio input').first();
+      await expect(radio).toBeVisible();
+      const radioStyle = await radio.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const box = element.getBoundingClientRect();
+        return {
+          accent: style.accentColor,
+          width: box.width,
+          height: box.height,
+        };
+      });
       expect(radioStyle.accent).not.toBe('auto');
       expect(radioStyle.width).toBeLessThanOrEqual(24);
       expect(radioStyle.height).toBeLessThanOrEqual(24);

@@ -26,14 +26,14 @@
   margin-bottom: var(--adm-sp-2);
   font-size: var(--adm-fs-md);
   font-weight: 600;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
 }
 
 /* Hash bản sửa (móc e2e .adm-hash): phải wrap trong panel hẹp (V1 .hash). */
 .admin-app .adm-hash {
   display: block;
   margin: var(--adm-sp-1) 0 var(--adm-sp-2);
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   overflow-wrap: anywhere;
   white-space: normal;
 }
@@ -44,7 +44,7 @@
   align-items: center;
   gap: var(--adm-sp-2);
   flex-wrap: wrap;
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
   font-size: var(--adm-fs-xs);
 }
 
@@ -60,14 +60,4 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-}
-
-/* Trạng thái rỗng dạng cột (trang không tìm thấy) + h1 trong empty. */
-.admin-app .adm-empty--stack {
-  flex-direction: column;
-}
-.admin-app .adm-empty h1 {
-  font-size: var(--adm-fs-xl);
-  color: var(--adm-navy-900);
-  font-weight: 600;
 }

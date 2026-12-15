@@ -4,10 +4,10 @@ import { AdminIcon } from '@/features/admin-shell/admin-icon';
 
 export default function ImportError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   return (
     <div className="adm-card adm-state-card" role="alert">
@@ -26,7 +26,7 @@ export default function ImportError({
         <button
           className="adm-btn adm-btn--primary"
           type="button"
-          onClick={reset}
+          onClick={retry}
         >
           Thử lại
         </button>

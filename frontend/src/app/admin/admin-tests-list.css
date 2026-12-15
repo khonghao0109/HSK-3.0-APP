@@ -150,13 +150,13 @@
 .admin-app .tst-list-record__id {
   display: block;
   margin-bottom: var(--adm-sp-1);
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
   letter-spacing: 0.02em;
 }
 .admin-app .tst-list-record__title {
   display: block;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font-weight: 600;
   overflow-wrap: anywhere;
   text-decoration: none;
@@ -211,7 +211,7 @@
 }
 .admin-app .tst-create__hint {
   margin: 0;
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
 }
 .admin-app .tst-create__error {
@@ -264,5 +264,5 @@
   align-items: center;
   gap: var(--adm-sp-2);
   font-size: var(--adm-fs-sm);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }

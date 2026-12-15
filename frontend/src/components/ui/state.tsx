@@ -39,7 +39,7 @@ export function EmptyState({
 }
 
 /** Q436: one set of load-error sentences for web and mobile. */
-const ERRORS = {
+export const LOAD_ERRORS = {
   offline: {
     icon: 'wifi-off',
     tone: 'danger',
@@ -70,7 +70,7 @@ export function ErrorState({
   homeHref,
   ...retry
 }: {
-  kind: keyof typeof ERRORS;
+  kind: keyof typeof LOAD_ERRORS;
   /** Shown as "Mã lỗi: …" (server errors). */
   code?: string;
   /** Adds "Về trang chủ" next to Thử lại. */
@@ -80,7 +80,7 @@ export function ErrorState({
   /** A server page re-reads on navigation: Thử lại is a link (UI-UP 2b2). */
   | { retryHref: string }
 )) {
-  const error = ERRORS[kind];
+  const error = LOAD_ERRORS[kind];
   return (
     <div className="state" role="alert">
       <span className={`state__icon state__icon--${error.tone}`}>

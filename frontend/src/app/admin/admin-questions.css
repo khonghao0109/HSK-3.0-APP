@@ -26,7 +26,7 @@
 }
 .admin-app .qn-filters__label {
   font-size: var(--adm-fs-xs);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }
 
 /* ---------- Bố cục: cột Ngân hàng + bảng ---------- */
@@ -41,16 +41,16 @@
 }
 
 .admin-app .qn-bank {
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-md);
-  background: var(--adm-paper);
+  background: var(--adm-surface-card);
   padding: var(--adm-sp-3);
 }
 .admin-app .qn-bank__title {
   margin: 0 0 var(--adm-sp-2);
   font-size: var(--adm-fs-sm);
   font-weight: 600;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
 }
 .admin-app .qn-bank__list {
   display: grid;
@@ -67,12 +67,12 @@
   min-height: 44px;
   padding: var(--adm-sp-2) var(--adm-sp-3);
   border-radius: var(--adm-r-sm);
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   text-decoration: none;
   font-size: var(--adm-fs-sm);
 }
 .admin-app .qn-bank__item:hover {
-  background: var(--adm-slate-050);
+  background: var(--adm-surface-canvas);
 }
 .admin-app .qn-bank__item[aria-current='true'] {
   background: var(--adm-jade-50);
@@ -80,7 +80,7 @@
   font-weight: 600;
 }
 .admin-app .qn-bank__count {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-variant-numeric: tabular-nums;
 }
 .admin-app .qn-bank__item[aria-current='true'] .qn-bank__count {
@@ -176,7 +176,7 @@
   /* G2: ID là nhãn nhỏ riêng trên tiêu đề, không dính chữ vào tiêu đề. */
   display: block;
   margin-bottom: var(--adm-sp-1);
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
   letter-spacing: 0.02em;
 }
@@ -224,7 +224,7 @@
   margin-bottom: var(--adm-sp-2);
   font-size: var(--adm-fs-sm);
   font-weight: 600;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
 }
 .admin-app .qn-option-list,
 .admin-app .qn-accepted-list,
@@ -274,9 +274,9 @@
   justify-content: center;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: 999px;
+  border-radius: var(--adm-r-pill);
   background: var(--adm-slate-100);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
   font-size: var(--adm-fs-xs);
   flex: none;
 }
@@ -292,7 +292,7 @@
   align-items: center;
   gap: var(--adm-sp-2);
   min-height: 44px;
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
   font-size: var(--adm-fs-sm);
 }
 .admin-app .qn-radio-row {
@@ -328,9 +328,9 @@
   align-items: center;
   gap: var(--adm-sp-1);
   padding: 2px var(--adm-sp-1) 2px var(--adm-sp-2);
-  border: 1px solid var(--adm-slate-200);
-  border-radius: 999px;
-  background: var(--adm-slate-050);
+  border: 1px solid var(--adm-border-default);
+  border-radius: var(--adm-r-pill);
+  background: var(--adm-surface-canvas);
   font-size: var(--adm-fs-xs);
 }
 
@@ -369,12 +369,12 @@
 /* ---------- Dialog lưu trữ (TL-91) ---------- */
 .admin-app .qn-dialog {
   width: min(92vw, 32rem);
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-md);
   padding: 0;
-  color: var(--adm-navy-900);
-  background: var(--adm-paper);
-  box-shadow: 0 24px 64px rgb(7 20 48 / 24%);
+  color: var(--adm-text-strong);
+  background: var(--adm-surface-card);
+  box-shadow: var(--adm-elev-3);
 }
 .admin-app .qn-dialog::backdrop {
   background: var(--adm-backdrop-bg);

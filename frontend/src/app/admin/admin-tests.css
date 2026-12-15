@@ -67,7 +67,7 @@
 }
 
 .admin-app .tst-chip {
-  border-radius: 999px;
+  border-radius: var(--adm-r-pill);
   background: var(--adm-jade-50);
   color: var(--adm-jade-800);
   border: 1px solid var(--adm-jade-200);
@@ -90,14 +90,14 @@
   align-items: end;
   gap: var(--adm-sp-2);
   padding-block: var(--adm-sp-1);
-  border-block: 1px solid var(--adm-slate-200);
+  border-block: 1px solid var(--adm-border-default);
 }
 
 .admin-app .tst-field {
   display: grid;
   gap: 0.25rem;
   font-size: var(--adm-fs-xs);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
   min-width: 0;
 }
 
@@ -152,17 +152,17 @@
 .admin-app .tst-bank__used {
   display: inline-block;
   margin-top: 0.125rem;
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
 }
 
 .admin-app .tst-bank__row--used {
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
 }
 
 .admin-app .tst-bank__state {
   text-align: center;
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
   padding-block: var(--adm-sp-4);
 }
 
@@ -173,7 +173,7 @@
 }
 
 .admin-app .tst-bank__checkbox:focus-visible {
-  outline: 3px solid var(--adm-focus-ring);
+  outline: 3px solid var(--adm-jade-700);
   outline-offset: 2px;
 }
 
@@ -184,7 +184,7 @@
   justify-content: space-between;
   gap: var(--adm-sp-2);
   font-size: var(--adm-fs-sm);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }
 
 /* ── Panel bên phải ──────────────────────────────────────────────────── */
@@ -213,7 +213,7 @@
   margin: 0;
   font-size: var(--adm-fs-xs);
   font-weight: 500;
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
 }
 
 .admin-app .tst-panel__title {
@@ -230,7 +230,7 @@
   align-items: center;
   gap: var(--adm-sp-2);
   font-size: var(--adm-fs-sm);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }
 
 .admin-app .tst-panel__sections {
@@ -243,9 +243,9 @@
 }
 
 .admin-app .tst-section {
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-md);
-  background: var(--adm-paper);
+  background: var(--adm-surface-card);
 }
 
 .admin-app .tst-section__head {
@@ -266,7 +266,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--adm-navy-900);
+  color: var(--adm-text-strong);
   font: inherit;
   font-weight: 600;
   text-align: left;
@@ -275,7 +275,7 @@
 }
 
 .admin-app .tst-section__toggle:focus-visible {
-  outline: 3px solid var(--adm-focus-ring);
+  outline: 3px solid var(--adm-jade-700);
   outline-offset: 2px;
   border-radius: var(--adm-r-sm);
 }
@@ -287,11 +287,11 @@
   align-items: center;
   gap: 0.25rem;
   font-size: var(--adm-fs-xs);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }
 
 .admin-app .tst-badge {
-  border-radius: 999px;
+  border-radius: var(--adm-r-pill);
   border: 1px solid var(--adm-jade-200);
   background: var(--adm-jade-50);
   color: var(--adm-jade-800);
@@ -323,12 +323,12 @@
 }
 
 .admin-app .tst-group {
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-sm);
   padding: var(--adm-sp-2);
   display: grid;
   gap: var(--adm-sp-2);
-  background: var(--adm-slate-50);
+  background: var(--adm-surface-canvas);
 }
 
 .admin-app .tst-group__head {
@@ -367,16 +367,16 @@
   gap: var(--adm-sp-2);
   min-width: 0;
   overflow: hidden;
-  border: 1px dashed var(--adm-slate-200);
+  border: 1px dashed var(--adm-border-default);
   border-radius: var(--adm-r-sm);
   padding: 0.125rem 0.5rem;
-  background: var(--adm-paper);
+  background: var(--adm-surface-card);
   font-size: var(--adm-fs-sm);
 }
 
 .admin-app .tst-question__id {
   font-variant-numeric: tabular-nums;
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }
 
 .admin-app .tst-panel__add-section {
@@ -388,7 +388,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--adm-sp-2);
-  border-top: 1px solid var(--adm-slate-200);
+  border-top: 1px solid var(--adm-border-default);
   padding-top: var(--adm-sp-3);
 }
 
@@ -399,7 +399,7 @@
 
 .admin-app .tst-summary dt {
   font-size: var(--adm-fs-xs);
-  color: var(--adm-slate-500);
+  color: var(--adm-text-muted);
 }
 
 .admin-app .tst-summary dd {
@@ -424,7 +424,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--adm-sp-2);
-  border-top: 1px solid var(--adm-slate-200);
+  border-top: 1px solid var(--adm-border-default);
   padding-top: var(--adm-sp-3);
 }
 
@@ -432,18 +432,18 @@
   flex-basis: 100%;
   margin: 0;
   font-size: var(--adm-fs-xs);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }
 
 /* ── Dialog ──────────────────────────────────────────────────────────── */
 .admin-app .tst-dialog {
-  border: 1px solid var(--adm-slate-200);
+  border: 1px solid var(--adm-border-default);
   border-radius: var(--adm-r-md);
   padding: 0;
   max-width: min(34rem, calc(100vw - 2rem));
   width: 100%;
-  background: var(--adm-paper);
-  color: var(--adm-navy-900);
+  background: var(--adm-surface-card);
+  color: var(--adm-text-strong);
 }
 
 .admin-app .tst-dialog::backdrop {
@@ -496,7 +496,7 @@
 }
 
 .admin-app .tst-reasons__where {
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }
 
 .admin-app .tst-textarea {
@@ -586,7 +586,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--adm-sp-1) var(--adm-sp-4);
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
   font-size: var(--adm-fs-sm);
 }
 
@@ -602,7 +602,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--adm-slate-700);
+  color: var(--adm-text-body);
 }
 
 /* ── C4: ghi chú chỗ trống của nhóm đích ───────────────────────────────── */
@@ -613,7 +613,7 @@
 
 /* C3: dòng trạng thái nhận focus sau khi lưu. */
 .admin-app .tst-live:focus-visible {
-  outline: 3px solid var(--adm-focus-ring);
+  outline: 3px solid var(--adm-jade-700);
   outline-offset: 2px;
   border-radius: var(--adm-r-sm);
 }
