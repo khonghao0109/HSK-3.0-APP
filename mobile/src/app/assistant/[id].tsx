@@ -113,7 +113,7 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
             if (!topChanged.current) log.current?.scrollToEnd({ animated: true });
           }}
         >
-          {chat.history === 'ready' ? null : <ScreenState status={chat.history} onRetry={chat.reload} />}
+          {chat.history === 'ready' ? null : <ScreenState compact status={chat.history} onRetry={chat.reload} />}
           {chat.history === 'ready' && chat.older ? <Older state={chat.older} onRead={() => void chat.readOlder()} /> : null}
           {about ? <AskingAbout text={about.text} fresh={chat.bubbles.length === 0 && !blocked} onAsk={(question) => void chat.send(question)} /> : null}
           {conversationId === null && !about && chat.bubbles.length === 0 && !blocked ? (
