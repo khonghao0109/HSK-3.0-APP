@@ -550,39 +550,22 @@ describe('applying the result', () => {
   });
 });
 
-describe('the placement radar', () => {
-  // The outer ring: a circle of radius 96 (the icons have circles too, none that large).
-  const outerRing = () => /"r":"?96"?[,}]/.test(JSON.stringify(screen.toJSON()));
+describe('the skills of the result (MB-09, Q524)', () => {
+  const bars = () => screen.getAllByTestId('progress-fill', { includeHiddenElements: true }).map((bar) => StyleSheet.flatten(bar.props.style).transform);
 
-  it('draws round rings under three axes, where a polygon would be a line', async () => {
+  it.each([1, 1.6])('draws one bar per skill with the right answers of those asked, at text size %s', async (scale) => {
+    textSize(scale);
     await show();
-    expect(outerRing()).toBe(true);
-  });
-
-  it('draws polygon rings from three axes on', async () => {
-    on(LATEST, () => ok(result({ skills: [...base.skills, { skill: 'listening', answered: 2, correct: 1 }] })));
-    await show();
-    expect(outerRing()).toBe(false);
-  });
-});
-
-describe('the radar with large text', () => {
-  // SVG text does not follow Dynamic Type: the scores move to real text under the drawing.
-  const drawn = () => JSON.stringify(screen.toJSON());
-
-  it('writes the scores outside the drawing, where they grow with the text', async () => {
-    textSize(1.6);
-    await show();
-    expect(screen.getByText('Đọc hiểu 4/6 câu đúng')).toBeTruthy();
-    expect(screen.getByText('Viết 2/3 câu đúng')).toBeTruthy();
-    expect(drawn()).not.toContain('"content":"4/6"');
+    expect(bars()).toEqual([[{ scaleX: 0.67 }], [{ scaleX: 0.67 }]]);
+    const all = { includeHiddenElements: true };
+    expect([screen.getByText('4/6 câu đúng', all), screen.getByText('2/3 câu đúng', all)]).toHaveLength(2);
     expect(screen.getByLabelText('Tỉ lệ đúng theo kỹ năng. Đọc hiểu 4/6 câu đúng, Viết 2/3 câu đúng.')).toBeTruthy();
   });
 
-  it('keeps them in the drawing at the usual size, as the mockup', async () => {
+  it('draws an empty bar for a skill nobody asked about', async () => {
+    on(LATEST, () => ok(result({ skills: [...base.skills, { skill: 'listening', answered: 0, correct: 0 }] })));
     await show();
-    expect(screen.queryByText('Đọc hiểu 4/6 câu đúng')).toBeNull();
-    expect(drawn()).toContain('"content":"4/6"');
+    expect(bars()[2]).toEqual([{ scaleX: 0 }]);
   });
 });
 

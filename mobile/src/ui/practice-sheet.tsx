@@ -1,11 +1,12 @@
 /** The sheet above the practice bar (vu-card / vu-example, `.g-sheet`): recording, recorded, no mic. */
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { AccessibilityInfo, Animated, Easing, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { recordingClock, type RecorderState } from '../audio/practice-recorder';
-import { color, font, fontSize, hanText, radius, semantic, space } from '../theme/tokens';
+import { color, font, fontSize, hanText, motion, radius, semantic, space } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
 import { focusForScreenReader } from './screen-reader-focus';
+import { useReducedMotion } from './use-reduced-motion';
 
 export const MIC_DENIED = 'Mở Cài đặt, bật quyền Micro cho ứng dụng, rồi quay lại bấm Thử lại. Bạn vẫn học tiếp được mà không cần ghi âm.';
 export const MIC_FAILED = 'Đóng ứng dụng khác đang dùng micro rồi thử lại. Bạn vẫn học tiếp được mà không cần ghi âm.';
@@ -31,23 +32,18 @@ function SheetButton({ label, icon, solid, hint, buttonRef, onPress }: ButtonPro
 
 /** The red dot and the ten bars move while recording; they stay still when the phone asks for less motion. */
 function usePulse(): Animated.Value {
+  const still = useReducedMotion() !== false;
   const [pulse] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    let live = true;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 450, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 450, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ]),
-    );
-    void AccessibilityInfo.isReduceMotionEnabled().then((still) => {
-      if (live && !still) loop.start();
-    });
+    if (still) return;
+    const to = (toValue: number) => Animated.timing(pulse, { toValue, duration: motion.pulse, easing: Easing.inOut(Easing.ease), useNativeDriver: true });
+    const loop = Animated.loop(Animated.sequence([to(1), to(0)]));
+    loop.start();
     return () => {
-      live = false;
       loop.stop();
+      pulse.setValue(0);
     };
-  }, [pulse]);
+  }, [pulse, still]);
   return pulse;
 }
 

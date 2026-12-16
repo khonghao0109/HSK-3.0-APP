@@ -255,11 +255,15 @@ describe('unit screens', () => {
     await act(async () => release());
     expect(await screen.findByText('Chưa lưu được tiến độ.')).toBeTruthy();
     expect(writes.filter((w) => w.endsWith('/complete'))).toHaveLength(1);
+    // Q430: no celebration before the unit counts as done.
+    const dots = () => screen.getByTestId('celebration-dots', { includeHiddenElements: true }).children;
+    expect(dots()).toHaveLength(0);
 
     fireEvent.press(screen.getByLabelText('Thử lại'));
     await waitFor(() => expect(screen.queryByText('Chưa lưu được tiến độ.')).toBeNull());
     await waitFor(() => expect(screen.getByLabelText('Về bài').props.accessibilityState).toMatchObject({ disabled: false }));
     expect(writes.filter((w) => w.endsWith('/complete'))).toHaveLength(2);
+    expect(dots()).toHaveLength(12);
     await act(async () => fireEvent.press(screen.getByLabelText('Về bài')));
     expect(mockRouter.dismissTo).toHaveBeenCalledWith({ pathname: '/lesson/[id]', params: { id: '7' } });
     expect(mockRouter.replace).not.toHaveBeenCalled();

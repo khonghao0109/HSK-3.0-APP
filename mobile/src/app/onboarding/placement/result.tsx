@@ -22,7 +22,7 @@ import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../..
 import { Button } from '../../../ui/button';
 import { Icon, type IconName } from '../../../ui/icon';
 import { PlacementHero } from '../../../ui/placement-hero';
-import { PlacementRadar } from '../../../ui/placement-radar';
+import { PlacementSkills } from '../../../ui/placement-skills';
 import { ScreenState, StaleBanner } from '../../../ui/screen-state';
 import { focusForScreenReader } from '../../../ui/screen-reader-focus';
 import { useAnnounce } from '../../../ui/use-announce';
@@ -128,7 +128,7 @@ function ResultBody({
         <Text accessibilityRole="header" style={styles.h2}>
           Phân tích kỹ năng
         </Text>
-        <PlacementRadar skills={result.skills} />
+        <PlacementSkills skills={result.skills} />
         <Text style={styles.fine}>Điểm kỹ năng dùng để gợi ý bài học, không phải điểm thi HSK.</Text>
 
         <View style={styles.actions}>

@@ -5,7 +5,7 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LessonAudioProvider, useLessonAudio } from '../../audio/lesson-audio';
@@ -14,6 +14,7 @@ import { useReviewSession } from '../../review/use-review-session';
 import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
+import { FadeModal } from '../../ui/fade-modal';
 import { Icon } from '../../ui/icon';
 import { ProgressBar } from '../../ui/progress';
 import { ReviewCard } from '../../ui/review-card';
@@ -183,7 +184,7 @@ function Session() {
           }}
         />
       ) : null}
-      <Modal visible={ending} transparent animationType="fade" onRequestClose={() => setEnding(false)}>
+      <FadeModal visible={ending} onRequestClose={() => setEnding(false)}>
         <View style={styles.scrim}>
           <View style={styles.dialog} accessibilityViewIsModal>
             <Text style={styles.dialogText}>{END_QUESTION}</Text>
@@ -202,7 +203,7 @@ function Session() {
             </View>
           </View>
         </View>
-      </Modal>
+      </FadeModal>
     </SafeAreaView>
   );
 }

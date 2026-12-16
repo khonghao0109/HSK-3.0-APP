@@ -1,8 +1,9 @@
 /** The verdict under an answered question (practice mockups `.ex-fb`, vocabulary drills `.g-fb`). */
-import { StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 
-import { color, font, fontSize, radius, semantic, space } from '../theme/tokens';
+import { color, font, fontSize, motion, radius, semantic, space } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
+import { between, useEntrance, useShake } from './use-motion';
 
 export type FeedbackTone = 'right' | 'wrong' | 'neutral';
 
@@ -15,16 +16,32 @@ const UNIT_INK: Record<FeedbackTone, string> = { right: color.jade800, wrong: co
 type Props = { tone: FeedbackTone; title: string; text?: string | null; answer?: string | null; unit?: boolean };
 
 export function FeedbackCard({ tone, title, text, answer, unit = false }: Props) {
+  // Rises in; a right verdict's icon pops, a wrong card shakes (web `mo-feedback`, `mt-shake`).
+  const rise = useEntrance({ duration: motion.base });
+  const pop = useEntrance({ duration: motion.fast, delay: motion.iconDelay });
+  const shake = useShake(tone === 'wrong' ? 1 : 0, { distance: 4, duration: motion.base });
   const ink = unit ? { color: UNIT_INK[tone] } : null;
   return (
-    <View testID="feedback-card" style={[styles.card, tone === 'wrong' && styles.wrong, unit && styles.unit, unit && tone === 'right' && styles.unitRight, tone === 'neutral' && styles.neutral]}>
-      <Icon name={(unit ? UNIT_ICON : ICON)[tone]} size={28} color={(unit ? UNIT_INK : INK)[tone]} />
+    <Animated.View
+      testID="feedback-card"
+      style={[
+        styles.card,
+        tone === 'wrong' && styles.wrong,
+        unit && styles.unit,
+        unit && tone === 'right' && styles.unitRight,
+        tone === 'neutral' && styles.neutral,
+        { opacity: rise, transform: [{ translateY: between(rise, motion.rise, 0) }, { translateX: shake }] },
+      ]}
+    >
+      <Animated.View testID="feedback-icon" style={tone === 'right' && { opacity: pop, transform: [{ scale: between(pop, 0.9, 1) }] }}>
+        <Icon name={(unit ? UNIT_ICON : ICON)[tone]} size={28} color={(unit ? UNIT_INK : INK)[tone]} />
+      </Animated.View>
       <View style={styles.body}>
         <Text style={[styles.title, tone === 'wrong' && styles.titleWrong, tone === 'neutral' && styles.titleNeutral, unit && styles.unitTitle, ink]}>{title}</Text>
         {text ? <Text style={[styles.text, unit && styles.unitText]}>{text}</Text> : null}
         {answer ? <Text style={styles.answer}>{answer}</Text> : null}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

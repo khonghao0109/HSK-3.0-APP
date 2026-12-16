@@ -1,11 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Animated, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, font, fontSize } from '../theme/tokens';
+import { color, font, fontSize, motion } from '../theme/tokens';
+import { between, useEntrance } from './use-motion';
 
 // Tab row height; the tab bar adds the device bottom inset below it (ui/tab-bar.tsx).
 const TAB_ROW = 56;
+
+/** The announcement itself, rising in (web `toast-in`). */
+export function ToastText({ style, children }: { style: StyleProp<TextStyle>; children: string }) {
+  const value = useEntrance({ duration: motion.base });
+  return (
+    <Animated.Text
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      style={[style, { opacity: value, transform: [{ translateY: between(value, motion.rise, 0) }] }]}
+    >
+      {children}
+    </Animated.Text>
+  );
+}
 
 /**
  * Short announcement (2.4 s), 1rem above the tab bar like the mockup's `.toast-region`;
@@ -24,9 +39,7 @@ export function useToast({ tabbed = true }: { tabbed?: boolean } = {}) {
     timer.current = setTimeout(() => setMessage(null), 2400);
   }, []);
   const toast = message ? (
-    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.toast, { bottom: (tabbed ? TAB_ROW : 0) + insets.bottom + 16 }]}>
-      {message}
-    </Text>
+    <ToastText style={[styles.toast, { bottom: (tabbed ? TAB_ROW : 0) + insets.bottom + 16 }]}>{message}</ToastText>
   ) : null;
   return { show, toast };
 }

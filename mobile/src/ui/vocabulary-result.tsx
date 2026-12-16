@@ -8,6 +8,7 @@ import { freshKey } from '../learn/lesson-progress';
 import { readAllSaved, saveWords } from '../learn/vocabulary-data';
 import { answerMark, type UnitWord } from '../learn/vocabulary-unit';
 import { color, font, fontSize, hanText, radius, semantic, space } from '../theme/tokens';
+import { Medal } from './celebration';
 import { DoneButton } from './done-screen';
 import { Icon } from './icon';
 import { useAnnounce } from './use-announce';
@@ -19,10 +20,12 @@ export function VocabularySummary({ score, words, results }: { score: number | n
         {score !== null ? (
           <View accessible accessibilityLabel={`Trả lời đúng ${score}%`} style={styles.stat}>
             <Text style={styles.statTitle}>Trả lời đúng</Text>
-            <Text style={styles.statValue}>
-              {score}
-              <Text style={styles.statUnit}>%</Text>
-            </Text>
+            <Medal>
+              <Text style={styles.statValue}>
+                {score}
+                <Text style={styles.statUnit}>%</Text>
+              </Text>
+            </Medal>
           </View>
         ) : null}
         <View accessible accessibilityLabel={`Từ đã học ${words.length}`} style={styles.stat}>

@@ -60,15 +60,6 @@ export const skillLine = (skill: Skill) => `${SKILL_LABELS[skill.skill]} ${skill
 
 export const skillSummary = (skills: readonly Skill[]) => `${skills.map(skillLine).join(', ')}.`;
 
-export const RADAR_CENTRE = [160, 150] as const;
-
-/** The point `distance` from the centre on axis `index` of `count`, the first axis pointing up. */
-export function radarPoint(index: number, count: number, distance: number): [number, number] {
-  const angle = -Math.PI / 2 + (index * 2 * Math.PI) / count;
-  const at = (centre: number, part: number) => Math.round((centre + distance * part) * 10) / 10;
-  return [at(RADAR_CENTRE[0], Math.cos(angle)), at(RADAR_CENTRE[1], Math.sin(angle))];
-}
-
 export const resultSummary = (result: PlacementResult) =>
   `${result.atLeast ? 'Ít nhất ' : ''}${recommendedLabel(result)} · ${CONFIDENCE_LABELS[result.confidence]} · ${formatDate(result.completedAt)}`;
 

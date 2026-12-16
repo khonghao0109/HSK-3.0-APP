@@ -1,9 +1,12 @@
-import { StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 
-import { color } from '../theme/tokens';
+import { color, motion } from '../theme/tokens';
+import { useFollow } from './use-motion';
 
 /** `.progress` bar with progressbar semantics (0 to `max`, 100 unless told). */
 export function ProgressBar({ label, value, max = 100, text }: { label: string; value: number; max?: number; text?: string }) {
+  const ratio = Math.min(1, Math.max(0, value / max));
+  const moving = useFollow(ratio, { duration: motion.slow });
   return (
     <View
       accessible
@@ -12,7 +15,7 @@ export function ProgressBar({ label, value, max = 100, text }: { label: string; 
       accessibilityValue={{ min: 0, max, now: value, text }}
       style={styles.track}
     >
-      <View style={[styles.fill, { width: `${Math.min(100, Math.max(0, (value / max) * 100))}%` }]} />
+      <Animated.View testID="progress-fill" style={[styles.fill, { transform: [{ scaleX: moving ?? ratio }] }]} />
     </View>
   );
 }
@@ -20,5 +23,5 @@ export function ProgressBar({ label, value, max = 100, text }: { label: string; 
 const styles = StyleSheet.create({
   track: { height: 8, borderRadius: 4, backgroundColor: color.sand300, overflow: 'hidden' },
   // 3.3:1 on the track (jade600: 2.5:1).
-  fill: { height: 8, borderRadius: 4, backgroundColor: color.jade700 },
+  fill: { width: '100%', transformOrigin: 'left', height: 8, borderRadius: 4, backgroundColor: color.jade700 },
 });

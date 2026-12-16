@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { requestJson } from '../../api/client';
@@ -21,6 +21,7 @@ import { color, CONTROL_HEIGHT, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, ra
 import { AppBar } from '../../ui/app-bar';
 import { Button } from '../../ui/button';
 import { CourseMeta, CourseProgress } from '../../ui/course-parts';
+import { FadeModal } from '../../ui/fade-modal';
 import { Icon } from '../../ui/icon';
 import { ScreenState, StaleBanner, StateBlock } from '../../ui/screen-state';
 import { TabBar } from '../../ui/tab-bar';
@@ -140,7 +141,7 @@ export default function CoursesScreen() {
           </>
         )}
       </ScrollView>
-      <Modal visible={leaving !== null} transparent animationType="fade" onRequestClose={() => setLeaving(null)}>
+      <FadeModal visible={leaving !== null} onRequestClose={() => setLeaving(null)}>
         <View style={styles.scrim}>
           <View style={styles.dialog} accessibilityViewIsModal>
             <Text accessibilityRole="header" style={styles.title}>
@@ -163,7 +164,7 @@ export default function CoursesScreen() {
             </Pressable>
           </View>
         </View>
-      </Modal>
+      </FadeModal>
       {toast}
       <TabBar current="learn" />
     </SafeAreaView>

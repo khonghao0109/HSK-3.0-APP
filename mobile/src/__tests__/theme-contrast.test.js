@@ -82,6 +82,14 @@ describe('theme in the source (UI-UP 4a)', () => {
     expect(found(/fontSize: ?(\d|10)(\.\d+)?( ?[,}])/)).toEqual([]);
   });
 
+  it('Q423: durations come from `motion`', () => {
+    expect(found(/\b(duration|delay): ?[1-9]|AccessibilityInfo\.isReduceMotionEnabled/, /theme\/tokens|use-reduced-motion/)).toEqual([]);
+  });
+
+  it('MB-34: every dialog follows "reduce motion"', () => {
+    expect(found(/<Modal\b|animationType/, /ui\/fade-modal/)).toEqual([]);
+  });
+
   it('Q435: no upper-case labels', () => {
     expect(found(/textTransform: ?'uppercase'/)).toEqual([]);
   });

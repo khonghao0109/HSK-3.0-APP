@@ -1,9 +1,10 @@
 /** The app's dialog (C2, M7.5b Pha A: moved from `profile-privacy-rights.tsx`, unchanged). */
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { color, font, fontSize, semantic, space } from '../theme/tokens';
+import { FadeModal } from './fade-modal';
 
 type DialogProps = {
   open: boolean;
@@ -34,7 +35,7 @@ export function Dialog({ open, title, testID, onClose, icon, typesAtEnd = false,
   // inset of the screen behind includes the keyboard, and adding it squeezed the dialog into a strip (emulator, 07/12).
   const insets = useSafeAreaInsets();
   return (
-    <Modal testID={`${testID}-modal`} visible={open} transparent animationType="fade" onRequestClose={onClose} onDismiss={onGone}>
+    <FadeModal testID={`${testID}-modal`} visible={open} onRequestClose={onClose} onDismiss={onGone}>
       {/* iOS does not shrink a Modal for the keyboard (as auth-chrome): without this the alert and the buttons sit under it. */}
       <KeyboardAvoidingView style={styles.avoiding} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={[styles.scrim, { paddingTop: space[4] + insets.top }]}>
@@ -57,7 +58,7 @@ export function Dialog({ open, title, testID, onClose, icon, typesAtEnd = false,
           </View>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </FadeModal>
   );
 }
 

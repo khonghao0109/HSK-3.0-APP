@@ -1,5 +1,5 @@
 /** The placement test (M7.7c Pha A; web placement-test, spec §1.2 and §4.1–4.3, Q372). */
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { AccessibilityInfo, AppState, BackHandler, ScrollView, StyleSheet, type AppStateStatus } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -145,8 +145,7 @@ describe('start and resume', () => {
     expect(screen.getByText('Câu 5 · tối đa 20 câu')).toBeTruthy();
     const bar = screen.getByLabelText('Tiến độ bài kiểm tra');
     expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 20, now: 4 });
-    const fill = bar.children[0];
-    expect(typeof fill === 'string' ? null : StyleSheet.flatten(fill?.props.style).width).toBe('20%');
+    expect(StyleSheet.flatten(within(bar).getByTestId('progress-fill').props.style)).toMatchObject({ transform: [{ scaleX: 0.2 }] });
     expect(screen.getByText('Đọc hiểu')).toBeTruthy();
     expect(screen.getByText('Chọn đáp án đúng')).toBeTruthy();
     expect(screen.getByText('题目 5')).toBeTruthy();

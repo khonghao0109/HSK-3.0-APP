@@ -94,6 +94,8 @@ describe('lesson completion', () => {
     const api = backend({ score: 66.7 });
     await show(api.request);
     expect(await screen.findByLabelText('Điểm 67%')).toBeTruthy();
+    // Q430: the dots are there (motion.test.tsx: how they fly).
+    expect(screen.getByTestId('celebration-dots', { includeHiddenElements: true }).children).toHaveLength(12);
     expect(screen.getByText('Đã hoàn thành bài học')).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Gia đình' })).toBeTruthy();
     expect(api.writes).toEqual(['/learning/lessons/7/complete']);

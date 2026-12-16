@@ -6,7 +6,6 @@ import {
   CONFIDENCE_REASONS,
   goalRungOf,
   placementDuration,
-  radarPoint,
   recommendedLabel,
   recommendedRung,
   resultSummary,
@@ -82,15 +81,6 @@ describe('placement result wording', () => {
     expect(skillSummary(result.skills)).toBe('Đọc hiểu 4/6 câu đúng, Viết 1/3 câu đúng.');
     expect(result.skills.map(skillPercent)).toEqual([67, 33]);
     expect(skillPercent({ skill: 'listening', answered: 0, correct: 0 })).toBe(0);
-  });
-
-  it('places one radar axis per skill, whatever their number', () => {
-    expect(radarPoint(0, 4, 96)).toEqual([160, 54]);
-    expect(radarPoint(1, 4, 96)).toEqual([256, 150]);
-    expect(radarPoint(1, 2, 96)).toEqual([160, 246]);
-    for (const count of [1, 2, 3, 4]) {
-      for (let index = 0; index < count; index += 1) expect(radarPoint(index, count, 96).every(Number.isFinite)).toBe(true);
-    }
   });
 
   it('sums up the latest result in one line for Hồ sơ, dated in Vietnam', () => {

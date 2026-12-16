@@ -11,6 +11,7 @@ import { SessionProvider, useSessionStatus } from '../auth/session-context';
 import { ReminderSync } from '../reminders/reminder-sync';
 import { FONT_ASSETS } from '../theme/fonts';
 import { semantic } from '../theme/tokens';
+import { useReducedMotion } from '../ui/use-reduced-motion';
 
 /** Never block startup on fonts: after this, render with whatever has loaded (system font fallback). */
 export const FONT_WAIT_MS = 3000;
@@ -21,6 +22,12 @@ function ExpiredSessionRedirect() {
     // Reset so Back cannot return to the screens of the expired session.
     if (status === 'expired') resetTo('/session-expired');
   }, [status]);
+  return null;
+}
+
+/** Keeps the setting known, so that what mounts later moves (or not) from its first frame. */
+function MotionSetting() {
+  useReducedMotion();
   return null;
 }
 
@@ -41,6 +48,7 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <ExpiredSessionRedirect />
       <ReminderSync />
+      <MotionSetting />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: semantic.surfaceCanvas } }}>
         {/* Leaving the test asks first: no swipe back out of it. */}
         <Stack.Screen name="onboarding/placement/test/index" options={{ gestureEnabled: false }} />

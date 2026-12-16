@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ComponentType } from 'react';
-import { StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import OnboardingCourseScreen from '../app/onboarding/course';
@@ -122,11 +122,31 @@ describe('home matches the mockup (M7.7b-UI)', () => {
     expect(on / (on + rest)).toBeCloseTo(0.6, 5);
   });
 
-  it('shows the due review cards from /review/overview with a badge', async () => {
+  it('grows the goal ring with the text, so that the number never leaves it', async () => {
+    const textSize = (fontScale: number) => act(async () => Dimensions.set({ window: { width: 402, height: 874, scale: 3, fontScale } }));
+    const ring = async (fontScale: number) => {
+      await textSize(fontScale);
+      const { unmount } = await show(HomeScreen, homeApi(15, 0));
+      const { width, height } = flat(await screen.findByTestId('goal-gauge'));
+      const limits = ['15/15', 'phút'].map((text) => screen.getByText(text).props.maxFontSizeMultiplier as number);
+      await unmount();
+      return { width, height, limits };
+    };
+    expect(await ring(1)).toMatchObject({ width: 72, height: 72 });
+    const { width, height, limits } = await ring(3.1);
+    // The same room per letter as at the usual size, and still inside half the narrowest phone.
+    for (const limit of limits) expect((width as number) / 72).toBeCloseTo(limit, 5);
+    expect(height).toBe(width);
+    expect(width).toBeLessThanOrEqual(125);
+    await textSize(1);
+  });
+
+  it('says how many cards are due, without a red badge (Q440, MB-31)', async () => {
     await show(HomeScreen, homeApi(0, 3));
     const card = await screen.findByRole('button', { name: 'Ôn tập: 3 thẻ đến hạn ôn' });
     expect(flat(card)).toMatchObject({ borderWidth: 1, borderRadius: 14, backgroundColor: '#ffffff' });
-    expect(screen.getByTestId('review-badge')).toBeTruthy();
+    expect(within(card).getByText('3 thẻ đến hạn ôn')).toBeTruthy();
+    expect(within(card).queryByText('3')).toBeNull();
   });
 
   it('opens the review tab from that card (M7.7c Pha D)', async () => {
@@ -137,10 +157,9 @@ describe('home matches the mockup (M7.7b-UI)', () => {
     expect(router.replace).toHaveBeenCalledWith('/review');
   });
 
-  it('says "Không có thẻ đến hạn" with no badge when nothing is due, like the web', async () => {
+  it('says "Không có thẻ đến hạn" when nothing is due, like the web', async () => {
     await show(HomeScreen, homeApi(0, 0));
     expect(await screen.findByText('Không có thẻ đến hạn')).toBeTruthy();
-    expect(screen.queryByTestId('review-badge')).toBeNull();
   });
 
   it('puts Khám phá inside a card', async () => {

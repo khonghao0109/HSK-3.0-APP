@@ -3,7 +3,7 @@
  * mockups; behaviour of the web lesson player). Everything is done by tapping.
  */
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AudioButton, useLessonAudio, type PlaybackRate } from '../audio/lesson-audio';
 import {
@@ -18,10 +18,11 @@ import {
   type PlayerExercise,
 } from '../learn/exercise-model';
 import { formatClock } from '../learn/format';
-import { color, font, fontSize, MIN_TOUCH, radius, semantic, space, hanText } from '../theme/tokens';
+import { color, font, fontSize, MIN_TOUCH, motion, radius, semantic, space, hanText } from '../theme/tokens';
 import { Icon } from './icon';
 import { focusForScreenReader } from './screen-reader-focus';
 import { useAnnounce } from './use-announce';
+import { useShake } from './use-motion';
 
 const HAN = /\p{Script=Han}/u;
 const choiceFont = (text: string) => (HAN.test(text) ? styles.cn : styles.vi);
@@ -333,6 +334,9 @@ export function Matching({
     const timer = setTimeout(() => setWrong(null), WRONG_MS);
     return () => clearTimeout(timer);
   }, [wrong]);
+  // Web `mt-shake`: the two cells that do not match.
+  const shake = useShake(wrong ? 1 : 0, { distance: 4, duration: motion.base });
+  const missed = (side: Side, pair: MatchingPair) => wrong !== null && (side === 'left' ? wrong.leftId : wrong.rightId) === pair.id;
   const done = matchingProgress(moves).locked;
   const words = useRef(new Map<string, ComponentRef<typeof View>>());
   const focusAfter = useRef<string | null>(null);
@@ -378,7 +382,7 @@ export function Matching({
     const name = side === 'left' && pair.leftReading ? `${pair.leftReading} ${pair.left}` : text;
     const matched = done.has(pair.id);
     const selected = picked?.side === side && picked.id === pair.id;
-    const missed = wrong !== null && (side === 'left' ? wrong.leftId : wrong.rightId) === pair.id;
+    const miss = missed(side, pair);
     return (
       <Pressable
         ref={
@@ -393,14 +397,18 @@ export function Matching({
         accessibilityState={{ selected, disabled: matched || locked }}
         disabled={matched || locked}
         onPress={() => tap(side, pair.id)}
-        style={[styles.cell, selected && styles.optPicked, matched && styles.optRight, missed && styles.optWrong]}
+        style={[styles.cell, selected && styles.optPicked, matched && styles.optRight, miss && styles.optWrong]}
       >
         {side === 'left' && pair.leftReading ? <Text style={styles.reading}>{pair.leftReading}</Text> : null}
-        <Text style={[choiceFont(text), missed && styles.wrongText]}>{text}</Text>
-        <MarkIcon mark={matched ? 'right' : missed ? 'wrong' : null} />
+        <Text style={[choiceFont(text), miss && styles.wrongText]}>{text}</Text>
+        <MarkIcon mark={matched ? 'right' : miss ? 'wrong' : null} />
       </Pressable>
     );
   };
+
+  const half = (side: Side, pair: MatchingPair) => (
+    <Animated.View style={[styles.half, missed(side, pair) && { transform: [{ translateX: shake }] }]}>{cell(side, pair)}</Animated.View>
+  );
 
   return (
     <View style={styles.matching}>
@@ -413,8 +421,8 @@ export function Matching({
         const meaning = pairs.find((p) => p.id === rows[i]);
         return (
           <View key={pair.id} style={styles.matchRow}>
-            <View style={styles.half}>{cell('left', pair)}</View>
-            <View style={styles.half}>{meaning ? cell('right', meaning) : null}</View>
+            {half('left', pair)}
+            {meaning ? half('right', meaning) : null}
           </View>
         );
       })}
