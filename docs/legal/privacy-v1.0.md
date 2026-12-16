@@ -96,8 +96,8 @@ Trên web, mã đăng nhập nằm trong cookie HttpOnly mà JavaScript không �
 ### Luyện nói và chấm phát âm
 
 - Khi bạn ghi âm để tự nghe lại, bản ghi chỉ nằm trên thiết bị của bạn và bị xoá khi bạn ghi lại, huỷ hoặc rời màn luyện nói.
-- Khi bạn dùng chấm phát âm, bản ghi được gửi tới máy chủ của Hán Lộ để chấm thanh điệu. Máy chủ chấm xong thì bỏ bản ghi, không lưu thành tệp và không gửi cho bên thứ ba; chúng tôi chỉ lưu kết quả chấm.
-- Chúng tôi xin bạn đồng ý riêng trước lần gửi bản ghi đầu tiên. Không đồng ý thì bạn vẫn ghi âm để tự nghe lại được.
+- Khi bạn dùng chấm phát âm, bản ghi được gửi tới máy chủ của Hán Lộ để chấm thanh điệu. Máy chủ chấm xong thì bỏ bản ghi, không lưu thành tệp và không gửi cho bên thứ ba. Chúng tôi cũng không lưu kết quả chấm, chỉ trả kết quả cho bạn xem.
+- Chúng tôi xin bạn đồng ý riêng trước lần gửi bản ghi đầu tiên. Không đồng ý thì bạn vẫn ghi âm để tự nghe lại được. Bạn rút lại đồng ý này bất cứ lúc nào; sau đó máy chủ không nhận bản ghi nào của bạn nữa.
 
 ### Báo lỗi nội dung
 
@@ -160,7 +160,7 @@ Khi bạn xoá tài khoản, chúng tôi **ẩn danh** tài khoản: email đư�
 | Xem và xuất dữ liệu | Hồ sơ, mục "Quyền riêng tư & dữ liệu", nút yêu cầu xuất dữ liệu: một tệp JSON, tối đa một lần mỗi 24 giờ, tải về trên website |
 | Sửa dữ liệu | Đổi mục tiêu, giờ nhắc trong ứng dụng; sửa tên hoặc email: gửi yêu cầu qua kênh liên hệ |
 | Xoá tài khoản | Hồ sơ, mục "Quyền riêng tư & dữ liệu": xác nhận bằng mật khẩu, chờ 7 ngày, đăng nhập lại trong thời gian đó để huỷ |
-| Rút lại đồng ý tuỳ chọn | Tắt công tắc trong Hồ sơ; việc học không bị ảnh hưởng |
+| Rút lại đồng ý tuỳ chọn | Tắt công tắc trong Hồ sơ hoặc ở nơi bạn đã đồng ý; việc học không bị ảnh hưởng |
 | Rút lại đồng ý với văn bản bắt buộc | Xoá tài khoản, vì Dịch vụ không hoạt động được nếu thiếu sự đồng ý này |
 | Phản đối, yêu cầu hạn chế xử lý, khiếu nại | Gửi qua kênh liên hệ; bạn cũng có quyền khiếu nại tới cơ quan bảo vệ dữ liệu cá nhân có thẩm quyền của Việt Nam |
 

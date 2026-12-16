@@ -30,7 +30,7 @@ khoá hay quên câu `SELECT` thì E đỏ. Phân loại "không xuất" thì kh
 | Từ đã lưu (Sổ từ) | `UserWord`, `UserWordProgress` | `userWords`, `wordProgresses` | giữ | E |
 | Ôn tập ngắt quãng | `ReviewCard`, `ReviewEvent`, `ReviewSession`, `ReviewPreference` | `reviewCards` (`events`), `reviewSessions`, `reviewPreference` | giữ | E |
 | Kết quả luyện phát âm | `PronunciationAttempt` | `pronunciationAttempts` | giữ | E |
-| File ghi âm phát âm | không có bảng, không có file (Q500) | — | — | không áp dụng; M7.2 phải bổ sung test khi có route chấm |
+| File ghi âm phát âm | không có bảng, không có file (Q500) | — | — | `backend/test/pronunciation.e2e-spec.ts`: chấm xong không có dòng `PronunciationAttempt`, chưa đồng ý hoặc đã rút thì `403` |
 | Chat AI | `AiChatAccess`, `AiConversation`, `AiMessage`, `AiFeedback`, `AiTurn`, `AiUsageDay` | `aiChat` | xoá | E; `ai-chat-data.e2e-spec.ts` |
 | Báo lỗi nội dung, khiếu nại | `ContentReport`, `ContentReportAppeal` | `contentReports` (`appeal`), không có admin đã xử lý | giữ dòng, xoá mô tả và lý do khiếu nại; job xoá dòng sau 24 tháng kể từ lúc đóng | E; `content-report.e2e-spec.ts` |
 | Lượt thi, câu trả lời, nhật ký thi, Sổ lỗi | `ExamAttempt`, `ExamAnswer`, `ExamAttemptEvent` | `examAttempts` (`answers`, `events`) | giữ | E |
