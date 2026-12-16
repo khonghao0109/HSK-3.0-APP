@@ -3,21 +3,24 @@
  * the front with the listen button (Q364, never automatic); meaning, word, pinyin and example behind.
  */
 import { useEffect, useRef, type ComponentRef } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { ReviewItem } from '../api/review-contract';
 import { AUDIO_ERROR, useLessonAudio } from '../audio/lesson-audio';
 import { openWord } from '../learn/navigation';
 import { reviewCardView } from '../review/review-model';
-import { color, font, fontSize, MIN_TOUCH, semantic, space, elevation } from '../theme/tokens';
+import { color, font, fontSize, MIN_TOUCH, motion, semantic, space, elevation } from '../theme/tokens';
 import { m03 } from './dictionary-bar';
 import { HanziCells } from './hanzi-cells';
 import { Icon } from './icon';
 import { focusForScreenReader } from './screen-reader-focus';
-import { useAnnounce } from './use-announce';
+import { useFollow } from './use-motion';
 
 const CEDICT_URL = 'https://www.mdbg.net/chinese/dictionary?page=cc-cedict';
 const CC_BY_SA_URL = 'https://creativecommons.org/licenses/by-sa/4.0/';
+/** Web `.fc-card` perspective. */
+const PERSPECTIVE = 1200;
+const HALVES = [0, 0.5, 0.501, 1];
 const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
 
 function SayButton({ mediaId, hanzi }: { mediaId: number; hanzi: string }) {
@@ -43,52 +46,93 @@ function SayButton({ mediaId, hanzi }: { mediaId: number; hanzi: string }) {
   );
 }
 
-export function ReviewCard({ item, flipped, onFlip }: { item: ReviewItem; flipped: boolean; onFlip: () => void }) {
+type Props = { item: ReviewItem; flipped: boolean; onFlip: () => void };
+
+/** A new card is a new component: it comes face up instead of turning back with its answer in sight. */
+export function ReviewCard(props: Props) {
+  return <Card key={props.item.cardId} {...props} />;
+}
+
+function Card({ item, flipped, onFlip }: Props) {
   const view = reviewCardView(item.word);
   const { width } = useWindowDimensions();
   // The screen padding and the card's own on both sides.
   const room = Math.min(width, 480) - 2 * (space[5] + space[4]);
+  // Q431: 0 is the front, 1 the back; the faces change places when the card is edge-on.
+  const turn = useFollow(flipped ? 1 : 0, { duration: motion.slow, easing: motion.standard });
+  const seen = (side: boolean) => turn && { opacity: turn.interpolate({ inputRange: HALVES, outputRange: side ? [0, 0, 1, 1] : [1, 1, 0, 0] }) };
+  const turned = turn && {
+    transform: [{ perspective: PERSPECTIVE }, { rotateY: turn.interpolate({ inputRange: HALVES, outputRange: ['0deg', '90deg', '-90deg', '0deg'] }) }],
+  };
   const face = useRef<ComponentRef<typeof View>>(null);
   // The graded card is gone: the screen reader goes to the new one (web focus rule).
-  useEffect(() => focusForScreenReader(face.current), [item.cardId]);
-  useAnnounce(flipped ? `${view.meaning}. ${view.hanzi}, ${view.pinyin}` : null);
+  useEffect(() => focusForScreenReader(face.current), []);
+  // Said on Android too: both faces stay mounted, so no live region sees the answer arrive.
+  useEffect(() => {
+    if (flipped) AccessibilityInfo.announceForAccessibility(`${view.meaning}. ${view.hanzi}, ${view.pinyin}`);
+  }, [flipped, view.meaning, view.hanzi, view.pinyin]);
+
+  const front = (
+    <>
+      <HanziCells text={view.hanzi} room={room} />
+      {item.word.audio ? <SayButton mediaId={item.word.audio.mediaId} hanzi={view.hanzi} /> : null}
+    </>
+  );
+  const back = (
+    <>
+      <Text style={styles.meaning}>{view.meaning}</Text>
+      {view.english ? (
+        <View style={styles.credits}>
+          <Text style={styles.credit}>Nghĩa tiếng Anh:</Text>
+          {(
+            [
+              ['CC-CEDICT', CEDICT_URL],
+              ['CC BY-SA 4.0', CC_BY_SA_URL],
+            ] as const
+          ).map(([name, url]) => (
+            <Pressable key={name} accessibilityRole="link" accessibilityLabel={name} onPress={() => open(url)} style={styles.creditLink}>
+              <Text style={[styles.credit, styles.link]}>{name}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      <Text style={styles.pinyin}>{`${view.hanzi} · ${view.pinyin}`}</Text>
+      {view.example ? (
+        <View style={styles.example}>
+          <Text style={styles.exampleText}>{view.example}</Text>
+        </View>
+      ) : null}
+    </>
+  );
 
   return (
     <View style={styles.hold}>
       {/* The whole card flips on touch; screen readers use the button under it. */}
-      <Pressable accessible={false} onPress={onFlip} style={styles.card}>
-        <View ref={face} accessibilityLiveRegion="polite" style={styles.face} testID={flipped ? 'review-back' : 'review-front'}>
-          {flipped ? (
-            <>
-              <Text style={styles.meaning}>{view.meaning}</Text>
-              {view.english ? (
-                <View style={styles.credits}>
-                  <Text style={styles.credit}>Nghĩa tiếng Anh:</Text>
-                  {(
-                    [
-                      ['CC-CEDICT', CEDICT_URL],
-                      ['CC BY-SA 4.0', CC_BY_SA_URL],
-                    ] as const
-                  ).map(([name, url]) => (
-                    <Pressable key={name} accessibilityRole="link" accessibilityLabel={name} onPress={() => open(url)} style={styles.creditLink}>
-                      <Text style={[styles.credit, styles.link]}>{name}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
-              <Text style={styles.pinyin}>{`${view.hanzi} · ${view.pinyin}`}</Text>
-              {view.example ? (
-                <View style={styles.example}>
-                  <Text style={styles.exampleText}>{view.example}</Text>
-                </View>
-              ) : null}
-            </>
-          ) : (
-            <HanziCells text={view.hanzi} room={room} />
-          )}
-        </View>
-        {!flipped && item.word.audio ? <SayButton key={item.cardId} mediaId={item.word.audio.mediaId} hanzi={view.hanzi} /> : null}
-      </Pressable>
+      <Animated.View testID="review-turn" style={turned}>
+        <Pressable accessible={false} onPress={onFlip} style={styles.card}>
+          {/* Not collapsable: without a native view of its own it could not take the screen reader's focus. */}
+          <View ref={face} collapsable={false}>
+            {/* Each face keeps its own view: handing one view's opacity to the other left a blank frame on iOS. */}
+            {[false, true].map((side) => {
+              const shown = side === flipped;
+              // The face turned away is drawn only until the card is edge-on.
+              if (!shown && !turn) return null;
+              return (
+                <Animated.View
+                  key={side ? 'back' : 'front'}
+                  testID={shown ? (side ? 'review-back' : 'review-front') : undefined}
+                  pointerEvents={shown ? 'auto' : 'none'}
+                  accessibilityElementsHidden={!shown}
+                  importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
+                  style={[styles.face, !shown && [StyleSheet.absoluteFill, styles.away], seen(side)]}
+                >
+                  {side ? back : front}
+                </Animated.View>
+              );
+            })}
+          </View>
+        </Pressable>
+      </Animated.View>
       <Pressable accessibilityRole="button" accessibilityLabel={flipped ? 'Lật lại mặt trước' : 'Lật thẻ để xem nghĩa'} onPress={onFlip} style={styles.hint}>
         <Text style={styles.hintText}>Chạm vào thẻ để lật mặt sau</Text>
       </Pressable>
@@ -116,6 +160,7 @@ const styles = StyleSheet.create({
     ...elevation.e2,
   },
   face: { alignItems: 'center', gap: space[2] },
+  away: { justifyContent: 'center' },
   meaning: { fontFamily: font.sansBold, fontSize: 26, color: m03.jade, textAlign: 'center' },
   credit: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted, textAlign: 'center' },
   credits: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space[1] },
@@ -124,7 +169,7 @@ const styles = StyleSheet.create({
   pinyin: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textMuted, textAlign: 'center' },
   example: { alignSelf: 'stretch', marginTop: space[2], padding: space[3], borderRadius: 10, backgroundColor: m03.sunken },
   exampleText: { fontSize: fontSize.md, color: m03.ink, textAlign: 'center' },
-  sayWrap: { alignItems: 'center', gap: space[1] },
+  sayWrap: { alignItems: 'center', gap: space[1], marginTop: space[1] },
   say: { width: 47, height: 47, borderRadius: 23.5, alignItems: 'center', justifyContent: 'center', backgroundColor: color.blue600 },
   saying: { boxShadow: '0 0 0 6px rgba(30, 100, 224, 0.18)' },
   sayError: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: color.alertErrorText, textAlign: 'center' },

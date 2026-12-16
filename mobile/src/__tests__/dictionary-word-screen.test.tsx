@@ -433,10 +433,10 @@ describe('coming back to a word', () => {
 describe('the app bar', () => {
   const menu = () => press('Tuỳ chọn khác');
 
-  it('shows the menu at once, with no fade a quick pick could fall into (.m03-menu has none)', async () => {
+  it('fades the menu in like every dialog (MB-34); a pick 1 ms after it opens still closes it on iOS (measured, RN 0.88)', async () => {
     await show();
     await menu();
-    expect(screen.getByTestId('word-menu').props.animationType).toBe('none');
+    expect(screen.getByTestId('word-menu').props.animationType).toBe('fade');
   });
 
   it('says favourites are coming (Q63)', async () => {

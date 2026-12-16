@@ -1,3 +1,5 @@
+import { Easing } from 'react-native';
+
 /**
  * Values copied from docs/ui_reference/shared/css/tokens.css (mockup design tokens).
  * Only the tokens the M7.7a screens use; add more as later screens need them.
@@ -8,12 +10,14 @@ export const color = {
   jade800: '#067a60',
   jade700: '#028e6a',
   jade600: '#0ea286',
+  jade500: '#19b394',
   jade200: '#bfe9dc',
   jade100: '#dff4ed',
   blue600: '#1e64e0',
   jade50: '#effaf6',
   cream50: '#fefaf2',
   cream100: '#f8f2e6',
+  cream200: '#efe7d8',
   amber500: '#f5b40a',
   amber100: '#fff4d6',
   amberText: '#7a5300',
@@ -76,6 +80,24 @@ export const elevation = {
   e1: { shadowColor: '#14182b', shadowOpacity: 0.05, shadowRadius: 7, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   e2: { shadowColor: '#14182b', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
   e3: { shadowColor: color.navy900, shadowOpacity: 0.16, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+} as const;
+
+/** Web `--dur-*`, `--ease-*`, `--rise` (proposal §1.3), in ms and points. */
+export const motion = {
+  fast: 150,
+  base: 200,
+  slow: 300,
+  // Q430: the dots of a finished lesson or unit; with the delay 850 of the 900 ms allowed.
+  dots: 700,
+  dotsDelay: 150,
+  iconDelay: 50,
+  // Not entrances: half a beat of the recording pulse, one stroke of the writing board.
+  pulse: 450,
+  stroke: 500,
+  rise: 8,
+  standard: Easing.bezier(0.2, 0, 0, 1),
+  decelerate: Easing.bezier(0, 0, 0, 1),
+  emphasized: Easing.bezier(0.05, 0.7, 0.1, 1),
 } as const;
 
 /** Local colours of `.m03` (Tra từ, Ôn tập) in mobile/css/m03.css. */

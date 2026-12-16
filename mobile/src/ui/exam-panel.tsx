@@ -2,12 +2,13 @@
  * "Danh sách câu" of the exam room and the "Xem lại" mode before submitting (web exam-take.tsx panel,
  * exam-pre-submit-review.tsx; Q216, Q225). Both show only the learner's own state: answered, flagged.
  */
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EXAM_ROOM, panelCellLabel, reviewSections, type ExamAnswerState, type FlatQuestion } from '../exam/exam-model';
 import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
 import { Button } from './button';
+import { FadeModal } from './fade-modal';
 import { Icon } from './icon';
 
 type Counts = { total: number; answered: number; unanswered: number; flagged: number };
@@ -86,7 +87,7 @@ export function ExamQuestionPanel({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+    <FadeModal visible={open} onRequestClose={onClose}>
       <View style={styles.scrim}>
         <Pressable accessibilityRole="button" accessibilityLabel="Đóng danh sách câu" onPress={onClose} style={styles.away} />
         <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: space[4] + insets.bottom }]}>
@@ -123,7 +124,7 @@ export function ExamQuestionPanel({
           </View>
         </View>
       </View>
-    </Modal>
+    </FadeModal>
   );
 }
 

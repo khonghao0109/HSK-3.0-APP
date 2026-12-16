@@ -25,6 +25,7 @@ import { backToLesson, replaceWithLesson } from '../../learn/navigation';
 import { useResource } from '../../learn/use-resource';
 import { color, font, fontSize, MIN_TOUCH, semantic, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
+import { CelebrationDots, Medal } from '../../ui/celebration';
 import { DoneButton, DoneScreen } from '../../ui/done-screen';
 import { ExercisePlayer } from '../../ui/exercise-player';
 import { focusForScreenReader } from '../../ui/screen-reader-focus';
@@ -189,10 +190,15 @@ function LessonComplete({ lessonId, title }: { lessonId: number; title: string }
         <View testID="done-summary" accessibilityLiveRegion="polite" style={styles.summary}>
           {data ? (
             <>
-              <Text accessible accessibilityLabel={score === null ? 'Chưa có điểm' : `Điểm ${score}%`} style={styles.score}>
-                {score === null ? '—' : score}
-                {score === null ? null : <Text style={styles.percent}>%</Text>}
-              </Text>
+              <View>
+                <Medal>
+                  <Text accessible accessibilityLabel={score === null ? 'Chưa có điểm' : `Điểm ${score}%`} style={styles.score}>
+                    {score === null ? '—' : score}
+                    {score === null ? null : <Text style={styles.percent}>%</Text>}
+                  </Text>
+                </Medal>
+                <CelebrationDots />
+              </View>
               <View style={styles.actions}>
                 <DoneButton label="Ôn từ mới" light leading="book-open-text" grow={164.8} onPress={() => router.replace('/review')} />
                 <DoneButton

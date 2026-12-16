@@ -3,7 +3,7 @@
  * 10, 20 or 30 cards a day, every level or one. A failed save goes back to what the server has.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { ReviewPreferences } from '../api/review-contract';
 import { isConsentRequired } from '../api/client';
@@ -12,6 +12,7 @@ import { useSession } from '../auth/session-context';
 import { readPreferences, savePreferences } from '../review/review-api';
 import { color, font, fontSize, MIN_TOUCH, semantic, space } from '../theme/tokens';
 import { Button } from './button';
+import { FadeModal } from './fade-modal';
 import { useAnnounce } from './use-announce';
 
 const DAILY_LIMITS = [10, 20, 30] as const;
@@ -106,7 +107,7 @@ export function ReviewSettings({ onClose, onSaved }: { onClose: () => void; onSa
 
   const busy = !loaded || status === 'saving';
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+    <FadeModal visible onRequestClose={onClose}>
       <View style={styles.scrim}>
         <View style={styles.dialog} accessibilityViewIsModal>
           <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
@@ -139,7 +140,7 @@ export function ReviewSettings({ onClose, onSaved }: { onClose: () => void; onSa
           </ScrollView>
         </View>
       </View>
-    </Modal>
+    </FadeModal>
   );
 }
 

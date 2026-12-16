@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -131,13 +131,13 @@ export default function HomeScreen() {
 }
 
 /** `.home-gauge`: the web's arc of minutesToday/target from 225° (0/15 is an empty ring). */
-function GoalGauge({ minutes, target }: { minutes: number; target: number }) {
+function GoalGauge({ minutes, target, size }: { minutes: number; target: number; size: number }) {
   const r = (GAUGE - GAUGE_STROKE) / 2;
   const length = 2 * Math.PI * r;
   const on = target > 0 ? length * Math.min(1, minutes / target) : 0;
   const c = GAUGE / 2;
   return (
-    <Svg width={GAUGE} height={GAUGE} style={StyleSheet.absoluteFill}>
+    <Svg width={size} height={size} viewBox={`0 0 ${GAUGE} ${GAUGE}`} style={StyleSheet.absoluteFill}>
       <Circle cx={c} cy={c} r={r} stroke={color.slate200} strokeWidth={GAUGE_STROKE} fill="none" />
       <Circle
         testID="gauge-arc"
@@ -157,9 +157,12 @@ function GoalGauge({ minutes, target }: { minutes: number; target: number }) {
 }
 const GAUGE = 72;
 const GAUGE_STROKE = 7;
+// The ring grows with the text inside it; more would not fit half of a 320-point phone.
+const GAUGE_MAX_SCALE = 1.6;
 
 function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: number | null; assistant: boolean; onToast: (text: string) => void }) {
   const goal = home.dailyGoal;
+  const gauge = GAUGE * Math.max(1, Math.min(GAUGE_MAX_SCALE, useWindowDimensions().fontScale));
   const course = home.currentCourse ?? null;
   const lesson = home.continueLesson;
   return (
@@ -171,13 +174,13 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
           accessibilityLabel={`Mục tiêu hôm nay: ${goal ? `${goal.minutesToday} trên ${goal.targetMinutes} phút` : 'Chưa có mục tiêu'}`}
         >
           <Text style={styles.statTitle}>Mục tiêu hôm nay</Text>
-          <View style={styles.gauge}>
-            <GoalGauge minutes={goal?.minutesToday ?? 0} target={goal?.targetMinutes ?? 0} />
-            <Text style={styles.gaugeValue}>
+          <View testID="goal-gauge" style={[styles.gauge, { width: gauge, height: gauge }]}>
+            <GoalGauge size={gauge} minutes={goal?.minutesToday ?? 0} target={goal?.targetMinutes ?? 0} />
+            <Text maxFontSizeMultiplier={GAUGE_MAX_SCALE} style={styles.gaugeValue}>
               {goal ? goal.minutesToday : '—'}
-              {goal ? <Text style={styles.gaugeSmall}>/{goal.targetMinutes}</Text> : null}
+              {goal ? <Text maxFontSizeMultiplier={GAUGE_MAX_SCALE} style={styles.gaugeSmall}>/{goal.targetMinutes}</Text> : null}
             </Text>
-            <Text style={styles.gaugeUnit}>phút</Text>
+            <Text maxFontSizeMultiplier={GAUGE_MAX_SCALE} style={styles.gaugeUnit}>phút</Text>
           </View>
         </View>
         <View style={styles.stat} accessible accessibilityLabel={`Chuỗi ngày học: ${home.streakDays} ngày`}>
@@ -285,13 +288,9 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
             {/* The overview has one total, not words/grammar apart like the mockup; web copy when 0. */}
             <Text style={styles.reviewText}>{due > 0 ? `${due} thẻ đến hạn ôn` : 'Không có thẻ đến hạn'}</Text>
           </View>
+          {/* Not the mockup's review-calendar.png: it has a red "15" drawn in, which would be a wrong count (Q440). */}
           <View style={styles.reviewArt}>
             <Icon name="calendar" size={40} color={color.amber500} />
-            {due > 0 ? (
-              <View testID="review-badge" style={styles.badge}>
-                <Text maxFontSizeMultiplier={1.3} style={styles.badgeText}>{due > 99 ? '99+' : due}</Text>
-              </View>
-            ) : null}
           </View>
         </Pressable>
       ) : null}
@@ -355,7 +354,7 @@ const styles = StyleSheet.create({
     backgroundColor: semantic.surfaceCard,
   },
   statTitle: { fontFamily: font.sansMedium, fontSize: 12, color: color.navy900 },
-  gauge: { marginTop: 5, width: GAUGE, height: GAUGE, alignItems: 'center', justifyContent: 'center' },
+  gauge: { marginTop: 5, alignItems: 'center', justifyContent: 'center' },
   fire: { width: 36, height: 38 },
   gaugeValue: { fontFamily: font.sansBold, fontSize: 20, color: color.navy900 },
   gaugeSmall: { fontFamily: font.sansMedium, fontSize: 13 },
@@ -405,20 +404,7 @@ const styles = StyleSheet.create({
   reviewIcon: { width: 29, height: 29 },
   reviewTitle: { fontFamily: font.sansBold, fontSize: 16, color: color.navy900 },
   reviewText: { fontFamily: font.sans, fontSize: 13, color: color.navy900 },
-  reviewArt: { width: 56, height: 48, alignItems: 'center', justifyContent: 'flex-end' },
-  badge: {
-    position: 'absolute',
-    top: -2,
-    right: 0,
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 4,
-    borderRadius: 10,
-    backgroundColor: color.red700,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: { fontFamily: font.sansBold, fontSize: 11, color: color.paper },
+  reviewArt: { width: 56, height: 48, alignItems: 'center', justifyContent: 'center' },
   // `.home-explore`: the shortcuts sit in one card, 4 per row.
   explore: {
     flexDirection: 'row',

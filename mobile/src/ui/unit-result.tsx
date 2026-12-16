@@ -13,6 +13,7 @@ import type { LessonUnit } from '../learn/lesson-units';
 import { backToLesson } from '../learn/navigation';
 import { color, font, fontSize, radius, space } from '../theme/tokens';
 import { Button } from './button';
+import { CelebrationDots } from './celebration';
 import { DoneButton, DoneScreen } from './done-screen';
 import { openUnit } from './lesson-units-list';
 import { focusForScreenReader } from './screen-reader-focus';
@@ -68,9 +69,13 @@ export function UnitResult({
   return (
     <DoneScreen>
       <Text style={styles.kicker}>Bạn đã hoàn thành đơn vị học</Text>
-      <Text ref={heading} accessibilityRole="header" style={styles.title}>
-        {title}
-      </Text>
+      <View style={styles.head}>
+        <Text ref={heading} accessibilityRole="header" style={styles.title}>
+          {title}
+        </Text>
+        {/* Only once the unit counts as done: the backend may still ask for unanswered questions. */}
+        <CelebrationDots play={save === 'saved'} />
+      </View>
       {summary}
       {save === 'failed' ? (
         <View style={styles.failed} accessibilityRole="alert">
@@ -125,6 +130,8 @@ export function UnitResult({
 }
 
 const styles = StyleSheet.create({
+  // Above the score card below it, or the card would cover the dots.
+  head: { zIndex: 1 },
   kicker: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: '#ffffff', textAlign: 'center' },
   title: { fontFamily: font.sansBold, fontSize: 19.5, color: '#ffffff', textAlign: 'center' },
   failed: { gap: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: color.red100 },

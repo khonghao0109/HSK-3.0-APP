@@ -23,7 +23,8 @@ import { ScreenState, StateBlock } from '../../../ui/screen-state';
 import { useToast } from '../../../ui/toast';
 import { useAnnounce } from '../../../ui/use-announce';
 import { WordLink } from '../../../ui/word-sections';
-import { Credit, useReducedMotion } from '../../../ui/writing-board';
+import { useReducedMotion } from '../../../ui/use-reduced-motion';
+import { Credit } from '../../../ui/writing-board';
 
 const TITLE = 'Chi tiết Hán tự';
 /** One stroke of "Phát hoạt hình" (the mockup's 800 ms). */

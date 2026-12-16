@@ -6,7 +6,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { BackHandler, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EXAM_CLOSED_MESSAGE, EXAM_EXPIRED_MESSAGE, EXAM_LOW_NOTICE, EXAM_SUBMITTED_MESSAGE, EXAM_UNSAVED_BEFORE_EXPIRY, EXAM_UNSAVED_BEFORE_SUBMIT, formatTimer, timerLabel } from '../../../exam/exam-clock';
@@ -19,6 +19,7 @@ import { Button } from '../../../ui/button';
 import { ExamListeningBar } from '../../../ui/exam-listening-bar';
 import { ExamQuestionPanel, ExamReview } from '../../../ui/exam-panel';
 import { ExamQuestionBody } from '../../../ui/exam-question';
+import { FadeModal } from '../../../ui/fade-modal';
 import { Icon } from '../../../ui/icon';
 import { ProgressBar } from '../../../ui/progress';
 import { focusForScreenReader } from '../../../ui/screen-reader-focus';
@@ -318,7 +319,7 @@ function Locked({ room, lock, attemptId, testId }: { room: ExamRoom; lock: ExamL
 
 function Dialog({ open, title, testID, onClose, children }: { open: boolean; title: string; testID?: string; onClose: () => void; children: ReactNode }) {
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+    <FadeModal visible={open} onRequestClose={onClose}>
       <View style={styles.scrim}>
         <View testID={testID} style={styles.dialog} accessibilityViewIsModal>
           {/* Scrolls: at large font on a small screen the two buttons must stay reachable. */}
@@ -330,7 +331,7 @@ function Dialog({ open, title, testID, onClose, children }: { open: boolean; tit
           </ScrollView>
         </View>
       </View>
-    </Modal>
+    </FadeModal>
   );
 }
 

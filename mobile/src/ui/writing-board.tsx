@@ -5,11 +5,9 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import {
-  AccessibilityInfo,
   Animated,
   Easing,
   Linking,
-  Modal,
   PanResponder,
   Pressable,
   ScrollView,
@@ -22,9 +20,12 @@ import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
 
 import type { StrokeSource, WordStrokes } from '../learn/stroke-data';
 import { GLYPH_TRANSFORM, matchStroke, medianLength, medianPath, type Point, toDataPoint } from '../learn/strokes';
-import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { color, font, fontSize, hanText, MIN_TOUCH, motion, radius, semantic, space } from '../theme/tokens';
+import { FadeModal } from './fade-modal';
 import { Icon, type IconName } from './icon';
 import { useAnnounce } from './use-announce';
+import { useShake } from './use-motion';
+import { useReducedMotion } from './use-reduced-motion';
 
 type Props = {
   hanzi: string;
@@ -33,29 +34,11 @@ type Props = {
   onClose: () => void;
 };
 
-const STROKE_MS = 500;
 const NEXT_CHAR_MS = 700;
 // Mockup --blue-600: the learner's ink must not look like the jade hint.
 const INK = color.blue600;
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
-
-/** null until the OS has answered, so that nothing moves before it is known. */
-export function useReducedMotion() {
-  const [reduced, setReduced] = useState<boolean | null>(null);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .catch(() => false)
-      .then((value) => live && setReduced(value));
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
-    return () => {
-      live = false;
-      subscription.remove();
-    };
-  }, []);
-  return reduced;
-}
 
 /** One stroke being written: a fat line along the median, revealed by its dash, clipped to the glyph. */
 function PlayingStroke({ id, stroke, median, onDone }: { id: string; stroke: string; median: Point[]; onDone: () => void }) {
@@ -64,12 +47,12 @@ function PlayingStroke({ id, stroke, median, onDone }: { id: string; stroke: str
   useEffect(() => {
     const animation = Animated.timing(offset, {
       toValue: 0,
-      duration: STROKE_MS,
+      duration: motion.stroke,
       easing: Easing.inOut(Easing.ease),
       useNativeDriver: false, // an SVG prop, not a view transform
     });
     animation.start();
-    const timer = setTimeout(onDone, STROKE_MS);
+    const timer = setTimeout(onDone, motion.stroke);
     return () => {
       clearTimeout(timer);
       animation.stop();
@@ -162,7 +145,7 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
   const [misses, setMisses] = useState(0);
   const [ink, setInk] = useState<Point[] | null>(null);
   const [say, setSay] = useState('');
-  const [shake] = useState(() => new Animated.Value(0));
+  const shake = useShake(misses, { distance: 6, duration: motion.slow });
 
   const character = characters[charIndex] ?? characters[0]!;
   const total = character.strokes.length;
@@ -187,14 +170,6 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
     }, NEXT_CHAR_MS);
     return () => clearTimeout(timer);
   }, [mode, done, total, charIndex, characters]);
-
-  useEffect(() => {
-    if (misses === 0 || reduced) return;
-    const to = (toValue: number, duration: number) => Animated.timing(shake, { toValue, duration, useNativeDriver: true });
-    const animation = Animated.sequence([to(-6, 75), to(6, 150), to(0, 75)]);
-    animation.start();
-    return () => animation.stop();
-  }, [misses, reduced, shake]);
 
   /** A chip of the word (mockup README: "chip chọn chữ"): that character, from its first stroke. */
   const pick = (index: number) => {
@@ -229,7 +204,7 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
   useEffect(() => pen.follow(mode === 'write' && done < total, release));
 
   return (
-    <Modal transparent visible animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+    <FadeModal visible statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <View style={styles.scrim}>
         <View style={styles.dialog} accessibilityViewIsModal>
           <Pressable style={styles.close} accessibilityRole="button" accessibilityLabel="Đóng bảng viết" onPress={onClose}>
@@ -345,7 +320,7 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
           </ScrollView>
         </View>
       </View>
-    </Modal>
+    </FadeModal>
   );
 }
 

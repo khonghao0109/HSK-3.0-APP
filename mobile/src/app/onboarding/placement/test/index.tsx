@@ -7,7 +7,7 @@
 import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, type ComponentRef } from 'react';
-import { BackHandler, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LessonAudioProvider } from '../../../../audio/lesson-audio';
@@ -16,6 +16,7 @@ import { NOTICES, usePlacementTest } from '../../../../placement/use-placement-t
 import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic, space } from '../../../../theme/tokens';
 import { ErrorAlert } from '../../../../ui/alert';
 import { Button } from '../../../../ui/button';
+import { FadeModal } from '../../../../ui/fade-modal';
 import { Icon } from '../../../../ui/icon';
 import { PlacementQuestionBody } from '../../../../ui/placement-question';
 import { ProgressBar } from '../../../../ui/progress';
@@ -161,7 +162,7 @@ function PlacementTest() {
           </View>
         ) : null}
       </KeyboardAvoidingView>
-      <Modal visible={quit.open} transparent animationType="fade" onRequestClose={test.closeQuit}>
+      <FadeModal visible={quit.open} onRequestClose={test.closeQuit}>
         <View style={styles.scrim}>
           <View style={styles.dialog} accessibilityViewIsModal>
             {/* Scrolls: at large font on a small screen the two buttons must stay reachable. */}
@@ -178,7 +179,7 @@ function PlacementTest() {
             </ScrollView>
           </View>
         </View>
-      </Modal>
+      </FadeModal>
     </SafeAreaView>
   );
 }

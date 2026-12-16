@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
 import { Button } from './button';
 import { Icon, Logo } from './icon';
+import { ToastText } from './toast';
 
 const COMING_SOON = 'Tính năng sắp ra mắt.';
 
@@ -81,11 +82,7 @@ export function AuthScreen({
               />
             ))}
           </View>
-          {toast ? (
-            <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.toast}>
-              {toast}
-            </Text>
-          ) : null}
+          {toast ? <ToastText style={styles.toast}>{toast}</ToastText> : null}
           {terms ?? (
             <Text style={styles.terms}>
               Bằng việc tiếp tục, bạn đồng ý với{'\n'}
