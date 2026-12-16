@@ -1,6 +1,7 @@
 /** M7.5a (Q419): the on-device handwriting matcher, on a few hand-made characters. */
-import { createRecognizer } from '../handwriting/recognize';
+import { cheapestPairing, createRecognizer } from '../handwriting/recognize';
 import { packMedians, resample, unpackMedians } from '../handwriting/pack';
+import { seeded } from '../handwriting/synthetic';
 import type { Point } from '../learn/strokes';
 
 // Medians in the stroke box (1024, y up), as Make Me a Hanzi gives them.
@@ -66,5 +67,63 @@ describe('recognize', () => {
   it('offers nothing for an empty board', () => {
     expect(recognizer.recognize([])).toEqual([]);
     expect(recognizer.recognize([[]])).toEqual([]);
+  });
+});
+
+describe('strokes in any order (Q513)', () => {
+  // Four level lines each; the two in the middle tell the characters apart.
+  const level = (y: number): Point[] => [[100, y], [500, y], [900, y]];
+  const ladder = (a: number, b: number) => [level(900), level(a), level(b), level(100)];
+  const ladders = createRecognizer(
+    unpackMedians(packMedians([{ character: '近', medians: ladder(400, 500) }, { character: '远', medians: ladder(400, 692) }])),
+  );
+
+  it('pairs all strokes at the lowest total, not the closest two first', () => {
+    // Drawn 90 too high at 490 and 590: 90 + 90 off 近, 90 + 102 off 远. Closest first takes 490 for 500, leaves 590
+    // for 400 (190 off) and reads 远.
+    expect(ladders.recognize(draw([level(590), level(100), level(490), level(900)]))[0]).toBe('近');
+  });
+
+  it('takes a stroke too many, one too few, and one drawn backwards, out of order', () => {
+    const near = ladder(400, 500);
+    const [top, upper, lower, bottom] = near;
+    expect(ladders.recognize(draw([bottom, upper, [[480, 600], [520, 560]], top, lower]))[0]).toBe('近');
+    expect(ladders.recognize(draw([lower, bottom, top]))[0]).toBe('近');
+    expect(ladders.recognize(draw([lower, [...bottom].reverse(), upper, top]))[0]).toBe('近');
+  });
+});
+
+describe('cheapestPairing', () => {
+  /** Every way to give each row its own column. */
+  function tryAll(costs: ArrayLike<number>, rows: number, cols: number, row = 0, taken = new Set<number>()): number {
+    if (row === rows) return 0;
+    let best = Infinity;
+    for (let col = 0; col < cols; col++) {
+      if (taken.has(col)) continue;
+      best = Math.min(best, costs[row * cols + col] + tryAll(costs, rows, cols, row + 1, new Set([...taken, col])));
+    }
+    return best;
+  }
+
+  it('finds the known best of a small table', () => {
+    // 1 + 2 + 2; the closest first would take the 0 and end at 0 + 4 + 3.
+    expect(cheapestPairing(Float64Array.from([1, 0, 9, 9, 2, 4, 3, 8, 2]), 3, 3)).toBe(5);
+    expect(cheapestPairing(Float64Array.from([7]), 1, 1)).toBe(7);
+  });
+
+  it('leaves the dearest columns out when there are more of them', () => {
+    expect(cheapestPairing(Float64Array.from([5, 1, 4, 2, 1, 9]), 2, 3)).toBe(3);
+  });
+
+  it('agrees with trying every pairing, up to 6 rows and 7 columns', () => {
+    const random = seeded(5);
+    for (let rows = 1; rows <= 6; rows++) {
+      for (let cols = rows; cols <= Math.min(rows + 2, 7); cols++) {
+        for (let run = 0; run < 8; run++) {
+          const costs = Float64Array.from({ length: rows * cols }, () => Math.round(random.next() * 1000));
+          expect(cheapestPairing(costs, rows, cols)).toBe(tryAll(costs, rows, cols));
+        }
+      }
+    }
   });
 });
