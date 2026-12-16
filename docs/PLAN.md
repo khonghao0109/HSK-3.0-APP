@@ -423,7 +423,7 @@ Vào: GĐ9. Ra: hội đồng mở được web qua HTTPS và cài được app;
 
 | # | Task | Trạng thái | Ghi chú |
 | --- | --- | --- | --- |
-| TN.1 | Dockerfile backend, frontend, rag-api; deploy docker-compose lên một VPS có HTTPS qua Nginx | ⬜ | PO 04/12: VM ARM Oracle Cloud Always Free (image ARM64) + Cloudflare Tunnel cho HTTPS, tên miền rẻ đặt DNS trên Cloudflare (thay Nginx công khai); TL rà 11/12/2026: M1.8 ✅ từ 15/10 (`29e23ac`) nên Dockerfile backend/frontend đã có; còn Dockerfile `rag-api`, compose deploy, VM Oracle + Cloudflare Tunnel đều chưa làm; không cần Terraform/ECS (để GĐ11) |
+| TN.1 | Dockerfile backend, frontend, rag-api; deploy docker-compose lên một VPS có HTTPS qua Nginx | 🟡 | Pha 1 chờ review (16/12/2026): Dockerfile `rag-api`, `ops/deploy/` (compose, sinh bí mật, smoke) đã chạy trên Mac ARM64; nội dung nạp bằng `content:load:demo` qua `ops/deploy/load-demo.sh`, đã nạp đủ hai lượt số đếm trùng (16/12), smoke và diễn tập chuyển dữ liệu đạt, runbook [DEMO_DEPLOY_RUNBOOK](./operations/DEMO_DEPLOY_RUNBOOK.md); Pha 2 (VM, tunnel, tên miền) chờ PO, Oracle hiện chỉ miễn phí 2 OCPU / 12 GB; PO 04/12: VM ARM Oracle Cloud Always Free (image ARM64) + Cloudflare Tunnel cho HTTPS, tên miền rẻ đặt DNS trên Cloudflare (thay Nginx công khai); TL rà 11/12/2026: M1.8 ✅ từ 15/10 (`29e23ac`) nên Dockerfile backend/frontend đã có; không cần Terraform/ECS (để GĐ11) |
 | TN.2 | Backup database theo lịch và một lần khôi phục thử | ⬜ | bản rút gọn của M6.6 |
 | TN.3 | Giám sát cơ bản: health check, log tập trung, cảnh báo uptime | ⬜ | bản rút gọn của M6.5 |
 | TN.4 | Playwright trọn vòng trên bản deploy (thay staging cho M2.E) và smoke test app | ⬜ | |
@@ -749,7 +749,7 @@ Checklist go-live và rollback chi tiết: archive master plan §27, §34, §35.
 
 | # | Task | Trạng thái | Ghi chú |
 | --- | --- | --- | --- |
-| TN.1 | Dockerfile backend, frontend, rag-api; deploy docker-compose lên một VPS có HTTPS qua Nginx | ⬜ | PO 04/12: VM ARM Oracle Cloud Always Free (image ARM64) + Cloudflare Tunnel cho HTTPS, tên miền rẻ đặt DNS trên Cloudflare (thay Nginx công khai); TL rà 11/12/2026: M1.8 ✅ từ 15/10 (`29e23ac`) nên Dockerfile backend/frontend đã có; còn Dockerfile `rag-api`, compose deploy, VM Oracle + Cloudflare Tunnel đều chưa làm; không cần Terraform/ECS (để GĐ11) |
+| TN.1 | Dockerfile backend, frontend, rag-api; deploy docker-compose lên một VPS có HTTPS qua Nginx | 🟡 | Pha 1 chờ review (16/12/2026): Dockerfile `rag-api`, `ops/deploy/` (compose, sinh bí mật, smoke) đã chạy trên Mac ARM64; nội dung nạp bằng `content:load:demo` qua `ops/deploy/load-demo.sh`, đã nạp đủ hai lượt số đếm trùng (16/12), smoke và diễn tập chuyển dữ liệu đạt, runbook [DEMO_DEPLOY_RUNBOOK](./operations/DEMO_DEPLOY_RUNBOOK.md); Pha 2 (VM, tunnel, tên miền) chờ PO, Oracle hiện chỉ miễn phí 2 OCPU / 12 GB; PO 04/12: VM ARM Oracle Cloud Always Free (image ARM64) + Cloudflare Tunnel cho HTTPS, tên miền rẻ đặt DNS trên Cloudflare (thay Nginx công khai); TL rà 11/12/2026: M1.8 ✅ từ 15/10 (`29e23ac`) nên Dockerfile backend/frontend đã có; không cần Terraform/ECS (để GĐ11) |
 | TN.2 | Backup database theo lịch và một lần khôi phục thử | ⬜ | bản rút gọn của M6.6 |
 | TN.3 | Giám sát cơ bản: health check, log tập trung, cảnh báo uptime | ⬜ | bản rút gọn của M6.5 |
 | TN.4 | Playwright trọn vòng trên bản deploy (thay staging cho M2.E) và smoke test app | ⬜ | |

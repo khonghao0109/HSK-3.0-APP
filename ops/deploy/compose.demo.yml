@@ -1,0 +1,456 @@
+# Bản demo (TN.1) trên một máy ARM64: Mac để kiểm (Pha 1), VM Oracle (Pha 2).
+# Runbook: docs/operations/DEMO_DEPLOY_RUNBOOK.md. Không liên quan docker-compose.yml ở root.
+#
+#   docker compose --env-file <file biến ngoài repo> -f ops/deploy/compose.demo.yml up -d --wait
+#
+# Profile `load`: API tạm và container nạp dữ liệu, do load-demo.sh bật và tắt.
+# Profile `tunnel`: cloudflared, chỉ bật ở Pha 2.
+# Tổng mem_limit: 8 GB thường trực, 10 GB khi nạp dữ liệu. Phải chừa ít nhất 1,5 GB cho dockerd và hệ điều hành (runbook mục 9).
+# Cấm `docker compose config` khi đã nạp file biến: lệnh in mọi bí mật.
+
+name: hanlo-demo-verify
+
+x-labels: &labels
+  hsk.task: tn1
+
+x-defaults: &defaults
+  labels: *labels
+  restart: unless-stopped
+  security_opt: ['no-new-privileges:true']
+  logging:
+    driver: json-file
+    options: { max-size: '10m', max-file: '3' }
+
+# Tiến trình Node của dự án: user `node`, không capability, rootfs chỉ đọc.
+x-node: &node
+  <<: *defaults
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: ['/tmp']
+
+x-oneshot: &oneshot
+  restart: 'no'
+
+x-backend-env: &backend-env
+  NODE_ENV: production
+  PORT: '3000'
+  # Client -> Cloudflare -> cloudflared -> BFF: Cloudflare nối IP thật vào cuối X-Forwarded-For.
+  TRUST_PROXY_HOPS: '1'
+  DATABASE_URL: postgresql://hsk:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?schema=public
+  JWT_SECRETS: ${JWT_SECRETS:?}
+  JWT_ACTIVE_KID: ${JWT_ACTIVE_KID:?}
+  AUTH_PASSWORD_PEPPER: ${AUTH_PASSWORD_PEPPER:?}
+  ALLOWED_ORIGINS: ${PUBLIC_HTTPS_ORIGIN:?}
+  APP_PUBLIC_URL: ${PUBLIC_HTTPS_ORIGIN:?}
+  # Backend cấm MAIL_PROVIDER=mailpit ở production. Giữ nguyên guard: adapter SES gọi
+  # mail-bridge, mail-bridge chuyển thư vào mailpit. Chọn SES thật thì bỏ AWS_ENDPOINT_URL_SESV2.
+  MAIL_PROVIDER: ses
+  MAIL_FROM: ${MAIL_FROM:?}
+  MAIL_SES_REGION: ap-southeast-1
+  AWS_ENDPOINT_URL_SESV2: http://mail-bridge:8080
+  AWS_EC2_METADATA_DISABLED: 'true'
+  AWS_ACCESS_KEY_ID: ${MINIO_APP_USER:?}
+  AWS_SECRET_ACCESS_KEY: ${MINIO_APP_PASSWORD:?}
+  MEDIA_STORAGE_PROVIDER: s3
+  MEDIA_STORAGE_BUCKET: hanlo-media
+  MEDIA_STORAGE_REGION: us-east-1
+  MEDIA_STORAGE_ENDPOINT: https://minio:9000
+  NODE_EXTRA_CA_CERTS: /ca/public.crt
+  MEDIA_SCANNER_PROVIDER: clamav
+  MEDIA_SCANNER_HOST: clamav
+  MEDIA_SIGNING_SECRET: ${MEDIA_SIGNING_SECRET:?}
+  MEDIA_INGESTION_ENABLED: 'true'
+  MEDIA_METRICS_BEARER_TOKEN: ${MEDIA_METRICS_BEARER_TOKEN:?}
+  MEDIA_METRICS_HOST: 127.0.0.1
+  MEDIA_METRICS_PORT: '9464'
+  # Q393: chat AI tắt. Không đặt hạn mức nên có bật nhầm cũng bị từ chối.
+  AI_CHAT_ENABLED: 'false'
+
+services:
+  postgres:
+    <<: *defaults
+    image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+    environment:
+      POSTGRES_USER: hsk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    shm_size: 256m
+    volumes: ['postgres-data:/var/lib/postgresql/data']
+    networks: [core]
+    healthcheck:
+      # -h: lúc initdb, server tạm chỉ nghe socket nên chưa được tính là healthy.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 2g
+    cpus: 1.0
+
+  ai-postgres:
+    <<: *defaults
+    image: pgvector/pgvector:0.8.1-pg16@sha256:33198da2828a14c30348d2ccb4750833d5ed9a44c88d840a0e523d7417120337
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: ${AI_POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${AI_POSTGRES_DB:?}
+    volumes: ['ai-postgres-data:/var/lib/postgresql/data']
+    networks: [ai]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 256m
+    cpus: 0.1
+
+  # Backend chỉ nhận MEDIA_STORAGE_ENDPOINT dạng https: sinh chứng chỉ tự ký một lần.
+  # Khoá riêng chỉ ở volume của minio; api và worker chỉ thấy chứng chỉ công khai.
+  tls-init:
+    <<: [*oneshot, *defaults]
+    image: ${BACKEND_IMAGE:-hanlo-backend:tn1}
+    pull_policy: never
+    user: '0:0'
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    network_mode: none
+    entrypoint: ['sh', '-euc']
+    command:
+      - |
+        # Chỉ có CAP_CHOWN nên root phải sở hữu thư mục mới ghi được vào đó.
+        chown 0:0 /certs
+        # public.crt đổi tên sau cùng: có nó nghĩa là cặp khoá đã đủ. Dừng giữa chừng thì lần sau sinh lại.
+        if [ ! -s /certs/public.crt ] || [ ! -s /certs/private.key ]; then
+          rm -f /certs/public.crt /certs/private.key /certs/.new.*
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 825 \
+            -subj /CN=minio -addext subjectAltName=DNS:minio,DNS:localhost \
+            -keyout /certs/.new.key -out /certs/.new.crt
+          chmod 644 /certs/.new.crt
+          chmod 400 /certs/.new.key
+          chown 65532:65532 /certs/.new.key
+          mv /certs/.new.key /certs/private.key
+          mv /certs/.new.crt /certs/public.crt
+        fi
+        cp /certs/public.crt /ca/.new.crt
+        mv /ca/.new.crt /ca/public.crt
+    volumes: ['minio-certs:/certs', 'minio-ca:/ca']
+    mem_limit: 128m
+    cpus: 0.2
+
+  minio:
+    <<: *defaults
+    # minio/minio không còn tải được (14/12/2026). Bản Chainguard chỉ giữ tag latest: ghim digest
+    # và giữ bản `docker save` (runbook mục 5), rồi trỏ MINIO_IMAGE vào bản đó.
+    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio@sha256:a5d54a78afeaed84a5e8b58e68bb19257945156cecf1ed3bf463e9301a514ac4}
+    command: ['server', '/data', '--certs-dir', '/certs']
+    cap_drop: [ALL]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+      # Adapter ghi object với SSE AES256. Mất khoá này là mất toàn bộ media.
+      MINIO_KMS_SECRET_KEY: ${MINIO_KMS_SECRET_KEY:?}
+      MINIO_BROWSER: 'off'
+    volumes: ['minio-data:/data', 'minio-certs:/certs:ro']
+    networks: [core]
+    depends_on:
+      tls-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ['CMD-SHELL', 'MC_CONFIG_DIR=/tmp/.mc MC_HOST_local=https://localhost:9000 mc --insecure ready local']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 768m
+    cpus: 0.25
+
+  # Bucket riêng tư và tài khoản chỉ đọc/ghi object trong bucket đó; api không cầm tài khoản root.
+  minio-init:
+    <<: [*oneshot, *defaults]
+    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio@sha256:a5d54a78afeaed84a5e8b58e68bb19257945156cecf1ed3bf463e9301a514ac4}
+    cap_drop: [ALL]
+    entrypoint: ['sh', '-euc']
+    command:
+      - |
+        mc mb --ignore-existing demo/hanlo-media
+        echo '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject"],"Resource":["arn:aws:s3:::hanlo-media/*"]},{"Effect":"Allow","Action":["s3:ListBucket"],"Resource":["arn:aws:s3:::hanlo-media"]}]}' > /tmp/policy.json
+        mc admin policy create demo hanlo-media-rw /tmp/policy.json
+        printf '%s\n%s\n' "$$MINIO_APP_USER" "$$MINIO_APP_PASSWORD" | mc admin user add demo >/dev/null
+        mc admin policy attach demo hanlo-media-rw --user "$$MINIO_APP_USER" >/dev/null || \
+          mc admin user info demo "$$MINIO_APP_USER" | grep -q hanlo-media-rw
+    environment:
+      MC_CONFIG_DIR: /tmp/.mc
+      SSL_CERT_FILE: /ca/public.crt
+      MC_HOST_demo: https://${MINIO_ROOT_USER:?}:${MINIO_ROOT_PASSWORD:?}@minio:9000
+      MINIO_APP_USER: ${MINIO_APP_USER:?}
+      MINIO_APP_PASSWORD: ${MINIO_APP_PASSWORD:?}
+    volumes: ['minio-ca:/ca:ro']
+    networks: [core]
+    depends_on:
+      minio: { condition: service_healthy }
+    mem_limit: 256m
+    cpus: 0.2
+
+  clamav:
+    <<: *defaults
+    # clamav/clamav chỉ có amd64; bản Debian cùng nhà phát hành có arm64 (duyệt 14/12/2026).
+    image: clamav/clamav-debian:stable@sha256:e079692100c1c8b4d615dcecf9f198f192193cd384c66575680859823868676a
+    # Entrypoint gốc để `tail` làm PID 1: clamd chết (hết RAM) thì container vẫn "Up" và không ai
+    # khởi động lại. Ở đây clamd là PID 1, freshclam chạy nền; entrypoint gốc vẫn lo quyền và cấu hình.
+    command:
+      - sh
+      - -euc
+      - |
+        [ -f /var/lib/clamav/main.cvd ] || freshclam --foreground --stdout
+        freshclam --checks=2 --daemon --foreground --stdout --user=clamav &
+        exec clamd --foreground
+    environment:
+      # Nạp lại chữ ký tại chỗ: mặc định giữ hai bản trong RAM, đỉnh gấp đôi.
+      CLAMD_CONF_ConcurrentDatabaseReload: 'no'
+    volumes: ['clamav-data:/var/lib/clamav']
+    networks: [core, egress]
+    healthcheck:
+      test: ['CMD', 'clamdcheck.sh']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 300s
+      start_interval: 5s
+    mem_limit: 2g
+    cpus: 0.4
+
+  mailpit:
+    <<: *defaults
+    image: axllent/mailpit:latest@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    cap_drop: [ALL]
+    environment:
+      MP_MAX_MESSAGES: '500'
+    ports: ['127.0.0.1:8125:8025']
+    networks: [core, mail-ui]
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    mem_limit: 128m
+    cpus: 0.05
+
+  mail-bridge:
+    <<: *node
+    image: ${BACKEND_IMAGE:-hanlo-backend:tn1}
+    pull_policy: never
+    command: ['node', '/bridge/ses-to-mailpit.mjs']
+    environment:
+      MAILPIT_URL: http://mailpit:8025
+    volumes: ['./ses-to-mailpit.mjs:/bridge/ses-to-mailpit.mjs:ro']
+    networks: [core]
+    depends_on:
+      mailpit: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'node', '-e', 'fetch("http://127.0.0.1:8080/health").then(r=>process.exit(r.ok?0:1),()=>process.exit(1))']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+      start_interval: 3s
+    mem_limit: 128m
+    cpus: 0.05
+
+  migrate:
+    <<: [*oneshot, *node]
+    image: ${BACKEND_IMAGE:-hanlo-backend:tn1}
+    pull_policy: never
+    command: ['node', 'dist/scripts/operations/bounded-prisma-migrate-deploy.js']
+    environment:
+      DATABASE_URL: postgresql://hsk:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?schema=public
+    networks: [core]
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 512m
+    cpus: 1.0
+
+  rag-migrate:
+    <<: [*oneshot, *node]
+    image: ${RAG_IMAGE:-hanlo-rag-api:tn1}
+    pull_policy: never
+    command: ['node', 'dist/scripts/migrate.js']
+    environment:
+      AI_DATABASE_URL: postgresql://rag:${AI_POSTGRES_PASSWORD:?}@ai-postgres:5432/${AI_POSTGRES_DB:?}
+    networks: [ai]
+    depends_on:
+      ai-postgres: { condition: service_healthy }
+    mem_limit: 256m
+    cpus: 0.2
+
+  api: &api
+    <<: *node
+    image: ${BACKEND_IMAGE:-hanlo-backend:tn1}
+    pull_policy: never
+    environment: *backend-env
+    volumes: ['minio-ca:/ca:ro']
+    networks: [core, web]
+    depends_on: &api-deps
+      migrate: { condition: service_completed_successfully }
+      minio-init: { condition: service_completed_successfully }
+      clamav: { condition: service_healthy }
+      mail-bridge: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'node', '-e', 'fetch("http://127.0.0.1:3000/api/v1/health").then(r=>process.exit(r.ok?0:1),()=>process.exit(1))']
+      # 20 request/phút là trần chung của API theo IP: start_interval 5s vẫn dưới trần.
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 5s
+    mem_limit: 1g
+    cpus: 1.0
+
+  worker:
+    <<: *node
+    image: ${BACKEND_IMAGE:-hanlo-backend:tn1}
+    pull_policy: never
+    command: ['node', 'dist/src/worker.js']
+    environment: *backend-env
+    volumes: ['minio-ca:/ca:ro']
+    networks: [core]
+    depends_on: *api-deps
+    healthcheck:
+      # Worker không có HTTP: bộ lập lịch pg-boss của nó đóng dấu cron_on khoảng mỗi phút.
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          const{PrismaClient}=require("@prisma/client");const p=new PrismaClient();
+          p.$$queryRaw`SELECT 1 FROM pgboss.version WHERE cron_on > now() - interval '3 minutes'`
+          .then(r=>process.exit(r.length?0:1),()=>process.exit(1))
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 120s
+      start_interval: 10s
+    # Job đang chạy được chờ tới 30 giây khi tắt; mặc định 10 giây của Docker sẽ cắt ngang.
+    stop_grace_period: 40s
+    mem_limit: 512m
+    cpus: 0.2
+
+  frontend:
+    <<: *node
+    image: ${FRONTEND_IMAGE:-hanlo-frontend:tn1}
+    pull_policy: never
+    environment:
+      BACKEND_API_URL: http://api:3000
+      APP_ORIGIN: ${APP_ORIGIN:?}
+    tmpfs: ['/tmp', '/app/.next/cache:uid=1000,gid=1000,size=256m']
+    ports: ['127.0.0.1:3400:3000']
+    networks: [web, edge]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'node', '-e', 'fetch("http://127.0.0.1:3000/privacy").then(r=>process.exit(r.ok?0:1),()=>process.exit(1))']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+      start_interval: 3s
+    mem_limit: 768m
+    cpus: 0.5
+
+  rag-api:
+    <<: *node
+    image: ${RAG_IMAGE:-hanlo-rag-api:tn1}
+    pull_policy: never
+    environment:
+      NODE_ENV: production
+      AI_RAG_HOST: 0.0.0.0
+      AI_RAG_PORT: '3300'
+      AI_RAG_SHARED_SECRET: ${AI_RAG_SHARED_SECRET:?}
+      AI_DATABASE_URL: postgresql://rag:${AI_POSTGRES_PASSWORD:?}@ai-postgres:5432/${AI_POSTGRES_DB:?}
+      AI_EMBEDDING_DIMENSIONS: '768'
+      # Production chỉ nhận provider gemini. Chưa có key thì service vẫn lên và trả /health; chat tắt.
+      AI_PROVIDER: gemini
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-unset-chat-disabled}
+      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-unset-chat-disabled}
+      AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-unset-chat-disabled}
+    networks: [ai]
+    depends_on:
+      rag-migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ['CMD', 'node', '-e', 'fetch("http://127.0.0.1:3300/health").then(r=>process.exit(r.ok?0:1),()=>process.exit(1))']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+      start_interval: 3s
+    mem_limit: 384m
+    cpus: 0.1
+
+  cloudflared:
+    <<: *defaults
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+    command: ['tunnel', '--no-autoupdate', '--metrics', '127.0.0.1:2000', 'run']
+    cap_drop: [ALL]
+    read_only: true
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    networks: [edge]
+    depends_on:
+      frontend: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'cloudflared', 'tunnel', '--metrics', '127.0.0.1:2000', 'ready']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    mem_limit: 128m
+    cpus: 0.1
+
+  # Chỉ sống trong lúc load-demo.sh chạy. NODE_ENV=test nâng trần 20 request/phút của route CMS;
+  # vẫn MinIO, ClamAV thật và vẫn 5 file media/phút/admin. Không cổng, chỉ ở mạng core.
+  loader-api:
+    <<: [*oneshot, *api]
+    profiles: [load]
+    environment:
+      <<: *backend-env
+      NODE_ENV: test
+      JWT_EXPIRES_IN: 24h
+    networks: [core]
+    mem_limit: 512m
+
+  tools:
+    <<: [*oneshot, *defaults]
+    profiles: [load]
+    image: ${TOOLS_IMAGE:-hanlo-backend-tools:tn1}
+    pull_policy: never
+    cap_drop: [ALL]
+    command: ['bash', '/deploy/load-steps.sh']
+    environment:
+      DATABASE_URL: postgresql://hsk:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?schema=public
+      API_BASE_URL: http://loader-api:3000/api/v1
+      TS_NODE_TRANSPILE_ONLY: 'true'
+      DEMO_ADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:?}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?}
+      DEMO_LEARNER_PASSWORD: ${DEMO_LEARNER_PASSWORD:?}
+    volumes:
+      - .:/deploy:ro
+      - loader-state:/state
+      - ${SEEDDATA_DIR:-./no-seeddata}:/seeddata:ro
+      - ${DEMO_IMAGES_DIR:-./no-images}:/images:ro
+    networks: [core]
+    mem_limit: 1536m
+    cpus: 1.0
+
+networks:
+  core: { internal: true, labels: *labels }
+  web: { internal: true, labels: *labels }
+  ai: { internal: true, labels: *labels }
+  edge: { labels: *labels }
+  egress: { labels: *labels }
+  mail-ui: { labels: *labels }
+
+volumes:
+  postgres-data: { labels: *labels }
+  ai-postgres-data: { labels: *labels }
+  minio-data: { labels: *labels }
+  minio-certs: { labels: *labels }
+  minio-ca: { labels: *labels }
+  clamav-data: { labels: *labels }
+  loader-state: { labels: *labels }

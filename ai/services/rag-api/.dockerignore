@@ -1,0 +1,30 @@
+# Build context cho ai/services/rag-api/Dockerfile — chặn mọi thứ không cần hoặc nhạy cảm.
+
+# Secrets/env: chặn mọi file .env, .env.* — kể cả .env.example.
+.env
+.env.*
+
+# Version control
+.git
+.gitignore
+
+# Dependencies, build output — dựng lại trong image
+node_modules
+dist
+*.tsbuildinfo
+
+# Test và bộ đánh giá (không chạy trong image)
+test
+eval
+coverage
+**/*.spec.ts
+
+# Nội dung local không bao giờ vào image
+seeddata
+reverse
+demo
+
+# Logs, OS noise
+*.log
+logs
+.DS_Store
