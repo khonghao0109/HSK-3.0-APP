@@ -910,7 +910,8 @@
               "type": "string",
               "enum": [
                 "analytics",
-                "marketing"
+                "marketing",
+                "pronunciation"
               ]
             }
           }
@@ -15759,6 +15760,83 @@
           "AdminContentReport"
         ]
       }
+    },
+    "/api/v1/pronunciation/assessments": {
+      "post": {
+        "operationId": "PronunciationController_assess",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "audio",
+                  "wordId"
+                ],
+                "properties": {
+                  "audio": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "wordId": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PronunciationAssessmentDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "M7.2 (Q500, Q505): the tones of a recorded word; nothing is stored.",
+        "tags": [
+          "Pronunciation"
+        ]
+      }
     }
   },
   "info": {
@@ -16215,7 +16293,8 @@
           "type": {
             "enum": [
               "analytics",
-              "marketing"
+              "marketing",
+              "pronunciation"
             ],
             "type": "string"
           },
@@ -28180,6 +28259,83 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "PronunciationSyllableDto": {
+        "type": "object",
+        "properties": {
+          "heardTone": {
+            "type": "number",
+            "nullable": true,
+            "description": "The tone nearest to what was said; null when it cannot be told."
+          },
+          "verdict": {
+            "description": "`close`: tones 2 and 3 said for each other (Q505).",
+            "enum": [
+              "correct",
+              "close",
+              "wrong",
+              "uncertain"
+            ],
+            "type": "string"
+          },
+          "initialFinal": {
+            "type": "string",
+            "enum": [
+              "not_scored"
+            ]
+          },
+          "hanzi": {
+            "type": "string",
+            "description": "A 儿 that only colours the syllable is part of it."
+          },
+          "pinyin": {
+            "type": "string",
+            "description": "As written in the dictionary."
+          },
+          "expectedTone": {
+            "type": "number",
+            "description": "The tone to say after sandhi; 5 is neutral."
+          },
+          "acceptedTones": {
+            "description": "Every tone that counts as right, the written one first.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "heardTone",
+          "verdict",
+          "initialFinal",
+          "hanzi",
+          "pinyin",
+          "expectedTone",
+          "acceptedTones"
+        ]
+      },
+      "PronunciationAssessmentDto": {
+        "type": "object",
+        "properties": {
+          "wordId": {
+            "type": "number"
+          },
+          "experimental": {
+            "type": "boolean",
+            "description": "Always true: the scoring is labelled as a trial (Q505)."
+          },
+          "syllables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PronunciationSyllableDto"
+            }
+          }
+        },
+        "required": [
+          "wordId",
+          "experimental",
+          "syllables"
         ]
       },
       "ApiResponseMetaDto": {

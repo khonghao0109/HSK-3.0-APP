@@ -13,10 +13,13 @@ const documentState = z.object({
   effectiveAt: z.string().nullable(),
   deadline: z.string().nullable(),
 });
-export const optionalConsent = z.object({ type: z.enum(['analytics', 'marketing']), granted: z.boolean() });
+const OPTIONAL_TYPES = ['analytics', 'marketing', 'pronunciation'] as const;
+export const optionalConsent = z.object({ type: z.enum(OPTIONAL_TYPES), granted: z.boolean() });
+const unknownConsent = z.object({ type: z.string().refine((type) => !(OPTIONAL_TYPES as readonly string[]).includes(type)) });
 const consents = z.object({
   documents: z.array(documentState),
-  optional: z.array(optionalConsent),
+  // A server newer than this app may know more types: those are left out, not an error.
+  optional: z.preprocess((list) => (Array.isArray(list) ? list.filter((entry) => !unknownConsent.safeParse(entry).success) : list), z.array(optionalConsent)),
 });
 
 export type DocumentConsentState = z.infer<typeof documentState>;

@@ -151,6 +151,7 @@ enum ConsentType {
   privacy
   analytics
   marketing
+  pronunciation
 }
 
 /// M1.7b2 (Q192): how a consent row was written.

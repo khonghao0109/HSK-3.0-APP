@@ -3376,6 +3376,23 @@ export interface paths {
         patch: operations["AdminContentReportController_transitionAppeal"];
         trace?: never;
     };
+    "/api/v1/pronunciation/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** M7.2 (Q500, Q505): the tones of a recorded word; nothing is stored. */
+        post: operations["PronunciationController_assess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3535,7 +3552,7 @@ export interface components {
         };
         OptionalConsentStateDto: {
             /** @enum {string} */
-            type: "analytics" | "marketing";
+            type: "analytics" | "marketing" | "pronunciation";
             granted: boolean;
         };
         UserConsentsResponseDto: {
@@ -6704,6 +6721,31 @@ export interface components {
             /** @description Shown to the learner; required for `rejected`. */
             reply?: string;
         };
+        PronunciationSyllableDto: {
+            /** @description The tone nearest to what was said; null when it cannot be told. */
+            heardTone: number | null;
+            /**
+             * @description `close`: tones 2 and 3 said for each other (Q505).
+             * @enum {string}
+             */
+            verdict: "correct" | "close" | "wrong" | "uncertain";
+            /** @enum {string} */
+            initialFinal: "not_scored";
+            /** @description A 儿 that only colours the syllable is part of it. */
+            hanzi: string;
+            /** @description As written in the dictionary. */
+            pinyin: string;
+            /** @description The tone to say after sandhi; 5 is neutral. */
+            expectedTone: number;
+            /** @description Every tone that counts as right, the written one first. */
+            acceptedTones: number[];
+        };
+        PronunciationAssessmentDto: {
+            wordId: number;
+            /** @description Always true: the scoring is labelled as a trial (Q505). */
+            experimental: boolean;
+            syllables: components["schemas"]["PronunciationSyllableDto"][];
+        };
         ApiResponseMetaDto: {
             /** Format: date-time */
             timestamp: string;
@@ -7272,7 +7314,7 @@ export interface operations {
                 "X-Request-ID"?: components["parameters"]["RequestId"];
             };
             path: {
-                type: "analytics" | "marketing";
+                type: "analytics" | "marketing" | "pronunciation";
             };
             cookie?: never;
         };
@@ -14214,6 +14256,42 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["AdminContentReportDetailDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    PronunciationController_assess: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    audio: string;
+                    wordId: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["PronunciationAssessmentDto"];
                         meta: components["schemas"]["ApiResponseMetaDto"];
                     };
                 };

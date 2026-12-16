@@ -42,6 +42,10 @@ import {
   LearnerVideoController,
   videoReadLimit,
 } from '../../video/learner-video.controller';
+import {
+  PronunciationController,
+  pronunciationAssessmentLimit,
+} from '../../pronunciation/pronunciation.controller';
 import { LevelsController, levelsReadLimit } from '../levels.controller';
 
 function withNodeEnv(nodeEnv: string, run: () => void): void {
@@ -322,6 +326,12 @@ describe('learner route limits', () => {
       LearnerVideoController.prototype,
       'detail',
       videoReadLimit,
+    ],
+    [
+      'PronunciationController.assess',
+      PronunciationController.prototype,
+      'assess',
+      pronunciationAssessmentLimit,
     ],
     [
       'LevelsController.getLevels',

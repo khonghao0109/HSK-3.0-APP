@@ -267,6 +267,7 @@ describe('Consent API E2E', () => {
           optional: [
             { type: 'analytics', granted: false },
             { type: 'marketing', granted: false },
+            { type: 'pronunciation', granted: false },
           ],
         });
       }
@@ -348,6 +349,7 @@ describe('Consent API E2E', () => {
       expect((res.body as Envelope<ConsentsResponse>).data.optional).toEqual([
         { type: 'analytics', granted: true },
         { type: 'marketing', granted: false },
+        { type: 'pronunciation', granted: false },
       ]);
       expect(
         (await consentAudits(userId)).map((a) => [a.action, a.afterSummary]),
@@ -410,6 +412,7 @@ describe('Consent API E2E', () => {
       expect(dataB.optional).toEqual([
         { type: 'analytics', granted: false },
         { type: 'marketing', granted: false },
+        { type: 'pronunciation', granted: false },
       ]);
 
       await http()

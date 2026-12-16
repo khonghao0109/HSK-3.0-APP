@@ -2209,3 +2209,12 @@ Migration `20261216090000_content_report`: enum `ContentReportCategory`, `Conten
 - Ảnh hưởng API: route mới ở `docs/api/api.md` A.16; `GET /admin/dashboard` thêm `operations.overdueContentReports`.
 - Rollback: forward-only. App cũ không đọc hai bảng. Worker cũ không có handler cho lịch đã đăng ký nên job chờ tới khi hết hạn, không xoá gì.
 - Kiểm tự động: `test/content-report.e2e-spec.ts`, `test/privacy-evidence.e2e-spec.ts`.
+
+## 59. Đồng ý gửi bản ghi để chấm phát âm — `ConsentType.pronunciation` (M7.2, Q386)
+
+Migration `20261217090000_consent_type_pronunciation`: một lệnh `ALTER TYPE "ConsentType" ADD VALUE`. Additive, không backfill, không khoá bảng.
+
+- **Rollback: forward-only**, PostgreSQL không có `DROP VALUE`. Khi đã có người bật consent này, app cũ đọc `Consent` của họ sẽ lỗi vì Prisma cũ không
+  biết giá trị mới. Phải chạy lại app cũ thì xoá các dòng đó trước (mất lựa chọn của người học, họ sẽ được hỏi lại): `DELETE FROM "Consent" WHERE "type" = 'pronunciation'`.
+- App mobile bản cũ báo lỗi ở màn Đồng ý và Hồ sơ khi gặp `type` lạ: cập nhật app trước khi đưa backend này lên demo.
+- Kiểm tự động: `test/consent.e2e-spec.ts`, `test/pronunciation.e2e-spec.ts`.

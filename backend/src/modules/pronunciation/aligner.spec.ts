@@ -1,4 +1,5 @@
-import { prepareForAlignment, syllableSpans } from './aligner';
+import { HanziAligner, prepareForAlignment, syllableSpans } from './aligner';
+import { AlignerSource } from './aligner-source';
 
 const interval = (text: string, start: number, end: number) => ({
   text,
@@ -81,5 +82,20 @@ describe('prepareForAlignment', () => {
   it('copes with a clip of pure silence', () => {
     const { samples } = prepareForAlignment(new Float32Array(1600));
     expect(samples.every((v) => Math.abs(v) <= 0.005)).toBe(true);
+  });
+});
+
+describe('AlignerSource', () => {
+  it('loads the model once for everyone, and again after a failed load', async () => {
+    const model = { align: jest.fn() };
+    const load = jest
+      .spyOn(HanziAligner, 'load')
+      .mockRejectedValueOnce(new Error('missing'))
+      .mockResolvedValue(model as never);
+    const source = new AlignerSource();
+    await expect(source.get()).rejects.toThrow('missing');
+    const both = await Promise.all([source.get(), source.get()]);
+    expect(both).toEqual([model, model]);
+    expect(load).toHaveBeenCalledTimes(2);
   });
 });
