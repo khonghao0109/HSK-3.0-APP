@@ -95,6 +95,16 @@ export class ConsentService {
     };
   }
 
+  async hasOptionalConsent(
+    userId: number,
+    type: OptionalConsentTypeName,
+  ): Promise<boolean> {
+    const granted = await this.prisma.consent.count({
+      where: { userId, type, revokedAt: null },
+    });
+    return granted > 0;
+  }
+
   /**
    * Route gate (phase B): true when a mandatory document is `blocked`. One
    * query while no version is registered, two otherwise; nothing is cached

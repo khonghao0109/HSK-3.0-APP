@@ -1,4 +1,5 @@
 /** A.3 / A.3b on mobile (M7.7c Pha G): optional consent and the data export list. */
+import { parseUserConsents } from '../api/consent-contract';
 import { parseDataExports, parseOptionalConsent } from '../api/privacy-contract';
 
 const meta = { requestId: 'r', timestamp: '2026-12-07T00:00:00.000Z' };
@@ -8,6 +9,14 @@ const item = { id: 3, status: 'completed', createdAt: meta.timestamp, completedA
 describe('privacy contracts', () => {
   it('reads the saved optional consent', () => {
     expect(parseOptionalConsent(body({ type: 'marketing', granted: true }))).toEqual({ type: 'marketing', granted: true });
+  });
+
+  it('leaves out the optional consents of a newer server, and still refuses a broken one', () => {
+    const known = [{ type: 'analytics', granted: true }, { type: 'marketing', granted: false }, { type: 'pronunciation', granted: true }];
+    const read = (optional: unknown) => parseUserConsents(body({ documents: [], optional })).optional;
+    expect(read([...known, { type: 'camera', granted: true }])).toEqual(known);
+    expect(() => read([{ type: 'analytics' }])).toThrow();
+    expect(() => read([{ granted: true }])).toThrow();
   });
 
   it.each([

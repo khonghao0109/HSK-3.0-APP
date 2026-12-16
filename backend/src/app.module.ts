@@ -41,6 +41,7 @@ import { RateLimitModule } from './infrastructure/rate-limit/rate-limit.module';
 import { JobsModule } from './infrastructure/jobs/jobs.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { PlacementModule } from './modules/placement/placement.module';
+import { PronunciationModule } from './modules/pronunciation/pronunciation.module';
 import { RemindersModule } from './modules/reminders/reminders.module';
 import { UserModule } from './modules/user/user.module';
 import { LearnerVideoModule } from './modules/video/learner-video.module';
@@ -98,6 +99,7 @@ import { PrismaModule } from './prisma/prisma.module';
     AiModule,
     LearnerVideoModule,
     ContentReportModule,
+    PronunciationModule,
   ],
   controllers: [],
   providers: [

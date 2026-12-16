@@ -181,6 +181,8 @@ Bằng chứng dùng để quyết định:
 - `docker-compose.yml`: PostgreSQL 16, MinIO, ClamAV, Mailpit; profile `test`
   tạo DB tên đúng regex disposable và chạy `prisma migrate deploy` trong
   `pretest:e2e`.
+- (M7.2, 16/12/2026) TL duyệt thêm vào image backend: `ffmpeg` tự biên dịch bản tối giản (LGPL, gọi như tiến trình
+  ngoài) và `sherpa-onnx-node` chạy trong tiến trình cùng model căn chỉnh, để chấm thanh điệu (Q500). Không phải service mới.
 
 ### 12. Chính sách phiên bản và toolchain
 

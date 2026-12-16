@@ -440,14 +440,14 @@ Thiết kế và luật chọn tài khoản: `docs/auth/social-sign-in.md`. `:pr
     là gỡ được;
   - `not_required`: chưa có phiên bản nào; `version`, `sha256`, `effectiveAt` là `null`.
   Đồng ý bản cũ không tính là đồng ý bản mới. `deadline` chỉ khác `null` khi `pending`.
-  `optional` là `[{ type: "analytics", granted }, { type: "marketing", granted }]`, mặc
-  định `false` khi chưa có dòng (Q190).
+  `optional` là `[{ type, granted }]` theo thứ tự `analytics`, `marketing`, `pronunciation` (M7.2), mặc
+  định `false` khi chưa có dòng (Q190). Client phải bỏ qua `type` lạ thay vì báo lỗi.
 - `POST /users/me/consents/accept`: body `{ documents: [{ type, version, sha256 }] }`
   (1–2 phần tử, không lặp `type`). Mỗi phần tử phải khớp một dòng `LegalDocumentVersion` đã đăng ký (cả
   version lẫn hash); sai một phần tử → `400 LEGAL_DOCUMENT_MISMATCH` và không ghi gì.
   Ghi `Consent` với `channel = reconsent`; gọi lặp lại không tạo dòng mới và không ghi
   thêm audit (unique `(userId, type, consentVersion)`).
-- `PUT /users/me/consents/optional/:type`: `type` ∈ `analytics|marketing` (khác → `400`),
+- `PUT /users/me/consents/optional/:type`: `type` ∈ `analytics|marketing|pronunciation` (khác → `400`),
   body `{ granted: boolean }` (boolean JSON thật). Bật: tạo dòng hoặc gỡ `revokedAt` của
   dòng đang có (đặt lại `grantedAt`); tắt: đặt `revokedAt`. Không bao giờ xoá dòng; mỗi
   user một dòng cho mỗi loại. `channel = settings`. Gửi trạng thái đang có là no-op.
@@ -3761,6 +3761,38 @@ code sẽ tự vào spec đó.
 | `GET` | `/analytics/*` | Analytics first-party | M5 |
 | `POST` | `/support/tickets` | Support; báo lỗi nội dung và khiếu nại đã có ở A.16 | M5 |
 | CRUD | `/materials`, `/materials/upload` | Tài liệu học | M7+ |
+
+### A.17 Chấm phát âm (M7.2, Q386, Q500, Q505)
+
+`POST /pronunciation/assessments`, JWT, 20/phút mỗi người học, `Cache-Control: no-store`, HTTP 200. Multipart đúng hai phần: `wordId` và
+file `audio` (WebM, Ogg, M4A/MP4, AAC hoặc WAV PCM 16-bit, nhận theo byte đầu; tối đa 512 KB và 5 giây).
+
+- Server lấy chữ và thanh (`pinyinTone`, thiếu thì `pinyin` có dấu) của từ đã phát hành, không nhận pinyin từ client. Chỉ chấm thanh của từ 1–2 âm tiết.
+- **Không lưu gì**: bản ghi chỉ ở trong bộ nhớ lúc chấm, không ghi đĩa; kết quả không vào DB. Log chỉ có số giây, số ms và nhãn.
+- `data { wordId, experimental: true, syllables }`. Mỗi âm tiết:
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `hanzi`, `pinyin` | Như trong từ điển; 儿 của 儿化 đi cùng âm tiết trước (`点儿`, `diǎn`) |
+| `expectedTone` | Thanh cần đọc **sau** biến điệu (你好 → 2, 3); 一 chỉ thứ tự giữ thanh 1 (一月, 一流); 5 là thanh nhẹ |
+| `acceptedTones` | Mọi thanh được tính đúng, thanh viết trong từ điển đứng đầu (你 trong 你好 → `[3, 2]`) |
+| `heardTone` | Thanh gần nhất với âm nghe được, `null` khi không biết |
+| `verdict` | `correct`; `close` = T2 và T3 đọc lẫn nhau, ghi "nghe gần giống thanh …" theo `heardTone`; `wrong`; `uncertain` = chưa chắc |
+| `initialFinal` | Luôn `not_scored` |
+
+| Mã lỗi | HTTP | Khi nào |
+| --- | --- | --- |
+| `PRONUNCIATION_CONSENT_REQUIRED` | 403 | Chưa đồng ý hoặc đã rút consent `pronunciation` (A.3b); bản ghi không được đọc |
+| `REQUEST_VALIDATION_FAILED`, `MULTIPART_INVALID` | 400 | Thiếu hoặc sai `wordId`, thiếu `audio`, thừa phần |
+| `WORD_NOT_FOUND` | 404 | Từ chưa phát hành hoặc đã xoá |
+| `UPLOAD_TOO_LARGE` | 413 | Trên 512 KB |
+| `PRONUNCIATION_AUDIO_UNSUPPORTED` | 415 | Định dạng khác |
+| `PRONUNCIATION_TOO_LONG`, `PRONUNCIATION_WORD_UNSUPPORTED` | 422 | Từ trên 2 âm tiết; pinyin không khớp chữ hoặc không có thanh |
+| `PRONUNCIATION_AUDIO_TOO_LONG`, `PRONUNCIATION_AUDIO_UNREADABLE` | 422 | Dài hơn 5 giây; file hỏng hoặc không có luồng âm thanh (bản ghi im lặng vẫn trả 200, mọi âm tiết `uncertain`) |
+| `TOO_MANY_REQUESTS` | 429 | Quá 20/phút |
+| `PRONUNCIATION_BUSY`, `PRONUNCIATION_TIMEOUT`, `PRONUNCIATION_UNAVAILABLE` | 503 | Đang chấm 2 bản ghi trong tiến trình; đọc file quá 5 giây; thiếu `ffmpeg` hoặc model (health vẫn xanh) |
+
+Giới hạn đã biết: cao độ chỉ đo trong khoảng 60–550 Hz. Giọng cao hơn (trẻ nhỏ) có thể bị đọc thấp một quãng tám hoặc ra `uncertain`.
 
 ## Phụ lục
 

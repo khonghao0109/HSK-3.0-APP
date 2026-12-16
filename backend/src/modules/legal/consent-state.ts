@@ -5,7 +5,11 @@
 export const LEGAL_DOCUMENT_TYPES = ['terms', 'privacy'] as const;
 export type LegalDocumentTypeName = (typeof LEGAL_DOCUMENT_TYPES)[number];
 
-export const OPTIONAL_CONSENT_TYPES = ['analytics', 'marketing'] as const;
+export const OPTIONAL_CONSENT_TYPES = [
+  'analytics',
+  'marketing',
+  'pronunciation',
+] as const;
 export type OptionalConsentTypeName = (typeof OPTIONAL_CONSENT_TYPES)[number];
 
 /** Same rule as LegalDocumentVersion_version_check in the migration. */

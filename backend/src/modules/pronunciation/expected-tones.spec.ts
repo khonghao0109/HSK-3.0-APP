@@ -47,6 +47,22 @@ describe('expectedTones', () => {
     expect(accepted('不好', 'bù hǎo')).toEqual(['不4', '好3']);
   });
 
+  it.each([
+    ['你好', 'nǐ hǎo', [2, 3]],
+    ['哪儿有', 'nǎr yǒu', [2, 3]],
+    ['一样', 'yīyàng', [2, 4]],
+    ['一起', 'yīqǐ', [4, 3]],
+    ['一个', 'yī ge', [2, 5]],
+    ['第一', 'dì yī', [4, 1]],
+    ['一月', 'yi1 yue4', [1, 4]],
+    ['一流', 'yi1 liu2', [1, 2]],
+    ['不对', 'bù duì', [2, 4]],
+    ['不好', 'bù hǎo', [4, 3]],
+    ['书店', 'shūdiàn', [1, 4]],
+  ])('says %s %s with tones %j after sandhi', (hanzi, pinyin, spoken) => {
+    expect(expectedTones(hanzi, pinyin)?.map((s) => s.spoken)).toEqual(spoken);
+  });
+
   it('keeps the index of the character in the hanzi', () => {
     expect(expectedTones('一点儿', 'yìdiǎnr')?.map((s) => s.index)).toEqual([
       0, 1,

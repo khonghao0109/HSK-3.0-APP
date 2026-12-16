@@ -56,8 +56,11 @@ export class HanziAligner {
       samples: prepared.samples,
       sampleRate: ALIGN_RATE,
     });
-    const { tiers } = await this.aligner.computeAsync(stream, chars.join(''));
-    const spans = syllableSpans(tiers, chars);
+    // It rejects when a clip is too short to hold the text; the model itself was checked on load.
+    const result = await this.aligner
+      .computeAsync(stream, chars.join(''))
+      .catch(() => null);
+    const spans = result && syllableSpans(result.tiers, chars);
     return (
       spans?.map(({ char, start, end, rimeStart }) => ({
         char,
