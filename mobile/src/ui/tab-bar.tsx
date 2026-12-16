@@ -36,7 +36,8 @@ export function TabBar({ current }: { current: TabKey }) {
               style={styles.tab}
             >
               <Icon name={on ? tab.active : tab.icon} size={22.4} color={on ? color.jade700 : color.stone600} />
-              <Text style={[styles.label, on && styles.labelOn]}>{tab.label}</Text>
+              {/* One line: at the largest text sizes the label wrapped and was cut (MB-08). */}
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[styles.label, on && styles.labelOn]}>{tab.label}</Text>
             </Pressable>
           );
         })}

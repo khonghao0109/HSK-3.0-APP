@@ -42,7 +42,7 @@ export function OnboardingFrame({
               onPress={typeof back === 'string' ? () => router.replace(back) : back}
               style={styles.back}
             >
-              <Icon name="arrow-left" size={24} strokeWidth={2} color={color.navy900} />
+              <Icon name="arrow-left" size={22} strokeWidth={2} color={color.navy900} />
             </Pressable>
           ) : (
             <View style={styles.back} />

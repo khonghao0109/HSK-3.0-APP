@@ -4,6 +4,7 @@
  * live in exam-clock.ts.
  */
 import type { ExamAnswer, ExamGroup, ExamMedia, ExamQuestion, ExamSection, ExamSkill } from '../api/exam-contract';
+import { STATE_TEXT } from '../learn/load-text';
 import { optionLabel } from '../placement/placement-model';
 
 export type FlatQuestion = {
@@ -179,7 +180,7 @@ export const EXAM_ROOM = {
   submitTitle: 'Nộp bài?',
   submitNoEdit: 'Sau khi nộp, bạn không thể sửa bài.',
   submitting: 'Đang nộp bài…',
-  submitOffline: 'Không có kết nối. Kiểm tra mạng rồi thử lại.',
+  submitOffline: STATE_TEXT.offline,
   submitError: 'Không nộp được. Thử lại.',
   reviewTitle: 'Xem lại bài thi',
   reviewHeading: 'Chọn câu hỏi để xem lại',

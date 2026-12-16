@@ -18,8 +18,6 @@ export const EXAM_HISTORY = {
   emptyLevelText: 'Xem tất cả các lần thi của bạn ở mọi cấp HSK.',
   emptyLevelAction: 'Xem tất cả',
   errorTitle: 'Chưa tải được lịch sử thi',
-  errorText: 'Không kết nối được máy chủ. Kiểm tra kết nối rồi thử lại.',
-  retry: 'Thử lại',
   pager: 'Phân trang lịch sử thi',
   previous: 'Trang trước',
   next: 'Trang sau',

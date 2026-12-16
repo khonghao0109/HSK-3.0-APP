@@ -376,5 +376,5 @@ const styles = StyleSheet.create({
   dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted },
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3], marginTop: space[2] },
   // `.btn--danger` of the learner app (Q93).
-  danger: { backgroundColor: '#c73429' },
+  danger: { backgroundColor: color.red700 },
 });

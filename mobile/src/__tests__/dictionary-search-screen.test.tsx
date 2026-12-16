@@ -191,7 +191,7 @@ describe('failures', () => {
     expect(screen.getByText('Bạn tra quá nhanh. Đợi một lát rồi thử lại.')).toBeTruthy();
     expect(rows()).toEqual([]);
     expect(screen.getByText('Kết quả')).toBeTruthy();
-    expect(screen.queryByText('Không tra được lúc này')).toBeNull();
+    expect(screen.queryByText('Không tải được nội dung. Vui lòng thử lại.')).toBeNull();
     expect(screen.queryByText('Gõ chữ Hán, pinyin hoặc nghĩa tiếng Việt để tra từ.')).toBeNull();
     await press('Thử lại');
     expect(pending[2]!.query).toBe('xu');
@@ -231,8 +231,7 @@ describe('failures', () => {
     await type('x');
     await wait();
     await answer(0, fail(500, 'INTERNAL_ERROR'));
-    expect(screen.getByText('Không tra được lúc này')).toBeTruthy();
-    expect(screen.getByText('Vui lòng thử lại.')).toBeTruthy();
+    expect(screen.getByText('Không tải được nội dung. Vui lòng thử lại.')).toBeTruthy();
     expect(screen.getByText('Kết quả')).toBeTruthy();
     await press('Thử lại');
     expect(pending).toHaveLength(2);

@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   thumb: { width: MIN_TOUCH, height: MIN_TOUCH, padding: 4, borderWidth: 1.5, borderColor: 'transparent', borderRadius: radius.sm },
   thumbOn: { borderColor: color.jade700 },
-  thumbNumber: { position: 'absolute', top: 1, left: 3, fontFamily: font.sans, fontSize: 9, color: semantic.textMuted },
+  thumbNumber: { position: 'absolute', top: 1, left: 3, fontFamily: font.sans, fontSize: 11, color: semantic.textMuted },
   stage: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3] },
   board: { flexGrow: 1, flexBasis: 200, aspectRatio: 238 / 144, overflow: 'hidden', borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: color.paper },
   // One column, each as wide as the screen.

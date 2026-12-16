@@ -3,7 +3,7 @@
  * flashcards.html and review-complete.html), M7.7c Pha D.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Linking, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import ReviewSessionScreen from '../app/review/session';
@@ -69,6 +69,11 @@ describe('the grade bar', () => {
 });
 
 describe('starting', () => {
+  it('loads with the shared skeleton, like every other screen (MB-24)', async () => {
+    await show(reviewServer(cards(), () => new Promise<Response>(() => undefined)));
+    expect(screen.getByRole('progressbar', { name: 'Đang tải nội dung' })).toBeTruthy();
+  });
+
   it('resumes the running session without creating one', async () => {
     const server = reviewServer(cards());
     await show(server);
@@ -139,8 +144,10 @@ describe('starting', () => {
       if (call.path === '/review/sessions' && broken) return new NetworkError();
       return undefined;
     });
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     await show(server);
     expect(screen.getByText('Chưa tải được phiên ôn')).toBeTruthy();
+    expect(said).toHaveBeenCalledWith('Chưa tải được phiên ôn. Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.');
     broken = false;
     await press('Thử lại');
     await settle();

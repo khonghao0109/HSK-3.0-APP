@@ -28,7 +28,7 @@ const AMBER = { bg: '#fdf0d5', fg: '#b26a00' };
 const RED = { bg: '#fde4df', fg: '#c8283a' };
 const JADE = { bg: color.jade50, fg: color.jade700 };
 const BLUE = { bg: '#e5eefc', fg: '#1e64e0' };
-const VIOLET = { bg: '#efecfb', fg: '#6a55cf' };
+const VIOLET = { bg: color.violet100, fg: color.violet700 };
 /** Without `open` the tile says the feature is coming. `ai`: only for an account that has the chat (chat-spec §1.3). */
 const EXPLORE: { label: string; icon: IconName; bg: string; fg: string; open?: () => void; ai?: true }[] = [
   { label: 'Thi thử', icon: 'trophy', ...AMBER, open: openExams },
@@ -99,7 +99,7 @@ export default function HomeScreen() {
               onPress={() => show(TOAST_NOTIFICATIONS)}
               style={styles.iconBtn}
             >
-              <Icon name="bell" size={25.6} color="#ffffff" />
+              <Icon name="bell" size={25.6} color={color.paper} />
             </Pressable>
           </View>
           <View style={styles.greet}>
@@ -144,7 +144,7 @@ function GoalGauge({ minutes, target }: { minutes: number; target: number }) {
         cx={c}
         cy={c}
         r={r}
-        stroke={color.jade600}
+        stroke={color.jade700}
         strokeWidth={GAUGE_STROKE}
         fill="none"
         strokeDasharray={[on, length - on]}
@@ -289,7 +289,7 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
             <Icon name="calendar" size={40} color={color.amber500} />
             {due > 0 ? (
               <View testID="review-badge" style={styles.badge}>
-                <Text style={styles.badgeText}>{due > 99 ? '99+' : due}</Text>
+                <Text maxFontSizeMultiplier={1.3} style={styles.badgeText}>{due > 99 ? '99+' : due}</Text>
               </View>
             ) : null}
           </View>
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   hero: { backgroundColor: color.navy900, paddingTop: 4, paddingHorizontal: 18, paddingBottom: 58, overflow: 'hidden' },
   heroArt: { position: 'absolute', top: 13, right: 7, width: 128, height: 107 },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  logo: { minHeight: MIN_TOUCH, textAlignVertical: 'center', paddingTop: 8, fontFamily: font.serifBold, fontSize: 24, color: '#ffffff' },
+  logo: { minHeight: MIN_TOUCH, textAlignVertical: 'center', paddingTop: 8, fontFamily: font.serifBold, fontSize: 24, color: color.paper },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
   greet: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 2 },
   avatar: {
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  h1: { fontFamily: font.sansSemiBold, fontSize: 20, lineHeight: 25, color: '#ffffff' },
+  h1: { fontFamily: font.sansSemiBold, fontSize: 20, lineHeight: 25, color: color.paper },
   date: { marginTop: 2, fontFamily: font.sans, fontSize: 13, color: '#e7ebf5' },
   body: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', marginTop: -49, paddingHorizontal: 15, paddingBottom: 20, gap: 8 },
   stats: { flexDirection: 'row', gap: 8 },
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
   progStrong: { fontFamily: font.sansBold, color: color.navy900 },
   next: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10, backgroundColor: '#f8f1e4' },
   no: { width: 30, height: 30, borderRadius: 15, backgroundColor: color.jade800, alignItems: 'center', justifyContent: 'center' },
-  noText: { fontFamily: font.sansBold, fontSize: 13, color: '#ffffff' },
+  noText: { fontFamily: font.sansBold, fontSize: 13, color: color.paper },
   grow: { flex: 1, gap: 2 },
   nextMeta: { fontFamily: font.sans, fontSize: 12, color: color.stone600 },
   nextTitle: { fontFamily: font.sansBold, fontSize: 15, color: color.navy900 },
@@ -414,11 +414,11 @@ const styles = StyleSheet.create({
     height: 20,
     paddingHorizontal: 4,
     borderRadius: 10,
-    backgroundColor: color.red600,
+    backgroundColor: color.red700,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { fontFamily: font.sansBold, fontSize: 11, color: '#ffffff' },
+  badgeText: { fontFamily: font.sansBold, fontSize: 11, color: color.paper },
   // `.home-explore`: the shortcuts sit in one card, 4 per row.
   explore: {
     flexDirection: 'row',

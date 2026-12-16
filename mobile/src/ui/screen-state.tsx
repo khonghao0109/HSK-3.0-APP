@@ -1,21 +1,19 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { ResourceStatus } from '../learn/use-resource';
+import { STATE_TEXT } from '../learn/load-text';
 import { color, font, fontSize, MIN_TOUCH, semantic, space } from '../theme/tokens';
 import { Button } from './button';
+import { useAnnounce } from './use-announce';
 import { Icon, type IconName } from './icon';
 
-export const STATE_TEXT = {
-  offline: 'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.',
-  error: 'Không tải được nội dung. Vui lòng thử lại.',
-  loading: 'Đang tải nội dung',
-} as const;
+export { STATE_TEXT };
 
 const TONE = {
   jade: { bg: color.jade50, fg: color.jade800, line: 'transparent' },
-  danger: { bg: color.red100, fg: '#b3261e', line: '#f6c9c4' },
-  warn: { bg: '#fff4d6', fg: '#9a5b00', line: '#f0d49a' },
+  danger: { bg: color.red100, fg: color.red800, line: color.alertErrorBorder },
+  warn: { bg: color.amber100, fg: color.amberText, line: '#f0d49a' },
 } as const;
 
 /** `.uxd-state` of state-empty / state-offline: round icon, title, text, actions. */
@@ -37,7 +35,7 @@ export function StateBlock({
   return (
     <View style={styles.state}>
       {/* Only the message is one element: iOS VoiceOver cannot reach a button inside an `accessible` view. */}
-      <View style={styles.message} accessible={alert} accessibilityRole={alert ? 'alert' : undefined}>
+      <View style={styles.message} accessible={alert} accessibilityRole={alert ? 'alert' : undefined} accessibilityLiveRegion={alert ? 'polite' : undefined}>
         <View style={[styles.icon, { backgroundColor: t.bg, borderColor: t.line }]}>
           <Icon name={icon} size={28.8} color={t.fg} />
         </View>
@@ -50,7 +48,10 @@ export function StateBlock({
 }
 
 /** Whole-screen state while there is no data yet (state-loading skeleton, offline, error). */
-export function ScreenState({ status, onRetry }: { status: ResourceStatus; onRetry: () => void }) {
+export function ScreenState({ status, title, compact, onRetry }: { status: ResourceStatus; title?: string; /** Inside a card or above a keyboard: no centring. */ compact?: boolean; onRetry: () => void }) {
+  const { height } = useWindowDimensions();
+  const text = status === 'offline' ? STATE_TEXT.offline : STATE_TEXT.error;
+  useAnnounce(status === 'offline' || status === 'error' ? (title ? `${title}. ${text}` : text) : null);
   if (status === 'loading' || status === 'ready') {
     return (
       <View
@@ -72,15 +73,19 @@ export function ScreenState({ status, onRetry }: { status: ResourceStatus; onRet
       </View>
     );
   }
+  // Mostly inside a scroll view, where flex cannot centre it (MB-25).
   return (
-    <StateBlock
-      icon={status === 'offline' ? 'wifi-off' : 'alert-triangle'}
-      tone={status === 'offline' ? 'danger' : 'warn'}
-      text={status === 'offline' ? STATE_TEXT.offline : STATE_TEXT.error}
-    >
-      {/* The mockup's `.btn`: icon beside the word. The large button pins a leading icon over the label here. */}
-      <Button label="Thử lại" size="md" style={styles.retry} leading={<Icon name="refresh" color="#ffffff" />} onPress={onRetry} />
-    </StateBlock>
+    <View testID="screen-state" style={compact ? null : { minHeight: height * 0.6, justifyContent: 'center' }}>
+      <StateBlock
+        icon={status === 'offline' ? 'wifi-off' : 'alert-triangle'}
+        tone={status === 'offline' ? 'danger' : 'warn'}
+        title={title}
+        text={text}
+      >
+        {/* The mockup's `.btn`: icon beside the word. The large button pins a leading icon over the label here. */}
+        <Button label="Thử lại" size="md" style={styles.retry} leading={<Icon name="refresh" color={color.paper} />} onPress={onRetry} />
+      </StateBlock>
+    </View>
   );
 }
 

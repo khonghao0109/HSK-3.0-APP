@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { color, fontSize, radius, space } from '../theme/tokens';
+import { color, font, fontSize, radius, space } from '../theme/tokens';
 
 /** `.alert--error`; announced by screen readers when it appears. */
 export function ErrorAlert({ message }: { message: string | null }) {
@@ -22,5 +22,5 @@ const styles = StyleSheet.create({
     borderColor: color.alertErrorBorder,
     backgroundColor: color.red100,
   },
-  text: { color: color.alertErrorText, fontSize: fontSize.sm, lineHeight: 19 },
+  text: { color: color.alertErrorText, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19 },
 });

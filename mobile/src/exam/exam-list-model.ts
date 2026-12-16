@@ -36,8 +36,6 @@ export const EXAM_LIST = {
   emptyText: 'Cấp đã chọn chưa có bộ đề đã xuất bản. Chọn cấp khác hoặc quay lại sau.',
   emptyAction: 'Xem tất cả đề',
   errorTitle: 'Chưa tải được danh sách đề',
-  errorText: 'Không kết nối được máy chủ. Kiểm tra kết nối rồi thử lại.',
-  retry: 'Thử lại',
   pager: 'Phân trang danh sách đề',
   previous: 'Trang trước',
   next: 'Trang sau',

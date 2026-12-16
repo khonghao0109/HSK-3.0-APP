@@ -175,7 +175,7 @@ export function ProfilePrivacyRights() {
   );
 }
 
-const DANGER = '#c73429';
+const DANGER = color.red700;
 
 const styles = StyleSheet.create({
   item: { gap: 2, paddingVertical: space[2], paddingHorizontal: space[4] },

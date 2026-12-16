@@ -44,7 +44,7 @@ export function MyReports() {
   useEffect(() => (Platform.OS === 'android' && sentId !== null ? focusForScreenReader(sentTitle.current) : undefined), [sentId]);
 
   if (!data) {
-    return <View style={styles.pad}>{status === 'loading' ? <BlockLoading /> : <ScreenState status={status} onRetry={retry} />}</View>;
+    return <View style={styles.pad}>{status === 'loading' ? <BlockLoading /> : <ScreenState compact status={status} onRetry={retry} />}</View>;
   }
 
   const more = async () => {

@@ -49,7 +49,7 @@ describe('conversationRows', () => {
 
 describe('refusalOf', () => {
   it.each([
-    [new NetworkError(), { kind: 'retry', text: 'Không kết nối được. Kiểm tra mạng rồi thử lại.' }],
+    [new NetworkError(), { kind: 'retry', text: 'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.' }],
     [new AiChatError(404, 'AI_CHAT_NOT_AVAILABLE'), { kind: 'leave' }],
     [new AiChatError(401, null), { kind: 'silent' }],
     [new AiChatError(429, 'AI_DAILY_QUOTA_EXCEEDED', { resetsAt: 'T' }), { kind: 'quota', resetsAt: 'T' }],

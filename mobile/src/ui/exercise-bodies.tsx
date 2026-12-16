@@ -33,7 +33,7 @@ function MarkIcon({ mark }: { mark: Mark }) {
   if (!mark) return null;
   return (
     <View style={[styles.mark, mark === 'wrong' && styles.markWrong]}>
-      <Icon name={mark === 'right' ? 'check' : 'x'} size={12} strokeWidth={3} color="#ffffff" />
+      <Icon name={mark === 'right' ? 'check' : 'x'} size={12} strokeWidth={3} color={color.paper} />
     </View>
   );
 }
@@ -434,7 +434,7 @@ const box = {
 const styles = StyleSheet.create({
   cn: { ...hanText, fontSize: fontSize.lg, color: '#111111', textAlign: 'center' },
   vi: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: '#111111', textAlign: 'center' },
-  wrongText: { color: '#b3261e' },
+  wrongText: { color: color.red800 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   opt: { ...box, flexBasis: '47%', flexGrow: 1, minHeight: 54, padding: space[3] },
   optPicked: { borderWidth: 1.5, borderColor: color.jade700 },
@@ -449,7 +449,7 @@ const styles = StyleSheet.create({
   time: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted, fontVariant: ['tabular-nums'] },
   wave: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 24, overflow: 'hidden' },
   waveBar: { width: 2, borderRadius: 2, backgroundColor: '#d9d8dd' },
-  waveHeard: { backgroundColor: color.jade600 },
+  waveHeard: { backgroundColor: color.jade800 },
   tools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: space[2] },
   speed: { flexDirection: 'row', gap: space[2] },
   tool: { ...box, minWidth: 56, minHeight: MIN_TOUCH, paddingHorizontal: space[3] },
@@ -476,7 +476,7 @@ const styles = StyleSheet.create({
   cnInput: { ...hanText },
   sentence: { ...hanText, fontSize: 22, lineHeight: 36, color: semantic.textStrong },
   blank: { textDecorationLine: 'underline', color: color.jade800 },
-  input: { minHeight: 48, paddingHorizontal: space[3], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: color.paper, fontSize: fontSize.lg, color: semantic.textStrong },
+  input: { minHeight: 48, paddingHorizontal: space[3], borderWidth: 1, borderColor: semantic.borderControl, borderRadius: radius.md, backgroundColor: color.paper, fontFamily: font.sans, fontSize: fontSize.lg, color: semantic.textStrong },
   matching: { gap: space[3] },
   matchRow: { flexDirection: 'row', gap: space[3], alignItems: 'stretch' },
   half: { flex: 1 },

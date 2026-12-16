@@ -153,6 +153,19 @@ describe('start and resume', () => {
     expect(bodies(START)[0]?.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  it('loads with the shared skeleton, like every other screen (MB-24)', async () => {
+    on(START, () => new Promise<Response>(() => undefined));
+    await show();
+    expect(screen.getByRole('progressbar', { name: 'Đang tải nội dung' })).toBeTruthy();
+  });
+
+  it('puts the white option letter on jade 800 (MB-05, 5.3:1)', async () => {
+    on(START, () => ok(view(mcq(1)), 201));
+    await show();
+    const letter = screen.getByText('A', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(letter.parent?.props.style).backgroundColor).toBe('#067a60');
+  });
+
   it('retries a failed start with the same idempotency key, then focuses the question', async () => {
     const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => undefined);
     on(START, () => new NetworkError(), () => ok(view(mcq(1)), 201));

@@ -17,7 +17,7 @@ import {
   courseLeaveTitle,
 } from '../../learn/course-model';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../../theme/tokens';
+import { color, CONTROL_HEIGHT, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic } from '../../theme/tokens';
 import { AppBar } from '../../ui/app-bar';
 import { Button } from '../../ui/button';
 import { CourseMeta, CourseProgress } from '../../ui/course-parts';
@@ -65,13 +65,7 @@ export default function CoursesScreen() {
       <AppBar title="Khoá học" backLabel="Quay lại Trang chủ" fallback="/home" />
       <ScrollView style={styles.body} contentContainerStyle={styles.content}>
         {!data ? (
-          status === 'error' ? (
-            <StateBlock icon="alert-triangle" tone="warn" title="Không tải được danh sách khoá" text="Tiến độ học không bị ảnh hưởng.">
-              <Button label="Thử lại" onPress={retry} />
-            </StateBlock>
-          ) : (
-            <ScreenState status={status} onRetry={retry} />
-          )
+          <ScreenState status={status} onRetry={retry} />
         ) : data.length === 0 ? (
           <StateBlock
             icon="book"
@@ -215,6 +209,6 @@ const styles = StyleSheet.create({
   ghostText: { fontFamily: font.sansSemiBold, fontSize: 14, color: color.stone700 },
   scrim: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: color.scrim },
   dialog: { gap: 12, padding: 20, borderRadius: 16, backgroundColor: semantic.surfaceCard },
-  danger: { minHeight: 50, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#b3261e' },
-  dangerText: { fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: '#ffffff' },
+  danger: { minHeight: CONTROL_HEIGHT, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: color.red800 },
+  dangerText: { fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: color.paper },
 });

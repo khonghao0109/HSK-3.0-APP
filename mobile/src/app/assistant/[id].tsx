@@ -90,7 +90,7 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
       <StatusBar style="light" />
       <View style={styles.bar}>
         <Pressable accessibilityRole="button" accessibilityLabel={toQuestion ? CHAT.backToQuestion : CHAT.back} onPress={toList} style={styles.barBtn}>
-          <Icon name="arrow-left" size={24} strokeWidth={2} color="#ffffff" />
+          <Icon name="arrow-left" size={22} strokeWidth={2} color={color.paper} />
         </Pressable>
         <Text accessibilityRole="header" style={styles.title} numberOfLines={1} maxFontSizeMultiplier={2}>
           {CHAT.title}
@@ -152,7 +152,7 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
               <TextInput
                 accessibilityLabel={CHAT.input}
                 placeholder={CHAT.placeholder}
-                placeholderTextColor="#85848a"
+                placeholderTextColor={semantic.textPlaceholder}
                 style={styles.input}
                 value={text}
                 onChangeText={setText}
@@ -166,7 +166,7 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
               />
               {/* Busy, not `disabled`: it keeps the screen reader's focus; the hook lets one request through. */}
               <Pressable accessibilityRole="button" accessibilityLabel={CHAT.send} accessibilityState={{ busy: chat.busy }} onPress={submit} style={[styles.send, chat.busy && styles.waiting]}>
-                <Icon name="send-fill" size={20} color="#ffffff" />
+                <Icon name="send-fill" size={20} color={color.paper} />
               </Pressable>
             </View>
             <Text style={styles.note}>{CHAT.note}</Text>
@@ -262,20 +262,20 @@ function Halt({ title, text, children }: { title: string; text: string; children
 }
 
 // `--m05-*` of docs/ui_reference/mobile/css/m05.css.
-const VIOLET = { bubble: '#8b78e0', strong: '#7a63d6', soft: '#efecfb', spark: '#b7a3fb', line: '#efebe6' };
+const VIOLET = { bubble: color.violet600, strong: color.violet600, soft: color.violet100, spark: '#b7a3fb', line: '#efebe6' };
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.navy900 },
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 2, backgroundColor: color.navy900 },
   barBtn: { width: 52, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontFamily: font.sansBold, fontSize: 17, color: '#ffffff' },
+  title: { flex: 1, textAlign: 'center', fontFamily: font.sansBold, fontSize: 17, color: color.paper },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   log: { flex: 1 },
   logContent: { flexGrow: 1, padding: space[3], gap: space[3] },
   // `.as-user`: the learner's bubble, right, at most 82% wide.
   question: { alignSelf: 'flex-end', maxWidth: '82%', paddingTop: 10, paddingBottom: 6, paddingHorizontal: 15, borderRadius: 13, backgroundColor: VIOLET.bubble },
-  questionText: { ...hanText, fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: '#fbfaff' },
-  questionTime: { alignSelf: 'flex-end', fontFamily: font.sans, fontSize: 11, lineHeight: 14, color: '#eceaff' },
+  questionText: { ...hanText, fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: color.paper },
+  questionTime: { alignSelf: 'flex-end', fontFamily: font.sans, fontSize: 11, lineHeight: 14, color: color.paper },
   // `.as-bot`: avatar, then the card and what belongs to it.
   answer: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
   avatar: { width: 42, height: 42, borderRadius: 21 },
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   // `.uxa-bubble--warn`.
   warn: { paddingVertical: space[3], paddingHorizontal: space[4], borderRadius: radius.md, borderWidth: 1, borderColor: '#f0d9a4', backgroundColor: color.amber100, gap: 2 },
   warnTitle: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textStrong },
-  warnText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: '#7a5105' },
+  warnText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: color.amberText },
   // Wraps under large text: each button keeps its full label.
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   fine: { fontFamily: font.sans, fontSize: fontSize.xs, lineHeight: 18, color: semantic.textMuted },
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   turns: { fontFamily: font.sans, fontSize: fontSize.xs, lineHeight: 16, color: semantic.textMuted },
   composeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
   // Grows with the text up to a few lines; the mockup's 34.5px row is under the 44px touch minimum.
-  input: { flex: 1, minHeight: MIN_TOUCH, maxHeight: 120, paddingVertical: 10, paddingHorizontal: space[3], borderRadius: 9, borderWidth: 1, borderColor: '#e3e0dd', backgroundColor: semantic.surfaceCard, fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textStrong },
+  input: { flex: 1, minHeight: MIN_TOUCH, maxHeight: 120, paddingVertical: 10, paddingHorizontal: space[3], borderRadius: 9, borderWidth: 1, borderColor: semantic.borderControl, backgroundColor: semantic.surfaceCard, fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textStrong },
   send: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET.strong },
   waiting: { opacity: 0.5 },
   note: { paddingBottom: space[2], textAlign: 'center', fontFamily: font.sans, fontSize: 11, color: semantic.textMuted },

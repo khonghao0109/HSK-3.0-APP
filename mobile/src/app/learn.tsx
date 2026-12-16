@@ -146,17 +146,17 @@ const HAIRLINE = '#efe9e2';
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.navy900 },
   head: { height: 59, justifyContent: 'center', paddingHorizontal: 16, paddingBottom: 12 },
-  logo: { fontFamily: font.serifBold, fontSize: 24, color: '#ffffff' },
+  logo: { fontFamily: font.serifBold, fontSize: 24, color: color.paper },
   sheet: { flex: 1, marginTop: -12, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: semantic.surfaceCanvas },
   sheetContent: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingBottom: 72 },
   courseLink: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', minHeight: MIN_TOUCH, paddingHorizontal: 16 },
   courseLinkText: { fontFamily: font.sansSemiBold, fontSize: 15, color: color.jade800 },
-  // `.path-tabs`/`.path-tab` of m02.css: 10px labels, the picked one 12.5px bold and wider.
+  // `.path-tabs`/`.path-tab` of m02.css: 11px labels, the picked one 12.5px bold and wider.
   tabs: { flexGrow: 0, height: 45, borderBottomWidth: 1, borderBottomColor: HAIRLINE, paddingLeft: 11, paddingRight: 6 },
   tab: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, justifyContent: 'flex-end', paddingHorizontal: 6, paddingBottom: 10 },
   tabOn: { paddingHorizontal: 11 },
-  tabText: { fontFamily: font.sansMedium, fontSize: 10, color: '#3c4757' },
-  tabTextOn: { fontFamily: font.sansBold, fontSize: 12.5, color: color.jade700 },
+  tabText: { fontFamily: font.sansMedium, fontSize: 11, color: color.slate700 },
+  tabTextOn: { fontFamily: font.sansBold, fontSize: 12.5, color: color.jade800 },
   tabLine: { position: 'absolute', left: 11, right: 11, bottom: -1, height: 3, borderRadius: 3, backgroundColor: color.jade600 },
   panel: { paddingHorizontal: 16, paddingTop: 14 },
   title: { fontFamily: font.sansBold, fontSize: 15.5, lineHeight: 20, color: semantic.textStrong },

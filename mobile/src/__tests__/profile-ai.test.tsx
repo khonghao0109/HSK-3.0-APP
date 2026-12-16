@@ -99,7 +99,7 @@ describe('Hồ sơ: the AI tutor switch', () => {
 
   it.each([
     ['a refusal', () => fail(500, 'INTERNAL_ERROR'), 'Chưa lưu được lựa chọn. Thử lại sau ít phút.'],
-    ['no network', () => new NetworkError(), 'Không kết nối được. Kiểm tra mạng rồi thử lại.'],
+    ['no network', () => new NetworkError(), 'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.'],
   ])('goes back to the server value after %s, and says so', async (_name, reply, sentence) => {
     // Offline, the status cannot be read either: the switch and its sentence must stay.
     let failing = false;

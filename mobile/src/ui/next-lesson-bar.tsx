@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, font, MIN_TOUCH, semantic } from '../theme/tokens';
+import { color, font, MIN_TOUCH, semantic, elevation } from '../theme/tokens';
 import { Icon } from './icon';
 
 // m02.css `--m02-hairline`, `--m02-bar-bg`.
@@ -35,7 +35,7 @@ export function NextLessonBar({
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={actionLabel} onPress={onPress} style={styles.btn}>
         <Text style={styles.btnText}>{action}</Text>
-        <Icon name="arrow-right" size={15} strokeWidth={2.2} color="#ffffff" />
+        <Icon name="arrow-right" size={15} strokeWidth={2.2} color={color.paper} />
       </Pressable>
     </View>
   );
@@ -56,14 +56,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: HAIRLINE,
     backgroundColor: '#f3f5ec',
-    shadowColor: '#14182b',
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: -2 },
-    elevation: 2,
+    ...elevation.e1,
   },
   grow: { flex: 1, minWidth: 0 },
-  label: { fontFamily: font.sans, fontSize: 10, color: semantic.textStrong },
+  label: { fontFamily: font.sans, fontSize: 11, color: semantic.textStrong },
   title: { fontFamily: font.sansSemiBold, fontSize: 14, color: semantic.textStrong },
   btn: {
     flexDirection: 'row',
@@ -75,5 +71,5 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: color.jade800,
   },
-  btnText: { fontFamily: font.sansBold, fontSize: 12, color: '#ffffff' },
+  btnText: { fontFamily: font.sansBold, fontSize: 12, color: color.paper },
 });

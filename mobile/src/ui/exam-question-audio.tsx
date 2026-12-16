@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   note: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
   player: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3] },
   track: { flexGrow: 1, flexBasis: 80, height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: semantic.borderStrong },
-  trackHeard: { height: 6, backgroundColor: color.jade600 },
+  trackHeard: { height: 6, backgroundColor: color.jade800 },
   clock: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textBody, fontVariant: ['tabular-nums'] },
   play: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: semantic.actionPrimary },
   off: { opacity: 0.5 },

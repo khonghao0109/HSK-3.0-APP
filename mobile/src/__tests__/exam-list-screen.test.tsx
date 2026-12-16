@@ -235,7 +235,7 @@ describe('without tests to show', () => {
     api.failNext({ status: 500, code: 'INTERNAL_ERROR' }, (call) => call.path.startsWith('/exam/tests'));
     await show(api);
     expect(screen.getByText('Chưa tải được danh sách đề')).toBeTruthy();
-    expect(screen.getByText('Không kết nối được máy chủ. Kiểm tra kết nối rồi thử lại.')).toBeTruthy();
+    expect(screen.getByText('Không tải được nội dung. Vui lòng thử lại.')).toBeTruthy();
     expect(screen.queryByText('Đề thi thử HSK 1 - số 1')).toBeNull();
     await press('button', 'Thử lại');
     expect(screen.queryByText('Chưa tải được danh sách đề')).toBeNull();
@@ -247,7 +247,7 @@ describe('without tests to show', () => {
     api.failNext('network');
     await show(api);
     expect(screen.getByText('Chưa tải được danh sách đề')).toBeTruthy();
-    expect(screen.getByText('Không kết nối được máy chủ. Kiểm tra kết nối rồi thử lại.')).toBeTruthy();
+    expect(screen.getByText('Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.')).toBeTruthy();
     await press('button', 'Thử lại');
     expect(screen.getByText('Đề thi thử HSK 1 - số 1')).toBeTruthy();
   });

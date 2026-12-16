@@ -12,7 +12,7 @@ import { NO_VIETNAMESE, parseWordId, wordView, type WordView } from '../../dicti
 import { useSaveWord } from '../../dictionary/use-save-word';
 import { TOAST_COMING_SOON } from '../../learn/format';
 import { useResource } from '../../learn/use-resource';
-import { color, font, hanText, MIN_TOUCH, semantic, space } from '../../theme/tokens';
+import { color, font, hanText, MIN_TOUCH, semantic, space, elevation } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
 import { Icon } from '../../ui/icon';
@@ -170,7 +170,7 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
           onPress={() => void save.toggle()}
           style={[styles.save, save.saved && styles.saveOn]}
         >
-          <Icon name={save.saved ? 'check' : 'heart'} size={19} color={save.saved ? '#ffffff' : color.jade800} />
+          <Icon name={save.saved ? 'check' : 'heart'} size={19} color={save.saved ? color.paper : color.jade800} />
           <Text style={[styles.saveText, save.saved && styles.saveTextOn]}>{save.saved ? 'Đã lưu' : 'Lưu để ôn'}</Text>
         </Pressable>
       </ScrollView>
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   pinyin: { flexGrow: 1, flexShrink: 1, fontFamily: font.sans, fontSize: 20.8, color: m03.ink, textDecorationLine: 'underline', textDecorationStyle: 'dashed', textDecorationColor: '#8a8c94' },
   segment: { flexDirection: 'row', padding: 2, borderWidth: 1, borderColor: m03.lineSoft, borderRadius: 8, backgroundColor: m03.sunken },
   choice: { minHeight: MIN_TOUCH, minWidth: 69, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2], borderRadius: 6 },
-  choiceOn: { backgroundColor: semantic.surfaceCard, shadowColor: '#0b1c46', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  choiceOn: { backgroundColor: semantic.surfaceCard, ...elevation.e1 },
   choiceText: { fontFamily: font.sansMedium, fontSize: 12, color: '#2a2e3a' },
   choiceTextOn: { fontFamily: font.sansSemiBold, color: color.jade800 },
   vietnamese: { fontFamily: font.sansSemiBold, fontSize: 17, color: m03.jade, marginTop: space[2] },
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     borderRadius: 6,
     backgroundColor: color.jade800,
-    color: '#ffffff',
+    color: color.paper,
     fontFamily: font.sansBold,
     fontSize: 11,
   },
@@ -256,5 +256,5 @@ const styles = StyleSheet.create({
   },
   saveOn: { borderColor: color.jade800, backgroundColor: color.jade800 },
   saveText: { fontFamily: font.sansSemiBold, fontSize: 14.7, color: color.jade800 },
-  saveTextOn: { color: '#ffffff' },
+  saveTextOn: { color: color.paper },
 });

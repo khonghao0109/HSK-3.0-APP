@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
   mode: { minHeight: MIN_TOUCH, gap: space[1], padding: space[3], borderRadius: radius.md, borderWidth: 1.5, borderColor: semantic.borderStrong, backgroundColor: semantic.surfaceCard },
   modeOn: { borderColor: color.jade600, backgroundColor: color.jade50 },
   modeLabel: { fontFamily: font.sansSemiBold, fontSize: fontSize.base, color: semantic.textStrong },
-  small: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textSubtle },
+  small: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textMuted },
   notice: { fontFamily: font.sans, fontSize: fontSize.base, color: semantic.textStrong },
   progress: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   bar: { flex: 1 },

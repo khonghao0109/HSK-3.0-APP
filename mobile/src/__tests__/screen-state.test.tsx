@@ -3,10 +3,17 @@
  * button inside such a wrapper cannot take the focus. The message is grouped, the button is not.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { LegalLinks } from '../ui/auth-chrome';
 import { Button } from '../ui/button';
 import { ScreenState, StaleBanner, STATE_TEXT, StateBlock } from '../ui/screen-state';
+import { TabBar } from '../ui/tab-bar';
+import { TextField } from '../ui/text-field';
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
 
 type Node = ReturnType<typeof screen.getByText>;
 /** The nearest ancestor VoiceOver would take as one element, if any. */
@@ -62,5 +69,48 @@ describe('"Thử lại" of the offline block (state-offline.html: a .btn of 44 p
     expect(StyleSheet.flatten(button.props.style)).toMatchObject({ flexDirection: 'row', gap: 8, minHeight: 44, paddingHorizontal: 20 });
     const [icon] = button.children as Node[];
     expect(StyleSheet.flatten(icon!.props.style)?.position).not.toBe('absolute');
+  });
+});
+
+describe('UI-UP 4a', () => {
+  it.each(['offline', 'error'] as const)('centres the whole-screen %s state (MB-25)', async (status) => {
+    await render(<ScreenState status={status} onRetry={() => undefined} />);
+    const style = StyleSheet.flatten(screen.getByTestId('screen-state').props.style);
+    expect(style.justifyContent).toBe('center');
+    expect(style.minHeight).toBeGreaterThan(300);
+  });
+
+  it('keeps its own height inside a card', async () => {
+    await render(<ScreenState compact status="offline" onRetry={() => undefined} />);
+    expect(StyleSheet.flatten(screen.getByTestId('screen-state').props.style)?.minHeight).toBeUndefined();
+  });
+
+  it('focusing a field does not change its own border, so the text does not move (MB-19)', async () => {
+    await render(<TextField label="Email" icon="mail" />);
+    const input = screen.getByLabelText('Email');
+    const before = StyleSheet.flatten(input.props.style);
+    await fireEvent(input, 'focus');
+    expect(StyleSheet.flatten(screen.getByLabelText('Email').props.style)).toEqual(before);
+    expect(StyleSheet.flatten(screen.getByTestId('Email-focus').props.style).borderWidth).toBe(3);
+    await fireEvent(input, 'blur');
+    expect(screen.queryByTestId('Email-focus')).toBeNull();
+    expect(before).toMatchObject({ minHeight: 52, fontFamily: 'Inter_400Regular', borderColor: '#8a8079' });
+  });
+
+  it('keeps each tab label on one line at the largest text size (MB-08)', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } }}>
+        <TabBar current="home" />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByText('Trang chủ').props).toMatchObject({ numberOfLines: 1, maxFontSizeMultiplier: 1.3 });
+  });
+
+  it('opens the legal screens from the sign-in note (MB-02)', async () => {
+    await render(<LegalLinks />);
+    await fireEvent.press(screen.getByRole('link', { name: 'Điều khoản sử dụng' }));
+    expect(router.push).toHaveBeenLastCalledWith('/terms');
+    await fireEvent.press(screen.getByRole('link', { name: 'Chính sách bảo mật' }));
+    expect(router.push).toHaveBeenLastCalledWith('/privacy');
   });
 });

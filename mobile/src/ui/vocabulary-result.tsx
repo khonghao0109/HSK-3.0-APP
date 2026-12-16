@@ -121,7 +121,7 @@ export function SaveForReview({ wordIds }: { wordIds: number[] }) {
   );
 }
 
-const WRONG_INK = '#b3261e';
+const WRONG_INK = color.red800;
 
 const styles = StyleSheet.create({
   summary: { gap: space[2] },
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   statTitle: { fontFamily: font.sansMedium, fontSize: fontSize.xs, color: semantic.textStrong },
   statValue: { fontFamily: font.sansSemiBold, fontSize: 24, color: color.jade700 },
   statUnit: { fontSize: 16, color: color.jade800 },
-  heading: { marginTop: space[4], marginBottom: space[1], fontFamily: font.sansBold, fontSize: fontSize.lg, color: '#ffffff' },
+  heading: { marginTop: space[4], marginBottom: space[1], fontFamily: font.sansBold, fontSize: fontSize.lg, color: color.paper },
   list: { gap: space[2] },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3], padding: space[3], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: color.paper },
   hanzi: { ...hanText, minWidth: 54, fontSize: fontSize.lg, color: semantic.textStrong },
@@ -139,5 +139,5 @@ const styles = StyleSheet.create({
   markText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
   markWrong: { color: WRONG_INK },
   save: { gap: space[2] },
-  saveFailed: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: '#ffffff', textAlign: 'center' },
+  saveFailed: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.paper, textAlign: 'center' },
 });

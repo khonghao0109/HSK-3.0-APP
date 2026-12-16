@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: color.jade100,
     fontFamily: font.sansSemiBold,
-    fontSize: 10,
+    fontSize: 11,
     color: color.jade800,
   },
   channel: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },

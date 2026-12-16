@@ -19,7 +19,7 @@ import { color, font, fontSize, MIN_TOUCH, semantic } from '../../theme/tokens';
 import { ErrorAlert } from '../../ui/alert';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
-import { ScreenState } from '../../ui/screen-state';
+import { ScreenState, STATE_TEXT } from '../../ui/screen-state';
 
 const MINUTES = [
   { value: 10, label: 'Khởi đầu', tip: 'Học 10 phút mỗi ngày là khởi đầu nhẹ nhàng để hình thành thói quen.' },
@@ -32,15 +32,15 @@ const MESSAGES = {
   level_unavailable: 'Cấp độ này chưa mở. Hãy chọn cấp độ khác.',
   conflict: 'Dữ liệu vừa thay đổi. Vui lòng thử lại.',
   failed: 'Chưa lưu được kế hoạch. Vui lòng thử lại.',
-  offline: 'Không kết nối được. Kiểm tra mạng rồi thử lại.',
+  offline: STATE_TEXT.offline,
 } as const;
 
-/** `.minute`: jade when picked; "Tăng tốc" (30) keeps its red; the rest navy. */
-function minuteColor(value: number, chosen: number): string {
-  if (value === chosen) return color.jade600;
-  return value === 30 ? FAST_RED : color.navy900;
+/** `.minute`: jade when picked; "Tăng tốc" (30) keeps its red; the rest navy. The small "phút" takes the darker shade (4.5:1). */
+function minuteColor(value: number, chosen: number, small = false): string {
+  if (value === chosen) return small ? color.jade800 : color.jade600;
+  if (value === 30) return small ? color.cinnabar700 : color.cinnabar500;
+  return color.navy900;
 }
-const FAST_RED = '#e2553a';
 
 /** onboarding-plan.html (step 3/5): minutes per day, time, reminder; saves goal + plan. */
 export default function OnboardingPlan() {
@@ -116,7 +116,7 @@ export default function OnboardingPlan() {
                 <Text testID="minute-value" style={[styles.minuteValue, { color: minuteColor(m.value, chosenMinutes) }]}>
                   {m.value}
                 </Text>
-                <Text style={[styles.minuteUnit, { color: minuteColor(m.value, chosenMinutes) }]}>phút</Text>
+                <Text style={[styles.minuteUnit, { color: minuteColor(m.value, chosenMinutes, true) }]}>phút</Text>
                 <Text testID="minute-label" style={styles.minuteLabel}>
                   {m.label}
                 </Text>
@@ -152,9 +152,9 @@ export default function OnboardingPlan() {
               value={chosenReminder}
               onValueChange={setReminder}
               // Android's default thumb is a teal-on-teal tint; the mockup thumb is white on jade.
-              trackColor={{ true: color.jade600, false: color.sand400 }}
-              thumbColor="#ffffff"
-              ios_backgroundColor={color.sand400}
+              trackColor={{ true: color.jade600, false: semantic.trackOff }}
+              thumbColor={color.paper}
+              ios_backgroundColor={semantic.trackOff}
             />
           </View>
           <View testID="plan-tip" style={styles.tip} accessibilityLiveRegion="polite">

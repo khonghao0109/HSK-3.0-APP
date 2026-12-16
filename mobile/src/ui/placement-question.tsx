@@ -140,8 +140,8 @@ const styles = StyleSheet.create({
   },
   optionOn: { borderWidth: 2, paddingVertical: space[3] - 1, paddingHorizontal: 21, borderColor: color.jade600, backgroundColor: color.jade50 },
   // Grows with the letter when text is large.
-  mark: { minWidth: 36, minHeight: 36, paddingHorizontal: 4, borderRadius: 999, backgroundColor: color.jade600, alignItems: 'center', justifyContent: 'center' },
-  markText: { fontFamily: font.sansBold, fontSize: 16, color: '#ffffff' },
+  mark: { minWidth: 36, minHeight: 36, paddingHorizontal: 4, borderRadius: 999, backgroundColor: color.jade800, alignItems: 'center', justifyContent: 'center' },
+  markText: { fontFamily: font.sansBold, fontSize: 16, color: color.paper },
   optionHan: { ...hanText, flex: 1, fontSize: 22, color: color.navy900 },
   optionText: { flex: 1, fontFamily: font.sansMedium, fontSize: fontSize.md, color: color.navy900 },
 });

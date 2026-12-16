@@ -5,18 +5,7 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import { color, font, MIN_TOUCH } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
 
-/** Local colours of `.m03` in mobile/css/m03.css. */
-export const m03 = {
-  line: '#e9e7e4',
-  lineSoft: '#efedea',
-  ink: '#101528',
-  jade: '#0a8460',
-  jadeLine: '#a9dcc6',
-  sunken: '#f6f5f2',
-  grayButton: '#b2b2b4',
-  blueSoft: '#e4eaf8',
-  blueInk: '#1a4cae',
-} as const;
+export { m03 } from '../theme/tokens';
 
 export function BarButton({ icon, label, onPress, size = 20, buttonRef, expanded }: {
   icon: IconName;
@@ -36,7 +25,7 @@ export function BarButton({ icon, label, onPress, size = 20, buttonRef, expanded
       onPress={onPress}
       style={styles.button}
     >
-      <Icon name={icon} size={size} strokeWidth={2} color="#ffffff" />
+      <Icon name={icon} size={size} strokeWidth={2} color={color.paper} />
     </Pressable>
   );
 }
@@ -46,7 +35,7 @@ export function DictionaryBar({
   title,
   onBack,
   backLabel = 'Quay lại',
-  backIcon = 'chevron-left',
+  backIcon = 'arrow-left',
   end,
 }: {
   title?: string;
@@ -79,6 +68,6 @@ export function useLargeText() {
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingTop: 4, paddingHorizontal: 2, backgroundColor: color.navy900 },
   button: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontFamily: font.sansBold, fontSize: 16, color: '#ffffff' },
+  title: { flex: 1, textAlign: 'center', fontFamily: font.sansBold, fontSize: 16, color: color.paper },
   end: { flexDirection: 'row' },
 });

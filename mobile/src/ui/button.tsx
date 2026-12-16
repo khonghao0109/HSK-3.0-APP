@@ -10,7 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { color, font, fontSize, MIN_TOUCH, semantic } from '../theme/tokens';
+import { color, CONTROL_HEIGHT, font, fontSize, MIN_TOUCH, radius, semantic } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
 
 type Variant = 'primary' | 'outline-navy' | 'outline' | 'social';
@@ -71,7 +71,7 @@ export function Button({
             name={trailing}
             size={size === 'md' ? 18 : 25.6}
             strokeWidth={size === 'md' ? 2 : 2.4}
-            color={variant === 'primary' ? '#ffffff' : color.navy900}
+            color={variant === 'primary' ? color.paper : color.navy900}
           />
         </View>
       ) : null}
@@ -81,8 +81,8 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 50,
-    borderRadius: 10,
+    minHeight: CONTROL_HEIGHT,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: 'transparent',
     alignItems: 'center',
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.5 },
   pressed: { transform: [{ translateY: 1 }] },
   label: {
-    color: '#ffffff',
+    color: color.paper,
     fontSize: fontSize.lg,
     fontFamily: font.sansSemiBold,
     textAlign: 'center',

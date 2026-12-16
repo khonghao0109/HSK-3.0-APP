@@ -103,7 +103,7 @@ describe('Ô chat: asking', () => {
   it('shows the mockup screen: title, labelled input and send button, the notice, the turns left', async () => {
     await show(aiServer());
     expect(screen.getByRole('header', { name: 'Trợ lý Hán Lộ' })).toBeTruthy();
-    expect(input().props.placeholder).toBe('Hỏi thêm điều bạn thắc mắc...');
+    expect(input().props.placeholder).toBe('Hỏi thêm điều bạn thắc mắc…');
     expect(input().props.maxLength).toBe(1000);
     // At the largest text sizes neither the hint in the input nor the title may be cut (A4, Simulator 08/12).
     expect(input().props.maxFontSizeMultiplier).toBe(2);
@@ -121,6 +121,9 @@ describe('Ô chat: asking', () => {
     await ask(`  ${QUESTION}  `);
     expect(sent(server)).toEqual([{ clientEventId: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/), message: QUESTION }]);
     expect(screen.getByText(QUESTION)).toBeTruthy();
+    // MB-01: white on violet 600, 4.6:1.
+    expect(StyleSheet.flatten(screen.getByText(QUESTION).props.style).color).toBe('#ffffff');
+    expect(StyleSheet.flatten(screen.getByText(QUESTION).parent?.props.style).backgroundColor).toBe('#7b61d9');
     expect(input().props.value).toBe('');
     expect(screen.getByLabelText('Trợ lý đang trả lời')).toBeTruthy();
 
@@ -241,14 +244,14 @@ describe('Ô chat: after a network failure', () => {
     const server = aiServer(chatOnly(() => (lost ? new NetworkError() : sseAnswer())));
     await show(server);
     await ask();
-    expect(screen.getByText('Không kết nối được. Kiểm tra mạng rồi thử lại.')).toBeTruthy();
+    expect(screen.getByText('Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.')).toBeTruthy();
     expect(screen.getByText(QUESTION)).toBeTruthy();
     lost = false;
     await fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
     await waitFor(() => expect(screen.getByText('你好')).toBeTruthy());
     expect(sent(server)).toHaveLength(2);
     expect(sent(server)[1]).toEqual(sent(server)[0]);
-    expect(screen.queryByText('Không kết nối được. Kiểm tra mạng rồi thử lại.')).toBeNull();
+    expect(screen.queryByText('Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.')).toBeNull();
     expect(screen.getAllByText(QUESTION)).toHaveLength(1);
 
     await ask('Câu mới');

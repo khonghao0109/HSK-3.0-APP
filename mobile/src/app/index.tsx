@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { AUTH_MESSAGES } from '../auth/auth-messages';
 import { useSession } from '../auth/session-context';
 import { goAfterSignIn } from '../learn/onboarding-api';
-import { semantic, space } from '../theme/tokens';
+import { font, semantic, space } from '../theme/tokens';
 import { Button } from '../ui/button';
 
 /** Start-up: stored refresh token → refresh → home; none or refused → welcome. */
@@ -53,5 +53,5 @@ export default function StartScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, justifyContent: 'center', padding: space[6], gap: space[4] },
-  text: { color: semantic.textStrong, fontSize: 16, textAlign: 'center' },
+  text: { color: semantic.textStrong, fontFamily: font.sans, fontSize: 16, textAlign: 'center' },
 });
