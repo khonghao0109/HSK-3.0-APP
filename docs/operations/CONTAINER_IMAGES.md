@@ -41,6 +41,30 @@ docker run --rm <env...> hsk-backend:<tag> node dist/scripts/operations/bounded-
 `<env...>` truyền qua orchestrator (Secrets Manager qua task role theo
 ADR-008 §8), không qua file `.env` trong image.
 
+### Chấm phát âm: `ffmpeg` và model (M7.2, Q500)
+
+Stage `pronunciation` của `backend/Dockerfile` tải ba file ghim sha256 (mã nguồn ffmpeg 5.1.9, model `zh-aishell3-pinyin`, LICENSE MIT của model),
+biên dịch ffmpeg và kiểm ngay trong build: đọc được WAV mẫu, từ chối playlist giả, `http:` và `file:`. Image nhận:
+
+- `/usr/local/bin/ffmpeg` (1,8 MB, LGPL 2.1+): không `--enable-gpl`, không `--enable-nonfree`. Cờ: `--disable-everything --disable-network
+  --disable-autodetect --disable-doc --disable-programs --disable-debug --disable-x86asm --enable-small --enable-ffmpeg`; protocol `pipe`; demuxer
+  `aac,matroska,mov,ogg,wav`; decoder `aac,opus,pcm_s16le,vorbis`; parser `aac,opus,vorbis`; encoder và muxer `pcm_s16le`; filter `aformat,anull,aresample,atrim`;
+- `/opt/hanlo/models/zh-aishell3-pinyin` (36 MB; đổi chỗ bằng `PRONUNCIATION_MODEL_DIR` khi chạy ngoài image) và giấy phép ở `/usr/share/licenses/hanlo/`.
+
+Image backend lớn thêm khoảng 78 MB trên đĩa (489 → 567 MB, gồm 42 MB của `sherpa-onnx-node`). Riêng stage này build 71 giây không cache, 25 giây có cache
+(arm64, Lima, builder cũ của Docker vẫn tải lại file để so). Model nạp ở bản ghi đầu tiên, mất khoảng 1,3 giây.
+
+**Cập nhật bản vá ffmpeg.** Theo dõi [DSA của Debian cho gói `ffmpeg` bookworm](https://security-tracker.debian.org/tracker/source-package/ffmpeg).
+Có lỗi ở demuxer, decoder hay parser trong danh sách trên thì đổi số bản và sha256 trong Dockerfile (lấy ở <https://ffmpeg.org/releases/>, đối chiếu chữ ký
+`.asc`), build lại rồi thử `ffmpeg` **của image** với một bản WebM/Opus và một bản M4A (tạo bằng `-movflags +faststart`); mỗi bản phải ra số byte ≈ 32.000 × số
+giây. Test e2e dùng `ffmpeg` giả nên không thay được bước này. Lỗi ở phần đã tắt không ảnh hưởng.
+
+```bash
+docker run --rm -i --entrypoint ffmpeg hsk-backend:<tag> -v error -i pipe:0 -ac 1 -ar 16000 -f s16le pipe:1 < clip.webm | wc -c
+```
+
+Backend chạy `ffmpeg` với trần 256 MB bộ nhớ ảo (`ulimit -v`) và 5 giây, vì một file M4A 4 KB cố ý làm hỏng có thể khiến nó xin vài GB.
+
 ## Frontend
 
 ```bash

@@ -53,12 +53,12 @@ VM. Trước khi đo M4.4, xem lại trần `api` và `postgres`, và chạy má
 | Tính năng | Trạng thái |
 | --- | --- |
 | Chat AI (Q393) | `AI_CHAT_ENABLED=false`; `rag-api` chạy không có key Gemini, chỉ trả `/health`. Muốn bật: nối `api` vào mạng `ai`, đặt `AI_RAG_URL`, `AI_RAG_SHARED_SECRET` và hai hạn mức cho `api`, nối `rag-api` vào một mạng ra Internet, rồi theo [AI_CHAT_RUNBOOK](./AI_CHAT_RUNBOOK.md) |
-| Chấm phát âm (Q500) | không bật: code trên `macdev` chưa gọi `ffmpeg` hay `sherpa-onnx-node` nên image backend chưa có hai thứ này |
+| Chấm phát âm (Q500) | API có sẵn trong image backend từ M7.2 Pha 1a-2, web và app chưa có giao diện |
 | Xếp trình độ | `PLACEMENT_ENABLED` để mặc định (tắt) |
 | Đăng nhập Google, Facebook | không đặt client id nên tắt |
 
-Khi chấm phát âm được merge: cài `ffmpeg` trong stage runtime của `backend/Dockerfile`; file model **không** đưa vào image mà mount chỉ
-đọc từ `/srv/hanlo/models` của máy vào `/models` của `api`.
+`ffmpeg` và model chấm phát âm nằm sẵn trong image backend ([CONTAINER_IMAGES](./CONTAINER_IMAGES.md)): không mount gì thêm, không đổi `compose.demo.yml`.
+Image lớn thêm khoảng 78 MB; `api` đo được tối đa 324 MB RAM khi chấm hai bản ghi cùng lúc, trong giới hạn 1 GB.
 
 ## 2. Chạy trên máy local
 

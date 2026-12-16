@@ -51,6 +51,49 @@ CMD ["node", "--version"]
 # -----------------------------------------------------------------------------
 FROM build AS prod-deps
 RUN npm prune --omit=dev
+# Gói native chỉ nạp khi chấm bản ghi đầu tiên, nên thiếu nó thì app vẫn lên: kiểm ngay lúc build.
+RUN node -e "require('sherpa-onnx-node')"
+
+# -----------------------------------------------------------------------------
+# Stage `pronunciation` (M7.2, Q500): ffmpeg tối giản và model căn chỉnh để chấm thanh điệu.
+# Mọi file tải về đều ghim sha256. Cách cập nhật: docs/operations/CONTAINER_IMAGES.md.
+# -----------------------------------------------------------------------------
+FROM node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 AS pronunciation
+
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y bzip2 gcc libc6-dev make xz-utils \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+ADD https://ffmpeg.org/releases/ffmpeg-5.1.9.tar.xz ffmpeg.tar.xz
+RUN echo "d9b593bb2ba93d4b50f74177e0cdcd41747e708596367deed0c30348a71dd176  ffmpeg.tar.xz" | sha256sum -c - \
+    && tar -xJf ffmpeg.tar.xz --strip-components=1
+
+# Chỉ đọc webm, ogg, m4a/mp4, aac, wav; không mạng, không GPL, không nonfree (giữ LGPL 2.1+).
+RUN ./configure --disable-everything --disable-network --disable-autodetect --disable-doc --disable-programs \
+        --disable-debug --disable-x86asm --enable-small --enable-ffmpeg --enable-protocol=pipe \
+        --enable-demuxer=aac,matroska,mov,ogg,wav --enable-decoder=aac,opus,pcm_s16le,vorbis \
+        --enable-parser=aac,opus,vorbis --enable-encoder=pcm_s16le --enable-muxer=pcm_s16le \
+        --enable-filter=aformat,anull,aresample,atrim \
+    && make -j"$(nproc)" ffmpeg \
+    && install -s ffmpeg /usr/local/bin/ffmpeg
+
+ADD https://github.com/k2-fsa/sherpa-onnx/releases/download/fa-models/zh-aishell3-pinyin.tar.bz2 model.tar.bz2
+ADD https://raw.githubusercontent.com/lars76/forced-alignment-chinese/b5e13cd520206f3216f592c33be9ecb1dee46d91/LICENSE model.LICENSE
+RUN printf '%s  %s\n' ed74fc6ab0bd051c24765dd79f5b28e83b95684e98940a3c42c86713c699d333 model.tar.bz2 \
+        dd00d9eb32fd4b8c1823b596f32d6ff3367f4bc809690f8dddea81595a66ee26 model.LICENSE | sha256sum -c - \
+    && mkdir -p /opt/hanlo/models /usr/share/licenses/hanlo \
+    && tar -xjf model.tar.bz2 -C /opt/hanlo/models --no-same-owner \
+    && mv /opt/hanlo/models/zh-aishell3-pinyin/zh.wav /src/ \
+    && chmod -R a+rX /opt/hanlo \
+    && install -m 644 COPYING.LGPLv2.1 /usr/share/licenses/hanlo/ffmpeg.LGPL-2.1.txt \
+    && install -m 644 model.LICENSE /usr/share/licenses/hanlo/zh-aishell3-pinyin.MIT.txt
+
+# Đọc được WAV mẫu; từ chối playlist giả và mọi URL, kể cả khi không có -protocol_whitelist.
+RUN test "$(ffmpeg -v error -i pipe:0 -ar 16000 -f s16le pipe:1 < zh.wav | wc -c)" -gt 100000 \
+    && printf '#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nfile:///src/zh.wav\n#EXT-X-ENDLIST\n' > fake.m3u8 \
+    && for input in "-i pipe:0" "-i http://127.0.0.1/a.wav" "-i file:/src/zh.wav"; do \
+         if ffmpeg -v error $input -f s16le pipe:1 < fake.m3u8 > /dev/null 2>&1; then echo "accepted: $input"; exit 1; fi; \
+       done
 
 # -----------------------------------------------------------------------------
 # Stage cuối: runtime — chỉ prod deps + dist + prisma, chạy bằng user node (1000)
@@ -66,6 +109,9 @@ RUN apt-get update \
 
 ENV NODE_ENV=production
 
+COPY --from=pronunciation /usr/local/bin/ffmpeg /usr/local/bin/ffmpeg
+COPY --from=pronunciation /opt/hanlo/models /opt/hanlo/models
+COPY --from=pronunciation /usr/share/licenses/hanlo /usr/share/licenses/hanlo
 COPY --from=prod-deps --chown=node:node /repo/backend/node_modules ./node_modules
 COPY --from=build --chown=node:node /repo/backend/dist ./dist
 COPY --from=build --chown=node:node /repo/backend/prisma ./prisma
