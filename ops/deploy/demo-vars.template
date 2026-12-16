@@ -1,0 +1,55 @@
+# Tên biến của file bí mật cho bản demo (TN.1). KHÔNG điền giá trị vào đây.
+# Sinh file thật ở ngoài repo: bash ops/deploy/make-secrets.sh <đường dẫn>
+
+# --- Địa chỉ ---
+# Origin công khai, bắt buộc https (link trong email, CORS).
+PUBLIC_HTTPS_ORIGIN=
+# Origin trình duyệt mở app. Trên VM trùng PUBLIC_HTTPS_ORIGIN; kiểm local là http://127.0.0.1:3400.
+APP_ORIGIN=
+# Địa chỉ gửi của email.
+MAIL_FROM=
+
+# --- Database ---
+POSTGRES_DB=
+POSTGRES_PASSWORD=
+AI_POSTGRES_DB=
+AI_POSTGRES_PASSWORD=
+
+# --- Backend ---
+# JSON một dòng: kid -> khoá.
+JWT_SECRETS=
+JWT_ACTIVE_KID=
+# Mất hoặc đổi AUTH_PASSWORD_PEPPER thì mọi mật khẩu đã lưu hết dùng được.
+AUTH_PASSWORD_PEPPER=
+MEDIA_SIGNING_SECRET=
+MEDIA_METRICS_BEARER_TOKEN=
+AI_RAG_SHARED_SECRET=
+
+# --- MinIO ---
+MINIO_ROOT_USER=
+MINIO_ROOT_PASSWORD=
+MINIO_APP_USER=
+MINIO_APP_PASSWORD=
+# Mất MINIO_KMS_SECRET_KEY thì không đọc lại được media đã lưu.
+MINIO_KMS_SECRET_KEY=
+
+# --- Tài khoản demo ---
+DEMO_ADMIN_EMAIL=
+DEMO_ADMIN_PASSWORD=
+# Dùng chung cho learner1 và learner2.
+DEMO_LEARNER_PASSWORD=
+
+# --- Tuỳ chọn ---
+# Pha 2: token của Cloudflare Tunnel (profile tunnel).
+TUNNEL_TOKEN=
+# Chat AI: để trống khi AI_CHAT_ENABLED tắt (Q393).
+GEMINI_API_KEY=
+AI_CHAT_MODEL=
+AI_EMBEDDING_MODEL=
+# Image: tag, hoặc sha256:<ID> để rollback. Để trống thì dùng tag :tn1.
+BACKEND_IMAGE=
+FRONTEND_IMAGE=
+RAG_IMAGE=
+TOOLS_IMAGE=
+# Bản MinIO nạp từ `docker save` khi digest trên registry không còn.
+MINIO_IMAGE=

@@ -8,10 +8,18 @@ node_modules
 # VCS metadata.
 .git
 
-# Test artifacts.
+# Test: image không chạy test.
+e2e
+**/*.spec.ts
+**/*.spec.tsx
 coverage
 playwright-report
 test-results
 
 # Log.
 *.log
+
+# Nội dung local không bao giờ vào image.
+seeddata
+reverse
+demo
