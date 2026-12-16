@@ -6,7 +6,7 @@
  * 2. Coarse pass, order-free: each stroke's nearest stroke on the other side by start and end points, both ways,
  *    over the characters within ±2 strokes; the best KEEP go on (a missing or joined stroke shifts nothing).
  * 3. Fine pass: an in-order alignment (match, skip a stroke, one stroke drawn for two joined), and an order-free
- *    pairing (cheapest pairs first) for strokes drawn out of order; the cheaper of the two, per stroke.
+ *    pairing at the lowest total cost (Q513) for strokes drawn out of order; the cheaper of the two, per stroke.
  */
 import { MEDIANS_PACK } from './medians-pack';
 import { type PackedCharacter, POINTS, resample, unpackMedians } from './pack';
@@ -22,7 +22,7 @@ const ORDER_FEE = 0.03; // strokes paired out of order
 const SIZE = POINTS * 2;
 // Read once: in a vm context (Jest) every read of a global such as Math or Infinity goes through the global object's
 // interceptor, which made the loops below about 35 times slower than in Node (Pha 2, measured with a CPU profile).
-const { sqrt, min, max, floor } = Math;
+const { sqrt, min, max } = Math;
 const NONE = Infinity;
 
 type Shape = { n: number; s: Float64Array };
@@ -137,28 +137,68 @@ function fine(d: Shape, c: Candidate): number {
 // Hot loops use plain indices and typed arrays: Babel (Jest, the app bundle) turns tuple destructuring into a
 // helper call per item, about 15 times slower than Node on the same code (Pha 2, measured).
 function orderFree(d: Shape, c: Candidate): number {
-  const count = d.n * c.n;
-  const costs = new Float64Array(count);
-  const order: number[] = [];
-  for (let k = 0; k < count; k++) {
-    costs[k] = strokeCost(d.s, floor(k / c.n), c.s, k % c.n);
-    order.push(k);
+  // Rows are the side with fewer strokes: each gets a partner, the strokes left over on the other side cost SKIP.
+  const turned = d.n > c.n;
+  const rows = turned ? c.n : d.n;
+  const cols = turned ? d.n : c.n;
+  const costs = new Float64Array(rows * cols);
+  for (let i = 0; i < d.n; i++) {
+    for (let j = 0; j < c.n; j++) costs[turned ? j * cols + i : i * cols + j] = strokeCost(d.s, i, c.s, j);
   }
-  order.sort((a, b) => costs[a] - costs[b]);
-  const usedD = new Uint8Array(d.n);
-  const usedC = new Uint8Array(c.n);
-  let cost = 0;
-  let paired = 0;
-  for (let o = 0; o < count; o++) {
-    const k = order[o];
-    const i = floor(k / c.n);
-    const j = k % c.n;
-    if (usedD[i] || usedC[j]) continue;
-    usedD[i] = usedC[j] = 1;
-    cost += costs[k];
-    paired++;
+  return (cheapestPairing(costs, rows, cols) + SKIP * (cols - rows)) / cols + ORDER_FEE;
+}
+
+/**
+ * The lowest total when every row gets a column of its own (`costs` row by row, rows ≤ cols): the assignment problem,
+ * solved by shortest augmenting paths with row and column prices (Kuhn-Munkres), O(rows² × cols).
+ */
+export function cheapestPairing(costs: Float64Array, rows: number, cols: number): number {
+  // Index 0 is the row being placed, so rows and columns count from 1.
+  const rowPrice = new Float64Array(rows + 1);
+  const colPrice = new Float64Array(cols + 1);
+  const rowOf = new Int32Array(cols + 1);
+  const from = new Int32Array(cols + 1);
+  const slack = new Float64Array(cols + 1);
+  const done = new Uint8Array(cols + 1);
+  for (let row = 1; row <= rows; row++) {
+    rowOf[0] = row;
+    let col = 0;
+    slack.fill(NONE);
+    done.fill(0);
+    while (rowOf[col] !== 0) {
+      done[col] = 1;
+      const r = rowOf[col];
+      let step = NONE;
+      let next = 0;
+      for (let j = 1; j <= cols; j++) {
+        if (done[j]) continue;
+        const over = costs[(r - 1) * cols + j - 1] - rowPrice[r] - colPrice[j];
+        if (over < slack[j]) {
+          slack[j] = over;
+          from[j] = col;
+        }
+        if (slack[j] < step) {
+          step = slack[j];
+          next = j;
+        }
+      }
+      for (let j = 0; j <= cols; j++) {
+        if (done[j]) {
+          rowPrice[rowOf[j]] += step;
+          colPrice[j] -= step;
+        } else slack[j] -= step;
+      }
+      col = next;
+    }
+    // Along the path found, each column takes the row of the one before.
+    while (col !== 0) {
+      rowOf[col] = rowOf[from[col]];
+      col = from[col];
+    }
   }
-  return (cost + SKIP * (d.n - paired + c.n - paired)) / max(d.n, c.n) + ORDER_FEE;
+  let total = 0;
+  for (let j = 1; j <= cols; j++) if (rowOf[j] !== 0) total += costs[(rowOf[j] - 1) * cols + j - 1];
+  return total;
 }
 
 export type Recognizer = {
