@@ -68,10 +68,10 @@ describe('fill-blank drill', () => {
   });
 
   // Be Vietnam Pro: a 13 pt line box cut the upper tone mark of "ĐIỀN CHỖ TRỐNG" on iOS.
-  it('gives the upper-case label room for stacked tone marks', async () => {
+  it('shows the label as written, with room for stacked tone marks (Q435)', async () => {
     await show();
     const style = StyleSheet.flatten(screen.getByText('Ôn tập 2/3 · Điền chỗ trống').props.style);
-    expect(style.textTransform).toBe('uppercase');
+    expect(style.textTransform).toBeUndefined();
     expect(style.lineHeight / style.fontSize).toBeGreaterThanOrEqual(1.6);
   });
 });

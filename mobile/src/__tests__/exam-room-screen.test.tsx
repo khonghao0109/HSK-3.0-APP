@@ -633,7 +633,7 @@ describe('submitting', () => {
     const dialog = await openSubmit();
     server.failNext('network', isSubmit);
     await confirmSubmit(dialog);
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('Không có kết nối. Kiểm tra mạng rồi thử lại.');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.');
     expect(server.status()).toBe('in_progress');
     await confirmSubmit(dialog);
     expect(server.submits()).toHaveLength(2);

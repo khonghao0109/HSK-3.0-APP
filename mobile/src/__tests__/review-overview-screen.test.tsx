@@ -105,6 +105,7 @@ describe('the overview', () => {
     await show(server({ overview: { retention7d: null, recentSessions: [] } }));
     expect(screen.getByLabelText('Tỷ lệ ghi nhớ: chưa có dữ liệu')).toBeTruthy();
     expect(screen.getByText('Chưa có lượt ôn trong 7 ngày qua')).toBeTruthy();
+    expect(screen.queryByText('—')).toBeNull(); // MB-37: it read as an empty progress bar
     expect(screen.getByText('Chưa có phiên ôn nào trong 30 ngày qua.')).toBeTruthy();
   });
 

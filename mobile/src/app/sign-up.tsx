@@ -80,22 +80,26 @@ export default function SignUpScreen() {
     }
   }
 
+  const toggleAgreed = () => setAgreed((value) => !value);
   const consent = consentRequired ? (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: agreed, disabled: pending }}
-      accessibilityLabel="Tôi đã đọc và đồng ý với Điều khoản sử dụng và Chính sách bảo mật"
-      disabled={pending}
-      onPress={() => setAgreed((value) => !value)}
-      style={styles.consent}
-    >
-      <View style={[styles.box, agreed && styles.boxChecked]}>
+    // The links stay outside the checkbox: a screen reader cannot reach inside one element (MB-02).
+    <View style={styles.consent}>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: agreed, disabled: pending }}
+        accessibilityLabel="Tôi đã đọc và đồng ý với Điều khoản sử dụng và Chính sách bảo mật"
+        disabled={pending}
+        onPress={toggleAgreed}
+        hitSlop={{ top: 11, bottom: 11, left: 11, right: 11 }}
+        style={[styles.box, agreed && styles.boxChecked]}
+      >
         {agreed ? <Text style={styles.tick}>✓</Text> : null}
-      </View>
+      </Pressable>
       <Text style={styles.consentText}>
-        Tôi đã đọc và đồng ý với <LegalLinks />
+        <Text onPress={pending ? undefined : toggleAgreed}>Tôi đã đọc và đồng ý với </Text>
+        <LegalLinks />
       </Text>
-    </Pressable>
+    </View>
   ) : undefined;
 
   return (
@@ -166,6 +170,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxChecked: { backgroundColor: semantic.actionPrimary, borderColor: semantic.actionPrimary },
-  tick: { color: '#ffffff', fontSize: 14, fontFamily: font.sansBold },
-  consentText: { flex: 1, fontSize: fontSize.sm, lineHeight: 20, color: color.stone700 },
+  tick: { color: color.paper, fontSize: 14, fontFamily: font.sansBold },
+  consentText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 20, color: color.stone700 },
 });

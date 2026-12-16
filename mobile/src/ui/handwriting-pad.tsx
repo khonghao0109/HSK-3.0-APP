@@ -108,5 +108,5 @@ const styles = StyleSheet.create({
     backgroundColor: semantic.surfaceCard,
     overflow: 'hidden',
   },
-  hint: { fontFamily: font.sans, fontSize: fontSize.base, color: semantic.textSubtle },
+  hint: { fontFamily: font.sans, fontSize: fontSize.base, color: semantic.textMuted },
 });

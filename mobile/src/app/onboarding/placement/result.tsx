@@ -97,7 +97,7 @@ function ResultBody({
       <View style={styles.hero}>
         <PlacementHero rung={rung} />
         <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={leave} style={styles.back}>
-          <Icon name="arrow-left" size={24} color={color.navy900} />
+          <Icon name="arrow-left" size={22} color={color.navy900} />
         </Pressable>
       </View>
 

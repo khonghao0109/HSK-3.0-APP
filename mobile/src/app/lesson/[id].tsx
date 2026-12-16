@@ -27,7 +27,7 @@ import { openQuiz } from "../../learn/navigation";
 import { useResource } from "../../learn/use-resource";
 import { continueUnit, LessonUnitsList, openUnit } from "../../ui/lesson-units-list";
 import { ScreenState, StaleBanner } from "../../ui/screen-state";
-import { color, font, fontSize, MIN_TOUCH, semantic } from "../../theme/tokens";
+import { color, font, fontSize, MIN_TOUCH, semantic, elevation } from "../../theme/tokens";
 import { Icon } from "../../ui/icon";
 import { ReportButton } from "../../ui/report-dialog";
 import { ProgressBar } from "../../ui/progress";
@@ -118,7 +118,7 @@ export default function LessonScreen() {
           }
           style={styles.iconBtn}
         >
-          <Icon name="arrow-left" size={22} strokeWidth={2} color="#ffffff" />
+          <Icon name="arrow-left" size={22} strokeWidth={2} color={color.paper} />
         </Pressable>
         <Text style={styles.barTitle} numberOfLines={1}>
           {title}
@@ -131,7 +131,7 @@ export default function LessonScreen() {
           onPress={() => show(TOAST_COMING_SOON)}
           style={styles.iconBtn}
         >
-          <Icon name="heart" size={22} color="#ffffff" />
+          <Icon name="heart" size={22} color={color.paper} />
         </Pressable>
         ) : (
           <View style={styles.iconBtn} />
@@ -218,7 +218,7 @@ export default function LessonScreen() {
   );
 }
 
-const SLATE_700 = "#3c4757";
+const SLATE_700 = color.slate700;
 
 function OpenLesson({
   lessonId,
@@ -401,11 +401,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#efe9e2",
     backgroundColor: color.paper,
-    shadowColor: "#14182b",
-    shadowOpacity: 0.04,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
+    ...elevation.e1,
   },
   rowArt: { width: 36, height: 32, resizeMode: "contain" },
   rowBody: { flex: 1, gap: 1.5, paddingTop: 3 },
@@ -419,7 +415,7 @@ const styles = StyleSheet.create({
     fontFamily: font.sans,
     fontSize: 11.5,
     lineHeight: 14,
-    color: "#6b7686",
+    color: color.stone600,
   },
   // `.lesson-cta[aria-disabled]`: slate until the lesson opens.
   cta: {

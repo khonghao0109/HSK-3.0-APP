@@ -92,9 +92,9 @@ export function ProfileConsentSwitches() {
                 accessibilityState={{ checked: on, busy: busy[type] }}
                 value={on}
                 onValueChange={(granted) => void change(type, granted, on)}
-                trackColor={{ true: color.jade600, false: color.sand400 }}
-                thumbColor="#ffffff"
-                ios_backgroundColor={color.sand400}
+                trackColor={{ true: color.jade600, false: semantic.trackOff }}
+                thumbColor={color.paper}
+                ios_backgroundColor={semantic.trackOff}
               />
             </Pressable>
             <ErrorAlert message={errors[type]} />

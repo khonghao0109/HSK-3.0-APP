@@ -10,7 +10,7 @@ const ICON: Record<FeedbackTone, IconName> = { right: 'check-circle', wrong: 'x'
 const INK: Record<FeedbackTone, string> = { right: color.jade600, wrong: color.red600, neutral: semantic.textStrong };
 // Web vocabulary unit `.g-fb` (learner-lesson-units.css): one ink per tone, the wrong icon circled.
 const UNIT_ICON: Record<FeedbackTone, IconName> = { ...ICON, wrong: 'x-circle' };
-const UNIT_INK: Record<FeedbackTone, string> = { right: color.jade800, wrong: '#9b2a22', neutral: semantic.textStrong };
+const UNIT_INK: Record<FeedbackTone, string> = { right: color.jade800, wrong: color.alertErrorText, neutral: semantic.textStrong };
 
 type Props = { tone: FeedbackTone; title: string; text?: string | null; answer?: string | null; unit?: boolean };
 
@@ -30,11 +30,11 @@ export function FeedbackCard({ tone, title, text, answer, unit = false }: Props)
 
 const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderWidth: 1, borderColor: '#e3ead8', borderRadius: radius.md, backgroundColor: '#f2f6ea' },
-  wrong: { borderColor: '#f6c9c4', backgroundColor: color.red100 },
+  wrong: { borderColor: color.alertErrorBorder, backgroundColor: color.red100 },
   neutral: { borderColor: semantic.borderDefault, backgroundColor: color.paper },
   body: { flex: 1 },
   title: { fontFamily: font.sansBold, fontSize: fontSize.md, color: '#0f6b4c' },
-  titleWrong: { color: '#b3261e' },
+  titleWrong: { color: color.red800 },
   titleNeutral: { color: semantic.textStrong },
   text: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textStrong },
   answer: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textStrong },

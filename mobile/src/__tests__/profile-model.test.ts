@@ -35,7 +35,7 @@ describe('failures', () => {
   it.each([
     [new ApiError(429, 'TOO_MANY_REQUESTS'), 'Bạn đổi lựa chọn quá nhanh. Thử lại sau một phút.'],
     [new ApiError(503, null), 'Chưa lưu được lựa chọn. Thử lại sau ít phút.'],
-    [new NetworkError(), 'Không kết nối được. Kiểm tra mạng rồi thử lại.'],
+    [new NetworkError(), 'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.'],
     // The session screen takes over: no sentence beside the switch (web sends the learner to sign-in).
     [new ApiError(401, 'UNAUTHORIZED'), null],
   ])('a consent write that fails with %p says %p', (error, text) => {
@@ -46,7 +46,7 @@ describe('failures', () => {
     [new ApiError(429, 'EXPORT_RATE_LIMITED'), 'Bạn đã yêu cầu xuất dữ liệu trong 24 giờ qua. Hãy tải tệp đã có trên bản web hoặc thử lại sau.'],
     [new ApiError(429, 'TOO_MANY_REQUESTS'), 'Chưa gửi được yêu cầu. Thử lại sau ít phút.'],
     [new ApiError(404, 'NOT_FOUND'), 'Chưa gửi được yêu cầu. Thử lại sau ít phút.'],
-    [new NetworkError(), 'Không kết nối được. Kiểm tra mạng rồi thử lại.'],
+    [new NetworkError(), 'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.'],
   ])('an export request that fails with %p says %p', (error, text) => {
     expect(exportError(error)).toBe(text);
   });
@@ -56,7 +56,7 @@ describe('failures', () => {
     [new ApiError(409, 'LAST_ADMIN_REQUIRED'), 'Bạn là quản trị viên cuối cùng nên chưa thể xoá tài khoản. Hãy chỉ định thêm một quản trị viên khác trước.'],
     [new ApiError(429, 'TOO_MANY_REQUESTS'), 'Bạn đã thử quá nhiều lần. Thử lại sau 15 phút.'],
     [new ApiError(500, null), 'Chưa gửi được yêu cầu xoá. Thử lại sau ít phút.'],
-    [new NetworkError(), 'Không kết nối được. Kiểm tra mạng rồi thử lại.'],
+    [new NetworkError(), 'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.'],
   ])('a deletion that fails with %p says %p', (error, text) => {
     expect(deletionError(error)).toBe(text);
   });

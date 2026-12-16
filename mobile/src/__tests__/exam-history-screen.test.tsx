@@ -26,6 +26,7 @@ const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top:
 const level = (id: number) => ({ id, name: `HSK ${id}`, orderIndex: id, code: `HSK${id}`, minBand: id, maxBand: id });
 const isHistory = (call: ExamCall) => call.path.startsWith('/exam/attempts?');
 const OFFLINE = 'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.';
+const FAILED = 'Không tải được nội dung. Vui lòng thử lại.';
 
 /** Levels HSK 1–3 beside the exam routes. */
 function server({ levelsFail = false, ...options }: ExamServerOptions & { levelsFail?: boolean } = {}) {
@@ -216,16 +217,16 @@ describe('without attempts to show', () => {
   });
 
   it.each([
-    ['a server failure', (api: ReturnType<typeof server>) => api.failNext({ status: 500, code: 'INTERNAL_ERROR' }, isHistory)],
-    ['no network', (api: ReturnType<typeof server>) => api.failNext('network', isHistory)],
-    ['levels that cannot be read', (api: ReturnType<typeof server>) => api.failNext({ status: 500, code: 'INTERNAL_ERROR' }, (call) => call.path === '/levels')],
-    ['a reply that is not the A.9d shape', (api: ReturnType<typeof server>) => api.failNext({ status: 200, code: 'NOT_AN_ENVELOPE' }, isHistory)],
-  ])('%s shows the web error alone, and "Thử lại" reads again', async (_name, breakIt) => {
+    ['a server failure', (api: ReturnType<typeof server>) => api.failNext({ status: 500, code: 'INTERNAL_ERROR' }, isHistory), FAILED],
+    ['no network', (api: ReturnType<typeof server>) => api.failNext('network', isHistory), OFFLINE],
+    ['levels that cannot be read', (api: ReturnType<typeof server>) => api.failNext({ status: 500, code: 'INTERNAL_ERROR' }, (call) => call.path === '/levels'), FAILED],
+    ['a reply that is not the A.9d shape', (api: ReturnType<typeof server>) => api.failNext({ status: 200, code: 'NOT_AN_ENVELOPE' }, isHistory), FAILED],
+  ])('%s shows the Q436 sentence alone, and "Thử lại" reads again', async (_name, breakIt, sentence) => {
     const api = server({ history: many() });
     breakIt(api);
     await show(api);
     expect(screen.getByText('Chưa tải được lịch sử thi')).toBeTruthy();
-    expect(screen.getByText('Không kết nối được máy chủ. Kiểm tra kết nối rồi thử lại.')).toBeTruthy();
+    expect(screen.getByText(sentence)).toBeTruthy();
     // Nothing that would read as data: no chips, no count, no pages.
     expect(screen.queryByLabelText('Lọc lịch sử thi theo cấp HSK')).toBeNull();
     expect(screen.queryByText(/lần thi$/)).toBeNull();

@@ -6,7 +6,7 @@ describe('auth error copy', () => {
     [new ApiError(401, 'UNAUTHORIZED'), 'Email hoặc mật khẩu không đúng.'],
     [new ApiError(403, 'FORBIDDEN'), 'Tài khoản tạm khoá do đăng nhập sai nhiều lần. Vui lòng thử lại sau.'],
     [new ApiError(429, 'TOO_MANY_REQUESTS'), 'Bạn thao tác quá nhanh. Đợi một lát rồi thử lại.'],
-    [new NetworkError(), 'Không kết nối được máy chủ. Kiểm tra mạng và thử lại.'],
+    [new NetworkError(), 'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.'],
     [new ApiError(500, null), 'Không thực hiện được lúc này. Vui lòng thử lại.'],
   ])('login %#', (error, message) => {
     expect(loginErrorMessage(error)).toBe(message);

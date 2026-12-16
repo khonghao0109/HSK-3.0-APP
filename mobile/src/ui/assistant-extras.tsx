@@ -63,7 +63,7 @@ export function Starts({ tutor, onCoach, onRoleplay }: { tutor: boolean; onCoach
     <View style={styles.block}>
       <Text style={styles.label}>{CHAT.scenario}</Text>
       {/* Q397: at most 200 characters; the backend stores it with the conversation. */}
-      <TextInput accessibilityLabel={CHAT.scenario} placeholder={CHAT.scenarioExample} placeholderTextColor="#85848a" style={styles.input} value={scenario} onChangeText={(text) => (setScenario(text), setEmpty(false))} maxLength={200} multiline />
+      <TextInput accessibilityLabel={CHAT.scenario} placeholder={CHAT.scenarioExample} placeholderTextColor={semantic.textPlaceholder} style={styles.input} value={scenario} onChangeText={(text) => (setScenario(text), setEmpty(false))} maxLength={200} multiline />
       <ErrorAlert message={empty ? CHAT.scenarioEmpty : null} />
       <View style={styles.row}>
         <Button label={CHAT.cancel} size="md" variant="outline" onPress={() => (setAsking(false), setScenario(''), setEmpty(false))} />
@@ -85,7 +85,7 @@ function openSource(source: NamedSource): (() => void) | null {
 const RATINGS: { rating: AiFeedbackRating; icon: IconName; tint: string }[] = [
   { rating: 'helpful', icon: 'thumbs-up-fill', tint: '#15a058' },
   { rating: 'unclear', icon: 'thumbs-down', tint: color.navy900 },
-  { rating: 'report', icon: 'flag', tint: '#e24d1f' },
+  { rating: 'report', icon: 'flag', tint: color.cinnabar600 },
 ];
 
 /** Under a finished answer: "Nguồn bài học", the next steps of a coach answer, and "Bạn thấy câu trả lời thế nào?" (assistant.html). */
@@ -188,7 +188,7 @@ export function AnswerExtras({ bubble, newest, onRate, onSaid }: { bubble: Bubbl
           ))}
         </View>
         <Text style={styles.label}>{CHAT.reportNote}</Text>
-        <TextInput accessibilityLabel={CHAT.reportNote} placeholder={CHAT.reportNoteExample} placeholderTextColor="#85848a" style={styles.input} value={note} onChangeText={setNote} maxLength={500} multiline />
+        <TextInput accessibilityLabel={CHAT.reportNote} placeholder={CHAT.reportNoteExample} placeholderTextColor={semantic.textPlaceholder} style={styles.input} value={note} onChangeText={setNote} maxLength={500} multiline />
         <View style={[styles.row, styles.end]}>
           <Button label={CHAT.cancel} size="md" variant="outline" onPress={() => setReporting(false)} />
           <Button label={CHAT.reportSend} size="md" onPress={report} />
@@ -198,7 +198,7 @@ export function AnswerExtras({ bubble, newest, onRate, onSaid }: { bubble: Bubbl
   );
 }
 
-const VIOLET = '#7a63d6';
+const VIOLET = color.violet600;
 
 const styles = StyleSheet.create({
   block: { gap: space[2] },
@@ -213,20 +213,20 @@ const styles = StyleSheet.create({
   startTitle: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   startHint: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 18, color: semantic.textMuted },
   label: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
-  input: { minHeight: MIN_TOUCH * 1.5, paddingVertical: 10, paddingHorizontal: space[3], borderRadius: 9, borderWidth: 1, borderColor: '#e3e0dd', backgroundColor: semantic.surfaceCard, fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textStrong, textAlignVertical: 'top' },
+  input: { minHeight: MIN_TOUCH * 1.5, paddingVertical: 10, paddingHorizontal: space[3], borderRadius: 9, borderWidth: 1, borderColor: semantic.borderControl, backgroundColor: semantic.surfaceCard, fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textStrong, textAlignVertical: 'top' },
   // `.as-src`, `.as-fb` of m05.css.
   card: { alignSelf: 'stretch', gap: 6, paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: '#efebe6', backgroundColor: semantic.surfaceCard },
   cardTitle: { fontFamily: font.sansSemiBold, fontSize: fontSize.xs, lineHeight: 18, color: color.navy900 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 30, paddingVertical: 5, paddingHorizontal: 9, borderRadius: radius.sm, backgroundColor: '#efecfb' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 30, paddingVertical: 5, paddingHorizontal: 9, borderRadius: radius.sm, backgroundColor: color.violet100 },
   // A source that opens a screen is a full touch target of its own; a hit slop cannot reach past the row.
   chipPress: { minHeight: MIN_TOUCH },
   chipText: { ...hanText, flexShrink: 1, fontFamily: font.sansMedium, fontSize: fontSize.xs, color: semantic.textStrong },
   rate: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: space[3], borderRadius: radius.sm, borderWidth: 1, borderColor: '#efebe6', backgroundColor: semantic.surfaceCard },
-  rateChosen: { borderColor: VIOLET, backgroundColor: '#efecfb' },
+  rateChosen: { borderColor: VIOLET, backgroundColor: color.violet100 },
   rateText: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textStrong },
   reasons: { gap: 2 },
   reason: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: MIN_TOUCH },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: semantic.borderStrong },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: semantic.borderControl },
   radioOn: { borderColor: VIOLET, borderWidth: 6 },
   reasonText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textBody },
 });

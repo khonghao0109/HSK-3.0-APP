@@ -103,7 +103,7 @@ export function MeaningQuiz({
               style={[styles.option, mark === 'right' && styles.optionRight, mark === 'wrong' && styles.optionWrong]}
             >
               <Text style={[styles.optionText, mark === 'right' && styles.textRight, mark === 'wrong' && styles.textWrong]}>{option}</Text>
-              {mark ? <Icon name={mark === 'right' ? 'check-circle' : 'x-circle'} size={20} color={mark === 'right' ? color.jade700 : WRONG_INK} /> : null}
+              {mark ? <Icon name={mark === 'right' ? 'check-circle' : 'x-circle'} size={20} color={mark === 'right' ? color.jade700 : color.red800} /> : null}
             </Pressable>
           );
         })}
@@ -196,7 +196,7 @@ export function PracticeBar({ word, sentence, strokes, onNext }: { word: UnitWor
         ) : null}
         <View style={[styles.tool, styles.next]}>
           <Pressable accessibilityRole="button" accessibilityLabel="Tiếp" onPress={onNext} style={({ pressed }) => [styles.nextCircle, pressed && styles.pressed]}>
-            <Icon name="arrow-right" size={26} strokeWidth={2.2} color="#ffffff" />
+            <Icon name="arrow-right" size={26} strokeWidth={2.2} color={color.paper} />
           </Pressable>
           <Text style={styles.toolText} importantForAccessibility="no" accessibilityElementsHidden>
             Tiếp
@@ -229,8 +229,6 @@ function Tool({ label, icon, main, pressed: on, buttonRef, onPress }: { label: s
   );
 }
 
-const WRONG_INK = '#a5281f';
-
 const styles = StyleSheet.create({
   why: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
   // Wraps under large text: each button keeps its full label.
@@ -245,7 +243,7 @@ const styles = StyleSheet.create({
   hanziBig: { fontSize: 88, lineHeight: 110 },
   pos: { overflow: 'hidden', marginVertical: space[1], paddingVertical: space[1], paddingHorizontal: space[3], borderRadius: radius.pill, backgroundColor: color.jade100, color: color.jade800, fontFamily: font.sansSemiBold, fontSize: fontSize.sm },
   meaning: { fontFamily: font.sans, fontSize: fontSize.lg, color: semantic.textStrong, textAlign: 'center' },
-  kicker: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, lineHeight: 22, letterSpacing: 0.8, textTransform: 'uppercase', color: color.jade800 },
+  kicker: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, lineHeight: 22, color: color.jade800 },
   example: { alignItems: 'center', gap: space[2], paddingVertical: space[6], paddingHorizontal: space[5], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.xl, backgroundColor: color.paper },
   exampleText: { alignSelf: 'stretch', alignItems: 'center', gap: space[2] },
   sentence: { ...hanText, fontSize: fontSize.xxl, lineHeight: 39, color: semantic.textStrong, textAlign: 'center' },
@@ -253,7 +251,7 @@ const styles = StyleSheet.create({
   examplePinyin: { fontFamily: font.sans, fontSize: fontSize.base, color: semantic.textMuted, textAlign: 'center' },
   // A line height on the root: Android would pad the nested Han span to its font box.
   question: { fontFamily: font.sansBold, fontSize: fontSize.xl, lineHeight: 34, color: semantic.textStrong, textAlign: 'center' },
-  questionHanzi: { ...hanText, color: color.cinnabar600 },
+  questionHanzi: { ...hanText, color: color.cinnabar700 },
   sub: { fontFamily: font.sans, fontSize: fontSize.base, color: semantic.textMuted, textAlign: 'center' },
   options: { gap: space[3], marginTop: space[2] },
   option: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3], paddingVertical: space[3], paddingHorizontal: space[5], borderWidth: 2, borderColor: semantic.borderDefault, borderRadius: radius.lg, backgroundColor: color.paper },
@@ -261,7 +259,7 @@ const styles = StyleSheet.create({
   optionWrong: { borderColor: color.red600, backgroundColor: color.red100 },
   optionText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.lg, color: semantic.textStrong },
   textRight: { color: color.jade800 },
-  textWrong: { color: WRONG_INK },
+  textWrong: { color: color.red800 },
   dock: { flexShrink: 1, gap: space[3] },
   sheetScroll: { flexGrow: 0, flexShrink: 1 },
   sheetStack: { gap: space[3] },

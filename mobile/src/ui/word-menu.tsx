@@ -2,7 +2,7 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, font, MIN_TOUCH, semantic } from '../theme/tokens';
+import { color, font, MIN_TOUCH, semantic, elevation } from '../theme/tokens';
 import { m03 } from './dictionary-bar';
 import { Icon, type IconName } from './icon';
 
@@ -48,11 +48,7 @@ const styles = StyleSheet.create({
     borderColor: m03.line,
     borderRadius: 12,
     backgroundColor: semantic.surfaceCard,
-    shadowColor: '#0b1c46',
-    shadowOpacity: 0.16,
-    shadowRadius: 30,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 8,
+    ...elevation.e3,
   },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: 8 },
   label: { flexShrink: 1, fontFamily: font.sans, fontSize: 14, color: m03.ink },

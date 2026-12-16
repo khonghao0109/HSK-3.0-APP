@@ -54,7 +54,7 @@ export function AuthScreen({
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}
             style={styles.back}
           >
-            <Icon name="arrow-left" size={24} strokeWidth={2} color={color.navy900} />
+            <Icon name="arrow-left" size={22} strokeWidth={2} color={color.navy900} />
           </Pressable>
           <Text accessibilityRole="header" style={styles.title}>
             Chào mừng đến với{'\n'}
@@ -98,12 +98,16 @@ export function AuthScreen({
   );
 }
 
-/** shortcut: terms/privacy screens come with M7.7b; until then the names are plain text. */
+/** The names open the legal screens (MB-02). */
 export function LegalLinks() {
   return (
     <Text>
-      <Text style={styles.link}>Điều khoản sử dụng</Text> và{' '}
-      <Text style={styles.link}>Chính sách bảo mật</Text>
+      <Text accessibilityRole="link" onPress={() => router.push('/terms')} style={styles.link}>
+        Điều khoản sử dụng
+      </Text> và{' '}
+      <Text accessibilityRole="link" onPress={() => router.push('/privacy')} style={styles.link}>
+        Chính sách bảo mật
+      </Text>
     </Text>
   );
 }
@@ -147,13 +151,13 @@ const styles = StyleSheet.create({
     color: color.navy900,
   },
   titleBrand: { color: color.jade700 },
-  subtitle: { marginTop: 10, fontSize: 17, lineHeight: 24, color: color.stone700 },
+  subtitle: { marginTop: 10, fontFamily: font.sans, fontSize: 17, lineHeight: 24, color: color.stone700 },
   // base.css `.divider-text`: flex rules either side of the word, gap sp-3.
   divider: { marginTop: 29, minHeight: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
   dividerRule: { flex: 1, height: 1, backgroundColor: semantic.borderDefault },
-  dividerText: { fontSize: fontSize.md, color: color.stone600 },
+  dividerText: { fontFamily: font.sans, fontSize: fontSize.md, color: color.stone600 },
   social: { gap: 12, marginTop: 21 },
-  toast: { marginTop: 12, textAlign: 'center', color: semantic.textStrong, fontSize: fontSize.sm },
-  terms: { marginTop: 34, textAlign: 'center', fontSize: fontSize.sm, lineHeight: 24, color: color.stone700 },
-  link: { color: color.jade700, fontFamily: font.sansMedium },
+  toast: { marginTop: 12, textAlign: 'center', color: semantic.textStrong, fontFamily: font.sans, fontSize: fontSize.sm },
+  terms: { marginTop: 34, textAlign: 'center', fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 24, color: color.stone700 },
+  link: { color: color.jade800, fontFamily: font.sansMedium },
 });

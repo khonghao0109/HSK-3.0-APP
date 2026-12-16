@@ -174,7 +174,7 @@ function ConsentForm({ docs }: { docs: DueDocument[] }) {
           style={styles.check}
         >
           <View style={[styles.box, checked && styles.boxOn]}>
-            {checked ? <Icon name="check-circle" size={18} color="#ffffff" /> : null}
+            {checked ? <Icon name="check-circle" size={18} color={color.paper} /> : null}
           </View>
           <Text style={styles.checkText}>{agreementSentence(docs)}</Text>
         </Pressable>
@@ -220,10 +220,10 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.navy900 },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   appbar: { minHeight: 56, alignItems: 'center', justifyContent: 'center', backgroundColor: color.navy900 },
-  appbarTitle: { color: '#ffffff', fontFamily: font.sansSemiBold, fontSize: fontSize.lg },
+  appbarTitle: { color: color.paper, fontFamily: font.sansSemiBold, fontSize: fontSize.lg },
   main: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', padding: 20, gap: 16 },
   kicker: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  kickerText: { color: color.jade700, fontFamily: font.sansSemiBold, fontSize: fontSize.sm },
+  kickerText: { color: color.jade800, fontFamily: font.sansSemiBold, fontSize: fontSize.sm },
   title: { fontFamily: font.serifBold, fontSize: 24, lineHeight: 32, color: color.navy900 },
   card: {
     backgroundColor: semantic.surfaceCard,
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: semantic.borderStrong,
+    borderColor: semantic.borderControl,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,

@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 
 import SignInScreen from '../app/sign-in';
@@ -64,6 +65,18 @@ describe('sign-up consent (Q188, like the web)', () => {
         acceptedDocuments: [{ type: 'terms', version: 'v1', sha256: 'a'.repeat(64) }],
       }),
     );
+  });
+
+  it('keeps the legal links out of the checkbox, so a screen reader reaches them (MB-02)', async () => {
+    mockLegal([terms]);
+    await wrap(fakeSession(), <SignUpScreen />);
+    const checkbox = await screen.findByRole('checkbox');
+    expect(within(checkbox).queryByRole('link')).toBeNull();
+    await fireEvent.press(screen.getByRole('link', { name: 'Chính sách bảo mật' }));
+    expect(router.push).toHaveBeenLastCalledWith('/privacy');
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    await fireEvent.press(screen.getByText('Tôi đã đọc và đồng ý với ', { normalizer: (text) => text }));
+    expect(screen.getByRole('checkbox')).toBeChecked();
   });
 
   it('announces a taken email', async () => {

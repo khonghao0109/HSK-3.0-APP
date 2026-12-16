@@ -38,7 +38,7 @@ export const CHAT = {
   aboutText: 'Trợ lý dùng AI và nguồn bài học Hán Lộ để trả lời.', // A
   log: 'Cuộc trò chuyện với trợ lý', // A
   input: 'Câu hỏi cho trợ lý', // A
-  placeholder: 'Hỏi thêm điều bạn thắc mắc...', // A
+  placeholder: 'Hỏi thêm điều bạn thắc mắc…', // A
   send: 'Gửi câu hỏi', // A
   empty: 'Hãy nhập câu hỏi trước khi gửi.', // A
   typing: 'Trợ lý đang trả lời', // A

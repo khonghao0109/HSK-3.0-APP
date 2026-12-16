@@ -5,7 +5,7 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LessonAudioProvider, useLessonAudio } from '../../audio/lesson-audio';
@@ -19,7 +19,7 @@ import { ProgressBar } from '../../ui/progress';
 import { ReviewCard } from '../../ui/review-card';
 import { ReviewSettings } from '../../ui/review-settings';
 import { ReviewSummaryScreen } from '../../ui/review-summary';
-import { STATE_TEXT } from '../../ui/screen-state';
+import { ScreenState } from '../../ui/screen-state';
 import { useAnnounce } from '../../ui/use-announce';
 
 const END_QUESTION = 'Kết thúc phiên ôn bây giờ? Thẻ chưa chấm vẫn còn đến hạn.';
@@ -115,12 +115,7 @@ function Session() {
         <ScrollView contentContainerStyle={styles.main}>
           <View style={styles.column}>
             {phase.kind === 'loading' || phase.kind === 'finishing' ? (
-              <View style={styles.state}>
-                <ActivityIndicator color={color.jade800} />
-                <Text accessibilityLiveRegion="polite" style={styles.stateText}>
-                  Đang tải phiên ôn…
-                </Text>
-              </View>
+              <ScreenState status="loading" onRetry={() => undefined} />
             ) : null}
             {phase.kind === 'empty' ? (
               <State title="Không có thẻ đến hạn" text="Lưu thêm từ khi học hoặc tra từ, thẻ sẽ đến hạn để ôn.">
@@ -135,9 +130,7 @@ function Session() {
               </State>
             ) : null}
             {phase.kind === 'failed' ? (
-              <State title="Chưa tải được phiên ôn" text={phase.offline ? STATE_TEXT.offline : STATE_TEXT.error}>
-                <Button label="Thử lại" size="md" onPress={() => void review.retry()} />
-              </State>
+              <ScreenState status={phase.offline ? 'offline' : 'error'} title="Chưa tải được phiên ôn" onRetry={() => void review.retry()} />
             ) : null}
             {phase.kind === 'expired' ? (
               <State title="Phiên ôn đã hết hạn">

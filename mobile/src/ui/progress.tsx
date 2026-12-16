@@ -19,5 +19,6 @@ export function ProgressBar({ label, value, max = 100, text }: { label: string; 
 
 const styles = StyleSheet.create({
   track: { height: 8, borderRadius: 4, backgroundColor: color.sand300, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4, backgroundColor: color.jade600 },
+  // 3.3:1 on the track (jade600: 2.5:1).
+  fill: { height: 8, borderRadius: 4, backgroundColor: color.jade700 },
 });

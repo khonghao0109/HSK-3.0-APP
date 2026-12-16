@@ -21,6 +21,7 @@ import { PlacementQuestionBody } from '../../../../ui/placement-question';
 import { ProgressBar } from '../../../../ui/progress';
 import { focusForScreenReader } from '../../../../ui/screen-reader-focus';
 import { useAnnounce } from '../../../../ui/use-announce';
+import { ScreenState } from '../../../../ui/screen-state';
 
 export default function PlacementTestRoute() {
   return (
@@ -123,9 +124,7 @@ function PlacementTest() {
               onSubmit={(text) => void test.submit(text)}
             />
           ) : problem ? null : (
-            <Text accessibilityLiveRegion="polite" style={styles.loading}>
-              Đang tải câu hỏi…
-            </Text>
+            <ScreenState status="loading" onRetry={() => undefined} />
           )}
           {problem ? (
             <View
@@ -201,7 +200,6 @@ const styles = StyleSheet.create({
   main: { ...column, paddingTop: 26, paddingBottom: space[6], gap: space[4] },
   info: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.amberText, backgroundColor: color.amber100, borderRadius: 10, padding: space[3] },
   notice: { gap: space[3] },
-  loading: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textMuted, textAlign: 'center', paddingTop: space[6] },
   problem: { gap: space[2] },
   footer: { ...column, paddingTop: 12, paddingBottom: 24 },
   // `.pt .ob__footer .btn`.
@@ -216,5 +214,5 @@ const styles = StyleSheet.create({
   dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted },
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3] },
   // `.btn--danger` of the learner app (Q93).
-  danger: { backgroundColor: '#c73429' },
+  danger: { backgroundColor: color.red700 },
 });

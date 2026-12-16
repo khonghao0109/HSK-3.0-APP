@@ -19,7 +19,7 @@ import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } fr
 import { Button } from '../ui/button';
 import { BarButton, DictionaryBar } from '../ui/dictionary-bar';
 import { Icon } from '../ui/icon';
-import { StateBlock } from '../ui/screen-state';
+import { ScreenState, StateBlock } from '../ui/screen-state';
 import { useToast } from '../ui/toast';
 import { useAnnounce } from '../ui/use-announce';
 import { Credit } from '../ui/writing-board';
@@ -75,9 +75,7 @@ export default function HanziWritingScreen() {
       />
       <ScrollView style={styles.body} contentContainerStyle={styles.main}>
         {load.status === 'loading' ? (
-          <Text accessibilityLiveRegion="polite" style={styles.note}>
-            Đang tải nét chữ…
-          </Text>
+          <ScreenState status="loading" onRetry={() => undefined} />
         ) : !character ? (
           <StateBlock icon="pen-line" tone={load.status === 'failed' ? 'danger' : 'jade'} text={load.status === 'failed' ? STROKES_FAILED : NO_STROKES}>
             <Button
@@ -181,7 +179,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.navy900 },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { gap: space[3], padding: space[4], paddingTop: space[3], paddingBottom: space[8] },
-  note: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textMuted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   chip: { minWidth: 52, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   chipOn: { backgroundColor: color.jade800, borderColor: color.jade800 },

@@ -92,14 +92,7 @@ export default function ExamListScreen() {
       <ScrollView style={styles.body} contentContainerStyle={[styles.main, large && styles.mainLarge, { paddingBottom: space[6] + insets.bottom }]}>
         <View style={styles.column}>
           {!data ? (
-            status === 'loading' ? (
-              <ScreenState status={status} onRetry={retry} />
-            ) : (
-              // The web has one block for every failed read, a lost connection included.
-              <StateBlock icon={status === 'offline' ? 'wifi-off' : 'alert-triangle'} tone="warn" title={EXAM_LIST.errorTitle} text={EXAM_LIST.errorText}>
-                <Button label={EXAM_LIST.retry} size="md" onPress={retry} />
-              </StateBlock>
-            )
+            <ScreenState status={status} title={EXAM_LIST.errorTitle} onRetry={retry} />
           ) : (
             <>
               <StaleBanner status={status} onRetry={retry} />

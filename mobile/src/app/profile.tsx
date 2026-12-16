@@ -120,7 +120,7 @@ function Name() {
 /** Web: the session's user (GET /auth/me). The web fails the whole page here; this block alone says so. */
 function Email() {
   const { data, status, retry } = useResource((session) => requestJson(session, '/auth/me', parseMeResponse));
-  if (!data && status !== 'loading') return <ScreenState status={status} onRetry={retry} />;
+  if (!data && status !== 'loading') return <ScreenState compact status={status} onRetry={retry} />;
   return (
     <Field label={PROFILE.email} divided>
       {data ? <Text style={styles.value}>{data.email}</Text> : <BlockLoading />}

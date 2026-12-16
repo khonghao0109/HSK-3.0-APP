@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { color, font, hanText, radius } from '../theme/tokens';
 
 // Solid stand-ins for the mockup's `--v1`…`--v6` gradients (no gradient library); white on each is ≥ 4:1.
-const TILES = [color.jade700, '#6a55cf', color.blue600, '#b4561a', color.cinnabar600, color.navy900];
+const TILES = [color.jade700, color.violet700, color.blue600, '#b4561a', color.cinnabar600, color.navy900];
 
 /** "06:42" from the last subtitle line (Q424: no real length before the player says it). */
 export function durationLabel(ms: number): string {
@@ -32,7 +32,7 @@ export function VideoTile({ id, text, durationMs, large, children }: { id: numbe
 const styles = StyleSheet.create({
   tile: { aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radius.md },
   large: { borderRadius: 0 },
-  han: { ...hanText, fontSize: 30, color: '#ffffff' },
+  han: { ...hanText, fontSize: 30, color: color.paper },
   hanLarge: { position: 'absolute', top: 12, left: 16, fontSize: 22, opacity: 0.8 },
   time: {
     position: 'absolute',
@@ -44,6 +44,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(7, 20, 48, 0.88)',
     fontFamily: font.sansSemiBold,
     fontSize: 11,
-    color: '#ffffff',
+    color: color.paper,
   },
 });

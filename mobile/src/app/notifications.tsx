@@ -14,7 +14,7 @@ import { requestJson } from '../api/client';
 import { parseCurrentGoal } from '../api/onboarding-contract';
 import { useSession } from '../auth/session-context';
 import { useResource } from '../learn/use-resource';
-import { LEGAL } from '../profile/profile-model';
+import { LEGAL, switchError } from '../profile/profile-model';
 import { REMINDER_COPY, REMINDER_DENIED, REMINDER_TIMES } from '../reminders/reminder-plan';
 import { syncReminders } from '../reminders/reminders';
 import { useNotificationAccess } from '../reminders/use-notification-access';
@@ -23,7 +23,7 @@ import { ErrorAlert } from '../ui/alert';
 import { AppBar } from '../ui/app-bar';
 import { Button } from '../ui/button';
 import { Icon } from '../ui/icon';
-import { ScreenState, STATE_TEXT } from '../ui/screen-state';
+import { ScreenState } from '../ui/screen-state';
 
 export default function NotificationsScreen() {
   const session = useSession();
@@ -32,7 +32,7 @@ export default function NotificationsScreen() {
   const [chosen, setChosen] = useState<{ on: boolean; time: string } | null>(null);
   // Only a refusal by the system is "off in the settings"; never asked ("Để sau") is not.
   const [refused, setRefused] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   // While the learner is being asked, nothing is "off" yet.
   const [asking, setAsking] = useState(false);
   const saving = useRef(false);
@@ -57,7 +57,7 @@ export default function NotificationsScreen() {
     saving.current = true;
     const before = { on, time };
     setChosen({ on: nextOn, time: nextTime });
-    setFailed(false);
+    setFailed(null);
     try {
       // Q486: asked when it is turned on, not on another time.
       if (nextOn && !on) {
@@ -69,9 +69,9 @@ export default function NotificationsScreen() {
         body: nextOn ? { reminderEnabled: true, reminderTime: nextTime } : { reminderEnabled: false },
       });
       await syncReminders(session).catch(() => undefined);
-    } catch {
+    } catch (error) {
       setChosen(before);
-      setFailed(true);
+      setFailed(switchError(error));
     } finally {
       await readPermission();
       saving.current = false;
@@ -97,9 +97,9 @@ export default function NotificationsScreen() {
                 accessibilityLabel={REMINDER_COPY.name}
                 value={on}
                 onValueChange={(next) => void save(next, time)}
-                trackColor={{ true: color.jade600, false: color.sand400 }}
-                thumbColor="#ffffff"
-                ios_backgroundColor={color.sand400}
+                trackColor={{ true: color.jade600, false: semantic.trackOff }}
+                thumbColor={color.paper}
+                ios_backgroundColor={semantic.trackOff}
               />
             </View>
             {on ? (
@@ -123,7 +123,7 @@ export default function NotificationsScreen() {
                 <Button label={REMINDER_COPY.openSettings} size="md" variant="outline" onPress={() => void Linking.openSettings().catch(() => undefined)} />
               </View>
             ) : null}
-            {failed ? <ErrorAlert message={STATE_TEXT.error} /> : null}
+            <ErrorAlert message={failed} />
           </View>
         ) : null}
       </ScrollView>
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   time: { minHeight: 44, minWidth: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   timeOn: { backgroundColor: color.jade800, borderColor: color.jade800 },
   timeText: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong },
-  timeTextOn: { color: '#ffffff' },
+  timeTextOn: { color: color.paper },
   denied: { gap: space[2] },
   deniedText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
 });

@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   group: { gap: space[1] },
   radio: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: semantic.borderStrong },
+  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: semantic.borderControl },
   dotOn: { borderWidth: 6, borderColor: color.jade800 },
   radioText: { flexShrink: 1, fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textStrong },
   message: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: color.jade800 },

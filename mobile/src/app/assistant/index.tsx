@@ -127,13 +127,13 @@ function Conversations() {
       <StatusBar style="light" />
       <View style={styles.bar}>
         <Pressable accessibilityRole="button" accessibilityLabel={LIST.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.barBtn}>
-          <Icon name="arrow-left" size={22} strokeWidth={2} color="#ffffff" />
+          <Icon name="arrow-left" size={22} strokeWidth={2} color={color.paper} />
         </Pressable>
         <Text accessibilityRole="header" style={styles.title} numberOfLines={1} maxFontSizeMultiplier={2}>
           {LIST.title}
         </Text>
         <Pressable accessibilityRole="button" accessibilityLabel={LIST.fresh} onPress={openNew} style={styles.barBtn}>
-          <Icon name="plus" size={22} strokeWidth={2} color="#ffffff" />
+          <Icon name="plus" size={22} strokeWidth={2} color={color.paper} />
         </Pressable>
       </View>
       <FlatList
@@ -147,7 +147,7 @@ function Conversations() {
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Button label={LIST.fresh} size="md" leading={<Icon name="message-square" color="#ffffff" />} onPress={openNew} />
+            <Button label={LIST.fresh} size="md" leading={<Icon name="message-square" color={color.paper} />} onPress={openNew} />
             <ErrorAlert message={failed ? LIST.removeFailed : gone ? LIST.gone : null} />
           </View>
         }
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.navy900 },
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 6, backgroundColor: color.navy900 },
   barBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: '#ffffff' },
+  title: { flex: 1, textAlign: 'center', fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: color.paper },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   content: { flexGrow: 1, width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', padding: space[4], gap: space[2] },
   header: { marginBottom: space[2] },
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   convTopStacked: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 0 },
   convTitleStacked: { flex: 0, alignSelf: 'stretch' },
   convTime: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
-  kind: { alignSelf: 'flex-start', paddingVertical: 1, paddingHorizontal: space[2], borderRadius: radius.sm, overflow: 'hidden', backgroundColor: '#efecfb', fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: '#5b4fc2' },
+  kind: { alignSelf: 'flex-start', paddingVertical: 1, paddingHorizontal: space[2], borderRadius: radius.sm, overflow: 'hidden', backgroundColor: color.violet100, fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: color.violet700 },
   convPreview: { ...hanText, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
   trash: { width: MIN_TOUCH, minHeight: MIN_TOUCH, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   // `.uxa-empty`.
@@ -202,5 +202,5 @@ const styles = StyleSheet.create({
   emptyText: { marginBottom: space[2], fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted, textAlign: 'center' },
   dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted },
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3], marginTop: space[2] },
-  danger: { backgroundColor: '#c73429' },
+  danger: { backgroundColor: color.red700 },
 });

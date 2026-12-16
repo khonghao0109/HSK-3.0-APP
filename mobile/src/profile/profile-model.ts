@@ -4,6 +4,7 @@
  * SW = `optional-consent-switches.tsx`, PRP = `privacy-rights-panel.tsx`, LOB = `learner-logout-button.tsx`.
  */
 import type { DataExportItem, OptionalConsentType } from '../api/privacy-contract';
+import { STATE_TEXT } from '../learn/load-text';
 import { ApiError, NetworkError } from '../auth/session';
 
 export const PROFILE = {
@@ -62,8 +63,8 @@ export const RIGHTS = {
   exportRequested: 'Đã gửi yêu cầu. Khi tệp sẵn sàng, bạn tải về trên bản web.',
   exportLimited: 'Bạn đã yêu cầu xuất dữ liệu trong 24 giờ qua. Hãy tải tệp đã có trên bản web hoặc thử lại sau.',
   exportFailed: 'Chưa gửi được yêu cầu. Thử lại sau ít phút.',
-  listFailed: 'Chưa tải được danh sách tệp xuất. Thử lại sau ít phút.',
-  network: 'Không kết nối được. Kiểm tra mạng rồi thử lại.', // also SW:39
+  listFailed: STATE_TEXT.error,
+  network: STATE_TEXT.offline,
   passwordMissing: 'Nhập mật khẩu hiện tại để xác nhận.',
   passwordWrong: 'Mật khẩu không đúng.',
   deleteLimited: 'Bạn đã thử quá nhiều lần. Thử lại sau 15 phút.',

@@ -57,7 +57,7 @@ export default function PlacementReviewScreen() {
       <StatusBar style="dark" />
       <View style={styles.bar}>
         <Pressable accessibilityRole="button" accessibilityLabel={BACK} onPress={leave} style={styles.back}>
-          <Icon name="arrow-left" size={24} color={color.navy900} />
+          <Icon name="arrow-left" size={22} color={color.navy900} />
         </Pressable>
         <Text accessibilityRole="header" style={styles.title}>
           Xem lại từng câu

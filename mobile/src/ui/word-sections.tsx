@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
     fontFamily: font.sansBold,
     fontSize: 12,
   },
-  senseText: { flex: 1, fontFamily: font.sans, fontSize: 15, lineHeight: 22, color: '#2a2f45' },
+  senseText: { flex: 1, fontFamily: font.sans, fontSize: 15, lineHeight: 22, color: semantic.textBody },
   credit: { fontFamily: font.sans, fontSize: 11, lineHeight: 17, color: color.stone600, marginTop: space[2] },
   link: { textDecorationLine: 'underline' },
   related: {

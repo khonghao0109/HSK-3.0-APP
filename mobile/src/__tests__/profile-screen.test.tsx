@@ -210,7 +210,7 @@ describe('Hồ sơ: changing an optional consent', () => {
   it.each([
     ['503', () => fail(503, 'SERVICE_UNAVAILABLE'), 'Chưa lưu được lựa chọn. Thử lại sau ít phút.'],
     ['429', () => fail(429, 'TOO_MANY_REQUESTS'), 'Bạn đổi lựa chọn quá nhanh. Thử lại sau một phút.'],
-    ['offline', () => new NetworkError(), 'Không kết nối được. Kiểm tra mạng rồi thử lại.'],
+    ['offline', () => new NetworkError(), 'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.'],
   ])('leaves the switch at the server value and says why beside it when the write is refused (%s)', async (_name, reply, text) => {
     const { server } = await showServer((call) => (call.method === 'PUT' ? reply() : undefined), { marketing: true });
     await flip(ANALYTICS, true);
@@ -305,8 +305,8 @@ describe('Hồ sơ: policy and terms (PO 07/12)', () => {
 
 const EXPORT_ROW = 'Xuất dữ liệu. Tải về dữ liệu cá nhân dạng JSON';
 const DELETE_ROW = 'Xoá tài khoản. Xoá vĩnh viễn tài khoản và dữ liệu học';
-const LIST_FAILED = 'Chưa tải được danh sách tệp xuất. Thử lại sau ít phút.';
-const OFFLINE = 'Không kết nối được. Kiểm tra mạng rồi thử lại.';
+const LIST_FAILED = 'Không tải được nội dung. Vui lòng thử lại.';
+const OFFLINE = 'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.';
 
 describe('Hồ sơ: data exports', () => {
   it('labels a waiting, a ready, an expired and a failed export, and offers no download (PO 07/12)', async () => {

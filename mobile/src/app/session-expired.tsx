@@ -55,6 +55,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: { marginTop: space[4], fontSize: fontSize.lg, fontFamily: font.sansBold, color: color.navy900, textAlign: 'center' },
-  text: { marginTop: space[2], fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted, textAlign: 'center' },
+  text: { marginTop: space[2], fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted, textAlign: 'center' },
   actions: { marginTop: space[5], alignSelf: 'stretch' },
 });

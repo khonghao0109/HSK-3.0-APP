@@ -9,7 +9,7 @@ import type { ReviewItem } from '../api/review-contract';
 import { AUDIO_ERROR, useLessonAudio } from '../audio/lesson-audio';
 import { openWord } from '../learn/navigation';
 import { reviewCardView } from '../review/review-model';
-import { color, font, fontSize, MIN_TOUCH, semantic, space } from '../theme/tokens';
+import { color, font, fontSize, MIN_TOUCH, semantic, space, elevation } from '../theme/tokens';
 import { m03 } from './dictionary-bar';
 import { HanziCells } from './hanzi-cells';
 import { Icon } from './icon';
@@ -32,7 +32,7 @@ function SayButton({ mediaId, hanzi }: { mediaId: number; hanzi: string }) {
         onPress={() => toggle(mediaId)}
         style={[styles.say, mine === 'playing' && styles.saying]}
       >
-        {mine === 'loading' ? <ActivityIndicator size="small" color="#ffffff" /> : <Icon name="volume" size={25} strokeWidth={2.2} color="#ffffff" />}
+        {mine === 'loading' ? <ActivityIndicator size="small" color={color.paper} /> : <Icon name="volume" size={25} strokeWidth={2.2} color={color.paper} />}
       </Pressable>
       {mine === 'error' ? (
         <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.sayError}>
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     borderColor: m03.lineSoft,
     borderRadius: 13,
     backgroundColor: semantic.surfaceCard,
-    boxShadow: '0 2px 10px rgba(20, 24, 43, 0.09)',
+    ...elevation.e2,
   },
   face: { alignItems: 'center', gap: space[2] },
   meaning: { fontFamily: font.sansBold, fontSize: 26, color: m03.jade, textAlign: 'center' },

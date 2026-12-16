@@ -1,4 +1,5 @@
 import type { DocumentConsentState } from '../api/consent-contract';
+import { STATE_TEXT } from '../learn/load-text';
 import { vietnamDate } from '../learn/format';
 
 export const DOC_NAMES = { terms: 'Điều khoản sử dụng', privacy: 'Chính sách bảo mật' } as const;
@@ -7,7 +8,7 @@ export const CONSENT_MESSAGES = {
   tick: 'Tick ô xác nhận để đồng ý.',
   stale: 'Văn bản vừa được cập nhật. Tải lại trang để xem bản mới.',
   saveFailed: 'Chưa lưu được lựa chọn. Thử lại sau ít phút.',
-  offline: 'Không kết nối được. Kiểm tra mạng rồi thử lại.',
+  offline: STATE_TEXT.offline,
   // As the web's privacy-rights-panel.tsx.
   reminderOff: 'Đã tắt nhắc học.',
   reminderFailed: 'Chưa tắt được nhắc học. Thử lại sau ít phút.',

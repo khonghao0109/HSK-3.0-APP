@@ -9,9 +9,9 @@ import { Icon } from './icon';
 
 const BADGE_TONE = {
   vocabulary: { bg: color.jade50, fg: color.jade800 },
-  grammar: { bg: '#efebfd', fg: '#5a43b8' },
+  grammar: { bg: color.violet100, fg: color.violet700 },
   key_text: { bg: color.amber100, fg: '#14182b' },
-  quiz: { bg: '#eef1f5', fg: '#3c4757' },
+  quiz: { bg: '#eef1f5', fg: color.slate700 },
 } as const;
 
 /** Where a unit row leads: its unit screen, or Kiểm tra. */

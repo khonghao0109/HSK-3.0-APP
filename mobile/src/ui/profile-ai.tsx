@@ -88,9 +88,9 @@ export function ProfileAi() {
               accessibilityState={{ checked: on, busy }}
               value={on}
               onValueChange={(value) => void change(value)}
-              trackColor={{ true: color.jade600, false: color.sand400 }}
-              thumbColor="#ffffff"
-              ios_backgroundColor={color.sand400}
+              trackColor={{ true: color.jade600, false: semantic.trackOff }}
+              thumbColor={color.paper}
+              ios_backgroundColor={semantic.trackOff}
             />
           </Pressable>
           <ErrorAlert message={error} />
@@ -129,5 +129,5 @@ const styles = StyleSheet.create({
   notice: { paddingVertical: space[2], paddingHorizontal: space[4], fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
   dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted },
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3], marginTop: space[2] },
-  danger: { backgroundColor: '#c73429' },
+  danger: { backgroundColor: color.red700 },
 });

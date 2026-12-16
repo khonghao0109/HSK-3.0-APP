@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   banner: { backgroundColor: semantic.surfaceCanvas },
   content: { flexGrow: 1, width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingTop: space[4], paddingHorizontal: space[4], gap: space[2] },
   header: { gap: space[3], marginBottom: space[1] },
-  search: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: semantic.surfaceCard },
+  search: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: semantic.borderControl, borderRadius: radius.md, backgroundColor: semantic.surfaceCard },
   lead: { position: 'absolute', left: space[3], zIndex: 1 },
   input: { flex: 1, minWidth: 0, minHeight: MIN_TOUCH, paddingLeft: 40, paddingRight: space[1], paddingVertical: 0, fontFamily: font.sans, fontSize: fontSize.base, color: semantic.textStrong },
   clear: { width: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },

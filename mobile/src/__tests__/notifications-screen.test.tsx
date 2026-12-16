@@ -5,8 +5,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import NotificationsScreen from '../app/notifications';
 import { useNotificationAccess } from '../reminders/use-notification-access';
+import { NetworkError } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
-import { fakeSession, profileServer } from '../../test-support/profile-fixtures';
+import { fail, fakeSession, profileServer } from '../../test-support/profile-fixtures';
 
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), canGoBack: () => true },
@@ -30,9 +31,9 @@ const DENIED = 'Thông báo đang bị tắt trong cài đặt của máy.';
 const metrics = { frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 24, left: 0, right: 0, bottom: 24 } };
 const flush = () => act(async () => undefined);
 
-async function show(goal?: NonNullable<Parameters<typeof profileServer>[1]>['goal'], permission = granted) {
+async function show(goal?: NonNullable<Parameters<typeof profileServer>[1]>['goal'], permission = granted, reply?: Parameters<typeof profileServer>[0]) {
   notifications.getPermissionsAsync.mockResolvedValue(permission);
-  const server = profileServer(undefined, { goal });
+  const server = profileServer(reply, { goal });
   await render(
     <SafeAreaProvider initialMetrics={metrics}>
       <SessionProvider session={fakeSession(server.request)}>
@@ -124,6 +125,17 @@ describe('Tùy chọn thông báo', () => {
     expect(server.of('PUT', '/onboarding/goals/current/reminder').map((call) => call.body)).toEqual([{ reminderEnabled: true, reminderTime: '07:00' }]);
     const [first] = notifications.scheduleNotificationAsync.mock.calls[0] as [{ trigger: { date: Date } }];
     expect(first.trigger.date.getHours()).toBe(7);
+  });
+
+  it.each([
+    ['refused', () => fail(503, 'SERVICE_UNAVAILABLE'), 'Chưa lưu được lựa chọn. Thử lại sau ít phút.'],
+    ['offline', () => new NetworkError(), 'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.'],
+  ])('a save that fails (%s) puts the time back and does not call it a failed read', async (_name, answer, text) => {
+    await show({ reminderEnabled: true, reminderTime: '19:00', dailyMinutes: 15 }, granted, (call) => (call.method === 'PUT' ? answer() : undefined));
+    await fireEvent.press(screen.getByRole('radio', { name: '07:00' }));
+    await flush();
+    expect(screen.getByRole('alert')).toHaveTextContent(text);
+    expect(screen.getByRole('radio', { name: '19:00', checked: true })).toBeTruthy();
   });
 
   it('asks the system once, even when the switch is turned on twice while the explanation is up (M7.5a N2)', async () => {

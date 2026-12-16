@@ -10,7 +10,6 @@ import { useSearch } from '../../dictionary/use-search';
 import { TOAST_COMING_SOON } from '../../learn/format';
 import { openHandwriting, openOcr, openWord } from '../../learn/navigation';
 import { color, font, fontSize, hanText, MIN_TOUCH, semantic, space } from '../../theme/tokens';
-import { Button } from '../../ui/button';
 import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
 import { Icon, type IconName } from '../../ui/icon';
 import { ScreenState, StateBlock } from '../../ui/screen-state';
@@ -43,14 +42,8 @@ export default function DictionaryScreen() {
   if (query === null || (!answered && !problem)) {
     // Until the first answer the hint stays, as on the web.
     body = <StateBlock icon="search" text="Gõ chữ Hán, pinyin hoặc nghĩa tiếng Việt để tra từ." />;
-  } else if (problem === 'offline') {
-    body = <ScreenState status="offline" onRetry={search.retry} />;
-  } else if (problem === 'error') {
-    body = (
-      <StateBlock icon="alert-triangle" tone="warn" title="Không tra được lúc này" text="Vui lòng thử lại.">
-        <Button label="Thử lại" size="md" variant="outline" onPress={search.retry} />
-      </StateBlock>
-    );
+  } else if (problem === 'offline' || problem === 'error') {
+    body = <ScreenState compact status={problem} onRetry={search.retry} />;
   } else if (answered && answered.rows.length === 0) {
     body = <StateBlock icon="file-question" title="Không tìm thấy kết quả" text="Thử nhập chữ Hán khác, pinyin không dấu hoặc nghĩa tiếng Việt." />;
   } else if (answered) {
@@ -181,7 +174,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingTop: 14, paddingHorizontal: 18, paddingBottom: space[6] },
   mainLarge: { paddingHorizontal: 12 },
-  box: { flexDirection: 'row', alignItems: 'center', minHeight: 46, borderWidth: 1, borderColor: m03.line, borderRadius: 9, backgroundColor: semantic.surfaceCard },
+  box: { flexDirection: 'row', alignItems: 'center', minHeight: 46, borderWidth: 1, borderColor: semantic.borderControl, borderRadius: 9, backgroundColor: semantic.surfaceCard },
   boxLarge: { flexDirection: 'column' },
   field: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
   fieldLarge: { flex: 0, alignSelf: 'stretch' },
@@ -214,9 +207,9 @@ const styles = StyleSheet.create({
   rowLarge: { flexDirection: 'column', alignItems: 'flex-start', paddingVertical: 6, paddingHorizontal: 12, gap: 2 },
   hanziLarge: { width: 'auto', alignSelf: 'stretch', paddingRight: 0, marginBottom: 4 },
   rowBodyLarge: { flex: 0, alignSelf: 'stretch' },
-  pinyin: { fontFamily: font.sansMedium, fontSize: 10, color: m03.ink },
+  pinyin: { fontFamily: font.sansMedium, fontSize: 11, color: m03.ink },
   pinyinTop: { fontFamily: font.sansSemiBold, fontSize: 13 },
-  meaning: { fontFamily: font.sansSemiBold, fontSize: 10.56, color: m03.jade },
+  meaning: { fontFamily: font.sansSemiBold, fontSize: 11, color: m03.jade },
   meaningTop: { fontFamily: font.sansMedium, fontSize: 13, marginTop: 3 },
   meaningNone: { fontFamily: font.sansMedium, color: color.stone600 },
   badge: {
@@ -227,9 +220,9 @@ const styles = StyleSheet.create({
     backgroundColor: m03.blueSoft,
     color: m03.blueInk,
     fontFamily: font.sansMedium,
-    fontSize: 10,
+    fontSize: 11,
   },
-  badgeTop: { marginTop: 5, paddingVertical: 0, paddingHorizontal: 5, lineHeight: 14, fontFamily: font.sansBold, fontSize: 9, color: '#ffffff', backgroundColor: color.jade800 },
+  badgeTop: { marginTop: 5, paddingVertical: 0, paddingHorizontal: 5, lineHeight: 14, fontFamily: font.sansBold, fontSize: 11, color: color.paper, backgroundColor: color.jade800 },
   slow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2], marginBottom: 9, paddingHorizontal: space[3], borderRadius: 10, backgroundColor: color.amber100 },
   slowText: { flexGrow: 1, flexShrink: 1, paddingVertical: 10, fontFamily: font.sans, fontSize: fontSize.sm, color: color.amberText },
   slowRetry: { minHeight: MIN_TOUCH, justifyContent: 'center' },

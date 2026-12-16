@@ -10,7 +10,7 @@ import { openReviewSession } from '../../learn/navigation';
 import { useRefocus } from '../../learn/use-refocus';
 import { useResource } from '../../learn/use-resource';
 import { loadOverview } from '../../review/review-api';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, semantic, space } from '../../theme/tokens';
+import { color, font, fontSize, LEARNER_MAX_WIDTH, semantic, space, elevation } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
 import { Icon } from '../../ui/icon';
@@ -54,7 +54,8 @@ function Stats({ overview, large }: { overview: ReviewOverview; large: boolean }
           style={[styles.stat, !large && styles.half]}
         >
           <Text style={styles.statName}>Tỷ lệ ghi nhớ</Text>
-          <Text style={[styles.statValue, styles.rate]}>{retention === null ? '—' : `${retention}%`}</Text>
+          {/* A lone dash read as an empty progress bar (MB-37); the note says there is no data. */}
+          {retention === null ? null : <Text style={[styles.statValue, styles.rate]}>{`${retention}%`}</Text>}
           <Text style={styles.statNote}>{retention === null ? 'Chưa có lượt ôn trong 7 ngày qua' : 'Lượt nhớ đúng trong 7 ngày qua'}</Text>
         </View>
       </View>
@@ -146,7 +147,7 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', gap: space[3] },
   stats: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
   statsLarge: { flexDirection: 'column' },
-  stat: { gap: 2, paddingVertical: space[2], paddingHorizontal: 11, borderWidth: 1, borderColor: m03.lineSoft, borderRadius: 9, backgroundColor: semantic.surfaceCard, boxShadow: '0 1px 4px rgba(20, 24, 43, 0.06)' },
+  stat: { gap: 2, paddingVertical: space[2], paddingHorizontal: 11, borderWidth: 1, borderColor: m03.lineSoft, borderRadius: 9, backgroundColor: semantic.surfaceCard, ...elevation.e1 },
   half: { flex: 1 },
   link: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 44 },
   linkText: { flex: 1, fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: m03.ink },

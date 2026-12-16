@@ -3,6 +3,7 @@
  * (frontend/src/features/learner-auth/learner-auth-messages.ts); not imported from
  * the web app (Pha A keeps `mobile/` standalone, Q368).
  */
+import { STATE_TEXT } from '../learn/load-text';
 import { ApiError, NetworkError } from './session';
 
 export const AUTH_MESSAGES = {
@@ -16,7 +17,7 @@ export const AUTH_MESSAGES = {
     'Bạn cần đồng ý với Điều khoản và Chính sách bảo mật mới để tiếp tục. Màn đồng ý sẽ có trong bản cập nhật tới.',
   rateLimited: 'Bạn thao tác quá nhanh. Đợi một lát rồi thử lại.',
   generic: 'Không thực hiện được lúc này. Vui lòng thử lại.',
-  network: 'Không kết nối được máy chủ. Kiểm tra mạng và thử lại.',
+  network: STATE_TEXT.offline,
   invalidEmail: 'Vui lòng nhập email hợp lệ.',
   shortPassword: 'Mật khẩu cần ít nhất 6 ký tự.',
   shortNewPassword: 'Mật khẩu cần ít nhất 8 ký tự.',

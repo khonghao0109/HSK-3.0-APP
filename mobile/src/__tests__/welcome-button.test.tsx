@@ -44,8 +44,8 @@ describe('Button screen overrides (K4)', () => {
   it('keeps the base sizes when no override is passed', async () => {
     await render(<Button label="Đăng nhập" />);
     const button = StyleSheet.flatten(screen.getByRole('button', { name: 'Đăng nhập' }).props.style);
-    expect(button.minHeight).toBe(50);
-    expect(button.borderRadius).toBe(10);
+    expect(button.minHeight).toBe(52);
+    expect(button.borderRadius).toBe(12);
     await render(<Button label="Tiếp" trailing="chevron-right" />);
     expect(StyleSheet.flatten(screen.getByTestId('button-trailing').props.style).right).toBe(20);
   });

@@ -3,12 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { ReviewOverview } from '../api/review-contract';
 import { calendarLevel, calendarWeeks, dayLabel, monthLabel, sessionDate } from '../review/review-model';
-import { color, font, semantic, space } from '../theme/tokens';
+import { color, font, reviewHeat, semantic, space } from '../theme/tokens';
 import { m03 } from './dictionary-bar';
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-// m03.css heat 1–5.
-const HEAT = ['transparent', '#e3f4eb', '#d2ebde', '#a7dcc4', '#5bc298', '#079467'];
 
 export function ReviewCalendar({ overview }: { overview: ReviewOverview }) {
   const first = overview.calendar[0]?.date ?? '';
@@ -41,7 +39,7 @@ export function ReviewCalendar({ overview }: { overview: ReviewOverview }) {
                 importantForAccessibility={cell.out ? 'no-hide-descendants' : 'yes'}
                 accessibilityElementsHidden={cell.out}
               >
-                <View style={[styles.day, { backgroundColor: HEAT[level] }]}>
+                <View style={[styles.day, { backgroundColor: reviewHeat[level] }]}>
                   <Text maxFontSizeMultiplier={1.3} style={[styles.dayText, cell.out && styles.out, level >= 5 && styles.onDark]}>
                     {cell.day}
                   </Text>
@@ -54,7 +52,7 @@ export function ReviewCalendar({ overview }: { overview: ReviewOverview }) {
       <View style={styles.legend} accessible accessibilityLabel="Chú giải: màu càng đậm, càng ôn nhiều thẻ">
         <Text style={styles.legendText}>Ít</Text>
         {[1, 2, 3, 4, 5].map((level) => (
-          <View key={level} style={[styles.swatch, { backgroundColor: HEAT[level] }]} />
+          <View key={level} style={[styles.swatch, { backgroundColor: reviewHeat[level] }]} />
         ))}
         <Text style={styles.legendText}>Nhiều</Text>
       </View>
@@ -108,8 +106,8 @@ const styles = StyleSheet.create({
   day: { minWidth: 24, minHeight: 24, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   dayText: { fontFamily: font.sansMedium, fontSize: 11, color: m03.ink },
   // Q93: the mockup's #b9bbc2 is under 4.5:1.
-  out: { color: color.stone500 },
-  onDark: { color: '#ffffff' },
+  out: { color: color.stone600 },
+  onDark: { color: color.paper },
   legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingTop: space[1] },
   legendText: { fontFamily: font.sans, fontSize: 11, color: semantic.textMuted },
   swatch: { width: 11, height: 11, borderRadius: 6 },

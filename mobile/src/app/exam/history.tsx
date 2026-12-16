@@ -95,14 +95,7 @@ export default function ExamHistoryScreen() {
       <ScrollView style={styles.body} contentContainerStyle={[styles.main, large && styles.mainLarge, { paddingBottom: space[6] + insets.bottom }]}>
         <View style={styles.column}>
           {!data ? (
-            status === 'loading' ? (
-              <ScreenState status={status} onRetry={retry} />
-            ) : (
-              // The web has one block for every failed read, a lost connection included.
-              <StateBlock icon={status === 'offline' ? 'wifi-off' : 'alert-triangle'} tone="warn" title={EXAM_HISTORY.errorTitle} text={EXAM_HISTORY.errorText}>
-                <Button label={EXAM_HISTORY.retry} size="md" onPress={retry} />
-              </StateBlock>
-            )
+            <ScreenState status={status} title={EXAM_HISTORY.errorTitle} onRetry={retry} />
           ) : (
             <>
               <StaleBanner status={status} onRetry={retry} />
