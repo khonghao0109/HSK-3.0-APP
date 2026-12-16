@@ -17,7 +17,12 @@ node_modules
 dist
 *.tsbuildinfo
 
-# Test artifacts
+# Test: image không chạy test. scripts/test import từ test/, và
+# render-media-observability import từ scripts/test/, nên loại cả ba cùng lúc.
+test
+scripts/test
+scripts/operations/render-media-observability.ts
+**/*.spec.ts
 coverage
 test-results
 playwright-report
@@ -31,3 +36,8 @@ uploads
 
 # OS/editor noise
 .DS_Store
+
+# Nội dung local không bao giờ vào image (tools mount read-only lúc nạp)
+seeddata
+reverse
+demo

@@ -7,11 +7,13 @@
 # =============================================================================
 
 # -----------------------------------------------------------------------------
-# Stage 1: build — cài full deps, generate Prisma client, compile, prune về prod
+# Stage 1: build — cài full deps, generate Prisma client, compile
 # -----------------------------------------------------------------------------
 FROM node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 AS build
 
-WORKDIR /app
+# Không dùng /app: `content:load:demo` coi thư mục cha của backend là gốc repo và đòi --work-dir
+# nằm ngoài gốc đó; cha của /app là / nên mọi đường dẫn đều bị từ chối.
+WORKDIR /repo/backend
 
 # Prisma CLI cần openssl để detect engine (debian-openssl-3.0.x) khi generate.
 RUN apt-get update \
@@ -28,15 +30,30 @@ RUN npm ci --ignore-scripts
 COPY prisma ./prisma
 RUN npx prisma generate
 
-# Source còn lại → build → prune về production deps.
-# prisma + @prisma/client nằm trong dependencies nên vẫn còn sau prune
-# (script bounded-prisma-migrate-deploy cần package prisma lúc runtime).
 COPY . .
-RUN npm run build \
-    && npm prune --omit=dev
+RUN npm run build
 
 # -----------------------------------------------------------------------------
-# Stage 2: runtime — chỉ prod deps + dist + prisma, chạy bằng user node (1000)
+# Stage `tools` (TN.1): nạp dữ liệu demo bằng các lệnh npm `content:*`,
+# `dictionary:*`. Cần ts-node, scripts/ và content/ nên giữ devDeps; chỉ chạy một
+# lần, không phục vụ request. Build: docker build --target tools backend/
+# -----------------------------------------------------------------------------
+FROM build AS tools
+# Volume gắn vào /state nhận quyền của thư mục này (sổ nạp, ledger).
+RUN install -d -o node -g node /state
+USER node
+CMD ["node", "--version"]
+
+# -----------------------------------------------------------------------------
+# Stage `prod-deps`: prune về production deps.
+# prisma + @prisma/client nằm trong dependencies nên vẫn còn sau prune
+# (script bounded-prisma-migrate-deploy cần package prisma lúc runtime).
+# -----------------------------------------------------------------------------
+FROM build AS prod-deps
+RUN npm prune --omit=dev
+
+# -----------------------------------------------------------------------------
+# Stage cuối: runtime — chỉ prod deps + dist + prisma, chạy bằng user node (1000)
 # -----------------------------------------------------------------------------
 FROM node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 AS runtime
 
@@ -49,10 +66,10 @@ RUN apt-get update \
 
 ENV NODE_ENV=production
 
-COPY --from=build --chown=node:node /app/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/dist ./dist
-COPY --from=build --chown=node:node /app/prisma ./prisma
-COPY --from=build --chown=node:node /app/package.json ./package.json
+COPY --from=prod-deps --chown=node:node /repo/backend/node_modules ./node_modules
+COPY --from=build --chown=node:node /repo/backend/dist ./dist
+COPY --from=build --chown=node:node /repo/backend/prisma ./prisma
+COPY --from=build --chown=node:node /repo/backend/package.json ./package.json
 
 USER node
 
