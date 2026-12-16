@@ -205,7 +205,9 @@ Docker chạy trong máy ảo Lima 4 CPU, 12 GB RAM. DB đã nạp đủ bằng 
 5. **Chép mã nguồn và image** (bảng dưới).
 6. **File biến.** `PUBLIC_ORIGIN=https://<tên miền> DEMO_DB=hanlo_demo DEMO_AI_DB=hanlo_rag bash ops/deploy/make-secrets.sh ~/hanlo-secrets/demo.vars`.
    Nếu chép dữ liệu đã nạp từ Mac thì **không** sinh file mới mà chép file của Mac (`scp`, giữ quyền 600), vì hai biến gắn với dữ liệu:
-   `AUTH_PASSWORD_PEPPER` (mật khẩu) và `MINIO_KMS_SECRET_KEY` (media đã mã hoá). Sau đó sửa `PUBLIC_HTTPS_ORIGIN` và `APP_ORIGIN` thành tên miền thật.
+   `AUTH_PASSWORD_PEPPER` (mật khẩu) và `MINIO_KMS_SECRET_KEY` (media đã mã hoá). Sau đó sửa `PUBLIC_HTTPS_ORIGIN` và `APP_ORIGIN` thành tên miền thật, và đổi `POSTGRES_DB=hanlo_demo`, `AI_POSTGRES_DB=hanlo_rag`
+   **trước lần `up` đầu tiên** trên VM: tên mặc định của Mac (`hsk_deploy_verify`, `hsk_rag_verify`) có đuôi `verify` mà guard DB disposable
+   (`assert-disposable-test-database.ts`) chấp nhận, nên dữ liệu demo thật không được mang tên đó. `pg_restore` ở mục 6 ghi vào `$POSTGRES_DB` mới.
 7. **Dựng stack.** Khôi phục dữ liệu theo mục 6 **trước**, rồi mới `up -d --wait` cả stack. Chạy `smoke.sh` **trước khi** bật tunnel.
 8. **Cloudflare.** Đưa tên miền vào Cloudflare (đổi nameserver). Zero Trust → Networks → Tunnels: tạo tunnel loại `cloudflared`, thêm public hostname
    trỏ tới `http://frontend:3000`; Cloudflare tự tạo bản ghi DNS. Ghi token vào `TUNNEL_TOKEN` của file biến, rồi:
@@ -267,7 +269,7 @@ export DEMO_VARS=<file biến>
 bash ops/deploy/compose.sh stop frontend api worker
 bash ops/deploy/compose.sh exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > ~/hanlo-backup/hanlo.dump
 bash ops/deploy/compose.sh stop minio
-docker run --rm -v hanlo-demo-verify_minio-data:/v:ro postgres:16-alpine tar -C /v -cf - . > ~/hanlo-backup/minio-data.tar
+docker run --rm -v hanlo-demo-verify_minio-data:/v:ro postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6 tar -C /v -cf - . > ~/hanlo-backup/minio-data.tar
 (cd ~/hanlo-backup && shasum -a 256 hanlo.dump minio-data.tar > SHA256SUMS)
 rsync -avP --partial ~/hanlo-backup/ <vm>:hanlo-backup/
 ```
@@ -284,7 +286,7 @@ export DEMO_VARS=<file biến>
 bash ops/deploy/compose.sh up -d --wait postgres
 bash ops/deploy/compose.sh exec -T postgres sh -c 'pg_restore --exit-on-error --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ~/hanlo-backup/hanlo.dump
 bash ops/deploy/compose.sh create minio
-docker run --rm -i -v hanlo-demo-verify_minio-data:/v postgres:16-alpine tar -C /v -xpf - < ~/hanlo-backup/minio-data.tar
+docker run --rm -i -v hanlo-demo-verify_minio-data:/v postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6 tar -C /v -xpf - < ~/hanlo-backup/minio-data.tar
 bash ops/deploy/compose.sh up -d --wait
 bash ops/deploy/smoke.sh
 ```
