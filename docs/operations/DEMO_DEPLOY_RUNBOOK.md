@@ -225,6 +225,8 @@ Docker chạy trong máy ảo Lima 4 CPU, 12 GB RAM. DB đã nạp đủ bằng 
 | **Build trên Mac, `docker save` rồi `docker load`** (đề xuất) | đúng image đã kiểm ở Pha 1, cùng ID; VM không tốn CPU | chép file nén |
 | Build trên VM | không chép image | chậm hơn trên 2 OCPU, image khác với bản đã kiểm, cần mã nguồn đầy đủ |
 
+Đã cập nhật trên Mac (mục 7) thì lưu đúng các tag đang đặt ở bốn biến image của file biến, thay cho `tn1` dưới đây; file biến chép sang VM trỏ vào các tag đó.
+
 ```bash
 docker save hanlo-backend:tn1 hanlo-backend-tools:tn1 hanlo-frontend:tn1 hanlo-rag-api:tn1 | gzip > hanlo-images.tar.gz
 ```
@@ -300,7 +302,10 @@ bash ops/deploy/smoke.sh
 
 - **Cập nhật.** Ghi image ID đang chạy của cả bốn image (`docker image inspect --format '{{.Id}}' <image>`), sao lưu DB, nạp image mới với tag mới, đặt
   **cả bốn biến** `BACKEND_IMAGE`, `TOOLS_IMAGE`, `FRONTEND_IMAGE`, `RAG_IMAGE` trong file biến, rồi `compose.sh up -d --wait`. `migrate` tự chạy trước
-  `api`; migrate lỗi thì `api` mới không lên.
+  `api`; migrate lỗi thì `api` mới không lên. Đã chạy thử trên Mac ngày 16/12/2026 với DB nạp đủ, từ image `tn1` sang bản build của `macdev` `75a29814`:
+  một migration, 33 giây tới khi mọi dịch vụ healthy, không bảng nào mất dòng, smoke đạt.
+- **`up` chỉ đổi code và schema, không đổi nội dung.** Bản mới có sửa file trong `backend/content/` (ví dụ câu hướng dẫn của blueprint) thì chạy lại
+  `load-demo.sh` trên máy đã nạp dữ liệu (23 giây nếu không có audio mới). VM dùng DB khôi phục nên không chạy được lệnh này: chạy trên Mac rồi chép lại theo mục 6.
 - **Rollback.** Đặt lại **cả bốn biến** thành `sha256:<ID cũ>` rồi `up -d --wait`. Migration không tự lùi: nếu bản mới đã đổi schema theo cách bản cũ không
   đọc được thì khôi phục DB từ bản sao lưu. Đặt bốn ID cũ xong, chạy khối dưới thay cho `up -d --wait`. **Không dùng `down -v`**: lệnh đó xoá cả media.
 
