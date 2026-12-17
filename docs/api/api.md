@@ -1138,7 +1138,8 @@ public; `409` cùng key khác request; `409 lesson_locked` start bài đang kho�
 - Bài tính đã làm (`attempted`, `completionPercent`, điều kiện hoàn thành topic/bài) nhưng không vào
   điểm trung bình `progress.score`; không tạo lỗi sai (`GET /learning/mistakes`) hay thẻ ôn tập.
 - Client chưa có màn cho dạng này không nộp được attempt, nên bài có nó không hoàn thành được
-  (`409`). Player web đã hỗ trợ (Q533), mobile thì chưa: chưa xuất bản `speaking_repeat`.
+  (`409`). Player web và mobile đã hỗ trợ (Q533); app mobile bản trước Pha 3 thì
+  chưa: cài app mới trước khi xuất bản bài này (runbook §60).
 
 `dictation` (M3.7, R9, Q455): học viên nghe audio rồi gõ lại.
 - `inputMode = hanzi`: đúng khi câu gõ trùng một `acceptedTexts` sau NFKC, chữ thường, bỏ mọi
@@ -3005,7 +3006,7 @@ finalize. Chi tiết ADR-005 và runbook.
 
 Learner chỉ nhận grant khi có ít nhất một `LessonExercise` dùng media thoả đúng predicate
 của route attempts (`PUBLIC_LESSON_EXERCISE_WHERE` + `buildAnyLessonReadyWhere()`): exercise
-published, chưa soft-delete, loại public (listening_choice, dictation thì media audio ready), topic
+published, chưa soft-delete, loại public (listening_choice, dictation, speaking_repeat thì media audio ready), topic
 (nếu có) published; lesson published, chưa soft-delete, có ít nhất một topic hoặc story
 published, và có Level published chưa xoá, hoặc không có Level mà unit và course đều
 published, chưa xoá (ADR-009). Ảnh bìa, ảnh của Word, audio của Word thuộc bài và audio
