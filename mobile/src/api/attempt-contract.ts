@@ -7,12 +7,12 @@ type Dto = components['schemas']['LessonActivityAttemptDto'];
 
 /**
  * `POST /learning/exercises/:id/attempts` (A.7): only what the player shows. `isCorrect` is null only
- * for speaking_repeat, which never reaches learners. An unreadable `correctAnswer` is dropped, and so is an
+ * for speaking_repeat: done, never graded (Q531). An unreadable `correctAnswer` is dropped, and so is an
  * unreadable `attemptId`: it only names the attempt for "Hỏi AI" (chat-spec §6.1), the player works without it.
  */
 const attempt = z.object({
   attemptId: z.number().int().positive().optional().catch(undefined),
-  isCorrect: z.boolean(),
+  isCorrect: z.boolean().nullable(),
   explanation: z.string().nullable(),
   correctAnswer: z
     .union([

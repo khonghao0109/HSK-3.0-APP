@@ -59,7 +59,7 @@ function Run({ items }: { items: SessionItem[] }) {
   };
   const header = { title: T.title, exitLabel: T.exit, progressLabel: T.progress };
 
-  if (!item.exercise || skipped.has(item.id)) {
+  if (!item.exercise || item.exercise.kind === 'speaking' || skipped.has(item.id)) {
     return (
       <>
         <FlowHeader {...header} onExit={toList} shown={index + 1} total={total} countLabel={`Câu ${index + 1} trên ${total}`} value={Math.round(((index + 1) / total) * 100)} />
@@ -71,7 +71,10 @@ function Run({ items }: { items: SessionItem[] }) {
   const send = async (sent: Sent) => {
     try {
       const attempt = await submitAttempt(session, item.id, sent);
-      setAnswers((all) => new Map(all).set(item.id, attempt.isCorrect));
+      const { isCorrect } = attempt;
+      // Not graded any more (Q531): neither right nor wrong, so passed over.
+      if (isCorrect === null) setSkipped((ids) => new Set(ids).add(item.id));
+      else setAnswers((all) => new Map(all).set(item.id, isCorrect));
       return attempt;
     } catch (error) {
       // Gone (404) or its lesson takes no attempts now (409): skipped, as on the web.

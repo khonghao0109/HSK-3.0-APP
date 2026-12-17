@@ -230,6 +230,12 @@ describe('dictation (M3.7, Q455)', () => {
     expect(correctAnswerText(exercise, { acceptedTexts: ['你好。'] })).toBe('你好。');
   });
 
+  it('keeps the null verdict of an ungraded attempt (speaking_repeat, Q531); anything else is refused', () => {
+    const body = (isCorrect: unknown) => ({ success: true, meta, data: { attemptId: 3, isCorrect, score: null, explanation: null } });
+    expect(parseAttempt(body(null)).isCorrect).toBeNull();
+    expect(() => parseAttempt(body('yes'))).toThrow();
+  });
+
   it('keeps the tone-mismatch flag and the authored pinyin of a wrong attempt; any other flag value is dropped', () => {
     const body = (data: object) => ({ success: true, meta, data: { attemptId: 3, isCorrect: false, explanation: null, ...data } });
     const answer = { acceptedTexts: ['你好'], caseSensitive: false, pinyin: 'nǐ hǎo' };

@@ -19,6 +19,8 @@ export type PlayerExercise = { id: number; topicId: number | null; prompt: strin
   | { kind: 'matching'; pairs: MatchingPair[]; rightOrder: string[] }
   // Listen and type (M3.7, Q455): the sentence in Hán characters or in pinyin.
   | { kind: 'dictation'; inputMode: 'hanzi' | 'pinyin'; mediaId: number; duration: number | null }
+  // Q531: listen, record on the phone, say it is done; never graded.
+  | { kind: 'speaking'; referenceText: string | null; mediaId: number; duration: number | null }
   // A shape the player cannot read, or listening without audio (Q48).
   | { kind: 'unsupported' }
 );
@@ -28,6 +30,7 @@ const choices = z.array(z.object({ id: z.string().min(1), text: z.string() })).m
 const optionContent = z.object({ options: choices });
 const tokenContent = z.object({ tokens: choices });
 const dictationContent = z.object({ inputMode: z.enum(['hanzi', 'pinyin']) });
+const speakingContent = z.object({ referenceText: z.string().optional() });
 const matchingContent = z.object({
   pairs: z
     .array(z.object({ id: z.string().min(1), left: z.string(), leftReading: z.string().optional(), right: z.string() }))
@@ -101,6 +104,9 @@ function toPlayerExercise(raw: ActivityExercise, topicId: number | null): Player
   } else if (raw.type === 'dictation') {
     const content = dictationContent.safeParse(raw.content);
     if (content.success && raw.media?.type === 'audio') return { ...base, kind: 'dictation', inputMode: content.data.inputMode, mediaId: raw.media.id, duration: raw.media.duration };
+  } else if (raw.type === 'speaking_repeat') {
+    const content = speakingContent.safeParse(raw.content);
+    if (content.success && raw.media?.type === 'audio') return { ...base, kind: 'speaking', referenceText: content.data.referenceText?.trim() || null, mediaId: raw.media.id, duration: raw.media.duration };
   } else if (raw.type === 'arrange_sentence') {
     const content = tokenContent.safeParse(raw.content);
     if (content.success) return { ...base, kind: 'arrange_sentence', tokens: content.data.tokens };
@@ -139,9 +145,9 @@ export function topicToClose(exercises: readonly PlayerExercise[], index: number
   return exercises.filter((e) => e.topicId === topicId).every((e) => answered.has(e.id)) ? topicId : null;
 }
 
-export type PlayerInput = { optionId: string | null; tokenIds: string[]; text: string; moves: MatchingMove[] };
+export type PlayerInput = { optionId: string | null; tokenIds: string[]; text: string; moves: MatchingMove[]; /** speaking only: there is a take, or the phone cannot make one. */ speaking?: 'ready' | 'blocked' };
 export const EMPTY_INPUT: PlayerInput = { optionId: null, tokenIds: [], text: '', moves: [] };
-export type PlayerAnswer = { optionId: string } | { tokenIds: string[] } | { text: string } | { moves: MatchingMove[] };
+export type PlayerAnswer = { optionId: string } | { tokenIds: string[] } | { text: string } | { moves: MatchingMove[] } | { done: true };
 /** Longest accepted text an author can save, so a longer answer can never be right. */
 export const FILL_BLANK_MAX_LENGTH = 4096;
 /** Longest dictation text the server takes (A.7). */
@@ -165,6 +171,8 @@ export function buildAnswer(exercise: PlayerExercise, input: PlayerInput): Playe
     }
     case 'matching':
       return matchingProgress(input.moves).locked.size === exercise.pairs.length ? { moves: [...input.moves] } : null;
+    case 'speaking':
+      return input.speaking === 'ready' ? { done: true } : null;
     case 'unsupported':
       return null;
   }
