@@ -66,6 +66,23 @@ describe('AnswerSplitter (chat-spec §6.2)', () => {
     }
   });
 
+  it.each(['<<<<HSC_RESULT>>>>', '<<HSK_RESULT>>', '<<<HSK_RESULT>'])(
+    'takes the misspelled sentinel %s for the sentinel, however it is cut',
+    (sentinel) => {
+      const reply = REPLY.replace(RESULT_SENTINEL, sentinel);
+      for (let at = 0; at <= reply.length; at += 1)
+        expect([at, run([reply.slice(0, at), reply.slice(at)])]).toEqual([
+          at,
+          expect.objectContaining({
+            text: '喜欢 nghĩa là thích.',
+            block: `\n${BLOCK}`,
+          }),
+        ]);
+      const { deltas } = run([...reply]);
+      expect(deltas.join('')).toBe('喜欢 nghĩa là thích.');
+    },
+  );
+
   it('emits whole a text whose end is no start of the sentinel', () => {
     expect(run(['a <<<HSK_RESULT!']).text).toBe('a <<<HSK_RESULT!');
     expect(run(['1 < 2 > 0']).text).toBe('1 < 2 > 0');

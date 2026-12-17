@@ -490,7 +490,8 @@ Trường của mode khác (ví dụ `summary` ngoài `coach`) là lỗi `400`, 
   `message` (với `explain`: `message` + nội dung câu), cắt còn 1.000 ký tự; lấy 5 nguồn. Danh sách
   đưa cho model: `extraSources` trước, rồi kết quả truy xuất, mỗi khoá một lần. Ngân sách ở mục 10.
   Câu truy vấn được đưa về Unicode hợp lệ (không surrogate lẻ) trước khi embedding.
-- **Prompt:** phần `system` chỉ gồm hằng số và mã cấp. Mọi thứ khác (tin nhắn, lượt trước, `scenario`,
+- **Prompt:** phần `system` chỉ gồm hằng số, mã cấp và một trong hai câu hằng về ngôn ngữ trả lời (Việt hoặc Trung,
+  `rag-api` suy từ chữ viết của tin nhắn). Mọi thứ khác (tin nhắn, lượt trước, `scenario`,
   `question`, `summary`, nguồn) nằm trong khối dữ liệu `<data name="…">` chứa JSON một dòng đã thoát
   ký tự `<`, nên nội dung không tự đóng khối được. Khối dữ liệu cũng thoát U+0085, U+2028 và U+2029.
 - **Log:** mỗi lượt một dòng có `turnId`, phiên bản prompt, mode, cấp, các số đếm và độ dài; không bao
