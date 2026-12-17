@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -33,6 +33,10 @@ import { TabBar } from '../ui/tab-bar';
 export default function ProfileTab() {
   const session = useSession();
   const [signingOut, setSigningOut] = useState(false);
+  // Q530: "Hỗ trợ" on Home opens at the requests. The blocks above load one by one and move them, so it follows until the learner touches the page.
+  const { section } = useLocalSearchParams<{ section?: string }>();
+  const toSupport = useRef(section === 'yeu-cau-ho-tro');
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const signOut = async () => {
     setSigningOut(true);
@@ -53,7 +57,16 @@ export default function ProfileTab() {
       </View>
       {/* Scrolls: large text must not push anything off the screen. */}
       {/* "handled": the dialogs are children of this view; otherwise a first tap on their buttons only closes the keyboard. */}
-      <ScrollView testID="profile-body" keyboardShouldPersistTaps="handled" style={styles.body} contentContainerStyle={styles.content}>
+      <ScrollView
+        ref={scroller}
+        onTouchStart={() => {
+          toSupport.current = false;
+        }}
+        testID="profile-body"
+        keyboardShouldPersistTaps="handled"
+        style={styles.body}
+        contentContainerStyle={styles.content}
+      >
         <View style={styles.column}>
           <View style={styles.card}>
             <Name />
@@ -78,7 +91,13 @@ export default function ProfileTab() {
             <ProfilePrivacyRights />
           </View>
         </View>
-        <View style={styles.column}>
+        <View
+          testID="support-section"
+          style={styles.column}
+          onLayout={({ nativeEvent }) => {
+            if (toSupport.current) scroller.current?.scrollTo({ y: nativeEvent.layout.y - space[4], animated: false });
+          }}
+        >
           <Text accessibilityRole="header" style={styles.heading}>
             {MY_REPORTS.title}
           </Text>

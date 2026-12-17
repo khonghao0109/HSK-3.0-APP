@@ -8,7 +8,11 @@ import { NetworkError, type AuthSession } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
 import { STATE_TEXT } from '../ui/screen-state';
 
-jest.mock('expo-router', () => ({ router: { navigate: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false } }));
+const mockParams: { from?: string } = {};
+jest.mock('expo-router', () => ({
+  router: { navigate: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
+  useLocalSearchParams: () => mockParams,
+}));
 jest.mock('../config', () => ({ getApiBaseUrl: () => 'https://api.test/api/v1' }));
 const { router } = jest.requireMock<{ router: { navigate: jest.Mock; replace: jest.Mock; back: jest.Mock } }>('expo-router');
 
@@ -41,6 +45,7 @@ const session = { request } as Pick<AuthSession, 'request'>;
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 
 beforeEach(() => {
+  delete mockParams.from;
   pending = [];
   jest.clearAllMocks();
   jest.useFakeTimers();
@@ -78,6 +83,24 @@ describe('the empty box', () => {
   it('is the "Tra từ" tab', async () => {
     await show();
     expect(screen.getByRole('tab', { name: 'Tra từ' }).props.accessibilityState).toMatchObject({ selected: true });
+  });
+});
+
+describe('the pronunciation hint (Q530)', () => {
+  const HINT = 'Mở một từ, bấm micro để chấm thanh điệu.';
+
+  it('stands above the search box when a "Phát âm" entry opened the screen', async () => {
+    mockParams.from = 'phat-am';
+    await show();
+    expect(screen.getByText(HINT)).toBeTruthy();
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.indexOf(HINT)).toBeLessThan(tree.indexOf('"search-box"'));
+  });
+
+  it.each([undefined, 'khac'])('is not there with from=%s', async (from) => {
+    mockParams.from = from;
+    await show();
+    expect(screen.queryByText(HINT)).toBeNull();
   });
 });
 

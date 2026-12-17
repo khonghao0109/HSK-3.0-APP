@@ -1,5 +1,5 @@
 /** Tra từ — mockup dictionary.html; behaviour of the web (M7.7c Pha C). */
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
@@ -28,6 +28,8 @@ const TOOLS: { icon: IconName; label: string; open?: () => void }[] = [
 export default function DictionaryScreen() {
   const { show, toast } = useToast();
   const search = useSearch();
+  // Q530: opened from "Phát âm" on Home.
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const input = useRef<TextInputInstance>(null);
   const large = useLargeText();
   useAnnounce(toast ? TOAST_COMING_SOON : null);
@@ -65,6 +67,7 @@ export default function DictionaryScreen() {
         end={<BarButton icon="history" label="Lịch sử tra cứu" onPress={soon} />}
       />
       <ScrollView style={styles.body} contentContainerStyle={[styles.main, large && styles.mainLarge]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        {from === 'phat-am' ? <Text style={styles.hint}>Mở một từ, bấm micro để chấm thanh điệu.</Text> : null}
         <View testID="search-box" style={[styles.box, large && styles.boxLarge]}>
           <View style={[styles.field, large && styles.fieldLarge]}>
             <View style={styles.lead} pointerEvents="none">
@@ -174,6 +177,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingTop: 14, paddingHorizontal: 18, paddingBottom: space[6] },
   mainLarge: { paddingHorizontal: 12 },
+  hint: { marginBottom: space[3], fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
   box: { flexDirection: 'row', alignItems: 'center', minHeight: 46, borderWidth: 1, borderColor: semantic.borderControl, borderRadius: 9, backgroundColor: semantic.surfaceCard },
   boxLarge: { flexDirection: 'column' },
   field: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },

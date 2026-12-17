@@ -14,6 +14,7 @@ import { fakeSession, profileServer } from '../../test-support/profile-fixtures'
 const mockFocus = new Set<{ blur: () => void; focus: () => void }>();
 jest.mock('expo-router', () => ({
   router: { navigate: jest.fn(), push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true, dismissAll: jest.fn(), canDismiss: () => true },
+  useLocalSearchParams: () => ({}),
   useFocusEffect: (effect: () => void | (() => void)) =>
     jest.requireActual<typeof import('react')>('react').useEffect(() => {
       let cleanup = effect();

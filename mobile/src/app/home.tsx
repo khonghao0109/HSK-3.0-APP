@@ -12,7 +12,7 @@ import { useSession } from '../auth/session-context';
 import { homeDateLabel, levelLabel, percentOf, TOAST_COMING_SOON, TOAST_NOTIFICATIONS } from '../learn/format';
 import { onboardingRoute } from '../learn/onboarding-api';
 import { routeForOnboarding } from '../learn/onboarding-routing';
-import { openAssistant, openCourses, openExams, openLesson, openOcr, openVideos } from '../learn/navigation';
+import { openAssistant, openCourses, openExams, openLesson, openOcr, openPronunciation, openSupport, openVideos } from '../learn/navigation';
 import { useResource } from '../learn/use-resource';
 import { useAiStatus } from '../ai/use-ai-status';
 import { color, font, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
@@ -29,17 +29,20 @@ const RED = { bg: '#fde4df', fg: '#c8283a' };
 const JADE = { bg: color.jade50, fg: color.jade700 };
 const BLUE = { bg: '#e5eefc', fg: '#1e64e0' };
 const VIOLET = { bg: color.violet100, fg: color.violet700 };
-/** Without `open` the tile says the feature is coming. `ai`: only for an account that has the chat (chat-spec §1.3). */
-const EXPLORE: { label: string; icon: IconName; bg: string; fg: string; open?: () => void; ai?: true }[] = [
+/**
+ * Without `open` the tile says the feature is coming (Q16: only "Đọc hiểu" and "Tài liệu" are left, Q530).
+ * For an account without the chat (chat-spec §1.3), `ai: 'hidden'` is left out and `ai: 'soon'` says so too.
+ */
+const EXPLORE: { label: string; icon: IconName; bg: string; fg: string; open?: () => void; ai?: 'hidden' | 'soon' }[] = [
   { label: 'Thi thử', icon: 'trophy', ...AMBER, open: openExams },
   { label: 'Video', icon: 'play', ...VIOLET, open: openVideos },
-  { label: 'Phát âm', icon: 'mic', ...RED },
+  { label: 'Phát âm', icon: 'mic', ...RED, open: openPronunciation },
   { label: 'Đọc hiểu', icon: 'book-open', ...JADE },
   { label: 'Tài liệu', icon: 'file-text', ...BLUE },
-  { label: 'Trợ lý AI', icon: 'sparkles', ...VIOLET, open: openAssistant, ai: true },
-  { label: 'Hội thoại', icon: 'message-circle', ...JADE },
+  { label: 'Trợ lý AI', icon: 'sparkles', ...VIOLET, open: openAssistant, ai: 'hidden' },
+  { label: 'Hội thoại', icon: 'message-circle', ...JADE, open: openAssistant, ai: 'soon' },
   { label: 'Nhận diện chữ', icon: 'file-stack', ...BLUE, open: openOcr },
-  { label: 'Hỗ trợ', icon: 'help-circle', ...AMBER },
+  { label: 'Hỗ trợ', icon: 'help-circle', ...AMBER, open: openSupport },
 ];
 
 
@@ -299,12 +302,12 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
         Khám phá
       </Text>
       <View testID="home-explore" style={styles.explore}>
-        {EXPLORE.filter((item) => !item.ai || assistant).map((item) => (
+        {EXPLORE.filter((item) => assistant || item.ai !== 'hidden').map((item) => (
           <Pressable
             key={item.label}
             accessibilityRole="button"
             accessibilityLabel={item.label}
-            onPress={item.open ?? (() => onToast(TOAST_COMING_SOON))}
+            onPress={(assistant || !item.ai ? item.open : undefined) ?? (() => onToast(TOAST_COMING_SOON))}
             style={styles.exploreItem}
           >
             <View style={[styles.exploreIcon, { backgroundColor: item.bg }]}>

@@ -1,7 +1,7 @@
 /** Hồ sơ (M7.7c Pha G): the web profile page below 1024px, block by block (frontend learn/profile/page.tsx). */
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { DeviceEventEmitter, StyleSheet } from 'react-native';
+import { DeviceEventEmitter, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import PrivacyScreen from '../app/privacy';
@@ -18,10 +18,12 @@ jest.mock('expo-notifications', () => ({
   getPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
 }));
 const mockFocusEffects: (() => void)[] = [];
+const mockParams: { section?: string } = {};
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
     router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), dismissAll: jest.fn(), canDismiss: () => true, canGoBack: () => true },
+    useLocalSearchParams: () => mockParams,
     useFocusEffect: (effect: () => void) =>
       useEffect(() => {
         mockFocusEffects.push(effect);
@@ -37,6 +39,7 @@ beforeEach(() => {
   gate.closed('accepted');
   jest.clearAllMocks();
   mockFocusEffects.length = 0;
+  delete mockParams.section;
 });
 
 const metrics = { frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 24, left: 0, right: 0, bottom: 24 } };
@@ -88,6 +91,31 @@ describe('Hồ sơ: Tùy chọn thông báo', () => {
     const told = server.request.mock.calls.findIndex(([path]) => path === '/users/me/reminder-device');
     expect(server.calls[told]?.body).toEqual({ active: false });
     expect(server.request.mock.invocationCallOrder[told]).toBeLessThan(jest.mocked(session.logout).mock.invocationCallOrder[0]);
+  });
+});
+
+describe('Hồ sơ: opened from "Hỗ trợ" (Q530)', () => {
+  const layout = (y: number) => fireEvent(screen.getByTestId('support-section'), 'layout', { nativeEvent: { layout: { x: 0, y, width: 372, height: 80 } } });
+
+  it('stays at "Yêu cầu hỗ trợ của bạn" while the blocks above load, until the learner touches the page', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
+    mockParams.section = 'yeu-cau-ho-tro';
+    await showServer();
+    await layout(400);
+    await layout(900);
+    expect(scrollTo.mock.calls.map(([to]) => to)).toEqual([{ y: 384, animated: false }, { y: 884, animated: false }]);
+    await fireEvent(screen.getByTestId('profile-body'), 'touchStart');
+    await layout(950);
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    scrollTo.mockRestore();
+  });
+
+  it('starts at the top from the tab bar', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
+    await showServer();
+    await layout(900);
+    expect(scrollTo).not.toHaveBeenCalled();
+    scrollTo.mockRestore();
   });
 });
 

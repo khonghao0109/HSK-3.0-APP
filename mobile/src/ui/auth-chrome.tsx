@@ -46,49 +46,58 @@ export function AuthScreen({
   };
 
   return (
+    <AuthFrame fallback="/welcome">
+      <Text accessibilityRole="header" style={authStyles.title}>
+        Chào mừng đến với{'\n'}
+        <Text style={styles.titleBrand}>Hán Lộ</Text>
+      </Text>
+      <Text style={authStyles.subtitle}>{subtitle}</Text>
+
+      {children}
+
+      <View style={styles.divider}>
+        <View style={styles.dividerRule} />
+        <Text style={styles.dividerText}>hoặc</Text>
+        <View style={styles.dividerRule} />
+      </View>
+      {/* M2.1e: Google/Facebook open the system browser (Q452); Apple comes later (Q448). */}
+      <View style={styles.social}>
+        {(['Google', 'Apple', 'Facebook'] as const).map((provider) => (
+          <Button
+            key={provider}
+            variant="social"
+            leading={<Logo name={provider === 'Google' ? 'google' : provider === 'Apple' ? 'apple' : 'facebook'} size={25.6} />}
+            label={`Tiếp tục với ${provider}`}
+            onPress={() => void press(provider)}
+          />
+        ))}
+      </View>
+      {toast ? <ToastText style={styles.toast}>{toast}</ToastText> : null}
+      {terms ?? (
+        <Text style={styles.terms}>
+          Bằng việc tiếp tục, bạn đồng ý với{'\n'}
+          <LegalLinks />
+        </Text>
+      )}
+    </AuthFrame>
+  );
+}
+
+/** Canvas, keyboard room and the back button of every `.auth` screen. `fallback`: where back leads when nothing is underneath. */
+export function AuthFrame({ fallback, children }: { fallback: string; children: ReactNode }) {
+  return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Quay lại"
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}
             style={styles.back}
           >
             <Icon name="arrow-left" size={22} strokeWidth={2} color={color.navy900} />
           </Pressable>
-          <Text accessibilityRole="header" style={styles.title}>
-            Chào mừng đến với{'\n'}
-            <Text style={styles.titleBrand}>Hán Lộ</Text>
-          </Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
-
           {children}
-
-          <View style={styles.divider}>
-            <View style={styles.dividerRule} />
-            <Text style={styles.dividerText}>hoặc</Text>
-            <View style={styles.dividerRule} />
-          </View>
-          {/* M2.1e: Google/Facebook open the system browser (Q452); Apple comes later (Q448). */}
-          <View style={styles.social}>
-            {(['Google', 'Apple', 'Facebook'] as const).map((provider) => (
-              <Button
-                key={provider}
-                variant="social"
-                leading={<Logo name={provider === 'Google' ? 'google' : provider === 'Apple' ? 'apple' : 'facebook'} size={25.6} />}
-                label={`Tiếp tục với ${provider}`}
-                onPress={() => void press(provider)}
-              />
-            ))}
-          </View>
-          {toast ? <ToastText style={styles.toast}>{toast}</ToastText> : null}
-          {terms ?? (
-            <Text style={styles.terms}>
-              Bằng việc tiếp tục, bạn đồng ý với{'\n'}
-              <LegalLinks />
-            </Text>
-          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -110,6 +119,14 @@ export function LegalLinks() {
 }
 
 export const authStyles = StyleSheet.create({
+  title: {
+    marginTop: 20,
+    fontFamily: font.serifBold,
+    fontSize: 29,
+    lineHeight: 44,
+    color: color.navy900,
+  },
+  subtitle: { marginTop: 10, fontFamily: font.sans, fontSize: 17, lineHeight: 24, color: color.stone700 },
   form: { marginTop: 35 },
   gap: { marginTop: 26 },
   submit: { marginTop: 28 },
@@ -140,15 +157,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: {
-    marginTop: 20,
-    fontFamily: font.serifBold,
-    fontSize: 29,
-    lineHeight: 44,
-    color: color.navy900,
-  },
   titleBrand: { color: color.jade700 },
-  subtitle: { marginTop: 10, fontFamily: font.sans, fontSize: 17, lineHeight: 24, color: color.stone700 },
   // base.css `.divider-text`: flex rules either side of the word, gap sp-3.
   divider: { marginTop: 29, minHeight: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
   dividerRule: { flex: 1, height: 1, backgroundColor: semantic.borderDefault },
