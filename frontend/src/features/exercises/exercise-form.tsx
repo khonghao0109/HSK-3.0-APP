@@ -12,7 +12,6 @@ import {
 } from '@/features/admin-shell/admin-labels';
 
 import {
-  EXERCISE_UNPUBLISHABLE_REASON,
   FORBIDDEN_MESSAGE,
   SESSION_LOGIN_PATH,
 } from '../content/content-values';
@@ -776,10 +775,10 @@ export function ExerciseForm(props: ExerciseFormProps) {
       add('exercise-form-lesson-error', LESSON_REQUIRED);
     }
 
+    if (hasExerciseAudio(current.type) && current.mediaId === null) {
+      add('exercise-form-audio-error', EXERCISE_FORM_MESSAGE.audioRequired);
+    }
     if (isChoiceType(current.type)) {
-      if (current.type === 'listening_choice' && current.mediaId === null) {
-        add('exercise-form-audio-error', EXERCISE_FORM_MESSAGE.audioRequired);
-      }
       if (
         current.options.length < MIN_OPTIONS ||
         current.options.length > MAX_OPTIONS
@@ -808,9 +807,6 @@ export function ExerciseForm(props: ExerciseFormProps) {
       }
     } else if (hasAcceptedTexts(current.type)) {
       const isDictation = current.type === 'dictation';
-      if (isDictation && current.mediaId === null) {
-        add('exercise-form-audio-error', EXERCISE_FORM_MESSAGE.audioRequired);
-      }
       if (isDictation && current.dictationInputMode === '') {
         add(
           INPUT_MODE_TARGET.errorId,
@@ -1109,11 +1105,6 @@ export function ExerciseForm(props: ExerciseFormProps) {
           >
             {statusMessage}
           </p>
-          {value.type === 'speaking_repeat' ? (
-            <p className="adm-exercise-form__notice">
-              {EXERCISE_UNPUBLISHABLE_REASON}
-            </p>
-          ) : null}
         </div>
 
         <div className="adm-field">

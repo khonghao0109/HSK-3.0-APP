@@ -499,7 +499,7 @@ test.describe('M5.1b1 — soạn bài tập bằng form từng loại', () => {
     exercisesToArchive.delete(exerciseId);
   });
 
-  test('(6) luyện nói → tự duyệt Q89 → khối quy trình tắt Xuất bản kèm lý do', async ({
+  test('(6) luyện nói: thiếu audio bị chặn; có audio → tự duyệt Q89 → xuất bản được (Q533)', async ({
     page,
   }, testInfo) => {
     skipUnlessMain(testInfo);
@@ -509,6 +509,13 @@ test.describe('M5.1b1 — soạn bài tập bằng form từng loại', () => {
     await page.getByLabel(/Đề bài/u).fill(`E2E luyện nói ${suffix(testInfo)}`);
     await page.getByLabel(/Thứ tự/u).fill(String(uniqueOrderIndex()));
     await page.getByLabel(/Câu mẫu/u).fill('你好');
+    await page.getByRole('button', { name: 'Tạo bài tập' }).click();
+    await expect(
+      page.getByText('Chọn audio đã sẵn sàng cho câu nghe.').last(),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/exercises\/new/u);
+
+    await page.getByLabel(/Audio/u).selectOption(String(readyAudioId));
     await page.getByRole('button', { name: 'Tạo bài tập' }).click();
     await page.waitForURL(/\/admin\/exercises\/\d+/u);
     const exerciseId = Number(
@@ -520,24 +527,16 @@ test.describe('M5.1b1 — soạn bài tập bằng form từng loại', () => {
     const workflow = page.locator('.adm-panel').filter({
       has: page.getByRole('heading', { name: 'Quy trình xuất bản' }),
     });
-    await expect(
-      workflow.getByRole('button', { name: 'Xuất bản' }),
-    ).toBeDisabled();
-    await expect(
-      workflow.getByText('Loại này chưa xuất bản được: chờ player web'),
-    ).toBeVisible();
-
-    // Q89: tự duyệt (admin hiện tại là người viết) vẫn bị khoá Xuất bản.
     await workflow.getByRole('radio', { name: 'Duyệt' }).check();
     await workflow.getByRole('button', { name: 'Gửi đánh giá' }).click();
     await expect(
       workflow.getByText(/Bạn là người viết bản sửa này/u),
     ).toBeVisible();
+    const publish = workflow.getByRole('button', { name: 'Xuất bản' });
+    await expect(publish).toBeEnabled();
+    await publish.click();
     await expect(
-      workflow.getByRole('button', { name: 'Xuất bản' }),
-    ).toBeDisabled();
-    await expect(
-      workflow.getByText('Loại này chưa xuất bản được: chờ player web'),
+      page.locator('.adm-flow-current__state', { hasText: 'Đã xuất bản' }),
     ).toBeVisible();
   });
 

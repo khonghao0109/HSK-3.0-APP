@@ -109,7 +109,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Câu báo đổi loại / lý do luyện nói chưa xuất bản được (TL-19, TL-21). */
+/* Câu báo đổi loại (TL-19). */
 .admin-app .adm-exercise-form__notice {
   margin: 0;
   padding: var(--adm-sp-2) var(--adm-sp-3);

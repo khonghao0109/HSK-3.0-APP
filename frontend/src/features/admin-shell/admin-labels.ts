@@ -189,13 +189,11 @@ export function wordConflictMessage(code: string | null | undefined): string {
 
 /**
  * M5.1b1 (F5, TL-20): nhãn tiếng Việt cho mọi mã 422 của
- * `lesson-exercise-authoring.validator.ts`, `exercise-publish-readiness.ts` và
- * `EXERCISE_TYPE_NOT_PUBLISHABLE` của `exercise-authoring.service.ts`. Mã lạ
+ * `lesson-exercise-authoring.validator.ts` và `exercise-publish-readiness.ts`. Mã lạ
  * rơi về câu chung; message tiếng Anh của backend không hiển thị.
  */
 const EXERCISE_VALIDATION_MESSAGE: Record<string, string> = {
   // service (422)
-  EXERCISE_TYPE_NOT_PUBLISHABLE: 'Loại này chưa xuất bản được.',
   listening_media_not_ready: 'Audio phải sẵn sàng và chưa bị xoá.',
   // lesson-exercise-authoring.validator.ts
   required_field: 'Thiếu trường bắt buộc.',
@@ -222,8 +220,8 @@ const EXERCISE_VALIDATION_MESSAGE: Record<string, string> = {
     'Pinyin phải có đúng một âm tiết cho mỗi chữ Hán của đáp án đầu tiên.',
   dictation_answer_too_long:
     'Đáp án dài quá 512 ký tự người học gõ được. Hãy chia thành nhiều câu.',
-  media_not_allowed: 'Chỉ câu nghe chọn và nghe chép mới có audio.',
-  media_required: 'Câu nghe chọn và nghe chép cần audio.',
+  media_not_allowed: 'Chỉ câu nghe chọn, nghe chép và luyện nói mới có audio.',
+  media_required: 'Câu nghe chọn, nghe chép và luyện nói cần audio.',
   positive_safe_integer_required: 'Giá trị phải là số nguyên dương.',
   max_depth_exceeded: 'Dữ liệu lồng quá sâu.',
   invalid_json: 'Dữ liệu JSON không hợp lệ.',
