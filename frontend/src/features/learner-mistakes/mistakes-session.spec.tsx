@@ -122,6 +122,17 @@ describe('Ôn câu sai session (M3.6 Pha 2b)', () => {
     );
   });
 
+  it('passes over an exercise that came back ungraded, never as wrong (Q531)', async () => {
+    reply(200, { success: true, data: { isCorrect: null, explanation: null } });
+    const { container } = render(<MistakesSession items={[entry(mcq)]} />);
+    fireEvent.click(screen.getByRole('radio', { name: '商店' }));
+    await screen.findByRole('heading', {
+      name: 'Câu này hiện không ôn được nên được bỏ qua.',
+    });
+    expect(container.querySelector('.is-wrong')).toBeNull();
+    expect(screen.queryByText('Chưa đúng')).toBeNull();
+  });
+
   it('keeps the next multiple choice reachable by Tab (G4)', async () => {
     reply(200, wrongMcq);
     const other: PlayerExercise = {

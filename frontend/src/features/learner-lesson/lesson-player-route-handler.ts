@@ -165,7 +165,7 @@ export async function handleExerciseAttempt(
     return json(200, {
       success: true,
       data: {
-        isCorrect: attempt.isCorrect === true,
+        isCorrect: attempt.isCorrect,
         explanation: attempt.explanation,
         ...(attempt.attemptId === undefined
           ? {}

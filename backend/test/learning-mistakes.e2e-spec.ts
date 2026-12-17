@@ -463,6 +463,44 @@ describe('Learning mistakes (M3.6) E2E', () => {
     }
   });
 
+  it('drops the old mistakes of an exercise that became speaking_repeat (Q531)', async () => {
+    const audio = await prisma.lessonExercise.findUniqueOrThrow({
+      where: { id: ex.listening },
+      select: { mediaId: true },
+    });
+    const id = await createExercise(levelLesson, 'mcq', 'Prompt retyped', {
+      content: {
+        options: [
+          { id: 'a', text: 'A' },
+          { id: 'b', text: 'B' },
+        ],
+      },
+      answer: { optionId: 'a' },
+      orderIndex: 10,
+    });
+    const carol = await register('carol');
+    await attempt(carol, id, 1, false, 1);
+    const ids = async () =>
+      (await list(carol.token, '?status=all')).data.map((item) => item.id);
+    expect(await ids()).toEqual([id]);
+
+    // It can never be answered right again, so the mistake could not be fixed.
+    await prisma.lessonExercise.update({
+      where: { id },
+      data: {
+        type: 'speaking_repeat',
+        content: {},
+        answer: {},
+        mediaId: audio.mediaId,
+      },
+    });
+    expect(await ids()).toEqual([]);
+    await prisma.lessonExercise.update({
+      where: { id },
+      data: { status: 'archived', deletedAt: new Date() },
+    });
+  });
+
   it('filters by level code (a topic unit lesson carries its Level, C4); lessons without one only show unfiltered', async () => {
     const res = await list(alice.token, '?status=all&levelCode=HSK7_9');
     const ids = res.data.map((item) => item.id);

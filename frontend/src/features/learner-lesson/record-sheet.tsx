@@ -17,7 +17,7 @@ const LIVE = {
   denied: 'Chưa có quyền dùng micro',
 } as const;
 
-const NOTE_LOCAL =
+export const NOTE_LOCAL =
   'Bản ghi chỉ nằm trên máy này, không gửi đi và mất khi rời màn hình.';
 /** Draft copy (M7.2 1b), waiting for the PO. */
 const NOTE_CHECK =

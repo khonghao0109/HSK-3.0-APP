@@ -1138,7 +1138,7 @@ public; `409` cùng key khác request; `409 lesson_locked` start bài đang kho�
 - Bài tính đã làm (`attempted`, `completionPercent`, điều kiện hoàn thành topic/bài) nhưng không vào
   điểm trung bình `progress.score`; không tạo lỗi sai (`GET /learning/mistakes`) hay thẻ ôn tập.
 - Client chưa có màn cho dạng này không nộp được attempt, nên bài có nó không hoàn thành được
-  (`409`). Chưa xuất bản `speaking_repeat` khi player web và mobile chưa hỗ trợ.
+  (`409`). Player web đã hỗ trợ (Q533), mobile thì chưa: chưa xuất bản `speaking_repeat`.
 
 `dictation` (M3.7, R9, Q455): học viên nghe audio rồi gõ lại.
 - `inputMode = hanzi`: đúng khi câu gõ trùng một `acceptedTexts` sau NFKC, chữ thường, bỏ mọi
@@ -1439,7 +1439,8 @@ dòng nào, không sửa hay xoá attempt (R8, ADR-001); "đã sửa" được s
 có ít nhất một attempt đã nộp với `isCorrect = false` (Q453). Chỉ hiện bài tập còn công
 khai: `PUBLIC_LESSON_EXERCISE_WHERE` và bài học sẵn sàng theo `buildAnyLessonReadyWhere()`
 (có hoặc không có Level); bài tập hay bài học bị bỏ xuất bản, lưu trữ hoặc xoá mềm thì mục
-biến mất, lịch sử attempt giữ nguyên.
+biến mất, lịch sử attempt giữ nguyên. Bài có loại hiện tại là `speaking_repeat` cũng không hiện:
+bài đổi sang loại này không còn được chấm nên lỗi cũ không bao giờ sửa được (Q531).
 
 - `wrongCount`: số attempt sai. `lastWrongAt`: `submittedAt` của attempt sai mới nhất (theo
   `attemptNumber`).
