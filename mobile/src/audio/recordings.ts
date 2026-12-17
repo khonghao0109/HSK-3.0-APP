@@ -1,6 +1,6 @@
 /**
- * The learner's takes on disk (Nói, Q385/Q386): they never leave the phone and are deleted as soon as
- * they are no longer needed. Nothing here is logged.
+ * The learner's takes on disk (Nói, Q385/Q386): deleted as soon as they are no longer needed, and never
+ * copied; one is read to be sent only when the learner asks for its tones (M7.2). Nothing here is logged.
  * expo-audio writes them to <cache>/ExpoAudio on iOS and <cache>/Audio on Android (RecordingOptions.fileName).
  * In Expo Go on iOS its <cache> is not expo-file-system's Paths.cache (that one is the project's own
  * folder inside it, seen on the simulator), so a sweep also takes the folder from a recorder's uri.

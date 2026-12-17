@@ -73,7 +73,7 @@ npm run export:check   # job nặng: bundle ios + android ra thư mục tạm, c
 
 | Quyền | Nền tảng | Vì sao | Lúc hỏi |
 | --- | --- | --- | --- |
-| `RECORD_AUDIO` | Android | Nói: ghi giọng người học rồi nghe lại (Q385) | Chỉ khi bấm Nói lần đầu |
+| `RECORD_AUDIO` | Android | Nói: ghi giọng người học rồi nghe lại (Q385), gửi chấm thanh điệu khi người học bấm và đã đồng ý (M7.2) | Chỉ khi bấm Nói lần đầu |
 | `NSMicrophoneUsageDescription` (tiếng Việt, đặt trong `app.json`) | iOS | như trên | như trên |
 | `MODIFY_AUDIO_SETTINGS` | Android | `expo-audio` đổi cài đặt âm thanh của máy mỗi lần gọi `setAudioModeAsync` ([tài liệu Android](https://developer.android.com/reference/android/Manifest.permission#MODIFY_AUDIO_SETTINGS)) | Mức normal, cấp khi cài, không có hộp thoại |
 | `CAMERA` | Android | Tra từ bằng camera: chụp ảnh chữ Hán (Q418, M7.5b) | Khi mở camera lần đầu (màn tra từ, Pha B) |
@@ -110,10 +110,14 @@ trong khay. Chạm thông báo mở trang chủ học, chưa đăng nhập thì 
 - Nghe: từ có audio thật thì phát audio thật; câu ví dụ và từ không có audio thì đọc bằng giọng tiếng
   Trung của máy (0,9; "Nghe chậm" 0,6). Máy không có giọng tiếng Trung: hiện thông báo, không có bài
   "Nghe và sắp xếp".
-- Nói: ghi trên máy (từ 5 giây, câu 10 giây) rồi nghe lại; không chấm, không gửi đi, không log, không
-  hộp đồng ý riêng (Q385, Q386). Bản ghi bị xoá khi ghi lại, rời bước hoặc rời màn; bản còn sót khi app
-  bị tắt giữa chừng được xoá ở lần mở app sau (`src/audio/recordings.ts`). `expo-file-system` chỉ dùng
-  để xoá các file này.
+- Nói: ghi trên máy (từ 4,25 giây, câu 10 giây) rồi nghe lại; không log. Bản ghi bị xoá khi ghi lại, rời bước
+  hoặc rời màn; bản còn sót khi app bị tắt giữa chừng được xoá ở lần mở app sau (`src/audio/recordings.ts`).
+- Chấm thanh điệu (M7.2 Pha 1c, `src/ui/tone-check.tsx`; thẻ từ và Chi tiết từ, từ 1–2 âm tiết): nơi duy nhất bản
+  ghi rời máy, chỉ khi bấm "Chấm thanh điệu" và đã đồng ý loại `pronunciation` (`docs/api/api.md` A.17, A.3b);
+  không lưu bản ghi hay kết quả (Q528). Server từ chối bản ghi trên 5 giây, nên từ dừng ở 4,25 giây.
+- Gửi file bằng `FormData`: session dùng `expo/fetch`, vốn từ chối phần `{ uri, name, type }` của React Native
+  ("Unsupported FormDataPart implementation"); phần `audio` phải có thêm `bytes()`
+  (`src/pronunciation/pronunciation-api.ts`, có test giữ).
 
 ## Thi thử (M7.7c Pha E, Pha F)
 

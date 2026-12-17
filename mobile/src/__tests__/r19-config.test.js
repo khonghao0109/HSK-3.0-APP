@@ -179,7 +179,7 @@ describe('R19 mobile security gate', () => {
 
   it('says in Vietnamese why iOS is asked for the mic, and records or plays nothing in the background', () => {
     expect(release.ios.infoPlist.NSMicrophoneUsageDescription).toBe(
-      'Hán Lộ dùng micro để bạn ghi lại giọng đọc rồi nghe lại ngay trên máy. Bản ghi không được gửi đi.',
+      'Hán Lộ dùng micro để bạn ghi lại giọng đọc và nghe lại trên máy. Bản ghi chỉ được gửi đi để chấm thanh điệu khi bạn bấm Chấm và đã đồng ý.',
     );
     // Camera lookup (M7.5b): the camera only. Photos are picked with PHPicker, which asks iOS for nothing (Q421).
     expect(Object.keys(release.ios.infoPlist).filter((key) => /UsageDescription$/.test(key)).sort()).toEqual([

@@ -147,6 +147,8 @@ describe('Hồ sơ: account', () => {
 
 const ANALYTICS = 'Phân tích sản phẩm';
 const MARKETING = 'Tin tức và ưu đãi';
+const PRONUNCIATION = 'Chấm phát âm bằng bản ghi';
+const PRONUNCIATION_HINT = 'Gửi bản ghi tới máy chủ để chấm thanh điệu, không lưu bản ghi và kết quả. Tắt thì máy chủ không nhận bản ghi của bạn nữa.';
 const UNAVAILABLE = 'Chưa tải được lựa chọn của bạn. Thử lại sau ít phút.';
 const refocus = async () => {
   await act(async () => mockFocusEffects.forEach((effect) => effect()));
@@ -205,6 +207,26 @@ describe('Hồ sơ: changing an optional consent', () => {
     expect(screen.getByRole('switch', { name: ANALYTICS, checked: true })).toBeTruthy();
     expect(screen.getByRole('switch', { name: MARKETING, checked: false })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('turns the pronunciation consent on, and off again (M7.2)', async () => {
+    const { server } = await showServer();
+    await flip(PRONUNCIATION, true);
+    expect(screen.getByRole('switch', { name: PRONUNCIATION, checked: true, busy: false })).toBeTruthy();
+    await flip(PRONUNCIATION, false);
+    expect(screen.getByRole('switch', { name: PRONUNCIATION, checked: false, busy: false })).toBeTruthy();
+    expect(puts(server, 'pronunciation').map((call) => call.body)).toEqual([{ granted: true }, { granted: false }]);
+  });
+
+  it('does not read the state again over a pronunciation choice still being saved', async () => {
+    const save = held();
+    const { server } = await showServer((call) => (call.method === 'PUT' ? save.reply : undefined));
+    const reads = server.of('GET', CONSENTS).length;
+    await flip(PRONUNCIATION, true);
+    await refocus();
+    expect(server.of('GET', CONSENTS)).toHaveLength(reads);
+    await save.release(ok({ type: 'pronunciation', granted: true }));
+    expect(screen.getByRole('switch', { name: PRONUNCIATION, checked: true })).toBeTruthy();
   });
 
   it.each([
@@ -768,6 +790,7 @@ describe('Hồ sơ: accessibility', () => {
     expect(switches.map((node) => [node.props.accessibilityLabel, node.props.accessibilityHint, node.props.accessibilityState.checked])).toEqual([
       [ANALYTICS, 'Cho phép ghi lại các thao tác trong ứng dụng (ẩn danh hoá) để chúng tôi cải thiện bài học. Tắt bất cứ lúc nào.', false],
       [MARKETING, 'Nhận tin về tính năng mới và ưu đãi qua email', true],
+      [PRONUNCIATION, PRONUNCIATION_HINT, false],
     ]);
     // The line around the switch takes the finger: the Android switch has no hitSlop and is under 44 high.
     const lines = switches.map((node) => node.parent ?? node);
@@ -779,8 +802,8 @@ describe('Hồ sơ: accessibility', () => {
     await flush();
     expect(puts(server, 'marketing').map((call) => call.body)).toEqual([{ granted: false }]);
     // Still one switch each for the screen reader: the line itself is not an element.
-    expect(screen.getAllByRole('switch')).toHaveLength(2);
-    expect(lines.map((line) => line.props.accessible)).toEqual([false, false]);
+    expect(screen.getAllByRole('switch')).toHaveLength(3);
+    expect(lines.map((line) => line.props.accessible)).toEqual([false, false, false]);
   });
 
   it('the delete dialog makes room for the keyboard on iOS, so the alert and both buttons stay in reach', async () => {

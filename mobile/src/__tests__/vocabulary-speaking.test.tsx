@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import UnitScreen from '../app/unit/[topicId]';
 import { SessionProvider } from '../auth/session-context';
 import { media } from '../../test-support/fake-media';
+import { withPhoneFormData } from '../../test-support/phone-form-data';
 
 const mockLeaves: (() => void)[] = [];
 jest.mock('expo-router', () => {
@@ -41,7 +42,14 @@ const DETAILS: Record<number, object> = {
 };
 
 let withStrokes = false;
-const request = jest.fn(async (path: string) => {
+const sentForms: { get(name: string): unknown }[] = [];
+withPhoneFormData();
+const request = jest.fn(async (path: string, init?: { body?: unknown }) => {
+  if (path === '/users/me/consents') return ok({ documents: [], optional: [{ type: 'pronunciation', granted: true }] });
+  if (path === '/pronunciation/assessments') {
+    if (init?.body instanceof FormData) sentForms.push(init.body);
+    return ok({ wordId: 101, experimental: true, syllables: [] });
+  }
   const save = /^\/dictionary\/words\/(\d+)\/save$/.exec(path);
   if (save) return ok({ wordId: Number(save[1]), saved: false });
   const one = /^\/dictionary\/words\/(\d+)$/.exec(path);
@@ -230,19 +238,20 @@ describe('Nói: the microphone', () => {
     expect(media.record).toHaveBeenCalledTimes(1);
     expect(media.audioMode.mock.lastCall?.[0]).toMatchObject({ allowsRecording: true, playsInSilentMode: true });
     expect(screen.getByText(/Đang ghi âm/)).toBeTruthy();
-    expect(screen.getByText('Đọc to 周末 (zhōumò). Tự dừng sau 5 giây.')).toBeTruthy();
+    expect(screen.getByText('Đọc to 周末 (zhōumò). Tự dừng sau khoảng 4 giây.')).toBeTruthy();
     await press('Dừng ghi');
     expect(media.recorderStop).toHaveBeenCalled();
     expect(media.audioMode.mock.lastCall?.[0]).toMatchObject({ allowsRecording: false });
     expect(screen.getByText('Đã ghi xong')).toBeTruthy();
-    expect(screen.getByText('Bản ghi chỉ nằm trên máy này, không gửi đi và mất khi rời màn hình.')).toBeTruthy();
+    expect(screen.getByText('Bản ghi chỉ nằm trên máy này, trừ khi bạn bấm Chấm thanh điệu; khi đó bản ghi được gửi để chấm rồi bỏ ngay.')).toBeTruthy();
     expect(takes()).toEqual(['recording-1.m4a']);
   });
 
+  // A word: the server takes 5 s at most, so the take ends 750 ms before (the 250 ms tick and the native stop come after).
   it.each([
-    ['a word', 0, 5000],
+    ['a word', 0, 4250],
     ['a sentence', 1, 10_000],
-  ])('stops by itself at the web limit for %s', async (_name, steps, limit) => {
+  ])('stops by itself at the limit for %s', async (_name, steps, limit) => {
     await open();
     for (let step = 0; step < steps; step += 1) await next();
     jest.useFakeTimers();
@@ -250,7 +259,7 @@ describe('Nói: the microphone', () => {
     await act(async () => void (await jest.advanceTimersByTimeAsync(limit - 300)));
     expect(media.recorderStop).not.toHaveBeenCalled();
     expect(screen.getByText(`0:0${Math.floor((limit - 300) / 1000)}`)).toBeTruthy();
-    await act(async () => void (await jest.advanceTimersByTimeAsync(600)));
+    await act(async () => void (await jest.advanceTimersByTimeAsync(400)));
     expect(media.recorderStop).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Đã ghi xong')).toBeTruthy();
   });
@@ -327,8 +336,27 @@ describe('Nói: the microphone', () => {
   });
 });
 
+describe('Nói: Chấm thanh điệu (M7.2 Pha 1c)', () => {
+  it('is offered for the word of the card, with its own take, and not for the example sentence', async () => {
+    await open();
+    await record();
+    await press('Ghi lại');
+    expect(has('Chấm thanh điệu')).toBe(false);
+    await press('Dừng ghi');
+    await press('Chấm thanh điệu');
+    expect(sentForms).toHaveLength(1);
+    expect(sentForms[0]?.get('wordId')).toBe('101');
+    expect(sentForms[0]?.get('audio')).toMatchObject({ uri: expect.stringContaining('recording-2.m4a') });
+    expect(screen.getByText('Kết quả thanh điệu')).toBeTruthy();
+    await next();
+    await record();
+    expect([has('Bạn đọc'), has('Chấm thanh điệu')]).toEqual([true, false]);
+    expect(screen.getByText('Bản ghi chỉ nằm trên máy này, không gửi đi và mất khi rời màn hình.')).toBeTruthy();
+  });
+});
+
 describe('Nói: on Android, why the mic first (Q412, M7.7d Pha B)', () => {
-  const WHY = 'Hán Lộ dùng micro để bạn ghi lại giọng đọc rồi nghe lại ngay trên máy. Bản ghi không được gửi đi.';
+  const WHY = 'Hán Lộ dùng micro để bạn ghi lại giọng đọc và nghe lại trên máy. Bản ghi chỉ được gửi đi để chấm thanh điệu khi bạn bấm Chấm và đã đồng ý.';
   const on = (os: 'android' | 'ios') => jest.replaceProperty(Platform, 'OS', os);
   afterEach(() => jest.restoreAllMocks());
 

@@ -35,6 +35,7 @@ jest.mock('expo-router', () => ({
 const mockFocused = new Set<{ leave: () => void; comeBack: () => void }>();
 jest.mock('expo-audio', () => jest.requireActual<typeof import('../../test-support/fake-media')>('../../test-support/fake-media').expoAudio);
 jest.mock('expo-speech', () => jest.requireActual<typeof import('../../test-support/fake-media')>('../../test-support/fake-media').expoSpeech);
+jest.mock('expo-file-system', () => jest.requireActual<typeof import('../../test-support/fake-media')>('../../test-support/fake-media').expoFileSystem);
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
 // The native modal as iOS has it: a closed one stays, empty, until it reports that it left the screen.
 // The preset's mock drops it at once, which is the one thing these tests must not assume.
@@ -502,5 +503,69 @@ describe('the app bar', () => {
     expect(focus).toHaveBeenCalledTimes(1);
     jest.restoreAllMocks();
     jest.useRealTimers();
+  });
+});
+
+describe('Nói (M7.2 Pha 1c)', () => {
+  const MIC = 'Ghi âm 学习';
+  beforeEach(() => media.reset());
+
+  it('records, plays the model and the take, and offers the tone check for this word', async () => {
+    await show();
+    expect(media.askPermission).not.toHaveBeenCalled();
+    await press(MIC);
+    expect(screen.getByText('Đọc to 学习 (xuéxí). Tự dừng sau khoảng 4 giây.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: MIC, selected: true })).toBeTruthy();
+    await press(MIC);
+    expect(screen.getByText('Đã ghi xong')).toBeTruthy();
+    await press('Giọng mẫu');
+    expect(media.speak.mock.calls.map(([text]) => text)).toEqual(['学习']);
+    await press('Bạn đọc');
+    expect(media.player.replace).toHaveBeenLastCalledWith({ uri: expect.stringContaining('recording-1.m4a') });
+    expect(sent()).toEqual([]);
+    writes = async () => ok({ wordId: 12, experimental: true, syllables: [] });
+    const read = request.getMockImplementation();
+    request.mockImplementation(async (path, init) => (path === '/users/me/consents' ? ok({ documents: [], optional: [{ type: 'pronunciation', granted: true }] }) : (read ?? request)(path, init)));
+    await press('Chấm thanh điệu');
+    if (read) request.mockImplementation(read);
+    expect(sent().map((call) => [call.method, call.path])).toEqual([['POST', '/pronunciation/assessments']]);
+    expect(screen.getByText('Kết quả thanh điệu')).toBeTruthy();
+  });
+
+  it('says the take stays on the phone for a word too long to check', async () => {
+    word = { ...page, hanzi: '图书馆' };
+    await show();
+    await press('Ghi âm 图书馆');
+    await press('Ghi âm 图书馆');
+    expect(screen.queryByText('Chấm thanh điệu')).toBeNull();
+    expect(screen.getByText('Bản ghi chỉ nằm trên máy này, không gửi đi và mất khi rời màn hình.')).toBeTruthy();
+  });
+
+  it('deletes the take when the page is covered by another screen', async () => {
+    await show();
+    await press(MIC);
+    await press(MIC);
+    expect(media.files.size).toBe(1);
+    await act(async () => [...mockFocused].forEach((screen_) => screen_.leave()));
+    expect(media.files.size).toBe(0);
+    expect(screen.queryByText('Đã ghi xong')).toBeNull();
+  });
+
+  it('refused, shows how to allow the mic and no step to skip', async () => {
+    media.permission = { granted: false, canAskAgain: false };
+    await show();
+    await press(MIC);
+    expect(screen.getByText('Chưa có quyền dùng micro')).toBeTruthy();
+    expect(screen.queryByText('Bỏ qua bước này')).toBeNull();
+  });
+
+  it('on Android says why before the system asks', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android');
+    media.permission = { granted: false, canAskAgain: true, status: 'undetermined' };
+    await show();
+    await press(MIC);
+    expect(screen.getByText('Cho phép dùng micro')).toBeTruthy();
+    expect(media.askPermission).not.toHaveBeenCalled();
+    platform.restore();
   });
 });
