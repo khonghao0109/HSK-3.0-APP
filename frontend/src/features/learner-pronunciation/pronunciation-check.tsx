@@ -51,12 +51,12 @@ const VERDICT = {
   uncertain: { tone: 'none', icon: 'help-circle' },
 } as const;
 
-/** The server scores words of one or two syllables; 儿 joins the one before it. */
+/** The server scores words of one or two syllables; a final 儿 joins the one before it. */
 export function canCheckTones(hanzi: string): boolean {
   const characters = hanzi.match(/\p{Script=Han}/gu) ?? [];
-  return (
-    characters.length > 0 && characters.filter((c) => c !== '儿').length <= 2
-  );
+  const joined = characters.length > 1 && characters.at(-1) === '儿';
+  const syllables = characters.length - (joined ? 1 : 0);
+  return syllables > 0 && syllables <= 2;
 }
 
 const toneName = (tone: number) => (tone === 5 ? 'thanh nhẹ' : `thanh ${tone}`);

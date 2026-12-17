@@ -56,9 +56,18 @@ afterEach(() => vi.unstubAllGlobals());
 const renderCheck = () => render(<PronunciationCheck wordId={7} blob={take} />);
 
 describe('canCheckTones', () => {
-  it('takes words of one or two syllables, 儿 not counted', () => {
+  it('takes words of one or two syllables, a final 儿 not counted', () => {
     expect(['家', '你好', '一点儿', '哪儿'].every(canCheckTones)).toBe(true);
     expect(['图书馆', '我家有四口人。', 'OK'].some(canCheckTones)).toBe(false);
+  });
+
+  it.each([
+    ['一点儿', true],
+    ['哪儿', true],
+    ['儿童节', false],
+    ['幼儿园', false],
+  ])('drops 儿 only at the end of a word: %s → %s', (hanzi, offered) => {
+    expect(canCheckTones(hanzi)).toBe(offered);
   });
 });
 
