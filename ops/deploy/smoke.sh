@@ -3,12 +3,13 @@
 # Mỗi lượt tạo một học viên smoke-<giờ>@example.test. Cần curl và python3. Không in bí mật.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-base=http://127.0.0.1:3400
-mail=http://127.0.0.1:8125
 tmp="$(mktemp -d)"; chmod 700 "$tmp"; trap 'rm -rf "$tmp"' EXIT
 failed=0
 
 var() { sed -n "s/^$1=//p" "${DEMO_VARS:?}"; }
+# Như compose: biến của shell thắng file biến.
+port="${DEMO_FRONTEND_PORT:-$(var DEMO_FRONTEND_PORT)}"; base="http://127.0.0.1:${port:-3400}"
+port="${DEMO_MAILPIT_PORT:-$(var DEMO_MAILPIT_PORT)}"; mail="http://127.0.0.1:${port:-8125}"
 origin="$(var APP_ORIGIN)"
 check() { # <tên> <lệnh…>
   local name="$1"; shift

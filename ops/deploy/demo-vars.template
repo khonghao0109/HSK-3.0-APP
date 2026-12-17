@@ -53,3 +53,6 @@ RAG_IMAGE=
 TOOLS_IMAGE=
 # Bản MinIO nạp từ `docker save` khi digest trên registry không còn.
 MINIO_IMAGE=
+# Cổng trên 127.0.0.1, chỉ đặt khi chạy stack thứ hai trên cùng máy. Để trống thì dùng 3400 và 8125.
+DEMO_FRONTEND_PORT=
+DEMO_MAILPIT_PORT=
