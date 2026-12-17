@@ -222,7 +222,7 @@ services:
     cap_drop: [ALL]
     environment:
       MP_MAX_MESSAGES: '500'
-    ports: ['127.0.0.1:8125:8025']
+    ports: ['127.0.0.1:${DEMO_MAILPIT_PORT:-8125}:8025']
     networks: [core, mail-ui]
     healthcheck:
       test: ['CMD', '/mailpit', 'readyz']
@@ -339,7 +339,7 @@ services:
       BACKEND_API_URL: http://api:3000
       APP_ORIGIN: ${APP_ORIGIN:?}
     tmpfs: ['/tmp', '/app/.next/cache:uid=1000,gid=1000,size=256m']
-    ports: ['127.0.0.1:3400:3000']
+    ports: ['127.0.0.1:${DEMO_FRONTEND_PORT:-3400}:3000']
     networks: [web, edge]
     depends_on:
       api: { condition: service_healthy }
