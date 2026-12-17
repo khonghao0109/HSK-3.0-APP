@@ -71,12 +71,12 @@ foundation và beta (GĐ11) làm sau bảo vệ.
 | GĐ6 | SRS + Dictionary completion (M3) | Ôn đúng hạn, lịch sử bất biến | 7 / 12 | 3–4 tuần | 🟡 |
 | GĐ7 | Exam Engine (M4) | Thi trọn flow, kết quả bất biến | 7 / 11 | 4–6 tuần | 🟡 |
 | GĐ8 | Admin ops, analytics, support, trust (M5) | Mutation nhạy cảm có audit; support có SLA | 16 / 17 | 4–6 tuần | 🟡 |
-| GĐ9 | Đồ án: Mobile, AI và nhận diện (M7) | App đủ vòng học; chat AI có trích nguồn; phát âm, viết tay, OCR chạy trên app | 4 / 18 | 4 tuần | 🟡 |
+| GĐ9 | Đồ án: Mobile, AI và nhận diện (M7) | App đủ vòng học; chat AI có trích nguồn; phát âm, viết tay, OCR chạy trên app | 9 / 18 | 4 tuần | 🟡 |
 | GĐ10 | Đồ án: Deploy demo và bảo vệ (TN) | Hội đồng mở được web, cài được app; bảo vệ 27/01/2027 | 0 / 6 | 2 tuần | ⬜ |
 | GĐ11 | Production foundation + Beta (M6), sau bảo vệ | Promote, rollback, restore có bằng chứng; beta go | 0 / 9 | 4–6 tuần | 🟡 (⛔ M6.3, M6.9) |
 | GĐ12 | Sau beta: reader, payment, community (M7+) | Theo outcome beta | 0 / 3 | — | ⬜ |
 
-Tổng: **136 / 206 task**. Đường găng tới bảo vệ đồ án: GĐ5 → GĐ6 → GĐ7 → GĐ9 → GĐ10; đường
+Tổng: **141 / 206 task**. Đường găng tới bảo vệ đồ án: GĐ5 → GĐ6 → GĐ7 → GĐ9 → GĐ10; đường
 găng tới beta sau bảo vệ: GĐ4 → GĐ11. GĐ3 chạy
 ngay sau GĐ1; GĐ8 (M5.1, M5.2) có thể chạy song song GĐ5 vì cần để soạn nội dung thật;
 GĐ6 và GĐ7 có thể đổi chỗ theo ưu tiên sản phẩm. Ba bước sản xuất nội dung M1.2b, M2.9,
@@ -154,7 +154,7 @@ PO 04/12/2026: **không cắt**, mọi dòng dưới đây phải xong trước 
 | GĐ9 | M7.7a–M7.7d | App mobile đủ vòng học, bản build cài được | TL rà 11/12/2026: M7.7a Pha A ✅ (merge `f03d9a0`), Pha B workspaces + `packages/contracts/` chưa làm; M7.7b ✅; M7.7c Pha A–G ✅ (còn Sổ từ); M7.7d Pha A (APK) ✅, Pha B (iOS Simulator) ✅ (còn APK arm64-v8a, Q441) |
 | GĐ9 | M7.3 | Thông báo đẩy nhắc học | ✅ 12/12/2026 (thông báo cục bộ, Q484–Q487, Q491; push từ server ngoài phạm vi trước bảo vệ, Q492) |
 | GĐ9 | M7.4a–M7.4d | Chat AI có trích nguồn (web, mobile) | provider Gemini (PO 04/12); TL rà 11/12/2026: M7.4a ✅ (ADR-010, `b8d2393`); M7.4b ✅; M7.4c c2–c6 Pha 1b ✅; M7.4d ✅ (d1–d4, `241ae67`); chưa gọi Gemini thật (M7.4c6 chờ key PO) |
-| GĐ9 | M7.2 | Chấm phát âm | Tự làm bằng `sherpa-onnx` + cao độ, không Azure (Q500, Q505, Q511); consent riêng (Q386); chưa có code |
+| GĐ9 | M7.2 | Chấm phát âm | Tự làm bằng `sherpa-onnx` + cao độ, không Azure (Q500, Q505, Q511); consent riêng (Q386); TL rà 17/12/2026: Pha 1 xong (1a-1 module, 1a-2 route + image, 1b web, 1c mobile; copy Q529, không lưu gì Q528); còn đo trên 30–50 bản ghi người thật |
 | GĐ9 | M7.5a, M7.5b | Viết tay, tra từ bằng camera | PO 04/12: phải xong trước bảo vệ; TL rà 11/12/2026: M7.5b Pha A ✅ (OCR trên máy, merge `6acf3cc`), Pha B1 ✅ (màn tra từ bằng camera, merge `eea0a3e`), B2 (trang quyền riêng tư mobile) đang làm, chưa có commit; M7.5a ✅ (merge 11/12) |
 
 Nội dung (không phải chức năng nhưng demo cần): M1.2b, M2.9, M2.9a, M2.9b, M4.6. Đã quyết
@@ -859,7 +859,7 @@ Chỉ đưa vào mục 1 khi có lý do sản phẩm hoặc evidence; không tí
 
 GĐ10 bắt đầu muộn nhất **03/01/2027**. Trước đó làm xong phần bản demo cần ở GĐ3–GĐ9; mục dời sau bảo vệ theo Q527.
 
-1. **M7.2 chấm phát âm** (đường găng, ~7 ngày dev + vòng FIX): `sherpa-onnx` + cao độ (Q500, Q505, Q511). Cần 30–50 bản ghi thật để đo độ chính xác (PO hoặc người khác đọc). Nếu thêm `ffmpeg` vào image backend thì báo TN.1 (Dockerfile).
+1. **M7.2 chấm phát âm**: Pha 1 xong 17/12/2026 (backend, image có `ffmpeg` + model, web, mobile). Còn đo độ chính xác trên 30–50 bản ghi người thật (PO, ~26/12); kiểm luôn hai dấu hiệu ở 1c (giọng máy đọc 你 ra thanh 1; Android micro im lặng có lượt ra `wrong`). Bản demo phải cài app mới trước khi lên backend mới (runbook §59).
 2. **M3.8 video trên DB demo**: PO chọn 1–2 video (hạn ~23/12), dev soạn phụ đề, nhập và xuất bản qua `/admin/videos` (~1 ngày).
 3. **M7.7d APK arm64-v8a** (~0,5 ngày; build cuối sau khi có tên miền ở TN.1 Pha 2).
 4. **Chờ PO, có đầu vào thì làm ngay:** Kokoro Pha 2 (audio từ HSK1 + 20 câu Nghe mock-01, ~2 ngày, gộp M2.9a/M4.6); key Gemini cho M7.4c6 (~1,5 ngày; tài khoản demo của hội đồng là người lớn, Q393); văn bản pháp lý [CẦN PO] (Q525, ~0,5 ngày, đăng ký `LegalDocumentVersion` thêm vào runbook TN.1 Pha 2); câu chữ mới chưa qua PO (M5.6/M5.7, M3.8b) gom một phiếu.
