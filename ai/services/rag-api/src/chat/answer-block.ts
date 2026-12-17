@@ -4,6 +4,14 @@
  */
 export const RESULT_SENTINEL = '<<<HSK_RESULT>>>';
 
+/**
+ * The sentinel as a model may misspell it: Gemini wrote `<<<<HSC_RESULT>>>>`
+ * once in 64 answers (M7.4c6) and the learner would have seen the block.
+ */
+const SENTINEL = /<{2,}[A-Z]{2,5}_RESULT>/;
+/** The end of a text that can still become the sentinel. */
+const MAYBE_SENTINEL = /<(?:<+(?:[A-Z]{1,5}|[A-Z]{2,5}_[RESULT]{0,6})?)?$/;
+
 /** A last line that is a code fence, with the line break before it. */
 const FENCE_LINE = /(?:^|\n)[ \t]*```\w*\s*$/;
 /** A last line that is a code fence or can still become one. */
@@ -26,13 +34,15 @@ export class AnswerSplitter {
   /** Takes one chunk and returns the text that is safe to send, maybe ''. */
   push(chunk: string): string {
     if (this.block !== null) {
-      this.block += chunk;
+      // The ">" of the sentinel that came in a later chunk.
+      this.block = (this.block + chunk).replace(/^>+/, '');
       return '';
     }
     this.held += chunk;
-    const at = this.held.indexOf(RESULT_SENTINEL);
-    if (at >= 0) {
-      this.block = this.held.slice(at + RESULT_SENTINEL.length);
+    const sentinel = SENTINEL.exec(this.held);
+    if (sentinel) {
+      const at = sentinel.index;
+      this.block = this.held.slice(at + sentinel[0].length).replace(/^>+/, '');
       const before = this.sent + this.held.slice(0, at);
       const fence = FENCE_LINE.exec(before);
       // An odd number of fence lines: the last one opens, so it wraps the
@@ -58,9 +68,7 @@ export class AnswerSplitter {
 
   /** Where the held text ends in what can be the start of the sentinel. */
   private sentinelStart(): number {
-    let start = Math.min(this.held.length, RESULT_SENTINEL.length - 1);
-    while (!this.held.endsWith(RESULT_SENTINEL.slice(0, start))) start -= 1;
-    return this.held.length - start;
+    return MAYBE_SENTINEL.exec(this.held)?.index ?? this.held.length;
   }
 
   /**
