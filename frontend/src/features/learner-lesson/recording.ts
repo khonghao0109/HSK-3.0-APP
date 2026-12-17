@@ -35,9 +35,9 @@ export function recordingSupported(): boolean {
 
 const noSubscribe = () => () => undefined;
 
-/** False in the server render; the browser decides after hydration. */
-export function useCanRecord(): boolean {
-  return useSyncExternalStore(noSubscribe, recordingSupported, () => false);
+/** `onServer` in the server render; the browser decides after hydration. */
+export function useCanRecord(onServer = false): boolean {
+  return useSyncExternalStore(noSubscribe, recordingSupported, () => onServer);
 }
 
 /** Elapsed time as the mockup shows it: "0:03". */
@@ -100,12 +100,19 @@ export function useRecorder(limitMs: number) {
       media.getTracks().forEach((track) => track.stop());
       return;
     }
+    let next: MediaRecorder;
+    try {
+      next = new MediaRecorder(media);
+    } catch {
+      media.getTracks().forEach((track) => track.stop());
+      setState('denied');
+      return;
+    }
     forget();
     setUrl(null);
     setBlob(null);
     stream.current = media;
     const chunks: Blob[] = [];
-    const next = new MediaRecorder(media);
     recorder.current = next;
     next.ondataavailable = (event) => chunks.push(event.data);
     next.onstop = () => {

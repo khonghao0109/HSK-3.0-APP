@@ -482,20 +482,37 @@ describe('handleExerciseAttempt', () => {
     });
   });
 
-  it('reads a null isCorrect as not correct', async () => {
+  it('forwards speaking_repeat done and keeps its null verdict (Q531)', async () => {
     const requestBackend = vi
       .fn()
       .mockResolvedValue(attemptResponse(null, null));
     const response = await handleExerciseAttempt(
-      request(attemptPath),
+      request(attemptPath, { body: { answer: { done: true } } }),
       '34',
       deps(requestBackend),
     );
     expect(await response.json()).toEqual({
       success: true,
-      data: { isCorrect: false, explanation: null, attemptId: 7 },
+      data: { isCorrect: null, explanation: null, attemptId: 7 },
+    });
+    expect(requestBackend.mock.calls[0]?.[1]?.body).toEqual({
+      answer: { done: true },
     });
   });
+
+  it.each([{ done: false }, { done: true, audio: 'AAAA' }])(
+    'rejects the speaking answer %j before the backend',
+    async (answer) => {
+      const requestBackend = vi.fn();
+      const response = await handleExerciseAttempt(
+        request(attemptPath, { body: { answer } }),
+        '34',
+        deps(requestBackend),
+      );
+      expect(response.status).toBe(400);
+      expect(requestBackend).not.toHaveBeenCalled();
+    },
+  );
 
   it('rejects a cross-origin request before reading the body', async () => {
     const requestBackend = vi.fn();

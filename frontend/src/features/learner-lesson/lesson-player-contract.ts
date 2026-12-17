@@ -121,6 +121,8 @@ export const attemptInputSchema = z.strictObject({
     z.strictObject({
       text: z.string().trim().min(1).max(FILL_BLANK_MAX_LENGTH),
     }),
+    // speaking_repeat (Q531): only that it is done; the recording never leaves.
+    z.strictObject({ done: z.literal(true) }),
   ]),
   durationSeconds: z.number().int().min(0).max(86_400).optional(),
 });

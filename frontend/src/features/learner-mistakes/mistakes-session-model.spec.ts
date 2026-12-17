@@ -52,7 +52,11 @@ describe('attempt result of the BFF', () => {
   });
 
   it('rejects a body without a boolean verdict and drops a bad attempt id', () => {
-    expect(readAttemptResult({ data: { isCorrect: null } })).toBeNull();
+    expect(readAttemptResult({ data: { isCorrect: 'yes' } })).toBeNull();
+    // Ungraded (speaking_repeat, Q531): null stays null, it is not a miss.
+    expect(
+      readAttemptResult({ data: { isCorrect: null, explanation: null } }),
+    ).toMatchObject({ correct: null });
     expect(readAttemptResult(null)).toBeNull();
     expect(
       readAttemptResult({

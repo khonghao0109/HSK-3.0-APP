@@ -1,0 +1,75 @@
+/* speaking_repeat (Q533): only what the shared player classes (.ls-audio,
+   .btn, .ex-foot) do not already give. No mockup; follows practice-listening. */
+.learner-app .sp-ref {
+  margin: var(--sp-3) 0 0;
+  color: var(--text-strong);
+  font-size: var(--fs-xl);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.learner-app .sp-take {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin-top: var(--sp-5);
+}
+
+.learner-app .sp-take:empty {
+  display: none;
+}
+
+.learner-app .sp-take .btn {
+  flex: 1 1 10rem;
+}
+
+.learner-app .sp-status {
+  margin: var(--sp-3) 0 0;
+  color: var(--text-strong);
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.learner-app .sp-status:focus {
+  outline: none;
+}
+
+.learner-app .sp-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.learner-app .sp-note .icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.learner-app .ex-skip {
+  min-height: 48px;
+}
+
+/* Two buttons: they share a second row, the message keeps the first. */
+@media (min-width: 1024px) {
+  .learner-app .ex-foot:has(.ex-skip) > div {
+    padding-right: 0;
+  }
+
+  .learner-app .ex-foot:has(.ex-skip) .ex-error {
+    margin-bottom: var(--sp-3);
+  }
+
+  .learner-app .ex-foot .ex-skip {
+    grid-area: 2 / 1;
+    justify-self: start;
+  }
+
+  .learner-app .ex-foot:has(.ex-skip) .ex-check {
+    grid-area: 2 / 1;
+  }
+}

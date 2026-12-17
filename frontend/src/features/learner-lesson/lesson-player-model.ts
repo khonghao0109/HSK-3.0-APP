@@ -16,6 +16,8 @@ export type PlayerExercise = {
   | { kind: 'listening'; options: PlayerChoice[]; media: PlayerMedia }
   // M3.7 (Q455): listen, then type the sentence in Hán characters or pinyin.
   | { kind: 'dictation'; inputMode: DictationMode; media: PlayerMedia }
+  // Q531: listen, record on the device, say it is done; never graded.
+  | { kind: 'speaking'; referenceText: string | null; media: PlayerMedia }
   // Pha E: rightOrder is the meaning column, shuffled apart from the left.
   | { kind: 'matching'; pairs: MatchingPair[]; rightOrder: string[] }
   // listening_choice without media, and any shape the player cannot read (Q48).
@@ -41,7 +43,8 @@ export type PlayerAnswer =
   | { optionId: string }
   | { tokenIds: string[] }
   | { text: string }
-  | { moves: MatchingMove[] };
+  | { moves: MatchingMove[] }
+  | { done: true };
 
 /** Backend validator bounds (`MATCHING_LIMITS`). */
 const MATCHING_PAIRS = { min: 3, max: 5 } as const;
@@ -242,6 +245,14 @@ function toPlayerExercise(
     if ((inputMode === 'hanzi' || inputMode === 'pinyin') && media) {
       return { ...base, kind: 'dictation', inputMode, media };
     }
+  } else if (raw.type === 'speaking_repeat') {
+    const text: unknown =
+      typeof raw.content === 'object' && raw.content !== null
+        ? Reflect.get(raw.content, 'referenceText')
+        : null;
+    const media = readMedia(raw.media);
+    const referenceText = typeof text === 'string' && text.trim() ? text : null;
+    if (media) return { ...base, kind: 'speaking', referenceText, media };
   }
   return { ...base, kind: 'unsupported' };
 }
@@ -295,6 +306,8 @@ export type PlayerInput = {
   text: string;
   /** matching only: every move so far, in tap order. */
   moves?: MatchingMove[];
+  /** speaking only: there is a take, or the browser cannot make one. */
+  speaking?: 'ready' | 'blocked';
 };
 
 /** Attempt `answer` for the exercise type, or null while it is incomplete. */
@@ -342,6 +355,8 @@ export function buildAnswer(
         ? { moves: [...moves] }
         : null;
     }
+    case 'speaking':
+      return input.speaking === 'ready' ? { done: true } : null;
     case 'unsupported':
       return null;
   }

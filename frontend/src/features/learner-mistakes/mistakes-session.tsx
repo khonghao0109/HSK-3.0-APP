@@ -91,7 +91,10 @@ export function MistakesSession({
   const exercise = item?.exercise ?? null;
   const gone =
     item !== undefined &&
-    (skipped || exercise === null || exercise.kind === 'unsupported');
+    (skipped ||
+      exercise === null ||
+      exercise.kind === 'unsupported' ||
+      exercise.kind === 'speaking');
   const done = index >= total;
   const locked = submitting || result !== null;
   const answer = exercise && !gone ? buildAnswer(exercise, input) : null;
@@ -156,7 +159,11 @@ export function MistakesSession({
       } else {
         const checked =
           response.status === 200 ? readAttemptResult(body) : null;
-        if (checked) {
+        // Not graded any more: neither right nor wrong, so pass over it.
+        if (checked?.correct === null) {
+          pendingRef.current = null;
+          setSkipped(true);
+        } else if (checked) {
           pendingRef.current = null;
           setResult({ ...checked, dictation: readDictationMiss(body) });
         } else {

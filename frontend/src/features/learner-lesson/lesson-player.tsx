@@ -40,6 +40,11 @@ import {
 import { DictationExercise, DICTATION_MESSAGES } from './dictation-exercise';
 import { ListeningExercise, type ListeningSpeed } from './listening-exercise';
 import { MatchingExercise } from './matching-exercise';
+import {
+  SPEAKING_MESSAGES,
+  SpeakingExercise,
+  type SpeakingStatus,
+} from './speaking-exercise';
 import { Icon } from '@/components/ui/icon';
 
 export const PLAYER_MESSAGES = {
@@ -65,7 +70,8 @@ type CorrectAnswer =
   { optionId: string } | { acceptedTexts: string[] } | { tokenIds: string[] };
 
 type Result = {
-  correct: boolean;
+  /** null: done but not graded (speaking_repeat, Q531). */
+  correct: boolean | null;
   explanation: string | null;
   correctAnswer: CorrectAnswer | null;
   /** M7.4d2 B2: the stored attempt "Hỏi AI" asks about. */
@@ -105,7 +111,7 @@ function readResult(body: unknown): Result | null {
   if (typeof data !== 'object' || data === null) return null;
   const isCorrect: unknown = Reflect.get(data, 'isCorrect');
   const explanation: unknown = Reflect.get(data, 'explanation');
-  if (typeof isCorrect !== 'boolean') return null;
+  if (isCorrect !== null && typeof isCorrect !== 'boolean') return null;
   if (explanation !== null && typeof explanation !== 'string') return null;
   const attemptId: unknown = Reflect.get(data, 'attemptId');
   return {
@@ -427,6 +433,8 @@ export function LessonPlayer({
   };
 
   const retryStart = () => {
+    // A blocked speaking card drops this button: keep focus on the prompt.
+    if (input.speaking === 'blocked') headingRef.current?.focus();
     setStartFailed(false);
     startRef.current = requestStart().then(applyStart);
   };
@@ -516,6 +524,10 @@ export function LessonPlayer({
     setResult(null);
     setError(null);
   };
+
+  const setSpeaking = useCallback((speaking: SpeakingStatus) => {
+    setInput((value) => ({ ...value, speaking }));
+  }, []);
 
   const choices =
     current?.kind === 'mcq' || current?.kind === 'listening'
@@ -656,16 +668,25 @@ export function LessonPlayer({
     current?.kind === 'mcq' ||
     current?.kind === 'listening' ||
     current?.kind === 'matching';
+  const speaking = current?.kind === 'speaking';
+  // Q533: without a recording there is nothing to continue with, only to skip.
+  const onlySkip = speaking && input.speaking === 'blocked' && !startFailed;
   const announcement = result
-    ? result.correct
-      ? joinSpoken([PLAYER_MESSAGES.correctTitle, correctText])
-      : joinSpoken([
-          wrongTitle,
-          toneLine,
+    ? result.correct === null
+      ? joinSpoken([
+          SPEAKING_MESSAGES.done,
+          SPEAKING_MESSAGES.doneText,
           result.explanation,
-          correctAnswerText &&
-            `${correctAnswerLabel}: ${withPinyin(correctAnswerText, answerPinyin)}`,
         ])
+      : result.correct
+        ? joinSpoken([PLAYER_MESSAGES.correctTitle, correctText])
+        : joinSpoken([
+            wrongTitle,
+            toneLine,
+            result.explanation,
+            correctAnswerText &&
+              `${correctAnswerLabel}: ${withPinyin(correctAnswerText, answerPinyin)}`,
+          ])
     : completion === 'busy'
       ? PLAYER_MESSAGES.finishing
       : submitting && choices.length > 0
@@ -895,6 +916,20 @@ export function LessonPlayer({
           />
         )}
 
+        {current?.kind === 'speaking' && (
+          <SpeakingExercise
+            key={current.id}
+            prompt={current.prompt}
+            referenceText={current.referenceText}
+            media={current.media}
+            locked={locked}
+            headingRef={headingRef}
+            speed={listeningSpeed}
+            onSpeedChange={setListeningSpeed}
+            onStatus={setSpeaking}
+          />
+        )}
+
         {current?.kind === 'fill_blank' && (
           <FillBlank
             key={current.id}
@@ -932,6 +967,34 @@ export function LessonPlayer({
                     {PLAYER_MESSAGES.correctTitle}
                   </p>
                   <p className="m02-feedback__text">{correctText}</p>
+                </div>
+                <button
+                  className="m02-feedback__btn"
+                  type="button"
+                  ref={continueRef}
+                  onClick={next}
+                >
+                  Tiếp tục
+                </button>
+              </div>
+            )}
+            {result?.correct === null && (
+              <div className="m02-feedback m02-feedback--neutral mo-feedback">
+                <Icon
+                  name="check-circle-line"
+                  className="m02-feedback__icon mo-feedback-icon"
+                />
+                <div className="grow">
+                  <p className="m02-feedback__title">
+                    {SPEAKING_MESSAGES.done}
+                  </p>
+                  {/* Q534: the approved line stays; an authored note comes after it. */}
+                  <p className="m02-feedback__text">
+                    {SPEAKING_MESSAGES.doneText}
+                  </p>
+                  {result.explanation && (
+                    <p className="m02-feedback__text">{result.explanation}</p>
+                  )}
                 </div>
                 <button
                   className="m02-feedback__btn"
@@ -1009,7 +1072,7 @@ export function LessonPlayer({
           {/* One node for Xác nhận and Thử lại, so focus survives the swap.
               A choice and a matching log send themselves; for them the
               button only resends a failed answer (Pha G2a). */}
-          {!result && (!sendsItself || error || startFailed) && (
+          {!result && !onlySkip && (!sendsItself || error || startFailed) && (
             <button
               className="ex-check"
               type="button"
@@ -1020,9 +1083,23 @@ export function LessonPlayer({
             >
               {startFailed || (sendsItself && !submitting)
                 ? 'Thử lại'
-                : submitting
-                  ? 'Đang kiểm tra…'
-                  : 'Xác nhận'}
+                : speaking
+                  ? submitting
+                    ? SPEAKING_MESSAGES.saving
+                    : SPEAKING_MESSAGES.next
+                  : submitting
+                    ? 'Đang kiểm tra…'
+                    : 'Xác nhận'}
+            </button>
+          )}
+          {speaking && !result && (
+            <button
+              className="btn btn--outline ex-skip"
+              type="button"
+              aria-disabled={submitting || startFailed ? 'true' : undefined}
+              onClick={() => void submit({ done: true })}
+            >
+              {SPEAKING_MESSAGES.skip}
             </button>
           )}
         </footer>

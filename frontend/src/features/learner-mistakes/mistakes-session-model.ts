@@ -22,7 +22,8 @@ export type CorrectAnswer =
   { optionId: string } | { acceptedTexts: string[] } | { tokenIds: string[] };
 
 export type AttemptResult = {
-  correct: boolean;
+  /** null: the backend did not grade it (speaking_repeat, Q531). */
+  correct: boolean | null;
   explanation: string | null;
   correctAnswer: CorrectAnswer | null;
   attemptId?: number;
@@ -74,7 +75,7 @@ export function readAttemptResult(body: unknown): AttemptResult | null {
   if (typeof data !== 'object' || data === null) return null;
   const isCorrect: unknown = Reflect.get(data, 'isCorrect');
   const explanation: unknown = Reflect.get(data, 'explanation');
-  if (typeof isCorrect !== 'boolean') return null;
+  if (isCorrect !== null && typeof isCorrect !== 'boolean') return null;
   if (explanation !== null && typeof explanation !== 'string') return null;
   const attemptId: unknown = Reflect.get(data, 'attemptId');
   return {

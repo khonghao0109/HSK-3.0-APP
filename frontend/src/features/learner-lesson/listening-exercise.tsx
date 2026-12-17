@@ -82,6 +82,7 @@ export function ListeningExercise({
   onSpeedChange,
   playLabel = LISTENING_MESSAGES.play,
   note,
+  quiet = false,
   children,
 }: {
   prompt: string;
@@ -93,6 +94,8 @@ export function ListeningExercise({
   playLabel?: string;
   /** Shown between the prompt and the audio row (dictation hint). */
   note?: ReactNode;
+  /** The learner records or replays a take: pause and stay silent. */
+  quiet?: boolean;
   children: ReactNode;
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -147,6 +150,12 @@ export function ListeningExercise({
     };
   }, [fetchGrant]);
 
+  useEffect(() => {
+    if (!quiet) return;
+    generationRef.current += 1;
+    audioRef.current?.pause();
+  }, [quiet]);
+
   const showFailure = () => {
     setFailed(true);
     setPlaying(false);
@@ -174,7 +183,7 @@ export function ListeningExercise({
 
   const start = (fromStart: boolean) => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio || quiet) return;
     retriedRef.current = false;
     setFailed(false);
     setEnded(false);
@@ -266,6 +275,7 @@ export function ListeningExercise({
           type="button"
           aria-label={playing ? LISTENING_MESSAGES.pause : playLabel}
           aria-pressed={playing}
+          aria-disabled={quiet || undefined}
           onClick={togglePlay}
         >
           <Icon name={playing ? 'pause' : 'volume-fill'} />
@@ -311,7 +321,12 @@ export function ListeningExercise({
         <span className="ls-speed-note" aria-live="polite">
           {`Tốc độ ${SPEED_LABEL[speed]}`}
         </span>
-        <button className="ls-tool" type="button" onClick={() => start(true)}>
+        <button
+          className="ls-tool"
+          type="button"
+          aria-disabled={quiet || undefined}
+          onClick={() => start(true)}
+        >
           <Icon name="rotate-ccw" />
           <span>{LISTENING_MESSAGES.replay}</span>
         </button>
