@@ -79,14 +79,21 @@ RUN ./configure --disable-everything --disable-network --disable-autodetect --di
 
 ADD https://github.com/k2-fsa/sherpa-onnx/releases/download/fa-models/zh-aishell3-pinyin.tar.bz2 model.tar.bz2
 ADD https://raw.githubusercontent.com/lars76/forced-alignment-chinese/b5e13cd520206f3216f592c33be9ecb1dee46d91/LICENSE model.LICENSE
+# Gói npm sherpa-onnx-* không kèm LICENSE: lấy ở commit của tag v2.0.4, và v1.28.2 của onnxruntime đi trong gói đó.
+ADD https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/4d40f91e0ddedf4bc7937aee5a2ca5862785a745/LICENSE sherpa-onnx.LICENSE
+ADD https://raw.githubusercontent.com/microsoft/onnxruntime/33ca9628233dc8f002435e868d4c2e9f82766ca1/LICENSE onnxruntime.LICENSE
 RUN printf '%s  %s\n' ed74fc6ab0bd051c24765dd79f5b28e83b95684e98940a3c42c86713c699d333 model.tar.bz2 \
-        dd00d9eb32fd4b8c1823b596f32d6ff3367f4bc809690f8dddea81595a66ee26 model.LICENSE | sha256sum -c - \
+        dd00d9eb32fd4b8c1823b596f32d6ff3367f4bc809690f8dddea81595a66ee26 model.LICENSE \
+        cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30 sherpa-onnx.LICENSE \
+        2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c onnxruntime.LICENSE | sha256sum -c - \
     && mkdir -p /opt/hanlo/models /usr/share/licenses/hanlo \
     && tar -xjf model.tar.bz2 -C /opt/hanlo/models --no-same-owner \
     && mv /opt/hanlo/models/zh-aishell3-pinyin/zh.wav /src/ \
     && chmod -R a+rX /opt/hanlo \
     && install -m 644 COPYING.LGPLv2.1 /usr/share/licenses/hanlo/ffmpeg.LGPL-2.1.txt \
-    && install -m 644 model.LICENSE /usr/share/licenses/hanlo/zh-aishell3-pinyin.MIT.txt
+    && install -m 644 model.LICENSE /usr/share/licenses/hanlo/zh-aishell3-pinyin.MIT.txt \
+    && install -m 644 sherpa-onnx.LICENSE /usr/share/licenses/hanlo/sherpa-onnx.Apache-2.0.txt \
+    && install -m 644 onnxruntime.LICENSE /usr/share/licenses/hanlo/onnxruntime.MIT.txt
 
 # Đọc được WAV mẫu; từ chối playlist giả và mọi URL, kể cả khi không có -protocol_whitelist.
 RUN test "$(ffmpeg -v error -i pipe:0 -ar 16000 -f s16le pipe:1 < zh.wav | wc -c)" -gt 100000 \
@@ -112,6 +119,10 @@ ENV NODE_ENV=production
 COPY --from=pronunciation /usr/local/bin/ffmpeg /usr/local/bin/ffmpeg
 COPY --from=pronunciation /opt/hanlo/models /opt/hanlo/models
 COPY --from=pronunciation /usr/share/licenses/hanlo /usr/share/licenses/hanlo
+RUN test -s /usr/share/licenses/hanlo/ffmpeg.LGPL-2.1.txt
+RUN test -s /usr/share/licenses/hanlo/zh-aishell3-pinyin.MIT.txt
+RUN test -s /usr/share/licenses/hanlo/sherpa-onnx.Apache-2.0.txt
+RUN test -s /usr/share/licenses/hanlo/onnxruntime.MIT.txt
 COPY --from=prod-deps --chown=node:node /repo/backend/node_modules ./node_modules
 COPY --from=build --chown=node:node /repo/backend/dist ./dist
 COPY --from=build --chown=node:node /repo/backend/prisma ./prisma
