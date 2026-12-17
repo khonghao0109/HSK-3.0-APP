@@ -45,6 +45,7 @@ describe('expectedTones', () => {
     expect(accepted('不客气', 'bú kèqi')).toEqual(['不2/4', '客4', '气5']);
     expect(accepted('不对', 'bù duì')).toEqual(['不4/2', '对4']);
     expect(accepted('不好', 'bù hǎo')).toEqual(['不4', '好3']);
+    expect(accepted('不是', 'bú shi')).toEqual(['不2/4', '是5']);
   });
 
   it.each([
@@ -58,6 +59,11 @@ describe('expectedTones', () => {
     ['一流', 'yi1 liu2', [1, 2]],
     ['不对', 'bù duì', [2, 4]],
     ['不好', 'bù hǎo', [4, 3]],
+    // Sandhi already written: before a neutral tone only the pinyin shows it (赔不是 is in CC-CEDICT).
+    ['不是', 'bú shi', [2, 5]],
+    ['赔不是', 'pei2 bu2 shi5', [2, 2, 5]],
+    ['一下', 'yíxià', [2, 4]],
+    ['一起', 'yìqǐ', [4, 3]],
     ['书店', 'shūdiàn', [1, 4]],
   ])('says %s %s with tones %j after sandhi', (hanzi, pinyin, spoken) => {
     expect(expectedTones(hanzi, pinyin)?.map((s) => s.spoken)).toEqual(spoken);
