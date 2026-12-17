@@ -166,10 +166,10 @@ describe('admin-labels', () => {
     );
     // G6 (TL duyệt theo Q475): nghe chép cũng có audio.
     expect(exerciseValidationMessage('media_required')).toBe(
-      'Câu nghe chọn và nghe chép cần audio.',
+      'Câu nghe chọn, nghe chép và luyện nói cần audio.',
     );
     expect(exerciseValidationMessage('media_not_allowed')).toBe(
-      'Chỉ câu nghe chọn và nghe chép mới có audio.',
+      'Chỉ câu nghe chọn, nghe chép và luyện nói mới có audio.',
     );
     // G9 (TL duyệt).
     expect(exerciseValidationMessage('dictation_answer_too_long')).toBe(
@@ -347,10 +347,8 @@ describe('admin-labels', () => {
     it('has a Vietnamese sentence for every backend 422 code (TL-20)', () => {
       // Danh sách lấy từ `code:`/`fail(` của
       // backend/src/common/validation/lesson-exercise-authoring.validator.ts,
-      // backend/src/modules/cms/exercise-publish-readiness.ts và
-      // EXERCISE_TYPE_NOT_PUBLISHABLE của exercise-authoring.service.ts.
+      // backend/src/modules/cms/exercise-publish-readiness.ts.
       const codes = [
-        'EXERCISE_TYPE_NOT_PUBLISHABLE',
         'listening_media_not_ready',
         'required_field',
         'invalid_exercise_type',
@@ -393,9 +391,6 @@ describe('admin-labels', () => {
       );
       expect(exerciseValidationMessage(undefined)).toBe(
         EXERCISE_VALIDATION_FALLBACK,
-      );
-      expect(exerciseValidationMessage('EXERCISE_TYPE_NOT_PUBLISHABLE')).toBe(
-        'Loại này chưa xuất bản được.',
       );
     });
 

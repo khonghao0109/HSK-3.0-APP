@@ -158,9 +158,13 @@ describe('exerciseFormToPayload (TL-19)', () => {
         formValue({
           type: 'speaking_repeat',
           referenceText: ' 我想预订一个房间。 ',
+          mediaId: 12,
         }),
-      ).content,
-    ).toEqual({ referenceText: '我想预订一个房间。' });
+      ),
+    ).toMatchObject({
+      content: { referenceText: '我想预订一个房间。' },
+      mediaId: 12,
+    });
   });
 });
 
@@ -406,12 +410,16 @@ describe('exercisePrefillFromSnapshot (TL-15)', () => {
           content: { referenceText: '你好。' },
           answer: {},
           explanation: null,
-          mediaId: null,
+          mediaId: 12,
           orderIndex: 6,
         },
         null,
       ),
-    ).toMatchObject({ type: 'speaking_repeat', referenceText: '你好。' });
+    ).toMatchObject({
+      type: 'speaking_repeat',
+      referenceText: '你好。',
+      mediaId: 12,
+    });
   });
 
   it('snapshot hỏng → fallback live hợp lệ', () => {

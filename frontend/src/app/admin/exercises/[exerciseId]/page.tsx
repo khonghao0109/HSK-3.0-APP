@@ -140,7 +140,9 @@ export default async function ExerciseEditPage({
             live={exercise}
             snapshot={latestRevision?.snapshot ?? null}
             sessionAdminId={sessionAdminId}
-            publishBlockedReason={exercisePublishBlockReason(exercise.type)}
+            publishBlockedReason={exercisePublishBlockReason(
+              latestRevision?.snapshot,
+            )}
           />
         </section>
       </div>

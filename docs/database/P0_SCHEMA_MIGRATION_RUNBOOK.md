@@ -2217,6 +2217,7 @@ Migration `20261217090000_consent_type_pronunciation`: một lệnh `ALTER TYPE 
 - **Rollback: forward-only**, PostgreSQL không có `DROP VALUE`. Khi đã có người bật consent này, app cũ đọc `Consent` của họ sẽ lỗi vì Prisma cũ không
   biết giá trị mới. Phải chạy lại app cũ thì xoá các dòng đó trước (mất lựa chọn của người học, họ sẽ được hỏi lại): `DELETE FROM "Consent" WHERE "type" = 'pronunciation'`.
 - App mobile bản cũ báo lỗi ở màn Đồng ý và Hồ sơ khi gặp `type` lạ: cập nhật app trước khi đưa backend này lên demo.
+- Cùng lần cập nhật đó phải là app có player `speaking_repeat`, trước khi xuất bản bài nào thuộc dạng này (§60).
 - Kiểm tự động: `test/consent.e2e-spec.ts`, `test/pronunciation.e2e-spec.ts`.
 
 ## 60. Xuất bản bài nói lặp lại — `speaking_repeat` (Q531)
@@ -2230,7 +2231,8 @@ Migration `20261218090000_speaking_repeat_publish`: không đổi cột, enum ha
 - Không preflight: trước migration không thể có `speaking_repeat` nào `published` hay có `mediaId`.
 - Impact API (api.md A.7, A.9): publish `speaking_repeat` được khi có audio (`media_required`, `listening_media_not_ready`), bỏ mã `EXERCISE_TYPE_NOT_PUBLISHABLE`;
   enum `type` của activity có thêm `speaking_repeat`; attempt nhận `{ "answer": { "done": true } }`, trả `isCorrect` và `score` là `null`.
-- **Chưa xuất bản `speaking_repeat` ở DB demo trước khi player web và mobile hỗ trợ**: người học không nộp được nên không hoàn thành được bài. UI admin còn chặn, API thì không.
+- **Trên demo: cài APK mới (có player `speaking_repeat`, Pha 3) trước, rồi mới xuất bản bài `speaking_repeat` đầu tiên.** App cũ hiện "Dạng bài này sắp ra mắt.",
+  không nộp được nên người học không hoàn thành được bài. Web không cần chờ. UI admin từ Pha 3 không còn chặn, nên thứ tự này do người vận hành giữ.
 - Thứ tự deploy: migration trước, app sau. App cũ vẫn chạy đúng trên DB mới (service cũ tự chặn publish).
 - Rollback: đưa app về bản cũ trước, rồi đảo bằng tay. Điều kiện là câu dưới trả 0; khác 0 thì CHECK cũ không tạo lại được. Câu này đếm cả bản nháp và bài đã lưu trữ:
 

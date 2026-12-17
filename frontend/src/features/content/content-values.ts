@@ -1,8 +1,14 @@
 /**
  * Giá trị/type dùng chung giữa server và client của feature content (M5.1a).
- * Module thuần (không import gì) để không kéo Zod vào client bundle
+ * Module thuần (chỉ import module thuần) để không kéo Zod vào client bundle
  * (frontend/AGENTS.md, client-bundle-guard) và không tạo vòng server↔client.
  */
+
+import { exerciseValidationMessage } from '../admin-shell/admin-labels';
+import {
+  hasExerciseAudio,
+  isExerciseFormType,
+} from '../exercises/exercise-form-values';
 
 export type WorkflowReview = {
   decision: string;
@@ -388,17 +394,19 @@ export function topicPrefillFromSnapshot(
   };
 }
 
-/** TL-21: luyện nói chưa xuất bản được; lý do hiện dưới nút "Xuất bản". */
-export const EXERCISE_UNPUBLISHABLE_REASON =
-  'Loại này chưa xuất bản được: chờ player web và mobile.';
-
 /**
- * Q531: API đã nhận publish speaking_repeat, nhưng UI chặn tới khi player web
- * và mobile làm được dạng này: trước đó bài có nó không hoàn thành được.
- * Giá trị lạ → không chặn (backend vẫn là nguồn đúng).
+ * Q533: bản sửa của dạng có audio mà chưa có `mediaId` (nháp cũ, nhập hàng
+ * loạt) → lý do hiện dưới nút "Xuất bản", cùng câu với `media_required` của
+ * backend. Giá trị lạ → không chặn (backend vẫn là nguồn đúng).
  */
-export function exercisePublishBlockReason(type: string): string | null {
-  return type === 'speaking_repeat' ? EXERCISE_UNPUBLISHABLE_REASON : null;
+export function exercisePublishBlockReason(snapshot: unknown): string | null {
+  if (typeof snapshot !== 'object' || snapshot === null) return null;
+  const type: unknown = Reflect.get(snapshot, 'type');
+  return isExerciseFormType(type) &&
+    hasExerciseAudio(type) &&
+    typeof Reflect.get(snapshot, 'mediaId') !== 'number'
+    ? exerciseValidationMessage('media_required')
+    : null;
 }
 
 /** R11: 401 ở thao tác client → về đăng nhập như trang server (redirectToSessionLogin). */

@@ -206,6 +206,22 @@ describe('Ôn câu sai', () => {
     expect(mockRouter.back).toHaveBeenCalled();
   });
 
+  it('passes over an exercise that came back ungraded: neither right nor wrong (Q531)', async () => {
+    mockParams.value = { start: '2', lessonId: '7' };
+    await show(MistakesSessionScreen, backend([{ isCorrect: null, score: null, explanation: null }, { isCorrect: true, explanation: null }, { isCorrect: true, explanation: null }]));
+    await screen.findByText('Câu hỏi 2');
+    await press('一');
+    expect(screen.getByText('Câu này hiện không ôn được nên được bỏ qua.')).toBeTruthy();
+    expect(screen.queryByText('Chưa đúng')).toBeNull();
+    await press('Tiếp tục');
+    for (let left = 0; left < 2; left += 1) {
+      await press('二');
+      await press('Tiếp tục');
+    }
+    await press('Tiếp tục');
+    expect(screen.getByText('Đúng 2 · Chưa đúng 0 · Bỏ qua 2')).toBeTruthy();
+  });
+
   it('"Hỏi AI" names the question by its place in the lesson, not in the queue (FIX2 P5)', async () => {
     mockParams.value = { start: '2', lessonId: '7' };
     const ai = backend([{ isCorrect: false, explanation: null, correctAnswer: { optionId: 'b' } }]);

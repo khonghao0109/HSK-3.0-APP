@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  EXERCISE_UNPUBLISHABLE_REASON,
   exercisePublishBlockReason,
   liveExerciseVersion,
   parseRouteId,
@@ -398,24 +397,24 @@ describe('S1/TL-21: snapshot bài tập khi xét bước 4', () => {
   });
 });
 
-describe('TL-21: loại bài tập chưa xuất bản được', () => {
-  it('chỉ speaking_repeat bị chặn, kèm câu lý do', () => {
-    expect(exercisePublishBlockReason('speaking_repeat')).toBe(
-      EXERCISE_UNPUBLISHABLE_REASON,
-    );
-    expect(EXERCISE_UNPUBLISHABLE_REASON).toBe(
-      'Loại này chưa xuất bản được: chờ player web và mobile.',
-    );
-    for (const type of [
-      'mcq',
-      'listening_choice',
-      'fill_blank',
-      'arrange_sentence',
-      'unknown_future_type',
-    ]) {
-      expect(exercisePublishBlockReason(type)).toBeNull();
-    }
-  });
+describe('exercisePublishBlockReason: bản sửa thiếu audio', () => {
+  it.each(['speaking_repeat', 'listening_choice', 'dictation'])(
+    '%s không có mediaId bị chặn bằng câu của media_required (Q533)',
+    (type) => {
+      expect(exercisePublishBlockReason({ type, mediaId: null })).toBe(
+        'Câu nghe chọn, nghe chép và luyện nói cần audio.',
+      );
+      expect(exercisePublishBlockReason({ type })).not.toBeNull();
+      expect(exercisePublishBlockReason({ type, mediaId: 7 })).toBeNull();
+    },
+  );
+
+  it.each([{ type: 'mcq', mediaId: null }, { type: 'loại lạ' }, null, 'x'])(
+    'không chặn %j: backend là nguồn đúng',
+    (snapshot) => {
+      expect(exercisePublishBlockReason(snapshot)).toBeNull();
+    },
+  );
 });
 
 describe('parseRouteId (R9)', () => {

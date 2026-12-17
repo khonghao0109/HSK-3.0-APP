@@ -118,8 +118,8 @@ export function ContentWorkflow({
   snapshot?: unknown;
   sessionAdminId: number;
   /**
-   * TL-21: lý do loại bài tập chưa xuất bản được (ví dụ luyện nói). Có lý do
-   * thì nút "Xuất bản" luôn tắt và hiện đúng câu dưới nút.
+   * TL-21: lý do bản sửa mới nhất chưa xuất bản được (ví dụ thiếu audio). Có
+   * lý do thì nút "Xuất bản" luôn tắt và hiện đúng câu dưới nút.
    */
   publishBlockedReason?: string | null;
   /** M5.4: hẹn giờ xuất bản (mã backend + lịch của nội dung, nạp ở RSC). */
@@ -190,7 +190,7 @@ export function ContentWorkflow({
   );
   const currentStep = flow ? FLOW_STEPS[flow.step - 1] : null;
   const alreadyPublished = flow?.step === 4;
-  // TL-21: "không xuất bản được" (luyện nói) thắng mọi lý do khác.
+  // TL-21: "không xuất bản được" (thiếu audio) thắng mọi lý do khác.
   const publishable =
     publishBlockedReason === null &&
     latestReview?.decision === 'approved' &&

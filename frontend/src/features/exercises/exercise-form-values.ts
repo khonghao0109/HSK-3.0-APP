@@ -61,7 +61,7 @@ export type ExerciseFormValue = {
   dictationInputMode: DictationInputMode;
   /** M3.7: `answer.pinyin` của dictation; rỗng = không gửi. */
   dictationPinyin: string;
-  /** listening_choice/dictation: Media audio ready/live; null = chưa chọn. */
+  /** Loại có audio (`hasExerciseAudio`): Media audio ready/live; null = chưa chọn. */
   mediaId: number | null;
 };
 
@@ -248,7 +248,7 @@ export function payloadTokenDisplayIds(payload: ExercisePayload): string[] {
  * - matching: content `{ pairs }` (leftReading rỗng bị bỏ), answer `{}`.
  * - dictation: content `{ inputMode }`, answer `{ acceptedTexts, pinyin? }`.
  * Chuỗi trim như backend; `explanation` rỗng → null; `mediaId` chỉ cho
- * listening_choice/dictation, còn lại null.
+ * loại có audio (`hasExerciseAudio`), còn lại null.
  */
 export function exerciseFormToPayload(
   value: ExerciseFormValue,
@@ -344,7 +344,11 @@ export function exerciseFormToPayload(
 
 /** Loại có một audio (bắt buộc khi publish), như `EXERCISE_TYPES_WITH_AUDIO` của backend. */
 export function hasExerciseAudio(type: ExerciseFormType): boolean {
-  return type === 'listening_choice' || type === 'dictation';
+  return (
+    type === 'listening_choice' ||
+    type === 'dictation' ||
+    type === 'speaking_repeat'
+  );
 }
 
 /** Giá trị mặc định an toàn: mcq rỗng, không đoán nội dung của loại khác. */

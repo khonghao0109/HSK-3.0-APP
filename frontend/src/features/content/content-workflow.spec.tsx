@@ -382,10 +382,7 @@ describe('ContentWorkflow (M5.1a)', () => {
     cleanup();
     stubFetch(422, {
       success: false,
-      error: {
-        status: 422,
-        code: 'EXERCISE_TYPE_NOT_PUBLISHABLE',
-      },
+      error: { status: 422, code: 'media_required' },
     });
     renderWorkflow({
       entity: 'exercises',
@@ -393,7 +390,7 @@ describe('ContentWorkflow (M5.1a)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Xuất bản' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Loại này chưa xuất bản được.',
+      'Câu nghe chọn, nghe chép và luyện nói cần audio.',
     );
     expect(refresh).not.toHaveBeenCalled();
 

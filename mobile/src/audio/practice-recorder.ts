@@ -57,7 +57,8 @@ export function useSweepLeftoverTakes(): void {
 
 export type PracticeRecorder = ReturnType<typeof usePracticeRecorder>;
 
-export function usePracticeRecorder(limitMs: number) {
+/** `keepOnRetry` (Q534): the take before stays until the next recording has really begun. */
+export function usePracticeRecorder(limitMs: number, { keepOnRetry = false }: { keepOnRetry?: boolean } = {}) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const { stop: silence, playFile, holdMic } = useLessonAudio();
   const [state, setState] = useState<RecorderState>('idle');
@@ -146,9 +147,14 @@ export function usePracticeRecorder(limitMs: number) {
 
   /** Before any sound, or the writing board: a recording ends and is kept; a mic still opening stays shut. */
   const finish = useCallback(async () => {
-    if (phase.current === 'asking' || phase.current === 'preparing') discard();
-    else await stop();
-  }, [discard, stop]);
+    if (phase.current !== 'asking' && phase.current !== 'preparing') await stop();
+    else if (keepOnRetry && take.current) {
+      answer.current?.(false);
+      run.current += 1;
+      phase.current = 'idle';
+      freeMic();
+    } else discard();
+  }, [discard, freeMic, keepOnRetry, stop]);
 
   const start = useCallback(async () => {
     if (phase.current !== 'idle') return;
@@ -159,9 +165,13 @@ export function usePracticeRecorder(limitMs: number) {
     silence();
     release.current = holdMic(finish);
     named.current = fileOf(recorder) || named.current;
-    forget();
-    setElapsedMs(0);
-    setState('idle');
+    const kept = keepOnRetry ? take.current : null;
+    if (kept) setState('recorded');
+    else {
+      forget();
+      setElapsedMs(0);
+      setState('idle');
+    }
     // Q412: Android says why before the system asks (iOS's own dialog says it): never asked yet, or refused once
     // while Android may still ask (C1, M7.5b). Refused for good, Android asks nothing: the Settings sheet says it.
     if (Platform.OS === 'android') {
@@ -196,8 +206,10 @@ export function usePracticeRecorder(limitMs: number) {
       const uri = fileOf(recorder);
       // Resets a prepared recorder: Android refuses to prepare it twice.
       await quietly(async () => recorder.stop());
-      if (uri) deleteTake(uri);
-      else sweepRecordings(named.current);
+      // An unprepared recorder still names the take before.
+      if (uri && uri !== kept) deleteTake(uri);
+      // Left meanwhile: the kept take is gone and this recorder can no longer name its file.
+      else if (!kept || take.current !== kept) sweepRecordings(named.current);
       await closeMic();
     };
     const open = async () => {
@@ -206,17 +218,22 @@ export function usePracticeRecorder(limitMs: number) {
         await setAudioModeAsync(RECORDING_MODE);
         if (!dropped()) await recorder.prepareToRecordAsync();
         if (dropped()) return await clearUp();
+        recorder.record();
         take.current = recorder.uri;
         named.current = recorder.uri;
-        recorder.record();
       } catch {
         await clearUp();
         if (dropped()) return;
         phase.current = 'idle';
         freeMic();
-        forget();
+        if (!kept) forget();
         setState('failed');
         return;
+      }
+      if (kept) {
+        deleteTake(kept);
+        setUri(null);
+        setElapsedMs(0);
       }
       phase.current = 'recording';
       setState('recording');
@@ -230,7 +247,7 @@ export function usePracticeRecorder(limitMs: number) {
     // One start at a time on the shared recorder: an abandoned one may still be undoing its own.
     opening.current = opening.current.then(open, open);
     await opening.current;
-  }, [finish, forget, freeMic, holdMic, limitMs, recorder, silence, stop]);
+  }, [finish, forget, freeMic, holdMic, keepOnRetry, limitMs, recorder, silence, stop]);
 
   const play = useCallback(() => {
     if (take.current) playFile(take.current);
@@ -242,11 +259,10 @@ export function usePracticeRecorder(limitMs: number) {
       // grant, once the recording has begun (Simulator, C3 M7.5b): as Control Center, it ends nothing (as exam audio).
       if (next !== 'background') return;
       // The permission dialog itself sends Android to the background: asking is left alone.
-      if (phase.current === 'recording') void stop();
-      else if (phase.current === 'preparing') discard();
+      if (phase.current === 'recording' || phase.current === 'preparing') void finish();
     });
     return () => subscription.remove();
-  }, [discard, stop]);
+  }, [finish]);
 
   // Leaving the step or the screen: the take goes.
   useFocusEffect(

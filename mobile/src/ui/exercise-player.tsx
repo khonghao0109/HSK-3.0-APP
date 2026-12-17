@@ -3,7 +3,7 @@
  * checked by the backend. Choices and the last matching pair send at once (PO 20/11/2026);
  * fill_blank and arrange_sentence wait for "Xác nhận". Nothing is written before the learner answers.
  */
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAiStatus } from '../ai/use-ai-status';
@@ -33,6 +33,7 @@ import { FeedbackCard } from './feedback-card';
 import { FlowHeader } from './flow-header';
 import { Icon } from './icon';
 import { StateBlock } from './screen-state';
+import { SPEAKING, SpeakingExercise, type SpeakingStatus } from './speaking-exercise';
 import { focusForScreenReader } from './screen-reader-focus';
 import { useAnnounce } from './use-announce';
 
@@ -207,13 +208,19 @@ export function Question({
     void submit(buildAnswer(exercise, next));
   };
 
+  const setSpeaking = useCallback((speaking: SpeakingStatus) => setInput((now) => ({ ...now, speaking })), []);
+
   const isChoice = exercise.kind === 'mcq' || exercise.kind === 'listening';
   const sendsItself = isChoice || exercise.kind === 'matching';
   const matching = exercise.kind === 'matching';
+  const speaking = exercise.kind === 'speaking';
   const shown = index + 1;
 
   let feedback: { title: string; text: string | null; answer: string | null } | null = null;
-  if (result?.isCorrect) {
+  if (result?.isCorrect === null) {
+    // Q534: the approved line stays; an authored note comes after it.
+    feedback = { title: SPEAKING.done, text: [SPEAKING.doneText, result.explanation?.trim()].filter(Boolean).join('\n'), answer: null };
+  } else if (result?.isCorrect) {
     feedback = {
       title: 'Chính xác',
       text: matching ? `Bạn đã ghép đúng cả ${exercise.pairs.length} cặp.` : 'Câu của bạn hoàn toàn đúng.',
@@ -227,16 +234,21 @@ export function Question({
       answer: text ? `${exercise.kind === 'arrange_sentence' ? 'Câu đúng' : 'Đáp án đúng'}: ${text}` : null,
     };
   }
-  const note = result && !result.isCorrect && wrongNote ? wrongNote : null;
+  const missed = result?.isCorrect === false;
+  const note = missed && wrongNote ? wrongNote : null;
   const spoken = feedback ? joinSpoken([feedback.title, feedback.text?.replace(/\n/gu, ' ') ?? null, feedback.answer, note]) : failed ? SUBMIT_FAILED : null;
+  // The skip button is gone with the answer: the screen reader goes to what comes next, then hears the result.
+  const onward = useRef<ComponentRef<typeof View>>(null);
+  const spoke = speaking && result !== null;
+  useEffect(() => (spoke ? focusForScreenReader(onward.current) : undefined), [spoke]);
   useAnnounce(spoken);
 
   const choiceResult =
-    result && isChoice
+    result && result.isCorrect !== null && isChoice
       ? { correct: result.isCorrect, answerId: result.correctAnswer && 'optionId' in result.correctAnswer ? result.correctAnswer.optionId : null }
       : null;
   // Q-G9 miss, or matching finished with wrong moves (not a failure: the web's neutral card).
-  const tone = result && !result.isCorrect ? (matching ? 'neutral' : 'wrong') : 'right';
+  const tone = result?.isCorrect === null || (missed && matching) ? 'neutral' : missed ? 'wrong' : 'right';
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -279,6 +291,7 @@ export function Question({
                 onSubmit={(text) => void submit(buildAnswer(exercise, { ...input, text }))}
               />
             ) : null}
+            {exercise.kind === 'speaking' ? <SpeakingExercise exercise={exercise} locked={locked} onStatus={setSpeaking} /> : null}
             {exercise.kind === 'mcq' || exercise.kind === 'listening' ? (
               <Choices options={exercise.options} chosen={input.optionId} result={choiceResult} locked={locked} onChoose={choose} />
             ) : null}
@@ -287,7 +300,7 @@ export function Question({
                 tokens={exercise.tokens}
                 placed={input.tokenIds}
                 locked={locked}
-                result={result ? { correct: result.isCorrect } : null}
+                result={result && result.isCorrect !== null ? { correct: result.isCorrect } : null}
                 onChange={(tokenIds) => setInput({ ...input, tokenIds })}
               />
             ) : null}
@@ -325,7 +338,7 @@ export function Question({
         ) : null}
         {/* Q388: under a wrong answer only. The chat opens on top of this run, which stays as it is underneath.
             Not for matching (PO 09/12/2026): finished with wrong moves is no miss, and the assistant is not told the moves. */}
-        {askAi && result && !result.isCorrect && !matching && result.attemptId !== undefined ? (
+        {askAi && missed && !matching && result.attemptId !== undefined ? (
           <Button
             label={EXAM_REVIEW.askAi}
             accessibilityLabel={`${EXAM_REVIEW.askAi} về Câu ${askNumber ?? shown}`}
@@ -336,7 +349,11 @@ export function Question({
           />
         ) : null}
         {result || exercise.kind === 'unsupported' ? (
-          <Button label="Tiếp tục" size="md" onPress={onNext} />
+          <Button ref={onward} label="Tiếp tục" size="md" onPress={onNext} />
+        ) : speaking ? (
+          input.speaking === 'blocked' ? null : (
+            <Button label={sending ? SPEAKING.saving : 'Tiếp tục'} size="md" disabled={!answer || sending} onPress={() => void submit(answer)} />
+          )
         ) : !sendsItself ? (
           <Button
             label={sending ? 'Đang kiểm tra…' : 'Xác nhận'}
@@ -347,6 +364,7 @@ export function Question({
         ) : failed ? (
           <Button label="Thử lại" size="md" onPress={() => void submit(answer)} />
         ) : null}
+        {speaking && !result ? <Button label={SPEAKING.skip} size="md" variant="outline" disabled={sending} onPress={() => void submit({ done: true })} /> : null}
       </View>
     </KeyboardAvoidingView>
   );

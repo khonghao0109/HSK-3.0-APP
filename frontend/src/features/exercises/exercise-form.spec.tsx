@@ -932,6 +932,43 @@ describe('X8 — kiểm client theo loại (chữ cạnh ô, aria-describedby, f
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('luyện nói: thiếu audio bị chặn, chọn audio thì gửi mediaId (Q533)', async () => {
+    const fetchMock = stubFetch(200, {
+      success: true,
+      data: { exercise: { id: 102 } },
+    });
+    renderCreate(7);
+    fireEvent.change(screen.getByLabelText('Loại bài tập *'), {
+      target: { value: 'speaking_repeat' },
+    });
+    expect(screen.queryByText(/chưa xuất bản được/u)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Đề bài *'), {
+      target: { value: 'Luyện nói' },
+    });
+    fireEvent.change(screen.getByLabelText('Thứ tự *'), {
+      target: { value: '2' },
+    });
+    submitCreate();
+    const audioSelect = screen.getByLabelText('Audio *');
+    expect(audioSelect).toHaveFocus();
+    expect(
+      document.getElementById('exercise-form-audio-error'),
+    ).toHaveTextContent(EXERCISE_FORM_MESSAGE.audioRequired);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.change(audioSelect, { target: { value: String(audio[0]!.id) } });
+    submitCreate();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(
+      JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)),
+    ).toMatchObject({
+      type: 'speaking_repeat',
+      content: {},
+      answer: {},
+      mediaId: audio[0]!.id,
+    });
+  });
+
   it('mảnh câu rỗng → lỗi cạnh đúng mảnh, focus ô đó', () => {
     const fetchMock = stubFetch(200);
     renderCreate(7);
@@ -972,6 +1009,9 @@ describe('X8 — kiểm client theo loại (chữ cạnh ô, aria-describedby, f
     });
     fireEvent.change(screen.getByLabelText('Thứ tự *'), {
       target: { value: '2' },
+    });
+    fireEvent.change(screen.getByLabelText('Audio *'), {
+      target: { value: String(audio[0]!.id) },
     });
     fireEvent.change(screen.getByLabelText('Câu mẫu'), {
       target: { value: 'a'.repeat(4_097) },
