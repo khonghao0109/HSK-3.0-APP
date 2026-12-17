@@ -244,7 +244,7 @@ npm run migrate:deploy:production
 - EX-A là migration forward-only, chạy trong transaction ngầm của Prisma (từ H.11a không còn `BEGIN/COMMIT` tường minh, mục 19); preflight ở mục 4 chạy trước mọi `ALTER TABLE`. Không chỉnh migration lịch sử để xử lý legacy Exercise.
 - `LessonExercise` thêm `mediaId`, `dataSourceId`, `sourceKey`, `createdById`, `updatedById`, `publishedById`, `publishedAt`. Lesson/Topic/Media/DataSource dùng `ON DELETE RESTRICT`; Lesson/Topic/Media/DataSource còn dùng `ON UPDATE RESTRICT`. Actor FK dùng `SET NULL` khi xóa user để giữ content history.
 - Unique `(dataSourceId, sourceKey)` và CHECK source key/provenance ngăn duplicate/ambiguous source identity. `Media_url_nonblank_check` bắt buộc URL có ít nhất một ký tự và không chứa whitespace. Published Exercise bắt buộc có `publishedAt`; `status=archived` phải tương đương `deletedAt IS NOT NULL`; chỉ listening được có `mediaId`; revision `entityType=lesson_exercise` bắt buộc nonblank `contentHash`.
-- Trigger `LessonExercise_publish_readiness` từ chối `speaking_repeat` publish và chỉ cho listening publish khi media là audio `ready`, chưa soft-delete, URL nonempty/no-whitespace. Service khóa Media readiness bằng `FOR SHARE` trước publish. Trigger `LessonExercise_live_parent` chặn insert/move/publish dưới Lesson/Topic archived hoặc incoherent nhưng cho phép chuyển Exercise sang archived để cleanup. Trigger `ContentRevision_lesson_exercise_parent` chặn polymorphic revision dangling. Trigger `LessonExercise_revision_parent_restrict` từ chối mọi hard-delete Exercise.
+- Trigger `LessonExercise_publish_readiness` từ chối `speaking_repeat` publish (tới §60) và chỉ cho listening publish khi media là audio `ready`, chưa soft-delete, URL nonempty/no-whitespace. Service khóa Media readiness bằng `FOR SHARE` trước publish. Trigger `LessonExercise_live_parent` chặn insert/move/publish dưới Lesson/Topic archived hoặc incoherent nhưng cho phép chuyển Exercise sang archived để cleanup. Trigger `ContentRevision_lesson_exercise_parent` chặn polymorphic revision dangling. Trigger `LessonExercise_revision_parent_restrict` từ chối mọi hard-delete Exercise.
 - Exercise create khóa `active admin actor User FOR SHARE → Lesson FOR UPDATE → Topic FOR UPDATE (nếu có)` rồi insert; mutation trên Exercise hiện hữu khóa tiếp `LessonExercise FOR UPDATE`. Publish listening khóa `Media FOR SHARE` sau Exercise. Actor phải đồng thời có `role=admin`, `status=active` và `deletedAt IS NULL`. Safety `Media UPDATE` chờ publish nhả SHARE lock rồi mới có thể quarantine/soft-archive; public query ẩn Exercise sau đó. Revision/review/publish recheck parent live sau lock, còn archive vẫn được phép để cleanup. Activity submit dùng `active User FOR UPDATE → Lesson/Topic/LessonExercise FOR SHARE → Progress/UserTopicProgress FOR UPDATE`. Nhờ cùng content hierarchy, publish và submit không tạo snapshot trộn hai version, kể cả khi admin actor và learner là cùng một User.
 - `npm run seed:learning` (chỉ DB dev/test từ M1.3, không thuộc đường bootstrap) upsert hai Topic seed theo stable `(lessonId, orderIndex)` và cập nhật tại chỗ; không còn delete/recreate Topic, nên chạy lại không vi phạm FK `RESTRICT` hoặc làm đổi Topic ID đang được Exercise tham chiếu.
 - Exercise version là revision đang materialize: draft revision cập nhật row; revision mới trên content đã published chưa đổi live row; publish latest-approved atomically copy snapshot và đặt `version = revision.revision`.
@@ -505,7 +505,7 @@ Các migration này có backfill và enforcement; không cung cấp down migrati
 | Immutable trigger        | Prisma không biểu đạt; integration SQL là cổng bắt buộc.                                                                                                                                 |
 | Media retention          | Secure ingestion dùng private object identity + signed same-origin access; Infra/Product vẫn phải cấu hình bucket versioning/retention/lifecycle và backup restore rehearsal trước beta. |
 | Import V1                | Chỉ hỗ trợ LessonExercise JSON rows, reject duplicate và all-or-nothing; generic CSV/import status/error-row UI/upsert không nằm trong V1.                                               |
-| Speaking                 | `speaking_repeat` chỉ author draft; publish/scoring chờ pronunciation engine.                                                                                                            |
+| Speaking                 | `speaking_repeat` publish được khi có audio câu mẫu, không chấm (Q531, §60); chấm chờ pronunciation engine.                                                                              |
 | P1/P2                    | Payment/social/gamification/offline/AI nâng cao chưa nằm trong cam kết P0.                                                                                                               |
 
 ## 14. Change record tối thiểu
@@ -2218,3 +2218,26 @@ Migration `20261217090000_consent_type_pronunciation`: một lệnh `ALTER TYPE 
   biết giá trị mới. Phải chạy lại app cũ thì xoá các dòng đó trước (mất lựa chọn của người học, họ sẽ được hỏi lại): `DELETE FROM "Consent" WHERE "type" = 'pronunciation'`.
 - App mobile bản cũ báo lỗi ở màn Đồng ý và Hồ sơ khi gặp `type` lạ: cập nhật app trước khi đưa backend này lên demo.
 - Kiểm tự động: `test/consent.e2e-spec.ts`, `test/pronunciation.e2e-spec.ts`.
+
+## 60. Xuất bản bài nói lặp lại — `speaking_repeat` (Q531)
+
+Migration `20261218090000_speaking_repeat_publish`: không đổi cột, enum hay dữ liệu.
+
+- CHECK `LessonExercise_media_type_scope_check` cho `speaking_repeat` mang `mediaId` (audio câu mẫu).
+- Hàm `hsk_check_lesson_exercise_publish_readiness()`: bỏ nhánh từ chối `speaking_repeat`, thêm loại này vào nhánh đòi audio `ready` như
+  `listening_choice` và `dictation`. Các nhánh khác giữ nguyên; trigger không tạo lại.
+- Khoá: `ALTER TABLE` lấy `ACCESS EXCLUSIVE` trên `LessonExercise` và quét bảng một lần để kiểm CHECK mới. CHECK mới rộng hơn nên dữ liệu cũ luôn qua.
+- Không preflight: trước migration không thể có `speaking_repeat` nào `published` hay có `mediaId`.
+- Impact API (api.md A.7, A.9): publish `speaking_repeat` được khi có audio (`media_required`, `listening_media_not_ready`), bỏ mã `EXERCISE_TYPE_NOT_PUBLISHABLE`;
+  enum `type` của activity có thêm `speaking_repeat`; attempt nhận `{ "answer": { "done": true } }`, trả `isCorrect` và `score` là `null`.
+- **Chưa xuất bản `speaking_repeat` ở DB demo trước khi player web và mobile hỗ trợ**: người học không nộp được nên không hoàn thành được bài. UI admin còn chặn, API thì không.
+- Thứ tự deploy: migration trước, app sau. App cũ vẫn chạy đúng trên DB mới (service cũ tự chặn publish).
+- Rollback: đưa app về bản cũ trước, rồi đảo bằng tay. Điều kiện là câu dưới trả 0; khác 0 thì CHECK cũ không tạo lại được. Câu này đếm cả bản nháp và bài đã lưu trữ:
+
+  ```sql
+  SELECT count(*) FROM "LessonExercise" WHERE type = 'speaking_repeat' AND ("mediaId" IS NOT NULL OR status = 'published');
+  ```
+
+  Bằng 0 thì viết migration mới chép nguyên SQL của `20261211090100_dictation_audio_scope` (CHECK và hàm cũ). Khác 0 thì giữ migration này và forward-fix;
+  bản app cũ vẫn ẩn dạng này với người học vì `PUBLIC_LESSON_EXERCISE_WHERE` của nó không có `speaking_repeat`.
+- Kiểm tự động: `npm run test:db:exercise-integrity`, `test/exercise-authoring.e2e-spec.ts`, `test/lesson-activity.e2e-spec.ts`.

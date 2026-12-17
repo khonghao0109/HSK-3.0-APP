@@ -565,8 +565,8 @@ Lesson detail `data`:
 }
 ```
 
-`exercises[].media` chỉ khác `null` với `listening_choice` và `dictation` có audio ready. Không bao giờ
-trả `answer`/`explanation`; `content` của `dictation` chỉ có `inputMode`. `speaking_repeat` không xuất hiện public.
+`exercises[].media` chỉ khác `null` với `listening_choice`, `dictation` và `speaking_repeat` có audio ready. Không bao giờ
+trả `answer`/`explanation`; `content` của `dictation` chỉ có `inputMode`; `content` của `speaking_repeat` là `{ referenceText? }`.
 
 ### A.5 Dictionary
 
@@ -1000,7 +1000,7 @@ hiện lại.
 
 `Attempt`: `{ attemptId, exerciseId, attemptNumber, isCorrect, score (100|0), durationSeconds,
 exerciseVersion, feedbackVersion, explanation, media, submittedAt, correctAnswer? }` — không
-`userId`, không raw answer.
+`userId`, không raw answer. `isCorrect` và `score` là `null` chỉ với `speaking_repeat` (Q531).
 `correctAnswer` (Q-G9): đáp án đúng, **chỉ xuất hiện khi `isCorrect === false`**; khi đúng thì
 bỏ hẳn key (không trả `null`). Lấy từ `contentSnapshot.authoritativeAnswer` của chính lượt đó,
 shape theo loại câu: `mcq`/`listening_choice` → `{ optionId }`; `fill_blank` →
@@ -1014,7 +1014,8 @@ riêng, không chịu ảnh hưởng và tiếp tục mask đáp án.
 
 `Progress`: `{ lessonId, status (not_started|learning|done), score, completionPercent,
 timeSpentSeconds, startedAt, completedAt, lastActivityAt, lesson: { title, slug } }`.
-Score bài học là trung bình điểm tốt nhất của các bài **đã làm** (D-03).
+Score bài học là trung bình điểm tốt nhất của các bài **đã làm** (D-03) có điểm; `speaking_repeat`
+không có điểm nên không tính, và `score` là `null` khi chưa bài nào có điểm.
 
 Activity `data`: `{ lesson: { id, title, description, slug, orderIndex, levelId }, level,
 course?, unit?, position, state, sections, progress,
@@ -1035,7 +1036,7 @@ Trường thêm cho màn bài học (M2.B13, Q43):
   `topicCount` đếm topic public (published, chưa xoá) có `type` `vocabulary` hoặc `grammar`
   tương ứng; `topicsDone` là số topic đó có UserTopicProgress `done` của user.
 - `sections.practice`: `{ exerciseCount, attempted }`. `exerciseCount` = số exercise public
-  của bài (cùng tập `topics[].exercises` + `standaloneExercises`, loại `speaking_repeat`);
+  của bài (cùng tập `topics[].exercises` + `standaloneExercises`);
   `attempted` = số exercise trong tập đó có ít nhất một attempt đã submit của user.
 - Mọi trường của activity đọc từ cùng một snapshot (REPEATABLE READ).
 - Màn đơn vị học (Pha B) không đọc `sections`: số bài tập và số đã làm của từng đơn vị lấy từ
@@ -1126,9 +1127,18 @@ và complete trên bài chưa start vẫn trả `409` `Lesson must be started fi
 Answer theo type: `mcq`/`listening_choice` `{ optionId }`; `fill_blank` `{ text }`;
 `dictation` `{ text }` (≤ 512 ký tự, xem dưới);
 `arrange_sentence` `{ tokenIds: [] }`; `matching` `{ moves: [{ leftId, rightId }] }` (1–50 lượt,
-xem dưới); `speaking_repeat` → `422`. Lỗi: `404` content không
+xem dưới); `speaking_repeat` `{ done: true }` (xem dưới). Lỗi: `404` content không
 public; `409` cùng key khác request; `409 lesson_locked` start bài đang khoá; `422` shape sai;
 `503` timeout.
+
+`speaking_repeat` (Q531): học viên nghe câu mẫu (`media`), ghi âm và tự nghe lại trên máy. Bản ghi
+**không bao giờ gửi lên server**; body chỉ báo đã làm: `{ "answer": { "done": true }, "durationSeconds"? }`.
+- `done` khác `true`, thiếu hoặc thừa key trong `answer` (ví dụ `audio`) → `400`.
+- Response có `isCorrect: null`, `score: null`, không có `correctAnswer` hay `toneMismatch`.
+- Bài tính đã làm (`attempted`, `completionPercent`, điều kiện hoàn thành topic/bài) nhưng không vào
+  điểm trung bình `progress.score`; không tạo lỗi sai (`GET /learning/mistakes`) hay thẻ ôn tập.
+- Client chưa có màn cho dạng này không nộp được attempt, nên bài có nó không hoàn thành được
+  (`409`). Chưa xuất bản `speaking_repeat` khi player web và mobile chưa hỗ trợ.
 
 `dictation` (M3.7, R9, Q455): học viên nghe audio rồi gõ lại.
 - `inputMode = hanzi`: đúng khi câu gõ trùng một `acceptedTexts` sau NFKC, chữ thường, bỏ mọi
@@ -2202,8 +2212,8 @@ YouTube đòi), điều hướng do `decideWebViewNavigation` quyết (`mobile/s
 `ExerciseRevision`: `type` ∈ `mcq | fill_blank | listening_choice | arrange_sentence |
 speaking_repeat | matching | dictation` · `prompt` 1–4096 · `content`, `answer` JSON ≤100 000 byte/depth 20 ·
 `explanation?` ≤4096 · `orderIndex` · `mediaId?`. Shared validator sau DTO áp thêm giới hạn
-canonical 65 536 byte/depth 8/string 4096/array 100 và exact-key theo type. `speaking_repeat`
-chỉ lưu draft, không publish. `listening_choice` và `dictation` publish cần audio `ready`.
+canonical 65 536 byte/depth 8/string 4096/array 100 và exact-key theo type. `listening_choice`,
+`dictation` và `speaking_repeat` publish cần audio `ready`.
 `CreateExercise` = + `lessonId`, `topicId?`. `ImportBody`: `dataSourceId`, `fileName` 1–255,
 `rows` 1–150 (`LESSON_EXERCISE_IMPORT_MAX_ROWS`, PO 30/11/2026; trước đó 1–100).
 
@@ -2252,11 +2262,11 @@ tự, không khoảng trắng; `text` 1–4096; `prompt` 1–4096; `explanation`
 | `mcq`, `listening_choice` | `{ options: [{ id, text }] }`, 2–100 phần tử, `id` không trùng | `{ optionId }`, phải là một `id` trong `content.options` |
 | `fill_blank` | `{}` | `{ acceptedTexts: string[] }` 1–100 phần tử + `caseSensitive?` boolean |
 | `arrange_sentence` | `{ tokens: [{ id, text }] }`, 2–100 phần tử, `id` không trùng | `{ tokenIds: string[] }` đủ mọi token, không trùng, **thứ tự = đáp án đúng** |
-| `speaking_repeat` | `{ referenceText? }` | `{}`; chỉ lưu draft, không publish được |
+| `speaking_repeat` | `{ referenceText? }`; audio câu mẫu là `mediaId` | `{}`: không chấm (Q531) |
 | `dictation` | `{ inputMode: "hanzi" \| "pinyin" }` (thiếu hoặc lạ → `dictation_input_mode_required`; không key nào khác, bản ghi âm không bao giờ nằm ở `content`) | `{ acceptedTexts: string[] }` 1–100 câu, mỗi câu có chữ Hán (`hanzi_required`) + `pinyin?`: bắt buộc khi `inputMode = pinyin` (`dictation_pinyin_required`); khi có thì phải tách được đúng một cách thành đúng một âm tiết cho mỗi chữ Hán của `acceptedTexts[0]`, không thì `dictation_pinyin_invalid` (thêm khoảng trắng hoặc `'` để tách rõ, ví dụ `fāng'àn`). Nên ghi thanh gốc (`yī gè`, `bù shì`, `nǐ hǎo`). Pinyin đọc được 儿化 dính liền (`nǎr`) và `n`/`m`/`ng` có thanh (`ńg`), như importer giáo trình. Đáp án người học không gõ vừa 512 ký tự → `dictation_answer_too_long`: một câu `acceptedTexts[i]` dài hơn 512 ký tự (path `answer.acceptedTexts[i]`), hoặc pinyin viết bằng số thanh có dấu cách (`ni3 hao3`) dài hơn 512 ký tự (path `answer.pinyin`) |
 | `matching` | `{ pairs: [{ id, left, leftReading?, right }] }`, 3–5 cặp (`invalid_pair_count`); `left` ≤ 32 ký tự, `leftReading` ≤ 64, `right` ≤ 80 (`string_too_long`); `left` không trùng nhau, `right` không trùng nhau sau NFKC/trim/không phân biệt hoa thường (`duplicate_pair_text`) | `{}`: cặp chính là nội dung |
 
-Canonical payload ≤ 65 536 byte, depth ≤ 8. `mediaId` chỉ dùng cho `listening_choice` và `dictation`; publish
+Canonical payload ≤ 65 536 byte, depth ≤ 8. `mediaId` chỉ dùng cho `listening_choice`, `dictation` và `speaking_repeat`; publish
 cần Media `audio`, `processingStatus = ready`, chưa xoá.
 
 Lỗi `409` (mã máy trong `error.code`; message tiếng Anh giữ nguyên từng chữ):
@@ -2276,8 +2286,8 @@ Lỗi `422` (mã máy trong `error.code`; `details.path` là vị trí lỗi đ�
 
 | `error.code` | `error.message` / `details` | Khi nào |
 | --- | --- | --- |
-| `EXERCISE_TYPE_NOT_PUBLISHABLE` | `speaking_repeat is unsupported for publishing in Lesson Activity V1.` | Publish bản sửa `speaking_repeat` |
-| `listening_media_not_ready` | `Listening audio media must be ready and live.`, `details.path = "mediaId"` | Publish `listening_choice` hoặc `dictation` khi audio thiếu/chưa ready/đã xoá (giữ tên mã cũ) |
+| `media_required` | `LessonExercise validation failed at mediaId.`, `details.path = "mediaId"` | Publish `listening_choice`, `dictation` hoặc `speaking_repeat` khi bản sửa không có `mediaId` |
+| `listening_media_not_ready` | `Listening audio media must be ready and live.`, `details.path = "mediaId"` | Publish `listening_choice`, `dictation` hoặc `speaking_repeat` khi audio chưa ready/đã xoá (giữ tên mã cũ) |
 | mã validator bảng dưới | `LessonExercise validation failed at <path>.`, `details.path` = đường dẫn | Payload sai shape/giới hạn theo từng loại |
 
 Mã validator của `lesson-exercise-authoring.validator.ts` (422, kèm `details.path`): `required_field`,

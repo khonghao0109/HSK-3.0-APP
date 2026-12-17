@@ -106,7 +106,7 @@ listener riêng, cardinality cố định), `jobs` (port `JobQueuePort`, adapter
 
 - Public read chỉ trả `status = published` và `deletedAt IS NULL`. Lesson chỉ "ready"
   khi Level cha published và có ít nhất một Topic hoặc Story published. Public lesson
-  không trả `LessonExercise.answer`, không trả `speaking_repeat`, listening chỉ khi
+  không trả `LessonExercise.answer`; listening, dictation và `speaking_repeat` chỉ khi
   audio `ready` và URL không rỗng.
 - CMS: `ContentRevision`, `ContentReview`, `AuditLog` append-only (trigger DB). Hash
   revision dùng canonical JSON (khoá sắp xếp; human text NFC, stable ID NFKC — ADR-002 §1) không phụ thuộc locale. Lock order
