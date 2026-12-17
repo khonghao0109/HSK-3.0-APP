@@ -115,18 +115,30 @@ describe('LearnerSidebar', () => {
     }
   });
 
-  it('toasts from every coming-soon item and from Hỗ trợ', () => {
+  it('toasts from the one coming-soon item', () => {
     renderAt('/learn');
-    const names = ['Phát âm Sắp có', 'Đọc hiểu Sắp có', 'Hỗ trợ'];
-    for (const name of names) {
-      fireEvent.click(screen.getByRole('button', { name }));
-    }
-    expect(screen.getAllByText(TOAST_COMING_SOON)).toHaveLength(names.length);
+    fireEvent.click(screen.getByRole('button', { name: 'Đọc hiểu Sắp có' }));
+    expect(screen.getAllByText(TOAST_COMING_SOON)).toHaveLength(1);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('links "Hỗ trợ" to the support requests in Hồ sơ (Q530)', () => {
+    renderAt('/learn');
+    expect(screen.getByRole('link', { name: 'Hỗ trợ' })).toHaveAttribute(
+      'href',
+      '/learn/profile#yeu-cau-ho-tro',
+    );
+  });
+
+  it('opens the dictionary from "Phát âm"; only Tra từ is current there (Q530)', () => {
+    renderAt('/learn/dictionary');
+    const link = screen.getByRole('link', { name: 'Phát âm' });
+    expect(link).toHaveAttribute('href', '/learn/dictionary?from=phat-am');
+    expect(link).not.toHaveAttribute('aria-current');
+    expect(link).not.toHaveTextContent('Sắp có');
     expect(
-      within(
-        screen.getByRole('navigation', { name: 'Luyện thêm' }),
-      ).getAllByRole('button'),
-    ).toHaveLength(2);
+      within(mainNav()).getByRole('link', { name: 'Tra từ' }),
+    ).toHaveAttribute('aria-current', 'page');
   });
 
   it.each([

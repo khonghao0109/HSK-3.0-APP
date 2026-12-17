@@ -9,8 +9,6 @@ import {
 } from '@/features/learner-lesson/lesson-complete';
 import { loadLearnerLesson } from '@/features/learner-lesson/lesson-page-loader';
 import { getLearningPath } from '@/features/learner-path/learning-path-service';
-import { ToastButton } from '@/features/learner-shell/learner-toast';
-import { TOAST_COMING_SOON } from '@/features/learner-shell/learner-toast-messages';
 import { DoneBurst } from '@/features/learner-lesson/done-burst';
 import { Icon } from '@/components/ui/icon';
 
@@ -86,13 +84,10 @@ export default async function LessonCompletePage({
           </div>
 
           <div className="done-actions">
-            <ToastButton
-              className="done-btn done-btn--light"
-              message={TOAST_COMING_SOON}
-            >
+            <Link className="done-btn done-btn--light" href="/learn/review">
               <Icon name="book-open-text" />
               Ôn từ mới
-            </ToastButton>
+            </Link>
             <Link className="done-btn done-btn--primary" href={next.href}>
               {next.label}
               <Icon name="arrow-right" />

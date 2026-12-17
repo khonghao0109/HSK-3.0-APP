@@ -4976,6 +4976,11 @@ html:has(.learner-app) {
 .learner-app .dict-search__tools > *:hover {
   background: var(--jade-50);
 }
+.learner-app .dict__hint {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
 .learner-app .dict__count {
   margin: var(--sp-4) 0 var(--sp-2);
   font-size: 0.875rem;

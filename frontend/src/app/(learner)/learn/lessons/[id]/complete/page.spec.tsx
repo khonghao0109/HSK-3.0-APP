@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
@@ -220,12 +220,11 @@ describe('LessonCompletePage', () => {
     expect(screen.queryByRole('link', { name: 'Bài tiếp theo' })).toBeNull();
   });
 
-  it('Ôn từ mới is a button that only toasts (Q60)', async () => {
+  it('links Ôn từ mới to the review page (Q530)', async () => {
     await renderComplete();
-    const review = screen.getByRole('button', { name: 'Ôn từ mới' });
-    fireEvent.click(review);
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Tính năng sắp ra mắt.',
+    expect(screen.getByRole('link', { name: 'Ôn từ mới' })).toHaveAttribute(
+      'href',
+      '/learn/review',
     );
   });
 

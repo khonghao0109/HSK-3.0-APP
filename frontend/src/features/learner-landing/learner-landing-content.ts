@@ -2,9 +2,8 @@
  * Nội dung trang giới thiệu công khai bản web (`/`, M2.10c).
  *
  * Chép từ `docs/ui_reference/web/index.html` theo PO Q84: Luyện tập đã gồm
- * "nghe và chọn" (M2.5c) nên là tính năng ĐÃ CÓ; bốn ô "Sắp có" đúng là
- * Ôn tập, Thi thử HSK, Phát âm, Trợ lý AI. Số từ vựng là số tích luỹ theo
- * chuẩn HSK 3.0 (Q5), cấp 7–9 chung một lộ trình (Q3).
+ * "nghe và chọn" (M2.5c) nên là tính năng ĐÃ CÓ. Số từ vựng là số tích luỹ
+ * theo chuẩn HSK 3.0 (Q5), cấp 7–9 chung một lộ trình (Q3).
  *
  * Module này cố ý không kéo Zod hay bất cứ thứ gì khác: nó là dữ liệu tĩnh
  * cho cây web, và `client-bundle-guard.spec.ts` cấm Zod vào đồ thị import
@@ -122,9 +121,8 @@ export const LANDING_FEATURES: readonly LandingFeature[] = [
   },
 ];
 
-/** Q84 + unslop C9: Ôn tập và Thi thử HSK đã có nên chỉ còn hai ô "Sắp có". */
+/** Q84, Q530: Ôn tập, Thi thử HSK và Phát âm đã có nên chỉ còn một ô "Sắp có". */
 export const LANDING_SOON: readonly LandingSoonItem[] = [
-  { icon: 'mic', title: 'Phát âm' },
   { icon: 'sparkles', title: 'Trợ lý AI' },
 ];
 
@@ -156,9 +154,8 @@ export const LANDING_FAQ: readonly LandingFaqItem[] = [
     answer: 'Bạn chọn 10, 15 hoặc 30 phút mỗi ngày khi lập kế hoạch.',
   },
   {
-    question: 'Khi nào có Phát âm và Trợ lý AI?',
-    answer:
-      'Phát âm đang được phát triển và sẽ mở khi sẵn sàng. Trợ lý AI đang mở dần cho tài khoản được cấp quyền.',
+    question: 'Khi nào có Trợ lý AI?',
+    answer: 'Trợ lý AI đang mở dần cho tài khoản được cấp quyền.',
   },
 ];
 

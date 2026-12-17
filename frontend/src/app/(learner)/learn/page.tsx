@@ -38,25 +38,35 @@ export const metadata: Metadata = {
 };
 
 /**
- * "Khám phá" shortcuts (Q1). Q16: "Thi thử" (M4.5 B1), "Video" (M3.8b) and
- * "Trợ lý AI" (M7.4d2, Q404) have shipped and are real links; the rest still toast.
+ * "Khám phá" shortcuts (Q1). A tile whose page has shipped is a link (Q530 adds
+ * "Phát âm", "Hỗ trợ" and "Hội thoại"); "Đọc hiểu" and "Tài liệu" still toast (Q16).
  */
 const EXPLORE: ReadonlyArray<{
   label: string;
   icon: string;
   href?: string;
+  /** Q530: a link only while the chat is available; otherwise it toasts. */
+  aiHref?: string;
   /** Q457: only in the app, so its toast says so. */
   appOnly?: true;
 }> = [
   { label: 'Thi thử', icon: 'trophy', href: '/learn/exam' },
   { label: 'Video', icon: 'video', href: '/learn/videos' },
-  { label: 'Phát âm', icon: 'mic' },
+  { label: 'Phát âm', icon: 'mic', href: '/learn/dictionary?from=phat-am' },
   { label: 'Đọc hiểu', icon: 'book-open' },
   { label: 'Tài liệu', icon: 'file-text' },
   { label: 'Trợ lý AI', icon: 'sparkles', href: '/learn/assistant' },
-  { label: 'Hội thoại', icon: 'message-circle' },
+  {
+    label: 'Hội thoại',
+    icon: 'message-circle',
+    aiHref: '/learn/assistant',
+  },
   { label: 'Nhận diện chữ', icon: 'file-stack', appOnly: true },
-  { label: 'Hỗ trợ', icon: 'help-circle' },
+  {
+    label: 'Hỗ trợ',
+    icon: 'help-circle',
+    href: '/learn/profile#yeu-cau-ho-tro',
+  },
 ];
 
 export default async function LearnerHomePage() {
@@ -97,7 +107,7 @@ export default async function LearnerHomePage() {
   if (courses === 'auth') redirect('/sign-in');
   // chat-spec §1.3: the AI tile exists only while the server says available.
   const explore = (await readAiAvailable())
-    ? EXPLORE
+    ? EXPLORE.map((item) => ({ ...item, href: item.href ?? item.aiHref }))
     : EXPLORE.filter((item) => item.href !== '/learn/assistant');
 
   const { dailyGoal, continueLesson } = home;

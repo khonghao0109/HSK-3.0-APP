@@ -112,7 +112,7 @@ describe('LearnerLandingWeb', () => {
     expect(wide[0]).toHaveTextContent('~ 11.092 từ vựng');
   });
 
-  it('lists the six shipped features and the two "Sắp có" items (Q84, unslop C9)', () => {
+  it('lists the six shipped features and the one "Sắp có" item (Q84, Q530)', () => {
     const { container } = render(<LearnerLandingWeb />);
     expect(container.querySelectorAll('#features .lp-feature')).toHaveLength(
       LANDING_FEATURES.length,
@@ -133,15 +133,18 @@ describe('LearnerLandingWeb', () => {
     // Luyện nghe đã có (M2.5c) nên nằm trong mô tả Luyện tập, không ở "Sắp có".
     const soon = container.querySelectorAll('#features .lp-soon__item');
     expect(soon).toHaveLength(LANDING_SOON.length);
-    expect(soon).toHaveLength(2);
+    expect(soon).toHaveLength(1);
     expect(
       Array.from(soon).map((item) => item.querySelector('b')?.textContent),
-    ).toEqual(['Phát âm', 'Trợ lý AI']);
+    ).toEqual(['Trợ lý AI']);
     for (const item of Array.from(soon)) {
       expect(item.querySelector('.w-tag--soon')).toHaveTextContent('Sắp có');
     }
     const soonList = container.querySelector('#features .lp-soon');
     expect(soonList).toHaveAttribute('aria-label', 'Tính năng sắp có');
+    // Q530: one item takes the whole row; "Phát âm" is not announced as coming.
+    expect(soonList).not.toHaveClass('w-grid--2');
+    expect(container).not.toHaveTextContent('Phát âm');
   });
 
   it('renders the four onboarding steps', () => {

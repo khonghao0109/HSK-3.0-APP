@@ -22,14 +22,15 @@ export const metadata: Metadata = {
 export default async function DictionaryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; from?: string | string[] }>;
 }) {
   const session = await getServerLearnerSession();
   if (session.state !== 'learner' || !session.token) {
     redirect('/sign-in');
   }
 
-  const q = normalizeSearchQuery((await searchParams).q);
+  const { q: rawQuery, from } = await searchParams;
+  const q = normalizeSearchQuery(rawQuery);
   let items: DictionarySearchItem[] | null = null;
   let authFailed = false;
   if (q !== null) {
@@ -50,7 +51,11 @@ export default async function DictionaryPage({
     <>
       {/* Q85: Tra từ keeps its own search box, none in the top bar. */}
       <LearnerWebTopbar search={false} />
-      <DictionarySearch initialQuery={q ?? ''} initialItems={items} />
+      <DictionarySearch
+        initialQuery={q ?? ''}
+        initialItems={items}
+        pronunciationHint={from === 'phat-am'}
+      />
     </>
   );
 }

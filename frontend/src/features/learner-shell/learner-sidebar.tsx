@@ -153,7 +153,12 @@ export function LearnerSidebar({ ai }: { ai: boolean }) {
           Video
           <NavPending />
         </Link>
-        <SoonButton icon="mic" label="Phát âm" />
+        {/* Q530: opens Tra từ with a hint; that item is the current one there. */}
+        <Link href="/learn/dictionary?from=phat-am">
+          <Icon name="mic" />
+          Phát âm
+          <NavPending />
+        </Link>
         <SoonButton icon="book-marked" label="Đọc hiểu" />
         {/* chat-spec §1.3: no entry at all unless the server says available. */}
         {ai && (
@@ -169,10 +174,11 @@ export function LearnerSidebar({ ai }: { ai: boolean }) {
       </nav>
       <div className="w-side__spacer" />
       <nav className="w-nav" aria-label="Khác">
-        <ToastButton message={TOAST_COMING_SOON}>
+        <Link href="/learn/profile#yeu-cau-ho-tro">
           <Icon name="help-circle" />
           Hỗ trợ
-        </ToastButton>
+          <NavPending />
+        </Link>
       </nav>
       <Link
         className="w-side__me"

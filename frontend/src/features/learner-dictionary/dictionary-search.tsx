@@ -127,10 +127,13 @@ function ResultRow({
 export function DictionarySearch({
   initialQuery,
   initialItems,
+  pronunciationHint = false,
 }: {
   initialQuery: string;
   /** Server result for `initialQuery`; null when that search failed. */
   initialItems: DictionarySearchItem[] | null;
+  /** Q530: opened from a "Phát âm" entry (`?from=phat-am`). */
+  pronunciationHint?: boolean;
 }) {
   const router = useRouter();
   const urlQuery = useSearchParams().get('q') ?? '';
@@ -298,6 +301,11 @@ export function DictionarySearch({
         </div>
         <div className="dict-web">
           <div className="dict-web__main">
+            {pronunciationHint && (
+              <p className="dict__hint">
+                Mở một từ, bấm micro để chấm thanh điệu.
+              </p>
+            )}
             <form className="dict-search" role="search" onSubmit={onSubmit}>
               <div className="dict-search__field">
                 <Icon name="search" />

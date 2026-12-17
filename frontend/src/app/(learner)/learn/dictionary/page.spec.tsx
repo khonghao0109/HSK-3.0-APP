@@ -81,6 +81,31 @@ describe('Tra từ page', () => {
     expect(forms[0]).toHaveClass('dict-search');
   });
 
+  it('shows the pronunciation hint above the search only for ?from=phat-am (Q530)', async () => {
+    const hint = 'Mở một từ, bấm micro để chấm thanh điệu.';
+    const show = async (from?: string | string[]) =>
+      render(
+        <LearnerToastProvider>
+          {await DictionaryPage({ searchParams: Promise.resolve({ from }) })}
+        </LearnerToastProvider>,
+      );
+
+    const { unmount } = await show('phat-am');
+    expect(
+      screen
+        .getByText(hint)
+        .compareDocumentPosition(screen.getByRole('search')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    unmount();
+
+    for (const from of [undefined, 'khac', ['phat-am', 'x']]) {
+      const view = await show(from);
+      expect(screen.queryByText(hint)).toBeNull();
+      view.unmount();
+    }
+  });
+
   it.each([['   '], ['a'.repeat(65)], [['a', 'b']]])(
     'treats an invalid q (%j) as empty',
     async (q) => {

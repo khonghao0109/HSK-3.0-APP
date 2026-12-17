@@ -1748,6 +1748,12 @@
     align-content: start;
   }
 
+  /* Q530: the grid gap spaces it. */
+  .learner-app .dict__hint {
+    margin: 0;
+    font-size: var(--fs-md);
+  }
+
   /* The search card (mẫu .wdict-search inside .w-card). Mobile fixes the
      form's height (36/46px) — the card is content-sized. */
   .learner-app .dict-search {

@@ -125,10 +125,7 @@ export function LearnerLandingWeb() {
               </li>
             ))}
           </ul>
-          <ul
-            className="w-grid w-grid--2 lp-soon"
-            aria-label="Tính năng sắp có"
-          >
+          <ul className="w-grid lp-soon" aria-label="Tính năng sắp có">
             {LANDING_SOON.map((item) => (
               <li key={item.title} className="lp-soon__item">
                 <Icon name={item.icon} />
