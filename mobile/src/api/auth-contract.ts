@@ -43,6 +43,7 @@ export type CurrentLegalDocument = z.infer<typeof legalDocumentSchema>;
 export type AcceptedDocument = Schemas['AcceptedDocumentDto'];
 export type RegisterBody = Schemas['RegisterDto'];
 export type LoginBody = Schemas['LoginDto'];
+export type PasswordResetRequestBody = Schemas['RequestPasswordResetDto'];
 
 // Compile-time drift check against backend-generated-types.ts (H.10 OpenAPI).
 export type Assignable<From, To> = From extends To ? true : never;

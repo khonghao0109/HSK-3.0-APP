@@ -41,6 +41,10 @@ export const openExamReview = (attemptId: number, questionKey?: string) =>
   router.navigate(`/exam/review/${attemptId}${questionKey ? `?q=${encodeURIComponent(questionKey)}` : ''}`);
 export const openExamHistory = () => router.navigate('/exam/history');
 
+/** "Phát âm" and "Hỗ trợ" on Home (Q530): the tab itself, like the tab bar, with a hint line or at one section. */
+export const openPronunciation = () => router.replace({ pathname: '/dictionary', params: { from: 'phat-am' } });
+export const openSupport = () => router.replace({ pathname: '/profile', params: { section: 'yeu-cau-ho-tro' } });
+
 /** Trợ lý AI: the conversation list, then a new conversation or one of the list (chat-spec §1.3: only while the status says so). */
 export const openAssistant = () => router.navigate('/assistant');
 

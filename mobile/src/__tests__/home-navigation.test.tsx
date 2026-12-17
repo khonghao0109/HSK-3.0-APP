@@ -64,6 +64,8 @@ const open = () =>
       'assistant/index': () => <Text>Danh sách hội thoại</Text>,
       ocr: () => <Text>Nhận diện chữ viết</Text>,
       'videos/index': () => <Text>Danh sách video</Text>,
+      'dictionary/index': () => <Text>Từ điển</Text>,
+      profile: () => <Text>Hồ sơ</Text>,
     },
     { initialUrl: '/home' },
   );
@@ -111,9 +113,21 @@ describe('the "Khám phá" tiles', () => {
     expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
   });
 
-  it('the other tiles still say the feature is coming', async () => {
+  it.each([
+    ['Phát âm', '/dictionary', { from: 'phat-am' }],
+    ['Hỗ trợ', '/profile', { section: 'yeu-cau-ho-tro' }],
+  ])('"%s" opens the tab %s (Q530), without the coming-soon toast', async (label, path, params) => {
     await open();
-    await act(async () => void fireEvent.press(await screen.findByRole('button', { name: 'Phát âm' })));
+    await act(async () => void fireEvent.press(await screen.findByRole('button', { name: label })));
+    expect(screen).toHavePathname(path);
+    expect(screen).toHaveSearchParams(params);
+    expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
+  });
+
+  // "Hội thoại": this account does not have the chat.
+  it.each(['Đọc hiểu', 'Tài liệu', 'Hội thoại'])('"%s" still says the feature is coming', async (label) => {
+    await open();
+    await act(async () => void fireEvent.press(await screen.findByRole('button', { name: label })));
     expect(screen).toHavePathname('/home');
     expect(screen.getByText('Tính năng sắp ra mắt.')).toBeTruthy();
   });
@@ -135,10 +149,12 @@ describe('the "Trợ lý AI" tile (chat-spec §1.3)', () => {
     expect(screen.queryByText(/Trợ lý|\bAI\b/)).toBeNull();
   });
 
-  it('opens the conversation list for an account that has the chat; a double tap opens it once', async () => {
+  // Q530: "Hội thoại" leads to the same screen, where "Nhập vai" is chosen.
+  it.each(['Trợ lý AI', 'Hội thoại'])('"%s" opens the conversation list for an account that has the chat; a double tap opens it once', async (label) => {
     aiStatus = { available: true, tutorEnabled: true, used: 0, limit: 10, remaining: 10, resetsAt: meta.timestamp };
     await open();
-    const tile = await screen.findByRole('button', { name: 'Trợ lý AI' });
+    await screen.findByRole('button', { name: 'Trợ lý AI' });
+    const tile = screen.getByRole('button', { name: label });
     await act(async () => {
       void fireEvent.press(tile);
       void fireEvent.press(tile);

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, Text, View, type TextInputInstance } from 'react-native';
 
@@ -19,7 +20,6 @@ export default function SignInScreen() {
   const [error, setError] = useState<string | null>(null);
   const [invalid, setInvalid] = useState<'email' | 'password' | null>(null);
   const [pending, setPending] = useState(false);
-  const [forgotNote, setForgotNote] = useState(false);
   const submitting = useRef(false);
   const passwordRef = useRef<TextInputInstance>(null);
 
@@ -88,18 +88,14 @@ export default function SignInScreen() {
             editable={!pending}
           />
         </View>
-        {/* shortcut: forgot-password screens come with M7.7b; the link only says so for now. */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Quên mật khẩu?"
-          onPress={() => setForgotNote(true)}
+          onPress={() => router.push('/forgot-password')}
           style={authStyles.forgot}
         >
           <Text style={authStyles.forgotText}>Quên mật khẩu?</Text>
         </Pressable>
-        {forgotNote ? (
-          <Text accessibilityLiveRegion="polite">Tính năng sắp ra mắt.</Text>
-        ) : null}
         <ErrorAlert message={error} />
         <View style={{ marginTop: 14 }}>
           <Button

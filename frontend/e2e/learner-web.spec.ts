@@ -409,7 +409,7 @@ test.describe('Learner web frame (M2.10a) @web', () => {
     await expect(page.locator('.tabbar')).toBeHidden();
   });
 
-  test('coming-soon items and Hỗ trợ toast; profile cell opens Hồ sơ', async ({
+  test('Đọc hiểu toasts; profile cell opens Hồ sơ', async ({
     page,
     baseURL,
   }) => {
@@ -420,6 +420,8 @@ test.describe('Learner web frame (M2.10a) @web', () => {
     for (const [name, href] of [
       ['Ôn tập', '/learn/review'],
       ['Thi thử HSK', '/learn/exam'],
+      ['Phát âm', '/learn/dictionary?from=phat-am'], // Q530
+      ['Hỗ trợ', '/learn/profile#yeu-cau-ho-tro'],
     ] as const) {
       const link = side.getByRole('link', { name, exact: true });
       await expect(link).toHaveAttribute('href', href);
@@ -427,13 +429,9 @@ test.describe('Learner web frame (M2.10a) @web', () => {
     }
     // chat-spec §1.3: the e2e learner has no AI access, so no item at all.
     await expect(side.getByText('Trợ lý AI')).toHaveCount(0);
-    for (const name of ['Phát âm', 'Đọc hiểu']) {
-      const button = side.getByRole('button', { name: `${name} Sắp có` });
-      await expect(button.locator('.w-tag')).toHaveText('Sắp có');
-      await button.click();
-      await expect(toast(page)).toContainText(TOAST_COMING_SOON);
-    }
-    await side.getByRole('button', { name: 'Hỗ trợ', exact: true }).click();
+    const soon = side.getByRole('button', { name: 'Đọc hiểu Sắp có' });
+    await expect(soon.locator('.w-tag')).toHaveText('Sắp có');
+    await soon.click();
     await expect(toast(page)).toContainText(TOAST_COMING_SOON);
     // Q82: no sign-out outside Hồ sơ.
     await expect(side.getByRole('button', { name: /Đăng xuất/u })).toHaveCount(

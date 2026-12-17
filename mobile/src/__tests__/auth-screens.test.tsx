@@ -109,6 +109,15 @@ describe('sign-in errors', () => {
   });
 });
 
+describe('sign-in: Quên mật khẩu? (Q530)', () => {
+  it('opens its screen instead of saying the feature is coming', async () => {
+    await wrap(fakeSession(), <SignInScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Quên mật khẩu?' }));
+    expect(router.push).toHaveBeenLastCalledWith('/forgot-password');
+    expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
+  });
+});
+
 describe('sign-in: Return before the typing has rendered', () => {
   it('signs in with the password the field holds', async () => {
     const session = fakeSession();

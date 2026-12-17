@@ -191,10 +191,10 @@ test.describe('Learner Home (M2.4a)', () => {
         text: TOAST_NOTIFICATIONS,
       },
       {
-        label: 'Phát âm',
+        label: 'Đọc hiểu',
         control: page
           .locator('.home-explore')
-          .getByRole('button', { name: 'Phát âm' }),
+          .getByRole('button', { name: 'Đọc hiểu' }),
         text: TOAST_COMING_SOON,
       },
     ];

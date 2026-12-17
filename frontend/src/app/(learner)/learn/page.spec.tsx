@@ -313,19 +313,12 @@ describe('LearnerHomePage', () => {
       within(list)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Thi thử', 'Video']);
+    ).toEqual(['Thi thử', 'Video', 'Phát âm', 'Hỗ trợ']);
     expect(
       within(list)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual([
-      'Phát âm',
-      'Đọc hiểu',
-      'Tài liệu',
-      'Hội thoại',
-      'Nhận diện chữ',
-      'Hỗ trợ',
-    ]);
+    ).toEqual(['Đọc hiểu', 'Tài liệu', 'Hội thoại', 'Nhận diện chữ']);
     expect(within(list).queryByText('Trợ lý AI')).toBeNull();
     expect(within(list).getByRole('link', { name: 'Thi thử' })).toHaveAttribute(
       'href',
@@ -337,9 +330,26 @@ describe('LearnerHomePage', () => {
       '/learn/videos',
     );
 
-    fireEvent.click(within(list).getByRole('button', { name: 'Đọc hiểu' }));
-    expect(screen.getByText('Tính năng sắp ra mắt.')).toHaveClass('toast');
+    // Q530: both open a page that already exists.
+    expect(within(list).getByRole('link', { name: 'Phát âm' })).toHaveAttribute(
+      'href',
+      '/learn/dictionary?from=phat-am',
+    );
+    expect(within(list).getByRole('link', { name: 'Hỗ trợ' })).toHaveAttribute(
+      'href',
+      '/learn/profile#yeu-cau-ho-tro',
+    );
   });
+
+  it.each(['Đọc hiểu', 'Tài liệu', 'Hội thoại'])(
+    'toasts from "%s" when the chat is unavailable',
+    async (name) => {
+      await renderHome(readyHome);
+      const list = screen.getByRole('list', { name: 'Khám phá' });
+      fireEvent.click(within(list).getByRole('button', { name }));
+      expect(screen.getByText('Tính năng sắp ra mắt.')).toHaveClass('toast');
+    },
+  );
 
   it('Q457: "Nhận diện chữ" is an app-only entry and says so', async () => {
     await renderHome(readyHome);
@@ -374,6 +384,10 @@ describe('LearnerHomePage', () => {
     ]);
     expect(
       within(list).getByRole('link', { name: 'Trợ lý AI' }),
+    ).toHaveAttribute('href', '/learn/assistant');
+    // Q530: the role-play choice lives on the assistant page.
+    expect(
+      within(list).getByRole('link', { name: 'Hội thoại' }),
     ).toHaveAttribute('href', '/learn/assistant');
   });
 
