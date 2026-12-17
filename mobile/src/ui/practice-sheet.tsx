@@ -2,10 +2,14 @@
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { Animated, Easing, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { recordingClock, type RecorderState } from '../audio/practice-recorder';
+import { MIC_WHY, recordingClock, type PracticeRecorder, type RecorderState } from '../audio/practice-recorder';
+import { mayCheckTones } from '../pronunciation/pronunciation-model';
 import { color, font, fontSize, hanText, motion, radius, semantic, space } from '../theme/tokens';
+import { Button } from './button';
+import { Dialog } from './dialog';
 import { Icon, type IconName } from './icon';
 import { focusForScreenReader } from './screen-reader-focus';
+import { ToneCheck } from './tone-check';
 import { useReducedMotion } from './use-reduced-motion';
 
 export const MIC_DENIED = 'Mở Cài đặt, bật quyền Micro cho ứng dụng, rồi quay lại bấm Thử lại. Bạn vẫn học tiếp được mà không cần ghi âm.';
@@ -49,12 +53,13 @@ function usePulse(): Animated.Value {
 
 function Recording({ elapsedMs, seconds, hanzi, pinyin, onStop }: Pick<Props, 'elapsedMs' | 'seconds' | 'hanzi' | 'pinyin' | 'onStop'>) {
   const pulse = usePulse();
+  const limit = Number.isInteger(seconds) ? seconds : `khoảng ${Math.floor(seconds)}`;
   // "Ghi lại" and "Thử lại" are gone by now: the screen reader goes to what ends the recording.
   const end = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => focusForScreenReader(end.current), []);
   return (
     <View style={styles.sheet}>
-      <View style={styles.titleRow} accessible accessibilityLabel={`Đang ghi âm, tối đa ${seconds} giây`}>
+      <View style={styles.titleRow} accessible accessibilityLabel={`Đang ghi âm, tối đa ${limit} giây`}>
         <Animated.View style={[styles.dot, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 0.35] }) }]} />
         <Text style={styles.title}>Đang ghi âm</Text>
         <Text style={styles.clock}>{recordingClock(elapsedMs)}</Text>
@@ -69,7 +74,7 @@ function Recording({ elapsedMs, seconds, hanzi, pinyin, onStop }: Pick<Props, 'e
       </View>
       <Text style={styles.text}>
         Đọc to <Text style={styles.han}>{hanzi}</Text>
-        {pinyin ? ` (${pinyin})` : ''}. Tự dừng sau {seconds} giây.
+        {pinyin ? ` (${pinyin})` : ''}. Tự dừng sau {limit} giây.
       </Text>
       <SheetButton buttonRef={end} label="Dừng ghi" hint="Đang ghi âm" icon="pause" solid onPress={onStop} />
     </View>
@@ -87,16 +92,53 @@ type Props = {
   /** "Giọng mẫu": null when the phone has nothing to play it with. */
   onModel: (() => void) | null;
   onMine: () => void;
-  onSkip: () => void;
+  /** Where there is a step to go on from. */
+  onSkip?: () => void;
+  /** The word whose tones can be checked; left out where the learner reads a sentence. */
+  wordId?: number;
+  takeUri?: string | null;
+  /** See `ToneCheck`. */
+  onOutcome?: (y: number) => void;
 };
 
+/** Q412: Android says nothing of its own; the app says why before the system asks. */
+export function MicWhyDialog({ recorder }: { recorder: PracticeRecorder }) {
+  return (
+    <Dialog open={recorder.explaining} testID="mic-why-dialog" title="Cho phép dùng micro" onClose={() => recorder.explained(false)}>
+      <Text style={styles.why}>{MIC_WHY}</Text>
+      <View style={styles.whyButtons}>
+        <Button label="Để sau" size="md" variant="outline" onPress={() => recorder.explained(false)} />
+        <Button label="Tiếp tục" size="md" onPress={() => recorder.explained(true)} />
+      </View>
+    </Dialog>
+  );
+}
+
+/** The sheet of a recorder; nothing while it is idle. */
+export function RecorderSheet({ recorder, limitMs, ...rest }: { recorder: PracticeRecorder; limitMs: number } & Pick<Props, 'hanzi' | 'pinyin' | 'wordId' | 'onModel' | 'onSkip' | 'onOutcome'>) {
+  if (recorder.state === 'idle') return null;
+  return (
+    <PracticeSheet
+      {...rest}
+      state={recorder.state}
+      elapsedMs={recorder.elapsedMs}
+      seconds={limitMs / 1000}
+      takeUri={recorder.uri}
+      onStop={() => void recorder.stop()}
+      onAgain={() => void recorder.start()}
+      onMine={recorder.play}
+    />
+  );
+}
+
 export function PracticeSheet(props: Props) {
-  const { state, onAgain } = props;
+  const { state, onAgain, wordId, takeUri } = props;
   const title = useRef<ComponentRef<typeof Text>>(null);
   // The control just used is gone: the screen reader goes to what replaced it.
   useEffect(() => (state === 'recording' ? undefined : focusForScreenReader(title.current)), [state]);
   if (state === 'recording') return <Recording {...props} />;
   const recorded = state === 'recorded';
+  const check = wordId !== undefined && takeUri && mayCheckTones(props.hanzi) ? <ToneCheck key={takeUri} wordId={wordId} uri={takeUri} onOutcome={props.onOutcome} /> : null;
   const heading = recorded ? 'Đã ghi xong' : state === 'denied' ? 'Chưa có quyền dùng micro' : 'Không ghi âm được';
   return (
     <View style={styles.sheet}>
@@ -113,17 +155,22 @@ export function PracticeSheet(props: Props) {
             {props.onModel ? <SheetButton label="Giọng mẫu" icon="volume" onPress={props.onModel} /> : null}
             <SheetButton label="Bạn đọc" icon="play" onPress={props.onMine} />
           </View>
+          {check}
           <SheetButton label="Ghi lại" icon="rotate-ccw" onPress={onAgain} />
           <View style={styles.noteRow}>
             <Icon name="lock" size={14} color={semantic.textMuted} />
-            <Text style={styles.note}>Bản ghi chỉ nằm trên máy này, không gửi đi và mất khi rời màn hình.</Text>
+            <Text style={styles.note}>
+              {check
+                ? 'Bản ghi chỉ nằm trên máy này, trừ khi bạn bấm Chấm thanh điệu; khi đó bản ghi được gửi để chấm rồi bỏ ngay.'
+                : 'Bản ghi chỉ nằm trên máy này, không gửi đi và mất khi rời màn hình.'}
+            </Text>
           </View>
         </>
       ) : (
         <>
           {state === 'denied' ? <SheetButton label="Mở Cài đặt" solid onPress={() => void Linking.openSettings().catch(() => undefined)} /> : null}
           <SheetButton label="Thử lại" icon="refresh" onPress={onAgain} />
-          {state === 'denied' ? <SheetButton label="Bỏ qua bước này" onPress={props.onSkip} /> : null}
+          {state === 'denied' && props.onSkip ? <SheetButton label="Bỏ qua bước này" onPress={props.onSkip} /> : null}
         </>
       )}
     </View>
@@ -131,6 +178,9 @@ export function PracticeSheet(props: Props) {
 }
 
 const styles = StyleSheet.create({
+  why: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
+  // Wraps under large text: each button keeps its full label.
+  whyButtons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[2], marginTop: space[2] },
   sheet: { gap: space[3], padding: space[5], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.xl, backgroundColor: color.paper },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   title: { flexShrink: 1, fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },

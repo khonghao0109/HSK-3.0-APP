@@ -17,8 +17,8 @@ const dataExport = z.object({
 });
 
 export type OptionalConsent = z.infer<typeof optionalConsent>;
-/** The consents with a switch in Hồ sơ; `pronunciation` is asked where the learner records (M7.2). */
-export type OptionalConsentType = Exclude<OptionalConsent['type'], 'pronunciation'>;
+/** The consents with a switch in Hồ sơ; `pronunciation` is also asked where the learner records (M7.2). */
+export type OptionalConsentType = OptionalConsent['type'];
 export type DataExportItem = z.infer<typeof dataExport>;
 
 const contractMatchesOpenApi: [

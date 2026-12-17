@@ -20,7 +20,7 @@ export const PROFILE = {
   savedWordsHelper: 'Các từ bạn đã lưu để ôn', // Q481, not the web's
 } as const;
 
-/** Q361 (PO 26/11), SW:18-34. Order is the web's. */
+/** Q361 (PO 26/11), SW:18-34. Order is the web's; `pronunciation` is M7.2, its copy a draft for the PO. */
 export const CONSENT_SWITCHES: readonly { type: OptionalConsentType; name: string; hint: string }[] = [
   {
     type: 'analytics',
@@ -28,6 +28,11 @@ export const CONSENT_SWITCHES: readonly { type: OptionalConsentType; name: strin
     hint: 'Cho phép ghi lại các thao tác trong ứng dụng (ẩn danh hoá) để chúng tôi cải thiện bài học. Tắt bất cứ lúc nào.',
   },
   { type: 'marketing', name: 'Tin tức và ưu đãi', hint: 'Nhận tin về tính năng mới và ưu đãi qua email' },
+  {
+    type: 'pronunciation',
+    name: 'Chấm phát âm bằng bản ghi',
+    hint: 'Gửi bản ghi tới máy chủ để chấm thanh điệu, không lưu bản ghi và kết quả. Tắt thì máy chủ không nhận bản ghi của bạn nữa.',
+  },
 ];
 
 // SW:36-41; `unavailable` is Q400, not the web's.

@@ -1,19 +1,16 @@
 /** The word steps of a Từ vựng unit: vu-card / vu-card-noimg, vu-example, vu-quiz and the practice bar. */
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
-import { SPEECH_RATE } from '../audio/chinese-voice';
-import { AudioButton, useLessonAudio } from '../audio/lesson-audio';
-import { MIC_WHY, RECORD_LIMIT_MS, usePracticeRecorder } from '../audio/practice-recorder';
+import { AudioButton, modelSound, useLessonAudio } from '../audio/lesson-audio';
+import { RECORD_LIMIT_MS, usePracticeRecorder } from '../audio/practice-recorder';
 import { useSession } from '../auth/session-context';
 import { loadWordStrokes, type StrokeCache, type WordStrokes } from '../learn/stroke-data';
 import type { UnitWord, WordStep } from '../learn/vocabulary-unit';
 import { color, font, fontSize, hanText, radius, semantic, space } from '../theme/tokens';
-import { Button } from './button';
 import { Icon, type IconName } from './icon';
-import { Dialog } from './dialog';
 import { focusForScreenReader } from './screen-reader-focus';
-import { PracticeSheet } from './practice-sheet';
+import { MicWhyDialog, RecorderSheet } from './practice-sheet';
 import { SayRow, SpeechNote } from './speech-buttons';
 import { MediaImage } from './unit-blocks';
 import { WritingBoard } from './writing-board';
@@ -125,10 +122,9 @@ export function PracticeBar({ word, sentence, strokes, onNext }: { word: UnitWor
   const limit = RECORD_LIMIT_MS[sentence ? 'sentence' : 'word'];
   const recorder = usePracticeRecorder(limit);
   const recording = recorder.state === 'recording';
+  const scroll = useRef<ScrollViewInstance>(null);
   const missing = audio.voice === 'none' && mediaId === null;
-  // A real recording first, then the phone's voice; neither, no "Nghe".
-  const model =
-    mediaId !== null ? () => audio.replay(mediaId) : audio.voice === 'ready' ? () => audio.speak(text, SPEECH_RATE) : null;
+  const model = modelSound(audio, text, mediaId);
   const [data, setData] = useState<WordStrokes | null>(null);
   const [writing, setWriting] = useState(false);
   // Closing the board gives the screen reader back to "Viết" (web closeWriting).
@@ -152,32 +148,12 @@ export function PracticeBar({ word, sentence, strokes, onNext }: { word: UnitWor
     <View style={styles.dock}>
       {/* The sheet and the note give way together, so large text cannot squeeze the sheet to nothing. */}
       {recorder.state !== 'idle' || missing || audio.speechFailed ? (
-        <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetStack}>
-          {recorder.state !== 'idle' ? (
-            <PracticeSheet
-              state={recorder.state}
-              elapsedMs={recorder.elapsedMs}
-              seconds={limit / 1000}
-              hanzi={text}
-              pinyin={pinyin}
-              onStop={() => void recorder.stop()}
-              onAgain={() => void recorder.start()}
-              onModel={model}
-              onMine={recorder.play}
-              onSkip={onNext}
-            />
-          ) : null}
+        <ScrollView ref={scroll} style={styles.sheetScroll} contentContainerStyle={styles.sheetStack}>
+          <RecorderSheet recorder={recorder} limitMs={limit} hanzi={text} pinyin={pinyin} wordId={sentence ? undefined : word.id} onModel={model} onSkip={onNext} onOutcome={(y) => scroll.current?.scrollTo({ y, animated: false })} />
           <SpeechNote missing={missing} />
         </ScrollView>
       ) : null}
-      {/* Q412: Android says nothing of its own; the app says why before the system asks. */}
-      <Dialog open={recorder.explaining} testID="mic-why-dialog" title="Cho phép dùng micro" onClose={() => recorder.explained(false)}>
-        <Text style={styles.why}>{MIC_WHY}</Text>
-        <View style={styles.whyButtons}>
-          <Button label="Để sau" size="md" variant="outline" onPress={() => recorder.explained(false)} />
-          <Button label="Tiếp tục" size="md" onPress={() => recorder.explained(true)} />
-        </View>
-      </Dialog>
+      <MicWhyDialog recorder={recorder} />
       <View style={styles.bar} accessibilityLabel="Luyện từ này">
         {model ? <Tool label="Nghe" icon="volume" onPress={model} /> : null}
         <Tool label="Nói" icon="mic" main pressed={recording} onPress={() => void (recording ? recorder.stop() : recorder.start())} />
@@ -230,9 +206,6 @@ function Tool({ label, icon, main, pressed: on, buttonRef, onPress }: { label: s
 }
 
 const styles = StyleSheet.create({
-  why: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
-  // Wraps under large text: each button keeps its full label.
-  whyButtons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[2], marginTop: space[2] },
   stack: { gap: space[3] },
   card: { alignItems: 'center', gap: space[2] },
   cardBoxed: { alignSelf: 'stretch', paddingVertical: space[8], paddingHorizontal: space[4], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.xl, backgroundColor: color.paper },

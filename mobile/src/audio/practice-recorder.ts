@@ -1,5 +1,6 @@
 /**
- * Nói (web recording.ts, Q385/Q386): record on the phone, play it back, never send or grade it.
+ * Nói (web recording.ts, Q385/Q386): record on the phone and play it back. A take leaves the phone only when the
+ * learner presses "Chấm thanh điệu" (`ui/tone-check.tsx`, M7.2).
  * The mic is asked for only when the learner presses Nói; one take at a time, deleted when recording
  * again, when the step or screen is left, and swept at app start if the app was killed first.
  * Docs: https://docs.expo.dev/versions/v58.0.0/sdk/audio/
@@ -12,8 +13,11 @@ import { AppState, Platform } from 'react-native';
 import { useLessonAudio } from './lesson-audio';
 import { deleteTake, PLAYBACK_MODE, RECORDING_MODE, sweepRecordings } from './recordings';
 
-/** Q-G10: 5 s for a word, 10 s for an example sentence. */
-export const RECORD_LIMIT_MS = { word: 5000, sentence: 10_000 } as const;
+/**
+ * Q-G10: 10 s for an example sentence. A word ends at 4.25 s: the server refuses a take over 5 s (A.17), and the
+ * tick and the native stop come after the limit (up to 0.35 s later, iOS Simulator).
+ */
+export const RECORD_LIMIT_MS = { word: 4250, sentence: 10_000 } as const;
 export type RecordLength = keyof typeof RECORD_LIMIT_MS;
 
 const TICK_MS = 250;
@@ -22,7 +26,7 @@ const TICK_MS = 250;
  * Q412: why the app wants the mic, the sentence iOS shows in its own dialog (`microphonePermission` of expo-audio in
  * app.json, a test keeps the two equal). Android's dialog has the app's name only, so the app says it first.
  */
-export const MIC_WHY = 'Hán Lộ dùng micro để bạn ghi lại giọng đọc rồi nghe lại ngay trên máy. Bản ghi không được gửi đi.';
+export const MIC_WHY = 'Hán Lộ dùng micro để bạn ghi lại giọng đọc và nghe lại trên máy. Bản ghi chỉ được gửi đi để chấm thanh điệu khi bạn bấm Chấm và đã đồng ý.';
 
 /** Elapsed time as the mockup shows it: "0:03". */
 export function recordingClock(ms: number): string {
@@ -51,11 +55,15 @@ export function useSweepLeftoverTakes(): void {
   useEffect(() => sweepRecordings(fileOf(recorder)), [recorder]);
 }
 
+export type PracticeRecorder = ReturnType<typeof usePracticeRecorder>;
+
 export function usePracticeRecorder(limitMs: number) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const { stop: silence, playFile, holdMic } = useLessonAudio();
   const [state, setState] = useState<RecorderState>('idle');
   const [elapsedMs, setElapsedMs] = useState(0);
+  // The finished take, for "Chấm thanh điệu"; null once it is deleted.
+  const [uri, setUri] = useState<string | null>(null);
   const phase = useRef<Phase>('idle');
   // Bumped by whatever abandons a start or a take, so late native answers are dropped.
   const run = useRef(0);
@@ -83,6 +91,7 @@ export function usePracticeRecorder(limitMs: number) {
   const forget = useCallback(() => {
     if (take.current) deleteTake(take.current);
     take.current = null;
+    setUri(null);
     sweepRecordings(named.current);
   }, []);
 
@@ -106,7 +115,8 @@ export function usePracticeRecorder(limitMs: number) {
       ending.current = null;
       phase.current = 'idle';
       freeMic();
-      if (!written) forget();
+      if (written) setUri(take.current);
+      else forget();
       setState(written ? 'recorded' : 'failed');
     })();
     return ending.current;
@@ -252,5 +262,5 @@ export function usePracticeRecorder(limitMs: number) {
   /** The learner's answer to "why the mic": go on to the system's dialog, or not now. */
   const explained = useCallback((go: boolean) => answer.current?.(go), []);
 
-  return { state, elapsedMs, start, stop, finish, play, explaining, explained };
+  return { state, elapsedMs, uri, start, stop, finish, play, explaining, explained };
 }

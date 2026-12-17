@@ -6,19 +6,22 @@ import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AudioButton, LessonAudioProvider, useLessonAudio } from '../../audio/lesson-audio';
+import { AudioButton, LessonAudioProvider, modelSound, useLessonAudio } from '../../audio/lesson-audio';
+import { RECORD_LIMIT_MS, usePracticeRecorder } from '../../audio/practice-recorder';
 import { loadWord } from '../../dictionary/dictionary-api';
 import { NO_VIETNAMESE, parseWordId, wordView, type WordView } from '../../dictionary/dictionary-model';
 import { useSaveWord } from '../../dictionary/use-save-word';
 import { TOAST_COMING_SOON } from '../../learn/format';
 import { useResource } from '../../learn/use-resource';
-import { color, font, hanText, MIN_TOUCH, semantic, space, elevation } from '../../theme/tokens';
+import { color, font, hanText, MIN_TOUCH, radius, semantic, space, elevation } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
 import { Icon } from '../../ui/icon';
+import { MicWhyDialog, RecorderSheet } from '../../ui/practice-sheet';
 import { ReportDialog } from '../../ui/report-dialog';
 import { ScreenState, StateBlock } from '../../ui/screen-state';
 import { focusForScreenReader } from '../../ui/screen-reader-focus';
+import { SpeechNote } from '../../ui/speech-buttons';
 import { useToast } from '../../ui/toast';
 import { useAnnounce } from '../../ui/use-announce';
 import { WordMenu } from '../../ui/word-menu';
@@ -77,7 +80,9 @@ function Word({ id }: { id: number }) {
 }
 
 function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean }) {
-  const { stop } = useLessonAudio();
+  const audio = useLessonAudio();
+  const recorder = usePracticeRecorder(RECORD_LIMIT_MS.word);
+  const recording = recorder.state === 'recording';
   const { show, toast } = useToast({ tabbed: false });
   const [message, setMessage] = useState<string | null>(null);
   const announce = useCallback(
@@ -114,7 +119,7 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
   const strokes = () => {
     closeMenu();
     // The practice screen covers the page: its sound stops with it.
-    stop();
+    audio.stop();
     if (Platform.OS === 'ios') writeNext.current = true;
     else write();
   };
@@ -142,6 +147,15 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
         <View testID="word-mid" style={[styles.mid, large && styles.midLarge]}>
           <Text style={styles.pinyin}>{word.pinyin}</Text>
           {word.mediaId !== null ? <AudioButton mediaId={word.mediaId} label={`Nghe phát âm ${word.hanzi}`} /> : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Ghi âm ${word.hanzi}`}
+            accessibilityState={{ selected: recording }}
+            onPress={() => void (recording ? recorder.stop() : recorder.start())}
+            style={({ pressed }) => [styles.mic, recording && styles.micOn, pressed && styles.micPressed]}
+          >
+            <Icon name="mic" size={20} color={recording ? color.red600 : color.navy900} />
+          </Pressable>
           {word.traditional ? (
             // Q68: switches the headword only.
             <View style={styles.segment} accessibilityLabel="Kiểu chữ">
@@ -160,6 +174,12 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
             </View>
           ) : null}
         </View>
+        {recorder.state === 'idle' ? null : (
+          <View style={styles.recorder}>
+            <RecorderSheet recorder={recorder} limitMs={RECORD_LIMIT_MS.word} hanzi={word.hanzi} pinyin={word.pinyin} wordId={word.id} onModel={modelSound(audio, word.hanzi, word.mediaId)} />
+            <SpeechNote missing={audio.voice === 'none' && word.mediaId === null} />
+          </View>
+        )}
         <Text style={[styles.vietnamese, word.vietnamese === null && styles.vietnameseNone]}>{word.vietnamese ?? NO_VIETNAMESE}</Text>
         {word.level ? <Text style={styles.level}>{word.level}</Text> : null}
         <WordSections word={word} />
@@ -196,6 +216,7 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
           },
         ]}
       />
+      <MicWhyDialog recorder={recorder} />
       <ReportDialog
         open={reporting}
         onClose={() => {
@@ -223,6 +244,11 @@ const styles = StyleSheet.create({
   // One column when the text is large, or the pinyin is squeezed to a letter a line.
   midLarge: { flexDirection: 'column', alignItems: 'flex-start' },
   pinyin: { flexGrow: 1, flexShrink: 1, fontFamily: font.sans, fontSize: 20.8, color: m03.ink, textDecorationLine: 'underline', textDecorationStyle: 'dashed', textDecorationColor: '#8a8c94' },
+  // As the speaker beside it (`AudioButton`).
+  mic: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard, alignItems: 'center', justifyContent: 'center' },
+  micOn: { borderColor: color.red600, backgroundColor: color.red100 },
+  micPressed: { backgroundColor: color.navy100 },
+  recorder: { gap: space[3], marginTop: space[3] },
   segment: { flexDirection: 'row', padding: 2, borderWidth: 1, borderColor: m03.lineSoft, borderRadius: 8, backgroundColor: m03.sunken },
   choice: { minHeight: MIN_TOUCH, minWidth: 69, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2], borderRadius: 6 },
   choiceOn: { backgroundColor: semantic.surfaceCard, ...elevation.e1 },

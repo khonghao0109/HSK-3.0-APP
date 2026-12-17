@@ -58,7 +58,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Hán Lộ dùng micro để bạn ghi lại giọng đọc rồi nghe lại ngay trên máy. Bản ghi không được gửi đi.",
+          "microphonePermission": "Hán Lộ dùng micro để bạn ghi lại giọng đọc và nghe lại trên máy. Bản ghi chỉ được gửi đi để chấm thanh điệu khi bạn bấm Chấm và đã đồng ý.",
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }
@@ -67,7 +67,7 @@
         "expo-camera",
         {
           "cameraPermission": "Hán Lộ dùng camera để chụp chữ Hán rồi nhận chữ ngay trên máy. Ảnh không được gửi đi.",
-          "microphonePermission": "Hán Lộ dùng micro để bạn ghi lại giọng đọc rồi nghe lại ngay trên máy. Bản ghi không được gửi đi.",
+          "microphonePermission": "Hán Lộ dùng micro để bạn ghi lại giọng đọc và nghe lại trên máy. Bản ghi chỉ được gửi đi để chấm thanh điệu khi bạn bấm Chấm và đã đồng ý.",
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": false
         }
@@ -77,7 +77,7 @@
         {
           "photosPermission": false,
           "cameraPermission": "Hán Lộ dùng camera để chụp chữ Hán rồi nhận chữ ngay trên máy. Ảnh không được gửi đi.",
-          "microphonePermission": "Hán Lộ dùng micro để bạn ghi lại giọng đọc rồi nghe lại ngay trên máy. Bản ghi không được gửi đi."
+          "microphonePermission": "Hán Lộ dùng micro để bạn ghi lại giọng đọc và nghe lại trên máy. Bản ghi chỉ được gửi đi để chấm thanh điệu khi bạn bấm Chấm và đã đồng ý."
         }
       ],
       [

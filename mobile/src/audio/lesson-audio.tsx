@@ -228,6 +228,12 @@ export function useLessonAudio(): LessonAudio {
   return audio;
 }
 
+/** "Giọng mẫu": a real recording first, then the phone's voice; null when there is neither. */
+export function modelSound(audio: LessonAudio, text: string, mediaId: number | null): (() => void) | null {
+  if (mediaId !== null) return () => audio.replay(mediaId);
+  return audio.voice === 'ready' ? () => audio.speak(text, SPEECH_RATE) : null;
+}
+
 type AudioButtonProps = {
   mediaId: number;
   label: string;

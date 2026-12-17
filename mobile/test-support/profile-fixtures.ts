@@ -24,10 +24,11 @@ export const exportItem = (id: number, over: object = {}) => ({
   ...over,
 });
 
+const OPTIONAL = ['analytics', 'marketing', 'pronunciation'] as const;
 export type ProfileCall = { method: string; path: string; body: unknown };
 type Reply = Response | Error | Promise<Response> | undefined;
 type Goal = { reminderEnabled: boolean; reminderTime: string | null; dailyMinutes: number };
-type Seed = { name?: string | null; analytics?: boolean; marketing?: boolean; exports?: ReturnType<typeof exportItem>[]; placement?: boolean; goal?: Goal | null };
+type Seed = { name?: string | null; analytics?: boolean; marketing?: boolean; pronunciation?: boolean; exports?: ReturnType<typeof exportItem>[]; placement?: boolean; goal?: Goal | null };
 
 /** GET /onboarding/goals/current (UserGoalView). */
 export const goalView = (goal: Goal) => ({
@@ -49,6 +50,7 @@ export function profileServer(route: (call: ProfileCall) => Reply = () => undefi
   const state = {
     analytics: seed.analytics ?? false,
     marketing: seed.marketing ?? false,
+    pronunciation: seed.pronunciation ?? false,
     exports: seed.exports ?? [],
     revoked: false,
     goal: seed.goal === undefined ? { reminderEnabled: true, reminderTime: '19:00', dailyMinutes: 15 } : seed.goal,
@@ -77,11 +79,11 @@ export function profileServer(route: (call: ProfileCall) => Reply = () => undefi
       const document = { status: 'accepted', version: '1.0', sha256: 'a'.repeat(64), effectiveAt: meta.timestamp, deadline: null };
       return ok({
         documents: [{ type: 'terms', ...document }, { type: 'privacy', ...document }],
-        optional: [{ type: 'analytics', granted: state.analytics }, { type: 'marketing', granted: state.marketing }],
+        optional: OPTIONAL.map((type) => ({ type, granted: state[type] })),
       });
     }
-    if (call.method === 'PUT' && (path === consentPath('analytics') || path === consentPath('marketing'))) {
-      const type = path === consentPath('analytics') ? 'analytics' : 'marketing';
+    const type = OPTIONAL.find((one) => path === consentPath(one));
+    if (call.method === 'PUT' && type) {
       state[type] = (call.body as { granted: boolean }).granted;
       return ok({ type, granted: state[type] });
     }

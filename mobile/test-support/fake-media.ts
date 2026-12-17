@@ -191,6 +191,10 @@ class FakeFile {
   delete() {
     if (!media.files.delete(this.uri)) throw new Error('no such file');
   }
+  async bytes() {
+    if (!this.exists) throw new Error('no such file');
+    return new TextEncoder().encode('TAKE');
+  }
 }
 class FakeDirectory {
   readonly uri: string;

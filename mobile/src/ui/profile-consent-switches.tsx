@@ -26,12 +26,12 @@ export function ProfileConsentSwitches() {
   const session = useSession();
   const { data, status, retry, discard, setData } = useResource((s) => requestJson(s, '/users/me/consents', parseUserConsents));
   // A ref: two taps in one frame both see the same state, and only one may write.
-  const saving = useRef({ analytics: false, marketing: false });
-  const [busy, setBusy] = useState({ analytics: false, marketing: false });
-  const [errors, setErrors] = useState<Record<OptionalConsentType, string | null>>({ analytics: null, marketing: null });
+  const saving = useRef<Partial<Record<OptionalConsentType, boolean>>>({});
+  const [busy, setBusy] = useState<Partial<Record<OptionalConsentType, boolean>>>({});
+  const [errors, setErrors] = useState<Partial<Record<OptionalConsentType, string | null>>>({});
   // The web says "tải lại trang"; coming back to the tab is this screen's reload. Not over a write on its way.
   useRefocus(() => {
-    if (!saving.current.analytics && !saving.current.marketing) retry();
+    if (!Object.values(saving.current).some(Boolean)) retry();
   });
 
   const show = (type: OptionalConsentType, granted: boolean) =>
@@ -89,7 +89,7 @@ export function ProfileConsentSwitches() {
                 accessibilityRole="switch"
                 accessibilityLabel={name}
                 accessibilityHint={hint}
-                accessibilityState={{ checked: on, busy: busy[type] }}
+                accessibilityState={{ checked: on, busy: !!busy[type] }}
                 value={on}
                 onValueChange={(granted) => void change(type, granted, on)}
                 trackColor={{ true: color.jade600, false: semantic.trackOff }}
@@ -97,7 +97,7 @@ export function ProfileConsentSwitches() {
                 ios_backgroundColor={semantic.trackOff}
               />
             </Pressable>
-            <ErrorAlert message={errors[type]} />
+            <ErrorAlert message={errors[type] ?? null} />
           </View>
         );
       })}
