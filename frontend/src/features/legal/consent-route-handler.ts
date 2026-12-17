@@ -123,8 +123,8 @@ export async function handleConsentAccept(
   return noStore(NextResponse.json({ success: true }));
 }
 
-/** Q190: optional consents B3 lets a learner turn on or off. */
-const optionalTypeSchema = z.enum(['analytics', 'marketing']);
+/** Q190, M7.2: optional consents a learner turns on or off. */
+const optionalTypeSchema = z.enum(['analytics', 'marketing', 'pronunciation']);
 
 const optionalInputSchema = z.strictObject({ granted: z.boolean() });
 
@@ -170,4 +170,34 @@ export async function handleOptionalConsent(
     return safeResponse(503);
   }
   return noStore(NextResponse.json({ success: true, data: parsed.data.data }));
+}
+
+/** `GET /api/learner/consents/optional/:type`: one choice, off when not listed. */
+export async function handleOptionalConsentRead(
+  request: NextRequest,
+  type: string,
+  deps: ConsentHandlerDependencies,
+): Promise<NextResponse> {
+  // A same-origin GET carries no Origin header, so only a foreign one is refused.
+  const site = request.headers.get('sec-fetch-site') ?? 'same-origin';
+  if (
+    site !== 'same-origin' ||
+    (request.headers.has('origin') && !isSameOrigin(request, deps.appOrigin))
+  )
+    return safeResponse(403);
+  if (!optionalTypeSchema.safeParse(type).success) return safeResponse(404);
+  const token = request.cookies.get(deps.learnerCookieName)?.value;
+  if (!token) return safeResponse(401);
+  let raw: unknown;
+  try {
+    raw = await deps.requestBackend('/api/v1/users/me/consents', { token });
+  } catch (error: unknown) {
+    return backendFailure(error, deps);
+  }
+  const parsed = userConsentsResponseSchema.safeParse(raw);
+  if (!parsed.success) return safeResponse(503);
+  const granted = parsed.data.data.optional.some(
+    (consent) => consent.type === type && consent.granted,
+  );
+  return noStore(NextResponse.json({ success: true, data: { type, granted } }));
 }

@@ -29,7 +29,7 @@ describe('Hồ sơ privacy rows', () => {
     const { container } = render(
       <section className="profile__privacy">
         <OptionalConsentSwitches
-          initial={{ analytics: false, marketing: false }}
+          initial={{ analytics: false, marketing: false, pronunciation: false }}
         />
         <ProfileAi tutorEnabled={false} />
       </section>,

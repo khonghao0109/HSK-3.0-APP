@@ -1,17 +1,26 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 /**
- * Nói (Pha G2b, PO 22/11/2026): ghi giọng người học rồi nghe lại, không chấm
- * (ADR-008). Bản ghi chỉ là Blob/object URL trong trang: không upload, không
- * localStorage/IndexedDB, revoke khi ghi lại hoặc rời màn. Micro chỉ xin khi
+ * Nói (Pha G2b, PO 22/11/2026): ghi giọng người học rồi nghe lại. Bản ghi chỉ
+ * là Blob/object URL trong trang (chỉ PronunciationCheck gửi đi, khi người học
+ * bấm Chấm): không localStorage/IndexedDB, revoke khi ghi lại hoặc rời màn. Micro chỉ xin khi
  * người học bấm Nói và nhả ngay khi dừng.
  * Nguồn: https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia
  * https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder
  * https://developer.mozilla.org/en-US/docs/Web/API/URL/revokeObjectURL_static
  */
 
-/** Q-G10: 5 s cho một từ, 10 s cho câu ví dụ. */
-export const RECORD_LIMIT_MS = { word: 5000, sentence: 10_000 } as const;
+/**
+ * Q-G10: 10 s cho câu ví dụ. Một từ 4,5 s: bộ đếm có thể dừng trễ, còn backend
+ * chấm thanh điệu từ chối bản ghi dài hơn 5 s (M7.2).
+ */
+export const RECORD_LIMIT_MS = { word: 4500, sentence: 10_000 } as const;
 
 const TICK_MS = 250;
 
@@ -24,6 +33,13 @@ export function recordingSupported(): boolean {
   );
 }
 
+const noSubscribe = () => () => undefined;
+
+/** False in the server render; the browser decides after hydration. */
+export function useCanRecord(): boolean {
+  return useSyncExternalStore(noSubscribe, recordingSupported, () => false);
+}
+
 /** Elapsed time as the mockup shows it: "0:03". */
 export function recordingClock(ms: number): string {
   const seconds = Math.floor(ms / 1000);
@@ -33,14 +49,15 @@ export function recordingClock(ms: number): string {
 export type RecorderState = 'idle' | 'recording' | 'recorded' | 'denied';
 
 /**
- * One recording at a time, stopped by itself at `limitMs`. `url` is the last
- * take; a new take or unmounting revokes it. `requesting`: the browser is
+ * One recording at a time, stopped by itself at `limitMs`. `url` and `blob` are
+ * the last take; a new take or unmounting revokes it. `requesting`: the browser is
  * still asking for the microphone, so a second start() is ignored.
  */
 export function useRecorder(limitMs: number) {
   const [state, setState] = useState<RecorderState>('idle');
   const [elapsedMs, setElapsedMs] = useState(0);
   const [url, setUrl] = useState<string | null>(null);
+  const [blob, setBlob] = useState<Blob | null>(null);
   const [requesting, setRequesting] = useState(false);
   const live = useRef(true);
   const asking = useRef(false);
@@ -85,6 +102,7 @@ export function useRecorder(limitMs: number) {
     }
     forget();
     setUrl(null);
+    setBlob(null);
     stream.current = media;
     const chunks: Blob[] = [];
     const next = new MediaRecorder(media);
@@ -93,10 +111,10 @@ export function useRecorder(limitMs: number) {
     next.onstop = () => {
       release();
       if (!live.current) return;
-      take.current = URL.createObjectURL(
-        new Blob(chunks, { type: next.mimeType }),
-      );
+      const recorded = new Blob(chunks, { type: next.mimeType });
+      take.current = URL.createObjectURL(recorded);
       setUrl(take.current);
+      setBlob(recorded);
       setState('recorded');
     };
     next.start();
@@ -120,5 +138,5 @@ export function useRecorder(limitMs: number) {
     };
   }, [forget, release]);
 
-  return { state, elapsedMs, url, requesting, start, stop };
+  return { state, elapsedMs, url, blob, requesting, start, stop };
 }

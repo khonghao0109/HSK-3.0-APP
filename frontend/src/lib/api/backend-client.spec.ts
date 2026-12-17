@@ -170,7 +170,7 @@ describe('server-only backend client', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
-  it('allowlists the two optional consent routes only (M1.7b2 B3)', async () => {
+  it('allowlists the three optional consent routes only (M1.7b2 B3, M7.2)', async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()
       .mockImplementation(async () => Response.json({ success: true }));
@@ -179,14 +179,14 @@ describe('server-only backend client', () => {
       timeoutMs: 100,
       fetchImpl,
     });
-    for (const type of ['analytics', 'marketing']) {
+    for (const type of ['analytics', 'marketing', 'pronunciation']) {
       await client.request(`/api/v1/users/me/consents/optional/${type}`, {
         token: 't',
         method: 'PUT',
         body: { granted: true },
       });
     }
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
     for (const path of [
       '/api/v1/users/me/consents/optional/terms',
       '/api/v1/users/me/consents/optional/analytics/1',
@@ -196,7 +196,7 @@ describe('server-only backend client', () => {
         kind: 'invalid_request',
       });
     }
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 
   it('allowlists the learner data export and deletion routes only (M1.7b2 B2b)', async () => {
@@ -1393,6 +1393,41 @@ describe('server-only backend client', () => {
       expect(new Headers(init?.headers).get('content-type')).toBe(
         options.contentType,
       );
+    });
+
+    it('sends a recording without a key, within its own timeout (M7.2 1b)', async () => {
+      vi.useFakeTimers();
+      try {
+        const fetchImpl = vi.fn<typeof fetch>(
+          (_input, init) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () =>
+                reject(new DOMException('aborted', 'AbortError')),
+              );
+            }),
+        );
+        const client = createBackendClient({
+          baseUrl: 'http://backend.example.test',
+          timeoutMs: 5,
+          fetchImpl,
+        });
+        const pending = client
+          .upload('/api/v1/pronunciation/assessments', {
+            token: options.token,
+            contentType: options.contentType,
+            body: options.body,
+            timeoutMs: 15_000,
+          })
+          .catch((error: unknown) => error);
+        await vi.advanceTimersByTimeAsync(15_000);
+        const error = await pending;
+        expect(error).toMatchObject({ status: 503, kind: 'timeout' });
+        expect(error).not.toMatchObject({ code: 'MEDIA_UPLOAD_BFF_TIMEOUT' });
+        const headers = new Headers(fetchImpl.mock.calls[0]?.[1]?.headers);
+        expect(headers.has('idempotency-key')).toBe(false);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('allowlists only ingestions with a numeric dataSourceId', async () => {

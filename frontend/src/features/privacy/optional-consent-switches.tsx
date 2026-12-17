@@ -33,6 +33,12 @@ const ITEMS: ReadonlyArray<{
     name: 'Tin tức và ưu đãi',
     hint: 'Nhận tin về tính năng mới và ưu đãi qua email',
   },
+  {
+    // Draft copy (M7.2 1b), waiting for the PO.
+    type: 'pronunciation',
+    name: 'Chấm phát âm bằng bản ghi',
+    hint: 'Gửi bản ghi tới máy chủ để chấm thanh điệu, không lưu bản ghi và kết quả. Tắt thì máy chủ không nhận bản ghi của bạn nữa.',
+  },
 ];
 
 const COPY = {

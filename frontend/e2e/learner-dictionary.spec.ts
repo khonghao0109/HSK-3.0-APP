@@ -7,6 +7,7 @@ import {
   registerReadyLearner,
   watchCsp,
 } from './support/learner-fixtures';
+import { fakeMicrophone, stubPronunciation } from './support/pronunciation';
 
 // M2.6b: Tra từ and Chi tiết từ against the disposable e2e DB. The fixture
 // words are inserted once per DB with psql (the Admin CMS has no word API);
@@ -410,6 +411,36 @@ test.describe('Learner dictionary (M2.6b)', () => {
         );
       }
     }
+  });
+
+  test('records a word next to its audio and checks its tones (M7.2 1b)', async ({
+    page,
+    baseURL,
+  }) => {
+    const wordId = twoCharFixtureId();
+    await fakeMicrophone(page);
+    const csp = await watchCsp(page);
+    await registerReadyLearner(page, baseURL);
+    const writes = await stubPronunciation(page, 'correct');
+    await page.goto(`/learn/dictionary/${wordId}`);
+    const record = page.getByRole('button', {
+      name: `Ghi âm ${TWO_CHAR.base}`,
+    });
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(600);
+    await record.click();
+    const box = await record.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await expect(page.getByRole('button', { name: 'Bạn đọc' })).toBeVisible();
+    expect(writes).toEqual([]);
+    await page.getByRole('button', { name: 'Chấm thanh điệu' }).click();
+    await page.getByRole('button', { name: 'Đồng ý và chấm' }).click();
+    await expect(page.locator('.pc__syllable')).toContainText('Đúng thanh');
+    expect(writes).toEqual(['PUT consent true', 'POST audio']);
+    expect(csp).toEqual([]);
+    expect(await readCspViolations(page)).toEqual([]);
   });
 
   test('a missing, malformed or draft word is a 404 page', async ({

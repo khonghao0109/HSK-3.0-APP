@@ -48,5 +48,9 @@ export async function getOptionalConsents(
   const optional = userConsentsResponseSchema.parse(response).data.optional;
   const granted = (type: keyof OptionalConsentState) =>
     optional.some((consent) => consent.type === type && consent.granted);
-  return { analytics: granted('analytics'), marketing: granted('marketing') };
+  return {
+    analytics: granted('analytics'),
+    marketing: granted('marketing'),
+    pronunciation: granted('pronunciation'),
+  };
 }

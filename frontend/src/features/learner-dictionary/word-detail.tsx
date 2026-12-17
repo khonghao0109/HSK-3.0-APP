@@ -23,6 +23,13 @@ import { type CreditSource, SourceCredit } from './source-credit';
 import { WordFacts } from './word-facts';
 import { Icon } from '@/components/ui/icon';
 import { HanziCells } from '@/components/ui/hanzi-cells';
+import { RecordSheet } from '@/features/learner-lesson/record-sheet';
+import {
+  RECORD_LIMIT_MS,
+  useCanRecord,
+  useRecorder,
+} from '@/features/learner-lesson/recording';
+import { useChineseVoice } from '@/features/learner-lesson/speech';
 import { WordAudioButton } from '@/features/learner-lesson/word-audio-button';
 
 export const SAVE_FAILED = 'Chưa lưu được. Vui lòng thử lại.';
@@ -82,6 +89,10 @@ export function WordDetail({
   // Any save change (even unsave then save, which reorders by savedAt) makes the cached Sổ từ stale.
   const [savedChanged, setSavedChanged] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const recorder = useRecorder(RECORD_LIMIT_MS.word);
+  const canRecord = useCanRecord();
+  const recording = recorder.state === 'recording';
+  const voice = useChineseVoice();
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
@@ -346,10 +357,30 @@ export function WordDetail({
                   <p className="word__py" lang="zh-Latn-pinyin">
                     {word.pinyin}
                   </p>
-                  <WordAudioButton
-                    audio={word.audio ?? null}
-                    hanzi={word.hanzi}
-                  />
+                  {(word.audio || canRecord) && (
+                    <span className="word__say">
+                      <WordAudioButton
+                        audio={word.audio ?? null}
+                        hanzi={word.hanzi}
+                      />
+                      {canRecord && (
+                        <button
+                          className="icon-btn word__rec"
+                          type="button"
+                          aria-label={`Ghi âm ${word.hanzi}`}
+                          aria-pressed={recording}
+                          aria-disabled={recorder.requesting}
+                          onClick={
+                            recording
+                              ? recorder.stop
+                              : () => void recorder.start()
+                          }
+                        >
+                          <Icon name="mic" />
+                        </button>
+                      )}
+                    </span>
+                  )}
                   {word.traditional ? (
                     // Q68: switches the headword only, not the example.
                     <div className="seg" role="group" aria-label="Kiểu chữ">
@@ -402,6 +433,19 @@ export function WordDetail({
                 {menuItems}
               </div>
             </section>
+
+            <div className="lu-flow word-rec">
+              <RecordSheet
+                recorder={recorder}
+                length="word"
+                hanzi={word.hanzi}
+                pinyin={word.pinyin}
+                wordId={word.id}
+                onSample={
+                  voice.available ? () => voice.speak(word.hanzi) : undefined
+                }
+              />
+            </div>
 
             {/* M3.4d: mẫu mobile/word-full.html .uxa-kv; the web card has the
                 same rows. */}

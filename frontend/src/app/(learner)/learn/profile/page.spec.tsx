@@ -106,6 +106,7 @@ describe('LearnerProfilePage', () => {
     vi.mocked(getOptionalConsents).mockResolvedValue({
       analytics: false,
       marketing: false,
+      pronunciation: false,
     });
     vi.mocked(getOnboardingStatus).mockResolvedValue(status(false));
     vi.mocked(getCurrentGoal).mockResolvedValue(null);
@@ -369,6 +370,7 @@ describe('LearnerProfilePage', () => {
     vi.mocked(getOptionalConsents).mockResolvedValue({
       analytics: true,
       marketing: false,
+      pronunciation: false,
     });
     render(
       <LearnerToastProvider>{await LearnerProfilePage()}</LearnerToastProvider>,

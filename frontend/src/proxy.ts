@@ -157,6 +157,7 @@ export const config = {
     '/api/learner/mistakes/:path*',
     '/api/learner/review/:path*',
     '/api/learner/ai/:path*',
+    '/api/learner/pronunciation/:path*',
     '/api/learner/consents/:path*',
     '/api/learner/data-exports/:path*',
     '/api/learner/account-deletion',

@@ -128,6 +128,56 @@ async function flush() {
 const SAVED_LIST = '/learn/dictionary/saved?level=HSK1&q=xue&page=2';
 
 describe('WordDetail', () => {
+  it('records the word next to its audio and offers the tone check (M7.2 1b)', async () => {
+    const stop = vi.fn();
+    vi.stubGlobal(
+      'MediaRecorder',
+      class {
+        state = 'inactive';
+        mimeType = 'audio/webm';
+        onstop: () => void = () => undefined;
+        start() {
+          this.state = 'recording';
+        }
+        stop() {
+          this.state = 'inactive';
+          this.onstop();
+        }
+      },
+    );
+    vi.stubGlobal('navigator', {
+      mediaDevices: {
+        getUserMedia: async () => ({ getTracks: () => [{ stop }] }),
+      },
+    });
+    vi.stubGlobal('URL', {
+      createObjectURL: () => 'blob:take',
+      revokeObjectURL: vi.fn(),
+    });
+    try {
+      const { unmount } = renderWord();
+      const record = screen.getByRole('button', { name: 'Ghi âm 学习' });
+      await act(async () => fireEvent.click(record));
+      expect(record).toHaveAttribute('aria-pressed', 'true');
+      expect(document.querySelector('.g-sheet__text')?.textContent).toBe(
+        'Đọc to 学习 (xuéxí). Tự dừng sau 4,5 giây.',
+      );
+      fireEvent.click(record);
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(
+        screen.getByRole('button', { name: 'Chấm thanh điệu' }),
+      ).toBeInTheDocument();
+      unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('has no record button where the browser cannot record', () => {
+    renderWord();
+    expect(screen.queryByRole('button', { name: /Ghi âm/u })).toBeNull();
+  });
+
   it('opened from Sổ từ: breadcrumb "Tra từ › Sổ từ" and "Về sổ từ" to the list it came from (Q481)', () => {
     renderWord(xuexi, true, SAVED_LIST);
     const crumbs = screen.getByRole('navigation', { name: 'Đường dẫn' });

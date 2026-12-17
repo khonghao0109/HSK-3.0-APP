@@ -7,6 +7,7 @@ import {
   registerReadyLearner,
   watchCsp,
 } from './support/learner-fixtures';
+import { fakeMicrophone, stubPronunciation } from './support/pronunciation';
 
 // Pha C (N3, N8) + Pha G2a (thẻ mới, chọn nghĩa báo ngay): one Từ vựng unit learned step by step. Its own topic
 // and words on the HSK 7–9 seed lesson, idempotent per disposable DB.
@@ -611,27 +612,15 @@ test.describe('Từ vựng unit, step by step (Pha C: N3, N8; Pha G2a)', () => {
   });
 });
 
-// Pha G2b: Nói records the learner's own voice and plays it back, nothing
-// graded or sent. A Web Audio tone stands in for the microphone, so the real
-// MediaRecorder records it without a device or a permission prompt.
+// Pha G2b: Nói records the learner's own voice and plays it back; nothing is
+// sent unless the learner presses "Chấm thanh điệu" (M7.2 1b).
 test.describe('Từ vựng unit: Nói (Pha G2b)', () => {
-  test('records the word for at most 5 s and the sentence for 10 s, in the page only', async ({
+  test('records the word for at most 4.5 s and the sentence for 10 s, in the page only', async ({
     page,
     baseURL,
   }) => {
     const { lessonId, topicId } = await seedVocabularyUnit();
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-        value: async () => {
-          const audio = new AudioContext();
-          const tone = audio.createOscillator();
-          const out = audio.createMediaStreamDestination();
-          tone.connect(out);
-          tone.start();
-          return out.stream;
-        },
-      });
-    });
+    await fakeMicrophone(page);
     await registerReadyLearner(page, baseURL);
     const cspConsole = await watchCsp(page);
     const response = await page.goto(
@@ -651,13 +640,13 @@ test.describe('Từ vựng unit: Nói (Pha G2b)', () => {
     await say.click();
     await expect(say).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.g-sheet__text')).toHaveText(
-      'Đọc to 家 (jiā). Tự dừng sau 5 giây.',
+      'Đọc to 家 (jiā). Tự dừng sau 4,5 giây.',
     );
     await expect(page.locator('.g-dock [role="status"]')).toHaveText(
       'Đang ghi âm',
     );
     await expectTargets44(page, CONTROLS);
-    // Stops by itself at 5 s.
+    // Stops by itself at 4.5 s.
     await expect(page.getByText('Đã ghi xong', { exact: true })).toBeVisible({
       timeout: 8000,
     });
@@ -667,11 +656,10 @@ test.describe('Từ vựng unit: Nói (Pha G2b)', () => {
     );
     expect(take).toBe(0);
     await page.getByRole('button', { name: 'Bạn đọc' }).click();
-    await expect(
-      page.getByText(
-        'Bản ghi chỉ nằm trên máy này, không gửi đi và mất khi rời màn hình.',
-      ),
-    ).toBeVisible();
+    const note = page.locator('.g-sheet__note');
+    await expect(note).toHaveText(
+      'Bản ghi chỉ nằm trên máy này, trừ khi bạn bấm Chấm thanh điệu; khi đó bản ghi được gửi để chấm rồi bỏ ngay.',
+    );
     await expectNoHorizontalScroll(page);
 
     await page.getByRole('button', { name: 'Tiếp', exact: true }).click();
@@ -682,6 +670,9 @@ test.describe('Từ vựng unit: Nói (Pha G2b)', () => {
     );
     await page.getByRole('button', { name: 'Dừng ghi' }).click();
     await expect(page.getByText('Đã ghi xong', { exact: true })).toBeVisible();
+    await expect(note).toHaveText(
+      'Bản ghi chỉ nằm trên máy này, không gửi đi và mất khi rời màn hình.',
+    );
 
     expect(writes).toEqual([]);
     expect(
@@ -693,6 +684,78 @@ test.describe('Từ vựng unit: Nói (Pha G2b)', () => {
     ).toEqual({ local: 0, session: 0, databases: 0 });
     expect(await readCspViolations(page)).toEqual([]);
     expect(cspConsole).toEqual([]);
+  });
+});
+
+// M7.2 1b: the assessment and consent routes are stubbed (CI has no ffmpeg).
+test.describe('Từ vựng unit: Chấm thanh điệu (M7.2 1b)', () => {
+  async function recordCard(page: Page, baseURL: string | undefined) {
+    const { lessonId, topicId } = await seedVocabularyUnit();
+    await fakeMicrophone(page);
+    await registerReadyLearner(page, baseURL);
+    const writes = await stubPronunciation(page, 'wrong');
+    await page.goto(`/learn/lessons/${lessonId}/vocabulary?unit=${topicId}`);
+    await page.getByRole('button', { name: 'Nói', exact: true }).click();
+    await page.waitForTimeout(600);
+    await page.getByRole('button', { name: 'Dừng ghi' }).click();
+    return writes;
+  }
+  const check = (page: Page) =>
+    page.getByRole('button', { name: 'Chấm thanh điệu' });
+
+  test('asks once, sends the recording, shows the tone and can withdraw', async ({
+    page,
+    baseURL,
+  }) => {
+    const csp = await watchCsp(page);
+    const writes = await recordCard(page, baseURL);
+    expect(writes).toEqual([]);
+    await check(page).click();
+    const dialog = page.getByRole('dialog', {
+      name: 'Gửi bản ghi để chấm thanh điệu?',
+    });
+    await expect(dialog).toBeVisible();
+    await expectTargets44(page, '.privacy-dialog button');
+    await dialog.getByRole('button', { name: 'Đồng ý và chấm' }).click();
+    await expect(page.locator('.pc__syllable')).toHaveText(
+      '家jiāCần đọc: thanh 1Nghe như thanh 4',
+    );
+    expect(writes).toEqual(['PUT consent true', 'POST audio']);
+    await expectTargets44(page, CONTROLS);
+    await expectNoHorizontalScroll(page);
+    // Every control of the sheet can be brought into view.
+    for (const name of ['Chấm thanh điệu', 'Rút đồng ý', 'Ghi lại']) {
+      const control = page.getByRole('button', { name });
+      await control.scrollIntoViewIfNeeded();
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
+
+    // Agreed already: no dialog the second time.
+    await check(page).click();
+    await expect.poll(() => writes.length).toBe(3);
+    await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: 'Rút đồng ý' }).click();
+    await expect(page.locator('.pc__status')).toHaveText('Đã rút đồng ý.');
+    expect(writes.at(-1)).toBe('PUT consent false');
+    expect(await readCspViolations(page)).toEqual([]);
+    expect(csp).toEqual([]);
+  });
+
+  test('"Để sau" sends nothing, and the example sentence has no check', async ({
+    page,
+    baseURL,
+  }) => {
+    const writes = await recordCard(page, baseURL);
+    await check(page).click();
+    await page.getByRole('button', { name: 'Để sau' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(check(page)).toBeFocused();
+    await page.getByRole('button', { name: 'Tiếp', exact: true }).click();
+    await page.getByRole('button', { name: 'Nói', exact: true }).click();
+    await page.getByRole('button', { name: 'Dừng ghi' }).click();
+    await expect(page.getByText('Đã ghi xong', { exact: true })).toBeVisible();
+    await expect(check(page)).toHaveCount(0);
+    expect(writes).toEqual([]);
   });
 });
 
