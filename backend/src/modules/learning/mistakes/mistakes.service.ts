@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ExerciseType } from '@prisma/client';
 
 import type {
   ApiSuccessResponse,
@@ -149,6 +150,8 @@ export class MistakesService {
     const exercises = await this.prisma.lessonExercise.findMany({
       where: {
         id: { in: stats.map((entry) => entry.itemId) },
+        // Retyped after the miss (Q531): never graded again, so never fixed.
+        type: { not: ExerciseType.speaking_repeat },
         AND: [
           PUBLIC_LESSON_EXERCISE_WHERE,
           {
