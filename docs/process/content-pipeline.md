@@ -16,7 +16,7 @@ không viết code**: mọi lệnh trong tài liệu là lệnh *dự kiến*, c
 | Mã | Nội dung |
 | --- | --- |
 | Q172 | Nội dung pilot là bản nháp gốc do AI soạn; mọi bản ghi ở `draft`; chỉ người (PO hoặc reviewer PO chỉ định) approve và publish |
-| Q173 | Pilot chỉ dùng `mcq`, `fill_blank`, `arrange_sentence`; không `listening_choice` (chưa có audio) và không `speaking_repeat` (không publish được) |
+| Q173 | Pilot chỉ dùng `mcq`, `fill_blank`, `arrange_sentence`; không `listening_choice` (chưa có audio) và không `speaking_repeat` (không publish được; từ Q531 publish được khi có audio, pilot vẫn không dùng) |
 | Q174 | Placeholder M1.3 xử lý bằng **archive qua CMS API**, không hard-delete; danh sách archive phải được PO duyệt |
 | Q175 | Giữ block `text` + `vocabulary_list`. Renderer và việc thêm `vocabulary_list` vào union `TopicContentBlock` thuộc **task mới M2.5f**. **Người học chưa thấy nội dung topic cho tới M2.5f** — hiện chỉ thấy số đếm section và bài tập |
 | Q176 | `mcq` đúng **4 option = 1 đáp án + 3 distractor** (R21 "≥ 4 mục" hiểu là 4 option tổng) |

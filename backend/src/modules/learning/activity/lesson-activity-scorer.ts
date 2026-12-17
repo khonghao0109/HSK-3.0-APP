@@ -18,8 +18,9 @@ import {
 export const LESSON_ACTIVITY_SCORING_VERSION = 'lesson-activity-v1';
 
 export type LessonActivityScore = {
-  score: number;
-  isCorrect: boolean;
+  /** Both null for speaking_repeat only: done, never graded (Q531). */
+  score: number | null;
+  isCorrect: boolean | null;
   /** matching only: wrong moves the server counted while replaying the log. */
   mistakes?: number;
   /** dictation pinyin mode only (Q455): right syllables, a wrong tone; still wrong. */
@@ -36,12 +37,6 @@ export function scoreLessonExercise(input: {
   authoritativeAnswer: unknown;
   submittedAnswer: unknown;
 }): LessonActivityScore {
-  if (input.type === ExerciseType.speaking_repeat) {
-    throw new UnprocessableEntityException(
-      'speaking_repeat is unsupported in Lesson Activity V1.',
-    );
-  }
-
   let authored: ReturnType<typeof validateLessonExerciseAuthoring>;
   try {
     authored = validateLessonExerciseAuthoring(
@@ -58,6 +53,19 @@ export function scoreLessonExercise(input: {
       throw invalidAuthoring();
     }
     throw error;
+  }
+
+  if (authored.type === ExerciseType.speaking_repeat) {
+    // The recording stays on the device; the learner only says it is done.
+    const submitted = requireClientRecord(input.submittedAnswer);
+    if (!hasExactKeys(submitted, ['done']) || submitted.done !== true) {
+      throw invalidClientAnswer();
+    }
+    return {
+      score: null,
+      isCorrect: null,
+      feedbackVersion: LESSON_ACTIVITY_SCORING_VERSION,
+    };
   }
 
   if (authored.type === ExerciseType.matching) {

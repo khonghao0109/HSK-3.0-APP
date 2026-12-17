@@ -30,7 +30,7 @@ Create, revision, import preview/commit và activity scorer dùng chung `lesson-
 - Field lạ trong authoring/import/DTO dùng generic path `$.$unknown`; không phản chiếu property do client kiểm soát.
 - Canonical payload tối đa 65.536 byte, depth 8, string 4.096 ký tự, array 100 phần tử. Stable ID tối đa 128 ký tự, không whitespace và chỉ dùng alphabet được chỉ định.
 - Bốn type publishable: `mcq`, `listening_choice`, `fill_blank`, `arrange_sentence`.
-- `speaking_repeat` chỉ được author/import dưới dạng draft có shape an toàn; publish trả `422` cho đến khi có pronunciation scoring engine.
+- `speaking_repeat` chỉ được author/import dưới dạng draft có shape an toàn; publish trả `422` cho đến khi có pronunciation scoring engine. **Thay bởi Q531 (17/12/2026):** là dạng publishable, public và được mang `mediaId` audio (thay giới hạn bốn dạng và `mediaId` chỉ cho listening ở §1, §3); publish được khi có audio câu mẫu `ready`, attempt không có điểm (`score`, `isCorrect` là `null`) và bản ghi không gửi lên server; chấm điểm vẫn chờ engine.
 - Client không được đặt score/correctness, live status/version, revision number, actor, audit hoặc publication metadata.
 
 Contract version đầu tiên là `lesson-exercise-import-v1`; scoring version hiện hành là `lesson-activity-v1`.
@@ -140,7 +140,7 @@ Prisma phản ánh field/relation/index có thể biểu diễn; trigger và cro
 
 | Nhóm                                                                                                                   | Runtime | Quyết định                                          |
 | ---------------------------------------------------------------------------------------------------------------------- | ------: | --------------------------------------------------- |
-| Invalid authoring/import row (gồm existing/duplicate source key), unsupported speaking publish, unsafe listening media |   `422` | Trả safe `code/path/message`; không partial write   |
+| Invalid authoring/import row (gồm existing/duplicate source key), unsupported speaking publish (bỏ từ Q531), unsafe listening media |   `422` | Trả safe `code/path/message`; không partial write   |
 | Stale state, changed preview, idempotency conflict, persistence FK/CHECK (`P2003`/`23503`/`P2004`/`23514`) hoặc race   |   `409` | Reload/preview lại hoặc sửa key/request             |
 | Lock/statement/Prisma timeout, connection unavailable                                                                  |   `503` | Retry đúng idempotency key sau backoff/điều tra     |
 | Unknown persistence failure                                                                                            |   `500` | Generic response; giữ chi tiết trong controlled log |
@@ -162,7 +162,7 @@ Audit/import errors không lưu hoặc trả raw answer, raw payload, SQL, crede
 - Hard-delete Exercise bị cấm, kể cả draft chưa có history; vận hành phải archive.
 - Import V1 là JSON-row all-or-nothing và duplicate-reject; chưa có partial import, update/upsert, generic CSV mapping hoặc persisted preview errors.
 - Media URL trong immutable snapshot cần object-storage retention policy ngoài database.
-- `speaking_repeat` tồn tại ở draft để không mất authoring intent nhưng không thể public/score.
+- `speaking_repeat` tồn tại ở draft để không mất authoring intent nhưng không thể public/score. Từ Q531 (17/12/2026): public được, không score.
 
 ## Alternatives rejected
 

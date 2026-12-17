@@ -27,6 +27,7 @@ export const PUBLIC_EXERCISE_MEDIA_SELECT = {
 const AUDIO_EXERCISE_TYPES: ExerciseType[] = [
   ExerciseType.listening_choice,
   ExerciseType.dictation,
+  ExerciseType.speaking_repeat,
 ];
 
 export const PUBLIC_LESSON_EXERCISE_WHERE = {

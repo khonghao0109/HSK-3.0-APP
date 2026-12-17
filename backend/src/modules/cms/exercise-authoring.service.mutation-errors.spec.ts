@@ -10,7 +10,7 @@ import { ExerciseAuthoringService } from './exercise-authoring.service';
  * deadlock thật), nên kiểm ở mức service: transaction ném lỗi Prisma thật với
  * mã tương ứng → executeMutation đổi thành 409 kèm code, message giữ nguyên.
  * Ba mã còn lại (CONTENT_ARCHIVED, REVISION_NOT_LATEST,
- * TOPIC_LESSON_MISMATCH) và 422 EXERCISE_TYPE_NOT_PUBLISHABLE kiểm bằng e2e.
+ * TOPIC_LESSON_MISMATCH) và 422 media_required kiểm bằng e2e.
  */
 describe('ExerciseAuthoringService mutation error mapping (M5.1b1 B1)', () => {
   const actor = { id: 1, role: 'admin' };

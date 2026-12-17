@@ -102,7 +102,7 @@ HSK System
 │   ├── CMS Lite và chất lượng dữ liệu [P0]
 │   │   ├── Lesson/Topic immutable revision, review, publish, archive (đã có)
 │   │   ├── Exercise draft/revision/review/publish/archive (đã có V1)
-│   │   ├── 4 dạng publishable; speaking_repeat chỉ author draft
+│   │   ├── 7 dạng publishable; speaking_repeat không chấm (Q531)
 │   │   ├── Shared NFC text/NFKC ID/exact-key/bounded JSON validation cho authoring, import và scoring
 │   │   ├── Listening publish với ready audio, URL không whitespace và media projection an toàn
 │   │   ├── Preview no-write → hash → atomic/idempotent Exercise import (đã có V1)
@@ -218,7 +218,7 @@ Chi tiết contract mục tiêu nằm trong [api.md](../api/api.md). Khi thêm e
 - Các thao tác quản trị nội dung, người dùng, đề thi, tài nguyên và báo cáo yêu cầu role `admin`.
 - Endpoint công khai chỉ được trả nội dung có trạng thái `published` và chưa bị soft-delete.
 - Lesson chỉ được coi là ready khi Level cha cũng public và có ít nhất một Topic hoặc Story public; cùng policy áp dụng cho learning, onboarding và CMS publish.
-- Public Lesson không trả Topic/Story/Word/Exercise draft hoặc soft-deleted, không trả `speaking_repeat`, và không bao giờ trả `LessonExercise.answer`; Exercise gắn Topic chỉ visible khi Topic đó cũng public.
+- Public Lesson không trả Topic/Story/Word/Exercise draft hoặc soft-deleted, và không bao giờ trả `LessonExercise.answer`; Exercise gắn Topic chỉ visible khi Topic đó cũng public.
 - Public listening exercise chỉ hiện khi media là audio `ready`, chưa soft-delete và URL không rỗng/không whitespace; response/snapshot công khai chỉ giữ `id`, `url`, `type`, `mimeType`, `duration`, không lộ storage/checksum/processing metadata. Quarantine/soft-archive Media sau publish được phép và làm public ẩn Exercise ngay, nhưng không rewrite immutable attempt snapshot cũ.
 - Kết quả thi phải snapshot câu hỏi/đáp án/lời giải tại thời điểm nộp để dữ liệu lịch sử không bị thay đổi theo nội dung mới.
 - AI gateway phải xác thực người dùng, giới hạn tần suất và chỉ gọi RAG service; không đặt logic RAG lõi trong backend.

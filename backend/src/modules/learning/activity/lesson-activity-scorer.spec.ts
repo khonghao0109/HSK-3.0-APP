@@ -185,16 +185,36 @@ describe('Lesson Activity scorer V1', () => {
     ).toThrow(UnprocessableEntityException);
   });
 
-  it('rejects speaking_repeat instead of creating a fake score', () => {
-    expect(() =>
+  describe('speaking_repeat (Q531)', () => {
+    const submit = (submittedAnswer: unknown) =>
       scoreLessonExercise({
         type: 'speaking_repeat',
-        content: {},
+        content: { referenceText: '你好。' },
         authoritativeAnswer: {},
-        submittedAnswer: { audioId: 'fake' },
-      }),
-    ).toThrow(UnprocessableEntityException);
+        submittedAnswer,
+      });
+
+    it('records a done attempt without a score', () => {
+      expect(submit({ done: true })).toEqual({
+        score: null,
+        isCorrect: null,
+        feedbackVersion: LESSON_ACTIVITY_SCORING_VERSION,
+      });
+    });
+
+    it.each([
+      ['an empty answer', {}],
+      ['done: false', { done: false }],
+      ['a string done', { done: 'true' }],
+      ['an extra key', { done: true, audio: 'data:audio/webm;base64,AAAA' }],
+      ['an audio id', { audioId: 'fake' }],
+      ['null', null],
+      ['an array', [true]],
+    ])('rejects %s', (_label, answer) => {
+      expect(() => submit(answer)).toThrow(BadRequestException);
+    });
   });
+
   describe('matching (Pha E)', () => {
     const content = {
       pairs: [

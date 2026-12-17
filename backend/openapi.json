@@ -22848,7 +22848,8 @@
           },
           "isCorrect": {
             "type": "boolean",
-            "nullable": true
+            "nullable": true,
+            "description": "`null`, like `score`, for `speaking_repeat`: done but not graded (Q531)."
           },
           "score": {
             "type": "number",
@@ -22902,12 +22903,13 @@
         "type": "object",
         "properties": {
           "type": {
-            "description": "Only publishable types reach learners; `speaking_repeat` never does.",
+            "description": "Only publishable types reach learners.",
             "enum": [
               "mcq",
               "fill_blank",
               "listening_choice",
               "arrange_sentence",
+              "speaking_repeat",
               "matching",
               "dictation"
             ],

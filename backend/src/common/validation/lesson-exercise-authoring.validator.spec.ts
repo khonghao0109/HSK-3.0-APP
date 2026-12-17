@@ -72,7 +72,7 @@ describe('LessonExercise authoring validator', () => {
     },
   );
 
-  it('stores speaking_repeat as a structurally safe draft but rejects publish', () => {
+  it('drafts speaking_repeat without audio but needs it to publish (Q531)', () => {
     const speakingDraft = {
       type: 'speaking_repeat' as const,
       prompt: 'Repeat: 你好。',
@@ -84,9 +84,18 @@ describe('LessonExercise authoring validator', () => {
       speakingDraft,
     );
     expectValidationError(speakingDraft, 'publish', {
-      code: 'unsupported_publish_type',
-      path: 'type',
+      code: 'media_required',
+      path: 'mediaId',
     });
+    const withAudio = { ...speakingDraft, mediaId: 7 };
+    expect(validateLessonExerciseAuthoring(withAudio, 'publish')).toEqual(
+      withAudio,
+    );
+    expectValidationError(
+      { ...withAudio, content: { text: '你好' } },
+      'publish',
+      { code: 'unknown_field', path: 'content.$unknown' },
+    );
   });
 
   it('normalizes persisted human text with NFC and identifiers with NFKC', () => {

@@ -62,33 +62,36 @@ describe('Exercise publish media readiness', () => {
   });
 });
 
-describe('Exercise publish media readiness — dictation (M3.7)', () => {
-  const audio = {
-    id: 21,
-    url: 'https://cdn.example.test/dictation.mp3',
-    type: 'audio' as const,
-    mimeType: 'audio/mpeg',
-    duration: 3,
-    processingStatus: 'ready' as const,
-    deletedAt: null,
-  };
-
-  it('needs the same ready audio as listening', () => {
-    expect(assertExerciseMediaPublishReady('dictation', 21, audio)).toEqual({
+describe.each(['dictation', 'speaking_repeat'] as const)(
+  'Exercise publish media readiness — %s (M3.7, Q531)',
+  (type) => {
+    const audio = {
       id: 21,
       url: 'https://cdn.example.test/dictation.mp3',
-      type: 'audio',
+      type: 'audio' as const,
       mimeType: 'audio/mpeg',
       duration: 3,
+      processingStatus: 'ready' as const,
+      deletedAt: null,
+    };
+
+    it('needs the same ready audio as listening', () => {
+      expect(assertExerciseMediaPublishReady(type, 21, audio)).toEqual({
+        id: 21,
+        url: 'https://cdn.example.test/dictation.mp3',
+        type: 'audio',
+        mimeType: 'audio/mpeg',
+        duration: 3,
+      });
+      for (const [mediaId, media] of [
+        [null, null],
+        [21, { ...audio, processingStatus: 'pending' as const }],
+        [21, { ...audio, deletedAt: new Date() }],
+      ] as const) {
+        expect(() =>
+          assertExerciseMediaPublishReady(type, mediaId, media),
+        ).toThrow(UnprocessableEntityException);
+      }
     });
-    for (const [mediaId, media] of [
-      [null, null],
-      [21, { ...audio, processingStatus: 'pending' as const }],
-      [21, { ...audio, deletedAt: new Date() }],
-    ] as const) {
-      expect(() =>
-        assertExerciseMediaPublishReady('dictation', mediaId, media),
-      ).toThrow(UnprocessableEntityException);
-    }
-  });
-});
+  },
+);

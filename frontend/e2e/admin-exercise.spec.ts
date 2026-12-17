@@ -524,7 +524,7 @@ test.describe('M5.1b1 — soạn bài tập bằng form từng loại', () => {
       workflow.getByRole('button', { name: 'Xuất bản' }),
     ).toBeDisabled();
     await expect(
-      workflow.getByText('Loại này chưa xuất bản được.'),
+      workflow.getByText('Loại này chưa xuất bản được: chờ player web'),
     ).toBeVisible();
 
     // Q89: tự duyệt (admin hiện tại là người viết) vẫn bị khoá Xuất bản.
@@ -537,7 +537,7 @@ test.describe('M5.1b1 — soạn bài tập bằng form từng loại', () => {
       workflow.getByRole('button', { name: 'Xuất bản' }),
     ).toBeDisabled();
     await expect(
-      workflow.getByText('Loại này chưa xuất bản được.'),
+      workflow.getByText('Loại này chưa xuất bản được: chờ player web'),
     ).toBeVisible();
   });
 

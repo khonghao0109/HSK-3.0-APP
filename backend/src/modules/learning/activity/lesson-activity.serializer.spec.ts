@@ -205,7 +205,7 @@ describe('Lesson Activity serializer — correctAnswer reveal (Q-G9)', () => {
     expect(response).not.toHaveProperty('correctAnswer');
   });
 
-  it('omits correctAnswer for an unknown exercise type', () => {
+  it('omits correctAnswer for a type without an answer key', () => {
     const response = serialize({
       type: 'speaking_repeat',
       authoritativeAnswer: { optionId: 'o1' },

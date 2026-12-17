@@ -46,6 +46,7 @@ const PUBLISHABLE_TYPES = new Set<ExerciseType>([
   ExerciseType.arrange_sentence,
   ExerciseType.matching,
   ExerciseType.dictation,
+  ExerciseType.speaking_repeat,
 ]);
 
 /** M3.7 (Q455): the admin picks, per exercise, what the learner types. */
@@ -384,6 +385,7 @@ function requireBoundedText(
 const EXERCISE_TYPES_WITH_AUDIO = new Set<ExerciseType>([
   ExerciseType.listening_choice,
   ExerciseType.dictation,
+  ExerciseType.speaking_repeat,
 ]);
 
 /**

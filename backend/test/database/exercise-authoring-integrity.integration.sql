@@ -18,6 +18,7 @@ DECLARE
   deleted_audio_id INTEGER;
   image_media_id INTEGER;
   speaking_exercise_id INTEGER;
+  unusable_media_id INTEGER;
   revision_parent_exercise_id INTEGER;
   revision_parent_revision_id INTEGER;
   listening_exercise_id INTEGER;
@@ -419,7 +420,7 @@ BEGIN
     RAISE EXCEPTION 'Non-listening LessonExercise accepted mediaId';
   END IF;
 
-  -- speaking_repeat remains authorable as a draft but is outside V1 publishing.
+  -- speaking_repeat is authorable as a draft without audio (Q531).
   INSERT INTO "LessonExercise" (
     "lessonId", "topicId", type, prompt, content, answer, "orderIndex", status,
     "createdById", "updatedById", "updatedAt"
@@ -449,8 +450,30 @@ BEGIN
     rejected := true;
   END;
   IF NOT rejected THEN
-    RAISE EXCEPTION 'speaking_repeat was published';
+    RAISE EXCEPTION 'speaking_repeat was published without audio';
   END IF;
+
+  -- The sample audio must be ready, live audio, as for listening_choice.
+  FOREACH unusable_media_id IN ARRAY ARRAY[
+    pending_audio_id, failed_audio_id, quarantined_audio_id, deleted_audio_id,
+    image_media_id
+  ] LOOP
+    rejected := false;
+    BEGIN
+      UPDATE "LessonExercise"
+      SET "mediaId" = unusable_media_id,
+          status = 'published',
+          "publishedAt" = CURRENT_TIMESTAMP,
+          "publishedById" = author_id,
+          "updatedAt" = CURRENT_TIMESTAMP
+      WHERE id = speaking_exercise_id;
+    EXCEPTION WHEN check_violation THEN
+      rejected := true;
+    END;
+    IF NOT rejected THEN
+      RAISE EXCEPTION 'speaking_repeat accepted unusable Media %', unusable_media_id;
+    END IF;
+  END LOOP;
 
   rejected := false;
   BEGIN
@@ -461,6 +484,14 @@ BEGIN
   IF NOT rejected THEN
     RAISE EXCEPTION 'draft LessonExercise was hard-deleted instead of archived';
   END IF;
+
+  UPDATE "LessonExercise"
+  SET "mediaId" = ready_audio_id,
+      status = 'published',
+      "publishedAt" = CURRENT_TIMESTAMP,
+      "publishedById" = author_id,
+      "updatedAt" = CURRENT_TIMESTAMP
+  WHERE id = speaking_exercise_id;
 
   -- A published row always carries publication metadata.
   rejected := false;

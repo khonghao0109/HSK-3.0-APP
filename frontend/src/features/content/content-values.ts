@@ -389,11 +389,13 @@ export function topicPrefillFromSnapshot(
 }
 
 /** TL-21: luyện nói chưa xuất bản được; lý do hiện dưới nút "Xuất bản". */
-export const EXERCISE_UNPUBLISHABLE_REASON = 'Loại này chưa xuất bản được.';
+export const EXERCISE_UNPUBLISHABLE_REASON =
+  'Loại này chưa xuất bản được: chờ player web và mobile.';
 
 /**
- * TL-21: loại bài tập chưa publish được ở Lesson Activity V1 (hiện chỉ
- * speaking_repeat). Giá trị lạ → không chặn (backend vẫn là nguồn đúng).
+ * Q531: API đã nhận publish speaking_repeat, nhưng UI chặn tới khi player web
+ * và mobile làm được dạng này: trước đó bài có nó không hoàn thành được.
+ * Giá trị lạ → không chặn (backend vẫn là nguồn đúng).
  */
 export function exercisePublishBlockReason(type: string): string | null {
   return type === 'speaking_repeat' ? EXERCISE_UNPUBLISHABLE_REASON : null;

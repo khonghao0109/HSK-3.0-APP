@@ -23,6 +23,25 @@ describe('Lesson Activity progress rules', () => {
     expect(calculateLessonScore([])).toBeNull();
   });
 
+  it('leaves speaking_repeat out of the average but counts it as done (Q531)', () => {
+    expect(
+      calculateLessonScore([
+        { exerciseId: 1, score: 100 },
+        { exerciseId: 2, score: 50 },
+        { exerciseId: 3, score: null },
+      ]),
+    ).toBe(75);
+    expect(calculateLessonScore([{ exerciseId: 3, score: null }])).toBeNull();
+    expect(
+      selectNextActivity({
+        topics: [],
+        standaloneExercises: [1, 2, 3].map((id) => ({ id, orderIndex: id })),
+        completedTopicIds: new Set(),
+        attemptedExerciseIds: new Set([1, 2, 3]),
+      }).nextAction,
+    ).toBe('complete_lesson');
+  });
+
   it('selects topics/exercises in stable order and skips completed facts', () => {
     expect(
       selectNextActivity({
