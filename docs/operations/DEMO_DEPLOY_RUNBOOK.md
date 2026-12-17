@@ -323,8 +323,7 @@ bash ops/deploy/smoke.sh
 - **Dừng:** `compose.sh stop`. `compose.sh down` giữ volume; **`down -v` xoá toàn bộ dữ liệu**, trừ volume `loader-state`: muốn nạp lại từ đầu thì dùng
   `--profile load down -v`, nếu không sổ cũ còn đó. Đã bật tunnel thì thêm `--profile tunnel` vào trước `stop`, `down`
   và `up`, nếu không `cloudflared` vẫn chạy.
-- **TN.2 (backup) cắm ở đây:** một cron trên VM chạy cả khối sao lưu của mục 6, gồm bước dừng phía ghi và bật lại. Ghi ra tên tạm, mã thoát đều bằng 0 mới đổi sang tên có ngày
-  và đẩy ra ngoài VM, để lượt hỏng không đè bản tốt. Kèm file biến. Thiếu `MINIO_KMS_SECRET_KEY` thì bản sao media không đọc được.
+- **Sao lưu trước khi cập nhật:** chạy `backup.sh` (mục 10). Bản sao đó có sẵn image ID của cả bốn image trong `MANIFEST`.
 
 ## 8. Cần PO
 
@@ -333,6 +332,8 @@ bash ops/deploy/smoke.sh
 - **[CẦN PO]** Tài khoản Oracle và home region (region không đổi được sau khi tạo; chọn nơi còn máy ARM trống).
 - **[CẦN PO]** Tên miền.
 - **[CẦN PO]** Token Cloudflare Tunnel.
+- **[CẦN PO] Đích sao lưu ngoài VM** (mục 10). Ví dụ Oracle Object Storage hoặc máy PO. Trước khi có, mất VM là mất cả bản sao lưu.
+- **[CẦN PO] Tài khoản UptimeRobot hoặc Healthchecks.io** và nơi nhận cảnh báo (mục 11). Trước khi có, VM chết thì không ai được báo.
 - **[CẦN PO]** Nhà cung cấp email. Trước khi có, học viên thật không nhận được email xác thực hay đặt lại mật khẩu.
 
 ## 9. Sự cố hết RAM
@@ -374,3 +375,147 @@ bash ops/deploy/compose.sh up -d --wait
 
 **Khắc phục.** `dockerd` bị giết thì tiến trình trong container cũ có thể còn sống dù Docker báo `Exited`. Bật lại `postgres` lúc đó là hai máy chủ ghi cùng một thư mục
 dữ liệu. Khởi động lại cả máy ảo hoặc VM trước, rồi `compose.sh up -d --wait`, rồi chạy lại đúng lệnh nạp: sổ ở volume `loader-state` cho đi tiếp. Không `down -v`.
+
+## 10. Sao lưu và khôi phục (TN.2)
+
+Đã chạy trên Mac ngày 17/12/2026. **Phần VM chưa chạy.**
+
+```bash
+DEMO_VARS=<file biến> bash ops/deploy/backup.sh
+```
+
+Script chạy khối sao lưu của mục 6: dừng `frontend`, `api`, `worker` → `pg_dump` → dừng `minio` → tar volume → bật lại phía ghi, kể cả khi một bước lỗi
+hoặc script bị dừng bằng tín hiệu. Người dùng không vào được web trong lúc đó.
+
+- **Kết quả** là thư mục `~/hanlo-backup-auto/YYYYMMDD-HHMM` gồm `hanlo.dump`, `minio-data.tar`, `ai.dump` (chỉ khi chat AI đã có dữ liệu) và `MANIFEST`: sha256
+  từng file, số dòng mọi bảng `public` của DB chính (không đếm `pgboss` và `ai-postgres`), image ID của bốn image. Bước sao lưu nào hỏng thì không có
+  thư mục mới và bản cũ còn nguyên. Sao lưu xong mà phía ghi không bật lại được thì script thoát khác 0 nhưng vẫn giữ bản mới.
+- **Giữ 7 bản mới nhất.** Bản cũ chỉ bị xoá khi bản mới đã xong. Đổi bằng `BACKUP_KEEP`, đổi chỗ lưu bằng `BACKUP_DIR`.
+- **Đẩy ra ngoài VM:** đặt `BACKUP_PUSH_CMD`, script thêm đường dẫn thư mục vào cuối lệnh. Ví dụ lệnh là một script nhỏ gọi `rsync` hay `oci`. Chưa đặt thì bản sao
+  chỉ nằm trên VM và script in cảnh báo. Đẩy lỗi thì script thoát khác 0, bản tại chỗ vẫn giữ. Bản sao có email, hash mật khẩu và media: đích phải riêng tư.
+- **File biến không nằm trong bản sao.** Chép tay một lần, cất riêng khỏi bản sao (ví dụ trình quản lý mật khẩu của PO), chép lại mỗi khi đổi. Thiếu
+  `MINIO_KMS_SECRET_KEY` thì bản sao media không đọc được; thiếu `AUTH_PASSWORD_PEPPER` thì không ai đăng nhập được bằng mật khẩu.
+- Script từ chối chạy (mã 75) khi `load-demo.sh` đang chạy, và ngược lại.
+- **Cố ý dừng stack lâu thì tắt cron trước:** `backup.sh` luôn bật phía ghi lên khi kết thúc.
+- **VM mất điện giữa lúc sao lưu:** Docker không tự bật lại container đã bị dừng bằng lệnh. Chạy `compose.sh up -d --wait`. Lượt sao lưu sau tự dọn phần dở.
+
+### Lịch chạy trên VM
+
+Cron dùng giờ của máy. VM Oracle để UTC: PO đổi một lần bằng `sudo timedatectl set-timezone Asia/Ho_Chi_Minh && sudo systemctl restart cron`. Tạo thư mục log và cấu
+hình xoay vòng (`logrotate` có sẵn trên Ubuntu, chạy bằng user thường):
+
+```bash
+mkdir -p ~/hanlo-watch && cat > ~/hanlo-watch/logrotate.conf <<CONF
+$HOME/hanlo-watch/*.log {
+  size 1M
+  rotate 5
+  compress
+  missingok
+  notifempty
+}
+CONF
+```
+
+Thêm vào `crontab -e`. Cron không hiểu `~` hay biến `$HOME` ở các dòng gán, nên ghi đường dẫn đầy đủ:
+
+```
+DEMO_VARS=/home/ubuntu/hanlo-secrets/demo.vars
+# BACKUP_PUSH_CMD=<lệnh đẩy>
+# PUBLIC_URL=https://<tên miền>
+# ALERT_CMD=<lệnh báo>
+30 3 * * *  bash /home/ubuntu/hanlo/ops/deploy/backup.sh >> /home/ubuntu/hanlo-watch/backup.log 2>&1
+*/5 * * * * timeout 240 bash /home/ubuntu/hanlo/ops/deploy/watch.sh
+0 4 * * *   /usr/sbin/logrotate --state /home/ubuntu/hanlo-watch/logrotate.state /home/ubuntu/hanlo-watch/logrotate.conf
+```
+
+`/home/ubuntu/hanlo` là nơi đặt mã nguồn. Chạy tay `backup.sh` một lần trước khi bật dòng `watch.sh`, nếu không lượt kiểm đầu tiên báo thiếu bản sao lưu.
+
+### Khôi phục
+
+```bash
+DEMO_VARS=<file biến của lúc sao lưu> bash ops/deploy/restore.sh <thư mục bản sao> <project đích>
+```
+
+Thứ tự: kiểm sha256 → `pg_restore` → so số dòng từng bảng với `MANIFEST` → giải nén media → bật cả stack. Lệch ở bước nào thì dừng ở bước đó.
+
+- **Project đích phải trống.** Đã có container hay volume thì script từ chối, nên không thể ghi đè bản đang chạy. Lượt khôi phục hỏng thì xoá project đích
+  (`COMPOSE_PROJECT_NAME=<project đích> compose.sh down -v`) rồi làm lại.
+- **Diễn tập** trên máy chỉ đủ RAM cho một stack: tắt hai dòng cron của mục này, `compose.sh down` bản đang chạy (giữ volume, **không `-v`**; đã bật tunnel thì thêm
+  `--profile tunnel` vào trước `down` và `up`), khôi phục sang project tên khác, smoke, `down -v` project đó, rồi
+  `up -d --wait` bản cũ và bật lại cron. Chạy được hai stack cùng lúc thì đặt `DEMO_FRONTEND_PORT` và `DEMO_MAILPIT_PORT` cho project đích.
+- **VM mới sau sự cố:** làm mục 5 tới hết bước file biến, rồi khôi phục vào project `hanlo-demo-verify` (tên mặc định của compose).
+- Lệnh cho project khác tên mặc định phải có `COMPOSE_PROJECT_NAME=<project>` ở trước, kể cả `smoke.sh`.
+- Chỉ cần lùi DB, media còn nguyên: dùng khối lệnh ở mục 7 với `hanlo.dump`.
+
+### Số đo trên Mac, 17/12/2026
+
+Dữ liệu chỉ nạp một phần (121.865 từ, giáo trình cấp 1, khoá chủ đề HSK1, đề `mock-01`, 27 file media), nên dùng để kiểm quy trình. Với dữ liệu đủ, phần
+DB và media lâu hơn: xem số của khối lệnh mục 6 (`hanlo.dump` 21 MB, `minio-data.tar` 451 MB).
+
+| Phép đo | Kết quả |
+| --- | --- |
+| Kích thước một bản sao | 31 MB: `hanlo.dump` 13,7 MB, `minio-data.tar` 18,3 MB, `ai.dump` 5 KB |
+| Thời gian dừng phía ghi, bốn lượt đạt | 36, 39, 40, 40 giây; riêng bật lại và chờ healthy khoảng 31 giây |
+| Khôi phục sang project trống tới khi mọi dịch vụ healthy (RTO), hai lượt | 123 và 124 giây. Lượt đầu: DB và so số đếm 18, `ai-postgres` 39, media 1, bật stack 65 |
+| Sau khôi phục | 96 bảng trùng số đếm, `No pending migrations to apply.`, smoke đạt (có đăng nhập và phát audio) |
+| Lượt hỏng: `postgres` dừng trước `pg_dump` | mã 1, không có thư mục mới, bản cũ trùng sha256, phía ghi và `postgres` healthy lại sau 24 giây |
+| Lượt bị `SIGTERM`, lượt bị đóng nơi nhận log (như đứt SSH) | thoát khác 0, không có thư mục mới, phía ghi healthy lại |
+
+RTO trên chưa gồm thời gian dựng VM, chép image và chép bản sao lên VM. `bash ops/deploy/selfcheck.sh` kiểm logic của cả ba script bằng `docker` giả, không cần stack.
+
+## 11. Giám sát (TN.3)
+
+Không có dịch vụ giám sát nào chạy thêm (ADR-008). `watch.sh` chạy từ cron mỗi 5 phút (mục 10), ghi một dòng vào `~/hanlo-watch/watch.log`:
+
+| Kiểm | Báo lỗi khi |
+| --- | --- |
+| `compose ps` | một trong 10 dịch vụ thường trực không `healthy`; thêm `cloudflared` khi đã bật tunnel |
+| Web | `http://127.0.0.1:3400/privacy` không trả lời trong 10 giây |
+| Web gọi API, API gọi DB | `GET /api/v1/health` gọi từ trong container `frontend` không trả 200 |
+| Đường công khai | đặt `PUBLIC_URL` mà `<PUBLIC_URL>/privacy` không trả lời |
+| Đĩa | còn dưới 15% (`MIN_DISK_PCT`) |
+| RAM | còn dưới 1.024 MB (`MIN_RAM_MB`), xem mục 9 |
+| Sao lưu | không có bản nào trong 26 giờ (`MAX_BACKUP_HOURS`) |
+
+**`/api/v1/health` không mở ra ngoài.** Frontend không chuyển tiếp đường này (trả 404, đo 17/12/2026), nên `PUBLIC_URL/api/v1/health` không dùng để theo dõi được.
+`/privacy` chỉ chứng minh tunnel và frontend còn sống; API và DB do `watch.sh` kiểm từ bên trong.
+
+**Cảnh báo.** `ALERT_CMD` được gọi đúng một lần khi đổi từ OK sang LỖI và một lần khi hồi phục, với nội dung ở cuối lệnh. Lệnh báo lỗi thì lượt sau gửi lại. Lỗi thứ hai
+xuất hiện khi lỗi đầu chưa hết thì chỉ có trong log. Trong lúc `backup.sh` dừng phía ghi, `watch.sh` ghi `BỎ QUA`; sao lưu treo quá 30 phút thì kiểm bình thường trở lại.
+
+| Nhận được | Làm gì trước |
+| --- | --- |
+| `<dịch vụ> exited` hoặc `unhealthy` | `compose.sh logs --since 30m <dịch vụ>`, rồi `compose.sh up -d --wait` |
+| `docker không trả lời`, `RAM còn …` | mục 9 |
+| `đĩa còn …` | `docker system df`; xoá image của bản cũ sau khi smoke bản mới đạt |
+| `không có bản sao lưu nào` | `tail ~/hanlo-watch/backup.log`, chạy tay `backup.sh` |
+| `địa chỉ công khai không trả lời` | `compose.sh --profile tunnel logs --since 30m cloudflared`, trang trạng thái Cloudflare |
+
+### Đọc log
+
+Mọi container ghi log `json-file`, tối đa 3 file 10 MB mỗi container (kiểm bằng `docker inspect`, 17/12/2026). Container bị tạo lại thì log cũ mất theo.
+
+```bash
+DEMO_VARS=<file biến> bash ops/deploy/compose.sh logs --since 1h --timestamps api worker
+```
+
+Tìm một lỗi theo `requestId` (cờ `-F` để tìm đúng chuỗi):
+
+```bash
+DEMO_VARS=<file biến> bash ops/deploy/compose.sh logs --since 24h --timestamps --no-color api | grep -F 'requestId=<id>'
+```
+
+- `api` chỉ ghi `requestId` cho lỗi 500 không lường trước: `Unhandled <tên lỗi> (requestId=…)`. Lỗi 4xx không có trong log.
+- `requestId` nằm ở `meta.requestId` và header `X-Request-ID` của API. Web không hiện mã này cho người dùng, nên với lỗi trên web hãy
+  tìm theo giờ: `… logs --since 30m --timestamps --no-color api | grep Unhandled`.
+- Giờ trong log của container là UTC.
+
+### Báo từ ngoài VM
+
+VM chết thì `watch.sh` chết theo, nên cần một dịch vụ ở ngoài. Tạo tài khoản là việc của PO (mục 8). Chọn một, hoặc dùng cả hai:
+
+- **Healthchecks.io** báo khi VM **ngừng ping**; bắt được cả lỗi API, DB và sao lưu. Tạo hai check: "watch" chu kỳ 5 phút, trễ cho phép 15 phút; "backup" chu kỳ 1 ngày, trễ cho
+  phép 2 giờ. Mỗi check có địa chỉ ping riêng: ở crontab, chèn `HEARTBEAT_URL=<địa chỉ của check>` vào ngay trước `timeout` (dòng `watch.sh`) và trước `bash` (dòng `backup.sh`).
+  `watch.sh` chỉ ping khi OK. `backup.sh` ping khi mọi bước xong, gồm bước đẩy nếu có đặt `BACKUP_PUSH_CMD`; chưa đặt thì vẫn ping dù chưa có bản ngoài VM. Địa chỉ ping là bí mật: ai có nó thì ping giả được.
+- **UptimeRobot** gọi vào từ Internet; bắt được lỗi tunnel, tên miền và chứng chỉ. Tạo monitor loại HTTP(s), địa chỉ `<PUBLIC_URL>/privacy`, chu kỳ 5 phút. Không dùng `/api/v1/health`
+  (404 như trên).
