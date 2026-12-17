@@ -125,6 +125,7 @@ export class LessonActivityAttemptDto {
   attemptId!: number;
   exerciseId!: number;
   attemptNumber!: number;
+  /** `null`, like `score`, for `speaking_repeat`: done but not graded (Q531). */
   isCorrect!: boolean | null;
   score!: number | null;
   durationSeconds!: number | null;
@@ -159,7 +160,7 @@ export class LessonActivityExerciseDto {
   id!: number;
   topicId!: number | null;
 
-  /** Only publishable types reach learners; `speaking_repeat` never does. */
+  /** Only publishable types reach learners. */
   @ApiProperty({ enum: PUBLIC_LESSON_EXERCISE_TYPES })
   type!: ExerciseType;
 

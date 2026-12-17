@@ -457,8 +457,7 @@ describe('Lesson activity summary (Q43) E2E', () => {
       topicId: topicIds.vocab1,
     });
     await createExercise(lessonId, 'fill', 'fill_blank', 2);
-    // The publish-readiness trigger rejects a published speaking_repeat, so
-    // it can only exist as draft; the type filter itself is unit-tested.
+    // Without audio a speaking_repeat can only exist as a draft (Q531).
     await createExercise(lessonId, 'speaking', 'speaking_repeat', 3, {
       status: 'draft',
     });

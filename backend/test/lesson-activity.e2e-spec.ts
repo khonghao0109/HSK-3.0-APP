@@ -1127,24 +1127,117 @@ describe('Lesson Activity Attempt & Progress V1 E2E', () => {
       .expect(404);
   });
 
-  it('17. keeps speaking_repeat draft-only and unavailable to runtime', async () => {
+  it('17. records speaking_repeat as done without a score, mistake or review (Q531)', async () => {
+    const submit = (key: string, answer: object) =>
+      post(`/learning/exercises/${speakingId}/attempts`, key).send({
+        answer,
+        durationSeconds: 3,
+      });
+    const reviewsBefore = await prisma.reviewCard.count({ where: { userId } });
     await post(
       `/learning/lessons/${speakingLessonId}/start`,
       'speaking-start-01',
     )
       .send({})
       .expect(201);
-    await post(
-      `/learning/exercises/${speakingId}/attempts`,
-      'speaking-attempt-1',
-    )
-      .send({ answer: { audioId: 'not-trusted' }, durationSeconds: 3 })
-      .expect(404);
-    await expect(
-      prisma.lessonExerciseAttempt.count({
-        where: { userId, exerciseId: speakingId },
+    // Still a draft.
+    await submit('speaking-attempt-1', { done: true }).expect(404);
+
+    const audio = await prisma.media.create({
+      data: {
+        url: `https://cdn.example.test/activity-speaking-${suffix}.mp3`,
+        type: 'audio',
+        processingStatus: 'ready',
+      },
+    });
+    const published = { status: 'published', publishedAt: new Date() } as const;
+    await prisma.lessonExercise.update({
+      where: { id: speakingId },
+      data: { mediaId: audio.id, ...published },
+    });
+    const [rightId, wrongId] = await Promise.all(
+      [2, 3].map(async (orderIndex) => {
+        const { id } = await prisma.lessonExercise.create({
+          data: {
+            lessonId: speakingLessonId,
+            type: 'fill_blank',
+            prompt: 'Type A',
+            content: {},
+            answer: { acceptedTexts: ['A'] },
+            orderIndex,
+            ...published,
+          },
+        });
+        return id;
       }),
-    ).resolves.toBe(0);
+    );
+
+    // The recording never reaches the server.
+    for (const [key, answer] of [
+      ['speaking-bad-audio', { done: true, audio: 'AAAA' }],
+      ['speaking-bad-false', { done: false }],
+      ['speaking-bad-empty', {}],
+    ] as const) {
+      await submit(key, answer).expect(400);
+    }
+    const first = await submit('speaking-attempt-2', { done: true }).expect(
+      201,
+    );
+    expect(first.body.data).toMatchObject({
+      exerciseId: speakingId,
+      attemptNumber: 1,
+      isCorrect: null,
+      score: null,
+      media: { id: audio.id },
+    });
+    expect(first.body.data).not.toHaveProperty('correctAnswer');
+    expect(first.body.data).not.toHaveProperty('toneMismatch');
+    const replay = await submit('speaking-attempt-2', { done: true }).expect(
+      201,
+    );
+    expect(replay.body.data).toEqual(first.body.data);
+    const stored = await prisma.lessonExerciseAttempt.findMany({
+      where: { userId, exerciseId: speakingId },
+      select: { answer: true, isCorrect: true, score: true, detailJson: true },
+    });
+    expect(stored).toEqual([
+      {
+        answer: { done: true },
+        isCorrect: null,
+        score: null,
+        detailJson: { requestHash: expect.any(String) },
+      },
+    ]);
+
+    await post(`/learning/exercises/${rightId}/attempts`, 'speaking-fill-right')
+      .send({ answer: { text: 'A' } })
+      .expect(201);
+    const complete = (key: string) =>
+      post(`/learning/lessons/${speakingLessonId}/complete`, key).send({});
+    await complete('speaking-done-early').expect(409);
+    await post(`/learning/exercises/${wrongId}/attempts`, 'speaking-fill-wrong')
+      .send({ answer: { text: 'B' } })
+      .expect(201);
+    await complete('speaking-done-01').expect(201);
+    const progress = await get(`/progress/lessons/${speakingLessonId}`).expect(
+      200,
+    );
+    // (100 + 0) / 2: the ungraded attempt is done but not averaged.
+    expect(progress.body.data).toMatchObject({
+      status: 'done',
+      completionPercent: 100,
+      score: 50,
+    });
+
+    const mistakes = await get(
+      `/learning/mistakes?source=lesson&lessonId=${speakingLessonId}`,
+    ).expect(200);
+    expect(
+      (mistakes.body.data as { id: number }[]).map((item) => item.id),
+    ).toEqual([wrongId]);
+    await expect(prisma.reviewCard.count({ where: { userId } })).resolves.toBe(
+      reviewsBefore,
+    );
   });
 
   it('18. explicitly completes a started content-only lesson', async () => {

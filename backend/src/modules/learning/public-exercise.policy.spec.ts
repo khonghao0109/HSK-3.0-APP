@@ -5,7 +5,7 @@ import {
 } from './public-exercise.policy';
 
 describe('public LessonExercise policy', () => {
-  it('allows only the six publishable Lesson Activity types', () => {
+  it('allows every publishable Lesson Activity types', () => {
     expect([...PUBLIC_LESSON_EXERCISE_TYPES].sort()).toEqual(
       [
         'mcq',
@@ -14,9 +14,9 @@ describe('public LessonExercise policy', () => {
         'arrange_sentence',
         'matching',
         'dictation',
+        'speaking_repeat',
       ].sort(),
     );
-    expect(PUBLIC_LESSON_EXERCISE_TYPES).not.toContain('speaking_repeat');
     expect(PUBLIC_LESSON_EXERCISE_WHERE).toMatchObject({
       AND: expect.arrayContaining([
         { status: 'published', deletedAt: null },
@@ -24,7 +24,9 @@ describe('public LessonExercise policy', () => {
         {
           OR: expect.arrayContaining([
             expect.objectContaining({
-              type: { in: ['listening_choice', 'dictation'] },
+              type: {
+                in: ['listening_choice', 'dictation', 'speaking_repeat'],
+              },
               media: {
                 is: {
                   type: 'audio',
@@ -63,33 +65,36 @@ describe('public LessonExercise policy', () => {
     });
   });
 
-  it('projects the audio of a dictation exercise (M3.7)', () => {
-    expect(
-      projectPublicExerciseMedia('dictation', {
+  it.each(['dictation', 'speaking_repeat'])(
+    'projects the audio of a %s exercise (M3.7, Q531)',
+    (type) => {
+      expect(
+        projectPublicExerciseMedia(type, {
+          id: 8,
+          url: 'https://cdn.example.test/audio/8.mp3',
+          type: 'audio',
+          mimeType: 'audio/mpeg',
+          duration: 4,
+          storageKey: 'private/key.mp3',
+        }),
+      ).toEqual({
         id: 8,
         url: 'https://cdn.example.test/audio/8.mp3',
         type: 'audio',
         mimeType: 'audio/mpeg',
         duration: 4,
-        storageKey: 'private/key.mp3',
-      }),
-    ).toEqual({
-      id: 8,
-      url: 'https://cdn.example.test/audio/8.mp3',
-      type: 'audio',
-      mimeType: 'audio/mpeg',
-      duration: 4,
-    });
-    expect(
-      projectPublicExerciseMedia('fill_blank', {
-        id: 8,
-        url: 'https://cdn.example.test/audio/8.mp3',
-        type: 'audio',
-        mimeType: 'audio/mpeg',
-        duration: 4,
-      }),
-    ).toBeNull();
-  });
+      });
+      expect(
+        projectPublicExerciseMedia('fill_blank', {
+          id: 8,
+          url: 'https://cdn.example.test/audio/8.mp3',
+          type: 'audio',
+          mimeType: 'audio/mpeg',
+          duration: 4,
+        }),
+      ).toBeNull();
+    },
+  );
 
   it('projects only replay-safe audio fields for listening_choice', () => {
     expect(

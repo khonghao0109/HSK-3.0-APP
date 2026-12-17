@@ -491,7 +491,7 @@ describe('Exercise Authoring & Media Lifecycle V1 E2E', () => {
     });
   });
 
-  it('6. stores speaking_repeat as draft but rejects publish with a safe 422', async () => {
+  it('6. publishes speaking_repeat only with ready sample audio (Q531)', async () => {
     const created = await adminPost('/admin/cms/exercises')
       .send({
         lessonId,
@@ -512,12 +512,49 @@ describe('Exercise Authoring & Media Lifecycle V1 E2E', () => {
       `/admin/cms/exercises/${speakingExerciseId}/revisions/${speakingRevisionId}/publish`,
     ).expect(422);
     expect(rejected.body.error).toMatchObject({
-      code: 'EXERCISE_TYPE_NOT_PUBLISHABLE',
+      code: 'media_required',
+      details: { path: 'mediaId' },
     });
-    expect(rejected.body.error.message).toMatch(
-      /speaking_repeat.*unsupported/i,
-    );
     expect(JSON.stringify(rejected.body)).not.toContain('referenceText');
+
+    const pendingAudio = await prisma.media.create({
+      data: {
+        url: `https://cdn.example.test/exercise/${suffix}/speaking.mp3`,
+        type: 'audio',
+        processingStatus: 'pending',
+      },
+    });
+    const revise = async (mediaId: number) => {
+      const revision = await adminPost(
+        `/admin/cms/exercises/${speakingExerciseId}/revisions`,
+      )
+        .send({
+          type: 'speaking_repeat',
+          prompt: 'Repeat 你好',
+          content: { referenceText: '你好' },
+          answer: {},
+          explanation: null,
+          mediaId,
+          orderIndex: 20,
+        })
+        .expect(201);
+      const revisionId = revision.body.data.revision.id as number;
+      await review(speakingExerciseId, revisionId, 'approved');
+      return revisionId;
+    };
+    const notReady = await adminPost(
+      `/admin/cms/exercises/${speakingExerciseId}/revisions/${await revise(pendingAudio.id)}/publish`,
+    ).expect(422);
+    expect(notReady.body.error.code).toBe('listening_media_not_ready');
+
+    const published = await publish(
+      speakingExerciseId,
+      await revise(readyAudioId),
+    );
+    expect(published.data.exercise).toMatchObject({
+      status: 'published',
+      mediaId: readyAudioId,
+    });
   });
 
   it('7. rejects non-ready listening media and publishes ready audio', async () => {

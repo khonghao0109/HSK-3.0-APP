@@ -240,7 +240,7 @@ describe('LessonExercise import validation contract', () => {
     });
   });
 
-  it('accepts a speaking_repeat row only as draft import content', () => {
+  it('marks a speaking_repeat row without audio as not publishable yet', () => {
     const result = validateExerciseImportRows([
       {
         ...validRow,

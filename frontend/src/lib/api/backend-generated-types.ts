@@ -5247,6 +5247,7 @@ export interface components {
             attemptId: number;
             exerciseId: number;
             attemptNumber: number;
+            /** @description `null`, like `score`, for `speaking_repeat`: done but not graded (Q531). */
             isCorrect: boolean | null;
             score: number | null;
             durationSeconds: number | null;
@@ -5259,10 +5260,10 @@ export interface components {
         };
         LessonActivityExerciseDto: {
             /**
-             * @description Only publishable types reach learners; `speaking_repeat` never does.
+             * @description Only publishable types reach learners.
              * @enum {string}
              */
-            type: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "matching" | "dictation";
+            type: "mcq" | "fill_blank" | "listening_choice" | "arrange_sentence" | "speaking_repeat" | "matching" | "dictation";
             content: {
                 [key: string]: unknown;
             } | unknown[];

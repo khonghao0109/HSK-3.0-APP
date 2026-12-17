@@ -403,7 +403,9 @@ describe('TL-21: loại bài tập chưa xuất bản được', () => {
     expect(exercisePublishBlockReason('speaking_repeat')).toBe(
       EXERCISE_UNPUBLISHABLE_REASON,
     );
-    expect(EXERCISE_UNPUBLISHABLE_REASON).toBe('Loại này chưa xuất bản được.');
+    expect(EXERCISE_UNPUBLISHABLE_REASON).toBe(
+      'Loại này chưa xuất bản được: chờ player web và mobile.',
+    );
     for (const type of [
       'mcq',
       'listening_choice',

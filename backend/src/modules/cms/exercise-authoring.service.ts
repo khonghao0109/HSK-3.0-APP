@@ -424,13 +424,6 @@ export class ExerciseAuthoringService {
           revisionId,
         );
         const snapshot = parseExerciseSnapshot(revision.snapshot, 'publish');
-        if (snapshot.type === ExerciseType.speaking_repeat) {
-          throw new UnprocessableEntityException({
-            code: 'EXERCISE_TYPE_NOT_PUBLISHABLE',
-            message:
-              'speaking_repeat is unsupported for publishing in Lesson Activity V1.',
-          });
-        }
         const revisionHash = assertExerciseRevisionHash(
           snapshot,
           revision.contentHash,
@@ -885,13 +878,6 @@ export function parseExerciseSnapshot(
     );
   } catch (error) {
     if (error instanceof LessonExerciseAuthoringValidationError) {
-      if (error.code === 'unsupported_publish_type') {
-        throw new UnprocessableEntityException({
-          code: 'EXERCISE_TYPE_NOT_PUBLISHABLE',
-          message:
-            'speaking_repeat is unsupported for publishing in Lesson Activity V1.',
-        });
-      }
       throw authoringException(error);
     }
     throw error;

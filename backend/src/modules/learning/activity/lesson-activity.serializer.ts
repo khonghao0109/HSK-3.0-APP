@@ -120,7 +120,7 @@ function readSnapshotCorrectAnswer(
       return isStringArray(value.tokenIds)
         ? { tokenIds: value.tokenIds }
         : undefined;
-    // matching has no answer key; speaking_repeat never reaches a learner.
+    // matching and speaking_repeat have no answer key.
     default:
       return undefined;
   }

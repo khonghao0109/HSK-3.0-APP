@@ -10,10 +10,7 @@ import {
   PUBLIC_LESSON_WORD_WHERE,
   PUBLIC_TOPIC_WHERE,
 } from '../../../common/policies/lesson-readiness.policy';
-import {
-  PUBLIC_LESSON_EXERCISE_TYPES,
-  PUBLIC_LESSON_EXERCISE_WHERE,
-} from '../public-exercise.policy';
+import { PUBLIC_LESSON_EXERCISE_WHERE } from '../public-exercise.policy';
 import { LessonActivityService } from './lesson-activity.service';
 
 const LEVEL = { id: 7, code: 'HSK7_9', name: 'HSK 7-9' };
@@ -416,9 +413,6 @@ describe('LessonActivityService.getLessonActivity sections', () => {
     });
     expect(graphQuery.select.exercises.where).toBe(
       PUBLIC_LESSON_EXERCISE_WHERE,
-    );
-    expect(PUBLIC_LESSON_EXERCISE_TYPES).not.toContain(
-      ExerciseType.speaking_repeat,
     );
     expect(tx.lessonWord.count).toHaveBeenCalledWith({
       where: { lessonId: 301, ...PUBLIC_LESSON_WORD_WHERE },
