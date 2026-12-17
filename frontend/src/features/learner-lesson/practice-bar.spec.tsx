@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PracticeBar } from './practice-bar';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({}) }));
+
 class FakeRecorder {
   state: 'inactive' | 'recording' = 'inactive';
   mimeType = 'audio/webm';
@@ -89,7 +91,7 @@ describe('PracticeBar (Pha G2b)', () => {
     expect(screen.getByRole('button', { name: 'Tiếp' })).toBeInTheDocument();
   });
 
-  it('Nói records the word for up to 5 s, then plays it back with nothing sent', async () => {
+  it('Nói records the word for up to 4.5 s, then plays it back with nothing sent', async () => {
     vi.useFakeTimers();
     const { speak } = renderBar();
     const say = screen.getByRole('button', { name: 'Nói' });
@@ -98,15 +100,15 @@ describe('PracticeBar (Pha G2b)', () => {
 
     expect(say).toHaveAttribute('aria-pressed', 'true');
     expect(document.querySelector('.g-sheet__title')?.textContent).toBe(
-      'Đang ghi âm 0:00, tối đa 5 giây',
+      'Đang ghi âm 0:00, tối đa 4,5 giây',
     );
-    expect(screen.getByText(', tối đa 5 giây')).toHaveClass('sr-only');
+    expect(screen.getByText(', tối đa 4,5 giây')).toHaveClass('sr-only');
     expect(document.querySelector('.g-sheet__text')?.textContent).toBe(
-      'Đọc to 我 (wǒ). Tự dừng sau 5 giây.',
+      'Đọc to 我 (wǒ). Tự dừng sau 4,5 giây.',
     );
     expect(status()).toBe('Đang ghi âm');
 
-    act(() => vi.advanceTimersByTime(5000));
+    act(() => vi.advanceTimersByTime(4500));
     expect(say).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByText('Đã ghi xong')).toBeInTheDocument();
     expect(status()).toBe('Đã ghi xong. Bấm Bạn đọc để so với giọng mẫu.');
@@ -120,6 +122,32 @@ describe('PracticeBar (Pha G2b)', () => {
     expect(played).toEqual(['blob:take']);
     fireEvent.click(screen.getByRole('button', { name: 'Giọng mẫu' }));
     expect(speak).toHaveBeenCalledWith('我', 0.9);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('offers "Chấm thanh điệu" only for a word of at most two syllables (M7.2 1b)', async () => {
+    const checkable = async (props: Parameters<typeof renderBar>[0]) => {
+      const { unmount } = renderBar(props);
+      await act(async () =>
+        fireEvent.click(screen.getByRole('button', { name: 'Nói' })),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Dừng ghi' }));
+      const note = document.querySelector('.g-sheet__note')?.textContent;
+      const shown = screen.queryByRole('button', { name: 'Chấm thanh điệu' });
+      unmount();
+      return [shown !== null, note];
+    };
+    const local =
+      'Bản ghi chỉ nằm trên máy này, không gửi đi và mất khi rời màn hình.';
+    expect(await checkable({ wordId: 7 })).toEqual([
+      true,
+      'Bản ghi chỉ nằm trên máy này, trừ khi bạn bấm Chấm thanh điệu; khi đó bản ghi được gửi để chấm rồi bỏ ngay.',
+    ]);
+    expect(await checkable({})).toEqual([false, local]);
+    expect(await checkable({ wordId: 7, hanzi: '图书馆' })).toEqual([
+      false,
+      local,
+    ]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

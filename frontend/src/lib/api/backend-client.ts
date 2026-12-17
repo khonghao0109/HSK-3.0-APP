@@ -19,7 +19,7 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/users\/me\/consents$/,
   /^\/api\/v1\/users\/me\/consents\/accept$/,
   // M1.7b2 B3 (Q190): the two optional consents a learner can switch.
-  /^\/api\/v1\/users\/me\/consents\/optional\/(?:analytics|marketing)$/,
+  /^\/api\/v1\/users\/me\/consents\/optional\/(?:analytics|marketing|pronunciation)$/,
   // M1.7b2 B2b (Q189): data export and account deletion, allowed while blocked.
   /^\/api\/v1\/users\/me\/data-exports$/,
   /^\/api\/v1\/users\/me\/data-exports\/\d+\/download$/,
@@ -200,6 +200,8 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/ai\/conversations\/[1-9]\d*$/,
   /^\/api\/v1\/ai\/messages\/[1-9]\d*\/feedback$/,
   /^\/api\/v1\/ai\/settings$/,
+  // M7.2 1b: tone check of one recorded word (A.17).
+  /^\/api\/v1\/pronunciation\/assessments$/,
 ];
 
 /**
@@ -242,10 +244,13 @@ type StreamRequestOptions = {
 
 type UploadOptions = {
   token: string;
-  idempotencyKey: string;
+  /** Omitted for recordings (Q528): no Idempotency-Key is sent. */
+  idempotencyKey?: string;
   /** Header multipart nguyên văn (có boundary). */
   contentType: string;
   body: ArrayBuffer;
+  /** Default MEDIA_UPLOAD_BFF_TIMEOUT_MS. */
+  timeoutMs?: number;
 };
 
 type RequestOptions = {
@@ -410,7 +415,7 @@ export function createBackendClient(options: ClientOptions) {
       const controller = new AbortController();
       const timer = setTimeout(
         () => controller.abort(),
-        MEDIA_UPLOAD_BFF_TIMEOUT_MS,
+        request.timeoutMs ?? MEDIA_UPLOAD_BFF_TIMEOUT_MS,
       );
       try {
         const headers = new Headers({
@@ -418,8 +423,9 @@ export function createBackendClient(options: ClientOptions) {
           'x-request-id': requestId,
           authorization: `Bearer ${request.token}`,
           'content-type': request.contentType,
-          'idempotency-key': request.idempotencyKey,
         });
+        if (request.idempotencyKey)
+          headers.set('idempotency-key', request.idempotencyKey);
         if (forwardedFor) headers.set('x-forwarded-for', forwardedFor);
         const response = await fetchImpl(new URL(path, options.baseUrl), {
           method: 'POST',
@@ -448,7 +454,9 @@ export function createBackendClient(options: ClientOptions) {
             message: 'The upstream request timed out.',
             retryable: true,
             requestId,
-            code: MEDIA_UPLOAD_BFF_TIMEOUT_CODE,
+            ...(request.timeoutMs === undefined
+              ? { code: MEDIA_UPLOAD_BFF_TIMEOUT_CODE }
+              : {}),
           });
         }
         throw new BackendRequestError(

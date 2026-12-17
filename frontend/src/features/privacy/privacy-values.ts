@@ -26,6 +26,6 @@ export const ACCOUNT_DELETION_CODES: ReadonlyMap<string, number> = new Map([
   ['LAST_ADMIN_REQUIRED', 409],
 ]);
 
-/** Q190: the optional consents B3 lets a learner switch (M1.7b2 B3). */
-export type OptionalConsentType = 'analytics' | 'marketing';
+/** Q190, M7.2: the optional consents a learner switches. */
+export type OptionalConsentType = 'analytics' | 'marketing' | 'pronunciation';
 export type OptionalConsentState = Record<OptionalConsentType, boolean>;

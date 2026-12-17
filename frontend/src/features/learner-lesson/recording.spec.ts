@@ -73,8 +73,8 @@ describe('recordingClock', () => {
 });
 
 describe('useRecorder', () => {
-  it('limits a word to 5 s and a sentence to 10 s (Q-G10)', () => {
-    expect(RECORD_LIMIT_MS).toEqual({ word: 5000, sentence: 10_000 });
+  it('limits a word to 4.5 s (M7.2: the backend refuses 5 s) and a sentence to 10 s (Q-G10)', () => {
+    expect(RECORD_LIMIT_MS).toEqual({ word: 4500, sentence: 10_000 });
   });
 
   it('stops by itself at the limit, frees the mic and keeps the take in memory', async () => {
@@ -88,10 +88,11 @@ describe('useRecorder', () => {
     expect(result.current.elapsedMs).toBeGreaterThanOrEqual(3000);
     expect(result.current.state).toBe('recording');
 
-    act(() => vi.advanceTimersByTime(2000));
+    act(() => vi.advanceTimersByTime(1500));
     expect(result.current.state).toBe('recorded');
     expect(stopTrack).toHaveBeenCalledTimes(1);
     expect(result.current.url).toBe('blob:rec-1');
+    expect(result.current.blob).toBe(createObjectURL.mock.calls[0]?.[0]);
   });
 
   it('a sentence keeps recording past 5 s until 10 s', async () => {
@@ -113,6 +114,7 @@ describe('useRecorder', () => {
 
     await act(() => result.current.start());
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:rec-1');
+    expect(result.current.blob).toBeNull();
     act(() => result.current.stop());
     expect(result.current.url).toBe('blob:rec-2');
   });

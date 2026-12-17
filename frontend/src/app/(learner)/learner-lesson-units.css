@@ -1133,6 +1133,157 @@
   width: 100%;
 }
 
+/* M7.2 1b: "Chấm thanh điệu" (mẫu web/pronunciation.html .uxb-syl): một ô mỗi
+   âm tiết; màu luôn đi cùng icon và chữ. */
+/* Màn thấp: bảng tự cuộn, thanh Nghe · Nói · Tiếp và nút đóng vẫn bấm được. */
+.learner-app .lu-flow .g-dock .g-sheet {
+  max-height: calc(100dvh - 13rem);
+  overflow-y: auto;
+}
+
+.learner-app .lu-flow .g-dock .g-sheet > * {
+  flex: none;
+}
+
+.learner-app .lu-flow .pc {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.learner-app .lu-flow .pc__status {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+/* Rỗng vẫn phải hiện với trình đọc màn hình: chỉ bỏ khoảng cách của nó. */
+.learner-app .lu-flow .pc__status:empty {
+  margin-top: calc(-1 * var(--sp-3));
+}
+
+.learner-app .lu-flow .pc :is(p, ul) {
+  margin: 0;
+}
+
+.learner-app .lu-flow .pc__trial {
+  justify-self: start;
+  padding: 2px var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--amber-100);
+  color: var(--text-on-amber);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.learner-app .lu-flow .pc__syllables {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--sp-3);
+  padding: 0;
+  list-style: none;
+}
+
+.learner-app .lu-flow .pc__syllable {
+  --pc: var(--stone-700);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--cream-100);
+  color: var(--text-body);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.learner-app .lu-flow .pc__syllable.is-ok {
+  --pc: var(--jade-800);
+}
+
+.learner-app .lu-flow .pc__syllable.is-warn {
+  --pc: var(--text-on-amber);
+}
+
+.learner-app .lu-flow .pc__syllable.is-bad {
+  --pc: var(--red-800);
+}
+
+.learner-app .lu-flow .pc__syllable b {
+  color: var(--pc);
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.learner-app .lu-flow .pc__syllable:is(.is-warn, .is-bad) b {
+  text-decoration: underline wavy;
+  text-underline-offset: 6px;
+}
+
+.learner-app .lu-flow .pc__pinyin {
+  color: var(--text-strong);
+  font-size: var(--fs-md);
+}
+
+.learner-app .lu-flow .pc__verdict {
+  display: flex;
+  gap: 4px;
+  color: var(--pc);
+  font-weight: 600;
+}
+
+.learner-app .lu-flow .pc__verdict .icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.learner-app .lu-flow .pc__fine {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.learner-app .lu-flow .pc__withdraw {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--jade-800);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Trang chi tiết từ: nút ghi cạnh nút loa; bảng ghi là một mục của trang. */
+.learner-app .word__say {
+  display: flex;
+  align-items: center;
+}
+
+.learner-app .word__rec[aria-pressed='true'] {
+  background: var(--red-100);
+  color: var(--red-700);
+}
+
+.learner-app .word-rec {
+  display: contents;
+}
+
+.learner-app .word-rec .g-sheet {
+  max-width: none;
+  margin-bottom: 0;
+  box-shadow: var(--shadow-card);
+}
+
+@media (max-width: 1023px) {
+  .learner-app .word-rec .g-sheet {
+    margin-top: var(--sp-3);
+  }
+}
+
 /* Câu ví dụ */
 .learner-app .lu-flow .g-ex {
   display: flex;

@@ -10,15 +10,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const OFF = { analytics: false, marketing: false };
+const OFF = { analytics: false, marketing: false, pronunciation: false };
 
 describe('OptionalConsentSwitches (M1.7b2 B3, Q190)', () => {
   it('shows one labelled, described switch per optional consent, from the backend state', () => {
-    render(
-      <OptionalConsentSwitches
-        initial={{ analytics: true, marketing: false }}
-      />,
-    );
+    render(<OptionalConsentSwitches initial={{ ...OFF, analytics: true }} />);
     const analytics = screen.getByRole('switch', {
       name: 'Phân tích sản phẩm',
     });
@@ -31,7 +27,10 @@ describe('OptionalConsentSwitches (M1.7b2 B3, Q190)', () => {
     expect(marketing).not.toBeChecked();
     expect(analytics).toHaveAccessibleDescription(/cải thiện bài học/u);
     expect(marketing).toHaveAccessibleDescription(/email/u);
-    expect(screen.getAllByRole('switch')).toHaveLength(2);
+    expect(
+      screen.getByRole('switch', { name: 'Chấm phát âm bằng bản ghi' }),
+    ).toHaveAccessibleDescription(/không lưu bản ghi và kết quả/u);
+    expect(screen.getAllByRole('switch')).toHaveLength(3);
   });
 
   it('saves a change through the BFF and keeps it', async () => {
@@ -103,11 +102,7 @@ describe('OptionalConsentSwitches (M1.7b2 B3, Q190)', () => {
 
   it('takes the state a server re-read brings after the load error (UI-UP 2b3)', () => {
     const { rerender } = render(<OptionalConsentSwitches initial={null} />);
-    rerender(
-      <OptionalConsentSwitches
-        initial={{ analytics: true, marketing: false }}
-      />,
-    );
+    rerender(<OptionalConsentSwitches initial={{ ...OFF, analytics: true }} />);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(
       screen.getByRole('switch', { name: 'Phân tích sản phẩm' }),

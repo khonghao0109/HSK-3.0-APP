@@ -386,6 +386,7 @@ export function VocabularyUnitFlow(props: Props) {
             voice={available}
             speak={speak}
             onNext={() => go(index + 1)}
+            wordId={step.kind === 'card' ? word.id : undefined}
             strokeCache={step.kind === 'card' ? strokeCache : undefined}
           />
         </footer>
