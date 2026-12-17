@@ -43,13 +43,25 @@ ADR-008 §8), không qua file `.env` trong image.
 
 ### Chấm phát âm: `ffmpeg` và model (M7.2, Q500)
 
-Stage `pronunciation` của `backend/Dockerfile` tải ba file ghim sha256 (mã nguồn ffmpeg 5.1.9, model `zh-aishell3-pinyin`, LICENSE MIT của model),
+Stage `pronunciation` của `backend/Dockerfile` tải năm file ghim sha256 (mã nguồn ffmpeg 5.1.9, model `zh-aishell3-pinyin` và ba file LICENSE),
 biên dịch ffmpeg và kiểm ngay trong build: đọc được WAV mẫu, từ chối playlist giả, `http:` và `file:`. Image nhận:
 
 - `/usr/local/bin/ffmpeg` (1,8 MB, LGPL 2.1+): không `--enable-gpl`, không `--enable-nonfree`. Cờ: `--disable-everything --disable-network
   --disable-autodetect --disable-doc --disable-programs --disable-debug --disable-x86asm --enable-small --enable-ffmpeg`; protocol `pipe`; demuxer
   `aac,matroska,mov,ogg,wav`; decoder `aac,opus,pcm_s16le,vorbis`; parser `aac,opus,vorbis`; encoder và muxer `pcm_s16le`; filter `aformat,anull,aresample,atrim`;
-- `/opt/hanlo/models/zh-aishell3-pinyin` (36 MB; đổi chỗ bằng `PRONUNCIATION_MODEL_DIR` khi chạy ngoài image) và giấy phép ở `/usr/share/licenses/hanlo/`.
+- `/opt/hanlo/models/zh-aishell3-pinyin` (36 MB; đổi chỗ bằng `PRONUNCIATION_MODEL_DIR` khi chạy ngoài image).
+
+Giấy phép bên thứ ba nằm ở `/usr/share/licenses/hanlo/`; build fail khi thiếu file nào:
+
+| Thành phần | Giấy phép | File | Nguồn của file |
+| --- | --- | --- | --- |
+| ffmpeg 5.1.9 | LGPL 2.1+ | `ffmpeg.LGPL-2.1.txt` | `COPYING.LGPLv2.1` trong mã nguồn ffmpeg |
+| model `zh-aishell3-pinyin` | MIT | `zh-aishell3-pinyin.MIT.txt` | `lars76/forced-alignment-chinese`, ghim commit |
+| `sherpa-onnx` 2.0.4 (gói `sherpa-onnx-node`, `sherpa-onnx-linux-*`) | Apache-2.0 | `sherpa-onnx.Apache-2.0.txt` | `k2-fsa/sherpa-onnx`, commit của tag `v2.0.4` |
+| `onnxruntime` 1.28.2 (`libonnxruntime.so` trong `sherpa-onnx-linux-*`) | MIT | `onnxruntime.MIT.txt` | `microsoft/onnxruntime`, commit của tag `v1.28.2` |
+
+Các gói npm `sherpa-onnx-*` không kèm file LICENSE nên hai file cuối phải tải riêng. Khi nâng `sherpa-onnx-node`, đổi luôn commit và sha256 của hai
+file này; số bản onnxruntime xem bằng `strings libonnxruntime.so | grep VERS_`.
 
 Image backend lớn thêm khoảng 78 MB trên đĩa (489 → 567 MB, gồm 42 MB của `sherpa-onnx-node`). Riêng stage này build 71 giây không cache, 25 giây có cache
 (arm64, Lima, builder cũ của Docker vẫn tải lại file để so). Model nạp ở bản ghi đầu tiên, mất khoảng 1,3 giây.
@@ -62,6 +74,33 @@ giây. Test e2e dùng `ffmpeg` giả nên không thay được bước này. L�
 ```bash
 docker run --rm -i --entrypoint ffmpeg hsk-backend:<tag> -v error -i pipe:0 -ac 1 -ar 16000 -f s16le pipe:1 < clip.webm | wc -c
 ```
+
+#### Cập nhật model chấm phát âm
+
+Model tải từ release tag `fa-models` của `k2-fsa/sherpa-onnx`. Tag này không cố định: tác giả có thể tải lên lại file cùng tên. Khi đó build dừng ở
+`sha256sum -c` với `model.tar.bz2: FAILED`. Đó là hành vi đúng: **không** chép sha256 mới vào Dockerfile chỉ để build qua. Làm theo thứ tự:
+
+1. Chạy lại build một lần để loại lỗi tải dở. `model.LICENSE: FAILED` là chuyện khác: URL đó ghim theo commit nên nội dung không được đổi.
+2. Tải bản mới, tính sha256 rồi so với bản cũ lấy từ một image đang có (`final.alimdl`, `tree`, `lda.mat`, `lexicon.txt` hay `phones.txt`
+   khác nghĩa là model đổi thật; `diff` không báo gì ngoài `zh.wav` thì chỉ vỏ nén đổi):
+
+   ```bash
+   mkdir -p /tmp/hsk-model/new /tmp/hsk-model/old && cd /tmp/hsk-model
+   curl -fLO https://github.com/k2-fsa/sherpa-onnx/releases/download/fa-models/zh-aishell3-pinyin.tar.bz2
+   shasum -a 256 zh-aishell3-pinyin.tar.bz2
+   tar -xjf zh-aishell3-pinyin.tar.bz2 -C new
+   docker create --name hsk-model-old hsk-backend:<tag-cu>
+   docker cp hsk-model-old:/opt/hanlo/models/zh-aishell3-pinyin old/ && docker rm hsk-model-old
+   diff -rq old new   # zh.wav chỉ có ở bản mới: build đã chuyển nó ra khỏi model
+   ```
+
+3. Model đổi thật thì đọc ghi chú release và kiểm giấy phép vẫn là MIT (Q500: không dùng model chưa rõ giấy phép). Không rõ lý do đổi thì dừng, hỏi Tech Lead.
+4. Sửa sha256 trong `backend/Dockerfile`, chạy `npx jest src/modules/pronunciation` trong `backend/`, rồi build image một lượt. Spec và e2e dùng bộ căn
+   chỉnh giả nên không chứng minh được model mới chấm đúng.
+5. Chấm lại vài bản ghi mẫu bằng image mới và so với kết quả cũ, nếu đã có bộ đo (Q505: bộ ghi âm người thật chưa có). Lệch thì không đưa lên.
+6. Ghi vào `docs/PLAN.md`: lý do đổi, sha256 cũ và mới, kết quả đo.
+
+Không đưa model vào repo, kể cả bản nén: secret scan chặn file lớn hơn 2 MiB nhưng bỏ qua đuôi `.bz2` nên không chặn giúp. Khi cần dựng lại mà tag đã đổi, image đã build vẫn giữ nguyên model cũ.
 
 Backend chạy `ffmpeg` với trần 256 MB bộ nhớ ảo (`ulimit -v`) và 5 giây, vì một file M4A 4 KB cố ý làm hỏng có thể khiến nó xin vài GB.
 

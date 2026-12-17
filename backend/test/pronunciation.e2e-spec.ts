@@ -159,7 +159,13 @@ describe('Pronunciation assessment E2E', () => {
         /^scored seconds=0\.8 ms=\d+ verdicts=correct,close$/u,
       ),
     );
-    expect(await prisma.pronunciationAttempt.count()).toBe(0);
+    // Only this learner: other specs leave attempts in the shared database.
+    const { id: userId } = await prisma.user.findUniqueOrThrow({
+      where: { email: `pronunciation-ok-${suffix}@example.com` },
+    });
+    expect(await prisma.pronunciationAttempt.count({ where: { userId } })).toBe(
+      0,
+    );
   });
 
   it('gives the tone after sandhi, every accepted tone, and a 儿 with its syllable', async () => {

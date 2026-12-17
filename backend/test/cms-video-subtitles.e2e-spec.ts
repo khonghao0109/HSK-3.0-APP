@@ -58,7 +58,7 @@ describe('CMS video subtitles E2E', () => {
     }));
     const level = await prisma.level.upsert({
       where: { code: 'HSK3' },
-      update: {},
+      update: { status: 'published', deletedAt: null },
       create: {
         code: 'HSK3',
         name: `HSK 3 ${suffix}`,

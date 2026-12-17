@@ -43,7 +43,8 @@ export function expectedTones(
       index,
       base,
       tone,
-      spoken: ordinal ? tone : said,
+      // 一 or 不 written in another tone (bú shi): the pinyin already shows the sandhi.
+      spoken: ordinal || tone !== own ? tone : said,
       accepted,
     };
   });
