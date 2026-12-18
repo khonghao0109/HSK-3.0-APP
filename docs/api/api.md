@@ -77,7 +77,8 @@ DTO, envelope §1, lỗi `default`, security `JWT`. Tài liệu này giữ phầ
 - Status code: `200` GET; **mọi `POST` trả `201` kể cả idempotent replay** (chưa dùng
   `@HttpCode`); `204` chưa dùng; `400`, `401`, `403`, `404`, `409`, `413`, `422`, `429`,
   `500`, `503`.
-- Rate limit: mặc định 20 req/phút cho **mỗi route và mỗi user/IP**, không phải tổng chung
+- Rate limit: mặc định **120 req/phút/user** khi bearer hợp lệ, **60 req/phút/IP** cho khách (Q539; trước
+  18/12/2026 là 20 cho cả hai), tính cho **mỗi route**, không phải tổng chung
   mọi route (khoá throttler gồm controller, handler và tracker). Route có giới hạn riêng:
   `GET /auth/me` 120/phút/user, `POST /learning/exercises/:exerciseId/attempts`
   60/phút/user, `GET /dictionary`, `GET /dictionary/words/:id`, `GET /dictionary/words/:id/save`,
@@ -548,7 +549,7 @@ một Topic hoặc Story published. Topic `key_text` của bài thuộc khoá c�
 
 Hai bộ route (`/levels` và `/learning/levels`…) gọi cùng service; sẽ giữ một bộ (D-07). `GET /levels` có throttle riêng 60 lượt/phút
 (theo IP khi không đăng nhập; riêng `NODE_ENV=test` là 1.000) (M3.8b V3, `LEVELS_READ_LIMIT_PER_MINUTE`): trang danh sách video
-đọc `/levels` mỗi lần mở nên hạn mức chung 20/phút không đủ; `/learning/levels` giữ hạn mức chung.
+đọc `/levels` mỗi lần mở nên hạn mức chung khi đó (20/phút) không đủ; `/learning/levels` giữ hạn mức chung.
 
 Lesson detail `data`:
 
@@ -1999,7 +2000,7 @@ trả từ `published`.
 ### A.8c Admin CMS — Video YouTube: phụ đề (M3.8a Pha A1)
 
 Hai route chỉ đọc cho màn soạn video: kiểm phụ đề, tách từ theo từ điển, **không ghi gì**.
-Guard và throttler như A.8 (`admin`, mặc định 20/phút). CRUD, duyệt và xuất bản video ở
+Guard và throttler như A.8 (`admin`, mặc định 120/phút). CRUD, duyệt và xuất bản video ở
 Pha A2; API người học ở Pha A3.
 
 | Method | Path | Body | `data` |
@@ -3209,7 +3210,7 @@ Lỗi (mã máy trong `error.code`; message tiếng Anh giữ nguyên từng ch�
 [ADR-010](../adr/ADR-010-AI-CHAT-GEMINI.md). Envelope §1. Mọi
 response của các route dưới đây, kể cả lỗi từ guard (`401`, `403`, `404`, `429`), có
 `Cache-Control: no-store`. `userId` luôn lấy từ JWT. `:id` qua `ParsePositiveSafeIntegerPipe`
-(sai → `400 BAD_REQUEST`). Rate limit mặc định §1 (20 req/phút mỗi route và user).
+(sai → `400 BAD_REQUEST`). Rate limit mặc định §1 (120 req/phút mỗi route và user).
 
 **Ai dùng được (Q393).** Chat "khả dụng" với một tài khoản khi cả ba đúng: `AI_CHAT_ENABLED=true`
 (đọc một lần lúc khởi động), có dòng `AiChatAccess` với `revokedAt = null`, và tài khoản `active`,

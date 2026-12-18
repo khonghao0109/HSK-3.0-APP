@@ -5,6 +5,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { Controller, Get, type INestApplication } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { getStorageToken, ThrottlerModule } from '@nestjs/throttler';
@@ -210,6 +211,48 @@ describe('PostgreSQL rate limit storage (e2e)', () => {
       );
     } finally {
       await moduleRef.close();
+    }
+  });
+
+  it('gives the application routes the Q539 default and keeps a route limit', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    const app = moduleRef.createNestApplication<NestExpressApplication>();
+    const nodeEnv = process.env.NODE_ENV;
+    try {
+      await app.listen(0, '127.0.0.1');
+      const config = app.get(ConfigService);
+      const kid = config.getOrThrow<string>('jwt.activeKid');
+      const secrets = config.getOrThrow<Record<string, string>>('jwt.secrets');
+      const bearer = `Bearer ${new JwtService().sign(
+        { sub: 2_000_000_000 },
+        { secret: secrets[kid], expiresIn: 60, header: { kid, alg: 'HS256' } },
+      )}`;
+      const server = app.getHttpServer();
+      // Limits are resolved per request; NODE_ENV=test would answer 1000.
+      process.env.NODE_ENV = 'production';
+
+      const guest = await request(server).get('/learning/levels').expect(200);
+      const user = await request(server)
+        .get('/learning/levels')
+        .set('Authorization', bearer)
+        .expect(200);
+      const login = await request(server)
+        .post('/auth/login')
+        .set('Authorization', bearer)
+        .send({
+          email: `${keyPrefix}@example.test`,
+          password: 'not-a-real-password',
+        })
+        .expect(401);
+
+      expect(guest.headers['x-ratelimit-limit']).toBe('60');
+      expect(user.headers['x-ratelimit-limit']).toBe('120');
+      expect(login.headers['x-ratelimit-limit']).toBe('10');
+    } finally {
+      process.env.NODE_ENV = nodeEnv;
+      await app.close();
     }
   });
 });
