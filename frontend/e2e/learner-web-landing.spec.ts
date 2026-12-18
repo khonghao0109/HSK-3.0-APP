@@ -1,19 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-// M2.10c: khung công khai `.w-public` (PO Q81) — trang chào `/` và hai trang
-// pháp lý `/terms`, `/privacy`. Chỉ desktop-1024 và desktop-1440 chạy
+// M2.10c: khung công khai `.w-public` (PO Q81) — hai trang pháp lý `/terms`,
+// `/privacy`; trang chủ `/` ở learner-landing.spec.ts (Q540). Chỉ desktop-1024 và desktop-1440 chạy
 // (`@web` bị grepInvert ở mobile-390 và tablet-768, như learner-web.spec.ts).
 //
-// File này KHÔNG cần fixture dữ liệu, và đó là cách tự chứa mạnh nhất: ba
+// File này KHÔNG cần fixture dữ liệu, và đó là cách tự chứa mạnh nhất: hai
 // route đều công khai, không đọc DB, không phụ thuộc seed hay fixture của spec
 // khác (bài học F1 của M2.10d). Mọi bước đều idempotent và chạy lại được trên
 // cùng một DB.
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
-
-const LANDING_NAV_ANCHORS = ['#levels', '#features', '#faq'];
-const HERO_ACTIONS = ['/sign-up', '/sign-in'];
 
 /** Ba nhóm link của mẫu `docs/ui_reference/web/index.html` + `terms.html`. */
 const FOOTER_GROUPS: ReadonlyArray<
@@ -51,17 +48,6 @@ interface PublicRoute {
 }
 
 const PUBLIC_ROUTES: readonly PublicRoute[] = [
-  {
-    path: '/',
-    h1: 'Con đường chinh phục tiếng Trung',
-    touchTargets: [
-      '.w-pubnav a',
-      '.lp-hero__cta a',
-      '.lp-cta a',
-      '.lp-faq summary',
-      '.w-footer a',
-    ],
-  },
   {
     path: '/terms',
     h1: 'Điều khoản sử dụng',
@@ -143,7 +129,7 @@ async function horizontalOverflow(page: Page): Promise<{
 test.describe('Learner web public frame (M2.10c) @web', () => {
   test.describe.configure({ timeout: 90_000 });
 
-  test('the public frame replaces the tab bar on the three routes', async ({
+  test('the public frame replaces the tab bar on both routes', async ({
     page,
   }) => {
     for (const route of PUBLIC_ROUTES) {
@@ -170,23 +156,6 @@ test.describe('Learner web public frame (M2.10c) @web', () => {
         `appbar ${route.path}`,
       ).toBeHidden();
     }
-  });
-
-  test('landing nav links point at the real anchors (Q84)', async ({
-    page,
-  }) => {
-    await page.goto('/');
-    const nav = pubnav(page).getByRole('navigation', { name: 'Giới thiệu' });
-    await expect(nav).toBeVisible();
-    expect(await hrefs(nav.getByRole('link'))).toEqual(LANDING_NAV_ANCHORS);
-    for (const anchor of LANDING_NAV_ANCHORS) {
-      await expect(page.locator(anchor)).toHaveCount(1);
-    }
-    expect(await hrefs(page.locator('.lp-hero__cta a'))).toEqual(HERO_ACTIONS);
-    // Ba lời gọi "Bắt đầu học" của mẫu: nav, hero và CTA cuối trang.
-    expect(
-      await hrefs(page.getByRole('link', { name: 'Bắt đầu học' })),
-    ).toEqual(['/sign-up', '/sign-up', '/sign-up']);
   });
 
   test('legal nav, table of contents and footer link to the right places', async ({
@@ -240,7 +209,7 @@ test.describe('Learner web public frame (M2.10c) @web', () => {
     await expect(text).not.toContainText('đang được cập nhật');
   });
 
-  test('footer carries the three sample groups on all three routes', async ({
+  test('footer carries the three sample groups on both routes', async ({
     page,
   }) => {
     for (const route of PUBLIC_ROUTES) {
@@ -263,50 +232,6 @@ test.describe('Learner web public frame (M2.10c) @web', () => {
         }
       }
     }
-  });
-
-  test('anchors scroll to the section and clear the sticky nav (88px)', async ({
-    page,
-  }) => {
-    await page.goto('/');
-    for (const anchor of LANDING_NAV_ANCHORS) {
-      await page.locator(`.w-pubnav nav a[href="${anchor}"]`).click();
-      await expect(page).toHaveURL(new RegExp(`${anchor}$`, 'u'));
-      const { top, atBottom } = await page
-        .locator(anchor)
-        .evaluate((element) => {
-          const rect = element.getBoundingClientRect();
-          return {
-            top: Math.round(rect.top),
-            atBottom:
-              window.scrollY + window.innerHeight >=
-              document.documentElement.scrollHeight - 1,
-          };
-        });
-      // `scroll-margin-top: 88px` (thanh nav cao 72px) — cho phép 8px sai số.
-      // `#faq` là mục cuối: trang đã cuộn hết nên đích dừng thấp hơn 88px,
-      // khi đó chỉ cần không bị thanh nav che.
-      expect(top, `${anchor} top`).toBeGreaterThanOrEqual(80);
-      if (!atBottom) {
-        expect(top, `${anchor} top`).toBeLessThanOrEqual(96);
-      } else {
-        expect(top, `${anchor} top at page bottom`).toBeGreaterThanOrEqual(72);
-      }
-    }
-  });
-
-  test('FAQ details open and close from the keyboard', async ({ page }) => {
-    await page.goto('/');
-    const details = page.locator('#faq details').first();
-    const summary = details.locator('summary');
-    await summary.focus();
-    await expect(summary).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(details).toHaveAttribute('open', '');
-    await page.keyboard.press('Enter');
-    await expect(details).not.toHaveAttribute('open', '');
-    await page.keyboard.press('Space');
-    await expect(details).toHaveAttribute('open', '');
   });
 
   test('touch targets are at least 44x44 (Q42/Q69)', async ({ page }) => {
@@ -366,9 +291,7 @@ test.describe('Learner web public frame (M2.10c) @web', () => {
     }
   });
 
-  test('axe WCAG 2.1 AA is clean on the three public routes', async ({
-    page,
-  }) => {
+  test('axe WCAG 2.1 AA is clean on both public routes', async ({ page }) => {
     for (const route of PUBLIC_ROUTES) {
       await page.goto(route.path);
       await page.waitForLoadState('networkidle');
@@ -387,56 +310,5 @@ test.describe('Learner web public frame (M2.10c) @web', () => {
         )
         .toEqual([]);
     }
-  });
-
-  test('axe WCAG 2.1 AA is clean with every FAQ open', async ({ page }) => {
-    await page.goto('/');
-    const summaries = page.locator('#faq summary');
-    const count = await summaries.count();
-    expect(count).toBe(5);
-    for (let index = 0; index < count; index += 1) {
-      await summaries.nth(index).click();
-    }
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(AXE_TAGS)
-      .analyze();
-    expect
-      .soft(
-        violations.map((violation) => violation.id),
-        'axe faq open',
-      )
-      .toEqual([]);
-  });
-  // V2 (M2.10c vòng 2): cây mobile của `/` ngắt câu bằng `<br>` và bị `.m-only`
-  // ẩn từ 1024px; hero web là chữ liền nên phải hiện đủ câu.
-  test('cây mobile có <br> ẩn ở web, hero web hiện đủ câu (V2)', async ({
-    page,
-  }) => {
-    await page.goto('/');
-    const tagline = page.locator('.welcome__tagline');
-    await expect(tagline).toHaveCount(1);
-    await expect(tagline).toBeHidden();
-    await expect(page.locator('.lp-hero__title')).toHaveText(
-      'Con đường chinh phục tiếng Trung',
-    );
-  });
-
-  // V5 (M2.10c vòng 2): ba hình trước đây vẽ tay trong
-  // `learner-landing-icons.tsx` nay lấy từ sprite của `layout.tsx`.
-  test('icon của mẫu lấy từ sprite: FAQ và bốn tính năng (V5)', async ({
-    page,
-  }) => {
-    await page.goto('/');
-    await expect(page.locator('#faq summary use').first()).toHaveAttribute(
-      'href',
-      '#i-chevron-down',
-    );
-    const featureIcons = await page
-      .locator('.lp-feature__icon use')
-      .evaluateAll((elements) =>
-        elements.map((element) => element.getAttribute('href')),
-      );
-    expect(featureIcons).toContain('#i-target');
-    expect(featureIcons).toContain('#i-clipboard-check');
   });
 });

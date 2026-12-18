@@ -10,9 +10,9 @@ import { LearnerBrand } from './learner-brand';
  * brand và dòng "© 2026 Hán Lộ" chép từ `docs/ui_reference/web/index.html`
  * (bản `terms.html`/`privacy.html` chỉ khác tiền tố `index.html` ở neo).
  *
- * Web-only: `.w-only` đã `display: none` ở cuối `learner.css`, nên dưới
- * 1024px chân trang không tạo box và không vào cây trợ năng; bản mobile của
- * ba trang đó không có chân trang nào.
+ * Ở `/terms`, `/privacy` là web-only: `.w-only` đã `display: none` ở cuối
+ * `learner.css`, nên dưới 1024px chân trang không tạo box. Ở `/` (Q540)
+ * `learner-landing.css` hiện nó ở mọi bề rộng.
  */
 
 export type PublicFooterLink = {
@@ -81,7 +81,7 @@ export function LearnerPublicFooter() {
           ))}
         </div>
         <p className="w-footer__base">{PUBLIC_FOOTER_BASE}</p>
-        {/* Q196: CC-CEDICT credit of the public pages (web only, like the footer). */}
+        {/* Q196: CC-CEDICT credit of the public pages (shown wherever the footer is). */}
         <CedictFooterCredit />
       </div>
     </footer>

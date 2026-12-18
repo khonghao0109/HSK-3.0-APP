@@ -54,7 +54,7 @@ Khi bạn chọn cách này, Google hoặc Facebook biết bạn đang đăng nh
 | Địa chỉ IP | Nằm trong bộ đếm chống lạm dụng dưới dạng băm, tối đa khoảng 15 phút; và trong nhật ký truy cập của máy chủ |
 | Nhật ký kiểm toán | Thao tác nhạy cảm: khoá, mở, xoá tài khoản, đổi vai trò, cấp quyền; không ghi địa chỉ IP |
 
-Trên web, mã đăng nhập nằm trong cookie HttpOnly mà JavaScript không đọc được. Trong ứng dụng di động, mã nằm trong kho bảo mật của hệ điều hành. Chúng tôi chỉ dùng cookie cần cho đăng nhập, không có cookie theo dõi.
+Trên web, mã đăng nhập nằm trong cookie HttpOnly mà JavaScript không đọc được. Trong ứng dụng di động, mã nằm trong kho bảo mật của hệ điều hành. Chúng tôi chỉ dùng cookie cần cho đăng nhập và một cookie tên hanlo_theme ghi nhớ giao diện sáng hoặc tối bạn chọn (lưu 1 năm, không chứa thông tin cá nhân); không có cookie theo dõi.
 
 ## 3. Các tính năng xử lý dữ liệu
 

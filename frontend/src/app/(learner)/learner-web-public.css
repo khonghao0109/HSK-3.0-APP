@@ -3,7 +3,7 @@
    đăng nhập") and docs/ui_reference/shared/css/base.css (`.btn--ghost`,
    `.btn--outline`, `.btn--outline-navy`). Below 1024px `.w-public` generates
    no box (`display: contents`), so the mobile layout of learner.css stays
-   exactly what it was; the group stylesheets (landing, legal, auth,
+   exactly what it was; the group stylesheets (legal, auth,
    onboarding) only show their `.w-only` parts inside this media query.
 
    Every rule here is scoped to `.learner-app .w-public …` so it cannot reach
