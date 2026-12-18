@@ -80,20 +80,16 @@ export function LearnerLanding() {
               </div>
             </div>
             <div className="lp2-stage">
-              {/* landing-hero.ts draws the particles in these two cells. */}
-              <p className="lp2-stage__hanzi" lang="zh-Hans" aria-hidden="true">
+              {/* landing-hero.ts draws the particles in place of these two. */}
+              <p
+                className="lp2-stage__hanzi"
+                lang="zh-Hans"
+                role="img"
+                aria-label={LANDING_HERO.hanzi}
+              >
                 {Array.from(LANDING_HERO.hanzi, (char) => (
-                  <span key={char} className="lp2-cell">
-                    <span>{char}</span>
-                  </span>
+                  <span key={char}>{char}</span>
                 ))}
-              </p>
-              <p className="lp2-stage__pinyin">
-                <span className="sr-only" lang="zh-Hans">
-                  {LANDING_HERO.hanzi}
-                </span>{' '}
-                <span lang="zh-Latn-pinyin">{LANDING_HERO.pinyin}</span> · Hán
-                Lộ
               </p>
               <ul className="lp2-chips" aria-hidden="true">
                 {LANDING_HERO.chips.map((chip) => (

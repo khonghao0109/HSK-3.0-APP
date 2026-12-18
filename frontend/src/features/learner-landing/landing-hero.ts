@@ -1,83 +1,57 @@
+import {
+  depthAt,
+  edgeFade,
+  FLOW_LANES,
+  flowAlpha,
+  flowPoint,
+  follow,
+  laneU,
+  lanePoint,
+  LANES,
+  mix,
+  nudge,
+  phase,
+  project,
+  sampleInk,
+  shades,
+  smooth,
+  viewOf,
+} from './hero-math';
+
 /**
- * Hero of `/` (Q540, phase B): particles that gather into 汉路 and, where the
- * hero is pinned (learner-landing.css), scatter with the scroll and settle as
- * 田字格 bands around the closing line. Canvas 2D. Without a canvas the static
- * characters stay; the loop ends whenever nothing moves.
+ * Hero of `/` (Q540, Q544): particles gather into 汉路, turn in depth with the
+ * mouse and let a flow of dots run out to the right. Where the hero is pinned
+ * (learner-landing.css) they scatter with the scroll and end as twelve lanes
+ * running both ways around the closing line. Canvas 2D; without a canvas the
+ * static characters stay. The loop runs only while the hero is on screen.
  */
 
-const COUNT_WIDE = 6000;
-const COUNT_NARROW = 2000;
+const COUNT = { wide: 6000, narrow: 2000 };
+const FLOW = { wide: 750, narrow: 250 };
 const NARROW = 760;
 const MAX_DPR = 1.5;
 const GATHER_MS = 1200;
 /** Share of a move that the last particle waits before it starts. */
 const LAG = 0.33;
-const PUSH_RADIUS = 110;
-const PUSH_PX = 36;
+const PUSH_PX = 46;
+/** Radians: idle sway and reach of the mouse, yaw then pitch. */
+const SWAY = [0.2, 0.05] as const;
+const REACH = [0.25, 0.14] as const;
+/** Drawn in groups, so the canvas changes state 64 times a frame at most. */
+const SHADES = 8;
+const LEVELS = 8;
 /** Slower than this on average, the canvas gets smaller, then emptier. */
 const SLOW_MS = 22;
 const SLOW_FRAMES = 40;
 
-type Random = () => number;
-
-export const phase = (value: number, from: number, to: number) =>
-  Math.min(1, Math.max(0, (value - from) / (to - from)));
-
-const smooth = (t: number) => t * t * (3 - 2 * t);
-
-/** How far a particle at `distance` from the pointer moves away from it. */
-export const nudge = (distance: number) =>
-  distance >= PUSH_RADIUS ? 0 : PUSH_PX * (1 - (distance / PUSH_RADIUS) ** 2);
-
-/** `count` points (x, y pairs) spread evenly over the opaque pixels. */
-export function sampleInk(
-  data: Uint8ClampedArray,
-  width: number,
-  count: number,
-  random: Random,
-) {
-  const pixels: number[] = [];
-  for (let i = 0; i < data.length / 4; i += 1) {
-    if ((data[i * 4 + 3] ?? 0) > 127) pixels.push(i);
-  }
-  const points = new Float32Array(count * 2);
-  for (let i = 0; i < count && pixels.length > 0; i += 1) {
-    // One random pixel per equal share: even cover without visible rows.
-    const share = ((i + random()) * pixels.length) / count;
-    const pixel = pixels[Math.floor(share)] ?? 0;
-    points[i * 2] = (pixel % width) + random();
-    points[i * 2 + 1] = Math.floor(pixel / width) + random();
-  }
-  return { points, inked: pixels.length };
-}
-
-/** A point on the lines of a row of 田字格 cells, above or below the middle. */
-export function gridPoint(
-  width: number,
-  height: number,
-  random: Random,
-): [number, number] {
-  const cell = height * 0.18;
-  const top = random() < 0.5 ? height * 0.15 : height * 0.67;
-  const half = cell / 2;
-  // Three lines across (frame, middle, frame), or one down at every half cell.
-  if (random() < 0.6) {
-    return [random() * width, top + Math.floor(random() * 3) * half];
-  }
-  const lines = Math.floor(width / half);
-  const margin = (width - lines * half) / 2;
-  return [
-    margin + Math.floor(random() * (lines + 1)) * half,
-    top + random() * cell,
-  ];
-}
+/** Numbers per particle: see `layout` for the order. */
+const FIELDS = 10;
 
 export function startHero(root: HTMLElement): () => void {
   const hero = root.querySelector<HTMLElement>('.lp2-hero');
   const pin = root.querySelector<HTMLElement>('.lp2-hero__pin');
   const hanzi = root.querySelector<HTMLElement>('.lp2-stage__hanzi');
-  const cells = [...root.querySelectorAll('.lp2-stage .lp2-cell')];
-  const glyph = cells[0]?.firstElementChild;
+  const glyph = hanzi?.firstElementChild;
   if (!hero || !pin || !hanzi || !glyph) return () => undefined;
 
   const canvas = document.createElement('canvas');
@@ -92,17 +66,29 @@ export function startHero(root: HTMLElement): () => void {
   let maxDpr = MAX_DPR;
   let size = 2;
   let colors: string[] = [];
-  /** Per particle: x, y in the glyph, scattered, in the 田字格; then its lag. */
-  let stops = new Float32Array();
+  let logo = new Float32Array();
+  let flow: Float32Array = new Float32Array();
+  // One chain of particles per colour and opacity, rebuilt every frame.
+  const heads = new Int32Array(SHADES * (LEVELS + 1));
+  let chain = new Int32Array();
+  let placed = new Float32Array();
+  /** Centre, half width and letter size of 汉路; size of the canvas. */
+  const at = { x: 0, y: 0, half: 1, size: 1, width: 1, height: 1 };
 
   let goal = 0; // scroll progress of the pinned hero
   let scroll = -1; // the same, eased
   let clock = 0; // ms since the gathering began
+  let yaw = 0;
+  let pitch = 0;
   let visible = true;
   let frame = 0;
   let last = 0;
   const speed = { sum: 0, frames: 0 };
-  const mouse = { x: 0, y: 0, toX: 0, toY: 0, force: 0, on: 0 };
+  /** Place on the screen and on the canvas, then -1…1 across the window. */
+  const mouse = { cx: 0, cy: 0, x: 0, y: 0, nx: 0, ny: 0, force: 0, on: 0 };
+  // Drawn once: a resize or a step down in quality must not shuffle anything.
+  const dice = Float32Array.from({ length: COUNT.wide * 6 }, Math.random);
+  const flowDice = Float32Array.from({ length: FLOW.wide * 3 }, Math.random);
 
   const request = () => {
     if (count > 0 && visible) frame ||= requestAnimationFrame(draw);
@@ -115,13 +101,16 @@ export function startHero(root: HTMLElement): () => void {
     request();
   };
   const readColors = () => {
-    colors = [root.querySelector('.lp2-tag') ?? hanzi, hanzi].map(
-      (item) => getComputedStyle(item).color,
+    // Navy, jade, mint of the theme, as these three elements show them.
+    const items = [root.querySelector('h1'), root.querySelector('.lp2-tag')];
+    const stops = [...items, hanzi].map(
+      (item) => getComputedStyle(item ?? hanzi).color,
     );
+    colors = shades(stops, SHADES);
     request();
   };
 
-  /** Draws 汉路 off screen and gives every particle its three stops. */
+  /** Draws 汉路 off screen and gives every particle its places. */
   const layout = () => {
     const box = pin.getBoundingClientRect();
     const width = Math.round(box.width);
@@ -137,34 +126,50 @@ export function startHero(root: HTMLElement): () => void {
     const pen = ink.getContext('2d', { willReadFrequently: true });
     if (!pen) return;
     const { fontSize, fontFamily } = getComputedStyle(hanzi);
+    const rect = hanzi.getBoundingClientRect();
+    Object.assign(at, {
+      x: rect.left - box.left + rect.width / 2,
+      y: rect.top - box.top + rect.height / 2,
+      half: rect.width / 2,
+      size: parseFloat(fontSize),
+      width,
+      height,
+    });
     pen.font = `700 ${fontSize} ${fontFamily}`;
     pen.textAlign = 'center';
-    for (const cell of cells) {
-      const rect = cell.getBoundingClientRect();
-      const text = cell.textContent ?? '';
-      const font = pen.measureText(text);
+    const chars = Array.from(hanzi.textContent ?? '');
+    chars.forEach((char, i) => {
+      const font = pen.measureText(char);
       const drop = font.fontBoundingBoxAscent - font.fontBoundingBoxDescent;
-      pen.fillText(
-        text,
-        rect.left - box.left + rect.width / 2,
-        rect.top - box.top + (rect.height + drop) / 2,
-      );
-    }
-    const most = width < NARROW ? COUNT_NARROW : COUNT_WIDE;
-    const wanted = Math.min(most, maxCount);
+      // The middle of its span, which an animation may be moving right now.
+      const middle = ((i + 0.5) / chars.length) * 2 - 1;
+      pen.fillText(char, at.x + middle * at.half, at.y + drop / 2);
+    });
+    const room = width < NARROW ? 'narrow' : 'wide';
+    const wanted = Math.min(COUNT[room], maxCount);
     const { data } = pen.getImageData(0, 0, width, height);
     const { points, inked } = sampleInk(data, width, wanted, Math.random);
     // Without ink there is nothing to show: the static characters stay.
     count = inked > 0 ? wanted : 0;
     hero.classList.toggle('has-canvas', count > 0);
     size = Math.max(1.4, Math.sqrt(inked / wanted) * 1.1);
-    stops = new Float32Array(wanted * 7);
-    for (let i = 0; i < wanted; i += 1) {
-      stops.set(points.subarray(i * 2, i * 2 + 2), i * 7);
-      const away = [Math.random() * width, Math.random() * height];
-      const home = gridPoint(width, height, Math.random);
-      stops.set([...away, ...home, Math.random() * LAG], i * 7 + 2);
+
+    logo = new Float32Array(count * FIELDS);
+    for (let i = 0; i < count; i += 1) {
+      const x = ((points[i * 2] ?? 0) - at.x) / at.half;
+      const y = ((points[i * 2 + 1] ?? 0) - at.y) / at.half;
+      const z = depthAt((x + 1) / 2) + (Math.random() - 0.5) * 0.07;
+      // In 汉路 (x, y, depth), scattered (x, y), in a lane (place, offset),
+      // then the share it lags, the phase of its breathing and its colour.
+      const tone = phase(x + y * 0.5, -1, 1);
+      const [a = 0, b = 0, ...rest] = dice.subarray(i * 6, i * 6 + 6);
+      logo.set([x, y, z, a * width, b * height, ...rest, tone], i * FIELDS);
     }
+    // The flow thins out with the rest: place, speed, grain of each dot.
+    const dots = Math.round((FLOW[room] * wanted) / COUNT[room]);
+    flow = flowDice.subarray(0, dots * 3);
+    chain = new Int32Array(count + dots);
+    placed = new Float32Array((count + dots) * 3);
     onScroll();
     if (scroll < 0) scroll = goal;
   };
@@ -182,70 +187,135 @@ export function startHero(root: HTMLElement): () => void {
     layout();
   };
 
+  /** Pushes a particle off the pointer and files it under colour and opacity. */
+  const place = (
+    i: number,
+    point: { x: number; y: number },
+    side: number,
+    tone: number,
+    opacity: number,
+  ) => {
+    let alpha = opacity;
+    if (mouse.force > 0) {
+      const dx = point.x - mouse.x;
+      const dy = point.y - mouse.y;
+      const distance = Math.hypot(dx, dy) || 1;
+      const near = nudge(distance) * mouse.force;
+      const push = (near * near * PUSH_PX) / distance;
+      point.x += dx * push;
+      point.y += dy * push;
+      alpha *= 1 + 0.6 * near;
+    }
+    const level = Math.round(Math.min(1, alpha) * LEVELS);
+    const group = level * SHADES + Math.round(tone * (SHADES - 1));
+    placed[i * 3] = point.x - side / 2;
+    placed[i * 3 + 1] = point.y - side / 2;
+    placed[i * 3 + 2] = side;
+    chain[i] = heads[group] ?? -1;
+    heads[group] = i;
+  };
+
   function draw(now: number) {
     frame = 0;
-    if (!ctx) return;
+    if (!ctx || count === 0) return;
     // A first frame, or one after a rest, counts as 16ms.
     const steady = last > 0 && now - last < 250;
-    const dt = steady ? now - last : 16;
+    const dt = steady ? Math.min(now - last, 64) : 16;
     if (steady) watchSpeed(dt);
     last = now;
-    const follow = (value: number, target: number, ms: number) => {
-      const next = target + (value - target) * Math.exp(-dt / ms);
-      return Math.abs(next - target) < 0.001 ? target : next;
-    };
     clock += dt;
-    scroll = follow(scroll, goal, 90);
-    mouse.x = follow(mouse.x, mouse.toX, 40);
-    mouse.y = follow(mouse.y, mouse.toY, 40);
-    mouse.force = follow(mouse.force, mouse.on, 120);
+    scroll = follow(scroll, goal, 0.12, dt);
+    mouse.force = follow(mouse.force, mouse.on, 0.08, dt);
+    if (mouse.force < 0.001) mouse.force = 0;
+    const seconds = clock / 1000;
+    const awake = phase(clock - GATHER_MS, 0, 1500);
+    const turn = Math.sin(seconds * 0.35) * SWAY[0] + mouse.nx * REACH[0];
+    const nod = Math.sin(seconds * 0.27) * SWAY[1] + mouse.ny * REACH[1];
+    yaw = follow(yaw, turn * awake, 0.05, dt);
+    pitch = follow(pitch, nod * awake, 0.05, dt);
 
+    // Measured here: the page may scroll under a still mouse.
+    const box = canvas.getBoundingClientRect();
+    mouse.x = mouse.cx - box.left;
+    mouse.y = mouse.cy - box.top;
+
+    const view = viewOf(yaw, pitch);
     const gather = clock / GATHER_MS;
     const out = phase(scroll, 0.1, 0.5);
-    const settle = phase(scroll, 0.55, 0.95);
+    const spot = { x: 0, y: 0, k: 1 };
+    const row = { x: 0, y: 0, k: 1 };
+    heads.fill(-1);
+    for (let i = 0; i < count; i += 1) {
+      const get = (field: number) => logo[i * FIELDS + field] ?? 0;
+      const lag = get(7);
+      const wait = lag * LAG;
+      const step = (t: number) => phase(t, wait, wait + 1 - LAG);
+      // 0 in the characters, 1 scattered; the gathering runs it backwards.
+      const away = Math.max((1 - step(gather)) ** 3, smooth(step(out)));
+      const breath = 0.03 * Math.sin(seconds * 1.1 + get(8) * 2 * Math.PI);
+      project(spot, get(0), get(1), get(2) + breath, view);
+      spot.x = mix(at.x + spot.x * at.half, get(3), away);
+      spot.y = mix(at.y + spot.y * at.half, get(4), away);
+      let side = size * spot.k;
+      let tone = get(9);
+      let alpha = 0.95 - 0.4 * away;
+      const home = smooth(phase(scroll, 0.5 + lag * 0.12, 0.8 + lag * 0.12));
+      if (home > 0) {
+        const lane = i % LANES;
+        const u = laneU(lane, get(5), seconds);
+        lanePoint(row, lane, u, get(6), at.width, at.height);
+        spot.x = mix(spot.x, row.x, home);
+        spot.y = mix(spot.y, row.y, home);
+        side = mix(side, 1.6 + 1.2 * lag, home);
+        tone = mix(tone, u, home);
+        // Faded at the ends early on, so a wrap is never seen.
+        alpha =
+          mix(alpha, 0.85, home) * mix(1, edgeFade(u), phase(home, 0, 0.02));
+      }
+      place(i, spot, side, tone, alpha);
+    }
+
+    // Out of the middle of 路; it does not turn with the characters.
+    const source = { ...at, x: at.x + at.half / 2 };
+    const flowing =
+      phase(clock - GATHER_MS, 0, 1200) * (1 - smooth(phase(scroll, 0, 0.14)));
+    for (let i = 0; i < flow.length / 3 && flowing > 0; i += 1) {
+      const grain = flow[i * 3 + 2] ?? 0;
+      const rate = 0.08 + 0.09 * (flow[i * 3 + 1] ?? 0);
+      const t = ((flow[i * 3] ?? 0) + rate * seconds) % 1;
+      flowPoint(spot, t, i % FLOW_LANES, source);
+      const tone = 0.45 + 0.55 * grain * grain;
+      place(count + i, spot, 1.4 + grain, tone, 0.85 * flowing * flowAlpha(t));
+    }
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.globalAlpha = 1 - 0.45 * out;
-    // Every eighth particle is jade, drawn first so the glyph stays red.
-    for (const jade of [true, false]) {
-      ctx.fillStyle = colors[jade ? 0 : 1] ?? '';
-      for (let i = 0; i < count; i += 1) {
-        if ((i % 8 === 0) !== jade) continue;
-        const at = (k: number) => stops[i * 7 + k] ?? 0;
-        const step = (t: number) => phase(t, at(6), at(6) + 1 - LAG);
-        // 0 in the glyph, 1 scattered; the gathering runs it backwards.
-        const away = Math.max((1 - step(gather)) ** 3, smooth(step(out)));
-        const home = smooth(step(settle));
-        let x = at(0) + (at(2) - at(0)) * away + (at(4) - at(2)) * home;
-        let y = at(1) + (at(3) - at(1)) * away + (at(5) - at(3)) * home;
-        if (mouse.force > 0) {
-          const distance = Math.hypot(x - mouse.x, y - mouse.y) || 1;
-          const push = (nudge(distance) * mouse.force) / distance;
-          x += (x - mouse.x) * push;
-          y += (y - mouse.y) * push;
-        }
-        ctx.fillRect(x - size / 2, y - size / 2, size, size);
+    for (let group = SHADES; group < heads.length; group += 1) {
+      let i = heads[group] ?? -1;
+      if (i < 0) continue;
+      ctx.globalAlpha = Math.floor(group / SHADES) / LEVELS;
+      ctx.fillStyle = colors[group % SHADES] ?? '';
+      for (; i >= 0; i = chain[i] ?? -1) {
+        const side = placed[i * 3 + 2] ?? 0;
+        ctx.fillRect(placed[i * 3] ?? 0, placed[i * 3 + 1] ?? 0, side, side);
       }
     }
-    const still =
-      gather >= 1 &&
-      scroll === goal &&
-      mouse.force === mouse.on &&
-      (!mouse.on || (mouse.x === mouse.toX && mouse.y === mouse.toY));
-    if (still) last = 0;
-    else request();
+    request();
   }
 
   const onPointer = ({ clientX, clientY }: PointerEvent) => {
-    const { left, top } = pin.getBoundingClientRect();
-    Object.assign(mouse, { toX: clientX - left, toY: clientY - top, on: 1 });
-    if (mouse.force === 0) {
-      Object.assign(mouse, { x: mouse.toX, y: mouse.toY });
-    }
-    request();
+    Object.assign(mouse, { cx: clientX, cy: clientY, on: 1 });
   };
   const onPointerEnd = () => {
     mouse.on = 0;
-    request();
+  };
+  /** The characters face the mouse wherever it is on the page. */
+  const onTurn = ({ clientX, clientY, pointerType }: PointerEvent) => {
+    if (pointerType !== 'mouse') return;
+    mouse.nx = (clientX / window.innerWidth) * 2 - 1;
+    mouse.ny = (clientY / window.innerHeight) * 2 - 1;
+  };
+  const onTurnEnd = () => {
+    Object.assign(mouse, { nx: 0, ny: 0 });
   };
   const sizes = new ResizeObserver(() => {
     layout();
@@ -254,7 +324,10 @@ export function startHero(root: HTMLElement): () => void {
     draw(performance.now());
   });
   const sight = new IntersectionObserver(([entry]) => {
+    const back = !visible;
     visible = entry?.isIntersecting ?? true;
+    // Back after a jump: the scene of this place, not the way to it.
+    if (back && visible) scroll = goal;
     request();
   });
   const themes = new MutationObserver(readColors);
@@ -277,12 +350,19 @@ export function startHero(root: HTMLElement): () => void {
     sizes.observe(pin);
     sight.observe(hero);
     themes.observe(root, { attributeFilter: ['data-theme'] });
-    const dark = window.matchMedia('(prefers-color-scheme: dark)');
-    dark.addEventListener('change', readColors, { signal });
+    for (const query of [
+      '(prefers-color-scheme: dark)',
+      '(forced-colors: active)',
+    ]) {
+      const media = window.matchMedia(query);
+      media.addEventListener('change', readColors, { signal });
+    }
     pin.addEventListener('pointerdown', onPointer, { passive: true, signal });
     pin.addEventListener('pointermove', onPointer, { passive: true, signal });
     pin.addEventListener('pointercancel', onPointerEnd, { signal });
     pin.addEventListener('pointerleave', onPointerEnd, { signal });
+    root.addEventListener('pointermove', onTurn, { passive: true, signal });
+    root.addEventListener('pointerleave', onTurnEnd, { signal });
     canvas.addEventListener('contextlost', release, { signal });
   };
 

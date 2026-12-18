@@ -32,7 +32,7 @@ html:has(.lp2[data-theme='dark']) {
   --lp-text: light-dark(#2a2f45, #c9dbd6);
   --lp-muted: light-dark(#51606a, #9fb6b1);
   --lp-accent: light-dark(#067a60, #62d3b6);
-  --lp-cn: light-dark(#d4502b, #ff8d6b);
+  --lp-mint: light-dark(#0c9379, #19b394);
   --lp-faint: light-dark(#e3f2ec, #17353a);
   --lp-grid: light-dark(#cfe5dc, #29494d);
   --lp-glow: light-dark(rgb(25 179 148 / 14%), rgb(98 211 182 / 14%));
@@ -230,6 +230,10 @@ html:has(.lp2[data-theme='dark']) {
     background: linear-gradient(90deg, currentColor 50%, transparent 50%);
   }
 
+  .lp2-cell,
+  .lp2-stage__hanzi {
+    font-weight: 700;
+  }
   /* One 田字格 cell: frame, cross and the character on top. */
   .lp2-cell {
     display: inline-grid;
@@ -242,7 +246,6 @@ html:has(.lp2[data-theme='dark']) {
         no-repeat,
       linear-gradient(var(--lp-grid), var(--lp-grid)) center / 100% 1px
         no-repeat;
-    font-weight: 700;
     line-height: 1;
 
     & + & {
@@ -358,7 +361,7 @@ html:has(.lp2[data-theme='dark']) {
     width: 100%;
     height: 100%;
   }
-  .has-canvas .lp2-stage .lp2-cell > span {
+  .has-canvas .lp2-stage__hanzi > span {
     visibility: hidden;
   }
   .lp2-closing {
@@ -408,13 +411,30 @@ html:has(.lp2[data-theme='dark']) {
     gap: var(--sp-4);
     padding-block: var(--sp-10);
   }
+  /* Navy, jade, mint across both characters, as landing-hero.ts colours the
+     particles; `color` is the last stop, which that file reads. */
   .lp2-stage__hanzi {
     display: flex;
-    color: var(--lp-cn);
+    color: var(--lp-mint);
     font-size: clamp(6rem, 15.5vw, 208px);
-  }
-  .lp2-stage__pinyin {
-    color: var(--lp-muted);
+    line-height: 1.3;
+
+    > span {
+      width: 1.2em;
+      background: linear-gradient(
+          100deg,
+          var(--lp-ink),
+          var(--lp-accent),
+          var(--lp-mint)
+        )
+        0 / 200% 100%;
+      background-clip: text;
+      text-align: center;
+      -webkit-text-fill-color: transparent;
+    }
+    > span + span {
+      background-position-x: 100%;
+    }
   }
   .lp2-chips li {
     position: absolute;
@@ -1051,7 +1071,7 @@ html:has(.lp2[data-theme='dark']) {
       .lp2-hero__text > :not(h1) {
         animation: lp2-rise var(--lp-reveal) var(--lp-ease) 350ms backwards;
       }
-      .lp2-stage .lp2-cell > span {
+      .lp2-stage__hanzi > span {
         /* Late on purpose: the particles come first, this is the fallback. */
         animation: lp2-char 1s var(--lp-ease) 1.2s backwards;
       }
@@ -1278,7 +1298,18 @@ html:has(.lp2[data-theme='dark']) {
 }
 
 @media print {
-  .learner-app .lp2 [data-reveal] {
-    opacity: 1 !important;
+  .learner-app .lp2 {
+    [data-reveal] {
+      opacity: 1 !important;
+    }
+    /* Paper leaves backgrounds out: plain characters, and no canvas. */
+    .lp2-canvas {
+      display: none;
+    }
+    .lp2-stage__hanzi > span {
+      visibility: visible !important;
+      background: none;
+      -webkit-text-fill-color: currentcolor;
+    }
   }
 }

@@ -52,7 +52,6 @@ export const LANDING_HERO = {
   closing: ['Đi lần lượt', 'từng bài trong lộ trình.'],
   chips: ['HSK 3.0', '9 cấp', 'Pinyin', 'Thanh điệu'],
   hanzi: '汉路',
-  pinyin: 'Hàn lù',
   lead: 'Chọn cấp HSK mục tiêu, nhận kế hoạch học mỗi ngày và đi qua từng bài từ vựng, ngữ pháp, luyện tập theo một lộ trình rõ ràng.',
 } as const;
 
