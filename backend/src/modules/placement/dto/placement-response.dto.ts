@@ -23,6 +23,7 @@ export class PlacementImageDto {
   kind!: MediaType;
 }
 
+@PinSwaggerEnumOrder('type', Object.values(QuestionType))
 export class PlacementQuestionDto {
   /** Opaque key to answer with; not the bank question id. */
   key!: string;
@@ -131,6 +132,7 @@ export class PlacementResultViewDto {
   currentGoal!: PlacementCurrentGoalDto | null;
 }
 
+@PinSwaggerEnumOrder('type', Object.values(QuestionType))
 export class PlacementReviewItemDto {
   index!: number;
   type!: QuestionType;
