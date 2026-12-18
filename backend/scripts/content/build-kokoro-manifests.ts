@@ -31,16 +31,18 @@ const keysOf = (list: string) =>
 /** Bộ chấm M7.2 báo giọng 55 đọc sai thanh, giọng thứ hai thì không (17/12/2026). */
 const SECOND_VOICE = { id: 51 };
 const REREAD = keysOf('l05:w13 l13:w07 l19:w11 l19:w13 l21:w15 l23:w20');
-/** Lượt 3 (18/12/2026): chỉ giọng nam qua bộ chấm, PO đồng ý dùng (Q538). */
+/** Lượt 3 (18/12/2026): giọng qua bộ chấm cho từ chưa đạt ở lượt 1–2 (Q538 giọng nam, Q541 thêm 3 từ giọng nữ). */
 const THIRD_VOICE = new Map(
   Object.entries({
     'l04:w12 l04:w13 l23:w09 l24:w03': 96,
     'l08:w20 l15:w02 l17:w18': 79,
     'l23:w19': 68,
+    'l06:w06 l23:w15': 33,
+    'l14:w06': 57,
   }).flatMap(([list, id]) => [...keysOf(list)].map((key) => [key, { id }])),
 );
-/** Chưa đạt ở cả ba lượt: không có audio cho tới khi PO nghe hoặc tự thu (docs/content/tts-provider-comparison.md). */
-const REJECTED = keysOf('l06:w06 l12:w07 l14:w06 l23:w15');
+/** Chưa đạt ở cả ba lượt (41 giọng): không có audio cho tới khi PO nghe hoặc tự thu (docs/content/tts-provider-comparison.md). */
+const REJECTED = keysOf('l12:w07');
 
 interface Reading {
   hanzi: string;
