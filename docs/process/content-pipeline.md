@@ -1279,16 +1279,16 @@ trình quét như khi nạp media.
 ```bash
 DATABASE_URL=... API_BASE_URL=http://127.0.0.1:<port>/api/v1 ADMIN_TOKEN=... \
   npm run content:load:demo -- --seeddata-root <seeddata> --work-dir <thư mục ngoài repo> \
-  [--images-root <demo/images>] [--no-sample-exams]
+  [--images-root <demo/images>] [--kokoro-root <mp3 Kokoro>] [--no-sample-exams]
 ```
 
-**Bản demo công khai phải có `--no-sample-exams`.** 18 đề mẫu HSK 3.0 lấy từ seeddata chỉ được dùng cho dev và test (PO
-04/12/2026). Với cờ này, HSK1 còn ngân hàng Đọc tự soạn (109 câu) và đề Đọc `mock-01` (20 câu, cần `--images-root`); HSK2 và HSK3 không có câu hỏi đề,
+**Bản demo nạp cả 18 đề mẫu HSK 3.0 lấy từ seeddata** (Q536, PO 17/12/2026, thay quyết định 04/12/2026). Bản phát hành thật thì phải có
+`--no-sample-exams`, vì đề mẫu chưa có giấy phép phát hành. Với cờ này, HSK1 còn ngân hàng Đọc tự soạn (109 câu) và đề Đọc `mock-01` (20 câu, cần `--images-root`); HSK2 và HSK3 không có câu hỏi đề,
 và không cấp nào có đề đủ phần Nghe.
 
 Thứ tự: giáo trình HSK 2.0 cấp 1–6 (mỗi cấp: bài, audio từ vựng, audio bài khoá) → nghĩa HSK1–3 → khoá chủ đề HSK1
-→ 18 đề HSK 3.0 cấp 1–3 kèm phần Nghe → ngân hàng Đọc HSK1 → ngữ pháp HSK1 → âm Hán Việt và lượng từ. Mọi thứ được xuất
-bản, trừ bài 25 của khoá chủ đề (chủ đề và bài tập đã xuất bản, bài chờ duyệt) và 20 câu Nghe của `mock-01` (chưa có audio).
+→ audio Kokoro cho từ HSK1 (khi có `--kokoro-root`) → 18 đề HSK 3.0 cấp 1–3 kèm phần Nghe → ngân hàng Đọc HSK1 → ngữ pháp HSK1 → âm Hán Việt và lượng từ. Mọi thứ được xuất
+bản, trừ bài 25 của khoá chủ đề (chủ đề và bài tập đã xuất bản, bài chờ duyệt) và, khi thiếu `--kokoro-root`, 20 câu Nghe của `mock-01`.
 
 | Nhóm (`--only`) | Nội dung |
 | --- | --- |
@@ -1296,10 +1296,13 @@ bản, trừ bài 25 của khoá chủ đề (chủ đề và bài tập đã xu
 | `meanings` | 25 lô nghĩa HSK1–3 |
 | `hsk1-topic` | 25 bài khoá chủ đề, 5 lô nghĩa HSK1, ảnh Bài 1, đề `mock-01`, 38 điểm ngữ pháp và liên kết câu hỏi. Thiếu nhóm này thì bước chọn mục tiêu trống (runbook P0 §54.3) |
 | `exams` | 18 đề mẫu (trừ khi có `--no-sample-exams`), ngân hàng Đọc HSK1 |
+| `kokoro-audio` | đề `mock-01` kèm audio 20 câu Nghe, audio 161 từ HSK1 không có bản thu (Q536) |
 | `dictionary-extras` | âm Hán Việt, lượng từ; luôn chạy cuối và chạy lại ở mọi lượt, vì giáo trình thêm từ mới |
 
-Bước thuộc hai nhóm (lô nghĩa HSK1) chỉ chạy một lần. Thiếu `--images-root` thì bỏ qua ảnh Bài 1 và `mock-01`, in `BỎ QUA …` ở
-cuối, không tính là lỗi.
+Bước thuộc hai nhóm (lô nghĩa HSK1, `mock-01`) chỉ chạy một lần. Thiếu `--images-root` thì bỏ qua ảnh Bài 1 và `mock-01`, in `BỎ QUA …` ở
+cuối, không tính là lỗi. `--kokoro-root` là thư mục có `kokoro-hsk1-words/` và `kokoro-mock-01-listening/` (mục 13). Thiếu thì các từ đó vẫn câm,
+20 câu Nghe của `mock-01` giữ nháp và không có đề 40 câu. DB đã nạp `mock-01` mà chưa có audio thì nạp lại kèm cờ này: 20 câu Nghe nhận
+một revision có audio rồi được xuất bản, đề Đọc giữ nguyên, đề 40 câu được tạo thêm. Đã nạp kèm audio thì các lượt sau **giữ** cờ này, bỏ đi sẽ dừng ở `question_changed`.
 
 - **Sổ** `<work-dir>/load-ledger.json` ghi bước đã xong; sổ audio và sổ đề nằm cạnh đó, log từng bước ở
   `<work-dir>/logs/`. Bước lỗi dừng lệnh; chạy lại đúng lệnh cũ thì đi tiếp từ bước đó. Bước chạy xong
@@ -1330,7 +1333,8 @@ giấy phép, số đo: [tts-provider-comparison.md](../content/tts-provider-com
 
 ```bash
 cd backend
-npx ts-node scripts/content/build-kokoro-manifests.ts        # dựng lại manifest khi bài hay đề đổi; review về pending
+# dựng lại manifest khi bài hay đề đổi; nội dung đổi thì review về pending. Có --seeddata-root mới dựng manifest từ vựng
+npx ts-node scripts/content/build-kokoro-manifests.ts [--seeddata-root <seeddata>]
 npm run content:tts -- --manifest content/hsk1/audio/kokoro-slice-01.json --dry-run
 npm run content:tts -- --manifest content/hsk1/audio/kokoro-slice-01.json --draft   # bản nghe thử
 npm run content:tts -- --manifest content/hsk1/audio/kokoro-slice-01.json           # chỉ chạy khi đã duyệt
@@ -1342,7 +1346,21 @@ Cờ khác: `--model-dir <thư mục>`, `--out <thư mục>` (mặc định `~/h
 **Thứ tự:** sinh `--draft` → chấm thanh điệu và PO nghe → ghi `review` (người duyệt, ngày, `contentSha256`) → chạy lại không có
 `--draft`. Trước lượt cuối, chạy `--dry-run` và chỉ đi tiếp khi `planned=0`: file PO đã nghe được giữ nguyên. `planned` khác 0 nghĩa là cách đọc,
 giọng hoặc code sinh âm đã đổi, phải nghe lại. Đừng xoá thư mục ra giữa hai bước, vì sinh lại cho bản
-khác (model có nhiễu). Không dùng chung `--out` cho hai manifest: 20 câu Nghe trùng `sourceKey` nên sẽ ghi đè nhau. Chưa có lệnh nạp các file này vào CMS.
+khác (model có nhiễu). Không dùng chung `--out` cho hai manifest: 20 câu Nghe trùng `sourceKey` nên sẽ ghi đè nhau.
+
+**Nạp (Q536).** mp3 không vào repo; repo giữ `<manifest>.checksums.json` cạnh manifest, là bản sao của `checksums.json` trong thư mục ra. Lệnh nạp từ chối
+manifest chưa duyệt, file thiếu, file khác sha256 hoặc sinh từ cách đọc cũ. Sinh lại thì phải chấm lại, chép lại sổ này rồi mới nạp.
+Cách này chỉ dùng cho DB chưa nạp audio đó. DB đã nạp thì lệnh không thay audio: câu Nghe dừng ở `question_changed` (tạo revision qua CMS rồi cập nhật sổ đề),
+từ giữ mp3 cũ và chỉ được đếm ở `skippedHasAudio`.
+
+```bash
+npm run content:import:kokoro-words -- --manifest content/hsk1/audio/kokoro-hsk1-words.json --audio-dir <thư mục mp3> --ledger <sổ>
+npm run content:import:exam -- --file content/hsk1/exam/mock-01.json --images <demo/images> --ledger <sổ đề> \
+  --question-audio content/hsk1/audio/kokoro-mock-01-listening.json --audio-dir <thư mục mp3> --publish
+```
+
+Lệnh đầu chỉ gắn cho từ chưa có audio, không thay bản thu. Cả hai nằm sẵn trong `content:load:demo --kokoro-root` (mục 12).
+Ghi công ở câu hướng dẫn của đề và Phụ lục A của điều khoản, không ở trình phát (Q537).
 
 **Cách đọc.** Mỗi mục hoặc lượt thoại có `voice` (speaker id: 3–57 nữ, 58–102 nam), `text` và `pinyinTone`:
 

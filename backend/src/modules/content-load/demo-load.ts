@@ -23,6 +23,7 @@ export const LOAD_GROUPS = [
   'meanings',
   'hsk1-topic',
   'exams',
+  'kokoro-audio',
   'dictionary-extras',
 ] as const;
 export type LoadGroup = (typeof LOAD_GROUPS)[number];
@@ -52,6 +53,21 @@ export class DemoLoadError extends Error {
 export const TEXTBOOK_GRADES = [1, 2, 3, 4, 5, 6] as const;
 /** Q497: sửa lỗi nhận chữ của danh sách từ cấp 6 (tương đối với `backend/`). */
 const GRADE_6_OVERLAY = 'content/textbook/hsk2-grade-6.overlay.json';
+/** Overlay của một cấp giáo trình: đường dẫn tuyệt đối, hoặc tương đối với `backend/` (cấp 6). */
+export function textbookOverlay(
+  seeddataRoot: string,
+  grade: number,
+  hasFile: (path: string) => boolean,
+): string | undefined {
+  if (grade === 6) return GRADE_6_OVERLAY;
+  const path = join(
+    seeddataRoot,
+    'TuVung_nguphap_baikhoa',
+    `HSK${grade}`,
+    'bai_khoa.vi-overlay.json',
+  );
+  return hasFile(path) ? path : undefined;
+}
 const EXAM_LEVELS = [1, 2, 3] as const;
 const EXAM_PAPERS = [1, 2, 3, 4, 5, 6] as const;
 
@@ -70,20 +86,32 @@ type LoadOptions = {
   readonly pilotLessons: readonly string[];
   /** Thư mục ảnh ghép của đề, có `raw/` chứa ảnh bài (`--images-root`). */
   readonly imagesRoot?: string;
+  /** Thư mục mp3 Kokoro, mỗi manifest một thư mục con (`--kokoro-root`, Q536). */
+  readonly kokoroRoot?: string;
 };
+const KOKORO_WORDS = 'kokoro-hsk1-words';
+const KOKORO_MOCK_01 = 'kokoro-mock-01-listening';
+const kokoroManifest = (name: string) => `content/hsk1/audio/${name}.json`;
 
 const wants = (options: LoadOptions, ...groups: LoadGroup[]) =>
   options.only === undefined || groups.some((g) => options.only?.includes(g));
 
 /** Phần không nạp vì thiếu tham số; báo ở cuối, không tính là lỗi. */
 export function skippedParts(options: LoadOptions): string[] {
-  return options.imagesRoot === undefined && wants(options, 'hsk1-topic')
-    ? ['ảnh Bài 1 và đề mock-01 (cần --images-root)']
-    : [];
+  return [
+    ...(options.imagesRoot === undefined &&
+    wants(options, 'hsk1-topic', 'kokoro-audio')
+      ? ['ảnh Bài 1 và đề mock-01 (cần --images-root)']
+      : []),
+    ...(options.kokoroRoot === undefined &&
+    wants(options, 'hsk1-topic', 'kokoro-audio')
+      ? ['audio Kokoro và đề mock-01 đủ 40 câu (cần --kokoro-root)']
+      : []),
+  ];
 }
 
 export function buildLoadSteps(options: LoadOptions): LoadStep[] {
-  const { seeddataRoot, workDir, only, imagesRoot } = options;
+  const { seeddataRoot, workDir, only, imagesRoot, kokoroRoot } = options;
   for (const group of only ?? [])
     if (!(LOAD_GROUPS as readonly string[]).includes(group))
       throw new DemoLoadError(
@@ -91,23 +119,14 @@ export function buildLoadSteps(options: LoadOptions): LoadStep[] {
         `--only ${group}: chỉ nhận ${LOAD_GROUPS.join(', ')}`,
       );
   const steps: LoadStep[] = [];
-  const textbookDir = join(seeddataRoot, 'TuVung_nguphap_baikhoa');
   for (const grade of TEXTBOOK_GRADES) {
-    const overlay = join(
-      textbookDir,
-      `HSK${grade}`,
-      'bai_khoa.vi-overlay.json',
-    );
+    const overlay = textbookOverlay(seeddataRoot, grade, options.hasFile);
     const common = [
       '--seeddata-root',
       seeddataRoot,
       '--grade',
       String(grade),
-      ...(grade === 6
-        ? ['--overlay', GRADE_6_OVERLAY]
-        : options.hasFile(overlay)
-          ? ['--overlay', overlay]
-          : []),
+      ...(overlay === undefined ? [] : ['--overlay', overlay]),
     ];
     const ledger = ['--ledger', join(workDir, `audio-g${grade}.json`)];
     const { vocab, lessons } = textbookSeeddataPaths(seeddataRoot, grade);
@@ -182,6 +201,7 @@ export function buildLoadSteps(options: LoadOptions): LoadStep[] {
       {
         key: 'exam:mock-01',
         group: 'hsk1-topic',
+        also: 'kokoro-audio',
         script: 'import-hsk1-exam.ts',
         args: [
           '--file',
@@ -190,11 +210,40 @@ export function buildLoadSteps(options: LoadOptions): LoadStep[] {
           imagesRoot,
           ...examLedger,
           '--publish',
+          ...(kokoroRoot === undefined
+            ? []
+            : [
+                '--question-audio',
+                kokoroManifest(KOKORO_MOCK_01),
+                '--audio-dir',
+                join(kokoroRoot, KOKORO_MOCK_01),
+              ]),
         ],
-        inputs: [imagesRoot],
+        inputs: [
+          imagesRoot,
+          ...(kokoroRoot === undefined
+            ? []
+            : [join(kokoroRoot, KOKORO_MOCK_01)]),
+        ],
       },
     );
-  // PO 04/12/2026: đề lấy từ seeddata chỉ dùng cho dev và test.
+  // Manifest chỉ có từ mà giáo trình không có bản thu, nên nạp trước hay sau audio giáo trình đều được.
+  if (kokoroRoot !== undefined)
+    steps.push({
+      key: 'kokoro-audio:hsk1-words',
+      group: 'kokoro-audio',
+      script: 'import-kokoro-words.ts',
+      args: [
+        '--manifest',
+        kokoroManifest(KOKORO_WORDS),
+        '--audio-dir',
+        join(kokoroRoot, KOKORO_WORDS),
+        '--ledger',
+        join(workDir, 'kokoro-words.json'),
+      ],
+      inputs: [join(kokoroRoot, KOKORO_WORDS)],
+    });
+  // Q536: bản demo cũng nạp đề lấy từ seeddata; bản phát hành thật cần đề có giấy phép.
   if (options.sampleExams !== false) {
     steps.push({
       key: 'exam-convert',
@@ -279,12 +328,17 @@ function listing(path: string): string[] {
   return [`${path}|${size}|${Math.round(mtimeMs)}`];
 }
 
-/** Script, tham số, nội dung file `--file`/`--overlay` và danh sách file ngoài repo: đổi thì bước chạy lại. */
+/** Script, tham số, nội dung file `--file`, `--overlay`, manifest Kokoro và danh sách file ngoài repo: đổi thì bước chạy lại. */
 export function stepFingerprint(step: LoadStep, backendRoot: string): string {
   const hash = createHash('sha256').update(
     JSON.stringify([step.script, step.args, (step.inputs ?? []).map(listing)]),
   );
-  for (const flag of ['--file', '--overlay']) {
+  for (const flag of [
+    '--file',
+    '--overlay',
+    '--manifest',
+    '--question-audio',
+  ]) {
     const index = step.args.indexOf(flag);
     if (index === -1) continue;
     const path = resolve(backendRoot, step.args[index + 1]);

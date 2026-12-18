@@ -95,12 +95,12 @@ DEMO_VARS=~/hanlo-secrets/demo.vars bash ops/deploy/compose.sh up -d --wait
 ## 3. Nạp dữ liệu
 
 ```bash
-DEMO_VARS=<file biến> SEEDDATA_DIR=<seeddata> DEMO_IMAGES_DIR=<demo/images> bash ops/deploy/load-demo.sh
+DEMO_VARS=<file biến> SEEDDATA_DIR=<seeddata> DEMO_IMAGES_DIR=<demo/images> DEMO_AUDIO_DIR=<mp3 Kokoro> bash ops/deploy/load-demo.sh
 ```
 
 - **Các bước.** Từ điển, nét chữ → 1 admin, 2 học viên → `content:load:demo` mọi nhóm trừ audio ([content-pipeline §12](../process/content-pipeline.md)) →
-  blueprint sinh đề → `content:archive:placeholders` (sáu cấp của Q503) → `content:check:release` → `content:load:demo` hai nhóm audio. Tới bước kiểm
-  phát hành là bản demo đã dùng được, chỉ thiếu tiếng.
+  blueprint sinh đề → `content:archive:placeholders` (sáu cấp của Q503) → `content:check:release` → audio từ vựng Kokoro → `content:load:demo` hai nhóm audio giáo trình. Tới bước kiểm
+  phát hành là bản demo đã dùng được, phần thi thử đủ tiếng, bài học còn thiếu tiếng.
 - **Cách chạy.** Các lệnh npm chạy trong container `tools`, là stage `tools` của `backend/Dockerfile`. Chọn cách này thay vì chạy Node ở máy ngoài vì các lệnh
   ghi thẳng vào DB, mà DB không được mở cổng; VM cũng không phải cài Node.
 - **API tạm `loader-api`.** API production chỉ cho 20 request mỗi phút mỗi tài khoản, nên lượt nạp dùng một API riêng: cùng image, cùng DB, MinIO và ClamAV,
@@ -111,8 +111,25 @@ DEMO_VARS=<file biến> SEEDDATA_DIR=<seeddata> DEMO_IMAGES_DIR=<demo/images> ba
   xem lý do trong log, sửa dữ liệu rồi mới chạy lại.
 - **Báo `ledger_invalid` ở một sổ audio** (máy tắt đúng lúc đang ghi sổ): xoá đúng file `/state/content/audio-gN.json` của cấp đó rồi chạy lại; file media đã có
   được nhận ra theo sha256 nên không bị nhân đôi. **Không xoá `exam-ledger.json`**: mất sổ đó thì lượt nạp sau tạo câu hỏi trùng.
-- **Đề thi.** Luôn có `--no-sample-exams`: đề lấy từ `seeddata/` chỉ cho dev và test (PO 04/12/2026). Bản demo có đề Đọc `mock-01` và ngân hàng Đọc HSK1;
-  không cấp nào có đề đủ phần Nghe.
+- **Đề thi.** Bản demo có:
+
+  | Nội dung | Số lượng | Phần Nghe |
+  | --- | --- | --- |
+  | Đề mẫu HSK 3.0 cấp 1 | 6 đề, 240 câu | 6 mp3, 66 phút |
+  | Đề mẫu HSK 3.0 cấp 2 | 6 đề, 360 câu | 6 mp3, 99 phút |
+  | Đề mẫu HSK 3.0 cấp 3 | 6 đề, 390 câu | 6 mp3, 131 phút |
+  | `mock-01` tự soạn: đề đủ 40 câu và đề chỉ phần Đọc | 2 đề, 40 câu | 20 mp3 Kokoro, 4 phút |
+  | Ngân hàng Đọc HSK1 tự soạn | 109 câu lẻ | không có phần Nghe |
+
+- **Audio Kokoro (Q536).** `DEMO_AUDIO_DIR` là thư mục có `kokoro-hsk1-words/` (161 file) và `kokoro-mock-01-listening/` (20 file), tổng 3 MB. VM và image
+  `tools` không chạy Kokoro: sinh và chấm trên Mac ([content-pipeline §13](../process/content-pipeline.md)), rồi chép thư mục như `demo/images`. Bản đã chấm ngày 17/12/2026 nằm ở
+  `~/hsk-evidence/demo-listening/kokoro/` trên máy dev; phải dùng đúng bản này vì lệnh nạp so sha256. Nạp hết khoảng 40 phút. 12 từ HSK1 chưa có audio
+  ([danh sách](../content/tts-provider-comparison.md)).
+- **Nguồn của 18 đề mẫu.** Lấy từ `seeddata/` (Baolingo số hoá, ảnh còn watermark), là nội dung bên thứ ba chưa có giấy phép phát hành. PO chấp nhận
+  đưa lên trang demo công khai ngày 17/12/2026 (Q536), thay quyết định 04/12/2026. **Quyết định này chỉ cho bản demo:** bản phát hành thật phải dùng đề có giấy phép,
+  nạp bằng `content:load:demo --no-sample-exams`. `content:check:release` không kiểm nguồn đề, nên phải tự kiểm việc này.
+- **Thời gian nạp đề mẫu.** 132 ảnh và 18 mp3, 5 file mỗi phút nên thêm ít nhất 30 phút, nằm trước bước kiểm phát hành (chưa đo trên stack). Stack đã nạp từ trước thì cập
+  nhật `TOOLS_IMAGE` rồi chạy lại `load-demo.sh`: chỉ các bước mới chạy. Image `tools` bản cũ vẽ nhãn A/B/C trên ảnh đề thành ô vuông, đừng dùng để nạp đề mẫu.
 - **Truyện tạm.** `seed:learning` (nguồn của 14 truyện tạm) chỉ chạy ở dev và test nên DB demo không có truyện nào. Nếu nạp vào DB có sẵn chúng thì lưu trữ ở
   màn Truyện của CMS trước, không thì `content:check:release` chặn lượt nạp.
 - **Không để máy ngủ.** Trên Mac phải cắm sạc và mở nắp: gập nắp khi chạy pin thì máy ngủ dù có `caffeinate`, lượt nạp đứng yên rồi chạy tiếp khi máy thức.
@@ -363,7 +380,7 @@ giới hạn nào ở trên.
 **Thứ tự bật khi nạp.** Đủ 12 GB thì bật cả stack rồi chạy `load-demo.sh` như mục 3. Máy ít RAM hơn thì chỉ bật thứ việc nạp cần, và nạp từ điển trước khi có ClamAV:
 
 ```bash
-export DEMO_VARS=<file biến> SEEDDATA_DIR=<seeddata> DEMO_IMAGES_DIR=<demo/images>
+export DEMO_VARS=<file biến> SEEDDATA_DIR=<seeddata> DEMO_IMAGES_DIR=<demo/images> DEMO_AUDIO_DIR=<mp3 Kokoro>
 bash ops/deploy/compose.sh up -d --wait postgres
 bash ops/deploy/compose.sh up migrate
 bash ops/deploy/compose.sh --profile load run --rm --no-deps tools bash -c 'cd /repo/backend && npm run seed:dictionary'

@@ -830,8 +830,8 @@ export function pickWordCandidate<T extends WordCandidate>(
     : toneless[0];
 }
 
-async function resolveWordIds(
-  prisma: PrismaClient,
+export async function resolveWordIds(
+  prisma: Pick<PrismaClient, 'word'>,
   words: readonly LessonFileWord[],
 ): Promise<{ wordId: number; hanzi: string }[]> {
   const rows = await prisma.word.findMany({

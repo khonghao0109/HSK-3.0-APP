@@ -63,7 +63,26 @@ Mỗi ô: âm tiết đúng / sai / chưa chắc.
 
 Từ ba âm tiết đo với ba câu dẫn và luật cắt cũ, trước vòng review. Âm tiết còn sai ở từ: 我 trong 我们 (thanh 3 nghe như
 thanh 4; hai lượt trước là "chưa chắc" hoặc không sai) và 什 trong 什么 (thanh 2 nghe như thanh 3, cả ba lượt); thử 6 giọng nữ thì 5 giọng sai, 1 giọng "chưa chắc". Số của câu chỉ để tham
-khảo: bộ chấm Pha 0 chỉ tin cậy với từ 1–2 âm tiết (Q505). **Chưa có người nghe; PO nghe 20 mẫu rồi mới nạp.**
+khảo: bộ chấm Pha 0 chỉ tin cậy với từ 1–2 âm tiết (Q505). PO duyệt giọng ngày 17/12/2026 (Q536).
+
+### 173 từ HSK1 không có bản thu (17/12/2026, Q536)
+
+Đếm bằng DB đã nạp đủ giáo trình: 498 từ của 25 bài khoá chủ đề, 325 từ được audio giáo trình HSK 2.0 gắn vào, còn lại 173. Chấm từng file
+bằng bộ chấm M7.2 trong repo (`scoreTones`); "gần đúng" là lẫn thanh 2 và thanh 3.
+
+| Tập | Đúng | Chưa chắc | Gần đúng | Sai | Không cắt được |
+|---|---|---|---|---|---|
+| Lượt 1: 173 từ, giọng 55 | 122 | 33 | 4 | 13 | 1 |
+| Lượt 2: 18 từ chưa đạt ở lượt 1, giọng nữ 51 | 1 | 5 | 0 | 9 | 3 |
+| **Nạp: 161 từ** | 123 | 38 | 0 | 0 | 0 |
+| Đối chứng: 680 từ 1–2 chữ do người đọc, giáo trình cấp 1–3 | 508 | 108 | 18 | 45 | 1 không chấm được |
+
+- **12 từ (6,9%) chưa đạt ở cả hai lượt nên không nạp:** 午饭, 晚饭, 没什么, 有些, 中, 学院, 天, 有用, 还有, 是不是, 有的, 干什么. Chờ PO nghe hoặc tự thu.
+  Danh sách trong code: `REJECTED` ở `build-kokoro-manifests.ts`.
+- **Bộ chấm cũng báo sai 6,6% bản thu của người**, nên "sai" là dấu hiệu cần nghe lại, không phải kết luận.
+- **什么:** Kokoro và cả bản thu giáo trình đều có 什 bị nghe như thanh 3, bản của người còn bị báo sai ở 么. Bộ chấm không phân xử được từ này.
+- **我们:** bản thu giáo trình có 我 đúng; Kokoro có 我 bị nghe như thanh 4 ("sai" hoặc "chưa chắc" tuỳ lượt, ở cả hai giọng). Đây có thể là điểm yếu thật của Kokoro.
+- Cả hai từ đều có bản thu giáo trình nên **không** dùng audio Kokoro. Chúng chỉ xuất hiện trong câu Nghe của `mock-01`, là loại bộ chấm không phân xử được.
 
 ### Ghi công
 

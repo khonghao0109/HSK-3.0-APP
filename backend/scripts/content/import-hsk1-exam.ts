@@ -5,9 +5,11 @@ import { join, resolve } from 'node:path';
 import {
   ExamImportError,
   importExam,
+  playableExam,
   publishExam,
   type ExamFile,
 } from '../../src/modules/content-hsk1/import-exam';
+import { readKokoroAudio } from '../../src/modules/content-tts/kokoro-audio';
 
 /**
  * Nạp đề thi thử HSK1 qua API CMS (ảnh → câu hỏi → đề), mọi bản ghi `draft`.
@@ -18,6 +20,9 @@ import {
  *
  * Đề HSK 3.0 (M4.6b): --file <out>/exam/hsk2-De01.json --images <out>/png --level HSK2
  *   --data-source <mã nguồn của đề mẫu>; ảnh png được kiểm sha256 theo manifest.
+ *
+ * `--question-audio <manifest Kokoro> --audio-dir <thư mục mp3>`: gắn mp3 riêng cho từng câu Nghe (Q459, Q536).
+ * Thiếu thì câu Nghe không có mp3 giữ nháp và đề có phần Nghe đó không được tạo.
  *
  * Sổ (ledger) `sourceKey → id` riêng cho mỗi môi trường; giữ lại để nạp lại không tạo trùng.
  */
@@ -47,11 +52,23 @@ async function main() {
     adminToken,
     log: (line: string) => console.log(line),
   };
-  const exam = JSON.parse(readFileSync(file, 'utf8')) as ExamFile;
+  const audioManifest = arg(args, '--question-audio');
+  const audioDir = arg(args, '--audio-dir');
+  if ((audioManifest === undefined) !== (audioDir === undefined))
+    throw new ExamImportError('usage', '--question-audio đi cùng --audio-dir');
+  const questionAudio =
+    audioManifest === undefined || audioDir === undefined
+      ? undefined
+      : readKokoroAudio(audioManifest, audioDir);
+  const exam = playableExam(
+    JSON.parse(readFileSync(file, 'utf8')) as ExamFile,
+    questionAudio !== undefined,
+  );
   const dataSourceCode =
     arg(args, '--data-source') ?? 'HSK30_IMG_FIGMA_AI_SLICE01';
   const result = await importExam(deps, {
     file: exam,
+    questionAudio,
     imagesDir: resolve(
       arg(args, '--images') ?? join(homedir(), 'hsk-media/hsk1-slice/images'),
     ),

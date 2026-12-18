@@ -6,10 +6,11 @@
     "reviewer": "PO (Khổng Văn Hào)",
     "reviewedAt": "2026-11-18",
     "notes": [
-      "PO duyệt 20 câu Đọc và cho xuất bản trên DB demo (docs/content/slice-review.md). 20 câu Nghe chưa có audio nên `content:import:exam --publish` giữ nháp."
+      "PO duyệt 20 câu Đọc và cho xuất bản trên DB demo (docs/content/slice-review.md). 20 câu Nghe chưa có audio nên `content:import:exam --publish` giữ nháp.",
+      "Q536, Q537 (PO 17/12/2026): duyệt giọng Kokoro và cho xuất bản 20 câu Nghe cùng đề đủ 40 câu khi nạp kèm audio."
     ]
   },
-  "notice": "Bản nháp do AI soạn (Q172). Bộ tag dạng câu #15 TL duyệt 15/12/2026 (Q351, Q492). Người duyệt: PO. Đề demo 23/11 chỉ gồm phần Đọc; 20 câu Nghe nạp vào ngân hàng câu hỏi ở draft, chưa có audio (PO 18/11/2026).",
+  "notice": "Bản nháp do AI soạn (Q172). Bộ tag dạng câu #15 TL duyệt 15/12/2026 (Q351, Q492). Người duyệt: PO. Đề demo 23/11 chỉ gồm phần Đọc; đề đủ 40 câu thêm ngày 17/12/2026, chỉ tạo khi nạp kèm audio Kokoro (Q536).",
   "test": {
     "sourceKey": "hsk1:mock-01",
     "title": "Đề thi thử HSK1 – số 1",
@@ -2050,6 +2051,17 @@
       "durationMinutes": 20,
       "passScore": 60,
       "sections": [
+        "reading"
+      ]
+    },
+    {
+      "sourceKey": "hsk1:mock-01",
+      "title": "Đề thi thử HSK1 – số 1",
+      "instruction": "Đề gồm 40 câu: Nghe 20 câu và Đọc 20 câu. Mỗi câu chọn một đáp án đúng. Audio phần Nghe dùng giọng đọc tổng hợp (Kokoro).",
+      "durationMinutes": 40,
+      "passScore": 120,
+      "sections": [
+        "listening",
         "reading"
       ]
     }

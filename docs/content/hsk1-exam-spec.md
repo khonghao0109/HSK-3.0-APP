@@ -53,8 +53,9 @@ Ghi chú:
 **Đề demo buổi 23/11 (PO 18/11/2026):** buổi này không có audio, nên chỉ tạo đề
 **"Đề thi thử HSK1 – Đọc"** gồm 20 câu phần Đọc (4 phần × 5 câu), có ảnh ghép và alt tiếng Việt.
 - `duration` = **20 phút**, tối đa 100 điểm, **điểm đỗ tạm 60/100** (tạm, chờ chốt #15).
-- 20 câu Nghe vẫn nạp vào ngân hàng câu hỏi ở trạng thái **draft**, không gắn vào đề nào,
-  chưa có audio. Manifest audio hiện tại: `backend/content/hsk1/audio/kokoro-mock-01-listening.json` (Q508, chờ PO nghe).
+- Từ 17/12/2026 (Q536) có thêm đề đủ 40 câu "Đề thi thử HSK1 – số 1", đặt cạnh đề Đọc. Mỗi câu Nghe có mp3 Kokoro riêng (Q459), đọc hai lần;
+  manifest `backend/content/hsk1/audio/kokoro-mock-01-listening.json`. Đề này và 20 câu Nghe chỉ được xuất bản khi nạp kèm
+  `--question-audio`; không có thì 20 câu Nghe giữ **draft** như trước.
 - Nạp: `npm run content:import:exam -- --file content/hsk1/exam/mock-01.json --ledger <ledger>`
   (đề demo khai báo ở `demoTests` trong file nguồn). Câu và đề tạo ra ở draft; duyệt và xuất bản do người duyệt làm trong CMS.
 

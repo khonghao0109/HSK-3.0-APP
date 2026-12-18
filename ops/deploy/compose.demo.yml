@@ -434,6 +434,7 @@ services:
       - loader-state:/state
       - ${SEEDDATA_DIR:-./no-seeddata}:/seeddata:ro
       - ${DEMO_IMAGES_DIR:-./no-images}:/images:ro
+      - ${DEMO_AUDIO_DIR:-./no-audio}:/kokoro:ro
     networks: [core]
     mem_limit: 1536m
     cpus: 1.0

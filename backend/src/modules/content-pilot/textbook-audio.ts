@@ -269,7 +269,7 @@ interface Ledger {
   media: Record<string, number>;
 }
 
-function readLedger(path: string, apiBaseUrl: string): Ledger {
+export function readLedger(path: string, apiBaseUrl: string): Ledger {
   if (!existsSync(path)) return { apiBaseUrl, media: {} };
   let parsed: unknown;
   try {
@@ -294,19 +294,17 @@ function readLedger(path: string, apiBaseUrl: string): Ledger {
   return { apiBaseUrl, media: parsed.media as Record<string, number> };
 }
 
-async function textbookMediaSourceId(api: Api): Promise<number> {
+export async function mediaSourceId(api: Api, code: string): Promise<number> {
   const rows = await api.request(
     'GET',
     '/admin/cms/data-sources?eligibleFor=media&page=1&limit=100',
   );
   const list: unknown[] = Array.isArray(rows) ? rows : [];
-  const source = list.find(
-    (row) => isRecord(row) && row.code === TEXTBOOK_DATA_SOURCE.code,
-  );
+  const source = list.find((row) => isRecord(row) && row.code === code);
   if (!isRecord(source) || typeof source.id !== 'number') {
     throw new ExamImportError(
       'data_source_missing',
-      `Nguồn ${TEXTBOOK_DATA_SOURCE.code} chưa đủ điều kiện media`,
+      `Nguồn ${code} chưa đủ điều kiện media`,
     );
   }
   return source.id;
@@ -316,13 +314,14 @@ async function textbookMediaSourceId(api: Api): Promise<number> {
  * Media id of `bytes`: from the ledger, else one ingestion (idempotent by
  * sha256 on the server) recorded in the ledger at once.
  */
-async function ingestAudio(
+export async function ingestAudio(
   api: Api,
   sourceId: number,
   ledger: Ledger,
   ledgerPath: string,
   bytes: Buffer,
   digest: string,
+  keyPrefix = 'hsk20-textbook-audio',
 ): Promise<{ mediaId: number; uploaded: boolean }> {
   const known = ledger.media[digest];
   if (known !== undefined) return { mediaId: known, uploaded: false };
@@ -336,7 +335,7 @@ async function ingestAudio(
     'POST',
     `/admin/cms/media/ingestions?dataSourceId=${String(sourceId)}`,
     form,
-    { 'idempotency-key': `hsk20-textbook-audio-${digest.slice(0, 48)}` },
+    { 'idempotency-key': `${keyPrefix}-${digest.slice(0, 48)}` },
   );
   const media = isRecord(data) && isRecord(data.media) ? data.media : null;
   if (media === null || typeof media.id !== 'number') {
@@ -353,11 +352,12 @@ async function ingestAudio(
 }
 
 /** One transaction per Word: lock, re-check, attach, audit. */
-async function attach(
+export async function attach(
   prisma: PrismaClient,
   wordId: number,
   mediaId: number,
   actorId: number,
+  dataSource: string = TEXTBOOK_DATA_SOURCE.code,
 ): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     const locked = await tx.$queryRaw<
@@ -381,7 +381,7 @@ async function attach(
         afterSummary: {
           wordId,
           audioId: mediaId,
-          dataSource: TEXTBOOK_DATA_SOURCE.code,
+          dataSource,
         },
       },
       select: { id: true },
@@ -407,7 +407,9 @@ export async function importTextbookAudio(
   if (!options.dryRun && options.actorId === null) {
     throw new ExamImportError('actor_missing', 'Cần actorId khi không dry-run');
   }
-  const sourceId = options.dryRun ? null : await textbookMediaSourceId(api);
+  const sourceId = options.dryRun
+    ? null
+    : await mediaSourceId(api, TEXTBOOK_DATA_SOURCE.code);
   let uploads = 0;
   const lessons: TextbookAudioLessonSummary[] = [];
 
@@ -765,7 +767,9 @@ export async function importTextbookKeyTextAudio(
   const fail = (code: string) => {
     errorCodes[code] = (errorCodes[code] ?? 0) + 1;
   };
-  const sourceId = options.dryRun ? null : await textbookMediaSourceId(api);
+  const sourceId = options.dryRun
+    ? null
+    : await mediaSourceId(api, TEXTBOOK_DATA_SOURCE.code);
   const lessons: TextbookKeyTextLessonSummary[] = [];
 
   for (const lesson of options.lessons) {

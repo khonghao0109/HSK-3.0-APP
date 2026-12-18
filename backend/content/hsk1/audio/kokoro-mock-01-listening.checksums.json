@@ -1,0 +1,232 @@
+{
+  "hsk1:q0001": {
+    "file": "hsk1_q0001.mp3",
+    "sha256": "c2b8a7cafc11858b5752de2c8aa4e17489f584b9e25fc521a7ef7e5ae243d6cb",
+    "bytes": 42644,
+    "inputSha256": "ae44c77edcab817950e90670bd1b692bfae748a67260da5b931e0ebf9023749d",
+    "voices": [
+      55
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0002": {
+    "file": "hsk1_q0002.mp3",
+    "sha256": "c304a17dbafb311bebeaf5ae974805d7ee1df0665f895b937ba308c655fec5ff",
+    "bytes": 47828,
+    "inputSha256": "0c919a18e72bc954e36cc4e5ec04eb4ae56ab812df1fb789b487d3b8cefe1a6d",
+    "voices": [
+      96
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0003": {
+    "file": "hsk1_q0003.mp3",
+    "sha256": "efcf772edafa048e1fe779db08fbd44cea93df2ed19e26472c9c3258a1bae232",
+    "bytes": 42932,
+    "inputSha256": "5135ab8e4684f66c79625073491b36909226bd63cd6f46a1b2361a5755740ed6",
+    "voices": [
+      55
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0004": {
+    "file": "hsk1_q0004.mp3",
+    "sha256": "8f52a602791ff419b62aeebb816370f155781e67dc348175189d6140ed054a67",
+    "bytes": 51428,
+    "inputSha256": "fc0d47e96197d49e7d52007d5181a42047a65a8aa278fd83dc6ddcaa1d0b8915",
+    "voices": [
+      96
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0005": {
+    "file": "hsk1_q0005.mp3",
+    "sha256": "9d24893a686cada9090891e17f61833d07c075d845e5bda839d06479784340ae",
+    "bytes": 46532,
+    "inputSha256": "8f9ac7fdce09f9bb8630511e07a139b535a7fc2ee64c22a59d07842c881e207b",
+    "voices": [
+      55
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0006": {
+    "file": "hsk1_q0006.mp3",
+    "sha256": "cf44504d5d8330f4169f48d3b307d6e7320214b83155bc39b9ebbc3ffbdbcc31",
+    "bytes": 47828,
+    "inputSha256": "1f080d0ebd3c90ce56ed8edf82f8c9dea0f77d9571527de3ea4d75d40b5250fa",
+    "voices": [
+      96
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0007": {
+    "file": "hsk1_q0007.mp3",
+    "sha256": "386b91bf4e778d3be71e21316629b9181eb24faa6c8ae4c1caebb7e53dd16632",
+    "bytes": 45668,
+    "inputSha256": "bfce6730da3c8235d87658f03eb8abeb2c593a4d69f7028fb5c323dafb36a0e4",
+    "voices": [
+      55
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0008": {
+    "file": "hsk1_q0008.mp3",
+    "sha256": "bbb8bd1ab3d0a16621d22f71ba27828ae4d0522b84019db2b2f006dd7840bfd8",
+    "bytes": 52004,
+    "inputSha256": "6a8ffaf2694490e663fbd7b03c86239df9e1c5a88acc90b700422290e3363be5",
+    "voices": [
+      96
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0009": {
+    "file": "hsk1_q0009.mp3",
+    "sha256": "f1f00676db52d2cee9932dfe4380e8a991c0c1d5fabdf18dabadf747ff770c35",
+    "bytes": 47108,
+    "inputSha256": "1f12c6c9c6dbf459bdd8d509291e5416d4f8a303e7b7b6398e720d8f03783dfc",
+    "voices": [
+      55
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0010": {
+    "file": "hsk1_q0010.mp3",
+    "sha256": "8d128aceca45349fd9c427a3bbfd39908c7dadde755fefe738f8dcbfe26c0032",
+    "bytes": 21044,
+    "inputSha256": "1df1026f247decb26915a5c596f8014ebfcf444d12fee65853f29da3c2f3108c",
+    "voices": [
+      96
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0011": {
+    "file": "hsk1_q0011.mp3",
+    "sha256": "4489ca886a52c2745567f4c6b690219113008837243ec7797305d1d0bdf48883",
+    "bytes": 86420,
+    "inputSha256": "3f5fe2f14db561d3de75936f6971d08422d1494373b967c9ce1297206a106bd2",
+    "voices": [
+      96,
+      55
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0012": {
+    "file": "hsk1_q0012.mp3",
+    "sha256": "882afc0463863a84765fb42ff53cdd9ab1fbd08555f09c47016899b03207df5c",
+    "bytes": 100244,
+    "inputSha256": "075cf4921d1b5028d02584bb11664d31c1deb9badca6d4212d0c7aa9f9d417e2",
+    "voices": [
+      55,
+      96
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0013": {
+    "file": "hsk1_q0013.mp3",
+    "sha256": "66eff7cd774c5390912d4f3366e764805664162745a9dcc13ee7f70665030a30",
+    "bytes": 73460,
+    "inputSha256": "3b2ea0aeffb566f3860781fe88d245facb2c7b88b86d7e2a45be6d29c8f70c50",
+    "voices": [
+      96,
+      55
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0014": {
+    "file": "hsk1_q0014.mp3",
+    "sha256": "a6469d81849b8fee8f8ab52e92b1a5b26855248f57051b07aa1ef0759b60d14a",
+    "bytes": 93620,
+    "inputSha256": "267ac45abb57af1458a2d4bab8a1bf09bf8424541712b0004de615f93b42bfcb",
+    "voices": [
+      55,
+      96
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0015": {
+    "file": "hsk1_q0015.mp3",
+    "sha256": "2c2f7bf090cbaf4c55004c03b82e0bd013ebe7f2b35cbd8a0664d3a4cae0a93f",
+    "bytes": 106580,
+    "inputSha256": "93779487f867b2caa8a1bcbd530ae71333f60e0a9200685ecfa3dac0292eabb5",
+    "voices": [
+      96,
+      55
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0016": {
+    "file": "hsk1_q0016.mp3",
+    "sha256": "29053b001844d0658a883d7bd56aa90114c52e2911392587aeadc94e4c44f804",
+    "bytes": 122420,
+    "inputSha256": "0457f3a430bfc5f475e2f8ea855b40e26933d0d58881ad9143738eb973fdfd1c",
+    "voices": [
+      55,
+      96
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0017": {
+    "file": "hsk1_q0017.mp3",
+    "sha256": "01e177117d64aa9af93d5ed461e0dc1b2580f4d327f5f30f7f7a44a1c474de46",
+    "bytes": 114932,
+    "inputSha256": "f92b78dad1ac47b579bbc7166fff5c784cff0e18167d160ee3cd4dbb3983a422",
+    "voices": [
+      96,
+      55
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0018": {
+    "file": "hsk1_q0018.mp3",
+    "sha256": "742e72d4b65eb755253466dc393c0b204d903bd2376103992b7165bb67e0960d",
+    "bytes": 117092,
+    "inputSha256": "e0ada16b092e29cf9ea3129ffc65f45f64a0a697890d650cc2da8e2fd6ce4908",
+    "voices": [
+      55,
+      96
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0019": {
+    "file": "hsk1_q0019.mp3",
+    "sha256": "b2a3311d6fb073e0e7ef448544822ebceb2fb07f9b38364d059d8677b85ff5b8",
+    "bytes": 116228,
+    "inputSha256": "6697bbd4a5a7d812cff485e3aae3341a691edd127a4dd1b9403a101b62f595ab",
+    "voices": [
+      96,
+      55
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  },
+  "hsk1:q0020": {
+    "file": "hsk1_q0020.mp3",
+    "sha256": "1c165152f34cafda5a876cc172f4f074fd22aee3dcefccde1b88f28b6cf4882d",
+    "bytes": 114068,
+    "inputSha256": "f874b64582be41972c96b911495058f342ebf7249d0a594aad62794bd9b97901",
+    "voices": [
+      55,
+      96
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-15"
+  }
+}
