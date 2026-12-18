@@ -56,57 +56,68 @@ export function LearnerLanding() {
   return (
     <>
       <section className="lp2-hero" aria-labelledby="hero-title">
-        <div className="lp2-wrap lp2-hero__grid">
-          <div className="lp2-hero__text">
-            <p className="lp2-tag">{LANDING_HERO.tag}</p>
-            <h1 id="hero-title">
-              {LANDING_HERO.lines.map((line) => (
-                <span key={line} className="lp2-line">
-                  <span>{line}</span>{' '}
-                </span>
-              ))}
-            </h1>
-            <p className="lp2-hero__lead">{LANDING_HERO.lead}</p>
-            <div className="lp2-hero__cta">
-              <StartLink />
-              <Link
-                className="btn lp2-btn lp2-btn--ghost"
-                href={LANDING_SIGN_IN_HREF}
-                data-pull
-              >
-                Đăng nhập
-              </Link>
+        <div className="lp2-hero__pin">
+          <div className="lp2-wrap lp2-hero__grid">
+            <div className="lp2-hero__text">
+              <p className="lp2-tag">{LANDING_HERO.tag}</p>
+              <h1 id="hero-title">
+                {LANDING_HERO.lines.map((line) => (
+                  <span key={line} className="lp2-line">
+                    <span>{line}</span>{' '}
+                  </span>
+                ))}
+              </h1>
+              <p className="lp2-hero__lead">{LANDING_HERO.lead}</p>
+              <div className="lp2-hero__cta">
+                <StartLink />
+                <Link
+                  className="btn lp2-btn lp2-btn--ghost"
+                  href={LANDING_SIGN_IN_HREF}
+                  data-pull
+                >
+                  Đăng nhập
+                </Link>
+              </div>
+            </div>
+            <div className="lp2-stage">
+              {/* landing-hero.ts draws the particles in these two cells. */}
+              <p className="lp2-stage__hanzi" lang="zh-Hans" aria-hidden="true">
+                {Array.from(LANDING_HERO.hanzi, (char) => (
+                  <span key={char} className="lp2-cell">
+                    <span>{char}</span>
+                  </span>
+                ))}
+              </p>
+              <p className="lp2-stage__pinyin">
+                <span className="sr-only" lang="zh-Hans">
+                  {LANDING_HERO.hanzi}
+                </span>{' '}
+                <span lang="zh-Latn-pinyin">{LANDING_HERO.pinyin}</span> · Hán
+                Lộ
+              </p>
+              <ul className="lp2-chips" aria-hidden="true">
+                {LANDING_HERO.chips.map((chip) => (
+                  <li key={chip}>{chip}</li>
+                ))}
+              </ul>
             </div>
           </div>
-          <div className="lp2-stage">
-            {/* Phase B draws the particles over this box. */}
-            <p className="lp2-stage__hanzi" lang="zh-Hans" aria-hidden="true">
-              {Array.from(LANDING_HERO.hanzi, (char) => (
-                <span key={char} className="lp2-cell">
-                  <span>{char}</span>
-                </span>
-              ))}
-            </p>
-            <p className="lp2-stage__pinyin">
-              <span className="sr-only" lang="zh-Hans">
-                {LANDING_HERO.hanzi}
-              </span>{' '}
-              <span lang="zh-Latn-pinyin">{LANDING_HERO.pinyin}</span> · Hán Lộ
-            </p>
-            <ul className="lp2-chips" aria-hidden="true">
-              {LANDING_HERO.chips.map((chip) => (
-                <li key={chip}>{chip}</li>
-              ))}
-            </ul>
-          </div>
+          <ul className="lp2-wrap lp2-stats" aria-label="Hán Lộ qua vài con số">
+            {LANDING_STATS.map((stat) => (
+              <li key={stat.label}>
+                <b>{stat.value}</b> <span>{stat.label}</span>
+              </li>
+            ))}
+          </ul>
+          {/* Only where the hero is pinned; the same words are in step 4. */}
+          <p className="lp2-closing" aria-hidden="true">
+            {LANDING_HERO.closing.map((line) => (
+              <span key={line} className="lp2-line">
+                <span>{line}</span>
+              </span>
+            ))}
+          </p>
         </div>
-        <ul className="lp2-wrap lp2-stats" aria-label="Hán Lộ qua vài con số">
-          {LANDING_STATS.map((stat) => (
-            <li key={stat.label}>
-              <b>{stat.value}</b> <span>{stat.label}</span>
-            </li>
-          ))}
-        </ul>
       </section>
 
       <section

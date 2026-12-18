@@ -1,3 +1,6 @@
+import { startCursor } from './landing-cursor';
+import { startHero } from './landing-hero';
+
 /**
  * Effects of `/` (Q540): plain DOM, loaded only when motion is allowed. Every
  * value goes to CSS through a custom property (CSSOM, so the CSP holds), and
@@ -9,7 +12,6 @@ type Box = { left: number; top: number; width: number; height: number };
 const TILT_DEG = 4;
 const PULL_X = 0.15;
 const PULL_Y = 0.2;
-const CURSOR_LERP = 0.2;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -113,47 +115,22 @@ function startScroll(root: HTMLElement) {
   };
 }
 
-const POINTER_VARS = ['--mx', '--my', '--rx', '--ry', '--tx', '--ty'];
+// Not --mx/--my: the light fades out where the mouse left it.
+const POINTER_VARS = ['--rx', '--ry', '--tx', '--ty'];
 
-/** Mouse only: card tilt and glow, button pull, and the ring that follows. */
+/** Mouse only: card tilt and glow, button pull and light. */
 function startPointer(root: HTMLElement) {
-  const ring = document.createElement('div');
-  ring.className = 'lp2-cursor';
-  ring.setAttribute('aria-hidden', 'true');
-  root.append(ring);
-
-  const target = { x: 0, y: 0 };
-  const at = { x: 0, y: 0 };
-  let frame = 0;
   let active: HTMLElement | null = null;
 
   const release = () => {
     for (const name of POINTER_VARS) active?.style.removeProperty(name);
     active = null;
   };
-  const follow = () => {
-    at.x += (target.x - at.x) * CURSOR_LERP;
-    at.y += (target.y - at.y) * CURSOR_LERP;
-    ring.style.setProperty('--x', `${at.x.toFixed(1)}px`);
-    ring.style.setProperty('--y', `${at.y.toFixed(1)}px`);
-    // Caught up: the loop ends until the mouse moves again.
-    const settled = Math.hypot(target.x - at.x, target.y - at.y) < 0.1;
-    frame = settled ? 0 : requestAnimationFrame(follow);
-  };
   const onMove = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) {
       return;
     }
     const { clientX: x, clientY: y } = event;
-    if (!ring.classList.contains('is-on')) Object.assign(at, { x, y });
-    Object.assign(target, { x, y });
-    ring.classList.add('is-on');
-    ring.classList.toggle(
-      'is-over',
-      event.target.closest('a, button, summary') !== null,
-    );
-    frame ||= requestAnimationFrame(follow);
-
     const item = event.target.closest<HTMLElement>(
       '[data-pull], [data-tilt], .lp2-card',
     );
@@ -173,18 +150,12 @@ function startPointer(root: HTMLElement) {
       item.style.setProperty('--ty', `${ty.toFixed(1)}px`);
     }
   };
-  const onLeave = () => {
-    ring.classList.remove('is-on');
-    release();
-  };
   root.addEventListener('pointermove', onMove, { passive: true });
-  root.addEventListener('pointerleave', onLeave);
+  root.addEventListener('pointerleave', release);
   return () => {
-    cancelAnimationFrame(frame);
     root.removeEventListener('pointermove', onMove);
-    root.removeEventListener('pointerleave', onLeave);
+    root.removeEventListener('pointerleave', release);
     release();
-    ring.remove();
   };
 }
 
@@ -193,9 +164,10 @@ export function startLandingMotion(root: HTMLElement): () => void {
     startReveal(root),
     startOffscreenPause(root),
     startScroll(root),
+    startHero(root),
   ];
   if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    stops.push(startPointer(root));
+    stops.push(startPointer(root), startCursor(root));
   }
   return () => stops.forEach((stop) => stop());
 }
