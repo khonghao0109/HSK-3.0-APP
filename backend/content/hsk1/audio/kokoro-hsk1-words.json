@@ -12,9 +12,9 @@
   },
   "review": {
     "status": "approved",
-    "reviewer": "PO (Khổng Văn Hào), duyệt giọng Kokoro ở Q536",
-    "reviewedAt": "2026-12-17",
-    "contentSha256": "c828680ae0a57307079ce2459eb4c6369ffdfebb520656aad933edafb373ad0e"
+    "reviewer": "PO (Khổng Văn Hào), duyệt giọng Kokoro ở Q536, thêm 8 từ giọng nam ở Q538",
+    "reviewedAt": "2026-12-18",
+    "contentSha256": "5ec556ca21879d81c459ab39a252e11ddf1ce763fe4be6724c38bf95b4f9a1db"
   },
   "items": [
     {
@@ -22,6 +22,18 @@
       "voice": 55,
       "text": "早饭",
       "pinyinTone": "zao3fan4"
+    },
+    {
+      "sourceKey": "hsk1:l04:w12",
+      "voice": 96,
+      "text": "午饭",
+      "pinyinTone": "wu3fan4"
+    },
+    {
+      "sourceKey": "hsk1:l04:w13",
+      "voice": 96,
+      "text": "晚饭",
+      "pinyinTone": "wan3fan4"
     },
     {
       "sourceKey": "hsk1:l05:w02",
@@ -160,6 +172,12 @@
       "voice": 55,
       "text": "哪些",
       "pinyinTone": "na3xie1"
+    },
+    {
+      "sourceKey": "hsk1:l08:w20",
+      "voice": 79,
+      "text": "有些",
+      "pinyinTone": "you3xie1"
     },
     {
       "sourceKey": "hsk1:l09:w06",
@@ -486,6 +504,12 @@
       "pinyinTone": "hui2dao4"
     },
     {
+      "sourceKey": "hsk1:l15:w02",
+      "voice": 79,
+      "text": "天",
+      "pinyinTone": "tian1"
+    },
+    {
       "sourceKey": "hsk1:l15:w05",
       "voice": 55,
       "text": "风",
@@ -604,6 +628,12 @@
       "voice": 55,
       "text": "饭",
       "pinyinTone": "fan4"
+    },
+    {
+      "sourceKey": "hsk1:l17:w18",
+      "voice": 79,
+      "text": "有用",
+      "pinyinTone": "you3yong4"
     },
     {
       "sourceKey": "hsk1:l18:w03",
@@ -852,6 +882,12 @@
       "pinyinTone": "zheng4"
     },
     {
+      "sourceKey": "hsk1:l23:w09",
+      "voice": 96,
+      "text": "还有",
+      "pinyinTone": "hai2you3"
+    },
+    {
       "sourceKey": "hsk1:l23:w14",
       "voice": 55,
       "text": "一下儿",
@@ -864,10 +900,22 @@
       "pinyinTone": "bie2de5"
     },
     {
+      "sourceKey": "hsk1:l23:w19",
+      "voice": 68,
+      "text": "有的",
+      "pinyinTone": "you3de5"
+    },
+    {
       "sourceKey": "hsk1:l23:w20",
       "voice": 51,
       "text": "不大",
       "pinyinTone": "bu2da4"
+    },
+    {
+      "sourceKey": "hsk1:l24:w03",
+      "voice": 96,
+      "text": "干什么",
+      "pinyinTone": "gan4shen2me5"
     },
     {
       "sourceKey": "hsk1:l24:w09",

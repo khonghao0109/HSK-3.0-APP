@@ -74,11 +74,15 @@ bằng bộ chấm M7.2 trong repo (`scoreTones`); "gần đúng" là lẫn than
 |---|---|---|---|---|---|
 | Lượt 1: 173 từ, giọng 55 | 122 | 33 | 4 | 13 | 1 |
 | Lượt 2: 18 từ chưa đạt ở lượt 1, giọng nữ 51 | 1 | 5 | 0 | 9 | 3 |
-| **Nạp: 161 từ** | 123 | 38 | 0 | 0 | 0 |
+| Lượt 3 (18/12/2026): 12 từ còn lại, 8 giọng (nữ 4, 40, 51, 55; nam 68, 79, 92, 96), lấy bản tốt nhất mỗi từ | 4 | 4 | 2 | 2 | 0 |
+| **Nạp: 169 từ** (161 từ lượt 1–2, 8 từ giọng nam lượt 3) | 127 | 42 | 0 | 0 | 0 |
 | Đối chứng: 680 từ 1–2 chữ do người đọc, giáo trình cấp 1–3 | 508 | 108 | 18 | 45 | 1 không chấm được |
 
-- **12 từ (6,9%) chưa đạt ở cả hai lượt nên không nạp:** 午饭, 晚饭, 没什么, 有些, 中, 学院, 天, 有用, 还有, 是不是, 有的, 干什么. Chờ PO nghe hoặc tự thu.
-  Danh sách trong code: `REJECTED` ở `build-kokoro-manifests.ts`.
+- **12 từ (6,9%) chưa đạt ở cả hai lượt đầu.** Lượt 3 (18/12/2026) sinh lại bằng 8 giọng, chấm cùng bộ chấm, cùng chuẩn (không có thanh "sai" hay "gần đúng"):
+  8 từ qua, chỉ ở giọng nam: 午饭, 晚饭, 还有, 干什么 (96), 有些, 天, 有用 (79), 有的 (68). PO đồng ý dùng giọng nam cho 8 từ này (Q538);
+  danh sách trong code: `THIRD_VOICE`. **4 từ vẫn không nạp:** 没什么 (什 luôn nghe như thanh 3), 是不是 (不 thanh nhẹ bị báo sai ở cả 8 giọng),
+  学院 (tốt nhất "gần đúng"), 中 (chỉ cắt được ở giọng 96 và bị chấm sai). Chờ PO nghe hoặc tự thu; danh sách trong code: `REJECTED`. Bản nháp lượt 3 ở
+  `~/hsk-evidence/demo-listening/kokoro/luot3/` trên máy dev.
 - **Bộ chấm cũng báo sai 6,6% bản thu của người**, nên "sai" là dấu hiệu cần nghe lại, không phải kết luận.
 - **什么:** Kokoro và cả bản thu giáo trình đều có 什 bị nghe như thanh 3, bản của người còn bị báo sai ở 么. Bộ chấm không phân xử được từ này.
 - **我们:** bản thu giáo trình có 我 đúng; Kokoro có 我 bị nghe như thanh 4 ("sai" hoặc "chưa chắc" tuỳ lượt, ở cả hai giọng). Đây có thể là điểm yếu thật của Kokoro.

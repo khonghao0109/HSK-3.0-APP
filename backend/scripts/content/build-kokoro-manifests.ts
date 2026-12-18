@@ -31,10 +31,16 @@ const keysOf = (list: string) =>
 /** Bộ chấm M7.2 báo giọng 55 đọc sai thanh, giọng thứ hai thì không (17/12/2026). */
 const SECOND_VOICE = { id: 51 };
 const REREAD = keysOf('l05:w13 l13:w07 l19:w11 l19:w13 l21:w15 l23:w20');
-/** Chưa đạt ở cả hai giọng: không có audio cho tới khi PO nghe hoặc tự thu (docs/content/tts-provider-comparison.md). */
-const REJECTED = keysOf(
-  'l04:w12 l04:w13 l06:w06 l08:w20 l12:w07 l14:w06 l15:w02 l17:w18 l23:w09 l23:w15 l23:w19 l24:w03',
+/** Lượt 3 (18/12/2026): chỉ giọng nam qua bộ chấm, PO đồng ý dùng (Q538). */
+const THIRD_VOICE = new Map(
+  Object.entries({
+    'l04:w12 l04:w13 l23:w09 l24:w03': 96,
+    'l08:w20 l15:w02 l17:w18': 79,
+    'l23:w19': 68,
+  }).flatMap(([list, id]) => [...keysOf(list)].map((key) => [key, { id }])),
 );
+/** Chưa đạt ở cả ba lượt: không có audio cho tới khi PO nghe hoặc tự thu (docs/content/tts-provider-comparison.md). */
+const REJECTED = keysOf('l06:w06 l12:w07 l14:w06 l23:w15');
 
 interface Reading {
   hanzi: string;
@@ -173,7 +179,11 @@ if (at !== -1) {
     `Audio Kokoro từ vựng HSK1 chưa có bản thu, giọng ${FEMALE.name} (${FEMALE.id}) và giọng nữ ${SECOND_VOICE.id}`,
     missing.map(({ word, sourceKey }) => ({
       sourceKey,
-      ...turn(REREAD.has(sourceKey) ? SECOND_VOICE : FEMALE, word),
+      ...turn(
+        THIRD_VOICE.get(sourceKey) ??
+          (REREAD.has(sourceKey) ? SECOND_VOICE : FEMALE),
+        word,
+      ),
     })),
   );
 }
