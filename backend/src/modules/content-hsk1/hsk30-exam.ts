@@ -451,6 +451,18 @@ const sha256 = (bytes: Buffer) =>
   createHash('sha256').update(bytes).digest('hex');
 const TILE = 360;
 const GAP = 16;
+/** Nét của nhãn, không dùng `<text>`: image `tools` nạp bản demo không có font nên chữ ra ô vuông. */
+const LABEL_STROKES: Readonly<Record<string, string>> = {
+  A: 'M26 44L34 24L42 44M29 37H39',
+  B: 'M28 24V44M28 24H35a5 5 0 0 1 0 10H28M35 34a5 5 0 0 1 0 10H28',
+  C: 'M41 28A10 10 0 1 0 41 40',
+  D: 'M28 24V44H32a10 10 0 0 0 0-20Z',
+  E: 'M40 24H29V44H40M29 34H38',
+  F: 'M40 24H29V44M29 34H38',
+};
+
+export const labelBadge = (strokes: string) =>
+  `<svg width="${TILE}" height="${TILE}" xmlns="http://www.w3.org/2000/svg"><circle cx="34" cy="34" r="24" fill="#0D3152"/><path d="${strokes}" fill="none" stroke="#fff" stroke-width="4"/></svg>`;
 
 /** mp3 của cả phần Nghe, chép nguyên byte (Q387: không cắt, không mã hoá lại). */
 export function renderExamAudio(
@@ -496,9 +508,14 @@ export async function renderExamImage(
     const tiles = await Promise.all(
       inputs.map(async (bytes, index) => {
         const label = job.labels[index] ?? '';
-        const badge = Buffer.from(
-          `<svg width="${TILE}" height="${TILE}" xmlns="http://www.w3.org/2000/svg"><circle cx="34" cy="34" r="24" fill="#0D3152"/><text x="34" y="44" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#fff" text-anchor="middle">${label}</text></svg>`,
-        );
+        const strokes = LABEL_STROKES[label];
+        if (strokes === undefined)
+          throw new Hsk30SourceError(
+            job.owner.paperCode,
+            job.owner.questionNumber,
+            `chưa có nét vẽ cho nhãn "${label}"`,
+          );
+        const badge = Buffer.from(labelBadge(strokes));
         return {
           input: await sharp(bytes)
             .resize(TILE, TILE, { fit: 'contain', background: '#ffffff' })

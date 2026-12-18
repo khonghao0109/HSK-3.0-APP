@@ -14,6 +14,7 @@ import sharp from 'sharp';
 import {
   convertHsk30Paper,
   Hsk30SourceError,
+  labelBadge,
   renderExamAudio,
   renderExamImage,
   type Hsk30Group,
@@ -631,6 +632,45 @@ describe('renderExamImage (webp → png, TL phương án A)', () => {
     const meta = await sharp(join(root, 'png', 'pool.png')).metadata();
     expect(meta.format).toBe('png');
     expect(meta.width).toBeGreaterThan(meta.height ?? 0);
+  });
+
+  const pool = (key: string, labels: string[]) =>
+    renderExamImage(
+      {
+        key,
+        layout: 'pool',
+        labels,
+        sources: labels.map(() => 'assets/De01/a.webp'),
+        altVi: 'Tranh',
+        owner,
+      },
+      root,
+      join(root, 'png'),
+    );
+
+  // The demo loader runs in an image without fonts, where <text> comes out as the same box for every letter.
+  it('draws six different labels without using a font', async () => {
+    await pool('letters', ['A', 'B', 'C', 'D', 'E', 'F']);
+    const badges = await Promise.all(
+      [0, 1, 2, 3, 4, 5].map(async (index) =>
+        sha(
+          await sharp(join(root, 'png', 'letters.png'))
+            .extract({
+              left: 16 + (index % 3) * 376,
+              top: 16 + Math.floor(index / 3) * 376,
+              width: 60,
+              height: 60,
+            })
+            .raw()
+            .toBuffer(),
+        ),
+      ),
+    );
+    expect(new Set(badges).size).toBe(6);
+    expect(labelBadge('M0 0')).not.toContain('<text');
+    await expect(pool('unknown', ['A', 'G'])).rejects.toThrow(
+      new Hsk30SourceError('N10000', 2, 'chưa có nét vẽ cho nhãn "G"'),
+    );
   });
 
   it('fails with paper code and question number when a file is missing', async () => {
