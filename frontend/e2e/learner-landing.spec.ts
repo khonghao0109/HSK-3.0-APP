@@ -25,19 +25,32 @@ const pauseButton = (page: Page) =>
   page.getByRole('button', { name: 'Tạm dừng chuyển động' });
 
 const staticGlyph = (page: Page) =>
-  page.locator('.lp2-stage__hanzi .lp2-cell > span').first();
+  page.locator('.lp2-stage__hanzi > span').first();
 
-/** Pixels the particles cover in a band of the canvas (shares of its height). */
-const inkedPixels = (page: Page, from = 0, to = 1) =>
+/** What the particles draw in a part of the canvas, given in shares of it. */
+const inked = (
+  page: Page,
+  [x0, y0, x1, y1]: [number, number, number, number],
+) =>
   page.locator('.lp2-canvas').evaluate(
-    (canvas: HTMLCanvasElement, [start = 0, end = 1]) => {
-      const { width, height } = canvas;
-      const data = canvas
-        .getContext('2d')
-        ?.getImageData(0, height * start, width, height * (end - start)).data;
-      return (data ?? []).filter((v, i) => i % 4 === 3 && v > 0).length;
+    (canvas: HTMLCanvasElement, [left = 0, top = 0, right = 1, bottom = 1]) => {
+      const x = Math.round(canvas.width * left);
+      const width = Math.round(canvas.width * right) - x;
+      const y = Math.round(canvas.height * top);
+      const height = Math.round(canvas.height * bottom) - y;
+      const image = canvas.getContext('2d')?.getImageData(x, y, width, height);
+      const places = [...(image?.data ?? [])].flatMap((value, i) =>
+        i % 4 === 3 && value > 0 ? [(i - 3) / 4] : [],
+      );
+      const sum = places.reduce((total, place) => total + (place % width), 0);
+      return {
+        count: places.length,
+        /** Mean place from the left, in CSS px. */
+        middle: ((x + sum / places.length) / canvas.width) * canvas.clientWidth,
+        places: places.join(),
+      };
     },
-    [from, to],
+    [x0, y0, x1, y1],
   );
 
 /** Background the visitor sees, as [r, g, b]. */
@@ -348,7 +361,7 @@ test.describe('Landing page (Q540)', () => {
     }
   });
 
-  test('particles gather into 汉路, part for the pointer, then the loop rests', async ({
+  test('particles gather into 汉路 and a flow runs out; the loop stops off screen', async ({
     page,
   }) => {
     await page.addInitScript(() => {
@@ -359,37 +372,121 @@ test.describe('Landing page (Q540)', () => {
         return original(callback);
       };
     });
-    const atRest = () =>
-      expect
-        .poll(async () => {
-          const html = page.locator('html');
-          const before = await html.getAttribute('data-frames');
-          await page.waitForTimeout(500);
-          return (await html.getAttribute('data-frames')) === before;
-        })
-        .toBe(true);
-    const picture = () =>
-      page
-        .locator('.lp2-canvas')
-        .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
     await page.goto('/');
     await expect(staticGlyph(page)).toHaveCSS('visibility', 'hidden');
-    await atRest();
+    // Q544: no caption and no grid behind the characters.
+    await expect(page.locator('.lp2-stage')).not.toContainText('Hàn lù');
+    await expect(page.locator('.lp2-stage .lp2-cell')).toHaveCount(0);
     // Every particle is in the characters: the top of the hero is empty.
-    expect(await inkedPixels(page)).toBeGreaterThan(500);
-    expect(await inkedPixels(page, 0, 0.1)).toBe(0);
+    await expect
+      .poll(async () => (await inked(page, [0, 0, 1, 0.1])).count)
+      .toBe(0);
+    expect((await inked(page, [0, 0, 1, 1])).count).toBeGreaterThan(500);
+    // Between 路 and the right edge there is only the flow, and it moves.
+    const flow = () => inked(page, [0.94, 0.1, 1, 1]);
+    await expect.poll(async () => (await flow()).count).toBeGreaterThan(10);
+    const before = await flow();
+    await page.waitForTimeout(300);
+    expect((await flow()).places).not.toBe(before.places);
 
-    const gathered = await picture();
-    await page.locator('.lp2-stage__hanzi').hover();
-    await atRest();
-    const parted = await picture();
-    expect(parted).not.toBe(gathered);
-    await themeButton(page).click(); // A new theme repaints.
-    await expect.poll(picture).not.toBe(parted);
+    await page.locator('#faq').scrollIntoViewIfNeeded();
+    const frames = () => page.locator('html').getAttribute('data-frames');
+    await expect
+      .poll(async () => {
+        const start = await frames();
+        await page.waitForTimeout(500);
+        return (await frames()) === start;
+      })
+      .toBe(true);
 
     await page.locator('.lp2-canvas').dispatchEvent('contextlost');
     await expect(page.locator('.lp2-canvas')).toHaveCount(0);
     await expect(staticGlyph(page)).toHaveCSS('visibility', 'visible');
+  });
+
+  test('the particles run navy, jade, mint across 汉路 and follow the theme', async ({
+    page,
+  }) => {
+    /** Mean colour of the solid particles in the left and right character. */
+    const colours = async () => {
+      const box = await page.locator('.lp2-stage__hanzi').boundingBox();
+      return page
+        .locator('.lp2-canvas')
+        .evaluate((canvas: HTMLCanvasElement, area) => {
+          const scale = canvas.width / canvas.clientWidth;
+          const width = Math.round(((area?.width ?? 0) / 2) * scale);
+          return [0, 1].map((half) => {
+            const { data } = canvas
+              .getContext('2d')
+              ?.getImageData(
+                Math.round((area?.x ?? 0) * scale) + half * width,
+                0,
+                width,
+                canvas.height,
+              ) ?? { data: [] };
+            const sum = [0, 0, 0, 0];
+            for (let i = 0; i < data.length; i += 4) {
+              if ((data[i + 3] ?? 0) < 200) continue;
+              sum.forEach((value, c) => {
+                sum[c] = value + (c < 3 ? (data[i + c] ?? 0) : 1);
+              });
+            }
+            const [r = 0, g = 0, b = 0, n = 1] = sum;
+            return { r: r / n, g: g / n, b: b / n };
+          });
+        }, box);
+    };
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/');
+    await expect(page.locator('.lp2-canvas')).toHaveCount(1);
+    await page.waitForTimeout(1500);
+    const [navy, mint] = await colours();
+    expect(mint?.g ?? 0).toBeGreaterThan((navy?.g ?? 255) + 30);
+    expect(navy?.r ?? 255).toBeLessThan(40);
+    await themeButton(page).click();
+    await expect
+      .poll(async () => (await colours())[0]?.r ?? 0)
+      .toBeGreaterThan(120); // pale mint first
+    const [pale, jade] = await colours();
+    expect(jade?.r ?? 255).toBeLessThan((pale?.r ?? 0) - 30);
+  });
+
+  test('the characters turn towards the mouse and part under it @web', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await expect(page.locator('.lp2-canvas')).toHaveCount(1);
+    const box = await page.locator('.lp2-stage__hanzi').boundingBox();
+    if (!box) throw new Error('no characters');
+    const x = box.x + box.width / 4; // the middle of 汉
+    const y = box.y + box.height / 2;
+    // The top strokes of 路, above the flow.
+    const top = () =>
+      inked(page, [
+        (box.x + box.width / 2) / 1440,
+        box.y / 900,
+        (box.x + box.width) / 1440,
+        (y - 60) / 900,
+      ]);
+    await page.mouse.move(40, 860);
+    await page.waitForTimeout(3500);
+    const facingLeft = (await top()).middle;
+    await page.mouse.move(1400, 860);
+    await page.waitForTimeout(2000);
+    // 路 turns back and away, so it moves in; the sway alone moves it out.
+    expect((await top()).middle).toBeLessThan(facingLeft - 3);
+
+    const around = () =>
+      inked(page, [
+        (x - 25) / 1440,
+        (y - 25) / 900,
+        (x + 25) / 1440,
+        (y + 25) / 900,
+      ]);
+    expect((await around()).count).toBeGreaterThan(50);
+    await page.mouse.move(x, y);
+    await expect.poll(async () => (await around()).count).toBeLessThan(10);
   });
 
   test('the static 汉路 stays when motion is reduced, paused or has no canvas', async ({
@@ -399,6 +496,11 @@ test.describe('Landing page (Q540)', () => {
       await expect(page.locator('.lp2-canvas')).toHaveCount(0);
       await expect(staticGlyph(page)).toHaveCSS('visibility', 'visible');
       await expect(staticGlyph(page)).toHaveCSS('opacity', '1');
+      // The glyphs are only their gradient: without it nothing is painted.
+      await expect(staticGlyph(page)).toHaveCSS(
+        'background-image',
+        /linear-gradient/u,
+      );
     };
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
@@ -408,6 +510,13 @@ test.describe('Landing page (Q540)', () => {
     await expect(page.locator('.lp2-canvas')).toHaveCount(1);
     await pauseButton(page).click();
     await isStatic();
+    await page.emulateMedia({ media: 'print' });
+    await expect(staticGlyph(page)).toHaveCSS('background-image', 'none');
+    await expect(staticGlyph(page)).not.toHaveCSS(
+      '-webkit-text-fill-color',
+      'rgba(0, 0, 0, 0)',
+    );
+    await page.emulateMedia({ media: 'screen' });
     await page.addInitScript(() => {
       HTMLCanvasElement.prototype.getContext = () => null;
     });
@@ -422,9 +531,15 @@ test.describe('Landing page (Q540)', () => {
     const errors: Error[] = [];
     page.on('pageerror', (error) => errors.push(error));
     const pin = page.locator('.lp2-hero__pin');
-    await page.setViewportSize({ width: 759, height: 1000 });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
     await expect(pin).toHaveCSS('position', 'relative');
+    await page.setViewportSize({ width: 759, height: 1000 });
+    await expect(pin).toHaveCSS('position', 'relative');
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await page.waitForTimeout(800);
+    expect((await inked(page, [0, 0, 1, 0.1])).count).toBe(0); // no lanes
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(pin).toHaveCSS('position', 'sticky');
     const closing = page.locator('.lp2-closing');
@@ -432,9 +547,19 @@ test.describe('Landing page (Q540)', () => {
     await page.evaluate(() => window.scrollTo(0, 900));
     await expect(closing).toHaveCSS('opacity', '1');
     await expect(page.locator('.lp2-hero__grid')).toHaveCSS('opacity', '0');
-    // 田字格 bands above and below, nothing behind the closing line.
-    await expect.poll(() => inkedPixels(page, 0.4, 0.6)).toBe(0);
-    expect(await inkedPixels(page, 0.15, 0.33)).toBeGreaterThan(500);
+    // Twelve running lanes, six above and six below; none behind the line.
+    const rows = (from: number, to: number) => inked(page, [0, from, 1, to]);
+    await expect.poll(async () => (await rows(0.31, 0.68)).count).toBe(0);
+    for (const top of [0.11, 0.69]) {
+      for (let lane = 0; lane < 6; lane += 1) {
+        const y = top + lane * 0.038;
+        expect((await rows(y - 0.006, y + 0.006)).count).toBeGreaterThan(200);
+        expect((await rows(y + 0.013, y + 0.025)).count).toBe(0);
+      }
+    }
+    const before = await rows(0.1, 0.12);
+    await page.waitForTimeout(300);
+    expect((await rows(0.1, 0.12)).places).not.toBe(before.places);
 
     // Tab back to a faded link: the hero returns.
     await page.locator('#levels').evaluate((section) => {
@@ -529,10 +654,12 @@ test.describe('Landing page (Q540)', () => {
     await page.goto('/');
     await system(); // No mouse yet.
     await custom();
+    // Q543: running text keeps the custom cursor; only fields do not.
     await page.locator('.lp2-hero__lead').hover();
-    await system();
+    await expect(page.locator('.lp2-hero__lead')).toHaveCSS('cursor', 'none');
+    await expect(page.locator('.lp2-cursor')).toHaveClass(/is-on/u);
     // `/` has no field today; one is put in to prove the rule.
-    await page.locator('.lp2-stage__pinyin').evaluate((element) => {
+    await page.locator('.lp2-chips').evaluate((element) => {
       element.after(document.createElement('textarea'));
     });
     await custom();
