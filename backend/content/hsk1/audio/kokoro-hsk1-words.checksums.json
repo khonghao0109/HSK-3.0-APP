@@ -604,6 +604,17 @@
     "provider": "kokoro-multi-lang-v1_1",
     "generatedAt": "2026-12-17"
   },
+  "hsk1:l12:w07": {
+    "file": "hsk1_l12_w07.mp3",
+    "sha256": "25d7e81cf11f6895e70467bff01346221fc02e128fe53c345b8b9ee921ceba79",
+    "bytes": 2468,
+    "inputSha256": "bc7f559d422157c53c6c3cef2844ce83ae187aa54e63f65e0689aec09e4ad149",
+    "voices": [
+      46
+    ],
+    "provider": "kokoro-multi-lang-v1_1",
+    "generatedAt": "2026-12-18"
+  },
   "hsk1:l12:w08": {
     "file": "hsk1_l12_w08.mp3",
     "sha256": "e60c3fbacfb4d19a0ff94b419a12d5968ee61ce7ff7cbd5643ca76bbf14a7365",

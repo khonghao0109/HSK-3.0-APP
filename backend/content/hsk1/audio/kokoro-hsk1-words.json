@@ -12,9 +12,9 @@
   },
   "review": {
     "status": "approved",
-    "reviewer": "PO (Khổng Văn Hào), duyệt giọng Kokoro ở Q536, thêm 8 từ giọng nam ở Q538, 3 từ ở Q541",
+    "reviewer": "PO (Khổng Văn Hào), duyệt giọng Kokoro ở Q536, thêm 8 từ giọng nam ở Q538, 3 từ ở Q541, 中 ở Q542",
     "reviewedAt": "2026-12-18",
-    "contentSha256": "6a91a2ef49450222660188b1ca45888be8bc18bed77b94393608b654b4b22f9f"
+    "contentSha256": "d2ec169c8fd92c7b9c2593599887a8b23c6440cbf4208f9069b0ce1a6518e61c"
   },
   "items": [
     {
@@ -346,6 +346,12 @@
       "voice": 55,
       "text": "右",
       "pinyinTone": "you4"
+    },
+    {
+      "sourceKey": "hsk1:l12:w07",
+      "voice": 46,
+      "text": "中",
+      "pinyinTone": "zhong1"
     },
     {
       "sourceKey": "hsk1:l12:w08",

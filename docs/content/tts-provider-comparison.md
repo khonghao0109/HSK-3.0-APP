@@ -76,13 +76,15 @@ bằng bộ chấm M7.2 trong repo (`scoreTones`); "gần đúng" là lẫn than
 | Lượt 2: 18 từ chưa đạt ở lượt 1, giọng nữ 51 | 1 | 5 | 0 | 9 | 3 |
 | Lượt 3 (18/12/2026): 12 từ còn lại, 8 giọng (nữ 4, 40, 51, 55; nam 68, 79, 92, 96), lấy bản tốt nhất mỗi từ | 4 | 4 | 2 | 2 | 0 |
 | Lượt 3b (18/12/2026): 4 từ còn lại, thêm 33 giọng (id 0–102 bước 3), lấy bản tốt nhất mỗi từ | 1 | 2 | 0 | 1 | 0 |
-| **Nạp: 172 từ** (161 từ lượt 1–2, 8 từ giọng nam và 3 từ giọng nữ lượt 3) | 128 | 44 | 0 | 0 | 0 |
+| Lượt 3c (18/12/2026): 中, 60 giọng còn lại | 0 | 4 | 0 | 9 | 47 |
+| **Nạp: 173 từ** (161 từ lượt 1–2, 8 từ giọng nam và 4 từ giọng nữ lượt 3) | 128 | 45 | 0 | 0 | 0 |
 | Đối chứng: 680 từ 1–2 chữ do người đọc, giáo trình cấp 1–3 | 508 | 108 | 18 | 45 | 1 không chấm được |
 
 - **12 từ (6,9%) chưa đạt ở cả hai lượt đầu.** Lượt 3 (18/12/2026) sinh lại bằng 8 giọng, chấm cùng bộ chấm, cùng chuẩn (không có thanh "sai" hay "gần đúng"):
   8 từ qua, chỉ ở giọng nam: 午饭, 晚饭, 还有, 干什么 (96), 有些, 天, 有用 (79), 有的 (68). PO đồng ý dùng giọng nam cho 8 từ này (Q538);
   danh sách trong code: `THIRD_VOICE`. Lượt 3b thêm 33 giọng cho 4 từ còn lại: 没什么, 是不是 (giọng nữ 33, "chưa chắc"), 学院 (giọng nữ 57, đúng) qua và được nạp (Q541).
-  **中 vẫn không nạp:** chỉ cắt được ở 3/41 giọng và cả ba bị nghe thành thanh 4 (zhòng). Chờ PO tự thu; danh sách trong code: `REJECTED`. Bản nháp lượt 3 ở
+  中: lượt 3c thử cả 101 giọng, 16 giọng cắt được; 4 giọng "chưa chắc" (nghe ra thanh 2), còn lại bị nghe thành thanh 4. PO nghe và chọn giọng nữ 46 (Q542).
+  Không còn từ nào trong `REJECTED`. Bản nháp lượt 3 ở
   `~/hsk-evidence/demo-listening/kokoro/luot3/` trên máy dev.
 - **Bộ chấm cũng báo sai 6,6% bản thu của người**, nên "sai" là dấu hiệu cần nghe lại, không phải kết luận.
 - **什么:** Kokoro và cả bản thu giáo trình đều có 什 bị nghe như thanh 3, bản của người còn bị báo sai ở 么. Bộ chấm không phân xử được từ này.

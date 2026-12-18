@@ -73,7 +73,7 @@ describe('Kokoro manifests (Q508)', () => {
 
   it('reads the HSK1 words without a recording as their reviewed pinyin says', () => {
     const { items } = load('kokoro-hsk1-words');
-    expect(items).toHaveLength(172);
+    expect(items).toHaveLength(173);
     for (const { sourceKey, text, pinyinTone } of items) {
       const [, lesson, index] =
         /^hsk1:l(\d{2}):w(\d{2})$/u.exec(sourceKey) ?? [];
