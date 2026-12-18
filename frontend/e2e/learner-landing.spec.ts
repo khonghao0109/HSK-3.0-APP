@@ -24,6 +24,22 @@ const themeButton = (page: Page) =>
 const pauseButton = (page: Page) =>
   page.getByRole('button', { name: 'Tạm dừng chuyển động' });
 
+const staticGlyph = (page: Page) =>
+  page.locator('.lp2-stage__hanzi .lp2-cell > span').first();
+
+/** Pixels the particles cover in a band of the canvas (shares of its height). */
+const inkedPixels = (page: Page, from = 0, to = 1) =>
+  page.locator('.lp2-canvas').evaluate(
+    (canvas: HTMLCanvasElement, [start = 0, end = 1]) => {
+      const { width, height } = canvas;
+      const data = canvas
+        .getContext('2d')
+        ?.getImageData(0, height * start, width, height * (end - start)).data;
+      return (data ?? []).filter((v, i) => i % 4 === 3 && v > 0).length;
+    },
+    [from, to],
+  );
+
 /** Background the visitor sees, as [r, g, b]. */
 function background(page: Page): Promise<number[]> {
   return page
@@ -332,20 +348,210 @@ test.describe('Landing page (Q540)', () => {
     }
   });
 
-  // `@web`: the mobile and tablet projects have no mouse and leave it out.
-  test('a mouse tilts a card and gets a ring; the pointer itself stays @web', async ({
+  test('particles gather into 汉路, part for the pointer, then the loop rests', async ({
     page,
   }) => {
+    await page.addInitScript(() => {
+      const original = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (callback) => {
+        const { dataset } = document.documentElement;
+        dataset.frames = String(Number(dataset.frames ?? 0) + 1);
+        return original(callback);
+      };
+    });
+    const atRest = () =>
+      expect
+        .poll(async () => {
+          const html = page.locator('html');
+          const before = await html.getAttribute('data-frames');
+          await page.waitForTimeout(500);
+          return (await html.getAttribute('data-frames')) === before;
+        })
+        .toBe(true);
+    const picture = () =>
+      page
+        .locator('.lp2-canvas')
+        .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+    await page.goto('/');
+    await expect(staticGlyph(page)).toHaveCSS('visibility', 'hidden');
+    await atRest();
+    // Every particle is in the characters: the top of the hero is empty.
+    expect(await inkedPixels(page)).toBeGreaterThan(500);
+    expect(await inkedPixels(page, 0, 0.1)).toBe(0);
+
+    const gathered = await picture();
+    await page.locator('.lp2-stage__hanzi').hover();
+    await atRest();
+    const parted = await picture();
+    expect(parted).not.toBe(gathered);
+    await themeButton(page).click(); // A new theme repaints.
+    await expect.poll(picture).not.toBe(parted);
+
+    await page.locator('.lp2-canvas').dispatchEvent('contextlost');
+    await expect(page.locator('.lp2-canvas')).toHaveCount(0);
+    await expect(staticGlyph(page)).toHaveCSS('visibility', 'visible');
+  });
+
+  test('the static 汉路 stays when motion is reduced, paused or has no canvas', async ({
+    page,
+  }) => {
+    const isStatic = async () => {
+      await expect(page.locator('.lp2-canvas')).toHaveCount(0);
+      await expect(staticGlyph(page)).toHaveCSS('visibility', 'visible');
+      await expect(staticGlyph(page)).toHaveCSS('opacity', '1');
+    };
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await isStatic();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(page.locator('.lp2-canvas')).toHaveCount(1);
+    await pauseButton(page).click();
+    await isStatic();
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await isStatic();
+  });
+
+  test('wide: the pinned hero scrolls into its closing line; narrow: no pin', async ({
+    page,
+  }) => {
+    const errors: Error[] = [];
+    page.on('pageerror', (error) => errors.push(error));
+    const pin = page.locator('.lp2-hero__pin');
+    await page.setViewportSize({ width: 759, height: 1000 });
+    await page.goto('/');
+    await expect(pin).toHaveCSS('position', 'relative');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(pin).toHaveCSS('position', 'sticky');
+    const closing = page.locator('.lp2-closing');
+    await expect(closing).toHaveCSS('opacity', '0');
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect(closing).toHaveCSS('opacity', '1');
+    await expect(page.locator('.lp2-hero__grid')).toHaveCSS('opacity', '0');
+    // 田字格 bands above and below, nothing behind the closing line.
+    await expect.poll(() => inkedPixels(page, 0.4, 0.6)).toBe(0);
+    expect(await inkedPixels(page, 0.15, 0.33)).toBeGreaterThan(500);
+
+    // Tab back to a faded link: the hero returns.
+    await page.locator('#levels').evaluate((section) => {
+      section.setAttribute('tabindex', '-1');
+      section.focus({ preventScroll: true });
+    });
+    await page.keyboard.press('Shift+Tab');
+    const link = page.locator('.lp2-hero__cta a').last();
+    await expect(link).toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await link.click();
+    await expect(page).toHaveURL(/\/sign-in$/u);
+    expect(errors).toEqual([]);
+  });
+
+  test('pausing and resuming keep the reader in place', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await page.locator('#faq').scrollIntoViewIfNeeded();
+    const top = () =>
+      page
+        .locator('#faq')
+        .evaluate((element) => element.getBoundingClientRect().top);
+    const before = await top();
+    for (let press = 0; press < 2; press += 1) {
+      await pauseButton(page).click();
+      await page.waitForTimeout(200);
+      expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  // `@web`: the mobile and tablet projects have no mouse and leave these out.
+  test('a mouse tilts a card by a few degrees @web', async ({ page }) => {
     await page.goto('/');
     await revealAll(page);
     const card = page.locator('.lp2-level').first();
     await card.hover({ position: { x: 12, y: 12 } });
-    await expect(page.locator('.lp2-cursor')).toHaveClass(/is-on/u);
     const angle = await card.evaluate((element) =>
       parseFloat(element.style.getPropertyValue('--ry')),
     );
     expect(Math.abs(angle)).toBeGreaterThan(0);
     expect(Math.abs(angle)).toBeLessThanOrEqual(4);
-    await expect(page.locator('.lp2')).not.toHaveCSS('cursor', 'none');
+  });
+
+  test('Q543: the custom cursor takes each shape and lets clicks through @web', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const cursor = page.locator('.lp2-cursor');
+    const ring = page.locator('.lp2-ring');
+    await revealAll(page); // Nothing may still be moving under the mouse.
+    await page.locator('.lp2-stage__hanzi').hover();
+    await expect(cursor).toHaveClass(/is-on/u);
+    await expect(cursor).toHaveAttribute('aria-hidden', 'true');
+    for (const hidden of ['.lp2', '.lp2-hero__cta a', '.lp2-nav button']) {
+      await expect(page.locator(hidden).first()).toHaveCSS('cursor', 'none');
+    }
+    // Framed, in a colour that shows around the button, 6px outside it.
+    await page.locator('.lp2-nav .btn--primary').hover();
+    await expect(cursor).toHaveAttribute('data-on', '');
+    const left = async (selector: string) =>
+      (await page.locator(selector).boundingBox())?.x ?? 0;
+    const gap = async () =>
+      (await left('.lp2-nav :is(a, button):hover')) - (await left('.lp2-ring'));
+    await expect.poll(async () => Math.round(await gap())).toBe(6);
+    // The header narrows under a still mouse: the frame goes along.
+    await themeButton(page).hover();
+    await page.evaluate(() => window.scrollTo(0, 200));
+    await expect(page.locator('.lp2')).toHaveAttribute('data-scrolled', '');
+    await page.waitForTimeout(1200);
+    expect(Math.round(await gap())).toBe(6);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator('.lp2-hero__cta a').first().hover();
+    await expect(ring).toHaveCSS('opacity', '0');
+    await page.mouse.down();
+    await expect(page.locator('.lp2-ripple')).toHaveCount(1);
+    await expect(page.locator('.lp2-ripple')).toHaveCount(0);
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/sign-up$/u);
+  });
+
+  test('Q543: the system cursor is back wherever the custom one must not be @web', async ({
+    page,
+  }) => {
+    const root = page.locator('.lp2');
+    const system = () => expect(root).not.toHaveCSS('cursor', 'none');
+    const custom = async () => {
+      await page.mouse.move(5, 300);
+      await page.locator('.lp2-stage__hanzi').hover();
+      await expect(root).toHaveCSS('cursor', 'none');
+    };
+    await page.goto('/');
+    await system(); // No mouse yet.
+    await custom();
+    await page.locator('.lp2-hero__lead').hover();
+    await system();
+    // `/` has no field today; one is put in to prove the rule.
+    await page.locator('.lp2-stage__pinyin').evaluate((element) => {
+      element.after(document.createElement('textarea'));
+    });
+    await custom();
+    await page.locator('textarea').hover();
+    await system();
+
+    await custom();
+    await page.emulateMedia({ forcedColors: 'active' });
+    await system();
+    await page.locator('.lp2-stats').hover();
+    await system();
+    await page.emulateMedia({ forcedColors: 'none' });
+    await custom();
+    await pauseButton(page).click();
+    await system();
+    await pauseButton(page).click();
+    await custom();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await system();
+    await expect(page.locator('.lp2-cursor')).toHaveCount(0);
   });
 });

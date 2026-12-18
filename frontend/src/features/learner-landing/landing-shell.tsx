@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
 
 import { Icon } from '@/components/ui/icon';
 
@@ -52,6 +53,10 @@ function useMedia(query: string, onServer: boolean): boolean {
 
 const never = () => () => undefined;
 
+type PauseState = 'paused' | 'resumed' | undefined;
+/** Kept for the document: Back must find the page as tall as it was left. */
+let remembered: PauseState;
+
 /**
  * Root of `/`: holds the theme (`data-theme`, absent = follow the system) and
  * the pause state (`data-motion`), and loads the effects after hydration. The
@@ -76,7 +81,7 @@ export function LandingShell({
   const systemDark = useMedia('(prefers-color-scheme: dark)', false);
   const dark = theme ? theme === 'dark' : systemDark;
 
-  const [state, setState] = useState<'paused' | 'resumed' | undefined>();
+  const [state, setState] = useState(remembered);
   const paused = state === 'paused';
   const reduced = useMedia('(prefers-reduced-motion: reduce)', true);
   const motion = !reduced && !paused;
@@ -100,7 +105,8 @@ export function LandingShell({
       .then(({ startLandingMotion }) => {
         if (!cancelled) stop = startLandingMotion(element);
       })
-      .catch(() => undefined); // Chunk not loaded: the page stays static.
+      // Chunk not loaded: the static page, without the pinned hero.
+      .catch(() => setState('paused'));
     return () => {
       cancelled = true;
       stop?.();
@@ -111,6 +117,19 @@ export function LandingShell({
     const next = dark ? 'light' : 'dark';
     saveLandingTheme(next);
     setChosen(next);
+  };
+
+  /** The pinned hero is one screen taller, so what follows it would jump. */
+  const togglePause = () => {
+    const next = root.current?.querySelector('#levels');
+    const top = () => next?.getBoundingClientRect().top ?? 0;
+    const before = top();
+    remembered = paused ? 'resumed' : 'paused';
+    flushSync(() => setState(remembered));
+    const shift = top() - before;
+    // Still in the hero: back to its start, not to the end of its scroll.
+    const inHero = shift > 0 && window.scrollY < before;
+    window.scrollBy(0, inHero ? -window.scrollY : shift);
   };
 
   return (
@@ -127,7 +146,7 @@ export function LandingShell({
           className="lp2-round lp2-pause"
           aria-label="Tạm dừng chuyển động"
           aria-pressed={paused}
-          onClick={() => setState(paused ? 'resumed' : 'paused')}
+          onClick={togglePause}
         >
           <Icon name={paused ? 'play' : 'pause'} />
         </button>

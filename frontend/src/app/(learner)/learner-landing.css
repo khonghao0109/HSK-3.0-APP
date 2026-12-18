@@ -42,9 +42,11 @@ html:has(.lp2[data-theme='dark']) {
 
   /* ---------- Motion (all durations and easings of the page) ---------- */
   --lp-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --lp-reveal: 800ms;
+  --lp-reveal: 900ms;
+  --lp-move: 1100ms;
   --lp-stagger: 80ms;
-  --lp-hover: 350ms;
+  --lp-hover: 400ms;
+  --lp-tilt: 600ms;
   --lp-float: 6s;
   --lp-rise: 28px;
 
@@ -335,14 +337,32 @@ html:has(.lp2[data-theme='dark']) {
 
   /* ---------- Hero ---------- */
   .lp2-hero {
-    overflow: clip;
     margin-top: -72px;
+  }
+  .lp2-hero__pin {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
     padding-top: 72px;
     background: radial-gradient(
       60% 70% at 76% 40%,
       var(--lp-glow),
       transparent
     );
+  }
+  /* Particles (landing-hero.ts), behind the text; they replace the glyphs. */
+  .lp2-canvas {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .has-canvas .lp2-stage .lp2-cell > span {
+    visibility: hidden;
+  }
+  .lp2-closing {
+    display: none;
   }
   .lp2-hero__grid {
     display: grid;
@@ -391,7 +411,7 @@ html:has(.lp2[data-theme='dark']) {
   .lp2-stage__hanzi {
     display: flex;
     color: var(--lp-cn);
-    font-size: clamp(6rem, 15.5vw, 13rem);
+    font-size: clamp(6rem, 15.5vw, 208px);
   }
   .lp2-stage__pinyin {
     color: var(--lp-muted);
@@ -900,26 +920,112 @@ html:has(.lp2[data-theme='dark']) {
   }
 }
 
+@keyframes lp2-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes lp2-ripple {
+  to {
+    opacity: 0;
+    scale: 4.2;
+  }
+}
+/* Light of a call to action, faded as one number (border and fill). */
+@property --lp-lit {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* Custom cursor (Q543, landing-cursor.ts). The system cursor hides only while
+   this one shows. No colour transitions: a new theme applies at once. */
+.learner-app .lp2[data-cursor],
+.learner-app .lp2[data-cursor] * {
+  cursor: none;
+}
 .learner-app .lp2 .lp2-cursor {
+  --fill: 0;
+
   position: fixed;
   z-index: 40;
-  top: -18px;
-  left: -18px;
-  width: 36px;
-  height: 36px;
-  border: 1.5px solid var(--lp-accent);
-  border-radius: 50%;
+  inset: 0 auto auto 0;
+  color: var(--lp-accent);
   opacity: 0;
   pointer-events: none;
-  transform: translate3d(var(--x, 0), var(--y, 0), 0) scale(var(--s, 1));
 
   &.is-on {
-    opacity: 0.7;
+    opacity: 1;
   }
-  &.is-over {
-    --s: 1.5;
+  i {
+    position: absolute;
+    border-radius: 50%;
+  }
+  .lp2-ring {
+    width: var(--w);
+    height: var(--h);
+    margin: calc(var(--h) / -2) calc(var(--w) / -2);
+    border-radius: var(--r, 50%);
+    transform: translate3d(var(--x, 0), var(--y, 0), 0);
 
-    background: var(--lp-glow);
+    > i {
+      inset: 0;
+      border: 1.5px solid rgb(from currentcolor r g b / 40%);
+      background: rgb(from currentcolor r g b / var(--fill));
+      border-radius: inherit;
+      transform: rotate(var(--turn, 0rad))
+        scale(var(--along, 1), var(--across, 1))
+        rotate(calc(var(--turn, 0rad) * -1));
+
+      /* The light on the rim: a turning cone, cut to a thin circle. */
+      &::before {
+        content: '';
+        position: absolute;
+        inset: -1.5px;
+        border-radius: inherit;
+        background: conic-gradient(transparent 70%, currentcolor);
+        mask: radial-gradient(closest-side, transparent 92%, black 94%);
+      }
+    }
+  }
+  .lp2-dot {
+    inset: -3px;
+    width: 6px;
+    height: 6px;
+    background: currentcolor;
+    transform: translate3d(var(--dx, 0), var(--dy, 0), 0);
+  }
+  .lp2-ripple {
+    width: 16px;
+    height: 16px;
+    margin: -8px;
+    border: 1px solid currentcolor;
+    scale: 0.4;
+  }
+  .lp2:active & .lp2-ring > i {
+    scale: 0.8;
+  }
+  &[data-mode='hover'] {
+    --fill: 0.08;
+  }
+  &[data-mode='stick'] {
+    --fill: 0.06;
+
+    .lp2-ring > i::before,
+    .lp2-dot {
+      opacity: 0;
+    }
+  }
+  &[data-mode='merge'] {
+    .lp2-ring {
+      opacity: 0;
+    }
+  }
+  &[data-on='primary'] {
+    color: var(--action-primary-text);
+  }
+  &[data-on='footer'] {
+    color: var(--white);
   }
 }
 
@@ -946,10 +1052,65 @@ html:has(.lp2[data-theme='dark']) {
         animation: lp2-rise var(--lp-reveal) var(--lp-ease) 350ms backwards;
       }
       .lp2-stage .lp2-cell > span {
-        animation: lp2-char 1s var(--lp-ease) 250ms backwards;
+        /* Late on purpose: the particles come first, this is the fallback. */
+        animation: lp2-char 1s var(--lp-ease) 1.2s backwards;
       }
-      .lp2-stage .lp2-cell + .lp2-cell > span {
-        animation-delay: 400ms;
+    }
+
+    /* Pinned hero: 200svh of scroll, --hp 0…1 from landing-hero.ts. Only where
+       the whole hero fits one screen, in em so that a larger browser font
+       counts too; never below 760px. */
+    @media screen and (min-width: 53.85em) and (min-height: 37.5em),
+      screen and (min-width: 760px) and (min-height: 60em) {
+      .lp2-hero {
+        height: 200svh;
+      }
+      .lp2-hero__pin {
+        position: sticky;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        height: 100svh;
+      }
+      .lp2-hero__grid {
+        flex: 1;
+        min-height: 0;
+        padding-block: 0;
+      }
+      h1 {
+        font-size: clamp(2.5rem, min(5.6vw, 9svh), 76px);
+      }
+      .lp2-hero__grid,
+      .lp2-stats {
+        opacity: calc(1 - var(--hp, 0) * 5);
+      }
+      /* Clear of the pause button. */
+      .lp2-stats {
+        padding-right: 56px;
+      }
+      .is-past :is(.lp2-hero__grid, .lp2-stats) {
+        pointer-events: none;
+      }
+      .lp2-closing {
+        --f: clamp(0, (var(--hp, 0) - 0.45) / 0.3, 1);
+
+        position: absolute;
+        inset: 50% 24px auto;
+        display: block;
+        translate: 0 -50%;
+        opacity: var(--f);
+        color: var(--lp-ink);
+        font: 600 clamp(2.25rem, 6vw, 5rem) / 1.2 var(--font-serif);
+        text-align: center;
+        pointer-events: none;
+
+        .lp2-line > span {
+          animation: none;
+          transform: translateY(calc((1 - var(--f)) * 110%));
+        }
+        .lp2-line + .lp2-line {
+          color: var(--lp-accent);
+        }
       }
     }
 
@@ -975,8 +1136,8 @@ html:has(.lp2[data-theme='dark']) {
     [data-reveal] {
       transition:
         opacity var(--lp-reveal) var(--lp-ease) var(--d, 0ms),
-        translate var(--lp-reveal) var(--lp-ease) var(--d, 0ms),
-        transform var(--lp-hover) var(--lp-ease),
+        translate var(--lp-move) var(--lp-ease) var(--d, 0ms),
+        transform var(--lp-tilt) var(--lp-ease),
         box-shadow var(--lp-hover),
         border-color var(--lp-hover);
 
@@ -1015,9 +1176,24 @@ html:has(.lp2[data-theme='dark']) {
         opacity var(--lp-hover);
     }
     .lp2-cursor {
-      transition:
-        opacity var(--lp-hover),
-        background-color var(--lp-hover);
+      .lp2-ring {
+        transition: 380ms var(--lp-ease);
+        transition-property: width, height, margin, border-radius, opacity;
+
+        > i {
+          transition: scale 250ms var(--lp-ease);
+        }
+        > i::before {
+          animation: lp2-spin 2.4s linear infinite;
+        }
+      }
+      .lp2-ring > i::before,
+      .lp2-dot {
+        transition: opacity 250ms;
+      }
+      .lp2-ripple {
+        animation: lp2-ripple 700ms var(--lp-ease) forwards;
+      }
     }
 
     @media (hover: hover) and (pointer: fine) {
@@ -1026,10 +1202,45 @@ html:has(.lp2[data-theme='dark']) {
           rotateY(var(--ry, 0deg)) scale(1.015);
       }
       .lp2-btn {
+        --light: var(--lp-accent);
+        --beam: calc(var(--lp-lit) * 12%);
+
+        background-image: radial-gradient(
+          170px circle at var(--mx, 50%) var(--my, 50%),
+          color-mix(in srgb, var(--light) var(--beam), transparent),
+          transparent
+        );
         transform: translate(var(--tx, 0), var(--ty, 0));
         transition:
           transform var(--lp-hover) var(--lp-ease),
-          background-color var(--lp-hover);
+          background-color var(--lp-hover),
+          --lp-lit 450ms var(--lp-ease);
+
+        &.btn--primary {
+          --light: white;
+          --beam: calc(var(--lp-lit) * 18%); /* white text stays 5,1:1 */
+        }
+        &:hover {
+          --lp-lit: 1;
+        }
+        /* The rim nearest to the pointer lights up. */
+        &::after {
+          content: '';
+          position: absolute;
+          inset: -1px;
+          padding: 2px;
+          border-radius: inherit;
+          background: radial-gradient(
+            110px circle at var(--mx, 50%) var(--my, 50%),
+            var(--light),
+            transparent
+          );
+          mask:
+            linear-gradient(black 0 0) content-box exclude,
+            linear-gradient(black 0 0);
+          opacity: var(--lp-lit);
+          pointer-events: none;
+        }
 
         /* A light band crosses the button once per hover. */
         &::before {

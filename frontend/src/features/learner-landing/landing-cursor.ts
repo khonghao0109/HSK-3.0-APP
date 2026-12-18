@@ -1,0 +1,172 @@
+/**
+ * Custom cursor of `/` (Q543): a dot, and a ring that trails it, stretches with
+ * speed and takes the shape of what it points at. It runs only for a real mouse
+ * without forced colours; `LandingShell` does not start it when motion is
+ * reduced or paused. Wherever it is off, the system cursor is back.
+ */
+
+const ALLOWED = '(hover: hover) and (pointer: fine) and (forced-colors: none)';
+const FIELDS = 'input, textarea, select, [contenteditable="true"]';
+const CONTROLS = 'a, button, summary';
+/** Running text people may want to select; decorative characters are not. */
+const TEXT = 'p:not([aria-hidden="true"])';
+
+const DOT_LERP = 0.6;
+const RING_LERP = 0.18;
+const STICK_LERP = 0.24;
+const STICK_PULL = 0.08;
+const STICK_PAD = 6;
+const RING_PX: Partial<Record<Mode, number>> = { hover: 60, merge: 8 };
+const FRAME_MS = 1000 / 60;
+
+type Mode = 'base' | 'hover' | 'stick' | 'merge' | 'text';
+
+/** `speed` in px per 60Hz frame. */
+export function stretch(speed: number) {
+  const s = Math.min(speed / 140, 0.3);
+  return { along: 1 + s, across: 1 - 0.55 * s };
+}
+
+export function cursorMode(target: Element): {
+  mode: Mode;
+  control: Element | null;
+} {
+  const control = target.closest(CONTROLS);
+  if (target.closest(FIELDS)) return { mode: 'text', control: null };
+  if (!control) {
+    return { mode: target.closest(TEXT) ? 'text' : 'base', control };
+  }
+  if (control.matches('.lp2-btn')) return { mode: 'merge', control };
+  const { width, height } = control.getBoundingClientRect();
+  const small = control.matches('button') && width < 360 && height < 120;
+  return {
+    mode: small || control.closest('header') ? 'stick' : 'hover',
+    control,
+  };
+}
+
+export function startCursor(root: HTMLElement): () => void {
+  const cursor = document.createElement('div');
+  cursor.className = 'lp2-cursor';
+  cursor.setAttribute('aria-hidden', 'true');
+  cursor.innerHTML = '<i class="lp2-ring"><i></i></i><i class="lp2-dot"></i>';
+  root.append(cursor);
+
+  const stop = new AbortController();
+  const { signal } = stop;
+  const allowed = window.matchMedia(ALLOWED);
+  const mouse = { x: 0, y: 0 };
+  const dot = { x: 0, y: 0 };
+  const ring = { x: 0, y: 0 };
+  let mode: Mode = 'base';
+  let control: Element | null = null;
+  let shown = false;
+  let frame = 0;
+  let last = 0;
+
+  const set = (values: Record<string, string>) => {
+    for (const [name, value] of Object.entries(values)) {
+      cursor.style.setProperty(name, value);
+    }
+  };
+  const show = (on: boolean) => {
+    shown = on;
+    const custom = on && mode !== 'text';
+    cursor.classList.toggle('is-on', custom);
+    root.toggleAttribute('data-cursor', custom);
+  };
+
+  const pointAt = (target: Element | null) => {
+    ({ mode, control } = cursorMode(target ?? root));
+    cursor.dataset.mode = mode;
+    // Jade does not show on a primary call to action or on the navy footer.
+    const primary = control?.matches('.lp2-btn.btn--primary');
+    const onFill = primary ? 'primary' : '';
+    cursor.dataset.on = target?.closest('footer') ? 'footer' : onFill;
+    const side = `${RING_PX[mode] ?? 38}px`;
+    // A frame around a control is measured in `follow`, not reset here.
+    if (mode !== 'stick') set({ '--w': side, '--h': side, '--r': '50%' });
+    show(true);
+    frame ||= requestAnimationFrame(follow);
+  };
+
+  function follow(now: number) {
+    const frames = last ? Math.min(now - last, 100) / FRAME_MS : 1;
+    last = now;
+    const goal = { ...mouse };
+    if (mode === 'stick' && control) {
+      // Measured every frame: the control may still be moving itself.
+      const { left, top, width, height } = control.getBoundingClientRect();
+      const [x, y] = [left + width / 2, top + height / 2];
+      goal.x = x + (mouse.x - x) * STICK_PULL;
+      goal.y = y + (mouse.y - y) * STICK_PULL;
+      set({
+        '--w': `${width + STICK_PAD * 2}px`,
+        '--h': `${height + STICK_PAD * 2}px`,
+        '--r': getComputedStyle(control).borderRadius,
+      });
+    }
+    const ease = (lerp: number) => 1 - (1 - lerp) ** frames;
+    const pull = ease(mode === 'stick' ? STICK_LERP : RING_LERP);
+    const dx = (goal.x - ring.x) * pull;
+    const dy = (goal.y - ring.y) * pull;
+    ring.x += dx;
+    ring.y += dy;
+    dot.x += (mouse.x - dot.x) * ease(DOT_LERP);
+    dot.y += (mouse.y - dot.y) * ease(DOT_LERP);
+    const speed = mode === 'stick' ? 0 : Math.hypot(dx, dy) / frames;
+    const { along, across } = stretch(speed);
+    set({
+      '--x': `${ring.x.toFixed(2)}px`,
+      '--y': `${ring.y.toFixed(2)}px`,
+      '--dx': `${dot.x.toFixed(2)}px`,
+      '--dy': `${dot.y.toFixed(2)}px`,
+      // Turned there and back, so the light on the rim does not jump.
+      '--turn': `${Math.atan2(dy, dx).toFixed(3)}rad`,
+      '--along': along.toFixed(3),
+      '--across': across.toFixed(3),
+    });
+    const rest = Math.hypot(goal.x - ring.x, goal.y - ring.y);
+    const dotRest = Math.hypot(mouse.x - dot.x, mouse.y - dot.y);
+    const still = Math.max(rest, dotRest) < 0.05;
+    frame = still ? 0 : requestAnimationFrame(follow);
+    if (still) last = 0;
+  }
+
+  const onMove = (event: PointerEvent) => {
+    if (event.pointerType !== 'mouse' || !allowed.matches) return show(false);
+    Object.assign(mouse, { x: event.clientX, y: event.clientY });
+    if (!shown) {
+      Object.assign(dot, mouse);
+      Object.assign(ring, mouse);
+    }
+    pointAt(event.target instanceof Element ? event.target : null);
+  };
+  const onDown = (event: PointerEvent) => {
+    if (!cursor.classList.contains('is-on')) return;
+    const ripple = document.createElement('i');
+    ripple.className = 'lp2-ripple';
+    ripple.style.left = `${event.clientX}px`;
+    ripple.style.top = `${event.clientY}px`;
+    ripple.addEventListener('animationend', () => ripple.remove());
+    cursor.append(ripple);
+  };
+  const onScroll = () => {
+    // The page, or the header changing width, moves under a still mouse.
+    if (shown) pointAt(document.elementFromPoint(mouse.x, mouse.y));
+  };
+
+  const passive = { passive: true, signal };
+  root.addEventListener('pointermove', onMove, passive);
+  root.addEventListener('pointerdown', onDown, passive);
+  window.addEventListener('scroll', onScroll, passive);
+  root.addEventListener('transitionend', onScroll, passive);
+  root.addEventListener('pointerleave', () => show(false), { signal });
+  allowed.addEventListener('change', () => show(false), { signal });
+  return () => {
+    stop.abort();
+    cancelAnimationFrame(frame);
+    cursor.remove();
+    root.removeAttribute('data-cursor');
+  };
+}

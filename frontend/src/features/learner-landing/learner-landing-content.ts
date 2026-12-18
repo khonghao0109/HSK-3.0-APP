@@ -48,6 +48,8 @@ export const LANDING_HERO = {
   title: 'Con đường chinh phục tiếng Trung',
   /** Ba dòng hiện lần lượt; ghép lại đúng bằng `title`. */
   lines: ['Con đường', 'chinh phục', 'tiếng Trung'],
+  /** Dòng kết khi cuộn hết hero ghim: chữ của bước 4 (`LANDING_STEPS`). */
+  closing: ['Đi lần lượt', 'từng bài trong lộ trình.'],
   chips: ['HSK 3.0', '9 cấp', 'Pinyin', 'Thanh điệu'],
   hanzi: '汉路',
   pinyin: 'Hàn lù',
