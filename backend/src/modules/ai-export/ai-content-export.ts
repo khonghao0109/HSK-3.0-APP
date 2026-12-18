@@ -6,6 +6,7 @@ import {
   PUBLIC_LESSON_WORD_WHERE,
   PUBLIC_TOPIC_WHERE,
 } from '../../common/policies/lesson-readiness.policy';
+import { toneMarkedPinyin } from '../content-pilot/pilot-content.validator';
 import { PUBLIC_WORD_WHERE } from '../dictionary/public-word.policy';
 
 /**
@@ -169,6 +170,7 @@ export const AI_WORD_SELECT = {
   id: true,
   hanzi: true,
   pinyin: true,
+  pinyinTone: true,
   meanings: {
     where: { meaningVi: { not: null } },
     orderBy: { meaningOrder: 'asc' },
@@ -183,13 +185,33 @@ export const AI_WORD_SELECT = {
 } satisfies Prisma.WordSelect;
 
 /**
+ * `Word.pinyin` is stored without tones; the model copied it or guessed the
+ * tone (M7.4c6: 本 as "bén"). `pinyinTone` holds them: `ben3` → `běn`, `nu:3
+ * er2` → `nǚ'ér`. A word without readable tones keeps its `pinyin`.
+ */
+export function aiPinyin(word: {
+  pinyin: string;
+  pinyinTone: string | null;
+}): string {
+  const marked = (word.pinyinTone ?? '')
+    .split(/\s+/)
+    .map(toneMarkedPinyin)
+    .reduce(
+      (all, next) =>
+        all + (all && /^[aeoāáǎàēéěèōóǒò]/.test(next) ? "'" : '') + next,
+      '',
+    );
+  return marked === '' || /[\d:]/.test(marked) ? word.pinyin : marked;
+}
+
+/**
  * Title and text of a word as the model reads it: the row of the export and
  * the dictionary entry the gateway sends along (chat-spec §3.1) are the same.
  */
 export function aiWordSource(
   word: Prisma.WordGetPayload<{ select: typeof AI_WORD_SELECT }>,
 ): { title: string; text: string } {
-  const title = `${word.hanzi} ${word.pinyin}`;
+  const title = `${word.hanzi} ${aiPinyin(word)}`;
   return {
     title,
     text: lines([
@@ -372,6 +394,7 @@ async function topicWords(prisma: Client, topicId: number): Promise<string[]> {
         select: {
           hanzi: true,
           pinyin: true,
+          pinyinTone: true,
           meanings: {
             where: { meaningVi: { not: null } },
             orderBy: { meaningOrder: 'asc' },
@@ -383,7 +406,7 @@ async function topicWords(prisma: Client, topicId: number): Promise<string[]> {
     },
   });
   return rows.map(({ word }) =>
-    [word.hanzi, word.pinyin, word.meanings[0]?.meaningVi]
+    [word.hanzi, aiPinyin(word), word.meanings[0]?.meaningVi]
       .filter(Boolean)
       .join(' — '),
   );

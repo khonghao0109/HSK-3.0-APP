@@ -34,7 +34,8 @@ không ghi vào repo.
 - `AI_PROVIDER=fake` chỉ được nhận khi `NODE_ENV` là `test` hoặc `development`.
 - `AI_CHAT_THINKING_LEVEL`: không đặt thì adapter không gửi mức suy luận (mặc định của model là
   `minimal`). Token suy luận tính vào `max_output_tokens`; đặt mức cao thì câu trả lời có thể cụt
-  hoặc rỗng (trạng thái `incomplete`) mà vẫn tính tiền. Giữ trống cho tới khi đo ở M7.4c6
+  hoặc rỗng (trạng thái `incomplete`) mà vẫn tính tiền. Giữ trống: mức `low` đã đo ngày 17/12/2026
+  (M7.4c6, 72 câu) và không tốt hơn rõ rệt
   (chat-spec:739-742,763-768; `ai/services/rag-api/src/config/env.ts:106-111`).
 - `rag-api` không lưu chat: database của nó chỉ có bảng `rag_document` (nội dung đã xuất bản).
   Log của backend và `rag-api` chỉ có số đếm, độ dài, mã; không có nội dung chat

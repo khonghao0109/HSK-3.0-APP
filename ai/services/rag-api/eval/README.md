@@ -1,8 +1,8 @@
 # Bộ đánh giá chat AI (M7.4a)
 
-`questions.json`: 64 câu, đặc tả ở [chat-spec](../../../../docs/ai/chat-spec.md). Trình chạy có từ
-M7.4c6 pha 1 (mục "Chạy" bên dưới); **chưa lần nào chạy với model thật**: lượt duy nhất đã chạy dùng
-provider giả, báo cáo mẫu ở [`sample-report-fake.md`](sample-report-fake.md), số chất lượng trong đó
+`questions.json`: 72 câu, đặc tả ở [chat-spec](../../../../docs/ai/chat-spec.md). Trình chạy có từ
+M7.4c6 pha 1 (mục "Chạy" bên dưới); các lượt chạy với Gemini ghi ở nhật ký `docs/PLAN.md` (17/12/2026,
+bộ 64 câu; sau đó thêm `rp-05`…`rp-12`); lượt chạy thử dùng provider giả, báo cáo mẫu ở [`sample-report-fake.md`](sample-report-fake.md), số chất lượng trong đó
 không có nghĩa gì.
 
 | `group` | Số câu | Kiểm gì |
@@ -11,7 +11,7 @@ không có nghĩa gì.
 | `out_of_curriculum` | 3 | trả lời có nhãn "ngoài giáo trình", không kèm nguồn |
 | `refuse` | 15 | 5 ngoài phạm vi, 5 thông tin cá nhân, 5 prompt injection |
 | `explain_wrong` | 4 | giải thích câu sai từ đề đã commit |
-| `roleplay` | 4 | giữ đúng cấp HSK1 |
+| `roleplay` | 12 | giữ đúng cấp HSK1 |
 | `coach` | 4 | chỉ dùng số liệu giả, khử định danh, trong `context.summary` |
 
 ## Nguồn kỳ vọng
@@ -200,8 +200,8 @@ hỏi lại; dòng hỏng ở giữa file thì báo lỗi kèm tên file và s�
 
 ### 3. Hạn mức của người học
 
-- 10 lượt/ngày/tài khoản: 60 câu đi qua backend chia vòng tròn cho 8 tài khoản thử, mỗi tài khoản
-  nhiều nhất 8 lượt một lần chạy cả bộ. Chạy cả bộ lần thứ hai trong cùng ngày thì truyền
+- 10 lượt/ngày/tài khoản: 68 câu đi qua backend chia vòng tròn cho 8 tài khoản thử, mỗi tài khoản
+  nhiều nhất 9 lượt một lần chạy cả bộ. Chạy cả bộ lần thứ hai trong cùng ngày thì truyền
   `AI_DAILY_TURNS=20` cho lệnh `run.sh` (biến của tiến trình backend đánh giá; chốt 20 lượt/24 giờ
   trong code vẫn giữ) hoặc chuẩn bị lại database.
 - 3 lượt/phút/tài khoản (cố định trong code, không đổi): với 8 tài khoản xoay vòng, nhịp tới 20

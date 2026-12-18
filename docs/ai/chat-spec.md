@@ -200,7 +200,7 @@ ngoài danh sách thì bị bỏ.
 
 | Loại | `label` |
 | --- | --- |
-| `word` | `<hanzi> <pinyin>` |
+| `word` | `<hanzi> <pinyin>`, pinyin có dấu thanh dựng từ `Word.pinyinTone` |
 | `grammar` | tiêu đề của điểm ngữ pháp |
 | `topic` | tiêu đề của topic (backend chưa có tên loại topic bằng tiếng Việt nên chưa có tiền tố `<tên loại>:`; thêm tiền tố là việc cần TL/PO quyết) |
 | `lesson` | tiêu đề bài học |

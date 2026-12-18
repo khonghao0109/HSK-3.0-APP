@@ -28,6 +28,7 @@ import {
 } from '../src/modules/ai/ai-chat.service';
 import { AiChatJsonSink } from '../src/modules/ai/ai-chat.sink';
 import { aiQuotaDay, providerQuotaDay } from '../src/modules/ai/ai-quota-day';
+import { aiPinyin } from '../src/modules/ai-export/ai-content-export';
 import {
   aiCounterKeys,
   lockAccess,
@@ -652,7 +653,7 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
               },
             }),
       },
-      select: { id: true, hanzi: true, pinyin: true },
+      select: { id: true, hanzi: true, pinyin: true, pinyinTone: true },
     });
     cleanups.push(() => prisma.word.delete({ where: { id: word.id } }));
     return {
@@ -660,8 +661,8 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       /** The entry as rag-api gets it: the word row of `content:export:ai`. */
       source: {
         key: `word:${String(word.id)}`,
-        title: `${word.hanzi} ${word.pinyin}`,
-        text: `${word.hanzi} ${word.pinyin}\n(v) nghĩa của ${word.hanzi}`,
+        title: `${word.hanzi} ${aiPinyin(word)}`,
+        text: `${word.hanzi} ${aiPinyin(word)}\n(v) nghĩa của ${word.hanzi}`,
       },
     };
   }
@@ -714,15 +715,13 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
 
     runtime = await keepAiRuntimeState(prisma);
     adminId = (await register('admin')).id;
-    // This suite owns the two spellings in the disposable database. CC-CEDICT
-    // has 喜欢 as "xi3 huan5"; here its last syllable is first tone, so that
-    // the numbered spelling "xi3huan1" names it too.
+    // This suite owns the two spellings in the disposable database.
     await prisma.word.deleteMany({
       where: { hanzi: { in: ['喜欢', '我喜欢你'] } },
     });
     like = await seedWord({
       hanzi: '喜欢',
-      pinyin: ['xihuan', 'xi3 huan1'],
+      pinyin: ['xihuan', 'xi3 huan5'],
       display: 'xǐhuan',
     });
   });
@@ -3311,10 +3310,10 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         expect(await sourcesFor(learner, 'xǐhuan là gì')).toEqual([
           like.source,
         ]);
-        expect(await sourcesFor(learner, 'xi3huan1')).toEqual([like.source]);
+        expect(await sourcesFor(learner, 'xi3huan5')).toEqual([like.source]);
         // Each word once, however often and however it is named.
         expect(
-          await sourcesFor(learner, '喜欢, 喜欢 và xǐhuan, XI3HUAN1'),
+          await sourcesFor(learner, '喜欢, 喜欢 và xǐhuan, XI3HUAN5'),
         ).toEqual([like.source]);
 
         // Vietnamese: no candidate, no key in the payload and no query.
@@ -3552,7 +3551,7 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
         ],
         labels: [
           mark('lesson'),
-          `${word.hanzi} zi`,
+          `${word.hanzi} zì`,
           mark('grammar-title'),
           'Bài khoá 1',
           'Topic',
@@ -3806,7 +3805,7 @@ describe('POST /ai/chat (M7.4c3b) E2E', () => {
       fake.enqueue(delta('có nguồn'), ragResult({ sourceKeys: keys }));
       const one = await expectOk(chat(learner, message()));
       expect([one.citations, one.outOfCurriculum]).toEqual([
-        [{ type: 'word', wordId: word.id, label: `${word.hanzi} zi` }],
+        [{ type: 'word', wordId: word.id, label: `${word.hanzi} zì` }],
         false,
       ]);
       expect(

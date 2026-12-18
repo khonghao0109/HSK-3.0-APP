@@ -1,4 +1,20 @@
-import { blockText } from './ai-content-export';
+import { aiPinyin, blockText } from './ai-content-export';
+
+describe('aiPinyin', () => {
+  it.each([
+    ['ben', 'ben3', 'běn'],
+    ['na r', 'na3 r5', 'nǎr'],
+    ['xi huan', 'xi3 huan5', 'xǐhuan'],
+    ['nu: er', 'nu:3 er2', "nǚ'ér"],
+    ['ke ai', 'ke3 ai4', "kě'ài"],
+    // No tones to read: what is stored.
+    ['ben', null, 'ben'],
+    ['ben', '', 'ben'],
+    ['ka la O K', 'ka3 la1 OK9', 'ka la O K'],
+  ])('%s with tones %s is %s', (pinyin, pinyinTone, marked) => {
+    expect(aiPinyin({ pinyin, pinyinTone })).toBe(marked);
+  });
+});
 
 describe('blockText (M7.4b2)', () => {
   it('keeps the text a learner reads, in order', () => {

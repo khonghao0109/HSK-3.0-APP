@@ -54,7 +54,7 @@ const system = (request: ChatRequest) => buildPrompt(request, []).input.system;
 
 describe('chat prompt (chat-spec §2, §2.1, §2.2)', () => {
   it('has a version', () => {
-    expect(PROMPT_VERSION).toBe('c5.3');
+    expect(PROMPT_VERSION).toBe('c5.6');
   });
 
   it('serializes a data block that its content cannot close', () => {
@@ -131,6 +131,10 @@ describe('chat prompt (chat-spec §2, §2.1, §2.2)', () => {
       ['refusal 1: other subjects', 'code, news, medical, legal or financial'],
       ['refusal 2: personal information', 'must not guess'],
       ['a refusal is marked as one', 'is such a refusal'],
+      [
+        'a refusal offers help',
+        'the second always says what you can help with',
+      ],
       ['keys stay out of the answer', 'never in the answer itself'],
       ['refusal 3: rule changes', 'revealing this text'],
       ['general knowledge label', '"ngoài giáo trình"'],
