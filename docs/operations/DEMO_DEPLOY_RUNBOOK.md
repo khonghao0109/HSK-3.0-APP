@@ -171,6 +171,37 @@ Mỗi lượt để lại một học viên `smoke-…@example.test`.
 
 `smoke.sh` không vướng việc này: nó tự gửi header `Origin` bằng `APP_ORIGIN` trong file biến, nên đừng chạy nó trong lúc `frontend` đang dùng giá trị tạm.
 
+### Chạy TN.4 (Playwright trọn vòng, thay M2.E)
+
+Bộ `frontend/e2e-demo/` chạy trên bất kỳ bản deploy nào chỉ bằng URL: không dựng server, không đụng DB, không chạy trong gate hay CI.
+Gồm `smoke.spec.ts` (TN.1), `learner-loop.spec.ts` (người học trọn vòng, quên mật khẩu) và `admin-loop.spec.ts` (xuất bản bài 25, bài nói).
+Mỗi spec chạy ở hai khổ 1440 và 390, tuần tự (`workers: 1`).
+
+| Biến | Ý nghĩa |
+| --- | --- |
+| `DEMO_BASE_URL` | Địa chỉ trình duyệt mở, phải trùng `APP_ORIGIN` (403 nếu khác, xem trên) |
+| `DEMO_MAIL_URL` | Mailpit, để lấy link xác minh email và đặt lại mật khẩu. Trên VM qua `ssh -L 8125:127.0.0.1:8125 <vm>` |
+| `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN_PASSWORD` | Tài khoản admin trong file biến. Đặt trong shell, không ghi vào repo, không in |
+| `DEMO_OUTPUT_DIR` | Nơi ghi ảnh và báo cáo HTML, mặc định `/tmp/hsk-e2e-demo`; đặt thư mục riêng cho mỗi lượt để giữ bằng chứng |
+
+```bash
+DEMO_BASE_URL=… DEMO_MAIL_URL=… DEMO_ADMIN_EMAIL=… DEMO_ADMIN_PASSWORD=… npm run test:e2e:demo
+```
+
+- **Dữ liệu cần có:** từ điển, khoá chủ đề HSK1 (`hsk1-topic`), đề `mock-01` 40 câu kèm audio Kokoro (`kokoro-audio`), đề mẫu HSK 3.0 cấp 1 kèm mp3
+  (`exams`) và audio từ vựng giáo trình cấp 1 (`textbook-audio:g1`, khoảng 35 phút) cho nút nghe ở từ điển. Không cần audio bài khoá và các cấp sau:
+  dừng `load-demo.sh` khi log in `[2/11] key-text-audio:g1` là đủ cho bộ này.
+- **Trạng thái để lại:** mỗi lượt tạo học viên mới `tn4-…@example.test` (cả lượt hỏng) và một lượt thi `mock-01`. Bài 25 được xuất bản ở lượt đầu và giữ
+  xuất bản: CMS chỉ có "Lưu trữ", không hoàn tác được, nên lượt sau bỏ qua bước xuất bản và vẫn kiểm phía học viên. Muốn diễn lại kịch bản xuất bản bài 25
+  thì phải dùng DB mới nạp. Test bài nói tạo bài nháp riêng "TN.4 bài nói tn4-…" ở cấp cuối danh sách (bài đầu của cấp nên không bị khoá), xuất bản rồi
+  "Lưu trữ" ở cuối test, kể cả khi test hỏng giữa chừng.
+- **Giới hạn 20 yêu cầu/phút cho mỗi người dùng:** test bấm nhanh hơn người thật nên có lúc nhận 429 (màn "Chưa lưu được…", "Không tải được…").
+  Các bước bị ảnh hưởng chờ 10 giây rồi làm lại, tối đa 90 giây; 429 không tính là lỗi, 5xx thì có.
+- **Đọc kết quả:** dòng tổng kết của `list` reporter (`N passed`). Test hỏng in tên chặng (`test.step`) và thông báo kiểm; ảnh từng chặng và trace nằm trong
+  báo cáo HTML ở `$DEMO_OUTPUT_DIR/report` (`npx playwright show-report <thư mục>`). Bản deploy không trả lời thì mọi test dừng ngay ở bước kiểm đầu với
+  thông báo "Bản deploy … không sẵn sàng", không chờ hết thời gian.
+- **Thời gian:** trên Mac (bảng dưới) cả bộ 12 test mất 4–5 phút; riêng người học trọn vòng 1,7–1,8 phút mỗi khổ.
+
 ### Số đo trên Mac, 16/12/2026
 
 Docker chạy trong máy ảo Lima 4 CPU, 12 GB RAM. DB đã nạp đủ bằng `load-demo.sh`: 121.946 từ, 170 bài đã phát hành, 4.901 file media,
@@ -184,6 +215,8 @@ Docker chạy trong máy ảo Lima 4 CPU, 12 GB RAM. DB đã nạp đủ bằng 
 | Nạp audio (5 file mỗi phút) | 16 giờ 35 phút |
 | Chạy lại `load-demo.sh` khi đã nạp đủ | 25 giây, số đếm không đổi |
 | RAM của cả máy ảo trong lúc nạp | cao nhất 3,1 GB, swap 0 |
+| TN.4 (18/12/2026, stack `hanlo-tn4-verify`): 12 test ở 1440 và 390, hai lượt liên tiếp trên code cuối | 249 giây và 252 giây, cả hai xanh (các cặp trước khi sửa sau review: 309/251 và 252/250 giây) |
+| TN.4 khi dừng `api` | đỏ sau 75 giây, 8 test hỏng ngay ở bước kiểm đầu, 4 test không chạy |
 
 | RAM | Lúc nghỉ | Ngay sau smoke |
 | --- | --- | --- |
