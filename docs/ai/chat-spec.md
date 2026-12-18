@@ -104,10 +104,6 @@ Prompt mang cấp HSK hiện tại. Câu chữ Hán của AI dùng từ vựng t
 nếu bắt buộc thì tối đa một từ mỗi lượt, có pinyin và nghĩa. Người học xin đổi cấp thì làm theo
 trong hội thoại đó, không đổi hồ sơ.
 
-Ở HSK1, `rag-api` gửi kèm danh sách từ HSK1 có pinyin (khối `vocabulary`, đọc từ `rag_document`, khoảng
-2.500 token, không gọi embedding): chỉ có mã cấp thì model dùng cả từ HSK2–HSK4 (M7.4c6). Cấp cao hơn
-chưa gửi vì kho chưa đủ từ của cấp.
-
 **Giới hạn đã biết (Q402, PO 07/12/2026):** lời xin đổi cấp chỉ nằm trong lịch sử gửi kèm (6 tin
 gần nhất, còn bị cắt theo ngân sách lịch sử), nên sau khoảng ba lượt hỏi đáp AI có thể quên nó;
 người học xin lại. Không lưu cấp theo từng hội thoại. Xem lại sau M7.4c6.
@@ -488,8 +484,8 @@ Trường của mode khác (ví dụ `summary` ngoài `coach`) là lỗi `400`, 
   đó; fence viết kiểu khác (`~~~`, bốn dấu, trong trích dẫn, hoặc nhãn có ký tự ngoài chữ, số, `_`)
   hoặc fence đứng trước một dòng đánh dấu còn dở thì vẫn tới người học (chỉ là một dòng thừa, khối
   và dòng đánh dấu không bao giờ lọt).
-- **Truy xuất** chỉ ở `assistant` và `explain`; `roleplay` và `coach` không truy xuất và không có
-  nguồn (`roleplay` ở HSK1 chỉ đọc danh sách từ, mục 2.2). **Không lọc theo cấp** (Q401, PO 07/12/2026): tìm trong toàn bộ nội dung đã ingest, kể cả
+- **Truy xuất** chỉ ở `assistant` và `explain`; `roleplay` và `coach` không truy vấn và không có
+  nguồn. **Không lọc theo cấp** (Q401, PO 07/12/2026): tìm trong toàn bộ nội dung đã ingest, kể cả
   dòng không có cấp; `level` chỉ nằm trong prompt để AI chọn từ ngữ và ví dụ. Câu truy vấn là
   `message` (với `explain`: `message` + nội dung câu), cắt còn 1.000 ký tự; lấy 5 nguồn. Danh sách
   đưa cho model: `extraSources` trước, rồi kết quả truy xuất, mỗi khoá một lần. Ngân sách ở mục 10.
@@ -637,7 +633,7 @@ token.
 | Mode | Lịch sử | Nguồn truy xuất | Ra tối đa |
 | --- | --- | --- | --- |
 | `assistant` | 1.200 | 1.200 | 560 |
-| `roleplay` | 1.200 | danh sách từ ở HSK1 (khoảng 2.500, không cắt) | 260 |
+| `roleplay` | 1.200 | – | 260 |
 | `explain` | 600 | 1.200 | 460 |
 | `coach` | 600 | – | 560 |
 

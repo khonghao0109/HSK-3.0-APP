@@ -157,11 +157,11 @@ describe('rag-api HTTP boundary (M7.4b1)', () => {
   it('accepts a body without identity keys', async () => {
     const response = await call('/internal/v1/chat', {
       secret: SECRET,
-      // A valid turn since the route exists (M7.4c5); roleplay above HSK1 asks no database.
+      // A valid turn since the route exists (M7.4c5); roleplay asks no database.
       body: {
         turnId: 't1',
         mode: 'roleplay',
-        level: 'HSK2',
+        level: 'HSK1',
         message: 'tokenize this username',
         history: [],
       },

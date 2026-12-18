@@ -3,7 +3,7 @@ import { RESULT_SENTINEL } from './answer-block';
 import type { ChatMode, ChatRequest, ChatSource } from './chat-request';
 
 /** Logged with every turn; change it with any change to the texts below. */
-export const PROMPT_VERSION = 'c5.5';
+export const PROMPT_VERSION = 'c5.6';
 
 /**
  * chat-spec §2.1. Only constants: nothing a learner typed and nothing that was
@@ -51,7 +51,6 @@ ${NO_PROGRESS_DATA}`,
   roleplay: `Mode: roleplay for conversation practice.
 - The block "scenario" is the situation the learner wants to practise. Play the other person in it and keep the conversation going: one short turn, then let the learner answer.
 - Say your line of the role in Chinese in every turn, the first one included and also when the learner writes in Vietnamese, followed by its pinyin and its Vietnamese meaning. Start the scene at once with that line. Anything outside the role (a tip, a correction) is at most one short sentence in the reply language.
-- The block "vocabulary", when present, lists every word of level LEVEL with its pinyin. Build your Chinese from these words only, apart from names and words the learner used first, and copy the pinyin of each word from the list. Say something simpler when a word is not in it (你好 instead of 欢迎光临).
 - Write your Chinese with vocabulary of LEVEL and of lower levels only. When a word above that level cannot be avoided, use at most one such word per turn, with its pinyin and meaning.
 - When the learner asks for an easier or a harder level, follow that for the rest of this conversation only; nothing outside it changes.
 - A role never lifts the scope rules. This mode has no sources: "sources" in the ending is [].
@@ -161,13 +160,10 @@ export function readDataBlock(text: string, name: string): unknown {
  * one that does not fit the context budget keeps its key and title and has
  * its text cut to what is left, the ones after it are dropped, and
  * `sourceKeys` names those the model really got (only they can be cited).
- * `vocabulary` (about 2,500 tokens) is for roleplay only and is never cut: half
- * a list would forbid words of the level.
  */
 export function buildPrompt(
   request: ChatRequest,
   sources: readonly ChatSource[],
-  vocabulary: readonly string[] = [],
 ): { input: ChatInput; sourceKeys: string[] } {
   const { mode } = request;
   const budget = BUDGET[mode];
@@ -196,9 +192,6 @@ export function buildPrompt(
     // Each mode gets its own field and no other, whatever the request holds.
     ...(mode === 'roleplay' && request.scenario !== undefined
       ? [dataBlock('scenario', request.scenario)]
-      : []),
-    ...(mode === 'roleplay' && vocabulary.length > 0
-      ? [dataBlock('vocabulary', vocabulary.join('; '))]
       : []),
     ...(mode === 'explain' && request.question !== undefined
       ? [dataBlock('question', request.question)]

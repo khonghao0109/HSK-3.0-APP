@@ -82,7 +82,7 @@ lỗi. Backend ngắt kết nối thì lượt gọi provider bị huỷ và kh�
 
 ### Prompt
 
-Ở `src/chat/prompt.ts`, phiên bản `PROMPT_VERSION = 'c5.5'` (đổi câu chữ thì đổi phiên bản). Phần
+Ở `src/chat/prompt.ts`, phiên bản `PROMPT_VERSION = 'c5.6'` (đổi câu chữ thì đổi phiên bản). Phần
 `system` chỉ gồm hằng số, mã cấp và câu hằng về ngôn ngữ trả lời (`replyLanguage`). Mọi thứ người học gõ hoặc được truy xuất là **dữ liệu**: mỗi mẩu
 nằm trong một khối `<data name="…">` chứa JSON một dòng với mọi `<` được viết thành `\u003c`, và các
 dấu xuống dòng mà JSON để nguyên (U+0085, U+2028, U+2029) được viết thành `\u0085`, `\u2028`,
