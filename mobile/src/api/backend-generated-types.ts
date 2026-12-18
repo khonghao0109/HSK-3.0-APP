@@ -5735,7 +5735,7 @@ export interface components {
             /** @description 1-based position in this attempt. */
             index: number;
             /** @enum {string} */
-            type: "mcq" | "fill_blank" | "listening" | "reading" | "writing" | "arrange_sentence" | "speaking" | "true_false";
+            type: "mcq" | "listening" | "reading" | "writing" | "speaking" | "true_false" | "fill_blank" | "arrange_sentence";
             /** @enum {string} */
             skill: "listening" | "reading" | "writing" | "speaking";
             content: string;
@@ -5834,7 +5834,7 @@ export interface components {
             };
             index: number;
             /** @enum {string} */
-            type: "mcq" | "fill_blank" | "listening" | "reading" | "writing" | "arrange_sentence" | "speaking" | "true_false";
+            type: "mcq" | "listening" | "reading" | "writing" | "speaking" | "true_false" | "fill_blank" | "arrange_sentence";
             /** @enum {string} */
             skill: "listening" | "reading" | "writing" | "speaking";
             /** @description Text as frozen when the question was served, not the live bank row. */
