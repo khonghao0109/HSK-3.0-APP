@@ -138,7 +138,7 @@ export function describeEffectiveLimits(serverEnvironment: string): string[] {
   const testAware = (production: number): number =>
     serverEnvironment === 'test' ? 1_000 : production;
   return [
-    `global default (app.module.ts:67): ${serverEnvironment === 'test' ? '1000' : '20'}/phút/user`,
+    `global default (custom-throttler.guard.ts): ${serverEnvironment === 'test' ? '1000' : '120'}/phút/user`,
     `exam start (exam.controller.ts): ${String(testAware(EXAM_ATTEMPT_LIMIT_PER_MINUTE))}/phút/user`,
     `exam answer save (exam.controller.ts): ${String(testAware(EXAM_ANSWER_SAVE_LIMIT_PER_MINUTE))}/phút/user`,
     `exam answer batch (exam.controller.ts): ${String(EXAM_ANSWER_BATCH_LIMIT_PER_MINUTE)}/phút/user`,

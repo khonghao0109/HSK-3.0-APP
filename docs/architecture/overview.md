@@ -97,7 +97,7 @@ listener riêng, cardinality cố định), `jobs` (port `JobQueuePort`, adapter
   import commit (8–128) và media ingestion (32–128); replay trả `data` gốc, cùng key
   khác body → 409.
 - Mọi `POST` trả `201` kể cả replay (chưa dùng `@HttpCode`).
-- Throttle mặc định 20 req/phút cho mỗi route và mỗi user/IP (không phải tổng chung);
+- Throttle mặc định 120 req/phút cho người đã đăng nhập và 60 req/phút cho khách theo IP (Q539), tính cho mỗi route (không phải tổng chung);
   route giới hạn riêng (auth/me 120, attempts 60, media access 120/user, media content
   60/grant + 600/IP và nginx `limit_req`, register 100, login 10, …) xem
   `docs/api/api.md` mục Rate limit; xem finding A-02.
