@@ -12,9 +12,9 @@
   },
   "review": {
     "status": "approved",
-    "reviewer": "PO (Khổng Văn Hào), duyệt giọng Kokoro ở Q536, thêm 8 từ giọng nam ở Q538",
+    "reviewer": "PO (Khổng Văn Hào), duyệt giọng Kokoro ở Q536, thêm 8 từ giọng nam ở Q538, 3 từ ở Q541",
     "reviewedAt": "2026-12-18",
-    "contentSha256": "5ec556ca21879d81c459ab39a252e11ddf1ce763fe4be6724c38bf95b4f9a1db"
+    "contentSha256": "6a91a2ef49450222660188b1ca45888be8bc18bed77b94393608b654b4b22f9f"
   },
   "items": [
     {
@@ -70,6 +70,12 @@
       "voice": 55,
       "text": "没事儿",
       "pinyinTone": "mei2shir4"
+    },
+    {
+      "sourceKey": "hsk1:l06:w06",
+      "voice": 33,
+      "text": "没什么",
+      "pinyinTone": "mei2shen2me5"
     },
     {
       "sourceKey": "hsk1:l06:w08",
@@ -472,6 +478,12 @@
       "voice": 55,
       "text": "电影院",
       "pinyinTone": "dian4ying3yuan4"
+    },
+    {
+      "sourceKey": "hsk1:l14:w06",
+      "voice": 57,
+      "text": "学院",
+      "pinyinTone": "xue2yuan4"
     },
     {
       "sourceKey": "hsk1:l14:w08",
@@ -892,6 +904,12 @@
       "voice": 55,
       "text": "一下儿",
       "pinyinTone": "yi2xiar4"
+    },
+    {
+      "sourceKey": "hsk1:l23:w15",
+      "voice": 33,
+      "text": "是不是",
+      "pinyinTone": "shi4bu5shi4"
     },
     {
       "sourceKey": "hsk1:l23:w18",

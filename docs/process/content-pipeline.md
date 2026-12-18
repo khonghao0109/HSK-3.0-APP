@@ -1296,7 +1296,7 @@ bản, trừ bài 25 của khoá chủ đề (chủ đề và bài tập đã xu
 | `meanings` | 25 lô nghĩa HSK1–3 |
 | `hsk1-topic` | 25 bài khoá chủ đề, 5 lô nghĩa HSK1, ảnh Bài 1, đề `mock-01`, 38 điểm ngữ pháp và liên kết câu hỏi. Thiếu nhóm này thì bước chọn mục tiêu trống (runbook P0 §54.3) |
 | `exams` | 18 đề mẫu (trừ khi có `--no-sample-exams`), ngân hàng Đọc HSK1 |
-| `kokoro-audio` | đề `mock-01` kèm audio 20 câu Nghe, audio 169 từ HSK1 không có bản thu (Q536, Q538) |
+| `kokoro-audio` | đề `mock-01` kèm audio 20 câu Nghe, audio 172 từ HSK1 không có bản thu (Q536, Q538, Q541) |
 | `dictionary-extras` | âm Hán Việt, lượng từ; luôn chạy cuối và chạy lại ở mọi lượt, vì giáo trình thêm từ mới |
 
 Bước thuộc hai nhóm (lô nghĩa HSK1, `mock-01`) chỉ chạy một lần. Thiếu `--images-root` thì bỏ qua ảnh Bài 1 và `mock-01`, in `BỎ QUA …` ở

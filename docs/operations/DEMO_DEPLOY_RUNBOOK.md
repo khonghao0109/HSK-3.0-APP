@@ -121,9 +121,9 @@ DEMO_VARS=<file biến> SEEDDATA_DIR=<seeddata> DEMO_IMAGES_DIR=<demo/images> DE
   | `mock-01` tự soạn: đề đủ 40 câu và đề chỉ phần Đọc | 2 đề, 40 câu | 20 mp3 Kokoro, 4 phút |
   | Ngân hàng Đọc HSK1 tự soạn | 109 câu lẻ | không có phần Nghe |
 
-- **Audio Kokoro (Q536).** `DEMO_AUDIO_DIR` là thư mục có `kokoro-hsk1-words/` (169 file) và `kokoro-mock-01-listening/` (20 file), tổng 3 MB. VM và image
-  `tools` không chạy Kokoro: sinh và chấm trên Mac ([content-pipeline §13](../process/content-pipeline.md)), rồi chép thư mục như `demo/images`. Bản đã chấm ngày 17/12/2026 (thêm 8 từ ngày 18/12/2026) nằm ở
-  `~/hsk-evidence/demo-listening/kokoro/` trên máy dev; phải dùng đúng bản này vì lệnh nạp so sha256. Nạp hết khoảng 40 phút. 4 từ HSK1 chưa có audio
+- **Audio Kokoro (Q536).** `DEMO_AUDIO_DIR` là thư mục có `kokoro-hsk1-words/` (172 file) và `kokoro-mock-01-listening/` (20 file), tổng 3 MB. VM và image
+  `tools` không chạy Kokoro: sinh và chấm trên Mac ([content-pipeline §13](../process/content-pipeline.md)), rồi chép thư mục như `demo/images`. Bản đã chấm ngày 17/12/2026 (thêm 11 từ ngày 18/12/2026) nằm ở
+  `~/hsk-evidence/demo-listening/kokoro/` trên máy dev; phải dùng đúng bản này vì lệnh nạp so sha256. Nạp hết khoảng 40 phút. từ HSK1 中 chưa có audio
   ([danh sách](../content/tts-provider-comparison.md)).
 - **Nguồn của 18 đề mẫu.** Lấy từ `seeddata/` (Baolingo số hoá, ảnh còn watermark), là nội dung bên thứ ba chưa có giấy phép phát hành. PO chấp nhận
   đưa lên trang demo công khai ngày 17/12/2026 (Q536), thay quyết định 04/12/2026. **Quyết định này chỉ cho bản demo:** bản phát hành thật phải dùng đề có giấy phép,
