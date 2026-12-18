@@ -27,8 +27,7 @@ describe('landing cursor', () => {
     ['hover', '<p><a data-t></a></p>'],
     ['text', '<input data-t>'],
     ['text', '<div contenteditable="true"><b data-t></b></div>'],
-    ['text', '<p data-t></p>'],
-    ['base', '<p aria-hidden="true"><b data-t></b></p>'],
+    ['base', '<p data-t></p>'],
     ['base', '<section data-t></section>'],
   ])('is %s over %s', (mode, html) => {
     expect(modeOf(html)).toBe(mode);

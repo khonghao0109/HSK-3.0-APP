@@ -6,10 +6,9 @@
  */
 
 const ALLOWED = '(hover: hover) and (pointer: fine) and (forced-colors: none)';
+/** Q543: only these give the system cursor back, running text does not. */
 const FIELDS = 'input, textarea, select, [contenteditable="true"]';
 const CONTROLS = 'a, button, summary';
-/** Running text people may want to select; decorative characters are not. */
-const TEXT = 'p:not([aria-hidden="true"])';
 
 const DOT_LERP = 0.6;
 const RING_LERP = 0.18;
@@ -33,9 +32,7 @@ export function cursorMode(target: Element): {
 } {
   const control = target.closest(CONTROLS);
   if (target.closest(FIELDS)) return { mode: 'text', control: null };
-  if (!control) {
-    return { mode: target.closest(TEXT) ? 'text' : 'base', control };
-  }
+  if (!control) return { mode: 'base', control };
   if (control.matches('.lp2-btn')) return { mode: 'merge', control };
   const { width, height } = control.getBoundingClientRect();
   const small = control.matches('button') && width < 360 && height < 120;
