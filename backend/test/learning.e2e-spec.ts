@@ -2,6 +2,7 @@
 
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import type { Level } from '@prisma/client';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
@@ -80,6 +81,10 @@ describe('Learning Lesson Detail E2E', () => {
   let deletedLevelId: number;
   let lessonId: number;
   let draftLessonId: number;
+  // Shared e2e DB: put HSK3 back the way we found it so specs that run later
+  // (cms-video-subtitles, cms-admin…) do not see it soft-deleted.
+  let hsk3Before: Pick<Level, 'status' | 'publishedAt' | 'deletedAt'> | null =
+    null;
 
   beforeAll(async () => {
     assertDisposableTestDatabase();
@@ -146,6 +151,10 @@ describe('Learning Lesson Detail E2E', () => {
     });
     draftLevelId = draftLevel.id;
 
+    hsk3Before = await prisma.level.findUnique({
+      where: { code: 'HSK3' },
+      select: { status: true, publishedAt: true, deletedAt: true },
+    });
     const deletedLevel = await prisma.level.upsert({
       where: { code: 'HSK3' },
       update: {
@@ -502,7 +511,16 @@ describe('Learning Lesson Detail E2E', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    try {
+      // updateMany: no throw when beforeAll failed before creating HSK3.
+      await prisma?.level.updateMany({
+        where: { code: 'HSK3' },
+        // Created here: leave it published and live, as ensureLevel would.
+        data: hsk3Before ?? { deletedAt: null },
+      });
+    } finally {
+      await app?.close();
+    }
   });
 
   it('GET /levels returns levels', async () => {
