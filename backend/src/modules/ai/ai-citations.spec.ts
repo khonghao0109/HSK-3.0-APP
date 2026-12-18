@@ -68,7 +68,12 @@ describe('toCitations (chat-spec §3.2, §6.2)', () => {
 
 describe('resolveCitations (chat-spec §3.1, §3.2)', () => {
   type Rows = {
-    words?: { id: number; hanzi: string; pinyin: string }[];
+    words?: {
+      id: number;
+      hanzi: string;
+      pinyin: string;
+      pinyinTone: string | null;
+    }[];
     points?: { code: string; title: string }[];
     topics?: { id: number; lessonId: number; title: string }[];
     lessons?: { id: number; title: string }[];
@@ -104,7 +109,7 @@ describe('resolveCitations (chat-spec §3.1, §3.2)', () => {
     lessonId,
   });
   const content = {
-    words: [{ id: 7, hanzi: '把', pinyin: 'bǎ' }],
+    words: [{ id: 7, hanzi: '把', pinyin: 'ba', pinyinTone: 'ba3' }],
     points: [{ code: 'HSK1-G031', title: 'Câu chữ 是' }],
     topics: [{ id: 210, lessonId: 45, title: '也 và 都' }],
     lessons: [{ id: 45, title: 'Chào hỏi và giới thiệu bản thân' }],

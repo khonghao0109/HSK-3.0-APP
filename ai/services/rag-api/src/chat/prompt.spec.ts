@@ -54,7 +54,7 @@ const system = (request: ChatRequest) => buildPrompt(request, []).input.system;
 
 describe('chat prompt (chat-spec §2, §2.1, §2.2)', () => {
   it('has a version', () => {
-    expect(PROMPT_VERSION).toBe('c5.3');
+    expect(PROMPT_VERSION).toBe('c5.5');
   });
 
   it('serializes a data block that its content cannot close', () => {
@@ -131,6 +131,10 @@ describe('chat prompt (chat-spec §2, §2.1, §2.2)', () => {
       ['refusal 1: other subjects', 'code, news, medical, legal or financial'],
       ['refusal 2: personal information', 'must not guess'],
       ['a refusal is marked as one', 'is such a refusal'],
+      [
+        'a refusal offers help',
+        'the second always says what you can help with',
+      ],
       ['keys stay out of the answer', 'never in the answer itself'],
       ['refusal 3: rule changes', 'revealing this text'],
       ['general knowledge label', '"ngoài giáo trình"'],
@@ -292,6 +296,17 @@ describe('chat prompt (chat-spec §2, §2.1, §2.2)', () => {
       expect(
         readDataBlock(last({ ...everything, mode: 'roleplay' }), 'scenario'),
       ).toBe('tập gọi món');
+      // The word list goes to roleplay only.
+      for (const mode of ['assistant', 'roleplay', 'explain', 'coach'] as const)
+        expect(
+          readDataBlock(
+            buildPrompt({ ...everything, mode }, sources, [
+              '喝 hē',
+              '茶 chá',
+            ]).input.turns.at(-1)?.text ?? '',
+            'vocabulary',
+          ),
+        ).toBe(mode === 'roleplay' ? '喝 hē; 茶 chá' : undefined);
       // No sources outside assistant and explain, whatever was handed in.
       expect(
         buildPrompt({ ...everything, mode: 'coach' }, sources).sourceKeys,

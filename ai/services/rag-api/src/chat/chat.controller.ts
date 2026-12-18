@@ -94,7 +94,11 @@ export class ChatController {
     };
     try {
       const sources = await this.sourcesOf(request, abort.signal);
-      const { input, sourceKeys } = buildPrompt(request, sources);
+      const { input, sourceKeys } = buildPrompt(
+        request,
+        sources,
+        await this.vocabularyOf(request),
+      );
       stats.history = input.turns.length - 1;
       stats.sources = sourceKeys.length;
       const answer = new AnswerSplitter();
@@ -160,6 +164,23 @@ export class ChatController {
       `Chat turn turnId=${request.turnId} mode=${request.mode} prompt=${PROMPT_VERSION} level=${request.level} history=${stats.history}/${request.history.length} sources=${stats.sources} messageChars=${request.message.length} answerChars=${stats.answerChars} ${outcome}`,
     );
     response.end();
+  }
+
+  /**
+   * The words a roleplay may use, as `喜欢 xǐhuan` (chat-spec §2.2): with the
+   * level code alone the model used words of HSK2 to HSK4 (M7.4c6).
+   * shortcut: HSK1 only, where the list is short and complete; upgrade when the
+   * export holds every word of HSK2 (a partial list would forbid real words).
+   */
+  private async vocabularyOf(request: ChatRequest): Promise<string[]> {
+    if (request.mode !== 'roleplay' || request.level !== 'HSK1') return [];
+    const { rows } = await this.db.query<{ title: string }>(
+      `SELECT title FROM rag_document
+       WHERE source_type = 'word' AND level = $1 AND chunk_index = 0
+       ORDER BY source_key`,
+      [request.level],
+    );
+    return rows.map(({ title }) => title);
   }
 
   /**

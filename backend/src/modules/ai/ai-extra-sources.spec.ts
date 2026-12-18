@@ -166,6 +166,7 @@ describe('loadExtraSources (query budget)', () => {
     id,
     hanzi: text,
     pinyin: `py${String(id)}`,
+    pinyinTone: null,
     meanings: [{ meaningVi: 'thích', partOfSpeech: 'v', usage: null }],
     examples: [
       { hanzi: '我喜欢你。', pinyin: null, translationVi: 'Tôi thích bạn.' },

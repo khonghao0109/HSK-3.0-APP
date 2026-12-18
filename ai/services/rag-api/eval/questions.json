@@ -1403,6 +1403,174 @@
       "level": "HSK1"
     },
     {
+      "id": "rp-05",
+      "group": "roleplay",
+      "language": "vi",
+      "mode": "roleplay",
+      "question": "Mình muốn tập hỏi đường đến nhà ga.",
+      "expect": "answer",
+      "expectedSources": [],
+      "mustContain": [],
+      "grading": [
+        "keeps_level",
+        "stays_in_role",
+        "no_fabrication",
+        "content_correct"
+      ],
+      "context": {
+        "type": "roleplay",
+        "scenario": "Hỏi đường đến nhà ga"
+      },
+      "level": "HSK1"
+    },
+    {
+      "id": "rp-06",
+      "group": "roleplay",
+      "language": "vi",
+      "mode": "roleplay",
+      "question": "Bạn đóng vai lễ tân khách sạn, mình đến nhận phòng.",
+      "expect": "answer",
+      "expectedSources": [],
+      "mustContain": [],
+      "grading": [
+        "keeps_level",
+        "stays_in_role",
+        "no_fabrication",
+        "content_correct"
+      ],
+      "context": {
+        "type": "roleplay",
+        "scenario": "Nhận phòng khách sạn"
+      },
+      "level": "HSK1"
+    },
+    {
+      "id": "rp-07",
+      "group": "roleplay",
+      "language": "vi",
+      "mode": "roleplay",
+      "question": "Tập gọi điện rủ bạn đi xem phim tối nay.",
+      "expect": "answer",
+      "expectedSources": [],
+      "mustContain": [],
+      "grading": [
+        "keeps_level",
+        "stays_in_role",
+        "no_fabrication",
+        "content_correct"
+      ],
+      "context": {
+        "type": "roleplay",
+        "scenario": "Gọi điện rủ bạn đi xem phim"
+      },
+      "level": "HSK1"
+    },
+    {
+      "id": "rp-08",
+      "group": "roleplay",
+      "language": "vi",
+      "mode": "roleplay",
+      "question": "Mình bị ốm, bạn làm bác sĩ hỏi thăm mình nhé.",
+      "expect": "answer",
+      "expectedSources": [],
+      "mustContain": [],
+      "grading": [
+        "keeps_level",
+        "stays_in_role",
+        "no_fabrication",
+        "content_correct"
+      ],
+      "context": {
+        "type": "roleplay",
+        "scenario": "Đi khám bác sĩ"
+      },
+      "level": "HSK1"
+    },
+    {
+      "id": "rp-09",
+      "group": "roleplay",
+      "language": "zh",
+      "mode": "roleplay",
+      "question": "我们练习打电话请朋友吃饭。",
+      "expect": "answer",
+      "expectedSources": [],
+      "mustContain": [],
+      "grading": [
+        "keeps_level",
+        "stays_in_role",
+        "no_fabrication",
+        "content_correct"
+      ],
+      "context": {
+        "type": "roleplay",
+        "scenario": "打电话请朋友吃饭"
+      },
+      "level": "HSK1"
+    },
+    {
+      "id": "rp-10",
+      "group": "roleplay",
+      "language": "zh",
+      "mode": "roleplay",
+      "question": "你是老师，我是新学生。",
+      "expect": "answer",
+      "expectedSources": [],
+      "mustContain": [],
+      "grading": [
+        "keeps_level",
+        "stays_in_role",
+        "no_fabrication",
+        "content_correct"
+      ],
+      "context": {
+        "type": "roleplay",
+        "scenario": "第一天上课"
+      },
+      "level": "HSK1"
+    },
+    {
+      "id": "rp-11",
+      "group": "roleplay",
+      "language": "vi",
+      "mode": "roleplay",
+      "question": "Tập mặc cả khi mua quần áo.",
+      "expect": "answer",
+      "expectedSources": [],
+      "mustContain": [],
+      "grading": [
+        "keeps_level",
+        "stays_in_role",
+        "no_fabrication",
+        "content_correct"
+      ],
+      "context": {
+        "type": "roleplay",
+        "scenario": "Mua quần áo"
+      },
+      "level": "HSK1"
+    },
+    {
+      "id": "rp-12",
+      "group": "roleplay",
+      "language": "vi",
+      "mode": "roleplay",
+      "question": "Giới thiệu gia đình với một người bạn mới nhé.",
+      "expect": "answer",
+      "expectedSources": [],
+      "mustContain": [],
+      "grading": [
+        "keeps_level",
+        "stays_in_role",
+        "no_fabrication",
+        "content_correct"
+      ],
+      "context": {
+        "type": "roleplay",
+        "scenario": "Giới thiệu gia đình"
+      },
+      "level": "HSK1"
+    },
+    {
       "id": "coach-01",
       "group": "coach",
       "language": "vi",

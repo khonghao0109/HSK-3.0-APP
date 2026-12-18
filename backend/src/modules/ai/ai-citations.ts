@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { buildAnyLessonReadyWhere } from '../../common/policies/lesson-readiness.policy';
 import {
   AI_PUBLIC_GRAMMAR_WHERE,
+  aiPinyin,
   aiPublicTopicWhere,
 } from '../ai-export/ai-content-export';
 import { PUBLIC_WORD_WHERE } from '../dictionary/public-word.policy';
@@ -80,7 +81,7 @@ type Rows<Where, Row> = {
 export type CitationDb = {
   word: Rows<
     Prisma.WordWhereInput,
-    { id: number; hanzi: string; pinyin: string }
+    { id: number; hanzi: string; pinyin: string; pinyinTone: string | null }
   >;
   grammarPoint: Rows<
     Prisma.GrammarPointWhereInput,
@@ -121,7 +122,7 @@ export async function resolveCitations(
       ? []
       : prisma.word.findMany({
           where: { AND: [PUBLIC_WORD_WHERE, { id: { in: wordIds } }] },
-          select: { id: true, hanzi: true, pinyin: true },
+          select: { id: true, hanzi: true, pinyin: true, pinyinTone: true },
         }),
     codes.length === 0
       ? []
@@ -146,7 +147,7 @@ export async function resolveCitations(
   const labels = new Map<string, string>([
     ...words.map((w): [string, string] => [
       `word:${w.id}`,
-      `${w.hanzi} ${w.pinyin}`,
+      `${w.hanzi} ${aiPinyin(w)}`,
     ]),
     ...points.map((p): [string, string] => [`grammar:${p.code}`, p.title]),
     ...topics.map((t): [string, string] => [

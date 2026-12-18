@@ -530,6 +530,19 @@ describe('POST /internal/v1/chat (M7.4c5)', () => {
       expect(provider.chatInputs[0].system).toContain(
         'vocabulary of HSK2 and of lower levels only',
       );
+      expect(readDataBlock(lastTurn(), 'vocabulary')).toBeUndefined();
+    });
+
+    it('gives the model the HSK1 word list, read without an embedding', async () => {
+      query.mockResolvedValue({
+        rows: [{ title: '你好 nǐhǎo' }, { title: '喝 hē' }],
+      });
+      provider.script = { reply: `你好！${block([])}`, usage: USAGE };
+      await events({ ...roleplay, level: 'HSK1' });
+      expect(query).toHaveBeenCalledTimes(1);
+      expect(query.mock.calls[0][1]).toEqual(['HSK1']);
+      expect(provider.embedCalls).toBe(0);
+      expect(readDataBlock(lastTurn(), 'vocabulary')).toBe('你好 nǐhǎo; 喝 hē');
     });
   });
 
@@ -790,10 +803,10 @@ describe('POST /internal/v1/chat (M7.4c5)', () => {
       const lines = logged.trimEnd().split('\n');
       expect(lines).toHaveLength(3);
       expect(lines[0]).toContain(
-        'Chat turn turnId=turn-0001 mode=explain prompt=c5.3 level=HSK2 history=1/1 sources=3 messageChars=35 answerChars=18 outcome=result attempts=2 inputTokens=321 outputTokens=45 block=valid droppedSources=0 droppedActions=0',
+        'Chat turn turnId=turn-0001 mode=explain prompt=c5.5 level=HSK2 history=1/1 sources=3 messageChars=35 answerChars=18 outcome=result attempts=2 inputTokens=321 outputTokens=45 block=valid droppedSources=0 droppedActions=0',
       );
-      expect(lines[1]).toContain('turnId=turn-0001 mode=coach prompt=c5.3');
-      expect(lines[2]).toContain('turnId=turn-0001 mode=roleplay prompt=c5.3');
+      expect(lines[1]).toContain('turnId=turn-0001 mode=coach prompt=c5.5');
+      expect(lines[2]).toContain('turnId=turn-0001 mode=roleplay prompt=c5.5');
       expect(logged).not.toContain('marker');
       for (const content of [
         '喜欢',
