@@ -1,0 +1,1073 @@
+/* Hán Lộ — home page `/` (Q540), one tree from 360px. Loaded by page.tsx.
+   Tokens `--lp-*` live on `.lp2` only; no global token changes here.
+   `light-dark()` picks the colour from `color-scheme`: the system by default,
+   `data-theme` (cookie, set by the server) once the visitor chose.
+   Breakpoints: 1100, 860, 640, 420, 340, 300px.
+   Motion: every animation, transform and reveal sits in the
+   `prefers-reduced-motion: no-preference` block at the end; `data-motion=
+   "paused"` removes it. JS writes only custom properties. */
+
+html:has(.lp2) {
+  color-scheme: light dark;
+  /* Here, not on `.lp2`: it also paints what shows past the ends of the page. */
+  --lp-bg: light-dark(#f7fcfa, #0a1a1c);
+
+  background: var(--lp-bg);
+}
+html:has(.lp2[data-theme='light']) {
+  color-scheme: light;
+}
+html:has(.lp2[data-theme='dark']) {
+  color-scheme: dark;
+}
+
+.learner-app .lp2 {
+  color-scheme: light dark;
+
+  /* ---------- Colour ---------- */
+  --lp-band: light-dark(#edf7f3, #0e2225);
+  --lp-card: light-dark(#ffffff, #12292c);
+  --lp-line: light-dark(#d5e8e0, #26474a);
+  --lp-ink: light-dark(#0b1c46, #ecf7f3);
+  --lp-text: light-dark(#2a2f45, #c9dbd6);
+  --lp-muted: light-dark(#51606a, #9fb6b1);
+  --lp-accent: light-dark(#067a60, #62d3b6);
+  --lp-cn: light-dark(#d4502b, #ff8d6b);
+  --lp-faint: light-dark(#e3f2ec, #17353a);
+  --lp-grid: light-dark(#cfe5dc, #29494d);
+  --lp-glow: light-dark(rgb(25 179 148 / 14%), rgb(98 211 182 / 14%));
+  --lp-shadow: light-dark(rgb(11 60 50 / 10%), rgb(0 0 0 / 35%));
+  --lp-foot: light-dark(#0b1c46, #061214);
+  --lp-foot-text: #d7ddeb;
+
+  /* ---------- Motion (all durations and easings of the page) ---------- */
+  --lp-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --lp-reveal: 800ms;
+  --lp-stagger: 80ms;
+  --lp-hover: 350ms;
+  --lp-float: 6s;
+  --lp-rise: 28px;
+
+  /* ---------- Shared tokens, redefined for this page only ---------- */
+  --action-primary: light-dark(#067a60, #62d3b6);
+  --action-primary-hover: light-dark(#055c48, #86e2ca);
+  --action-primary-text: light-dark(#ffffff, #06211c);
+
+  min-height: 100dvh;
+  background: var(--lp-bg);
+  color: var(--lp-text);
+
+  &[data-theme='light'] {
+    color-scheme: light;
+  }
+  &[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  /* An outline, so forced colours keep it. */
+  :focus-visible {
+    outline: 3px solid var(--lp-accent);
+    outline-offset: 3px;
+    box-shadow: none;
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--lp-ink);
+    text-wrap: balance;
+  }
+  h3 {
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  [lang='zh-Hans'] {
+    font-family: var(--font-cn-serif);
+  }
+
+  /* ---------- Shared pieces ---------- */
+  .lp2-wrap,
+  .w-wrap {
+    width: min(1200px, 100% - 48px);
+    margin-inline: auto;
+  }
+  .lp2-sec {
+    padding-block: clamp(64px, 8vw, 112px);
+  }
+  #levels,
+  #features,
+  #faq {
+    scroll-margin-top: 88px;
+  }
+  .lp2-band {
+    background: var(--lp-band);
+    border-block: 1px solid var(--lp-line);
+  }
+  .lp2-tag {
+    justify-self: start;
+    padding: 4px 12px;
+    border: 1px solid var(--lp-line);
+    border-radius: var(--r-pill);
+    background: var(--lp-card);
+    color: var(--lp-accent);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  .lp2-head {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: var(--sp-3);
+    max-width: 640px;
+    margin-bottom: var(--sp-10);
+
+    &::before {
+      content: attr(data-hanzi) / '';
+      position: absolute;
+      z-index: -1;
+      top: 50%;
+      left: -0.12em;
+      translate: 0 -54%;
+      color: var(--lp-faint);
+      font: 700 clamp(150px, 20vw, 260px) / 1 var(--font-cn-serif);
+      pointer-events: none;
+    }
+    h2 {
+      font-size: clamp(1.75rem, 4vw, 2.75rem);
+    }
+    p {
+      color: var(--lp-muted);
+      line-height: 1.6;
+    }
+  }
+  .lp2-head h2,
+  .lp2-final h2,
+  h1 {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .lp2-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: var(--sp-6);
+    border: 1px solid var(--lp-line);
+    border-radius: var(--r-xl);
+    background: var(--lp-card);
+    box-shadow: 0 12px 32px -20px var(--lp-shadow);
+
+    /* Light under the pointer (--mx/--my from landing-motion.ts). */
+    &::after {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background: radial-gradient(
+        320px circle at var(--mx, 50%) var(--my, 0%),
+        var(--lp-glow),
+        transparent
+      );
+      opacity: 0;
+    }
+    &:hover {
+      border-color: var(--lp-accent);
+      box-shadow: 0 24px 48px -20px var(--lp-shadow);
+
+      &::after {
+        opacity: 1;
+      }
+    }
+    p {
+      color: var(--lp-muted);
+      font-size: var(--fs-md);
+    }
+  }
+  .lp2-btn {
+    overflow: hidden;
+    min-height: 56px;
+    padding-inline: var(--sp-8);
+    font-size: var(--fs-lg);
+  }
+  .lp2-btn--ghost {
+    border-color: var(--lp-accent);
+    color: var(--lp-ink);
+
+    &:hover {
+      background: var(--lp-faint);
+    }
+  }
+  .lp2-round {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--lp-line);
+    border-radius: 50%;
+    background: var(--lp-card);
+    color: var(--lp-ink);
+
+    &:hover {
+      border-color: var(--lp-accent);
+    }
+  }
+  .lp2-pause {
+    position: fixed;
+    z-index: 20;
+    right: 16px;
+    bottom: 16px;
+  }
+  .lp2-theme {
+    width: 18px;
+    height: 18px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+  }
+
+  /* One 田字格 cell: frame, cross and the character on top. */
+  .lp2-cell {
+    display: inline-grid;
+    place-items: center;
+    width: 1.3em;
+    aspect-ratio: 1;
+    border: 1px solid var(--lp-grid);
+    background:
+      linear-gradient(var(--lp-grid), var(--lp-grid)) center / 1px 100%
+        no-repeat,
+      linear-gradient(var(--lp-grid), var(--lp-grid)) center / 100% 1px
+        no-repeat;
+    font-weight: 700;
+    line-height: 1;
+
+    & + & {
+      border-left: 0;
+    }
+  }
+
+  /* ---------- Nav ---------- */
+  .lp2-nav {
+    position: sticky;
+    z-index: 30;
+    top: 0;
+    height: 72px;
+    padding: 8px 12px 0;
+  }
+  .lp2-nav__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    max-width: 1224px;
+    height: 60px;
+    margin-inline: auto;
+    padding-inline: 12px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--r-pill);
+
+    nav {
+      display: flex;
+      gap: var(--sp-1);
+      margin-inline: auto;
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding-inline: var(--sp-4);
+        border-radius: var(--r-pill);
+        color: var(--lp-text);
+        font-weight: 500;
+        text-decoration: none;
+
+        &:hover {
+          background: var(--lp-faint);
+          color: var(--lp-ink);
+        }
+      }
+    }
+    .btn {
+      border-radius: var(--r-pill);
+    }
+  }
+  &[data-scrolled] .lp2-nav__bar {
+    max-width: 1040px;
+    border-color: var(--lp-line);
+    background: var(--lp-card);
+    box-shadow: 0 12px 32px -16px var(--lp-shadow);
+  }
+  .lp2-progress {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--lp-accent);
+    transform: scaleX(var(--p, 0));
+    transform-origin: left;
+  }
+  .w-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    min-height: 44px;
+    padding: 0;
+    text-decoration: none;
+  }
+  .w-brand__mark {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--lp-ink);
+    color: var(--lp-bg);
+    font-family: var(--font-cn-serif);
+    font-size: 1.125rem;
+  }
+  .w-brand__name {
+    color: var(--lp-ink);
+    font-family: var(--font-serif);
+    font-size: 1.375rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* ---------- Hero ---------- */
+  .lp2-hero {
+    overflow: clip;
+    margin-top: -72px;
+    padding-top: 72px;
+    background: radial-gradient(
+      60% 70% at 76% 40%,
+      var(--lp-glow),
+      transparent
+    );
+  }
+  .lp2-hero__grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    align-items: center;
+    gap: var(--sp-8);
+    min-height: min(680px, 100svh - 200px);
+    padding-block: var(--sp-10);
+  }
+  .lp2-hero__text {
+    display: grid;
+    gap: var(--sp-5);
+  }
+  h1 {
+    font-size: clamp(2.5rem, 5.6vw, 4.75rem);
+    line-height: 1.16;
+  }
+  /* Clips the rising line; the padding keeps Vietnamese marks inside. */
+  .lp2-line {
+    display: block;
+    overflow: clip;
+    padding-bottom: 0.12em;
+    margin-bottom: -0.12em;
+
+    > span {
+      display: inline-block;
+    }
+  }
+  .lp2-hero__lead {
+    max-width: 52ch;
+    font-size: var(--fs-lg);
+    line-height: 1.6;
+  }
+  .lp2-hero__cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+  }
+  .lp2-stage {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: var(--sp-4);
+    padding-block: var(--sp-10);
+  }
+  .lp2-stage__hanzi {
+    display: flex;
+    color: var(--lp-cn);
+    font-size: clamp(6rem, 15.5vw, 13rem);
+  }
+  .lp2-stage__pinyin {
+    color: var(--lp-muted);
+  }
+  .lp2-chips li {
+    position: absolute;
+    padding: 8px 12px;
+    border: 1px solid var(--lp-line);
+    border-radius: var(--r-pill);
+    background: var(--lp-card);
+    box-shadow: 0 8px 20px -12px var(--lp-shadow);
+    color: var(--lp-ink);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    white-space: nowrap;
+
+    &:nth-child(1) {
+      top: 2%;
+      left: 12%;
+    }
+    &:nth-child(2) {
+      top: 8%;
+      right: 4%;
+    }
+    &:nth-child(3) {
+      bottom: 4%;
+      left: 4%;
+    }
+    &:nth-child(4) {
+      right: 8%;
+      bottom: 0;
+    }
+  }
+  .lp2-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--lp-line);
+
+    li {
+      display: grid;
+      align-content: start;
+      padding: var(--sp-6) var(--sp-4) var(--sp-6) 0;
+      color: var(--lp-muted);
+      font-size: var(--fs-md);
+    }
+    b {
+      color: var(--lp-ink);
+      font-family: var(--font-serif);
+      font-size: var(--fs-2xl);
+      font-weight: 600;
+      line-height: 1.3;
+    }
+  }
+
+  /* ---------- Levels ---------- */
+  .lp2-levels {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--sp-5);
+  }
+  .lp2-level {
+    display: grid;
+    align-content: end;
+    gap: var(--sp-1);
+    min-height: 200px;
+
+    &::before {
+      content: attr(data-no) / '';
+      position: absolute;
+      z-index: -1;
+      top: -0.12em;
+      right: 0.08em;
+      color: var(--lp-faint);
+      font: 600 8.5rem / 1 var(--font-serif);
+    }
+    h3 {
+      font-family: var(--font-serif);
+      font-size: var(--fs-xl);
+    }
+    b {
+      color: var(--lp-accent);
+      font-weight: 600;
+    }
+    &:last-child {
+      grid-column: span 2;
+    }
+  }
+
+  /* ---------- Features: 7+5, 4+4+4, 5+7 of twelve columns ---------- */
+  .lp2-features {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: var(--sp-5);
+
+    > li {
+      display: grid;
+      align-content: start;
+      gap: var(--sp-2);
+      grid-column: span 4;
+      min-height: 176px;
+
+      &:is(:nth-child(1), :nth-child(7)) {
+        grid-column: span 7;
+      }
+      &:is(:nth-child(2), :nth-child(6)) {
+        grid-column: span 5;
+      }
+    }
+    .icon {
+      margin-bottom: var(--sp-3);
+    }
+  }
+  .lp2-features .icon,
+  .lp2-trial .icon {
+    color: var(--lp-accent);
+  }
+  .lp2-trial {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-4);
+    margin-top: var(--sp-5);
+    padding: var(--sp-5) var(--sp-6);
+    border: 1px dashed var(--lp-muted);
+    border-radius: var(--r-xl);
+
+    p {
+      color: var(--lp-muted);
+      font-size: var(--fs-md);
+    }
+  }
+
+  /* ---------- Demo word ---------- */
+  .lp2-demo {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    align-items: center;
+    gap: var(--sp-12);
+
+    .lp2-head {
+      margin-bottom: 0;
+    }
+  }
+  .lp2-demo__card {
+    display: grid;
+    justify-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-10) var(--sp-5);
+    text-align: center;
+  }
+  .lp2-demo__card .lp2-demo__hanzi {
+    display: flex;
+    color: var(--lp-ink);
+    font-size: clamp(3.5rem, 9vw, 5.5rem);
+  }
+  .lp2-demo__card .lp2-demo__pinyin {
+    color: var(--lp-accent);
+    font-size: var(--fs-xl);
+  }
+  .lp2-demo__card .lp2-demo__meaning {
+    color: var(--lp-ink);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+  }
+  .lp2-demo__example span {
+    display: block;
+    color: var(--lp-text);
+    font-size: var(--fs-lg);
+  }
+  /* The step decides how many lines show; the box never changes height. */
+  [data-step='0'] > p:nth-child(n + 2),
+  [data-step='1'] > p:nth-child(n + 3),
+  [data-step='2'] > p:nth-child(n + 4) {
+    opacity: 0;
+  }
+
+  /* ---------- Four steps ---------- */
+  .lp2-how {
+    display: grid;
+    grid-template-columns: 0.85fr 1.15fr;
+    align-items: start;
+    gap: var(--sp-12);
+
+    .lp2-head {
+      position: sticky;
+      top: 136px;
+    }
+  }
+  .lp2-steps {
+    position: relative;
+    display: grid;
+    gap: var(--sp-10);
+    padding-block: var(--sp-5);
+
+    /* Rail, and its part already scrolled past. */
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: 44px;
+      left: 23px;
+      width: 2px;
+      background: var(--lp-line);
+    }
+    &::after {
+      background: var(--lp-accent);
+      transform: scaleY(var(--p, 1));
+      transform-origin: top;
+    }
+  }
+  .lp2-step {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    align-content: center;
+    min-height: 76px;
+    padding-left: 76px;
+
+    p {
+      color: var(--lp-muted);
+    }
+  }
+  .lp2-step__no {
+    position: absolute;
+    top: 14px;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 2px solid var(--lp-accent);
+    border-radius: 50%;
+    background: var(--lp-bg);
+    color: var(--lp-ink);
+    font-weight: 600;
+    font-size: var(--fs-lg);
+  }
+
+  /* ---------- Final call ---------- */
+  .lp2-final {
+    padding-block: clamp(72px, 10vw, 136px);
+    border-block: 1px solid var(--lp-line);
+    background: radial-gradient(
+      50% 120% at 50% 100%,
+      var(--lp-glow),
+      transparent
+    );
+    text-align: center;
+
+    h2 {
+      font-size: clamp(2rem, 6vw, 4.25rem);
+    }
+    p {
+      margin: var(--sp-4) auto var(--sp-8);
+      font-size: var(--fs-lg);
+    }
+  }
+
+  /* ---------- FAQ ---------- */
+  .lp2-faq {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    align-items: start;
+    gap: var(--sp-10);
+  }
+  .lp2-faq__list {
+    display: grid;
+    gap: var(--sp-3);
+  }
+  details {
+    border: 1px solid var(--lp-line);
+    border-radius: var(--r-lg);
+    background: var(--lp-card);
+
+    &:hover {
+      border-color: var(--lp-accent);
+    }
+    summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-4);
+      min-height: 60px;
+      padding: var(--sp-3) var(--sp-5);
+      border-radius: var(--r-lg);
+      color: var(--lp-ink);
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+    &[open] .icon {
+      rotate: 180deg;
+    }
+    p {
+      padding: 0 var(--sp-5) var(--sp-5);
+      line-height: 1.6;
+    }
+  }
+
+  /* ---------- Footer (shared markup, web-only elsewhere) ---------- */
+  .w-footer {
+    display: block;
+    padding-block: var(--sp-12) 88px;
+    background: var(--lp-foot);
+    color: var(--lp-foot-text);
+
+    :focus-visible {
+      outline-color: var(--white);
+    }
+    h2 {
+      margin-bottom: var(--sp-1);
+      color: var(--white);
+      font-size: var(--fs-md);
+    }
+    ul a,
+    .src-credit a {
+      display: inline-flex;
+      align-items: center;
+      min-width: 44px;
+      min-height: 44px;
+    }
+    ul a {
+      color: var(--white);
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+    .w-brand__mark {
+      background: var(--white);
+      color: var(--navy-900);
+    }
+    .w-brand__name {
+      color: var(--white);
+    }
+    .src-credit {
+      margin: 0;
+      color: inherit;
+    }
+  }
+  .w-footer__cols {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: var(--sp-8);
+  }
+  .w-footer__base {
+    margin-top: var(--sp-8);
+    padding-top: var(--sp-5);
+    border-top: 1px solid rgb(255 255 255 / 15%);
+    font-size: var(--fs-sm);
+  }
+
+  /* ---------- Narrower screens ---------- */
+  @media (max-width: 1100px) {
+    .lp2-levels {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .lp2-features > li:nth-child(n) {
+      grid-column: span 6;
+
+      &:last-child {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+  @media (max-width: 860px) {
+    .lp2-nav__bar {
+      nav,
+      .lp2-nav__in {
+        display: none;
+      }
+      .w-brand {
+        margin-right: auto;
+      }
+    }
+    .lp2-hero__grid,
+    .lp2-demo,
+    .lp2-how,
+    .lp2-faq {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--sp-8);
+    }
+    .lp2-how .lp2-head {
+      position: relative;
+      top: 0;
+    }
+    .lp2-head {
+      margin-bottom: var(--sp-6);
+    }
+    .lp2-hero__grid {
+      min-height: 0;
+      gap: var(--sp-2);
+    }
+    .lp2-stage {
+      width: 100%;
+      max-width: 480px;
+      margin-inline: auto;
+    }
+    .lp2-stage__hanzi {
+      font-size: clamp(5rem, 27vw, 10rem);
+    }
+    .w-footer__cols {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .w-footer__cols > div {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 640px) {
+    .lp2-wrap,
+    .w-wrap {
+      width: calc(100% - 32px);
+    }
+    .lp2-features,
+    .lp2-stats {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .lp2-stats li {
+      padding-block: var(--sp-3);
+    }
+    .lp2-features > li:nth-child(n) {
+      grid-column: 1 / -1;
+      min-height: 0;
+    }
+    .lp2-level {
+      min-height: 148px;
+      padding: var(--sp-4);
+
+      &::before {
+        font-size: 6rem;
+      }
+    }
+    .lp2-trial {
+      grid-template-columns: auto 1fr auto;
+
+      p {
+        grid-column: 1 / -1;
+        grid-row: 2;
+      }
+    }
+  }
+  @media (max-width: 420px) {
+    .lp2-hero__cta .btn {
+      flex: 1 1 100%;
+    }
+    .lp2-nav__bar .btn {
+      padding-inline: var(--sp-4);
+    }
+  }
+  @media (max-width: 340px) {
+    .lp2-nav__bar .btn {
+      display: none;
+    }
+  }
+  /* 200% zoom on a phone: one column, nothing beside the brand. */
+  @media (max-width: 300px) {
+    .lp2-chips {
+      display: none;
+    }
+    .lp2-nav,
+    .lp2-nav__bar {
+      gap: 4px;
+      padding-inline: 4px;
+    }
+    .lp2-stage__hanzi {
+      font-size: 27vw;
+    }
+    .lp2-levels,
+    .w-footer__cols,
+    .lp2-level:last-child {
+      grid-template-columns: minmax(0, 1fr);
+      grid-column: auto;
+    }
+    .lp2-btn {
+      padding-inline: var(--sp-3);
+    }
+  }
+}
+
+/* ---------- Motion ---------- */
+@keyframes lp2-line-up {
+  from {
+    transform: translateY(110%);
+  }
+}
+@keyframes lp2-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--lp-rise));
+  }
+}
+@keyframes lp2-char {
+  from {
+    opacity: 0;
+    transform: translateY(35%) scale(0.92);
+  }
+}
+@keyframes lp2-float {
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+.learner-app .lp2 .lp2-cursor {
+  position: fixed;
+  z-index: 40;
+  top: -18px;
+  left: -18px;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--lp-accent);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(var(--x, 0), var(--y, 0), 0) scale(var(--s, 1));
+
+  &.is-on {
+    opacity: 0.7;
+  }
+  &.is-over {
+    --s: 1.5;
+
+    background: var(--lp-glow);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .learner-app .lp2 :is(.lp2-pause, .lp2-progress) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .learner-app .lp2:not([data-motion='paused']) {
+    /* Load: once; not replayed after a pause (`data-motion="resumed"`). */
+    &:not([data-motion]) {
+      .lp2-line > span {
+        animation: lp2-line-up 1s var(--lp-ease) backwards;
+      }
+      .lp2-line:nth-child(2) > span {
+        animation-delay: 110ms;
+      }
+      .lp2-line:nth-child(3) > span {
+        animation-delay: 220ms;
+      }
+      .lp2-hero__text > :not(h1) {
+        animation: lp2-rise var(--lp-reveal) var(--lp-ease) 350ms backwards;
+      }
+      .lp2-stage .lp2-cell > span {
+        animation: lp2-char 1s var(--lp-ease) 250ms backwards;
+      }
+      .lp2-stage .lp2-cell + .lp2-cell > span {
+        animation-delay: 400ms;
+      }
+    }
+
+    /* Loops, held while their section is off screen. */
+    .lp2-chips li {
+      animation: lp2-float var(--lp-float) ease-in-out infinite;
+
+      &:nth-child(2) {
+        animation-delay: -1.5s;
+      }
+      &:nth-child(3) {
+        animation-delay: -3s;
+      }
+      &:nth-child(4) {
+        animation-delay: -4.5s;
+      }
+    }
+    .is-off .lp2-chips li {
+      animation-play-state: paused;
+    }
+
+    /* Reveal: `translate`, so it never fights the hover `transform`. */
+    [data-reveal] {
+      transition:
+        opacity var(--lp-reveal) var(--lp-ease) var(--d, 0ms),
+        translate var(--lp-reveal) var(--lp-ease) var(--d, 0ms),
+        transform var(--lp-hover) var(--lp-ease),
+        box-shadow var(--lp-hover),
+        border-color var(--lp-hover);
+
+      &:nth-child(2) {
+        --d: var(--lp-stagger);
+      }
+      &:nth-child(3) {
+        --d: calc(var(--lp-stagger) * 2);
+      }
+      &:nth-child(4) {
+        --d: calc(var(--lp-stagger) * 3);
+      }
+      &.is-wait {
+        opacity: 0;
+        translate: 0 var(--lp-rise);
+        transition: none;
+      }
+    }
+    [data-step] > p {
+      transition: opacity var(--lp-hover) var(--lp-ease);
+    }
+    /* A new word: its other lines hide at once, not after a fade. */
+    [data-step='0'] > p {
+      transition: none;
+    }
+    .lp2-nav__bar {
+      transition:
+        max-width 500ms var(--lp-ease),
+        background-color var(--lp-hover),
+        box-shadow var(--lp-hover);
+    }
+    details .icon,
+    .lp2-card::after {
+      transition:
+        rotate var(--lp-hover) var(--lp-ease),
+        opacity var(--lp-hover);
+    }
+    .lp2-cursor {
+      transition:
+        opacity var(--lp-hover),
+        background-color var(--lp-hover);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      [data-tilt]:hover {
+        transform: perspective(900px) rotateX(var(--rx, 0deg))
+          rotateY(var(--ry, 0deg)) scale(1.015);
+      }
+      .lp2-btn {
+        transform: translate(var(--tx, 0), var(--ty, 0));
+        transition:
+          transform var(--lp-hover) var(--lp-ease),
+          background-color var(--lp-hover);
+
+        /* A light band crosses the button once per hover. */
+        &::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(
+            105deg,
+            transparent 35%,
+            rgb(255 255 255 / 28%) 50%,
+            transparent 65%
+          );
+          transform: translateX(-100%);
+        }
+        &:hover::before {
+          transform: translateX(100%);
+          transition: transform 700ms var(--lp-ease);
+        }
+      }
+    }
+  }
+}
+
+/* No JavaScript: no scroll state for the nav, and no dead buttons. */
+@media (scripting: none) {
+  .learner-app .lp2 {
+    .lp2-nav__bar {
+      border-color: var(--lp-line);
+      background: var(--lp-card);
+    }
+    .lp2-round {
+      display: none;
+    }
+  }
+}
+
+@media print {
+  .learner-app .lp2 [data-reveal] {
+    opacity: 1 !important;
+  }
+}

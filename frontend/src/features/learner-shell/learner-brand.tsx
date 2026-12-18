@@ -5,8 +5,8 @@ import Link from 'next/link';
  * `docs/ui_reference/web/css/web.css`): the 汉 tile plus "Hán Lộ". It is the
  * same mark the sidebar has always rendered (`LearnerSidebar`), lifted out so
  * the public navigation (M2.10c) and the footer reuse one copy instead of
- * drifting apart. Below 1024px `.w-brand` has no rule of its own — the public
- * frame generates no box there.
+ * drifting apart. Below 1024px only `/` styles it (`learner-landing.css`); the
+ * public frame generates no box there.
  */
 export function LearnerBrand({
   href,

@@ -14,8 +14,7 @@
      (`.learner-app .w-public .w-pubnav { display: flex }`, 0,3,0 > 0,2,0). */
 
   /* `.w-footer` không có rule `display` trong learner-web-public.css nên phải
-     tự hiện lại. Rule này lặp ở learner-web-landing.css có chủ ý: mỗi file
-     nhóm tự đứng một mình, cả ba trang dùng chung một chân trang. */
+     tự hiện lại. Trang chủ `/` hiện chân trang bằng learner-landing.css. */
   .learner-app .w-public .w-footer.w-only {
     display: block;
   }

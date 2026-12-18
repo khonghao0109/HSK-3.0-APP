@@ -73,7 +73,8 @@ test.describe('Learner Auth Flow', () => {
     await page.goto('/');
     await expect(page).toHaveTitle('Hán Lộ — Con đường chinh phục tiếng Trung');
 
-    const startBtn = page.getByRole('link', { name: 'Bắt đầu học' });
+    // Q540: `/` has three "Bắt đầu học" links (nav, hero, final call).
+    const startBtn = page.getByRole('link', { name: 'Bắt đầu học' }).first();
     await expect(startBtn).toBeVisible();
     await startBtn.click();
 
@@ -350,12 +351,10 @@ test.describe('Learner Auth Flow', () => {
     page,
   }) => {
     // 1. Heading on /
-    // M2.10c: `/` giữ cây mobile (`.m-only`, h1 "Hán Lộ") cạnh cây web
-    // (`.w-only`, h1 hero) trong cùng một `<main>`, nên phải chỉ định h1 đang
-    // hiển thị — cùng cách M2.10b đã dùng cho các khung có hai cây.
+    // Q540: một cây duy nhất, h1 chia ba dòng nhưng đọc thành một câu.
     await page.goto('/');
-    await expect(page.locator('h1:visible')).toMatchAriaSnapshot(
-      '- heading "Hán Lộ" [level=1]',
+    await expect(page.locator('h1')).toMatchAriaSnapshot(
+      '- heading "Con đường chinh phục tiếng Trung" [level=1]',
     );
 
     // 2. .learner-app[lang="vi"] exists on all 6 pages
@@ -409,7 +408,7 @@ test.describe('Learner Auth Flow', () => {
   }) => {
     await page.goto('/');
     await expect(page.locator('next-route-announcer')).toHaveCount(1);
-    await page.getByRole('link', { name: 'Bắt đầu học' }).click();
+    await page.getByRole('link', { name: 'Bắt đầu học' }).first().click();
     await expect(page).toHaveURL(/\/sign-up/);
     await expect(page.locator('#__next-route-announcer__')).toHaveText(
       /Tạo tài khoản|Chào mừng đến với/,

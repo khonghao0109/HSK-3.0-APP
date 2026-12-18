@@ -1,7 +1,8 @@
-import { render } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { redirect, session } = vi.hoisted(() => ({
+const { cookieValue, redirect, session } = vi.hoisted(() => ({
+  cookieValue: vi.fn<() => string | undefined>(),
   redirect: vi.fn((path: string) => {
     throw new Error(`redirect:${path}`);
   }),
@@ -9,25 +10,30 @@ const { redirect, session } = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({ redirect }));
+vi.mock('next/headers', () => ({
+  cookies: () =>
+    Promise.resolve({
+      get: (name: string) => {
+        const value = name === 'hanlo_theme' ? cookieValue() : undefined;
+        return value === undefined ? undefined : { value };
+      },
+    }),
+}));
 vi.mock('@/features/learner-auth/server-learner-session', () => ({
   getServerLearnerSession: session,
 }));
 
 import LearnerWelcomePage, { metadata } from './page';
 
-/**
- * `/` (M2.10c, PO Q81/Q84). Hai ràng buộc của trang này không nằm ở phần nhìn
- * thấy nên phải khoá bằng test:
- *
- * 1. Cây mobile `.app.welcome` giữ nguyên từng pixel dưới 1024px (K3a) và chỉ
- *    bị `.m-only` ẩn từ 1024px; cây web `.lp-page.w-only` thì ngược lại.
- * 2. DOM chỉ có MỘT `<main>`: `learner-a11y.spec.ts` đếm
- *    `page.locator('main')` (không lọc theo hiển thị) và `learner-web.spec.ts`
- *    cũng giả định một `main` mỗi trang.
- */
-describe('learner welcome page (M2.10c)', () => {
+async function html(): Promise<string> {
+  return renderToString(await LearnerWelcomePage());
+}
+
+describe('learner home page `/` (Q540)', () => {
   beforeEach(() => {
     session.mockReset();
+    session.mockResolvedValue({ state: 'unauthenticated', token: null });
+    cookieValue.mockReset();
     redirect.mockClear();
   });
 
@@ -47,58 +53,25 @@ describe('learner welcome page (M2.10c)', () => {
     });
   });
 
-  it('holds one <main> with the mobile tree (m-only) and the web tree (w-only)', async () => {
-    session.mockResolvedValue({ state: 'unauthenticated', token: null });
-    const { container } = render(await LearnerWelcomePage());
-
-    expect(container.querySelectorAll('main')).toHaveLength(1);
-    expect(container.querySelectorAll('.w-public')).toHaveLength(1);
-
-    const main = container.querySelector('main');
-    expect(main).toHaveClass('app', 'welcome');
-
-    // Cây mobile: giữ nguyên khối .welcome của learner.css, thêm m-only.
-    const art = container.querySelector('.welcome__art');
-    const actions = container.querySelector('.welcome__actions');
-    expect(art).toHaveClass('m-only');
-    expect(actions).toHaveClass('m-only');
-    expect(art?.querySelector('.welcome__brand')).not.toBeNull();
-    expect(actions?.querySelector('a[href="/sign-up"]')).toHaveTextContent(
-      'Bắt đầu học',
-    );
-    expect(actions?.querySelector('a[href="/sign-in"]')).toHaveTextContent(
-      'Đăng nhập',
-    );
-
-    // Cây web: một khối .lp-page.w-only duy nhất, nằm trong cùng <main>.
-    expect(container.querySelectorAll('.lp-page.w-only')).toHaveLength(1);
-    expect(main?.querySelector('.lp-page')).not.toBeNull();
+  it('renders the chosen theme on the server, so the first paint has it', async () => {
+    cookieValue.mockReturnValue('dark');
+    expect(await html()).toMatch(/<div class="lp2" data-theme="dark"/u);
+    cookieValue.mockReturnValue('purple');
+    expect(await html()).not.toContain('data-theme');
+    cookieValue.mockReturnValue(undefined);
+    expect(await html()).not.toContain('data-theme');
   });
 
-  it('renders the web navigation and the shared footer exactly once, web-only', async () => {
-    session.mockResolvedValue({ state: 'unauthenticated', token: null });
-    const { container } = render(await LearnerWelcomePage());
-
-    const nav = container.querySelector('.w-pubnav');
-    expect(nav).toHaveClass('w-only');
-    expect(container.querySelectorAll('.w-pubnav')).toHaveLength(1);
-
-    const footer = container.querySelector('footer.w-footer');
-    expect(footer).toHaveClass('w-only');
-    expect(container.querySelectorAll('footer')).toHaveLength(1);
-    expect(footer?.querySelectorAll('nav')).toHaveLength(3);
-
-    // Two <h1> in the DOM (one per tree); learner-a11y.spec.ts đếm
-    // `h1:visible` nên mỗi viewport chỉ thấy đúng một cái.
-    const headings = Array.from(container.querySelectorAll('h1'));
-    expect(headings).toHaveLength(2);
-    expect(headings.map((item) => item.closest('.m-only') !== null)).toEqual([
-      true,
-      false,
-    ]);
-    expect(headings.map((item) => item.closest('.w-only') !== null)).toEqual([
-      false,
-      true,
-    ]);
+  it('is one complete tree without JavaScript: one main, one h1, the static 汉路', async () => {
+    const host = document.createElement('div');
+    host.innerHTML = await html();
+    expect(host.querySelectorAll('main')).toHaveLength(1);
+    expect(host.querySelectorAll('h1')).toHaveLength(1);
+    expect(host.querySelectorAll('footer')).toHaveLength(1);
+    expect(host.querySelector('.lp2-stage__hanzi')).toHaveTextContent('汉路');
+    expect(host.querySelectorAll('.m-only, .is-wait')).toHaveLength(0);
+    expect(host.querySelector('.lp2-hero__cta')).toHaveTextContent(
+      'Bắt đầu học',
+    );
   });
 });
