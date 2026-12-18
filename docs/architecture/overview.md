@@ -311,6 +311,24 @@ hay truncate ở bất kỳ nhánh nào.
 e2e chạy `--runInBand`: mười một suite dùng chung một database và cùng `upsert` Level
 theo `code`, chạy song song sẽ đua fixture và làm hỏng các assertion đếm.
 
+**Gate dùng PostgreSQL tạm riêng (18/12/2026).** Postgres chung ở `127.0.0.1:5432` có trần
+100 kết nối, bản xem trước và bản demo giữ sẵn khoảng 40, nên e2e trên đó từng đỏ với
+`too many clients already`. Vì vậy gate backend (`run-gates.sh backend`), khi người gọi
+**chưa** đặt `TEST_DATABASE_URL`, tự dựng một server tạm bằng
+`backend/scripts/test/temp-postgres.sh` (`initdb` + `pg_ctl` có sẵn trên máy, chỉ nghe
+`127.0.0.1`, `max_connections=150` (e2e đầy đủ đo được đỉnh 80), cổng trống đầu tiên từ 55432, database `hsk_gate_e2e_test`), chạy e2e trên đó
+rồi dừng và xoá server trong `trap EXIT`, kể cả khi gate đỏ hay bị SIGTERM. Đã đặt
+`TEST_DATABASE_URL` thì gate giữ hành vi cũ. Chạy một spec lẻ trên server tạm:
+
+```bash
+cd backend
+eval "export $(bash scripts/test/temp-postgres.sh start /tmp/hsk-mine-pg)"
+npx jest --config ./test/jest-e2e.json --runInBand test/learning.e2e-spec.ts  # pretest:e2e không tự chạy: `npm run pretest:e2e` trước lần đầu
+bash scripts/test/temp-postgres.sh stop /tmp/hsk-mine-pg
+```
+
+Thư mục phải nằm dưới `/tmp/hsk-`; `stop` không xoá gì khác.
+
 Chỉ PostgreSQL là bắt buộc cho e2e: `backend/test/utils/e2e-environment.ts` đặt tường
 minh `MEDIA_STORAGE_PROVIDER=memory` và `MEDIA_SCANNER_PROVIDER=test` (chỉ khi biến chưa
 được set), nên MinIO và ClamAV không nằm trên đường chạy e2e. MinIO, ClamAV và Mailpit nằm ở profile `dev` của compose, chỉ phục vụ việc chạy
