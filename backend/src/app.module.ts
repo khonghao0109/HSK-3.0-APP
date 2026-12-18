@@ -9,6 +9,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
 import {
   CustomThrottlerGuard,
+  defaultRateLimit,
   ipTracker,
 } from './common/guards/custom-throttler.guard';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
@@ -71,8 +72,8 @@ import { PrismaModule } from './prisma/prisma.module';
           {
             ttl: 60_000,
             // Browser E2E deliberately exercises many authenticated navigations from
-            // one loopback address. Production keeps the fail-closed global limit.
-            limit: process.env.NODE_ENV === 'test' ? 1_000 : 20,
+            // one loopback address, so only NODE_ENV=test raises this limit.
+            limit: defaultRateLimit,
           },
         ],
         // Counters live in PostgreSQL so all replicas enforce one limit.

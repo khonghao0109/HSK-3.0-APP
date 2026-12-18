@@ -103,7 +103,7 @@ DEMO_VARS=<file biến> SEEDDATA_DIR=<seeddata> DEMO_IMAGES_DIR=<demo/images> DE
   phát hành là bản demo đã dùng được, phần thi thử đủ tiếng, bài học còn thiếu tiếng.
 - **Cách chạy.** Các lệnh npm chạy trong container `tools`, là stage `tools` của `backend/Dockerfile`. Chọn cách này thay vì chạy Node ở máy ngoài vì các lệnh
   ghi thẳng vào DB, mà DB không được mở cổng; VM cũng không phải cài Node.
-- **API tạm `loader-api`.** API production chỉ cho 20 request mỗi phút mỗi tài khoản, nên lượt nạp dùng một API riêng: cùng image, cùng DB, MinIO và ClamAV,
+- **API tạm `loader-api`.** API production chỉ cho 120 request mỗi phút mỗi route mỗi tài khoản (Q539), nên lượt nạp dùng một API riêng: cùng image, cùng DB, MinIO và ClamAV,
   nhưng `NODE_ENV=test` và token 24 giờ. Nó không mở cổng, chỉ ở mạng nội bộ, và bị xoá khi script kết thúc. Giới hạn 5 file media mỗi phút mỗi admin
   vẫn giữ nguyên (duyệt trong phiên TN.1, 14/12/2026).
 - **Chạy lại được.** Đứt giữa chừng thì chạy lại đúng lệnh đó. Sổ và log nằm ở volume `loader-state`. Không chạy trên DB khôi phục từ bản sao lưu (mục 6).
@@ -195,7 +195,8 @@ DEMO_BASE_URL=… DEMO_MAIL_URL=… DEMO_ADMIN_EMAIL=… DEMO_ADMIN_PASSWORD=…
   xuất bản: CMS chỉ có "Lưu trữ", không hoàn tác được, nên lượt sau bỏ qua bước xuất bản và vẫn kiểm phía học viên. Muốn diễn lại kịch bản xuất bản bài 25
   thì phải dùng DB mới nạp. Test bài nói tạo bài nháp riêng "TN.4 bài nói tn4-…" ở cấp cuối danh sách (bài đầu của cấp nên không bị khoá), xuất bản rồi
   "Lưu trữ" ở cuối test, kể cả khi test hỏng giữa chừng.
-- **Giới hạn 20 yêu cầu/phút cho mỗi người dùng:** test bấm nhanh hơn người thật nên có lúc nhận 429 (màn "Chưa lưu được…", "Không tải được…").
+- **Giới hạn tần suất (Q539):** mỗi route cho người đã đăng nhập 120 yêu cầu/phút, khách 60/phút theo IP (trước 18/12/2026 là 20); test vẫn giữ vòng thử lại 429.
+  Bản deploy cũ hơn, hoặc route có giới hạn riêng, vẫn có thể trả 429 khi test bấm nhanh (màn "Chưa lưu được…", "Không tải được…").
   Các bước bị ảnh hưởng chờ 10 giây rồi làm lại, tối đa 90 giây; 429 không tính là lỗi, 5xx thì có.
 - **Đọc kết quả:** dòng tổng kết của `list` reporter (`N passed`). Test hỏng in tên chặng (`test.step`) và thông báo kiểm; ảnh từng chặng và trace nằm trong
   báo cáo HTML ở `$DEMO_OUTPUT_DIR/report` (`npx playwright show-report <thư mục>`). Bản deploy không trả lời thì mọi test dừng ngay ở bước kiểm đầu với

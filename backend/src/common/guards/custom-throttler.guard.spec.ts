@@ -4,7 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule, type ThrottlerOptions } from '@nestjs/throttler';
 import type { Request } from 'express';
 import request from 'supertest';
 
@@ -15,7 +15,10 @@ import {
 } from '../../modules/auth/auth.controller';
 import { AuthService } from '../../modules/auth/auth.service';
 
-import { CustomThrottlerGuard } from './custom-throttler.guard';
+import {
+  CustomThrottlerGuard,
+  defaultRateLimit,
+} from './custom-throttler.guard';
 
 const JWT_SECRET = 'test-throttler-jwt-secret-at-least-32-characters';
 const LIMIT = 2;
@@ -28,7 +31,10 @@ class ProbeController {
   }
 }
 
-async function createApp(trustProxyHops = 1): Promise<INestApplication> {
+async function createApp(
+  trustProxyHops = 1,
+  limit: ThrottlerOptions['limit'] = LIMIT,
+): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({
     imports: [
       ConfigModule.forRoot({
@@ -40,7 +46,7 @@ async function createApp(trustProxyHops = 1): Promise<INestApplication> {
           }),
         ],
       }),
-      ThrottlerModule.forRoot([{ ttl: 60_000, limit: LIMIT }]),
+      ThrottlerModule.forRoot([{ ttl: 60_000, limit }]),
     ],
     controllers: [ProbeController, AuthController],
     providers: [
@@ -95,8 +101,8 @@ describe('CustomThrottlerGuard', () => {
     return bearer ? call.set('Authorization', `Bearer ${bearer}`) : call;
   };
 
-  async function exhaust(forwardedFor: string, bearer?: string) {
-    for (let hit = 0; hit < LIMIT; hit += 1) {
+  async function exhaust(forwardedFor: string, bearer?: string, limit = LIMIT) {
+    for (let hit = 0; hit < limit; hit += 1) {
       await probe(forwardedFor, bearer).expect(200);
     }
     await probe(forwardedFor, bearer).expect(429);
@@ -192,6 +198,70 @@ describe('CustomThrottlerGuard', () => {
         await call(routeLimit + 2, '198.51.100.3').expect(201);
       },
     );
+  });
+
+  // Q539. The expected numbers are literals on purpose: they are the PO decision.
+  describe('default limit', () => {
+    it('lets a signed-in user make 120 requests a minute, then answers 429', async () => {
+      app = await createApp(1, defaultRateLimit);
+
+      await exhaust('198.51.100.2', token(7), 120);
+
+      await probe('198.51.100.2').expect(200);
+    });
+
+    it('lets a guest IP make 60 requests a minute, then answers 429', async () => {
+      app = await createApp(1, defaultRateLimit);
+
+      await exhaust('198.51.100.2', undefined, 60);
+    });
+
+    it('holds a forged token to the guest limit', async () => {
+      app = await createApp(1, defaultRateLimit);
+
+      await exhaust('198.51.100.2', token(7, { secret: 'x'.repeat(44) }), 60);
+    });
+
+    it('leaves the login limit at 10 a minute, with or without a valid token', async () => {
+      app = await createApp(1, defaultRateLimit);
+      const login = (ip: string, bearer?: string) => {
+        const call = request(app.getHttpServer())
+          .post('/auth/login')
+          .set('X-Forwarded-For', ip);
+        return bearer ? call.set('Authorization', `Bearer ${bearer}`) : call;
+      };
+
+      for (const [ip, bearer] of [
+        ['198.51.100.2', undefined],
+        ['198.51.100.3', token(7)],
+      ] as const) {
+        for (let hit = 0; hit < 10; hit += 1) {
+          await login(ip, bearer).expect(201);
+        }
+        await login(ip, bearer).expect(429);
+      }
+    });
+
+    it('verifies the bearer token once per request', async () => {
+      app = await createApp(1, defaultRateLimit);
+      const verify = jest.spyOn(JwtService.prototype, 'verifyAsync');
+
+      try {
+        await probe('198.51.100.2', token(7)).expect(200);
+        expect(verify).toHaveBeenCalledTimes(1);
+      } finally {
+        verify.mockRestore();
+      }
+    });
+
+    it('stays at 1000 under NODE_ENV=test', async () => {
+      process.env.NODE_ENV = 'test';
+      app = await createApp(1, defaultRateLimit);
+
+      const response = await probe('198.51.100.2').expect(200);
+
+      expect(response.headers['x-ratelimit-limit']).toBe('1000');
+    });
   });
 
   describe('getTracker', () => {

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { type ExecutionContext, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
@@ -15,6 +15,22 @@ type TrackedRequest = {
   user?: unknown;
   headers?: { authorization?: unknown };
 };
+
+/** Q539 (PO 18/12/2026): at 20 for everyone, fast learners and CMS editors got 429 (TN.4). */
+export const USER_LIMIT_PER_MINUTE = 120;
+export const GUEST_LIMIT_PER_MINUTE = 60;
+
+/** Tracker of each request in flight, so its bearer token is verified once. */
+const trackers = new WeakMap<object, string>();
+
+/** The `default` throttler's limit; a route's own `@Throttle` limit replaces it. */
+export function defaultRateLimit(context: ExecutionContext): number {
+  if (process.env.NODE_ENV === 'test') return 1_000;
+  const tracker = trackers.get(context.switchToHttp().getRequest<object>());
+  return tracker?.startsWith('user:')
+    ? USER_LIMIT_PER_MINUTE
+    : GUEST_LIMIT_PER_MINUTE;
+}
 
 /**
  * Buckets authenticated traffic per user and anonymous traffic per client IP.
@@ -38,14 +54,24 @@ export class CustomThrottlerGuard extends ThrottlerGuard {
     super(options, storageService, reflector);
   }
 
+  /** The library resolves the limit before the tracker, so identify the caller first. */
+  override async canActivate(context: ExecutionContext): Promise<boolean> {
+    await this.getTracker(this.getRequestResponse(context).req);
+    return super.canActivate(context);
+  }
+
   protected override async getTracker(req: TrackedRequest): Promise<string> {
+    const known = trackers.get(req);
+    if (known !== undefined) return known;
     const userId =
       positiveUserId(
         typeof req.user === 'object' && req.user !== null && 'id' in req.user
           ? req.user.id
           : undefined,
       ) ?? (await this.verifiedBearerUserId(req.headers?.authorization));
-    return userId === undefined ? ipTracker(req) : `user:${userId}`;
+    const tracker = userId === undefined ? ipTracker(req) : `user:${userId}`;
+    trackers.set(req, tracker);
+    return tracker;
   }
 
   private async verifiedBearerUserId(
