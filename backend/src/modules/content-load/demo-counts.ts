@@ -44,9 +44,10 @@ export async function countDemoContent(prisma: PrismaClient) {
           WHERE qt."questionId" = q.id AND t.slug ~ '^(sc|pm|te)-[0-9]{2}$'))::int AS "withoutFormTag"
       FROM "Question" q JOIN "Level" l ON l.id = q."levelId" WHERE q."deletedAt" IS NULL
       GROUP BY 1, 2, 3 ORDER BY 1, 2, 3`),
+    // Đề đã xuất bản thì phần Nghe phát được: mp3 chung (Q387) hoặc mp3 từng câu (Q459).
     rows<Record<string, number | string>>(Prisma.sql`
       SELECT l.code AS level, count(*)::int AS tests,
-        count(*) FILTER (WHERE EXISTS (SELECT 1 FROM "TestSection" s WHERE s."testId" = t.id AND s.skill = 'listening' AND s."audioId" IS NOT NULL))::int AS "withListening"
+        count(*) FILTER (WHERE EXISTS (SELECT 1 FROM "TestSection" s WHERE s."testId" = t.id AND s.skill = 'listening'))::int AS "withListening"
       FROM "Test" t JOIN "Level" l ON l.id = t."levelId"
       WHERE t.status = 'published' AND t."deletedAt" IS NULL GROUP BY 1 ORDER BY 1`),
     // Cùng điều kiện với bể câu của placement (bậc = cấp), trừ câu chọn tranh của nhóm.

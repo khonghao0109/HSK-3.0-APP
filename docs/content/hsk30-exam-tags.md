@@ -61,7 +61,7 @@ Hệ quả: mỗi đề HSK3 trong app có 65 câu thay vì 70 và phần Viết
 | --- | --- | --- | --- |
 | `bank-reading-01.json` | 45 | `pm-03` 15, `pm-04` 15, `sc-08` 15 | 18/11/2026, Q358 |
 | `bank-reading-02.json` | 64 | `pm-03` 20, `pm-04` 20, `sc-08` 24 | 12/12/2026, agent khác duyệt, Q493 |
-| `mock-01.json` | 40 | cả 8 dạng HSK1 | PO, 18/11/2026; cần ảnh ngoài repo (`--images-root`); 20 câu Nghe chưa có audio nên giữ nháp |
+| `mock-01.json` | 40 | cả 8 dạng HSK1 | PO, 18/11/2026; cần ảnh ngoài repo (`--images-root`); 20 câu Nghe cần audio Kokoro (`--kokoro-root`, Q536), không có thì giữ nháp |
 
 Với 240 câu đề mẫu, HSK1 có 349 câu (không tính `mock-01`).
 

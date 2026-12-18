@@ -86,7 +86,7 @@ describe('buildLoadSteps (CONTENT-CLOSE)', () => {
     );
   });
 
-  it('leaves out the seeddata sample papers on request (PO 04/12: dev and test only)', () => {
+  it('leaves out the seeddata sample papers on request', () => {
     const kept = buildLoadSteps({ ...options, sampleExams: false }).map(
       (step) => step.key,
     );
@@ -147,13 +147,17 @@ describe('HSK1 topic course and dictionary extras (TN.1)', () => {
     expect(keys).not.toContain('lesson-images:01');
     expect(keys).not.toContain('exam:mock-01');
     expect(keys).toContain('hsk1-topic:lesson-25');
-    expect(skippedParts({ ...options, ...more })).toEqual([
-      'ảnh Bài 1 và đề mock-01 (cần --images-root)',
-    ]);
-    expect(skippedParts(options)).toEqual([]);
-    expect(skippedParts({ ...options, ...more, only: ['meanings'] })).toEqual(
-      [],
-    );
+    expect(
+      skippedParts({ ...options, ...more, kokoroRoot: '/kokoro' }),
+    ).toEqual(['ảnh Bài 1 và đề mock-01 (cần --images-root)']);
+    expect(
+      skippedParts({
+        ...options,
+        ...more,
+        kokoroRoot: '/kokoro',
+        only: ['kokoro-audio'],
+      }),
+    ).toEqual(['ảnh Bài 1 và đề mock-01 (cần --images-root)']);
   });
 
   it('runs Hán Việt and measure words last, after every step that creates words', () => {
@@ -163,6 +167,45 @@ describe('HSK1 topic course and dictionary extras (TN.1)', () => {
       'dictionary:measure-words',
     ]);
     expect(keysOf(['dictionary-extras'])).toEqual(keys.slice(-2));
+  });
+
+  it('adds the Kokoro audio when its folder is given: questions of mock-01 and words without a recording (Q536)', () => {
+    const steps = buildLoadSteps({
+      ...options,
+      kokoroRoot: '/kokoro',
+      only: ['kokoro-audio'],
+    });
+    expect(steps.map((step) => step.key)).toEqual([
+      'exam:mock-01',
+      'kokoro-audio:hsk1-words',
+    ]);
+    const [exam, words] = steps.map((step) => step.args.join(' '));
+    expect(exam).toContain(
+      '--question-audio content/hsk1/audio/kokoro-mock-01-listening.json --audio-dir /kokoro/kokoro-mock-01-listening',
+    );
+    expect(words).toContain(
+      '--manifest content/hsk1/audio/kokoro-hsk1-words.json --audio-dir /kokoro/kokoro-hsk1-words',
+    );
+    const keys = keysOf(undefined, { kokoroRoot: '/kokoro' });
+    expect(keys.indexOf('kokoro-audio:hsk1-words')).toBeGreaterThan(
+      keys.indexOf('hsk1-topic:lesson-25'),
+    );
+    expect(keys.filter((key) => key === 'exam:mock-01')).toHaveLength(1);
+  });
+
+  it('loads mock-01 without its listening questions when there is no Kokoro folder, and says so', () => {
+    const exam = buildLoadSteps(options).find(
+      (step) => step.key === 'exam:mock-01',
+    );
+    expect(exam?.args).not.toContain('--question-audio');
+    expect(keysOf()).not.toContain('kokoro-audio:hsk1-words');
+    const missing = 'audio Kokoro và đề mock-01 đủ 40 câu (cần --kokoro-root)';
+    expect(skippedParts(options)).toEqual([missing]);
+    expect(skippedParts({ ...options, only: ['kokoro-audio'] })).toEqual([
+      missing,
+    ]);
+    expect(skippedParts({ ...options, only: ['meanings'] })).toEqual([]);
+    expect(skippedParts({ ...options, kokoroRoot: '/kokoro' })).toEqual([]);
   });
 
   it('reloads grammar and question links on every run, also with the exams alone', () => {

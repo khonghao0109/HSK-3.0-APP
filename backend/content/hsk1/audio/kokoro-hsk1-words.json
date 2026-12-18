@@ -1,0 +1,987 @@
+{
+  "schemaVersion": 1,
+  "manifestId": "kokoro-hsk1-words",
+  "provider": "kokoro",
+  "language": "zh-CN",
+  "dataSource": {
+    "code": "HSK30_TTS_KOKORO_HSK1_WORDS",
+    "name": "Audio Kokoro từ vựng HSK1 chưa có bản thu, giọng zf_093 (55) và giọng nữ 51",
+    "version": "1",
+    "license": "Apache-2.0 (Kokoro v1.1-zh)",
+    "attribution": "Âm thanh được tạo bằng giọng đọc tổng hợp (Kokoro)."
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "PO (Khổng Văn Hào), duyệt giọng Kokoro ở Q536",
+    "reviewedAt": "2026-12-17",
+    "contentSha256": "c828680ae0a57307079ce2459eb4c6369ffdfebb520656aad933edafb373ad0e"
+  },
+  "items": [
+    {
+      "sourceKey": "hsk1:l04:w11",
+      "voice": 55,
+      "text": "早饭",
+      "pinyinTone": "zao3fan4"
+    },
+    {
+      "sourceKey": "hsk1:l05:w02",
+      "voice": 55,
+      "text": "学",
+      "pinyinTone": "xue2"
+    },
+    {
+      "sourceKey": "hsk1:l05:w09",
+      "voice": 55,
+      "text": "见",
+      "pinyinTone": "jian4"
+    },
+    {
+      "sourceKey": "hsk1:l05:w13",
+      "voice": 51,
+      "text": "课本",
+      "pinyinTone": "ke4ben3"
+    },
+    {
+      "sourceKey": "hsk1:l05:w18",
+      "voice": 55,
+      "text": "上课",
+      "pinyinTone": "shang4ke4"
+    },
+    {
+      "sourceKey": "hsk1:l05:w19",
+      "voice": 55,
+      "text": "下课",
+      "pinyinTone": "xia4ke4"
+    },
+    {
+      "sourceKey": "hsk1:l06:w05",
+      "voice": 55,
+      "text": "没事儿",
+      "pinyinTone": "mei2shir4"
+    },
+    {
+      "sourceKey": "hsk1:l06:w08",
+      "voice": 55,
+      "text": "请问",
+      "pinyinTone": "qing3wen4"
+    },
+    {
+      "sourceKey": "hsk1:l06:w09",
+      "voice": 55,
+      "text": "请坐",
+      "pinyinTone": "qing3zuo4"
+    },
+    {
+      "sourceKey": "hsk1:l06:w10",
+      "voice": 55,
+      "text": "请进",
+      "pinyinTone": "qing3jin4"
+    },
+    {
+      "sourceKey": "hsk1:l06:w15",
+      "voice": 55,
+      "text": "他们",
+      "pinyinTone": "ta1men5"
+    },
+    {
+      "sourceKey": "hsk1:l06:w16",
+      "voice": 55,
+      "text": "她们",
+      "pinyinTone": "ta1men5"
+    },
+    {
+      "sourceKey": "hsk1:l06:w17",
+      "voice": 55,
+      "text": "们",
+      "pinyinTone": "men5"
+    },
+    {
+      "sourceKey": "hsk1:l07:w03",
+      "voice": 55,
+      "text": "外国",
+      "pinyinTone": "wai4guo2"
+    },
+    {
+      "sourceKey": "hsk1:l07:w04",
+      "voice": 55,
+      "text": "国外",
+      "pinyinTone": "guo2wai4"
+    },
+    {
+      "sourceKey": "hsk1:l07:w06",
+      "voice": 55,
+      "text": "外语",
+      "pinyinTone": "wai4yu3"
+    },
+    {
+      "sourceKey": "hsk1:l07:w15",
+      "voice": 55,
+      "text": "这里",
+      "pinyinTone": "zhe4li3"
+    },
+    {
+      "sourceKey": "hsk1:l07:w16",
+      "voice": 55,
+      "text": "那里",
+      "pinyinTone": "na4li3"
+    },
+    {
+      "sourceKey": "hsk1:l08:w09",
+      "voice": 55,
+      "text": "杯",
+      "pinyinTone": "bei1"
+    },
+    {
+      "sourceKey": "hsk1:l08:w11",
+      "voice": 55,
+      "text": "本子",
+      "pinyinTone": "ben3zi5"
+    },
+    {
+      "sourceKey": "hsk1:l08:w12",
+      "voice": 55,
+      "text": "第",
+      "pinyinTone": "di4"
+    },
+    {
+      "sourceKey": "hsk1:l08:w16",
+      "voice": 55,
+      "text": "一些",
+      "pinyinTone": "yi4xie1"
+    },
+    {
+      "sourceKey": "hsk1:l08:w18",
+      "voice": 55,
+      "text": "那些",
+      "pinyinTone": "na4xie1"
+    },
+    {
+      "sourceKey": "hsk1:l08:w19",
+      "voice": 55,
+      "text": "哪些",
+      "pinyinTone": "na3xie1"
+    },
+    {
+      "sourceKey": "hsk1:l09:w06",
+      "voice": 55,
+      "text": "白天",
+      "pinyinTone": "bai2tian1"
+    },
+    {
+      "sourceKey": "hsk1:l09:w08",
+      "voice": 55,
+      "text": "晚",
+      "pinyinTone": "wan3"
+    },
+    {
+      "sourceKey": "hsk1:l09:w15",
+      "voice": 55,
+      "text": "前天",
+      "pinyinTone": "qian2tian1"
+    },
+    {
+      "sourceKey": "hsk1:l09:w16",
+      "voice": 55,
+      "text": "后天",
+      "pinyinTone": "hou4tian1"
+    },
+    {
+      "sourceKey": "hsk1:l09:w19",
+      "voice": 55,
+      "text": "明年",
+      "pinyinTone": "ming2nian2"
+    },
+    {
+      "sourceKey": "hsk1:l09:w20",
+      "voice": 55,
+      "text": "星期天",
+      "pinyinTone": "xing1qi1tian1"
+    },
+    {
+      "sourceKey": "hsk1:l10:w03",
+      "voice": 55,
+      "text": "睡",
+      "pinyinTone": "shui4"
+    },
+    {
+      "sourceKey": "hsk1:l10:w08",
+      "voice": 55,
+      "text": "下班",
+      "pinyinTone": "xia4ban1"
+    },
+    {
+      "sourceKey": "hsk1:l10:w09",
+      "voice": 55,
+      "text": "上学",
+      "pinyinTone": "shang4xue2"
+    },
+    {
+      "sourceKey": "hsk1:l10:w10",
+      "voice": 55,
+      "text": "放学",
+      "pinyinTone": "fang4xue2"
+    },
+    {
+      "sourceKey": "hsk1:l10:w13",
+      "voice": 55,
+      "text": "回家",
+      "pinyinTone": "hui2jia1"
+    },
+    {
+      "sourceKey": "hsk1:l10:w14",
+      "voice": 55,
+      "text": "在家",
+      "pinyinTone": "zai4jia1"
+    },
+    {
+      "sourceKey": "hsk1:l10:w19",
+      "voice": 55,
+      "text": "事",
+      "pinyinTone": "shi4"
+    },
+    {
+      "sourceKey": "hsk1:l10:w20",
+      "voice": 55,
+      "text": "常常",
+      "pinyinTone": "chang2chang2"
+    },
+    {
+      "sourceKey": "hsk1:l11:w01",
+      "voice": 55,
+      "text": "上边",
+      "pinyinTone": "shang4bian5"
+    },
+    {
+      "sourceKey": "hsk1:l11:w02",
+      "voice": 55,
+      "text": "下边",
+      "pinyinTone": "xia4bian5"
+    },
+    {
+      "sourceKey": "hsk1:l11:w03",
+      "voice": 55,
+      "text": "前边",
+      "pinyinTone": "qian2bian5"
+    },
+    {
+      "sourceKey": "hsk1:l11:w04",
+      "voice": 55,
+      "text": "后边",
+      "pinyinTone": "hou4bian5"
+    },
+    {
+      "sourceKey": "hsk1:l11:w07",
+      "voice": 55,
+      "text": "里边",
+      "pinyinTone": "li3bian5"
+    },
+    {
+      "sourceKey": "hsk1:l11:w08",
+      "voice": 55,
+      "text": "外边",
+      "pinyinTone": "wai4bian5"
+    },
+    {
+      "sourceKey": "hsk1:l11:w10",
+      "voice": 55,
+      "text": "东边",
+      "pinyinTone": "dong1bian5"
+    },
+    {
+      "sourceKey": "hsk1:l11:w11",
+      "voice": 55,
+      "text": "西边",
+      "pinyinTone": "xi1bian5"
+    },
+    {
+      "sourceKey": "hsk1:l11:w12",
+      "voice": 55,
+      "text": "南边",
+      "pinyinTone": "nan2bian5"
+    },
+    {
+      "sourceKey": "hsk1:l11:w13",
+      "voice": 55,
+      "text": "北边",
+      "pinyinTone": "bei3bian5"
+    },
+    {
+      "sourceKey": "hsk1:l11:w18",
+      "voice": 55,
+      "text": "北",
+      "pinyinTone": "bei3"
+    },
+    {
+      "sourceKey": "hsk1:l11:w19",
+      "voice": 55,
+      "text": "左",
+      "pinyinTone": "zuo3"
+    },
+    {
+      "sourceKey": "hsk1:l11:w20",
+      "voice": 55,
+      "text": "右",
+      "pinyinTone": "you4"
+    },
+    {
+      "sourceKey": "hsk1:l12:w08",
+      "voice": 55,
+      "text": "地上",
+      "pinyinTone": "di4shang5"
+    },
+    {
+      "sourceKey": "hsk1:l12:w09",
+      "voice": 55,
+      "text": "身上",
+      "pinyinTone": "shen1shang5"
+    },
+    {
+      "sourceKey": "hsk1:l12:w10",
+      "voice": 55,
+      "text": "路上",
+      "pinyinTone": "lu4shang5"
+    },
+    {
+      "sourceKey": "hsk1:l12:w11",
+      "voice": 55,
+      "text": "楼上",
+      "pinyinTone": "lou2shang4"
+    },
+    {
+      "sourceKey": "hsk1:l12:w12",
+      "voice": 55,
+      "text": "楼下",
+      "pinyinTone": "lou2xia4"
+    },
+    {
+      "sourceKey": "hsk1:l12:w15",
+      "voice": 55,
+      "text": "门口",
+      "pinyinTone": "men2kou3"
+    },
+    {
+      "sourceKey": "hsk1:l12:w19",
+      "voice": 55,
+      "text": "床",
+      "pinyinTone": "chuang2"
+    },
+    {
+      "sourceKey": "hsk1:l12:w20",
+      "voice": 55,
+      "text": "家里",
+      "pinyinTone": "jia1li5"
+    },
+    {
+      "sourceKey": "hsk1:l13:w02",
+      "voice": 55,
+      "text": "汽车",
+      "pinyinTone": "qi4che1"
+    },
+    {
+      "sourceKey": "hsk1:l13:w03",
+      "voice": 55,
+      "text": "火车",
+      "pinyinTone": "huo3che1"
+    },
+    {
+      "sourceKey": "hsk1:l13:w05",
+      "voice": 55,
+      "text": "飞",
+      "pinyinTone": "fei1"
+    },
+    {
+      "sourceKey": "hsk1:l13:w07",
+      "voice": 51,
+      "text": "车站",
+      "pinyinTone": "che1zhan4"
+    },
+    {
+      "sourceKey": "hsk1:l13:w08",
+      "voice": 55,
+      "text": "车票",
+      "pinyinTone": "che1piao4"
+    },
+    {
+      "sourceKey": "hsk1:l13:w09",
+      "voice": 55,
+      "text": "机票",
+      "pinyinTone": "ji1piao4"
+    },
+    {
+      "sourceKey": "hsk1:l13:w11",
+      "voice": 55,
+      "text": "开车",
+      "pinyinTone": "kai1che1"
+    },
+    {
+      "sourceKey": "hsk1:l13:w12",
+      "voice": 55,
+      "text": "打车",
+      "pinyinTone": "da3che1"
+    },
+    {
+      "sourceKey": "hsk1:l13:w13",
+      "voice": 55,
+      "text": "上车",
+      "pinyinTone": "shang4che1"
+    },
+    {
+      "sourceKey": "hsk1:l13:w14",
+      "voice": 55,
+      "text": "下车",
+      "pinyinTone": "xia4che1"
+    },
+    {
+      "sourceKey": "hsk1:l13:w17",
+      "voice": 55,
+      "text": "走路",
+      "pinyinTone": "zou3lu4"
+    },
+    {
+      "sourceKey": "hsk1:l13:w19",
+      "voice": 55,
+      "text": "马路",
+      "pinyinTone": "ma3lu4"
+    },
+    {
+      "sourceKey": "hsk1:l14:w03",
+      "voice": 55,
+      "text": "书店",
+      "pinyinTone": "shu1dian4"
+    },
+    {
+      "sourceKey": "hsk1:l14:w05",
+      "voice": 55,
+      "text": "电影院",
+      "pinyinTone": "dian4ying3yuan4"
+    },
+    {
+      "sourceKey": "hsk1:l14:w08",
+      "voice": 55,
+      "text": "中学",
+      "pinyinTone": "zhong1xue2"
+    },
+    {
+      "sourceKey": "hsk1:l14:w09",
+      "voice": 55,
+      "text": "小学",
+      "pinyinTone": "xiao3xue2"
+    },
+    {
+      "sourceKey": "hsk1:l14:w14",
+      "voice": 55,
+      "text": "门票",
+      "pinyinTone": "men2piao4"
+    },
+    {
+      "sourceKey": "hsk1:l14:w16",
+      "voice": 55,
+      "text": "来到",
+      "pinyinTone": "lai2dao4"
+    },
+    {
+      "sourceKey": "hsk1:l14:w17",
+      "voice": 55,
+      "text": "回到",
+      "pinyinTone": "hui2dao4"
+    },
+    {
+      "sourceKey": "hsk1:l15:w05",
+      "voice": 55,
+      "text": "风",
+      "pinyinTone": "feng1"
+    },
+    {
+      "sourceKey": "hsk1:l15:w10",
+      "voice": 55,
+      "text": "累",
+      "pinyinTone": "lei4"
+    },
+    {
+      "sourceKey": "hsk1:l15:w14",
+      "voice": 55,
+      "text": "真的",
+      "pinyinTone": "zhen1de5"
+    },
+    {
+      "sourceKey": "hsk1:l15:w16",
+      "voice": 55,
+      "text": "好看",
+      "pinyinTone": "hao3kan4"
+    },
+    {
+      "sourceKey": "hsk1:l15:w18",
+      "voice": 55,
+      "text": "好听",
+      "pinyinTone": "hao3ting1"
+    },
+    {
+      "sourceKey": "hsk1:l15:w19",
+      "voice": 55,
+      "text": "好玩儿",
+      "pinyinTone": "hao3wanr2"
+    },
+    {
+      "sourceKey": "hsk1:l16:w01",
+      "voice": 55,
+      "text": "出去",
+      "pinyinTone": "chu1qu4"
+    },
+    {
+      "sourceKey": "hsk1:l16:w02",
+      "voice": 55,
+      "text": "出来",
+      "pinyinTone": "chu1lai2"
+    },
+    {
+      "sourceKey": "hsk1:l16:w03",
+      "voice": 55,
+      "text": "进去",
+      "pinyinTone": "jin4qu4"
+    },
+    {
+      "sourceKey": "hsk1:l16:w04",
+      "voice": 55,
+      "text": "进来",
+      "pinyinTone": "jin4lai2"
+    },
+    {
+      "sourceKey": "hsk1:l16:w05",
+      "voice": 55,
+      "text": "回去",
+      "pinyinTone": "hui2qu4"
+    },
+    {
+      "sourceKey": "hsk1:l16:w09",
+      "voice": 55,
+      "text": "跑",
+      "pinyinTone": "pao3"
+    },
+    {
+      "sourceKey": "hsk1:l16:w13",
+      "voice": 55,
+      "text": "一块儿",
+      "pinyinTone": "yi2kuair4"
+    },
+    {
+      "sourceKey": "hsk1:l16:w16",
+      "voice": 55,
+      "text": "找到",
+      "pinyinTone": "zhao3dao4"
+    },
+    {
+      "sourceKey": "hsk1:l17:w02",
+      "voice": 55,
+      "text": "书包",
+      "pinyinTone": "shu1bao1"
+    },
+    {
+      "sourceKey": "hsk1:l17:w07",
+      "voice": 55,
+      "text": "电视机",
+      "pinyinTone": "dian4shi4ji1"
+    },
+    {
+      "sourceKey": "hsk1:l17:w08",
+      "voice": 55,
+      "text": "电话",
+      "pinyinTone": "dian4hua4"
+    },
+    {
+      "sourceKey": "hsk1:l17:w11",
+      "voice": 55,
+      "text": "面条儿",
+      "pinyinTone": "mian4tiaor2"
+    },
+    {
+      "sourceKey": "hsk1:l17:w12",
+      "voice": 55,
+      "text": "肉",
+      "pinyinTone": "rou4"
+    },
+    {
+      "sourceKey": "hsk1:l17:w13",
+      "voice": 55,
+      "text": "饭",
+      "pinyinTone": "fan4"
+    },
+    {
+      "sourceKey": "hsk1:l18:w03",
+      "voice": 55,
+      "text": "男人",
+      "pinyinTone": "nan2ren2"
+    },
+    {
+      "sourceKey": "hsk1:l18:w04",
+      "voice": 55,
+      "text": "女人",
+      "pinyinTone": "nv3ren2"
+    },
+    {
+      "sourceKey": "hsk1:l18:w05",
+      "voice": 55,
+      "text": "男孩儿",
+      "pinyinTone": "nan2hair2"
+    },
+    {
+      "sourceKey": "hsk1:l18:w07",
+      "voice": 55,
+      "text": "男生",
+      "pinyinTone": "nan2sheng1"
+    },
+    {
+      "sourceKey": "hsk1:l18:w08",
+      "voice": 55,
+      "text": "女生",
+      "pinyinTone": "nv3sheng1"
+    },
+    {
+      "sourceKey": "hsk1:l18:w09",
+      "voice": 55,
+      "text": "男朋友",
+      "pinyinTone": "nan2peng2you5"
+    },
+    {
+      "sourceKey": "hsk1:l18:w10",
+      "voice": 55,
+      "text": "女朋友",
+      "pinyinTone": "nv3peng2you5"
+    },
+    {
+      "sourceKey": "hsk1:l18:w11",
+      "voice": 55,
+      "text": "小孩儿",
+      "pinyinTone": "xiao3hair2"
+    },
+    {
+      "sourceKey": "hsk1:l18:w15",
+      "voice": 55,
+      "text": "老人",
+      "pinyinTone": "lao3ren2"
+    },
+    {
+      "sourceKey": "hsk1:l18:w18",
+      "voice": 55,
+      "text": "病人",
+      "pinyinTone": "bing4ren2"
+    },
+    {
+      "sourceKey": "hsk1:l18:w20",
+      "voice": 55,
+      "text": "家人",
+      "pinyinTone": "jia1ren2"
+    },
+    {
+      "sourceKey": "hsk1:l19:w03",
+      "voice": 55,
+      "text": "唱",
+      "pinyinTone": "chang4"
+    },
+    {
+      "sourceKey": "hsk1:l19:w05",
+      "voice": 55,
+      "text": "歌",
+      "pinyinTone": "ge1"
+    },
+    {
+      "sourceKey": "hsk1:l19:w06",
+      "voice": 55,
+      "text": "球",
+      "pinyinTone": "qiu2"
+    },
+    {
+      "sourceKey": "hsk1:l19:w07",
+      "voice": 55,
+      "text": "打球",
+      "pinyinTone": "da3qiu2"
+    },
+    {
+      "sourceKey": "hsk1:l19:w11",
+      "voice": 51,
+      "text": "看到",
+      "pinyinTone": "kan4dao4"
+    },
+    {
+      "sourceKey": "hsk1:l19:w13",
+      "voice": 51,
+      "text": "听到",
+      "pinyinTone": "ting1dao4"
+    },
+    {
+      "sourceKey": "hsk1:l19:w14",
+      "voice": 55,
+      "text": "听见",
+      "pinyinTone": "ting1jian4"
+    },
+    {
+      "sourceKey": "hsk1:l19:w20",
+      "voice": 55,
+      "text": "有时候",
+      "pinyinTone": "you3shi2hou5"
+    },
+    {
+      "sourceKey": "hsk1:l20:w02",
+      "voice": 55,
+      "text": "病",
+      "pinyinTone": "bing4"
+    },
+    {
+      "sourceKey": "hsk1:l20:w04",
+      "voice": 55,
+      "text": "看病",
+      "pinyinTone": "kan4bing4"
+    },
+    {
+      "sourceKey": "hsk1:l20:w07",
+      "voice": 55,
+      "text": "动",
+      "pinyinTone": "dong4"
+    },
+    {
+      "sourceKey": "hsk1:l20:w09",
+      "voice": 55,
+      "text": "坐下",
+      "pinyinTone": "zuo4xia5"
+    },
+    {
+      "sourceKey": "hsk1:l20:w17",
+      "voice": 55,
+      "text": "记",
+      "pinyinTone": "ji4"
+    },
+    {
+      "sourceKey": "hsk1:l20:w18",
+      "voice": 55,
+      "text": "记住",
+      "pinyinTone": "ji4zhu4"
+    },
+    {
+      "sourceKey": "hsk1:l20:w20",
+      "voice": 55,
+      "text": "忘",
+      "pinyinTone": "wang4"
+    },
+    {
+      "sourceKey": "hsk1:l21:w01",
+      "voice": 55,
+      "text": "课文",
+      "pinyinTone": "ke4wen2"
+    },
+    {
+      "sourceKey": "hsk1:l21:w02",
+      "voice": 55,
+      "text": "听写",
+      "pinyinTone": "ting1xie3"
+    },
+    {
+      "sourceKey": "hsk1:l21:w03",
+      "voice": 55,
+      "text": "读书",
+      "pinyinTone": "du2shu1"
+    },
+    {
+      "sourceKey": "hsk1:l21:w05",
+      "voice": 55,
+      "text": "教学楼",
+      "pinyinTone": "jiao4xue2lou2"
+    },
+    {
+      "sourceKey": "hsk1:l21:w07",
+      "voice": 55,
+      "text": "中学生",
+      "pinyinTone": "zhong1xue2sheng1"
+    },
+    {
+      "sourceKey": "hsk1:l21:w08",
+      "voice": 55,
+      "text": "大学生",
+      "pinyinTone": "da4xue2sheng1"
+    },
+    {
+      "sourceKey": "hsk1:l21:w09",
+      "voice": 55,
+      "text": "小学生",
+      "pinyinTone": "xiao3xue2sheng1"
+    },
+    {
+      "sourceKey": "hsk1:l21:w11",
+      "voice": 55,
+      "text": "考",
+      "pinyinTone": "kao3"
+    },
+    {
+      "sourceKey": "hsk1:l21:w15",
+      "voice": 51,
+      "text": "不对",
+      "pinyinTone": "bu2dui4"
+    },
+    {
+      "sourceKey": "hsk1:l21:w20",
+      "voice": 55,
+      "text": "开会",
+      "pinyinTone": "kai1hui4"
+    },
+    {
+      "sourceKey": "hsk1:l22:w05",
+      "voice": 55,
+      "text": "话",
+      "pinyinTone": "hua4"
+    },
+    {
+      "sourceKey": "hsk1:l22:w11",
+      "voice": 55,
+      "text": "放假",
+      "pinyinTone": "fang4jia4"
+    },
+    {
+      "sourceKey": "hsk1:l22:w16",
+      "voice": 55,
+      "text": "关上",
+      "pinyinTone": "guan1shang5"
+    },
+    {
+      "sourceKey": "hsk1:l22:w17",
+      "voice": 55,
+      "text": "打开",
+      "pinyinTone": "da3kai1"
+    },
+    {
+      "sourceKey": "hsk1:l23:w04",
+      "voice": 55,
+      "text": "正",
+      "pinyinTone": "zheng4"
+    },
+    {
+      "sourceKey": "hsk1:l23:w14",
+      "voice": 55,
+      "text": "一下儿",
+      "pinyinTone": "yi2xiar4"
+    },
+    {
+      "sourceKey": "hsk1:l23:w18",
+      "voice": 55,
+      "text": "别的",
+      "pinyinTone": "bie2de5"
+    },
+    {
+      "sourceKey": "hsk1:l23:w20",
+      "voice": 51,
+      "text": "不大",
+      "pinyinTone": "bu2da4"
+    },
+    {
+      "sourceKey": "hsk1:l24:w09",
+      "voice": 55,
+      "text": "网上",
+      "pinyinTone": "wang3shang5"
+    },
+    {
+      "sourceKey": "hsk1:l24:w10",
+      "voice": 55,
+      "text": "网友",
+      "pinyinTone": "wang2you3"
+    },
+    {
+      "sourceKey": "hsk1:l24:w11",
+      "voice": 55,
+      "text": "上次",
+      "pinyinTone": "shang4ci4"
+    },
+    {
+      "sourceKey": "hsk1:l24:w12",
+      "voice": 55,
+      "text": "下次",
+      "pinyinTone": "xia4ci4"
+    },
+    {
+      "sourceKey": "hsk1:l24:w13",
+      "voice": 55,
+      "text": "一半",
+      "pinyinTone": "yi2ban4"
+    },
+    {
+      "sourceKey": "hsk1:l24:w15",
+      "voice": 55,
+      "text": "半天",
+      "pinyinTone": "ban4tian1"
+    },
+    {
+      "sourceKey": "hsk1:l24:w16",
+      "voice": 55,
+      "text": "半年",
+      "pinyinTone": "ban4nian2"
+    },
+    {
+      "sourceKey": "hsk1:l24:w17",
+      "voice": 55,
+      "text": "日期",
+      "pinyinTone": "ri4qi1"
+    },
+    {
+      "sourceKey": "hsk1:l24:w18",
+      "voice": 55,
+      "text": "星期日",
+      "pinyinTone": "xing1qi1ri4"
+    },
+    {
+      "sourceKey": "hsk1:l24:w19",
+      "voice": 55,
+      "text": "常",
+      "pinyinTone": "chang2"
+    },
+    {
+      "sourceKey": "hsk1:l24:w20",
+      "voice": 55,
+      "text": "不用",
+      "pinyinTone": "bu2yong4"
+    },
+    {
+      "sourceKey": "hsk1:l25:w01",
+      "voice": 55,
+      "text": "地",
+      "pinyinTone": "di4"
+    },
+    {
+      "sourceKey": "hsk1:l25:w03",
+      "voice": 55,
+      "text": "奶",
+      "pinyinTone": "nai3"
+    },
+    {
+      "sourceKey": "hsk1:l25:w04",
+      "voice": 55,
+      "text": "子",
+      "pinyinTone": "zi5"
+    },
+    {
+      "sourceKey": "hsk1:l25:w05",
+      "voice": 55,
+      "text": "山",
+      "pinyinTone": "shan1"
+    },
+    {
+      "sourceKey": "hsk1:l25:w08",
+      "voice": 55,
+      "text": "电",
+      "pinyinTone": "dian4"
+    },
+    {
+      "sourceKey": "hsk1:l25:w14",
+      "voice": 55,
+      "text": "这边",
+      "pinyinTone": "zhe4bian1"
+    },
+    {
+      "sourceKey": "hsk1:l25:w15",
+      "voice": 55,
+      "text": "那边",
+      "pinyinTone": "na4bian1"
+    },
+    {
+      "sourceKey": "hsk1:l25:w18",
+      "voice": 55,
+      "text": "间",
+      "pinyinTone": "jian1"
+    }
+  ]
+}

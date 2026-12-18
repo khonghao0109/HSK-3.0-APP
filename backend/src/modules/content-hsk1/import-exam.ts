@@ -95,8 +95,17 @@ export interface ExamImportDeps {
   readonly log?: (line: string) => void;
   readonly sleep?: (ms: number) => Promise<void>;
 }
+/** Q459/Q536: mỗi câu Nghe một mp3, khoá là `sourceKey` của câu. */
+export interface AudioFiles {
+  readonly dir: string;
+  readonly dataSourceCode: string;
+  readonly files: Readonly<
+    Record<string, { readonly file: string; readonly sha256: string }>
+  >;
+}
 export interface ExamImportOptions {
   readonly file: ExamFile;
+  readonly questionAudio?: AudioFiles;
   readonly imagesDir: string;
   readonly ledgerPath: string;
   readonly dataSourceCode: string;
@@ -158,12 +167,33 @@ function writeLedger(path: string, ledger: ExamLedger) {
   renameSync(`${path}.tmp`, path);
 }
 
+/**
+ * Bỏ đề có phần Nghe không phát được: không có mp3 chung của phần (Q387) và lượt nạp không kèm mp3 từng
+ * câu (Q459). Câu của phần đó vẫn vào ngân hàng ở `draft`.
+ */
+export function playableExam(
+  file: ExamFile,
+  hasQuestionAudio: boolean,
+): ExamFile {
+  const silent = file.sections.some(
+    ({ skill, audioKey }) => skill === 'listening' && audioKey === undefined,
+  );
+  if (hasQuestionAudio || !silent) return file;
+  return {
+    ...file,
+    demoTests: file.demoTests.filter(
+      ({ sections }) => !sections.includes('listening'),
+    ),
+  };
+}
+
 /** Body `POST /admin/cms/questions`; câu chọn tranh gắn ảnh riêng qua `imageId`. */
 export function questionPayload(
   question: ExamQuestion,
   skill: ExamSection['skill'],
   levelId: number,
   imageId: number | null,
+  audioId: number | null = null,
 ) {
   return {
     type: question.type,
@@ -182,7 +212,7 @@ export function questionPayload(
     explanation: question.explanation,
     objective: null,
     difficulty: question.difficulty,
-    audioId: null,
+    audioId,
     imageId,
     tags: [...question.tags],
   };
@@ -284,6 +314,8 @@ export interface ExamImportResult {
   readonly created: { media: number; questions: number; tests: number };
 }
 
+const audioKeyOf = (sourceKey: string) => `audio:${sourceKey}`;
+
 function requireMedia(ids: Record<string, number>, key: string): number {
   const id = ids[key];
   if (id === undefined) throw new ExamImportError('media_missing', key);
@@ -302,6 +334,16 @@ export async function importExam(
     if (!options.dryRun) writeLedger(options.ledgerPath, ledger);
   };
 
+  const heard = options.questionAudio;
+  const listening = options.file.sections
+    .filter(({ skill }) => skill === 'listening')
+    .flatMap(({ parts }) => parts.flatMap((part) => part.questions));
+  const silent = listening.find(
+    ({ sourceKey }) => heard !== undefined && !heard.files[sourceKey],
+  );
+  if (silent !== undefined)
+    throw new ExamImportError('question_audio_missing', silent.sourceKey);
+
   const levelData = await api.request('GET', '/levels');
   const levels: unknown[] = Array.isArray(levelData) ? levelData : [];
   const level = levels.find(
@@ -314,14 +356,12 @@ export async function importExam(
     );
   }
   const levelId = level.id;
-  const dataSourceId = await findId(
-    api,
-    '/admin/cms/data-sources?eligibleFor=media',
-    'code',
-    options.dataSourceCode,
-  );
+  const sourceId = (code: string) =>
+    findId(api, '/admin/cms/data-sources?eligibleFor=media', 'code', code);
+  const dataSourceId = await sourceId(options.dataSourceCode);
+  const audioSourceId = heard && (await sourceId(heard.dataSourceCode));
 
-  // 1. Ảnh ghép và mp3 phần Nghe → media (Idempotency-Key = sha256 nội dung + alt).
+  // 1. Ảnh ghép, mp3 phần Nghe và mp3 từng câu → media (Idempotency-Key = sha256 nội dung + alt).
   const mediaIds: Record<string, number> = {};
   const uploads = [
     ...options.file.images.map((image) => ({
@@ -329,6 +369,8 @@ export async function importExam(
       fileName: image.file ?? `${image.key}.png`,
       expectedSha256: image.sha256,
       kind: 'image',
+      dir: options.imagesDir,
+      dataSourceId,
       mimeType: 'image/png',
       altVi: image.altVi,
     })),
@@ -339,11 +381,25 @@ export async function importExam(
       kind: 'audio',
       mimeType: 'audio/mpeg',
       altVi: null,
+      dir: options.imagesDir,
+      dataSourceId,
     })),
+    ...(heard === undefined || audioSourceId === undefined
+      ? []
+      : listening.map(({ sourceKey }) => ({
+          key: audioKeyOf(sourceKey),
+          fileName: heard.files[sourceKey].file,
+          expectedSha256: heard.files[sourceKey].sha256,
+          kind: 'audio',
+          mimeType: 'audio/mpeg',
+          altVi: null,
+          dir: heard.dir,
+          dataSourceId: audioSourceId,
+        }))),
   ];
   for (const upload of uploads) {
     const { fileName, altVi } = upload;
-    const bytes = readFileSync(join(options.imagesDir, fileName));
+    const bytes = readFileSync(join(upload.dir, fileName));
     const digest = sha256(bytes);
     if (
       upload.expectedSha256 !== undefined &&
@@ -373,7 +429,7 @@ export async function importExam(
     const alt = altVi === null ? '' : `&altText=${encodeURIComponent(altVi)}`;
     const data = await api.request(
       'POST',
-      `/admin/cms/media/ingestions?dataSourceId=${dataSourceId}${alt}`,
+      `/admin/cms/media/ingestions?dataSourceId=${upload.dataSourceId}${alt}`,
       form,
       { 'idempotency-key': key },
     );
@@ -405,16 +461,23 @@ export async function importExam(
             `${question.sourceKey}: thiếu ảnh`,
           );
         }
+        const audioId = mediaIds[audioKeyOf(question.sourceKey)] ?? null;
         const payload = questionPayload(
           question,
           section.skill,
           levelId,
           imageId,
+          audioId,
         );
         const payloadSha256 = sha256(canonicalJson(payload));
         const known = ledger.questions[question.sourceKey];
         if (known !== undefined) {
-          if (known.payloadSha256 !== payloadSha256) {
+          // Câu đã nạp trước khi có audio, ngoài audio không đổi gì: thêm audio bằng một revision.
+          const gainsAudio =
+            audioId !== null &&
+            known.payloadSha256 ===
+              sha256(canonicalJson({ ...payload, audioId: null }));
+          if (known.payloadSha256 !== payloadSha256 && !gainsAudio) {
             throw new ExamImportError(
               'question_changed',
               `${question.sourceKey} (id ${known.id}) đã nạp với nội dung khác; tạo revision qua CMS rồi cập nhật sổ`,
@@ -429,6 +492,18 @@ export async function importExam(
               'question_missing',
               `${question.sourceKey}: không đọc được id ${known.id}`,
             );
+          }
+          if (gainsAudio && !options.dryRun) {
+            await api.request(
+              'POST',
+              `/admin/cms/questions/${known.id}/revisions`,
+              payload,
+            );
+            ledger.questions[question.sourceKey] = {
+              id: known.id,
+              payloadSha256,
+            };
+            save();
           }
           questionIds[question.sourceKey] = known.id;
           continue;

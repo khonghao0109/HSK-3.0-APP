@@ -2243,3 +2243,15 @@ Migration `20261218090000_speaking_repeat_publish`: không đổi cột, enum ha
   Bằng 0 thì viết migration mới chép nguyên SQL của `20261211090100_dictation_audio_scope` (CHECK và hàm cũ). Khác 0 thì giữ migration này và forward-fix;
   bản app cũ vẫn ẩn dạng này với người học vì `PUBLIC_LESSON_EXERCISE_WHERE` của nó không có `speaking_repeat`.
 - Kiểm tự động: `npm run test:db:exercise-integrity`, `test/exercise-authoring.e2e-spec.ts`, `test/lesson-activity.e2e-spec.ts`.
+
+## 61. DataSource audio Kokoro — `HSK30_TTS_KOKORO_HSK1_WORDS`, `HSK30_TTS_KOKORO_MOCK01` (Q536)
+
+Migration `20261219090000_kokoro_audio_data_source`: một `INSERT … ON CONFLICT ("code") DO NOTHING` hai dòng vào
+`DataSource`, giống mẫu mục 37. Không đổi schema.
+
+- Mục đích: gắn nguồn cho mp3 Kokoro v1.1-zh của 161 từ HSK1 không có bản thu và 20 câu Nghe `mock-01`.
+- Giấy phép: Apache-2.0 ([tts-provider-comparison.md](../content/tts-provider-comparison.md), mục "Kokoro"). Nội dung hai dòng trùng `dataSource` của
+  hai manifest trong `backend/content/hsk1/audio/`, có test so.
+- Rủi ro: chỉ thêm hai dòng, không khoá bảng lớn; chạy lại không đổi gì.
+- Rollback: forward-only. Không xoá dòng khi đã có `Media` trỏ tới (trigger `DataSource_media_provenance_guard`).
+- Kiểm sau chạy: `SELECT count(*) FROM "DataSource" WHERE code LIKE 'HSK30_TTS_KOKORO_%'` ra `2`.

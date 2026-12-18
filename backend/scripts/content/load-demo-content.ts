@@ -18,7 +18,7 @@ import { countDemoContent } from '../../src/modules/content-load/demo-counts';
  * CONTENT-CLOSE: nạp toàn bộ dữ liệu demo bằng một lệnh, chạy lại được.
  *
  *   DATABASE_URL=... API_BASE_URL=... ADMIN_TOKEN=... npm run content:load:demo -- \
- *     --seeddata-root <seeddata> --work-dir <dir ngoài repo> [--only textbook,meanings] [--images-root <demo/images>] [--no-sample-exams] [--counts]
+ *     --seeddata-root <seeddata> --work-dir <dir ngoài repo> [--only textbook,meanings] [--images-root <demo/images>] [--kokoro-root <thư mục mp3 Kokoro>] [--no-sample-exams] [--counts]
  *
  * Thứ tự: giáo trình HSK 2.0 cấp 1–6 (mỗi cấp: bài, audio từ vựng, audio bài khoá) → nghĩa HSK1–3 → khoá chủ đề HSK1
  * (25 bài, bài 25 giữ nháp; ảnh Bài 1; đề mock-01) → đề HSK 3.0 cấp 1–3 kèm phần Nghe → ngân hàng Đọc HSK1 → ngữ pháp
@@ -27,8 +27,11 @@ import { countDemoContent } from '../../src/modules/content-load/demo-counts';
  *
  * `--images-root`: thư mục có ảnh ghép của đề và `raw/` (ảnh bài). Thiếu thì bỏ qua ảnh Bài 1 và đề mock-01, báo ở cuối.
  *
- * `--no-sample-exams`: KHÔNG nạp 18 đề mẫu HSK 3.0 cấp 1–3 lấy từ seeddata. PO 04/12/2026 chỉ cho dùng các đề đó
- * ở dev và test, nên bản demo công khai phải có cờ này; ngân hàng Đọc HSK1 tự soạn vẫn nạp.
+ * `--kokoro-root`: thư mục có `kokoro-hsk1-words/` và `kokoro-mock-01-listening/` do `content:tts` sinh (Q536). Thiếu thì
+ * từ HSK1 không có bản thu vẫn câm, 20 câu Nghe của mock-01 giữ nháp và không có đề 40 câu; báo ở cuối.
+ *
+ * `--no-sample-exams`: KHÔNG nạp 18 đề mẫu HSK 3.0 cấp 1–3 lấy từ seeddata; ngân hàng Đọc HSK1 tự soạn vẫn nạp. Dùng khi
+ * dev muốn bỏ qua đề mẫu. Bản demo nạp cả đề mẫu (Q536, PO 17/12/2026), bản phát hành thật thì không: chưa có giấy phép.
  *
  * DB đích phải đã migrate và seed từ điển (`npm run seed:dictionary`). Audio và ảnh đi qua
  * media ingestion, giới hạn 5 file/phút/admin: `--only` cho phép nạp audio sau cùng. Token admin
@@ -118,6 +121,7 @@ async function main(): Promise<void> {
       const [{ oid }] = await prisma.$queryRaw<{ oid: string }[]>`
         SELECT oid::text AS oid FROM pg_database WHERE datname = current_database()`;
       const imagesRoot = arg('--images-root');
+      const kokoroRoot = arg('--kokoro-root');
       const options = {
         seeddataRoot: resolve(seeddataRoot as string),
         workDir: out,
@@ -130,6 +134,7 @@ async function main(): Promise<void> {
         sampleExams: !args.includes('--no-sample-exams'),
         pilotLessons: listed('content/pilot/hsk1', /^lesson-\d{2}\.json$/u),
         imagesRoot: imagesRoot === undefined ? undefined : resolve(imagesRoot),
+        kokoroRoot: kokoroRoot === undefined ? undefined : resolve(kokoroRoot),
       };
       const { failed, incomplete } = await runLoadSteps(
         buildLoadSteps(options),

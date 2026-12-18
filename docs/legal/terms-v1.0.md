@@ -100,6 +100,7 @@ Chúng tôi trả lời trong 15 ngày.
 | [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict), MDBG | Nghĩa tiếng Anh, pinyin, chữ phồn thể và lượng từ của từ điển | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); phần này bạn được dùng lại theo đúng giấy phép đó |
 | GF0025-2021, bản số hoá [ivankra/hsk30](https://github.com/ivankra/hsk30) | Danh sách từ theo cấp HSK | Chuẩn quốc gia Trung Quốc; bản số hoá theo giấy phép MIT |
 | [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) | Thứ tự nét và bảng viết chữ Hán | Arphic Public License |
+| [Kokoro v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) | Giọng đọc tổng hợp của audio từ vựng HSK1 và phần Nghe đề thi thử HSK1 số 1 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | [Unicode Unihan](https://www.unicode.org/charts/unihan.html), © 1991-2026 Unicode, Inc. | Bộ thủ của chữ Hán và số nét của bộ | [Unicode License v3](https://www.unicode.org/license.txt) |
 | Bộ giáo trình HSK Standard Course (HSK 2.0) | Từ vựng, bài khoá, ngữ pháp và audio của khoá theo giáo trình | Thuộc nhà xuất bản; chỉ dùng cho đồ án, chưa có giấy phép phát hành |
 | Đề mẫu HSK 3.0 chính thức, bản số hoá qua Baolingo | Câu hỏi, ảnh và audio của đề thi thử | Thuộc chủ sở hữu đề; chỉ dùng cho đồ án, chưa có giấy phép phát hành |

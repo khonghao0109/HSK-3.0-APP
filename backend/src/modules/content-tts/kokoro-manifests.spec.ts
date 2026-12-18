@@ -3,6 +3,9 @@ import { join } from 'node:path';
 
 import { spokenPinyin } from './kokoro-phones';
 import {
+  approvalErrors,
+  type Checksums,
+  itemInputSha256,
   type TtsItem,
   type TtsManifest,
   validateManifest,
@@ -34,12 +37,55 @@ describe('Kokoro manifests (Q508)', () => {
     .flatMap(({ parts }) => parts.flatMap((part) => part.questions))
     .filter(({ transcript }) => transcript !== null);
 
-  it.each(['kokoro-slice-01', 'kokoro-mock-01-listening'])(
+  it.each(['kokoro-slice-01', 'kokoro-mock-01-listening', 'kokoro-hsk1-words'])(
     '%s is valid',
     (name) => {
       expect(validateManifest(load(name))).toEqual([]);
     },
   );
+
+  it.each(['kokoro-mock-01-listening', 'kokoro-hsk1-words'])(
+    '%s is approved, with the sha256 of every file and a data source to load them under',
+    (name) => {
+      const manifest = load(name);
+      const checksums = read<Checksums>(`hsk1/audio/${name}.checksums.json`);
+      expect(approvalErrors(manifest)).toEqual([]);
+      expect(
+        Object.fromEntries(
+          Object.entries(checksums).map(([key, row]) => [key, row.inputSha256]),
+        ),
+      ).toEqual(
+        Object.fromEntries(
+          manifest.items.map((item) => [item.sourceKey, itemInputSha256(item)]),
+        ),
+      );
+      const migration = readFileSync(
+        join(
+          __dirname,
+          '../../../prisma/migrations/20261219090000_kokoro_audio_data_source/migration.sql',
+        ),
+        'utf8',
+      );
+      for (const text of Object.values(manifest.dataSource))
+        expect(migration).toContain(`'${text}'`);
+    },
+  );
+
+  it('reads the HSK1 words without a recording as their reviewed pinyin says', () => {
+    const { items } = load('kokoro-hsk1-words');
+    expect(items).toHaveLength(161);
+    for (const { sourceKey, text, pinyinTone } of items) {
+      const [, lesson, index] =
+        /^hsk1:l(\d{2}):w(\d{2})$/u.exec(sourceKey) ?? [];
+      const word = read<{ words: { hanzi: string; pinyin: string }[] }>(
+        `pilot/hsk1/lesson-${lesson}.json`,
+      ).words[Number(index) - 1];
+      expect([text, pinyinTone]).toEqual([
+        word.hanzi,
+        spokenPinyin(word.hanzi, word.pinyin),
+      ]);
+    }
+  });
 
   it('keeps the 60 texts of the approved Azure slice', () => {
     expect(texts(load('kokoro-slice-01').items)).toEqual(

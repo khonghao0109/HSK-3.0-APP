@@ -11,10 +11,10 @@
     "attribution": "Âm thanh được tạo bằng giọng đọc tổng hợp (Kokoro)."
   },
   "review": {
-    "status": "pending",
-    "reviewer": null,
-    "reviewedAt": null,
-    "contentSha256": null
+    "status": "approved",
+    "reviewer": "PO (Khổng Văn Hào), duyệt giọng Kokoro ở Q536",
+    "reviewedAt": "2026-12-17",
+    "contentSha256": "bf80df24941399d7b59fddf11244a6a343f06ee4f5073533d7fee339fa43ca51"
   },
   "items": [
     {

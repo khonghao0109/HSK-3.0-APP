@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
   importExam,
+  playableExam,
   publishExam,
   questionPayload,
   type ExamFile,
@@ -78,6 +80,171 @@ describe('importExam (M4.6b)', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('importExam with one mp3 per listening question (Q459, Q536)', () => {
+  const heard: ExamQuestion = {
+    ...question,
+    sourceKey: 'hsk1:q0001',
+    type: 'mcq',
+    options: [{ id: 'opt-a', text: 'A' }],
+    answer: { optionId: 'opt-a' },
+    acceptedTexts: undefined,
+    tags: ['sc-01'],
+  };
+  const demo = (sourceKey: string, sections: ('listening' | 'reading')[]) => ({
+    sourceKey,
+    title: sourceKey,
+    instruction: '',
+    durationMinutes: 1,
+    passScore: 60,
+    sections,
+  });
+  const section = (skill: 'listening' | 'reading', q: ExamQuestion) => ({
+    skill,
+    title: skill,
+    instruction: '',
+    parts: [
+      { key: 'p', title: '', instruction: '', imageKey: null, questions: [q] },
+    ],
+  });
+  const file: ExamFile = {
+    test: { sourceKey: 'hsk1:mock-01' },
+    demoTests: [
+      demo('reading', ['reading']),
+      demo('full', ['listening', 'reading']),
+    ],
+    images: [],
+    sections: [
+      section('listening', heard),
+      section('reading', { ...heard, sourceKey: 'hsk1:q0021' }),
+    ],
+  };
+  let dir: string;
+  let calls: { route: string; body: Record<string, unknown> }[];
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'hsk1-heard-'));
+    writeFileSync(join(dir, 'q1.mp3'), 'ID3 one');
+    calls = [];
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  const audio = () => ({
+    dir,
+    dataSourceCode: 'KOKORO',
+    files: {
+      'hsk1:q0001': {
+        file: 'q1.mp3',
+        sha256: createHash('sha256').update('ID3 one').digest('hex'),
+      },
+    },
+  });
+  const load = (withAudio: boolean, exam = file) => {
+    let next = 100;
+    const fetchImpl = (url: string, init?: RequestInit) => {
+      const route = `${init?.method ?? 'GET'} ${url.replace('http://api.test', '').replace('/admin/cms', '')}`;
+      if (init?.method !== undefined && init.method !== 'GET')
+        calls.push({
+          route,
+          body: (typeof init.body === 'string'
+            ? JSON.parse(init.body)
+            : {}) as Record<string, unknown>,
+        });
+      const id = Number(/\/(\d+)/u.exec(route)?.[1] ?? (next += 1));
+      const data = route.includes('/levels')
+        ? [{ id: 1, code: 'HSK1' }]
+        : route.includes('/data-sources')
+          ? [
+              { id: 7, code: 'IMG' },
+              { id: 8, code: 'KOKORO' },
+            ]
+          : route.includes('/media/')
+            ? { media: { id: 55 } }
+            : { id, status: 'draft', updatedAt: 'U' };
+      return Promise.resolve(
+        new Response(JSON.stringify({ success: true, data }), { status: 200 }),
+      );
+    };
+    return importExam(
+      {
+        apiBaseUrl: 'http://api.test',
+        adminToken: 't',
+        fetchImpl: fetchImpl as typeof fetch,
+      },
+      {
+        file: playableExam(exam, withAudio),
+        imagesDir: dir,
+        ledgerPath: join(dir, 'ledger.json'),
+        dataSourceCode: 'IMG',
+        levelCode: 'HSK1',
+        dryRun: false,
+        ...(withAudio ? { questionAudio: audio() } : {}),
+      },
+    );
+  };
+  const posted = (route: string) =>
+    calls.filter((call) => call.route === route).map((call) => call.body);
+
+  it('uploads the mp3 under its own source and puts it on the question', async () => {
+    const result = await load(true);
+    expect(calls[0].route).toBe('POST /media/ingestions?dataSourceId=8');
+    expect(posted('POST /questions').map((body) => body.audioId)).toEqual([
+      55,
+      null,
+    ]);
+    expect(Object.keys(result.tests)).toEqual(['reading', 'full']);
+  });
+
+  it('leaves out a paper whose listening part cannot be heard', async () => {
+    const result = await load(false);
+    expect(Object.keys(result.tests)).toEqual(['reading']);
+    expect(
+      playableExam(
+        {
+          ...file,
+          sections: file.sections.map((s) => ({ ...s, audioKey: 'mp3' })),
+        },
+        false,
+      ).demoTests,
+    ).toHaveLength(2);
+  });
+
+  it('gives questions loaded before the audio a new revision, once', async () => {
+    const before = await load(false);
+    calls = [];
+    const after = await load(true);
+    const id = before.questions['hsk1:q0001'];
+    expect(after.questions).toEqual(before.questions);
+    expect(posted(`POST /questions/${id}/revisions`)).toEqual([
+      expect.objectContaining({ audioId: 55 }),
+    ]);
+    expect(posted('POST /questions')).toEqual([]);
+    calls = [];
+    await load(true);
+    expect(calls.filter((call) => call.route.startsWith('POST'))).toEqual([]);
+  });
+
+  it('still stops when anything else of a loaded question changed', async () => {
+    await load(false);
+    const changed = { ...heard, prompt: 'khác' };
+    await expect(
+      load(true, {
+        ...file,
+        sections: [section('listening', changed), file.sections[1]],
+      }),
+    ).rejects.toMatchObject({ code: 'question_changed' });
+  });
+
+  it('refuses a paper with a listening question that has no file', async () => {
+    const other = { ...heard, sourceKey: 'hsk1:q0002' };
+    await expect(
+      load(true, {
+        ...file,
+        sections: [section('listening', other), file.sections[1]],
+      }),
+    ).rejects.toMatchObject({ code: 'question_audio_missing' });
+    expect(calls).toEqual([]);
   });
 });
 
