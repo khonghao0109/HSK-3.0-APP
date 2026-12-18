@@ -28,12 +28,12 @@ helper accounts
 ADMIN_TOKEN="$(helper token)"; export ADMIN_TOKEN
 trap 'helper logout >/dev/null 2>&1 || true' EXIT
 
-# --no-sample-exams: PO 04/12/2026 chỉ cho dùng đề lấy từ seeddata ở dev và test.
+# Gồm cả 18 đề mẫu HSK 3.0 cấp 1–3 kèm mp3 phần Nghe từ seeddata: PO 17/12/2026 chấp nhận cho bản demo (Q536).
 # Lệnh thoát 1 cả khi có bước lỗi lẫn khi chỉ còn bỏ sót; `set -e` dừng ở cả hai. Chạy lại thì đi tiếp theo sổ;
 # riêng bước `incomplete` có thể không tự hết (runbook mục 3).
 load() {
   say "content:load:demo --only $1"
-  npm run content:load:demo -- --seeddata-root /seeddata --images-root /images --work-dir /state/content --no-sample-exams --only "$1"
+  npm run content:load:demo -- --seeddata-root /seeddata --images-root /images --kokoro-root /kokoro --work-dir /state/content --only "$1"
 }
 load textbook,meanings,hsk1-topic,exams,dictionary-extras
 
@@ -46,5 +46,6 @@ npm run -s content:archive:placeholders -- --levels HSK2,HSK3,HSK4,HSK5,HSK6,HSK
 npm run -s content:check:release
 
 # Sau cùng vì bị giới hạn 5 file/phút/admin, mất nhiều giờ. Tới đây bản demo đã dùng được, chỉ thiếu tiếng.
+load kokoro-audio
 load key-text-audio,textbook-audio
 say "Xong"
