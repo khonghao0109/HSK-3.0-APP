@@ -43,7 +43,7 @@ test.describe('Learner frame (Q545)', () => {
     // The target level may drop out when the goal read is slow (1 s cap).
     const me = page.getByRole('complementary').getByRole('link', {
       name: new RegExp(
-        `^Hồ sơ: ${email.split('@')[0].replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}`,
+        `^Hồ sơ: ${email.slice(0, email.indexOf('@')).replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}`,
         'u',
       ),
     });
