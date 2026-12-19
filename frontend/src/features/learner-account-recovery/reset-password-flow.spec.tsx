@@ -194,6 +194,7 @@ describe('ResetPasswordFlow (M2.1d)', () => {
     fireEvent.submit(button.closest('form')!);
     fireEvent.submit(button.closest('form')!);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toBeEnabled();
     await act(async () => resolve(new Response(null, { status: 204 })));
     await screen.findByRole('heading', { name: 'Đã đặt lại mật khẩu' });

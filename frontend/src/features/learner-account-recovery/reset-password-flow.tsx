@@ -115,8 +115,10 @@ function ResetPasswordView({ token }: { token: string | null }) {
             {error}
           </div>
           <button
-            className="btn btn--primary btn--block auth__submit"
+            className="btn btn--primary btn--block auth__submit lp2-btn"
             type="submit"
+            aria-disabled={pending || undefined}
+            data-pull
           >
             Đặt lại mật khẩu
           </button>
@@ -138,7 +140,11 @@ function ResetPasswordView({ token }: { token: string | null }) {
         </h1>
         <p className="auth__subtitle">Hãy đăng nhập bằng mật khẩu mới.</p>
         <div className="auth__actions">
-          <Link className="btn btn--primary btn--block" href="/sign-in">
+          <Link
+            className="btn btn--primary btn--block lp2-btn"
+            data-pull
+            href="/sign-in"
+          >
             Đăng nhập
           </Link>
         </div>
@@ -164,7 +170,11 @@ function ResetPasswordView({ token }: { token: string | null }) {
         Hãy yêu cầu liên kết mới.
       </p>
       <div className="auth__actions">
-        <Link className="btn btn--primary btn--block" href="/forgot-password">
+        <Link
+          className="btn btn--primary btn--block lp2-btn"
+          data-pull
+          href="/forgot-password"
+        >
           Gửi liên kết mới
         </Link>
       </div>

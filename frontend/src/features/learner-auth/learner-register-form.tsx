@@ -252,7 +252,8 @@ export function LearnerRegisterForm({
         {consentLine}
 
         <button
-          className="btn btn--primary btn--block auth__submit"
+          className="btn btn--primary btn--block auth__submit lp2-btn"
+          data-pull
           type="submit"
           disabled={pending || !agreed}
           aria-disabled={pending || !agreed ? 'true' : undefined}

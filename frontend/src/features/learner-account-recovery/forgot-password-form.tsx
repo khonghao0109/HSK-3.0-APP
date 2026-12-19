@@ -71,7 +71,11 @@ export function ForgotPasswordForm() {
           liên kết đặt lại mật khẩu. Liên kết có hiệu lực trong 30 phút.
         </p>
         <div className="auth__actions">
-          <Link className="btn btn--primary btn--block" href="/sign-in">
+          <Link
+            className="btn btn--primary btn--block lp2-btn"
+            data-pull
+            href="/sign-in"
+          >
             Về đăng nhập
           </Link>
         </div>
@@ -133,8 +137,10 @@ export function ForgotPasswordForm() {
           {error}
         </div>
         <button
-          className="btn btn--primary btn--block auth__submit"
+          className="btn btn--primary btn--block auth__submit lp2-btn"
           type="submit"
+          aria-disabled={pending || undefined}
+          data-pull
         >
           Gửi liên kết
         </button>

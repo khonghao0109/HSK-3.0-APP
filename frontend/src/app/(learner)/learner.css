@@ -781,17 +781,6 @@ html:has(.learner-app) {
   flex-direction: column;
 }
 
-.learner-app .auth__back {
-  margin-left: -11px;
-  color: var(--navy-900);
-}
-
-.learner-app .auth__back .icon {
-  width: 1.5rem;
-  height: 1.5rem;
-  stroke-width: 2;
-}
-
 .learner-app .auth__title {
   margin-top: 20px;
   font-family: var(--font-serif);

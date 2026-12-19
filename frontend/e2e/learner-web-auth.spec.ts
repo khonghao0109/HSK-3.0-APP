@@ -3,10 +3,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { readCspViolations, watchCsp } from './support/learner-fixtures';
 
-// M2.10c (PO Q81): từ 1024px 10 trang công khai của learner dùng khung
-// `.w-public` (nav ngang + `.w-authpage`/`.w-auth` 2 cột). Chỉ desktop-1024 và
-// desktop-1440 chạy `@web`; dưới 1024px trang giữ nguyên bản mobile (K3a) nên
-// các project mobile/tablet bỏ qua spec này.
+// Q546: năm trang auth dùng khung `.lp2.au` (nav, thẻ form, cột hình hạt) thay
+// khung `.w-public` của M2.10c. Spec này kiểm bố cục hai cột từ 1024px (`@web`);
+// hành vi ở mọi khổ nằm trong learner-auth-pages.spec.ts.
 //
 // Spec tự tạo trạng thái của mình (không dựa seed của spec khác): trang auth
 // không đọc DB, trừ lượt "gửi liên kết" của forgot-password — BFF trả 204 cho
@@ -27,11 +26,15 @@ const ROUTES = [
 ];
 
 function pubnav(page: Page): Locator {
-  return page.locator('header.w-pubnav.wa-nav');
+  return page.locator('header.lp2-nav');
 }
 
 function art(page: Page): Locator {
-  return page.locator('.w-auth__art');
+  return page.locator('.au-art');
+}
+
+function themeButton(page: Page): Locator {
+  return page.getByRole('button', { name: 'Chế độ tối' });
 }
 
 /** Mỗi test nói bằng IP riêng: backend giới hạn theo IP (learner-fixtures). */
@@ -44,39 +47,19 @@ async function ownClientIp(page: Page): Promise<void> {
 }
 
 test.describe('Learner web public auth (M2.10c) @web', () => {
-  test('nav ngang thay chrome mobile và khung hai cột hiện trên 5 route', async ({
-    page,
-  }) => {
+  test('nav, thẻ form và cột hình hiện trên 5 route', async ({ page }) => {
     for (const route of ROUTES) {
       await page.goto(route);
       await expect(pubnav(page), route).toBeVisible();
       await expect(page.locator('.tabbar'), route).toBeHidden();
       await expect(art(page), route).toBeVisible();
 
-      // `.w-auth`: thẻ 2 cột của mẫu, cột form bên trái, art navy bên phải.
-      const columns = await page.evaluate(() => {
-        const card = document.querySelector('main.auth');
-        const artEl = document.querySelector('.w-auth__art');
-        if (!card || !artEl) return null;
-        const cardBox = card.getBoundingClientRect();
-        const artBox = artEl.getBoundingClientRect();
-        return {
-          grid: getComputedStyle(card).gridTemplateColumns.split(' ').length,
-          artLeft: Math.round(artBox.left),
-          cardMiddle: Math.round(cardBox.left + cardBox.width / 2),
-          navHeight: Math.round(
-            document.querySelector('header.w-pubnav')!.getBoundingClientRect()
-              .height,
-          ),
-        };
-      });
-      expect(columns, route).not.toBeNull();
-      expect(columns!.grid, route).toBe(2);
-      expect(columns!.artLeft, route).toBe(columns!.cardMiddle);
-      expect(columns!.navHeight, route).toBe(72);
-
-      // Chrome mobile (nút quay lại icon) không còn trong luồng.
-      await expect(page.locator('a.auth__back'), route).toBeHidden();
+      // Thẻ form bên trái, cột hình bên phải và dưới 760px (số hạt ít).
+      const form = await page.locator('.au-card').boundingBox();
+      const side = await art(page).boundingBox();
+      expect(form!.x + form!.width, route).toBeLessThan(side!.x);
+      expect(side!.width, route).toBeLessThan(760);
+      expect((await pubnav(page).boundingBox())!.height, route).toBe(72);
     }
   });
 
@@ -88,7 +71,7 @@ test.describe('Learner web public auth (M2.10c) @web', () => {
       'href',
       '/',
     );
-    await expect(pubnav(page).locator('a.wa-home')).toHaveAttribute(
+    await expect(pubnav(page).locator('a.au-home')).toHaveAttribute(
       'href',
       '/',
     );
@@ -109,13 +92,9 @@ test.describe('Learner web public auth (M2.10c) @web', () => {
     await expect(signUpSwitch.locator('a')).toHaveAttribute('href', '/sign-in');
     await expect(signUpSwitch.locator('a')).toHaveText('Đăng nhập');
 
-    for (const route of [
-      '/forgot-password',
-      '/reset-password',
-      '/verify-email',
-    ]) {
+    for (const route of ['/forgot-password', '/reset-password']) {
       await page.goto(route);
-      await expect(pubnav(page).locator('a.wa-home'), route).toHaveAttribute(
+      await expect(pubnav(page).locator('a.au-home'), route).toHaveAttribute(
         'href',
         '/',
       );
@@ -124,6 +103,10 @@ test.describe('Learner web public auth (M2.10c) @web', () => {
         '/sign-in',
       );
     }
+    // V6: chỉ hai trang trên có link này.
+    await page.goto('/verify-email');
+    await expect(page.locator('.au-card h1')).toBeVisible();
+    await expect(page.locator('a.wa-back')).toHaveCount(0);
   });
 
   test('mọi link/nút hiện trên 5 route đạt vùng chạm 44px', async ({
@@ -132,11 +115,7 @@ test.describe('Learner web public auth (M2.10c) @web', () => {
     for (const route of ROUTES) {
       await page.goto(route);
       const small = await page.evaluate(() =>
-        [
-          ...document.querySelectorAll(
-            '.w-public a, .w-public button, .w-public input',
-          ),
-        ]
+        [...document.querySelectorAll('.lp2 a, .lp2 button, .lp2 input')]
           .filter((el) => el.checkVisibility())
           .map((el) => {
             const box = el.getBoundingClientRect();
@@ -170,7 +149,9 @@ test.describe('Learner web public auth (M2.10c) @web', () => {
     await page.keyboard.press('Tab');
     await expect(page.locator('a.w-brand')).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.locator('a.wa-home')).toBeFocused();
+    await expect(page.locator('a.au-home')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(themeButton(page)).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByLabel('Email')).toBeFocused();
 
@@ -178,7 +159,9 @@ test.describe('Learner web public auth (M2.10c) @web', () => {
     await page.keyboard.press('Tab');
     await expect(page.locator('a.w-brand')).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.locator('a.wa-home')).toBeFocused();
+    await expect(page.locator('a.au-home')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(themeButton(page)).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.locator('a.wa-back')).toBeFocused();
     await page.keyboard.press('Tab');
@@ -286,6 +269,21 @@ test.describe('Learner web public auth (M2.10c) @web', () => {
     for (const route of axeRoutes) {
       await page.goto(route);
       await page.waitForLoadState('networkidle');
+      // Axe đọc màu giữa lúc đang hiện dần thành tương phản thấp.
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document
+                .getAnimations()
+                .filter(
+                  (item) =>
+                    item.playState === 'running' &&
+                    item.effect?.getComputedTiming().iterations !== Infinity,
+                ).length,
+          ),
+        )
+        .toBe(0);
       const { violations } = await new AxeBuilder({ page })
         .withTags(AXE_TAGS)
         .analyze();
@@ -298,25 +296,6 @@ test.describe('Learner web public auth (M2.10c) @web', () => {
           `axe ${route}`,
         )
         .toEqual([]);
-    }
-  });
-
-  test('mobile dưới 1024px giữ nguyên: không có nav web, khung mobile còn nguyên', async ({
-    page,
-  }) => {
-    // Test này chỉ có nghĩa khi viewport < 1024px; project desktop vẫn chạy
-    // được nhờ thu nhỏ viewport, nên nó luôn kiểm tra đúng điều kiện K3a.
-    await page.setViewportSize({ width: 390, height: 844 });
-    for (const route of ['/sign-in', '/sign-up', '/forgot-password']) {
-      await page.goto(route);
-      await expect(pubnav(page), route).toBeHidden();
-      await expect(art(page), route).toBeHidden();
-      await expect(page.locator('a.auth__back'), route).toBeVisible();
-      const layout = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        clientWidth: document.documentElement.clientWidth,
-      }));
-      expect(layout.scrollWidth, route).toBeLessThanOrEqual(layout.clientWidth);
     }
   });
 
@@ -340,29 +319,5 @@ test.describe('Learner web public auth (M2.10c) @web', () => {
       'href',
       '#i-check-circle-line',
     );
-  });
-
-  // V6 (M2.10c vòng 2): `web/verify-email.html` không có `.wa-back`, khác
-  // forgot/reset-password. Mobile không đổi (link vốn mang `.w-only`).
-  test('/verify-email ẩn "Quay lại đăng nhập" ở web (V6)', async ({ page }) => {
-    for (const route of [
-      '/forgot-password',
-      `/reset-password#token=${LINK_TOKEN}`,
-    ]) {
-      await page.goto(route);
-      await expect(page.locator('a.wa-back'), route).toBeVisible();
-    }
-
-    await page.goto('/verify-email');
-    await expect(pubnav(page)).toBeVisible();
-    // Vẫn còn trong DOM (page spec khẳng định), chỉ không hiện.
-    await expect(page.locator('a.wa-back')).toHaveCount(1);
-    await expect(page.locator('a.wa-back')).toBeHidden();
-
-    // 390px: như trước — link web ẩn, nút quay lại của chrome mobile hiện.
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/verify-email');
-    await expect(page.locator('a.wa-back')).toBeHidden();
-    await expect(page.locator('a.auth__back')).toBeVisible();
   });
 });

@@ -106,9 +106,11 @@ function VerifyEmailView({
         <div className="auth__actions">
           <Alert message={error} />
           <button
-            className="btn btn--primary btn--block"
+            className="btn btn--primary btn--block lp2-btn"
+            data-pull
             type="button"
             aria-busy={pending || undefined}
+            aria-disabled={pending || undefined}
             onClick={confirm}
           >
             Xác thực email
@@ -129,7 +131,11 @@ function VerifyEmailView({
           Cảm ơn bạn. Tài khoản của bạn đã sẵn sàng.
         </p>
         <div className="auth__actions">
-          <Link className="btn btn--primary btn--block" href="/learn">
+          <Link
+            className="btn btn--primary btn--block lp2-btn"
+            data-pull
+            href="/learn"
+          >
             Vào học
           </Link>
         </div>
@@ -158,16 +164,19 @@ function VerifyEmailView({
           <Alert message={error} />
           {signedIn ? (
             <button
-              className="btn btn--primary btn--block"
+              className="btn btn--primary btn--block lp2-btn"
+              data-pull
               type="button"
               aria-busy={pending || undefined}
+              aria-disabled={pending || undefined}
               onClick={resend}
             >
               Gửi lại email xác thực
             </button>
           ) : (
             <Link
-              className="btn btn--primary btn--block"
+              className="btn btn--primary btn--block lp2-btn"
+              data-pull
               href="/sign-in?next=verify-email"
             >
               Đăng nhập để gửi lại
@@ -189,7 +198,11 @@ function VerifyEmailView({
         trong 24 giờ.
       </p>
       <div className="auth__actions">
-        <Link className="btn btn--primary btn--block" href="/learn">
+        <Link
+          className="btn btn--primary btn--block lp2-btn"
+          data-pull
+          href="/learn"
+        >
           Vào học
         </Link>
       </div>

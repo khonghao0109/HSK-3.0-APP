@@ -219,20 +219,22 @@ test.describe('Learner Auth Flow', () => {
 
     // Go to sign-in and use keyboard navigation
     await page.goto('/sign-in');
-    // Q429: the unfocused input border reaches 3:1 (stone-500, was sand-300 1,27:1).
+    // Q429, Q546: the unfocused input border reaches 3:1 (--au-control, 3,68:1).
     await expect(page.getByLabel('Email')).toHaveCSS(
       'border-top-color',
-      'rgb(138, 128, 121)',
+      'rgb(116, 138, 131)',
     );
 
-    // Tab into back link, then email
+    // Tab past logo, home link and theme button (Q546) into email
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await expect(page.getByLabel('Email')).toBeFocused();
-    // Q12: solid jade-700 focus ring (no alpha) on the email input
+    // Q12, Q546: solid focus ring (no alpha) in the accent of the page
     await expect(page.getByLabel('Email')).toHaveCSS(
       'box-shadow',
-      /rgb\(2, 142, 106\)/,
+      /rgb\(6, 122, 96\) 0px 0px 0px 3px/,
     );
     await page.keyboard.type(randomEmail);
 
