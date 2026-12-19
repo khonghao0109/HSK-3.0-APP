@@ -211,7 +211,10 @@ export function OnboardingGoalForm({
               />
             ))}
           </ol>
-          <span aria-label={`Bước ${STEP_INDEX} trên ${STEP_TOTAL}`}>
+          <span
+            aria-current="step"
+            aria-label={`Bước ${STEP_INDEX} trên ${STEP_TOTAL}`}
+          >
             {STEP_INDEX}/{STEP_TOTAL}
           </span>
         </div>
@@ -236,7 +239,7 @@ export function OnboardingGoalForm({
                 />
               ))}
             </div>
-            <p className="ob__step">
+            <p className="ob__step" aria-current="step">
               <span aria-hidden="true">
                 {STEP_INDEX}/{STEP_TOTAL}
               </span>
@@ -280,6 +283,7 @@ export function OnboardingGoalForm({
                 <button
                   key={p.id}
                   className="goal obw-goal"
+                  data-pull=""
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
@@ -376,7 +380,8 @@ export function OnboardingGoalForm({
             </dl>
           </div>
           <button
-            className="btn btn--primary btn--block"
+            className="btn btn--primary btn--block lp2-btn"
+            data-pull=""
             type="button"
             aria-disabled={!isLevelAvailable ? 'true' : undefined}
             aria-describedby={!isLevelAvailable ? LEVEL_ALERT_ID : undefined}

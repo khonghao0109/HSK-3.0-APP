@@ -1,4 +1,4 @@
-import { isValidElement } from 'react';
+import { isValidElement, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { redirect } from 'next/navigation';
@@ -13,7 +13,7 @@ import {
   getCurrentGoal,
   getGoalLevels,
 } from '@/features/onboarding/onboarding-service';
-
+import type { OnboardingShell } from '@/features/onboarding/onboarding-shell';
 import { BackendRequestError } from '@/lib/api/api-error';
 
 import OnboardingGoalPage from './page';
@@ -24,6 +24,9 @@ vi.mock('next/navigation', () => ({
   }),
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock('@/features/learner-landing/server-landing-theme', () => ({
+  serverLandingTheme: () => Promise.resolve('dark'),
 }));
 vi.mock('@/features/learner-auth/server-learner-session', () => ({
   getServerLearnerSession: vi.fn(),
@@ -56,11 +59,16 @@ async function renderPage(params: Record<string, string>) {
   const element = await OnboardingGoalPage({
     searchParams: Promise.resolve(params),
   });
-  if (!isValidElement<Parameters<typeof OnboardingGoalForm>[0]>(element)) {
+  // Q548: the shell gets the theme of the cookie for the first paint.
+  const { theme, children } = (
+    element as ReactElement<Parameters<typeof OnboardingShell>[0]>
+  ).props;
+  expect(theme).toBe('dark');
+  if (!isValidElement<Parameters<typeof OnboardingGoalForm>[0]>(children)) {
     throw new Error('page did not return an element');
   }
-  expect(element.type).toBe(OnboardingGoalForm);
-  return element.props;
+  expect(children.type).toBe(OnboardingGoalForm);
+  return children.props;
 }
 
 describe('OnboardingGoalPage', () => {

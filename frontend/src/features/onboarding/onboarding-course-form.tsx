@@ -102,7 +102,10 @@ export function OnboardingCourseForm({
               />
             ))}
           </ol>
-          <span aria-label={`Bước ${STEP_INDEX} trên ${STEP_TOTAL}`}>
+          <span
+            aria-current="step"
+            aria-label={`Bước ${STEP_INDEX} trên ${STEP_TOTAL}`}
+          >
             {STEP_INDEX}/{STEP_TOTAL}
           </span>
         </div>
@@ -120,7 +123,7 @@ export function OnboardingCourseForm({
                 />
               ))}
             </div>
-            <p className="ob__step">
+            <p className="ob__step" aria-current="step">
               <span aria-hidden="true">
                 {STEP_INDEX}/{STEP_TOTAL}
               </span>
@@ -161,6 +164,7 @@ export function OnboardingCourseForm({
                     <button
                       key={course.code}
                       className="ob-option"
+                      data-pull=""
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
@@ -231,7 +235,8 @@ export function OnboardingCourseForm({
               </div>
             )}
             <button
-              className="btn btn--primary btn--block ob-next"
+              className="btn btn--primary btn--block lp2-btn ob-next"
+              data-pull=""
               type="button"
               aria-disabled={pending ? 'true' : undefined}
               aria-busy={pending ? 'true' : undefined}

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
+import { serverLandingTheme } from '@/features/learner-landing/server-landing-theme';
 import {
   getCurrentGoal,
   getGoalLevels,
@@ -15,6 +16,7 @@ import {
   type LearningPurpose,
 } from '@/features/onboarding/onboarding-values';
 import { OnboardingGoalForm } from '@/features/onboarding/onboarding-goal-form';
+import { OnboardingShell } from '@/features/onboarding/onboarding-shell';
 import { BackendRequestError } from '@/lib/api/api-error';
 import { redirectIfConsentRequired } from '@/lib/api/learner-session-failure';
 
@@ -68,11 +70,13 @@ export default async function OnboardingGoalPage({
   const band: number = parsedParams.band ?? currentGoal?.targetBand ?? 3;
 
   return (
-    <OnboardingGoalForm
-      initialPurpose={purpose}
-      initialBand={band}
-      levels={levels}
-      notice={parsedParams.notice}
-    />
+    <OnboardingShell theme={await serverLandingTheme()}>
+      <OnboardingGoalForm
+        initialPurpose={purpose}
+        initialBand={band}
+        levels={levels}
+        notice={parsedParams.notice}
+      />
+    </OnboardingShell>
   );
 }

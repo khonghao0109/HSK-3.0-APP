@@ -63,6 +63,14 @@ describe('OnboardingCourseForm (Q362)', () => {
     expect(screen.getAllByText('1/5').length).toBeGreaterThan(0);
   });
 
+  it('marks step 1/5 as the current one (Q548)', () => {
+    renderForm(vi.fn());
+    expect(screen.getAllByText('1/5')[0]).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+  });
+
   it('preselects the course the learner already has as current', () => {
     renderForm(vi.fn<SetCurrent>(), [
       COURSES[0]!,

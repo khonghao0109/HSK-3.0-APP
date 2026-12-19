@@ -488,6 +488,7 @@ describe('OnboardingPlanForm', () => {
     expect(nav).toHaveClass('w-only');
     const count = within(nav).getByText('3/5');
     expect(count).toHaveAttribute('aria-label', 'Bước 3 trên 5');
+    expect(count).toHaveAttribute('aria-current', 'step');
     // One readable label only: the ticks are decorative and no `sr-only`
     // sentence repeats it.
     expect(nav.querySelectorAll('.sr-only')).toHaveLength(0);

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
+import { serverLandingTheme } from '@/features/learner-landing/server-landing-theme';
 import {
   getCurrentGoal,
   getOnboardingStatus,
@@ -11,6 +12,7 @@ import {
   type UserGoal,
 } from '@/features/onboarding/onboarding-contract';
 import { OnboardingPlanForm } from '@/features/onboarding/onboarding-plan-form';
+import { OnboardingShell } from '@/features/onboarding/onboarding-shell';
 import { BackendRequestError } from '@/lib/api/api-error';
 import { redirectIfConsentRequired } from '@/lib/api/learner-session-failure';
 
@@ -86,14 +88,16 @@ export default async function OnboardingPlanPage({
       : '19:00';
 
   return (
-    <OnboardingPlanForm
-      purpose={purpose}
-      band={band}
-      initialDailyMinutes={initialDailyMinutes}
-      initialReminderEnabled={initialReminderEnabled}
-      initialReminderTime={initialReminderTime}
-      course={course}
-      nextHref={placementAvailable ? '/onboarding/placement' : '/learn'}
-    />
+    <OnboardingShell theme={await serverLandingTheme()}>
+      <OnboardingPlanForm
+        purpose={purpose}
+        band={band}
+        initialDailyMinutes={initialDailyMinutes}
+        initialReminderEnabled={initialReminderEnabled}
+        initialReminderTime={initialReminderTime}
+        course={course}
+        nextHref={placementAvailable ? '/onboarding/placement' : '/learn'}
+      />
+    </OnboardingShell>
   );
 }

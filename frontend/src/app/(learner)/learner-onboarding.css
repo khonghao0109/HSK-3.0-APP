@@ -1,0 +1,371 @@
+/* Hán Lộ — look of the onboarding steps course, goal and plan (Q548). Layout
+   stays in learner.css (below 1024px) and learner-web-onboarding.css: this
+   sheet paints it. `.lp2.obn` is around these three pages only, so placement,
+   which shares that layout, does not change. Every selector starts with
+   `.lp2.obn`, so it wins whatever order the sheets load in. */
+
+/* What takes the focus stops above the sticky footer, also with a message in it. */
+@media (max-width: 1023px) {
+  html:has(.lp2.obn) {
+    scroll-padding-bottom: 240px;
+  }
+}
+
+.learner-app .lp2.obn {
+  /* ---------- New colours: `--lp-*` has none for these ---------- */
+  /* Edge of a control, ≥ 3:1 on the card and the page (as on sign-in). */
+  --ob-control: light-dark(#748a83, #6b908a);
+  --ob-danger: light-dark(#b3261e, #ffb0a8);
+  --ob-danger-bg: light-dark(#fdeceb, #3b1f20);
+  --ob-danger-line: light-dark(#e9aaa4, #7d4441);
+  --ob-fast: light-dark(#c2410c, #ff9a82);
+  --ob-note: light-dark(#7a5300, #f3cf7a);
+  --ob-star: light-dark(#b27a00, #f5b40a);
+  --ob-note-bg: light-dark(#fff4d6, #3a2f12);
+
+  /* ---------- The old tokens, painted with the colours of `/` ---------- */
+  --surface-canvas: var(--lp-bg);
+  --surface-card: var(--lp-card);
+  --surface-sunken: var(--lp-faint);
+  --cream-50-transparent: color-mix(in srgb, var(--lp-bg) 0%, transparent);
+  --cream-100: var(--lp-band);
+  --text-strong: var(--lp-ink);
+  --text-body: var(--lp-text);
+  --text-muted: var(--lp-muted);
+  --navy-900: var(--lp-ink);
+  --navy-100: var(--lp-faint);
+  --stone-500: var(--lp-muted);
+  --stone-600: var(--lp-muted);
+  --stone-700: var(--lp-text);
+  --jade-600: var(--lp-accent);
+  --jade-700: var(--lp-accent);
+  --jade-800: var(--lp-accent);
+  --jade-100: var(--lp-line);
+  --jade-50: var(--lp-faint);
+  --slate-200: var(--lp-line);
+  --cinnabar-500: var(--ob-fast);
+  --cinnabar-700: var(--ob-fast);
+  --amber-100: var(--ob-note-bg);
+  --amber-500: var(--ob-star);
+  --red-100: var(--ob-danger-bg);
+  --alert-error-text: var(--ob-danger);
+  --alert-error-border: var(--ob-danger-line);
+  --border-default: var(--lp-line);
+  --border-brand: var(--lp-accent);
+  --border-control: var(--ob-control);
+  --control-track-off: var(--ob-control);
+  --shadow-card: 0 12px 32px -20px var(--lp-shadow);
+  --shadow-app-desktop: 0 0 0 1px var(--lp-line), 0 20px 60px var(--lp-shadow);
+  /* A gap first, or the ring melts into a jade button or a chosen card. */
+  --focus-ring: 0 0 0 2px var(--lp-bg), 0 0 0 5px var(--lp-accent);
+
+  position: relative;
+  background:
+    radial-gradient(60rem 30rem at 85% -8rem, var(--lp-glow), transparent)
+      no-repeat,
+    var(--lp-bg);
+
+  /* ---------- What `.lp2` sets and this layout does not use ---------- */
+  :is(h1, h2) {
+    text-wrap: wrap;
+  }
+  .ob__title {
+    font-size: var(--fs-xl);
+    line-height: 1.3;
+  }
+  .w-wrap {
+    width: 100%;
+  }
+  .app,
+  .w-public {
+    background: none;
+  }
+
+  /* ---------- Nav and steps ---------- */
+  .obn-theme {
+    position: absolute;
+    z-index: 31;
+    top: 10px;
+    right: max(12px, 50% - 228px);
+  }
+  .lp2-pause {
+    bottom: 2px;
+  }
+  .ob__dots i.is-on {
+    box-shadow: 0 0 0 4px var(--lp-glow);
+  }
+
+  /* The dot stays in sight on the button that is sending. */
+  .lp2-cursor:not([data-mode='merge']) .lp2-dot {
+    box-shadow: 0 0 0 1.5px var(--lp-card);
+  }
+
+  /* ---------- Choices ---------- */
+  :is(.ob-option, .goal, .minute, .time-select .input) {
+    border-color: var(--ob-control);
+  }
+  :is(.ob-option, .goal, .minute) {
+    position: relative;
+    isolation: isolate;
+    overflow: clip; /* Not hidden: the card still grows with larger text. */
+    box-shadow: var(--shadow-card);
+
+    /* Light under the mouse (--mx/--my from landing-motion.ts). */
+    &::after {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background: radial-gradient(
+        260px circle at var(--mx, 50%) var(--my, 0%),
+        var(--lp-glow),
+        transparent
+      );
+      opacity: 0;
+    }
+    &:hover {
+      border-color: var(--lp-accent);
+      box-shadow: 0 20px 40px -20px var(--lp-shadow);
+
+      &::after {
+        opacity: 1;
+      }
+    }
+    &[aria-checked='true'] {
+      border-color: var(--lp-accent);
+      background: var(--lp-faint);
+
+      /* Accent text on this fill has no room for the light (4.6:1). */
+      &::after {
+        content: none;
+      }
+    }
+  }
+  [aria-checked='true'] :is(.goal__icon, .ob-option__icon) {
+    background: var(--lp-card);
+    color: var(--lp-accent);
+  }
+  /* The tick of the sprite is drawn in --white. */
+  :is(.goal__check, .obw-minute__check) {
+    --white: var(--lp-card);
+  }
+  .ob-rec {
+    color: var(--ob-note);
+  }
+  .time-select select {
+    /* %237b8f89: ≥ 3:1 on the light and the dark card. */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237b8f89' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+
+    &:hover {
+      border-color: var(--lp-accent);
+    }
+  }
+  .ob-next:hover {
+    background-color: var(--action-primary-hover);
+  }
+  .ob__footer .lp2-btn {
+    isolation: isolate;
+    min-height: 54px;
+    padding-inline: var(--sp-5);
+    font-size: 1.1875rem;
+  }
+
+  /* The ring of Q12 as a shadow, at once and around the corners; its outline
+     only shows in forced colours. */
+  :is(.ob-option, .goal, .minute, .levels button, .input):focus-visible,
+  .switch input:focus-visible + span {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+
+  @media (max-width: 1023px) and (not ((hover: hover) and (pointer: fine))) {
+    /* No cursor: nothing here moves on and on. */
+    .lp2-pause {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .w-pubnav {
+      background: color-mix(in srgb, var(--lp-bg) 88%, transparent);
+    }
+    .ob__title {
+      font-size: var(--fs-2xl);
+      line-height: 1.25;
+    }
+    .w-brand {
+      padding: 0 var(--sp-2);
+    }
+    .w-brand__name {
+      font-size: 1.5rem;
+      line-height: 1.5;
+    }
+    .w-brand__mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      font-size: 1.25rem;
+    }
+    /* The theme button stands in the nav, on the edge of its content. */
+    .obn-theme {
+      position: fixed;
+      top: 14px;
+      right: max(40px, (100% - 1200px) / 2);
+    }
+    .obw-steps {
+      margin-right: 60px;
+    }
+    .obw-steps li.is-done {
+      background: linear-gradient(90deg, var(--lp-mint), var(--lp-accent));
+    }
+    .lp2-pause {
+      bottom: 16px;
+    }
+    .levels {
+      border-color: var(--ob-control);
+    }
+    .ob__footer .lp2-btn {
+      min-height: 56px;
+      padding-inline: var(--sp-8);
+      font-size: var(--fs-lg);
+    }
+    .obw-summary {
+      border-color: var(--lp-line);
+      border-radius: var(--r-xl);
+      background:
+        linear-gradient(var(--lp-faint), transparent) top / 100% 120px no-repeat,
+        var(--lp-card);
+    }
+  }
+}
+
+/* Fills: learner.css draws these in system colours when colours are forced. */
+@media (forced-colors: none) {
+  .learner-app .lp2.obn {
+    .levels button[aria-checked='true'] {
+      background: var(--action-primary);
+      color: var(--action-primary-text);
+    }
+    .switch span::before {
+      background: var(--lp-card);
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .learner-app .lp2.obn :is(.ob-option, .goal, .minute)[aria-checked='true'] {
+    border-color: Highlight;
+  }
+  .learner-app .lp2.obn .levels button[aria-checked='true'] {
+    background: Highlight;
+    color: HighlightText;
+  }
+  /* An icon keeps the colour of the theme, which may not be the system's. */
+  .learner-app .lp2.obn .icon {
+    color: CanvasText !important;
+  }
+}
+
+@media print {
+  .learner-app .lp2.obn:is([data-theme], :not([data-theme])) {
+    color-scheme: light;
+
+    .obn-theme,
+    .lp2-pause {
+      display: none;
+    }
+    :is(.ob-option, .goal, .minute) {
+      box-shadow: none;
+    }
+  }
+}
+
+/* ---------- Motion ---------- */
+@keyframes obn-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes obn-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes obn-band {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .learner-app .lp2.obn:not([data-motion='paused']) {
+    /* Entrance, under 0.8s. Only looks: nothing is disabled or covered, so a
+       choice can be made from the first paint. */
+    &:not([data-motion]) {
+      .obw-col > :not(.ob__top, .alert) {
+        animation: obn-rise 450ms var(--lp-ease) var(--d, 240ms) backwards;
+      }
+      .obw-col > :is(.ob__title, .ob__sub) {
+        --d: 40ms;
+      }
+      .obw-col > :is(.ob-pick, .goal-grid, .minutes, .obw-pick__title) {
+        --d: 120ms;
+      }
+      /* No transform: on a phone it is the sticky footer. */
+      .ob__footer {
+        animation: obn-fade 450ms var(--lp-ease) 300ms backwards;
+      }
+    }
+    .alert--error {
+      animation: obn-rise 300ms var(--lp-ease);
+    }
+    :is(.ob-option, .goal, .minute) {
+      transition: 250ms var(--lp-ease);
+      transition-property: border-color, background-color, box-shadow;
+
+      &::after {
+        transition: opacity 400ms;
+      }
+      &:active {
+        transform: translateY(1px);
+      }
+    }
+    :is(.goal__icon, .ob-option__icon, .levels button) {
+      transition: background-color 250ms;
+    }
+    [aria-checked='true'] > :is(.goal__check, .obw-minute__check) {
+      animation: obn-fade 250ms;
+    }
+    /* As wide as its column: it must not follow the mouse. */
+    .lp2-btn {
+      transform: none;
+
+      &:active {
+        transform: translateY(1px);
+      }
+    }
+    /* Sending: full strength, as a light band says it. Without motion the
+       button fades to half, like every disabled one (learner.css). */
+    .lp2-btn[aria-busy] {
+      background-color: var(--action-primary-hover);
+      opacity: 1;
+    }
+    .lp2-btn[aria-busy]::before {
+      content: '';
+      position: absolute;
+      z-index: -1; /* Between the fill and the words. */
+      inset: 0;
+      background: linear-gradient(
+        105deg,
+        transparent 30%,
+        rgb(255 255 255 / 18%) 50%,
+        transparent 70%
+      );
+      animation: obn-band 1.1s linear infinite;
+    }
+  }
+}

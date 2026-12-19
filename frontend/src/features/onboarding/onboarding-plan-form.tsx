@@ -177,7 +177,10 @@ export function OnboardingPlanForm({
               />
             ))}
           </ol>
-          <span aria-label={`Bước ${STEP_INDEX} trên ${STEP_TOTAL}`}>
+          <span
+            aria-current="step"
+            aria-label={`Bước ${STEP_INDEX} trên ${STEP_TOTAL}`}
+          >
             {STEP_INDEX}/{STEP_TOTAL}
           </span>
         </div>
@@ -199,7 +202,7 @@ export function OnboardingPlanForm({
                 />
               ))}
             </div>
-            <p className="ob__step">
+            <p className="ob__step" aria-current="step">
               <span aria-hidden="true">
                 {STEP_INDEX}/{STEP_TOTAL}
               </span>
@@ -228,6 +231,7 @@ export function OnboardingPlanForm({
           >
             <button
               className="minute obw-minute"
+              data-pull=""
               type="button"
               role="radio"
               aria-checked={dailyMinutes === 10}
@@ -245,6 +249,7 @@ export function OnboardingPlanForm({
             </button>
             <button
               className="minute obw-minute"
+              data-pull=""
               type="button"
               role="radio"
               aria-checked={dailyMinutes === 15}
@@ -262,6 +267,7 @@ export function OnboardingPlanForm({
             </button>
             <button
               className="minute minute--fast obw-minute obw-minute--fast"
+              data-pull=""
               type="button"
               role="radio"
               aria-checked={dailyMinutes === 30}
@@ -384,7 +390,8 @@ export function OnboardingPlanForm({
             </div>
           )}
           <button
-            className="btn btn--primary btn--block"
+            className="btn btn--primary btn--block lp2-btn"
+            data-pull=""
             type="button"
             disabled={pending}
             aria-busy={pending ? 'true' : undefined}

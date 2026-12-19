@@ -369,6 +369,12 @@ describe('OnboardingGoalForm', () => {
 
     const count = within(nav).getByText('2/5');
     expect(count).toHaveAttribute('aria-label', 'Bước 2 trên 5');
+    // Q548: one in the nav, one in the mobile chrome; CSS shows one of them.
+    expect(count).toHaveAttribute('aria-current', 'step');
+    expect(document.querySelector('.ob__step')).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
     // Exactly one readable label in the nav: the `ol` is decorative and no
     // `sr-only` copy repeats the sentence.
     expect(nav.querySelectorAll('.sr-only')).toHaveLength(0);

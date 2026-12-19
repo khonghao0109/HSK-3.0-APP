@@ -41,8 +41,8 @@ async function chooseTopicCourse(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/onboarding\/goal$/);
 }
 
-// Q12: every learner control shows a solid jade-700 ring (no alpha) on focus.
-const SOLID_JADE_700 = /rgb\(2, 142, 106\)/;
+// Q12: a solid ring (no alpha) on focus; since Q548 in the accent of `/`.
+const SOLID_ACCENT = /rgb\(6, 122, 96\)/;
 
 async function expectKeyboardFocusVisible(locator: Locator): Promise<void> {
   await expect(locator).toBeFocused();
@@ -485,7 +485,7 @@ test.describe('Learner Onboarding Flow', () => {
     await page.keyboard.press('Space');
     await expect(band1).toHaveAttribute('aria-checked', 'true');
     await expect(band1).toBeFocused();
-    await expect(band1).toHaveCSS('box-shadow', SOLID_JADE_700);
+    await expect(band1).toHaveCSS('box-shadow', SOLID_ACCENT);
     const levelFocused = await readFocusStyle(band1);
 
     await page.keyboard.press('Tab');
@@ -533,7 +533,7 @@ test.describe('Learner Onboarding Flow', () => {
     await page.keyboard.press('Tab'); // time select
     const timeSelect = page.getByRole('combobox');
     await expectKeyboardFocusVisible(timeSelect);
-    await expect(timeSelect).toHaveCSS('box-shadow', SOLID_JADE_700);
+    await expect(timeSelect).toHaveCSS('box-shadow', SOLID_ACCENT);
     const selectFocused = await readFocusStyle(timeSelect);
     await expect(minute30).toHaveAttribute('aria-checked', 'true');
     const minuteBlurred = await readFocusStyle(minute30);
@@ -604,7 +604,11 @@ test.describe('Learner Onboarding Flow', () => {
     await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
     await chooseTopicCourse(page);
 
-    await page.emulateMedia({ forcedColors: 'active' });
+    // Reduced motion (Q548): the pixels below are read at once, not mid fade-in.
+    await page.emulateMedia({
+      forcedColors: 'active',
+      reducedMotion: 'reduce',
+    });
     const selected = page.getByRole('radio', { name: '3', exact: true });
     const unselected = page.getByRole('radio', { name: '1', exact: true });
     await expect(selected).toHaveAttribute('aria-checked', 'true');
