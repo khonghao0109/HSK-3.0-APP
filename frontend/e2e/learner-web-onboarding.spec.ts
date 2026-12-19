@@ -492,8 +492,8 @@ test.describe('Learner web onboarding (M2.10c) @web', () => {
       sample!.left.color,
       `nền x=20 so với giữa trang (y=${sample!.y})`,
     ).toBe(sample!.center.color);
-    // Nền mẫu `body.web` (web.css) = --cream-50.
-    expect(sample!.left.color).toBe('rgb(254, 250, 242)');
+    // Q548: nền mint của trang chủ (--lp-bg) thay --cream-50 của mẫu.
+    expect(sample!.left.color).toBe('rgb(247, 252, 250)');
 
     // R1: bỏ bóng đổ desktop của `.app` ở cả hai màn onboarding.
     expect(await shadowOf(page), 'bóng goal ở web').toBe('none');

@@ -1,16 +1,11 @@
 import Link from 'next/link';
-import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 
 import {
   LandingShell,
   LandingThemeButton,
 } from '@/features/learner-landing/landing-shell';
-import {
-  LANDING_THEME_COOKIE,
-  parseLandingTheme,
-  type LandingTheme,
-} from '@/features/learner-landing/landing-theme';
+import type { LandingTheme } from '@/features/learner-landing/landing-theme';
 import { LearnerBrand } from '@/features/learner-shell/learner-brand';
 
 import { LearnerAuthValue } from './learner-web-auth-chrome';
@@ -18,10 +13,7 @@ import { LearnerAuthValue } from './learner-web-auth-chrome';
 import '@/app/(learner)/learner-landing.css';
 import '@/app/(learner)/learner-auth.css';
 
-/** Theme chosen on `/` or here, so the first paint already has it. */
-export async function serverAuthTheme(): Promise<LandingTheme | null> {
-  return parseLandingTheme((await cookies()).get(LANDING_THEME_COOKIE)?.value);
-}
+export { serverLandingTheme as serverAuthTheme } from '@/features/learner-landing/server-landing-theme';
 
 /**
  * Frame of the five sign-in pages (Q546): nav, form card, and from 1024px the
