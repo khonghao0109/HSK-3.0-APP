@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { redirect, session } = vi.hoisted(() => ({
@@ -9,6 +10,12 @@ const { redirect, session } = vi.hoisted(() => ({
   session: vi.fn(),
 }));
 
+vi.stubGlobal('matchMedia', () =>
+  Object.assign(new EventTarget(), { matches: true }),
+);
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: () => ({ value: 'dark' }) }),
+}));
 vi.mock('next/navigation', () => ({ redirect }));
 vi.mock('@/features/learner-auth/server-learner-session', () => ({
   getServerLearnerSession: session,
@@ -154,40 +161,23 @@ describe('sign-in page next parameter (Q73)', () => {
   });
 });
 
-describe('sign-in page — khung công khai bản web (M2.10c, Q81)', () => {
+describe('sign-in page — khung auth dùng chung (Q546)', () => {
   beforeEach(() => {
     redirect.mockClear();
     session.mockReset();
     session.mockResolvedValue({ state: 'unauthenticated', token: null });
   });
 
-  it('wraps the mobile page in .w-public with the web nav and the tall art', async () => {
-    const { container } = render(await page());
-    expect(container.querySelector('.w-public')).not.toBeNull();
-
-    const nav = container.querySelector('header.w-pubnav.wa-nav.w-only');
-    expect(nav).not.toBeNull();
-    expect(nav?.querySelector('a.w-brand')?.getAttribute('href')).toBe('/');
-    expect(nav?.querySelector('a.wa-home')?.getAttribute('href')).toBe('/');
-
-    expect(
-      container.querySelectorAll('.w-auth__art.wa-art--tall'),
-    ).toHaveLength(1);
-    expect(container.querySelectorAll('.wa-points li')).toHaveLength(3);
+  it('stands in the shared frame with the theme of the cookie (Q546)', async () => {
+    const html = renderToString(await page());
+    expect(html).toContain('class="lp2 au" data-theme="dark"');
+    expect(html).toContain('Học tiếng Trung theo lộ trình HSK 3.0');
   });
 
-  it('hides the mobile back link on the web with .m-only', async () => {
-    const { container } = render(await page());
-    const back = container.querySelector('a.auth__back');
-    expect(back).toHaveClass('m-only');
-    expect(back?.getAttribute('href')).toBe('/');
-    expect(back).toHaveAttribute('aria-label', 'Quay lại');
-  });
-
-  it('adds the web-only switch link to sign-up (mẫu .wa-switch)', async () => {
+  it('adds the switch link to sign-up at every width (Q547)', async () => {
     const { container } = render(await page());
     const switchLine = container.querySelector('p.wa-switch');
-    expect(switchLine).toHaveClass('w-only');
+    expect(switchLine).not.toHaveClass('w-only');
     expect(switchLine).toHaveTextContent('Chưa có tài khoản?');
     expect(switchLine?.querySelector('a')?.getAttribute('href')).toBe(
       '/sign-up',

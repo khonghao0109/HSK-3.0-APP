@@ -192,9 +192,11 @@ test.describe('Landing page (Q540)', () => {
     expect(html).toContain('data-theme="light"');
     expect(isDark(await background(page))).toBe(false);
 
-    // Only `/` is themed in this phase.
+    // Q546: the sign-in pages share the choice; the legal pages have no theme.
     await themeButton(page).click();
     await page.goto('/sign-in');
+    await expect(page.locator('.lp2')).toHaveAttribute('data-theme', 'dark');
+    await page.goto('/terms');
     await expect(page.locator('[data-theme]')).toHaveCount(0);
   });
 

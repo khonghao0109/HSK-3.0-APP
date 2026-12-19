@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { redirect, session, legalDocuments } = vi.hoisted(() => ({
@@ -9,6 +10,12 @@ const { redirect, session, legalDocuments } = vi.hoisted(() => ({
   legalDocuments: vi.fn(),
 }));
 
+vi.stubGlobal('matchMedia', () =>
+  Object.assign(new EventTarget(), { matches: true }),
+);
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: () => ({ value: 'dark' }) }),
+}));
 vi.mock('next/navigation', () => ({
   redirect,
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
@@ -28,7 +35,7 @@ async function renderPage() {
   return render(await LearnerSignUpPage({ searchParams: Promise.resolve({}) }));
 }
 
-describe('sign-up page — khung công khai bản web (M2.10c, Q81)', () => {
+describe('sign-up page — khung auth dùng chung (Q546)', () => {
   beforeEach(() => {
     redirect.mockClear();
     session.mockReset();
@@ -49,36 +56,20 @@ describe('sign-up page — khung công khai bản web (M2.10c, Q81)', () => {
     expect(container.querySelectorAll('button[type="submit"]')).toHaveLength(1);
   });
 
-  it('wraps the mobile page in .w-public with the web nav and the tall art', async () => {
-    const { container } = await renderPage();
-    expect(container.querySelector('.w-public')).not.toBeNull();
-
-    const nav = container.querySelector('header.w-pubnav.wa-nav.w-only');
-    expect(nav).not.toBeNull();
-    expect(nav?.querySelector('a.w-brand')?.getAttribute('href')).toBe('/');
-    expect(nav?.querySelector('a.wa-home')?.getAttribute('href')).toBe('/');
-
-    expect(
-      container.querySelectorAll('.w-auth__art.wa-art--tall'),
-    ).toHaveLength(1);
-    expect(
-      container.querySelector('figure img')?.getAttribute('src'),
-    ).toContain('welcome-illustration.svg');
-    expect(container.querySelectorAll('.wa-points li')).toHaveLength(3);
+  it('stands in the shared frame with the theme of the cookie (Q546)', async () => {
+    session.mockResolvedValue({ state: 'unauthenticated', token: null });
+    legalDocuments.mockResolvedValue([]);
+    const html = renderToString(
+      await LearnerSignUpPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(html).toContain('class="lp2 au" data-theme="dark"');
+    expect(html).toContain('Học tiếng Trung theo lộ trình HSK 3.0');
   });
 
-  it('hides the mobile back link on the web with .m-only', async () => {
-    const { container } = await renderPage();
-    const back = container.querySelector('a.auth__back');
-    expect(back).toHaveClass('m-only');
-    expect(back?.getAttribute('href')).toBe('/');
-    expect(back).toHaveAttribute('aria-label', 'Quay lại');
-  });
-
-  it('adds the web-only switch link to sign-in in DOM order before the legal links (mẫu .wa-switch)', async () => {
+  it('adds the switch link to sign-in at every width, before the legal links (Q547)', async () => {
     const { container } = await renderPage();
     const switchLine = container.querySelector('p.wa-switch');
-    expect(switchLine).toHaveClass('w-only');
+    expect(switchLine).not.toHaveClass('w-only');
     expect(switchLine).toHaveTextContent('Đã có tài khoản?');
     expect(switchLine?.querySelector('a')?.getAttribute('href')).toBe(
       '/sign-in',

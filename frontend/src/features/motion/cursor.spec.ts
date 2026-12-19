@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { cursorMode, startCursor, stretch } from './cursor';
+import { cursorMode, ringRadius, startCursor, stretch } from './cursor';
 
 /** Mode for the element marked `data-t`, all boxes being `width` × 44. */
 function modeOf(html: string, width = 120, merge = '.lp2-btn') {
@@ -13,11 +13,11 @@ function modeOf(html: string, width = 120, merge = '.lp2-btn') {
 }
 
 describe('custom cursor', () => {
-  it('stretches with speed along the way and caps at 30%', () => {
+  it('stretches with speed along the way and caps at 50%', () => {
     expect(stretch(0)).toEqual({ along: 1, across: 1 });
-    expect(stretch(14).along).toBeCloseTo(1.1);
-    expect(stretch(14).across).toBeCloseTo(0.945);
-    expect(stretch(5000)).toEqual({ along: 1.3, across: 1 - 0.55 * 0.3 });
+    expect(stretch(16).along).toBeCloseTo(1.2);
+    expect(stretch(16).across).toBeCloseTo(0.88);
+    expect(stretch(5000)).toEqual({ along: 1.5, across: 1 - 0.6 * 0.5 });
   });
 
   it.each([
@@ -94,14 +94,12 @@ describe('custom cursor', () => {
         document.querySelector('main')!,
         '.btn--primary, .w-btn--primary, .lesson-cta',
       );
-      document
-        .querySelector('a')!
-        .dispatchEvent(
-          new PointerEvent('pointermove', {
-            bubbles: true,
-            pointerType: 'mouse',
-          }),
-        );
+      document.querySelector('a')!.dispatchEvent(
+        new PointerEvent('pointermove', {
+          bubbles: true,
+          pointerType: 'mouse',
+        }),
+      );
       expect(
         document.querySelector<HTMLElement>('.lp2-cursor')?.dataset.on,
       ).toBe('primary');
@@ -109,4 +107,17 @@ describe('custom cursor', () => {
       vi.unstubAllGlobals();
     },
   );
+});
+
+describe('ringRadius', () => {
+  it.each([
+    ['0px', '12px'],
+    ['10px', '16px'],
+    ['9999px', '10005px'],
+    ['10px 10px 0px 0px', '16px'],
+    ['50%', '50%'],
+    ['', '12px'],
+  ])('%s becomes %s', (input, output) => {
+    expect(ringRadius(input)).toBe(output);
+  });
 });

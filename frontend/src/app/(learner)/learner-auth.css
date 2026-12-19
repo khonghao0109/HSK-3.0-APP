@@ -1,0 +1,508 @@
+/* Hán Lộ — frame of the five sign-in pages (Q546), one tree from 320px.
+   Loaded by learner-auth-frame.tsx after learner-landing.css: `.lp2` gives the
+   `--lp-*` tokens, nav, round buttons, particles and cursor of `/`; `.au` adds
+   the card and the form. Every selector starts with `.lp2.au`, so it beats
+   both learner.css and learner-landing.css whatever order they load in. */
+
+/* W-22: what takes the focus stops below the sticky nav. */
+html:has(.lp2.au) {
+  scroll-padding-top: 88px;
+}
+
+.learner-app .lp2.au {
+  /* Edge of a control, ≥ 3:1 on the card; errors, ≥ 4.5:1 on their box. */
+  --au-control: light-dark(#748a83, #6b908a);
+  --au-danger: light-dark(#b3261e, #ffb0a8);
+  --au-danger-bg: light-dark(#fdeceb, #3b1f20);
+  --au-danger-line: light-dark(#e9aaa4, #7d4441);
+  --logo-apple-black: light-dark(#000000, #ecf7f3);
+
+  display: flex;
+  flex-direction: column;
+
+  /* ---------- Nav ---------- */
+  .lp2-nav {
+    flex: none;
+  }
+  .w-brand {
+    margin-right: auto;
+  }
+  .au-home {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-2);
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: var(--sp-3);
+    border-radius: var(--r-pill);
+    color: var(--lp-text);
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--lp-faint);
+      color: var(--lp-ink);
+    }
+  }
+
+  /* ---------- Page ---------- */
+  .auth {
+    display: grid;
+    flex: 1;
+    align-content: start;
+    justify-content: center;
+    grid-template-columns: minmax(0, 480px);
+    width: 100%;
+    padding: var(--sp-4) var(--sp-4) var(--sp-12);
+  }
+  .au-card {
+    padding: var(--sp-6);
+    border: 1px solid var(--lp-line);
+    border-radius: 24px;
+    background: var(--lp-card);
+    box-shadow: 0 24px 64px -32px var(--lp-shadow);
+  }
+  .au-art {
+    display: none;
+  }
+
+  /* ---------- Text and links ---------- */
+  .auth__title {
+    margin-top: 0;
+    color: var(--lp-ink);
+    font-size: clamp(1.625rem, 6vw, var(--fs-2xl));
+    line-height: 1.3;
+
+    span {
+      display: inline;
+      color: var(--lp-accent);
+      white-space: nowrap;
+    }
+  }
+  .auth__subtitle {
+    margin-top: var(--sp-2);
+    color: var(--lp-muted);
+    font-size: var(--fs-base);
+    line-height: 1.6;
+
+    strong {
+      color: var(--lp-ink);
+    }
+  }
+  .wa-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-height: 44px;
+    margin: calc(-1 * var(--sp-2)) 0 var(--sp-2);
+  }
+  :is(.wa-back, .auth__forgot, .auth__terms a, .wa-switch a) {
+    color: var(--lp-accent);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  /* ---------- Fields ---------- */
+  .auth__form {
+    margin-top: var(--sp-6);
+
+    .field {
+      gap: var(--sp-2);
+    }
+    .field + .field {
+      margin-top: var(--sp-5);
+    }
+    .field__label {
+      color: var(--lp-ink);
+      font-size: var(--fs-md);
+      line-height: 1.5;
+    }
+    .input-wrap > :is(.icon, .icon-btn) {
+      color: var(--lp-muted);
+    }
+    .input-wrap > .icon {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+    .input-wrap:focus-within > .icon {
+      color: var(--lp-accent);
+    }
+    .input-wrap:has([aria-invalid='true']) > .icon {
+      color: var(--au-danger);
+    }
+    .input {
+      min-height: 52px;
+      padding-left: 48px;
+      border-color: var(--au-control);
+      border-radius: var(--r-md);
+      background: var(--lp-bg);
+      color: var(--lp-ink);
+
+      &::placeholder {
+        color: var(--lp-muted);
+      }
+      &:hover {
+        border-color: var(--lp-accent);
+      }
+      &[aria-invalid='true'] {
+        border-color: var(--au-danger);
+        background: var(--au-danger-bg);
+      }
+      /* Q12: a solid ring, at once; then a soft light under the field. */
+      &:focus {
+        --ring: var(--lp-accent);
+
+        border-color: var(--ring);
+        outline: 2px solid transparent; /* Drawn in forced colours. */
+        box-shadow:
+          0 0 0 3px var(--ring),
+          0 12px 24px -12px var(--ring);
+
+        &[aria-invalid='true'] {
+          --ring: var(--au-danger);
+        }
+      }
+      &:disabled {
+        border-color: var(--lp-line);
+        color: var(--lp-muted);
+        opacity: 1;
+      }
+    }
+    .alert {
+      margin-top: var(--sp-4);
+    }
+  }
+  .alert--error {
+    border-color: var(--au-danger-line);
+    background: var(--au-danger-bg);
+    color: var(--au-danger);
+    font-weight: 500;
+  }
+
+  /* ---------- Buttons ---------- */
+  .lp2-btn {
+    isolation: isolate;
+    min-height: 52px;
+    padding-inline: var(--sp-5);
+    border-radius: var(--r-md);
+    font-size: var(--fs-base);
+    white-space: normal;
+  }
+  .auth__submit {
+    margin-top: var(--sp-4);
+  }
+  .auth__divider {
+    height: auto;
+    margin-top: var(--sp-6);
+    color: var(--lp-muted);
+    font-size: var(--fs-sm);
+
+    &::before,
+    &::after {
+      background: var(--lp-line);
+    }
+  }
+  .auth__social {
+    margin-top: var(--sp-4);
+  }
+  .social-btn {
+    border-color: var(--au-control);
+    border-radius: var(--r-md);
+    background: var(--lp-card);
+    color: var(--lp-ink);
+
+    &:hover {
+      border-color: var(--lp-accent);
+      background: var(--lp-faint);
+    }
+  }
+  .wa-switch {
+    margin-top: var(--sp-4);
+    text-align: center;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+  }
+  .auth__terms {
+    margin-top: var(--sp-4);
+    color: var(--lp-muted);
+
+    br {
+      display: none;
+    }
+    input {
+      accent-color: var(--lp-accent);
+    }
+  }
+  .toast {
+    background: var(--lp-ink);
+    color: var(--lp-bg);
+  }
+
+  /* ---------- Result views ---------- */
+  .auth-result__icon {
+    margin: 0 0 var(--sp-5);
+    background: var(--lp-faint);
+    color: var(--lp-accent);
+  }
+  .auth-result__icon--warn {
+    background: var(--au-danger-bg);
+    color: var(--au-danger);
+  }
+  .auth__actions {
+    margin-top: var(--sp-6);
+  }
+
+  @media (max-width: 1023px) and (not ((hover: hover) and (pointer: fine))) {
+    /* No particles and no cursor: nothing here moves on and on. */
+    .lp2-pause {
+      display: none;
+    }
+  }
+  /* Out of sight, still the name of the link; so the brand below 300px. */
+  @media (max-width: 480px) {
+    .au-home span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+  @media (max-width: 359px) {
+    /* The logo must not lie on the label. */
+    .social-btn {
+      gap: var(--sp-3);
+
+      svg {
+        position: static;
+        flex: none;
+      }
+    }
+  }
+  /* 200% zoom on a phone. */
+  @media (max-width: 300px) {
+    .auth {
+      padding-inline: var(--sp-2);
+    }
+    .au-card {
+      padding: var(--sp-4);
+    }
+    .w-brand__name {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+
+  /* ---------- Form card and particles side by side ---------- */
+  @media (min-width: 1024px) {
+    .auth {
+      /* From the top: a message that appears must not move the fields. */
+      align-items: start;
+      gap: var(--sp-12);
+      grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+      width: min(1200px, 100% - 48px);
+      margin-inline: auto;
+      padding: clamp(16px, 4vh, 48px) 0 var(--sp-12);
+    }
+    .au-card {
+      padding: var(--sp-8) var(--sp-10);
+    }
+    .auth__social {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .social-btn {
+      flex-direction: column;
+      gap: var(--sp-2);
+      min-height: 72px;
+      padding: var(--sp-2);
+      font-size: var(--fs-sm);
+
+      svg {
+        position: static;
+        width: 24px;
+        height: 24px;
+      }
+    }
+    .wa-note {
+      display: flex;
+      gap: var(--sp-3);
+      margin-top: var(--sp-5);
+      color: var(--lp-muted);
+      font-size: var(--fs-md);
+
+      .icon {
+        flex: none;
+        color: var(--lp-accent);
+      }
+    }
+    /* The hero of `/` as a panel: not pinned, so no scroll scene. It is always
+       under 760px wide, where landing-hero.ts draws 2 000 particles and 250
+       dots of flow instead of 6 000 and 750. Its height is its own: a resize
+       scatters the particles anew, so a message in the card must not cause one. */
+    .au-art.lp2-hero {
+      display: grid;
+      height: auto;
+      min-height: max(560px, min(640px, 100svh - 136px));
+      margin-top: 0;
+    }
+    .au-art .lp2-hero__pin {
+      position: relative;
+      top: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: auto;
+      padding: var(--sp-10);
+      border: 1px solid var(--lp-line);
+      border-radius: 24px;
+      background:
+        radial-gradient(70% 60% at 50% 35%, var(--lp-glow), transparent),
+        var(--lp-band);
+    }
+    .lp2-stage__hanzi {
+      align-self: center;
+      margin-bottom: var(--sp-8);
+      font-size: clamp(8rem, 13vw, 12rem);
+    }
+    h2 {
+      font-family: var(--font-serif);
+      font-size: var(--fs-2xl);
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    h2 + p,
+    .wa-points {
+      margin-top: var(--sp-4);
+      color: var(--lp-text);
+      line-height: 1.6;
+    }
+    .wa-points {
+      display: grid;
+      gap: var(--sp-2);
+
+      li {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-3);
+      }
+      .icon {
+        flex: none;
+        color: var(--lp-accent);
+      }
+    }
+  }
+}
+
+/* ---------- Motion ---------- */
+/* No scale: a target must have its full size (44px) from the first frame. */
+@keyframes au-card {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes au-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes au-alert {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes au-band {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .learner-app .lp2.au:not([data-motion='paused']) {
+    /* Entrance, under 0.8s. Only looks: no field is disabled or covered, so
+       typing works from the first paint. */
+    &:not([data-motion]) {
+      .au-card {
+        animation: au-card 600ms var(--lp-ease) backwards;
+      }
+      :is(
+        .wa-back,
+        .auth-result__icon,
+        .auth__title,
+        .auth__subtitle,
+        .auth__form > :not(.alert),
+        .auth__actions,
+        .auth__divider,
+        .auth__social,
+        .wa-switch,
+        .wa-note,
+        .auth__terms
+      ) {
+        animation: au-rise 450ms var(--lp-ease) var(--d, 60ms) backwards;
+      }
+      .auth__form > *,
+      .auth__actions {
+        --d: 120ms;
+      }
+      .auth__form > :nth-child(n + 2) {
+        --d: 180ms;
+      }
+      .auth__form > .auth__submit,
+      .wa-note {
+        --d: 240ms;
+      }
+      :is(.auth__divider, .auth__social, .wa-switch),
+      .auth__divider ~ .auth__terms {
+        --d: 300ms;
+      }
+    }
+    .alert--error {
+      animation: au-alert 300ms var(--lp-ease);
+    }
+    .input-wrap > .icon,
+    .social-btn {
+      transition: 200ms;
+      transition-property: color, border-color, background-color;
+    }
+    /* As wide as the card: it must not follow the mouse. */
+    .lp2-btn {
+      transform: none;
+
+      &:active {
+        transform: translateY(1px);
+      }
+    }
+    /* Sending: full strength, as a light band says it; without motion the
+       button fades to half, as any disabled one (learner.css). */
+    .auth__form[aria-busy] .lp2-btn,
+    .lp2-btn[aria-busy] {
+      background-color: var(--action-primary-hover);
+      opacity: 1;
+    }
+    .auth__form[aria-busy] .lp2-btn::before,
+    .lp2-btn[aria-busy]::before {
+      content: '';
+      position: absolute;
+      z-index: -1; /* Between the fill and the words. */
+      inset: 0;
+      background: linear-gradient(
+        105deg,
+        transparent 30%,
+        rgb(255 255 255 / 18%) 50%,
+        transparent 70%
+      );
+      animation: au-band 1.1s linear infinite;
+    }
+  }
+}

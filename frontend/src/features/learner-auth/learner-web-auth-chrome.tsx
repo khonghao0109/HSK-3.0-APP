@@ -3,13 +3,9 @@ import Link from 'next/link';
 import { LearnerBrand } from '@/features/learner-shell/learner-brand';
 
 /**
- * Chrome web của nhóm trang công khai "auth" (M2.10c, PO Q81): nav ngang
- * `.w-pubnav.wa-nav` + cột art navy của khung `.w-authpage/.w-auth`.
- *
- * Mọi phần ở đây là trang trí/điều hướng, chỉ có ở bản web, nên bọc `.w-only`
- * (`.learner-app .w-only { display: none }` dưới 1024px, learner.css). Control
- * của form (input, nút submit, nút social) vẫn chỉ có MỘT bản trong DOM; bản
- * web dàn lại bằng `learner-web-auth.css`.
+ * Phần tĩnh quanh form auth. `LearnerAuthNav` và `LearnerAuthArtTall` là khung
+ * web cũ (M2.10c, Q81), chỉ còn `/reminders/off` dùng; năm trang đăng nhập dùng
+ * `LearnerAuthFrame` (Q546) với các phần còn lại.
  */
 
 /** Nav ngang của mẫu `web/sign-*.html` (`.w-pubnav.wa-nav`). */
@@ -27,18 +23,10 @@ export function LearnerAuthNav() {
   );
 }
 
-/**
- * Link "Quay lại đăng nhập" trong cột form của forgot/reset/verify
- * (mẫu `.wa-back`). Bản mobile đã có nút quay lại riêng, nên link này `.w-only`.
- * `className` cho phép trang gọi thêm modifier; verify-email dùng nó để ẩn link
- * ở bản web vì `web/verify-email.html` không có `.wa-back` (V6).
- */
-export function LearnerAuthBackLink({ className }: { className?: string }) {
+/** Link "Quay lại đăng nhập" trên đầu thẻ form của forgot và reset. */
+export function LearnerAuthBackLink() {
   return (
-    <Link
-      className={className ? `wa-back w-only ${className}` : 'wa-back w-only'}
-      href="/sign-in"
-    >
+    <Link className="wa-back" href="/sign-in">
       <svg className="icon" aria-hidden="true">
         <use href="#i-arrow-left" />
       </svg>
@@ -48,10 +36,9 @@ export function LearnerAuthBackLink({ className }: { className?: string }) {
 }
 
 /**
- * Dòng `.wa-switch` của mẫu web: sign-in trỏ sang /sign-up và ngược lại. Bản
- * mobile cố ý không có link này (test "does not contain previous account link
- * text" của M2.1c), nên nó `.w-only` và chỉ được truyền vào form ở bản web qua
- * slot `switchLink`.
+ * Dòng `.wa-switch`: sign-in trỏ sang /sign-up và ngược lại, truyền vào form qua
+ * slot `switchLink`. Hiện ở mọi khổ (PO Q547); form không có slot thì không có
+ * dòng này (test "does not contain previous account link text" của M2.1c).
  */
 export function LearnerAuthSwitch({
   target,
@@ -60,7 +47,7 @@ export function LearnerAuthSwitch({
 }) {
   const toSignUp = target === 'sign-up';
   return (
-    <p className="wa-switch w-only">
+    <p className="wa-switch">
       {toSignUp ? 'Chưa có tài khoản? ' : 'Đã có tài khoản? '}
       <Link href={toSignUp ? '/sign-up' : '/sign-in'}>
         {toSignUp ? 'Tạo tài khoản' : 'Đăng nhập'}
@@ -76,21 +63,10 @@ const AUTH_POINTS = [
   'Theo dõi tiến độ theo từng cấp',
 ];
 
-/**
- * Art cao `wa-art--tall` của sign-in, sign-up và verify-email: ảnh minh hoạ,
- * câu giá trị và 3 gạch đầu dòng. Mẫu dùng `#i-check-circle-line` (V5).
- */
-export function LearnerAuthArtTall() {
+/** Câu giá trị và 3 gạch đầu dòng, dùng ở `LearnerAuthFrame` và art dưới đây. */
+export function LearnerAuthValue() {
   return (
-    <aside className="w-auth__art wa-art wa-art--tall w-only">
-      <figure>
-        <img
-          src="/images/learner/welcome-illustration.svg"
-          alt=""
-          width={310}
-          height={492}
-        />
-      </figure>
+    <>
       <h2>Học tiếng Trung theo lộ trình HSK 3.0</h2>
       <ul className="wa-points">
         {AUTH_POINTS.map((point) => (
@@ -102,31 +78,23 @@ export function LearnerAuthArtTall() {
           </li>
         ))}
       </ul>
-    </aside>
+    </>
   );
 }
 
-/**
- * Art rộng `wa-art--wide` của forgot-password và reset-password: ảnh
- * placement-hero 316×136 (chép từ `docs/ui_reference/shared/img/`) và câu về
- * bảo vệ tài khoản.
- */
-export function LearnerAuthArtWide() {
+/** Art cao `wa-art--tall` của `/reminders/off` (năm trang Q546 dùng khung mới). */
+export function LearnerAuthArtTall() {
   return (
-    <aside className="w-auth__art wa-art wa-art--wide w-only">
+    <aside className="w-auth__art wa-art wa-art--tall w-only">
       <figure>
         <img
-          src="/images/learner/placement-hero.png"
+          src="/images/learner/welcome-illustration.svg"
           alt=""
-          width={316}
-          height={136}
+          width={310}
+          height={492}
         />
       </figure>
-      <h2>Tài khoản của bạn được bảo vệ</h2>
-      <p>
-        Liên kết trong email chỉ dùng được một lần và có thời hạn. Tiến độ học
-        của bạn luôn được giữ nguyên.
-      </p>
+      <LearnerAuthValue />
     </aside>
   );
 }

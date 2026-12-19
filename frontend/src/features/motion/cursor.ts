@@ -20,15 +20,29 @@ const RING_LERP = 0.18;
 const STICK_LERP = 0.24;
 const STICK_PULL = 0.08;
 const STICK_PAD = 6;
+const MIN_RING_RADIUS = 12;
 const RING_PX: Partial<Record<Mode, number>> = { hover: 60, merge: 8 };
 const FRAME_MS = 1000 / 60;
 
 type Mode = 'base' | 'hover' | 'stick' | 'merge' | 'text';
 
+/**
+ * Corner of the ring around a stuck control: the control's own corner pushed out
+ * by the padding, never square, so a link with no radius (the brand) is wrapped
+ * like the other header items.
+ */
+export function ringRadius(borderRadius: string) {
+  const first = borderRadius.trim().split(/\s+/u)[0] ?? '';
+  if (first.endsWith('%')) return first;
+  const px = Number.parseFloat(first);
+  return `${Math.max(MIN_RING_RADIUS, (Number.isFinite(px) ? px : 0) + STICK_PAD)}px`;
+}
+
 /** `speed` in px per 60Hz frame. */
 export function stretch(speed: number) {
-  const s = Math.min(speed / 140, 0.3);
-  return { along: 1 + s, across: 1 - 0.55 * s };
+  // PO 19/12: stronger than the template (/140, 0.3) so the drag reads clearly.
+  const s = Math.min(speed / 80, 0.5);
+  return { along: 1 + s, across: 1 - 0.6 * s };
 }
 
 /** `merge`: the calls to action the ring gives way to. */
@@ -108,7 +122,7 @@ export function startCursor(root: HTMLElement, merge: string): () => void {
       set({
         '--w': `${width + STICK_PAD * 2}px`,
         '--h': `${height + STICK_PAD * 2}px`,
-        '--r': getComputedStyle(control).borderRadius,
+        '--r': ringRadius(getComputedStyle(control).borderRadius),
       });
     }
     const ease = (lerp: number) => 1 - (1 - lerp) ** frames;
