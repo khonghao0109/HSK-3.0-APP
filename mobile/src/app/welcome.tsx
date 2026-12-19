@@ -8,6 +8,9 @@ import { color, LEARNER_MAX_WIDTH, semantic, font, hanText } from '../theme/toke
 import { Button } from '../ui/button';
 import { WELCOME_ART } from '../ui/welcome-art';
 
+/** The drawing brings its own cream sky; on the mint canvas it would show as a box. */
+const ART = WELCOME_ART.replaceAll('#fefaf2', semantic.surfaceCanvas);
+
 /** docs/ui_reference/mobile/welcome.html; positions are the mockup's `cqw` values. */
 export default function WelcomeScreen() {
   const { width: windowWidth } = useWindowDimensions();
@@ -30,7 +33,7 @@ export default function WelcomeScreen() {
             importantForAccessibility="no-hide-descendants"
             accessibilityIgnoresInvertColors
           >
-            <SvgXml xml={WELCOME_ART} width={100 * cqw} height={(100 * cqw * 492) / 310} />
+            <SvgXml xml={ART} width={100 * cqw} height={(100 * cqw * 492) / 310} />
           </View>
           <View
             accessible

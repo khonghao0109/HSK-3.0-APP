@@ -172,7 +172,7 @@ function ResultRow({ row, top }: { row: WordRow; top: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  // Navy under the status bar like every app-bar screen; the body keeps the cream canvas (Q2).
+  // Navy under the status bar like every app-bar screen; the body keeps the canvas (Q551).
   safe: { flex: 1, backgroundColor: color.navy900 },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingTop: 14, paddingHorizontal: 18, paddingBottom: space[6] },

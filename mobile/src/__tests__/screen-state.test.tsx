@@ -94,7 +94,7 @@ describe('UI-UP 4a', () => {
     expect(StyleSheet.flatten(screen.getByTestId('Email-focus').props.style).borderWidth).toBe(3);
     await fireEvent(input, 'blur');
     expect(screen.queryByTestId('Email-focus')).toBeNull();
-    expect(before).toMatchObject({ minHeight: 52, fontFamily: 'Inter_400Regular', borderColor: '#8a8079' });
+    expect(before).toMatchObject({ minHeight: 52, fontFamily: 'Inter_400Regular', borderColor: '#6b7f79' });
   });
 
   it('keeps each tab label on one line at the largest text size (MB-08)', async () => {

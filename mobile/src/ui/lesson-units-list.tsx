@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.paper,
   },
   rowLocked: { backgroundColor: color.cream100 },
-  pressed: { backgroundColor: color.jade50 },
+  pressed: { backgroundColor: color.jade100 },
   badge: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   badgeText: { ...hanText, fontSize: fontSize.lg },
   body: { flex: 1, minWidth: 0, gap: 2 },

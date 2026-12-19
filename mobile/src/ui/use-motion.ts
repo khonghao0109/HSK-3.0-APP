@@ -10,7 +10,7 @@ type Timing = { duration: number; easing?: EasingFunction; delay?: number };
 const ARRIVED = new Animated.Value(1);
 
 /** 0 → 1 once, when the component appears; 1 when nothing may move. */
-export function useEntrance({ duration, easing = motion.decelerate, delay = 0 }: Timing): Animated.Value {
+export function useEntrance({ duration, easing = motion.ease, delay = 0 }: Timing): Animated.Value {
   const still = useReducedMotion() !== false;
   const [value] = useState(() => new Animated.Value(still ? 1 : 0));
   useEffect(() => {
@@ -26,7 +26,7 @@ export function useEntrance({ duration, easing = motion.decelerate, delay = 0 }:
  * Follows `target`: drawn there at first, then moving to each new one. null when nothing may move: draw `target`
  * itself then. Not `setValue`: on iOS a jump of a value already on screen lost to the render that asked for it.
  */
-export function useFollow(target: number, { duration, easing = motion.decelerate }: Timing): Animated.Value | null {
+export function useFollow(target: number, { duration, easing = motion.ease }: Timing): Animated.Value | null {
   const still = useReducedMotion() !== false;
   const [value] = useState(() => new Animated.Value(target));
   const at = useRef(target);

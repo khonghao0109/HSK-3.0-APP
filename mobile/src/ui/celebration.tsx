@@ -17,7 +17,7 @@ const ACCENT = 6;
 
 /** What the learner has earned, growing to its size. */
 export function Medal({ children }: { children: ReactNode }) {
-  const value = useEntrance({ duration: motion.slow, easing: motion.emphasized });
+  const value = useEntrance({ duration: motion.slow });
   return <Animated.View style={{ opacity: value, transform: [{ scale: between(value, 0.85, 1) }] }}>{children}</Animated.View>;
 }
 

@@ -15,6 +15,7 @@ import { ProgressBar } from '../ui/progress';
 import { ReviewCard } from '../ui/review-card';
 import { ReviewSummaryScreen } from '../ui/review-summary';
 import { useToast } from '../ui/toast';
+import { useEntrance, useFollow } from '../ui/use-motion';
 import { useReducedMotion } from '../ui/use-reduced-motion';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -85,6 +86,37 @@ describe('entrances', () => {
     await phone(true);
     await render(<FeedbackCard tone="wrong" title="Chưa đúng" />);
     expect(flat(screen.getByTestId('feedback-card'))).toMatchObject({ opacity: 1, transform: [{ translateY: 0 }, { translateX: 0 }] });
+  });
+});
+
+describe('the curve (Q551)', () => {
+  /** cubic-bezier(0.16, 1, 0.3, 1), the web's `--lp-ease`, at a quarter and at half of the time. */
+  const isWebCurve = () => {
+    const { easing } = timing.mock.calls[0][1] as { easing: (at: number) => number };
+    expect(easing(0.25)).toBeCloseTo(0.8256, 3);
+    expect(easing(0.5)).toBeCloseTo(0.9718, 3);
+  };
+
+  it('is the one of the web when something appears', async () => {
+    await phone(false);
+    await renderHook(() => useEntrance({ duration: 300 }));
+    isWebCurve();
+  });
+
+  it('is the one of the web when something follows a value', async () => {
+    await phone(false);
+    const { rerender } = await renderHook(({ to }: { to: number }) => useFollow(to, { duration: 300 }), { initialProps: { to: 0 } });
+    await rerender({ to: 1 });
+    isWebCurve();
+  });
+
+  it.each([
+    ['the medal', () => <Medal><Text>92%</Text></Medal>],
+    ['the dots', () => <CelebrationDots />],
+  ])('is the one of the web for %s', async (_name, ui) => {
+    await phone(false);
+    await render(ui());
+    isWebCurve();
   });
 });
 

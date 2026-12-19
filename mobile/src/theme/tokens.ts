@@ -1,8 +1,19 @@
 import { Easing } from 'react-native';
 
+/** Q549, Q551: the light side of the web's `--lp-*` (frontend learner-shell.css). New code takes these through `semantic`. */
+const mint = {
+  bg: '#f7fcfa',
+  band: '#edf7f3',
+  faint: '#e3f2ec',
+  line: '#d5e8e0',
+  grid: '#cfe5dc',
+  control: '#6b7f79',
+  muted: '#51606a',
+} as const;
+
 /**
- * Values copied from docs/ui_reference/shared/css/tokens.css (mockup design tokens).
- * Only the tokens the M7.7a screens use; add more as later screens need them.
+ * Values from docs/ui_reference/shared/css/tokens.css (mockup design tokens), except cream, sand and stone: those old names
+ * now lead to the mint palette, for the screens whose wave has not come yet (docs/product/ui-sync-waves.md); M-Z removes them.
  */
 export const color = {
   navy900: '#0b1c46',
@@ -15,19 +26,19 @@ export const color = {
   jade100: '#dff4ed',
   blue600: '#1e64e0',
   jade50: '#effaf6',
-  cream50: '#fefaf2',
-  cream100: '#f8f2e6',
-  cream200: '#efe7d8',
+  cream50: mint.bg,
+  cream100: mint.band,
+  cream200: mint.grid,
   amber500: '#f5b40a',
   amber100: '#fff4d6',
   amberText: '#7a5300',
   slate200: '#e2e7ee',
   paper: '#ffffff',
-  sand300: '#e8e4de',
-  sand400: '#d9d3ca',
-  stone500: '#8a8079',
-  stone600: '#6b625c',
-  stone700: '#5a5252',
+  sand300: mint.line,
+  sand400: mint.grid,
+  stone500: mint.control,
+  stone600: mint.muted,
+  stone700: mint.muted,
   slate500: '#6b7686',
   slate700: '#3c4757',
   // AI (web --violet-*); violet700 is for text on violet100.
@@ -49,20 +60,24 @@ export const color = {
 } as const;
 
 export const semantic = {
-  surfaceCanvas: color.cream50,
+  surfaceCanvas: mint.bg,
   surfaceCard: color.paper,
+  /** A note or a quiet block on the canvas. */
+  surfaceBand: mint.band,
+  /** Behind the chosen or current item. */
+  surfaceFaint: mint.faint,
   textStrong: color.navy900,
   textBody: '#2a2f45',
-  textMuted: color.stone600,
-  textSubtle: color.stone500,
-  // 5.9:1 on white; textSubtle is 3.9:1.
-  textPlaceholder: color.stone600,
-  // jade700 is 4:1 on cream; small text needs 4.5:1.
+  textMuted: mint.muted,
+  textSubtle: mint.control,
+  // 6.5:1 on white; textSubtle is 4.2:1.
+  textPlaceholder: mint.muted,
+  // jade700 is 4:1 on the canvas; small text needs 4.5:1.
   textBrand: color.jade800,
-  borderDefault: color.sand300,
-  borderStrong: color.sand400,
+  borderDefault: mint.line,
+  borderStrong: mint.grid,
   // Q429: input borders and the off switch track reach 3:1.
-  borderControl: color.stone500,
+  borderControl: mint.control,
   trackOff: color.slate500,
   // Q74: primary buttons of the welcome/auth flow use jade-800 (5.3:1 with white).
   actionPrimary: color.jade800,
@@ -75,11 +90,11 @@ export const radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;
 /** Height of the large button and of inputs (mockup `--btn-height`, `--input-height`). */
 export const CONTROL_HEIGHT = 52;
 
-/** Web `--elev-1…3` (proposal §1.3): React Native has no layered shadow. */
+/** Web `--elev-1…3` (proposal §1.3) in the green of `--lp-shadow`: React Native has no layered shadow. */
 export const elevation = {
-  e1: { shadowColor: '#14182b', shadowOpacity: 0.05, shadowRadius: 7, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  e2: { shadowColor: '#14182b', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
-  e3: { shadowColor: color.navy900, shadowOpacity: 0.16, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+  e1: { shadowColor: '#0b3c32', shadowOpacity: 0.05, shadowRadius: 7, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  e2: { shadowColor: '#0b3c32', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
+  e3: { shadowColor: '#0b3c32', shadowOpacity: 0.16, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
 } as const;
 
 /** Web `--dur-*`, `--ease-*`, `--rise` (proposal §1.3), in ms and points. */
@@ -95,20 +110,21 @@ export const motion = {
   pulse: 450,
   stroke: 500,
   rise: 8,
+  // Only the flashcard: with `ease` it is past half of its turn after two frames.
   standard: Easing.bezier(0.2, 0, 0, 1),
-  decelerate: Easing.bezier(0, 0, 0, 1),
-  emphasized: Easing.bezier(0.05, 0.7, 0.1, 1),
+  // Q551: the web's `--lp-ease`, for everything that appears or follows a value.
+  ease: Easing.bezier(0.16, 1, 0.3, 1),
 } as const;
 
 /** Local colours of `.m03` (Tra từ, Ôn tập) in mobile/css/m03.css. */
 export const m03 = {
-  line: '#e9e7e4',
-  lineSoft: '#efedea',
-  ink: '#101528',
+  line: mint.line,
+  lineSoft: mint.faint,
+  ink: color.navy900,
   jade: color.jade800,
   jadeLine: '#a9dcc6',
-  sunken: '#f6f5f2',
-  grayButton: color.stone500,
+  sunken: mint.band,
+  grayButton: mint.control,
   blueSoft: '#e4eaf8',
   blueInk: '#1a4cae',
 } as const;

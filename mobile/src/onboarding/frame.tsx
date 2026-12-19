@@ -31,7 +31,7 @@ export function OnboardingFrame({
 }) {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      {/* Cream: Home may stay mounted underneath with light icons. */}
+      {/* Light: Home may stay mounted underneath with light icons. */}
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.main}>
         <View style={styles.top}>
@@ -69,7 +69,7 @@ export function OnboardingFrame({
 
 export const obStyles = StyleSheet.create({
   h2: { marginTop: 30, fontFamily: font.sansSemiBold, fontSize: 19, color: color.navy900 },
-  // `.mc-note`: sand box with a jade info icon.
+  // `.mc-note`: mint box with a jade info icon.
   note: {
     marginTop: 16,
     flexDirection: 'row',
