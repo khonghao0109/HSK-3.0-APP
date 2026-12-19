@@ -68,7 +68,14 @@ test.describe('Onboarding look (Q548)', () => {
     expect(await pageColour(page)).toBe(LIGHT);
     await page.goto('/onboarding/goal');
     expect(await pageColour(page)).toBe(LIGHT);
+    // Signed out, so `/` is the home page and not a redirect back here.
+    const theme = (await context.cookies()).filter(
+      (cookie) => cookie.name === 'hanlo_theme',
+    );
+    await context.clearCookies();
+    await context.addCookies(theme);
     await page.goto('/');
+    await expect(page).toHaveURL(new URL('/', baseURL!).href);
     await expect(page.locator('.lp2')).toHaveAttribute('data-theme', 'light');
   });
 

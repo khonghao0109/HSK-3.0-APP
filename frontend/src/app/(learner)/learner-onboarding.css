@@ -264,6 +264,15 @@
   .learner-app .lp2.obn .icon {
     color: CanvasText !important;
   }
+  /* The selected level and the checked switch opt out of forcing, so the
+     transparent outline of the ring would stay invisible there. */
+  .learner-app
+    .lp2.obn
+    :is(.ob-option, .goal, .minute, .levels button, .input):focus-visible,
+  .learner-app .lp2.obn .switch input:focus-visible + span {
+    outline-color: CanvasText;
+    box-shadow: none;
+  }
 }
 
 @media print {
