@@ -58,7 +58,7 @@ const flat = (node: { props: { style?: unknown } }) => StyleSheet.flatten(node.p
 
 // Values from docs/ui_reference/mobile/css/course.css (.mc-option, .mc-rec, .mc-note).
 describe('onboarding course matches the mockup (M7.7b-UI)', () => {
-  it('draws the picked card, icon tile, recommendation pill and sand note like .mc-*', async () => {
+  it('draws the picked card, icon tile, recommendation pill and mint note like .mc-*', async () => {
     await show(OnboardingCourseScreen, () => ({ courses }));
     const picked = flat(await screen.findByRole('radio', { name: 'Chủ đề HSK 3.0' }));
     expect(picked).toMatchObject({ borderWidth: 2, borderColor: '#0ea286', backgroundColor: '#fbfefc' });
@@ -66,7 +66,7 @@ describe('onboarding course matches the mockup (M7.7b-UI)', () => {
     expect(flat(screen.getAllByTestId('course-icon')[0])).toMatchObject({ width: 44, height: 44, borderRadius: 12, backgroundColor: '#e7ebf5' });
     expect(flat(screen.getByTestId('course-rec'))).toMatchObject({ backgroundColor: '#fff4d6', borderRadius: 999 });
     expect(flat(screen.getByText('Gợi ý cho người mới')).color).toBe('#7a5300');
-    expect(flat(screen.getByTestId('ob-note'))).toMatchObject({ backgroundColor: '#f8f2e6', borderWidth: 1, borderRadius: 12 });
+    expect(flat(screen.getByTestId('ob-note'))).toMatchObject({ backgroundColor: '#edf7f3', borderWidth: 1, borderRadius: 12 });
   });
 });
 
@@ -79,9 +79,9 @@ describe('onboarding plan matches the mockup (M7.7b-UI)', () => {
     expect(values.map((v) => v.fontSize)).toEqual([45.6, 45.6, 45.6]);
     // Picked 15 is jade, 30 "Tăng tốc" is always red, 10 stays navy.
     expect(values.map((v) => v.color)).toEqual(['#0b1c46', '#0ea286', '#e2553a']);
-    expect(flat(screen.getAllByTestId('minute-label')[0])).toMatchObject({ marginTop: 12, fontSize: 13, color: '#6b625c' });
+    expect(flat(screen.getAllByTestId('minute-label')[0])).toMatchObject({ marginTop: 12, fontSize: 13, color: '#51606a' });
     expect(flat(screen.getByTestId('plan-remind'))).toMatchObject({ borderWidth: 1, borderRadius: 14, backgroundColor: '#ffffff' });
-    expect(flat(screen.getByTestId('plan-tip'))).toMatchObject({ backgroundColor: '#f8f2e6', borderRadius: 14, paddingVertical: 22 });
+    expect(flat(screen.getByTestId('plan-tip'))).toMatchObject({ backgroundColor: '#edf7f3', borderRadius: 14, paddingVertical: 22 });
     const toggle = screen.getByRole('switch', { name: 'Nhận nhắc nhở học tập' });
     expect(toggle.props.thumbTintColor ?? toggle.props.thumbColor).toBe('#ffffff');
   });
@@ -212,17 +212,17 @@ describe('courses match the mockup (M7.7b-UI)', () => {
     course('K4', 'textbook', 'Giáo trình K4', { enrolled: true, isCurrent: true }),
     course('BIZ', 'specialty', 'Thương mại', { enrolled: true }),
   ];
-  it('draws pill chips, a sand note and one action row per card', async () => {
+  it('draws pill chips, a mint note and one action row per card', async () => {
     await show(CoursesScreen, () => ({ courses: list }));
     await screen.findByText('Chọn khoá để học');
-    expect(flat(screen.getByTestId('courses-note'))).toMatchObject({ backgroundColor: '#f8f2e6', borderWidth: 1, borderRadius: 12 });
+    expect(flat(screen.getByTestId('courses-note'))).toMatchObject({ backgroundColor: '#edf7f3', borderWidth: 1, borderRadius: 12 });
     expect(flat(screen.getAllByTestId('course-kind')[0])).toMatchObject({ backgroundColor: '#e7ebf5', borderRadius: 999, minHeight: 24 });
-    expect(flat(screen.getAllByTestId('course-ver')[0])).toMatchObject({ borderWidth: 1, borderColor: '#d9d3ca', borderRadius: 999 });
+    expect(flat(screen.getAllByTestId('course-ver')[0])).toMatchObject({ borderWidth: 1, borderColor: '#cfe5dc', borderRadius: 999 });
     expect(flat(screen.getByTestId('status-current'))).toMatchObject({ backgroundColor: '#067a60', marginLeft: 'auto' });
     expect(flat(screen.getByTestId('status-following'))).toMatchObject({ borderColor: '#028e6a', backgroundColor: '#effaf6' });
     const rows = screen.getAllByTestId('course-actions').map(flat);
     expect(rows[0]).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, paddingTop: 10 });
-    expect(flat(screen.getByRole('button', { name: 'Theo dõi' }))).toMatchObject({ minHeight: 44, backgroundColor: '#ffffff', borderColor: '#e8e4de' });
+    expect(flat(screen.getByRole('button', { name: 'Theo dõi' }))).toMatchObject({ minHeight: 44, backgroundColor: '#ffffff', borderColor: '#d5e8e0' });
     expect(flat(screen.getAllByTestId('course-card')[1])).toMatchObject({ borderWidth: 2, borderColor: '#028e6a' });
   });
 });
@@ -251,7 +251,7 @@ describe('course detail matches the mockup (M7.7b-UI)', () => {
     const summary = await screen.findByTestId('course-summary');
     expect(flat(summary)).toMatchObject({ gap: 8, padding: 14, borderRadius: 14, borderWidth: 1, backgroundColor: '#ffffff' });
     expect(screen.queryByText('Cách mở bài')).toBeNull();
-    expect(flat(screen.getByTestId('course-rule'))).toMatchObject({ fontSize: 13, color: '#5a5252' });
+    expect(flat(screen.getByTestId('course-rule'))).toMatchObject({ fontSize: 13, color: '#51606a' });
     expect(screen.getByText('Cấp 1 · Bài một')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Học tiếp bài Bài một' })).toBeTruthy();
     expect(flat(screen.getByRole('button', { name: /^Cấp 1, 2 bài/ }))).toMatchObject({ minHeight: 60, paddingVertical: 10 });

@@ -234,7 +234,7 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.navy900 },
-  // Cream canvas as the rest of the app (Q2).
+  // The canvas, as the rest of the app (Q551).
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   state: { flexGrow: 1, justifyContent: 'center', padding: space[4] },
   main: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingTop: 0, paddingLeft: 20, paddingRight: 21, paddingBottom: space[6] },

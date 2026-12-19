@@ -27,14 +27,22 @@ function contrast(a, b) {
 describe('theme contrast (UI-UP 4a, Q93, Q428, Q429)', () => {
   it.each([
     ['MB-01 question bubble in the AI chat', color.paper, color.violet600],
-    ['MB-04 small brand text on cream', semantic.textBrand, color.cream50],
+    ['MB-04 small brand text on the canvas', semantic.textBrand, semantic.surfaceCanvas],
+    ['brand text on the band', semantic.textBrand, semantic.surfaceBand],
+    ['brand text on the tint of a chosen item', semantic.textBrand, semantic.surfaceFaint],
+    ['muted text on the canvas', semantic.textMuted, semantic.surfaceCanvas],
+    ['muted text on the band', semantic.textMuted, semantic.surfaceBand],
+    ['muted text on the tint of a chosen item', semantic.textMuted, semantic.surfaceFaint],
+    ['amber text on the canvas', color.amberText, semantic.surfaceCanvas],
+    ['error text on the canvas', color.red700, semantic.surfaceCanvas],
     ['MB-05 letter of a chosen option', color.paper, semantic.actionPrimary],
     ['MB-06 placeholder', semantic.textPlaceholder, color.paper],
     ['MB-11 violet text on its tint', color.violet700, color.violet100],
     ['MB-12 module 03 green text', m03.jade, color.paper],
     ['MB-29 darkest day of the review calendar', color.paper, reviewHeat[5]],
-    ['small cinnabar text', color.cinnabar700, color.cream50],
+    ['small cinnabar text', color.cinnabar700, semantic.surfaceCanvas],
     ['MB-30 badge and destructive buttons', color.paper, color.red700],
+    ['muted text on a neutral tile or chip', semantic.textMuted, color.slate200],
     ['error text on its tint', color.red800, color.red100],
   ])('%s: text reaches 4.5:1', (_name, text, background) => {
     expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
@@ -42,12 +50,39 @@ describe('theme contrast (UI-UP 4a, Q93, Q428, Q429)', () => {
 
   it.each([
     ['MB-07 input border', semantic.borderControl, color.paper],
+    ['input border on the canvas', semantic.borderControl, semantic.surfaceCanvas],
     ['MB-07 switch track when off', semantic.trackOff, color.paper],
-    ['MB-07 progress fill on its track', color.jade700, color.sand300],
+    ['MB-07 progress fill on its track', color.jade700, semantic.borderDefault],
     ['MB-07 clear button of the search box', m03.grayButton, color.paper],
     ['focus ring', semantic.focus, color.paper],
   ])('%s reaches 3:1', (_name, part, next) => {
     expect(contrast(part, next)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/** Q549, Q551: the light side of the web's `--lp-*` (frontend learner-shell.css), copied here by hand. */
+describe('one mint palette with the web', () => {
+  it('uses the web colours', () => {
+    expect(semantic).toMatchObject({
+      surfaceCanvas: '#f7fcfa',
+      surfaceCard: '#ffffff',
+      surfaceBand: '#edf7f3',
+      surfaceFaint: '#e3f2ec',
+      textStrong: '#0b1c46',
+      textBody: '#2a2f45',
+      textMuted: '#51606a',
+      textBrand: '#067a60',
+      borderDefault: '#d5e8e0',
+      borderStrong: '#cfe5dc',
+      borderControl: '#6b7f79',
+    });
+  });
+
+  it('leaves no warm grey or cream behind the old names', () => {
+    const warm = ([, hex]) => /^#[0-9a-f]{6}$/i.test(hex) && parseInt(hex.slice(1, 3), 16) > parseInt(hex.slice(5, 7), 16);
+    const old = Object.entries({ ...color, ...m03 }).filter(([name]) => /^(cream|sand|stone|line|sunken|grayButton)/.test(name));
+    expect(old.length).toBeGreaterThan(9);
+    expect(old.filter(warm)).toEqual([]);
   });
 });
 

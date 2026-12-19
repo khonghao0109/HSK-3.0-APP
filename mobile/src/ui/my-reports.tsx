@@ -129,10 +129,10 @@ export function MyReports() {
 }
 
 const CHIP: Record<ReportStatus, { backgroundColor: string; color: string }> = {
-  new: { backgroundColor: color.cream100, color: color.stone700 },
+  new: { backgroundColor: color.slate200, color: semantic.textMuted },
   in_progress: { backgroundColor: color.amber100, color: color.amberText },
   resolved: { backgroundColor: color.jade100, color: color.jade800 },
-  rejected: { backgroundColor: color.cream100, color: color.stone700 },
+  rejected: { backgroundColor: color.slate200, color: semantic.textMuted },
 };
 
 function Ticket({ report, titleRef, divided, onAppeal }: { report: MyReport; titleRef?: Ref<ComponentRef<typeof Text>>; divided: boolean; onAppeal: () => void }) {

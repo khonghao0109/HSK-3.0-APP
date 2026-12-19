@@ -1,6 +1,6 @@
 /** "Chấm thanh điệu" on the recorded sheet (M7.2 Pha 1c; Q500, Q505, Q528; api.md A.17). */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { getConsentGate } from '../auth/app-session';
@@ -184,6 +184,14 @@ describe('the result', () => {
     }
     expect(screen.queryByText(/\/100/)).toBeNull();
     expect(shown(CHECK)).toBe(false);
+  });
+
+  it('gives a syllable it could not judge a neutral tile, not the green of a right one', async () => {
+    syllables = [syllable('好', 'hǎo', 3, 3, 'correct'), syllable('骂', 'mà', 4, null, 'uncertain')];
+    await open();
+    await press(CHECK);
+    const tiles = syllables.map((_one, index) => StyleSheet.flatten(screen.getByTestId(`tone-${index}`).props.style).backgroundColor);
+    expect(tiles).toEqual(['#effaf6', '#e2e7ee']);
   });
 
   it('is read out: a live region, announced on iOS, with the focus on its title', async () => {

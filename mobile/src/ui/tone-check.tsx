@@ -25,7 +25,7 @@ const LOOK: Record<PronunciationSyllable['verdict'], { icon: IconName; fg: strin
   correct: { icon: 'check-circle', fg: color.jade800, bg: color.jade50 },
   close: { icon: 'alert-triangle', fg: color.amberText, bg: color.amber100 },
   wrong: { icon: 'x-circle', fg: color.red800, bg: color.red100 },
-  uncertain: { icon: 'help-circle', fg: color.slate700, bg: color.cream100 },
+  uncertain: { icon: 'help-circle', fg: color.slate700, bg: color.slate200 },
 };
 
 /**

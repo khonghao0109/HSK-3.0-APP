@@ -61,7 +61,7 @@ export default function ConsentScreen() {
           Điều khoản & quyền riêng tư
         </Text>
       </View>
-      {/* The status-bar strip stays navy like the app bar; the body below is cream. */}
+      {/* The status-bar strip stays navy like the app bar; the body below is mint. */}
       <SafeAreaView testID="consent-body" style={styles.body} edges={['bottom']}>
         {data && data.length > 0 ? <ConsentForm docs={data} /> : <ScreenState status={status} onRetry={retry} />}
       </SafeAreaView>
