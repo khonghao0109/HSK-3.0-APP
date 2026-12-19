@@ -174,10 +174,10 @@ describe('sign-in page — khung auth dùng chung (Q546)', () => {
     expect(html).toContain('Học tiếng Trung theo lộ trình HSK 3.0');
   });
 
-  it('adds the web-only switch link to sign-up (mẫu .wa-switch)', async () => {
+  it('adds the switch link to sign-up at every width (Q547)', async () => {
     const { container } = render(await page());
     const switchLine = container.querySelector('p.wa-switch');
-    expect(switchLine).toHaveClass('w-only');
+    expect(switchLine).not.toHaveClass('w-only');
     expect(switchLine).toHaveTextContent('Chưa có tài khoản?');
     expect(switchLine?.querySelector('a')?.getAttribute('href')).toBe(
       '/sign-up',
