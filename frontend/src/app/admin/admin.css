@@ -7,34 +7,52 @@
  * styles.css (styles.css còn phục vụ learner tới khi C3 dọn rule admin cũ).
  *
  * Mọi màu hex chỉ nằm trong khối token dưới đây; component chỉ dùng biến.
- * Q92: mục sidebar đang chọn và nút chính nền --adm-jade-800.
+ * Q550: màu theo khu học viên (tông mint, chỉ sáng), thay nền navy của
+ * Q88/Q92/Q94; bố cục giữ nguyên.
  * Q12: vòng focus jade-700 đặc 3px.
  */
 
 .admin-app {
-  /* ----- Token primitive (copy từ docs/ui_reference/shared/css/tokens.css,
-     chỉ biến admin dùng) ----- */
-  --adm-navy-900: #0b1c46;
-  --adm-navy-850: #0a224a;
-  --adm-navy-100: #e7ebf5;
+  color-scheme: light;
 
-  --adm-jade-800: #067a60;
-  --adm-jade-700: #028e6a;
-  --adm-jade-600: #0ea286;
-  --adm-jade-200: #bfe9dc;
-  --adm-jade-100: #dff4ed;
-  --adm-jade-50: #effaf6;
+  /* ----- Màu (Q550): vế sáng của `--lp-*` trong (learner)/learner-shell.css.
+     Chép giá trị, không import, để admin không kéo CSS khu học viên;
+     admin-states.spec.tsx so hai bên. ----- */
+  --adm-bg: #f7fcfa;
+  --adm-band: #edf7f3;
+  --adm-card: #ffffff;
+  --adm-line: #d5e8e0;
+  --adm-ink: #0b1c46;
+  --adm-text: #2a2f45;
+  --adm-muted: #51606a;
+  --adm-accent: #067a60;
+  --adm-mint: #0c9379;
+  --adm-faint: #e3f2ec;
+  --adm-grid: #cfe5dc;
+  --adm-glow: rgb(25 179 148 / 14%);
+  --adm-shadow: rgb(11 60 50 / 10%);
+  --adm-control: #6b7f79;
+  --adm-icon: #028e6a;
+  --adm-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Mục đang chọn: vạch ngắn rồi nền nhạt, như --lp-ind. */
+  --adm-ind:
+    linear-gradient(var(--adm-accent) 0 0) 0 50% / 3px 24px no-repeat,
+    linear-gradient(90deg, var(--adm-faint), var(--adm-band));
 
-  --adm-paper: #ffffff;
-  --adm-slate-50: #f6f7f9;
-  --adm-slate-100: #eef1f5;
-  --adm-slate-200: #e2e7ee;
-  --adm-slate-300: #cfd6e0;
-  /* slate-500 của mẫu (#6b7686) trên nền slate-50 chỉ đạt 4,3:1 < 4,5
-     (axe color-contrast) → app dùng #5f6b7f (5,03:1 trên slate-50, 5,39:1
-     trên trắng). Lệch mẫu có chủ đích, cùng hướng Q12/Q23/Q86. */
-  --adm-slate-500: #5f6b7f;
-  --adm-slate-700: #3c4757;
+  /* Tên cũ mà CSS từng trang còn dùng, trỏ sang bảng màu trên. */
+  --adm-navy-900: var(--adm-ink);
+  --adm-jade-800: var(--adm-accent);
+  --adm-jade-700: var(--adm-icon);
+  --adm-jade-600: var(--adm-mint);
+  --adm-jade-200: var(--adm-grid);
+  --adm-jade-100: var(--adm-faint);
+  --adm-jade-50: var(--adm-band);
+  --adm-paper: var(--adm-card);
+  --adm-slate-50: var(--adm-bg);
+  --adm-slate-100: var(--adm-faint);
+  --adm-slate-200: var(--adm-line);
+  --adm-slate-300: var(--adm-grid);
+  --adm-slate-500: var(--adm-control);
 
   --adm-red-600: #e0453a;
   /* chữ trắng trên red-600 chỉ 4,13:1 → nút danger dùng #c73429 (5,31:1). */
@@ -49,15 +67,12 @@
   --adm-blue-100: #e5eefc;
   --adm-blue-text: #1a4fae;
 
-  /* Chữ/icon trên nền navy (sidebar, topbar ≤900px) */
+  /* Ô xem trước video (admin-videos.css). */
+  --adm-navy-850: #0a224a;
   --adm-on-navy: #d6deee;
-  --adm-on-navy-muted: #b9c4da;
-  /* Q94: chữ mục chưa có trang — #8a9bbd đạt 5,60:1 trên navy-850 (#0a224a). */
-  --adm-nav-soon-text: #8a9bbd;
-  --adm-on-navy-hover: rgb(255 255 255 / 7%);
   --adm-backdrop-bg: rgb(7 20 48 / 40%);
 
-  --adm-table-hover: #fbfcfd;
+  --adm-table-hover: var(--adm-band);
   --adm-code-bg: #102337;
   --adm-code-text: #cbe9e1;
 
@@ -75,6 +90,7 @@
   --adm-sp-6: 24px;
   --adm-r-sm: 8px;
   --adm-r-md: 12px;
+  --adm-r-xl: 20px;
   --adm-r-pill: 999px;
   --adm-dur-fast: 150ms;
   --adm-dur: 200ms;
@@ -91,22 +107,26 @@
   --adm-elev-0: none;
   --adm-elev-1: 0 1px 2px rgb(20 24 43 / 4%), 0 4px 14px rgb(20 24 43 / 5%);
   --adm-elev-2: 0 2px 4px rgb(20 24 43 / 6%), 0 8px 24px rgb(20 24 43 / 8%);
+  --adm-elev-sidebar: 0 20px 40px -28px var(--adm-shadow);
+  --adm-elev-state: 0 24px 64px -32px var(--adm-shadow);
   --adm-elev-3: 0 10px 30px rgb(11 28 70 / 16%);
-  /* Q429: viền ô nhập 5,39:1 trên trắng (slate-200 chỉ 1,24:1, WCAG 1.4.11). */
-  --adm-border-control: var(--adm-slate-500);
+  /* Q429: viền ô nhập 4,25:1 trên trắng, 4,10:1 trên nền (WCAG 1.4.11). */
+  --adm-border-control: var(--adm-control);
   /* A-04: lớp semantic, cùng tên với learner.css (tiền tố --adm-). */
-  --adm-text-strong: var(--adm-navy-900);
-  --adm-text-body: var(--adm-slate-700);
-  --adm-text-muted: var(--adm-slate-500);
-  --adm-surface-card: var(--adm-paper);
-  --adm-surface-canvas: var(--adm-slate-50);
-  --adm-border-default: var(--adm-slate-200);
+  --adm-text-strong: var(--adm-ink);
+  --adm-text-body: var(--adm-text);
+  --adm-text-muted: var(--adm-muted);
+  --adm-surface-card: var(--adm-card);
+  --adm-surface-canvas: var(--adm-bg);
+  --adm-border-default: var(--adm-line);
   --adm-shadow-knob: 0 1px 2px rgb(0 0 0 / 20%);
 
-  /* Font: đúng họ/weight learner nạp (Inter + Noto Sans SC), biến do
-     admin-fonts.ts (next/font) đặt lên wrapper. */
+  /* Font: đúng họ/weight learner nạp, biến do admin-fonts.ts (next/font)
+     đặt lên wrapper. Serif cho tên thương hiệu và tiêu đề trạng thái. */
   --adm-font-sans:
     var(--font-inter), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --adm-font-serif:
+    var(--font-noto-serif), 'Noto Serif', Georgia, 'Times New Roman', serif;
   --adm-font-cn: var(--font-noto-sans-sc), 'PingFang SC', sans-serif;
   --adm-font-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
 
@@ -120,7 +140,10 @@
   --adm-topbar-h: 60px;
 
   /* ----- Nền móng trong phạm vi admin ----- */
-  background: var(--adm-surface-canvas);
+  background:
+    radial-gradient(720px 420px at 88% -80px, var(--adm-glow), transparent)
+      top / 100% 640px no-repeat,
+    var(--adm-surface-canvas);
   color: var(--adm-text-body);
   font-family: var(--adm-font-sans);
   font-size: var(--adm-fs-md);
@@ -176,6 +199,12 @@
 .admin-app .adm-break-anywhere {
   overflow-wrap: anywhere;
 }
+/* Đè bản chung trong styles.css (còn dùng cho khu học viên). */
+.admin-app .skip-link {
+  border-radius: var(--adm-r-md);
+  color: var(--adm-card);
+  background: var(--adm-accent);
+}
 
 /* ===================== Khung (admin.css + m06.css của mẫu) ===================== */
 .admin-app .adm-shell {
@@ -188,35 +217,57 @@
   position: sticky;
   top: 0;
   height: 100vh;
-  overflow-y: auto;
+  padding: var(--adm-sp-4) 0 var(--adm-sp-4) var(--adm-sp-4);
+}
+/* Thẻ nổi trong cột 232px như sidebar khu học viên (Q545, Q550). */
+.admin-app .adm-sidebar__card {
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--adm-sp-3);
+  scrollbar-width: thin;
   display: flex;
   flex-direction: column;
   gap: var(--adm-sp-2);
-  padding: var(--adm-sp-5) var(--adm-sp-3) var(--adm-sp-4);
-  background: var(--adm-navy-850);
-  color: var(--adm-on-navy);
+  padding: var(--adm-sp-4) var(--adm-sp-2) var(--adm-sp-3);
+  border: 1px solid var(--adm-line);
+  border-radius: var(--adm-r-xl);
+  background:
+    radial-gradient(
+        220px 150px at 0 0,
+        color-mix(in srgb, var(--adm-mint) 22%, transparent),
+        transparent
+      )
+      no-repeat,
+    linear-gradient(var(--adm-faint), transparent) top / 100% 168px no-repeat,
+    var(--adm-card);
+  box-shadow: var(--adm-elev-sidebar);
+  /* jade-700 chỉ 2,9:1 trên góc đậm nhất của đầu thẻ; accent 3,7:1. */
+  --adm-focus-ring: 0 0 0 3px var(--adm-accent);
 }
 
 .admin-app .adm-brand {
   display: flex;
   align-items: center;
   gap: var(--adm-sp-2);
-  padding: var(--adm-sp-1) var(--adm-sp-2) var(--adm-sp-6);
-  color: var(--adm-paper);
+  padding: var(--adm-sp-1) var(--adm-sp-2) var(--adm-sp-4);
+  color: var(--adm-text-strong);
+  font-family: var(--adm-font-serif);
   font-weight: 600;
-  font-size: var(--adm-fs-xl);
+  font-size: var(--adm-fs-lg);
   text-decoration: none;
   white-space: nowrap;
+  position: relative;
 }
 .admin-app .adm-brand__mark {
   width: 1.75rem;
   height: 1.75rem;
-  border-radius: 50%;
-  background: var(--adm-jade-600);
+  border-radius: var(--adm-r-sm);
+  background: var(--adm-ink);
   display: grid;
   place-items: center;
   flex: none;
-  color: var(--adm-paper);
+  color: var(--adm-card);
 }
 
 .admin-app .adm-nav {
@@ -224,7 +275,7 @@
   /* minmax(0, 1fr): chặn track khỏi phình theo max-content của nhãn nowrap
      (mục + badge "Sắp có" dài), label co lại còn ellipsis. */
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--adm-sp-2);
+  gap: 2px;
 }
 .admin-app .adm-nav__item,
 .admin-app .adm-collapse {
@@ -234,34 +285,49 @@
   min-height: 44px;
   padding: 0 var(--adm-sp-3);
   border: 0;
-  border-radius: var(--adm-r-sm);
+  border-radius: var(--adm-r-md);
   background: none;
   width: 100%;
-  color: inherit;
+  color: var(--adm-text-body);
   font-size: var(--adm-fs-md);
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  position: relative;
+}
+.admin-app :is(.adm-nav__item, .adm-collapse) > .adm-icon {
+  color: var(--adm-text-muted);
 }
 .admin-app .adm-nav__item:hover,
 .admin-app .adm-collapse:hover {
-  background: var(--adm-on-navy-hover);
-  color: var(--adm-paper);
+  background: color-mix(in srgb, var(--adm-accent) 6%, transparent);
+  color: var(--adm-text-strong);
 }
-/* Q92: mục đang chọn nền --adm-jade-800, chữ trắng 5,3:1. */
 .admin-app .adm-nav__item[aria-current='page'] {
-  background: var(--adm-jade-800);
-  color: var(--adm-paper);
+  background: var(--adm-ind);
+  color: var(--adm-accent);
   font-weight: 600;
 }
-/* Q94: mục chưa có trang — không link, không chip, chữ nhạt đạt AA. */
-.admin-app .adm-nav__item--soon {
-  cursor: default;
-  color: var(--adm-nav-soon-text);
+.admin-app :is(.adm-nav__item, .adm-collapse):hover > .adm-icon,
+.admin-app .adm-nav__item[aria-current='page'] > .adm-icon {
+  color: var(--adm-accent);
 }
+/* Q94: mục chưa có trang — không link, không chip, chữ nhạt đạt AA. */
+.admin-app .adm-nav__item--soon,
 .admin-app .adm-nav__item--soon:hover {
+  cursor: default;
   background: none;
-  color: var(--adm-nav-soon-text);
+  color: var(--adm-text-muted);
+  font-weight: 400;
+}
+.admin-app .adm-nav__item--soon:hover > .adm-icon {
+  color: var(--adm-text-muted);
+}
+@media (forced-colors: active) {
+  .admin-app .adm-nav__item[aria-current='page'] {
+    border: 2px solid Highlight;
+  }
 }
 .admin-app .adm-nav__label {
   min-width: 0;
@@ -280,9 +346,17 @@
   .admin-app .adm-shell--collapsed {
     grid-template-columns: var(--adm-sidebar-w-collapsed) minmax(0, 1fr);
   }
+  .admin-app .adm-shell--collapsed .adm-sidebar {
+    padding-left: var(--adm-sp-2);
+  }
+  /* Khuất mắt nhưng vẫn là tên của link (display: none làm mất tên đọc). */
   .admin-app .adm-shell--collapsed .adm-nav__label,
   .admin-app .adm-shell--collapsed .adm-brand__label {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .admin-app .adm-shell--collapsed .adm-nav__item,
   .admin-app .adm-shell--collapsed .adm-collapse {
@@ -306,7 +380,7 @@
   flex-direction: column;
 }
 
-/* ----- Thanh trên 60px trắng (TL-7: không ô tìm kiếm, chuông, badge) ----- */
+/* ----- Thanh trên 60px (TL-7: không ô tìm kiếm, chuông, badge) ----- */
 .admin-app .adm-topbar {
   position: sticky;
   top: 0;
@@ -316,7 +390,8 @@
   gap: var(--adm-sp-3);
   min-height: var(--adm-topbar-h);
   padding: 0 var(--adm-sp-6);
-  background: var(--adm-surface-card);
+  background: color-mix(in srgb, var(--adm-bg) 84%, transparent);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--adm-border-default);
 }
 .admin-app .adm-topbar__end {
@@ -333,9 +408,10 @@
 .admin-app .adm-avatar {
   width: 2.25rem;
   height: 2.25rem;
+  border: 1px solid var(--adm-line);
   border-radius: 50%;
-  background: var(--adm-navy-100);
-  color: var(--adm-text-strong);
+  background: var(--adm-card);
+  color: var(--adm-accent);
   display: grid;
   place-items: center;
   flex: none;
@@ -402,7 +478,7 @@
   border-color: var(--adm-border-default);
 }
 .admin-app .adm-btn--outline:hover {
-  border-color: var(--adm-slate-300);
+  border-color: var(--adm-mint);
   background: var(--adm-surface-canvas);
 }
 .admin-app .adm-btn--ghost {
@@ -454,10 +530,6 @@
   cursor: pointer;
 }
 .admin-app .adm-icon-btn:hover {
-  background: var(--adm-on-navy-hover);
-}
-.admin-app .adm-main .adm-icon-btn:hover,
-.admin-app .adm-topbar .adm-icon-btn:hover {
   background: var(--adm-slate-100);
 }
 /* Nút menu chỉ dành cho drawer ≤900px; desktop thu sidebar bằng "Thu gọn".
@@ -590,18 +662,19 @@
   border-radius: 50%;
   background: currentColor;
 }
-/* chữ jade-800 trên jade-50 = 4,97:1 (mẫu jade-700 chỉ 3,87:1, axe color-contrast). */
+/* accent trên faint 4,59:1; nền đậm hơn màu hover của hàng (band). */
 .admin-app .adm-badge--ok {
-  color: var(--adm-jade-800);
-  background: var(--adm-jade-50);
+  color: var(--adm-accent);
+  background: var(--adm-faint);
 }
 .admin-app .adm-badge--draft {
   color: var(--adm-amber-text);
   background: var(--adm-amber-100);
 }
 .admin-app .adm-badge--muted {
+  border-color: var(--adm-line);
   color: var(--adm-text-muted);
-  background: var(--adm-slate-100);
+  background: var(--adm-card);
 }
 .admin-app .adm-badge--danger {
   color: var(--adm-red-text);
@@ -809,7 +882,7 @@
 }
 .admin-app .adm-flow__step.is-done + .adm-flow__step::before,
 .admin-app .adm-flow__step.is-done::before {
-  border-color: var(--adm-jade-200);
+  border-color: var(--adm-mint);
 }
 .admin-app .adm-flow__dot {
   position: relative;
@@ -985,7 +1058,7 @@
   position: relative;
   overflow: hidden;
   border-radius: var(--adm-r-sm);
-  background: var(--adm-slate-200);
+  background: var(--adm-faint);
 }
 .admin-app .adm-skeleton::after {
   content: '';
@@ -1031,7 +1104,6 @@
   display: grid;
   place-items: center;
   padding: var(--adm-sp-6);
-  background: var(--adm-surface-canvas);
 }
 .admin-app .adm-state-card {
   width: min(100%, 430px);
@@ -1042,15 +1114,16 @@
   text-align: center;
   padding: 32px;
   background: var(--adm-surface-card);
-  border: 1px solid transparent;
-  border-radius: var(--adm-r-md);
-  box-shadow: var(--adm-elev-1);
+  border: 1px solid var(--adm-line);
+  border-radius: 24px;
+  box-shadow: var(--adm-elev-state);
 }
 .admin-app .adm-state-card__brand {
   display: flex;
   align-items: center;
   gap: var(--adm-sp-2);
   color: var(--adm-text-strong);
+  font-family: var(--adm-font-serif);
   font-weight: 600;
   font-size: var(--adm-fs-lg);
   text-decoration: none;
@@ -1061,14 +1134,15 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--adm-jade-50);
-  color: var(--adm-jade-700);
+  background: var(--adm-faint);
+  color: var(--adm-accent);
 }
 .admin-app .adm-state-card__mark--danger {
   background: var(--adm-red-100);
   color: var(--adm-red-text);
 }
 .admin-app .adm-state-card h1 {
+  font-family: var(--adm-font-serif);
   font-size: var(--adm-fs-xl);
   color: var(--adm-text-strong);
   font-weight: 600;
@@ -1279,20 +1353,15 @@
     inset: 0 auto 0 0;
     width: var(--adm-sidebar-w-drawer);
     z-index: 50;
+    padding: var(--adm-sp-2);
     transform: translateX(-100%);
     /* Drawer đóng phải khuất khỏi tab order (visibility), không chỉ trượt
-       khỏi màn; visibility trễ một nhịp để transition trượt ra xong đã. */
+       khỏi màn. */
     visibility: hidden;
-    transition:
-      transform var(--adm-dur),
-      visibility 0s var(--adm-dur);
   }
   .admin-app .adm-shell--drawer-open .adm-sidebar {
     transform: none;
     visibility: visible;
-    transition:
-      transform var(--adm-dur),
-      visibility 0s 0s;
   }
   .admin-app .adm-backdrop {
     position: fixed;
@@ -1314,31 +1383,6 @@
   }
   .admin-app .adm-topbar {
     padding: 0 var(--adm-sp-3);
-    background: var(--adm-navy-850);
-    color: var(--adm-on-navy);
-    border-bottom: 0;
-  }
-  .admin-app .adm-topbar .adm-icon-btn:hover {
-    background: var(--adm-on-navy-hover);
-  }
-  .admin-app .adm-user__name {
-    color: var(--adm-paper);
-  }
-  .admin-app .adm-user__role {
-    color: var(--adm-on-navy-muted);
-  }
-  .admin-app .adm-avatar {
-    background: var(--adm-surface-card);
-    color: var(--adm-text-strong);
-  }
-  .admin-app .adm-topbar__logout {
-    background: transparent;
-    border-color: var(--adm-on-navy-muted);
-    color: var(--adm-paper);
-  }
-  .admin-app .adm-topbar__logout:hover {
-    background: var(--adm-on-navy-hover);
-    border-color: var(--adm-on-navy-muted);
   }
   .admin-app .adm-btn,
   .admin-app .adm-input {
@@ -1420,4 +1464,24 @@
 .admin-app .adm-flow__dot,
 .admin-app .adm-timeline__title span {
   font-variant-numeric: tabular-nums;
+}
+
+/* Chuyển động của khung (Q550: ≤ 200ms); giảm chuyển động thì không gắn. */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-app :is(.adm-nav__item, .adm-collapse, .adm-icon-btn) {
+    transition:
+      background-color var(--adm-dur-fast),
+      color var(--adm-dur-fast);
+  }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  /* visibility trễ một nhịp để drawer trượt ra xong đã. */
+  .admin-app .adm-sidebar {
+    transition:
+      transform var(--adm-dur) var(--adm-ease),
+      visibility 0s var(--adm-dur);
+  }
+  .admin-app .adm-shell--drawer-open .adm-sidebar {
+    transition: transform var(--adm-dur) var(--adm-ease);
+  }
 }

@@ -20,8 +20,8 @@ import { LogoutButton } from './logout-button';
 const SIDEBAR_ID = 'adm-sidebar';
 
 /**
- * Khung admin "Hán Lộ Admin" (M5.0, Q4/Q88/Q92): sidebar 232px navy-850,
- * thanh trên 60px trắng, nút "Thu gọn" thu sidebar về 72px (không nhớ trạng
+ * Khung admin "Hán Lộ Admin" (M5.0, Q4/Q88, màu Q550): sidebar 232px dạng thẻ
+ * sáng, thanh trên 60px, nút "Thu gọn" thu sidebar về 72px (không nhớ trạng
  * thái), ≤900px sidebar thành drawer (nút menu, backdrop, Esc đóng và trả
  * focus về nút menu). Không ô tìm kiếm/chuông/badge trên thanh trên (TL-7).
  */
@@ -60,24 +60,26 @@ export function AdminShell({
         id={SIDEBAR_ID}
         aria-label="Điều hướng quản trị"
       >
-        <Link className="adm-brand" href="/admin">
-          <span className="adm-brand__mark">
-            <AdminIcon name="leaf" className="adm-icon adm-icon--sm" />
-          </span>
-          <span className="adm-brand__label">Hán Lộ Admin</span>
-        </Link>
-        <AdminNavigation onNavigate={closeDrawer} />
-        <div className="adm-sidebar__spacer" />
-        <button
-          className="adm-collapse"
-          type="button"
-          aria-expanded={!collapsed}
-          aria-label="Thu gọn"
-          onClick={() => setCollapsed((value) => !value)}
-        >
-          <AdminIcon name="plus" />
-          <span className="adm-nav__label">Thu gọn</span>
-        </button>
+        <div className="adm-sidebar__card">
+          <Link className="adm-brand" href="/admin">
+            <span className="adm-brand__mark">
+              <AdminIcon name="leaf" className="adm-icon adm-icon--sm" />
+            </span>
+            <span className="adm-brand__label">Hán Lộ Admin</span>
+          </Link>
+          <AdminNavigation onNavigate={closeDrawer} />
+          <div className="adm-sidebar__spacer" />
+          <button
+            className="adm-collapse"
+            type="button"
+            aria-expanded={!collapsed}
+            aria-label="Thu gọn"
+            onClick={() => setCollapsed((value) => !value)}
+          >
+            <AdminIcon name="plus" />
+            <span className="adm-nav__label">Thu gọn</span>
+          </button>
+        </div>
       </aside>
       <button
         className="adm-backdrop"

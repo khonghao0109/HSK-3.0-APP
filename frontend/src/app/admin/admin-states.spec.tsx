@@ -118,6 +118,21 @@ describe('admin CSS (UI-UP 3a, A-01, A-04 to A-06)', () => {
     expect(found(/^\s*border[\w-]*:.*--adm-slate-200/u)).toEqual([]);
   });
 
+  it('Q550: the palette is the light side of the learner --lp-* tokens', () => {
+    const admin = css.find(({ file }) => file === 'admin.css')?.text ?? '';
+    const learner = readFileSync(
+      join(__dirname, '../(learner)/learner-shell.css'),
+      'utf8',
+    );
+    const light = [
+      ...learner.matchAll(
+        /^\s*--lp-([\w-]+): light-dark\(\s*(#\w+|rgb\([^)]*\))/gmu,
+      ),
+    ].map(([, name, value]) => `--adm-${name}: ${value};`);
+    expect(light.length).toBeGreaterThan(10);
+    expect(light.filter((line) => !admin.includes(line))).toEqual([]);
+  });
+
   it('A-05: nothing is heavier than 600', () => {
     expect(found(/font-weight:\s*(7|8|9)00|font-weight:\s*bold/u)).toEqual([]);
   });
