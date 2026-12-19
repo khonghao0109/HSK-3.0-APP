@@ -10,7 +10,7 @@ import { ADMIN_ACTION } from './admin-labels';
 /**
  * Một mảng items duy nhất cho sidebar desktop và drawer ≤900px (TL-6).
  * Mục chưa có trang (Q94): không link, không chip, `aria-disabled`, chữ nhạt
- * đạt AA trên navy-850, "Sắp có" nằm trong tên đọc màn hình và `title`.
+ * đạt AA, "Sắp có" nằm trong tên đọc màn hình và `title`.
  */
 export type AdminNavItem = {
   key: string;

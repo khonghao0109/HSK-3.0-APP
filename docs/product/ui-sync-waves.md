@@ -80,7 +80,7 @@ Trạng thái: ✅ xong, 🟡 chờ review, 🔄 đang làm, ⬜ chưa làm. "Ph
 
 | Đợt | Nội dung | Route / phần dùng chung | Phụ thuộc | Ước lượng, đường tách |
 | --- | --- | --- | --- | --- |
-| ⬜ A-F1 | Token admin theo giao diện học viên (Q550: sidebar thẻ sáng, nền mint, chỉ sáng), khung, `/login`, `/forbidden`, 404, mọi `loading`/`error` | `admin.css` khối `--adm-*`, admin-shell; sửa `admin-console.spec.ts`, `admin-states.spec.tsx` | – (không chạy cùng L-F2a) | 600–1.000 |
+| ✅ A-F1 | Token admin theo giao diện học viên (Q550: sidebar thẻ sáng, nền mint, chỉ sáng), khung, `/login`, `/forbidden`, 404, mọi `loading`/`error` | `admin.css` khối `--adm-*`, admin-shell; sửa `admin-console.spec.ts`, `admin-states.spec.tsx` | – (không chạy cùng L-F2a) | 600–1.000 |
 | ⬜ A-F2a | Chỉ chuyển chỗ: tab/toolbar (`admin-users.css`), switch (`admin-ai.css`), phần cấp/lịch vào `admin.css` | không đổi hiển thị | A-F1 | ~800 |
 | ⬜ A-F2b | Tô lại thành phần: nút, ô nhập, tìm kiếm, bộ lọc, thẻ, panel, bảng, phân trang, huy hiệu trạng thái, luồng duyệt, timeline, lịch sử bản, điều khiển lịch; class hộp thoại chung cho 7 hộp thoại | `admin.css` | A-F2a | ≤ 1.200 |
 | ⬜ A-P1 | Tổng quan, AI Ops, phản hồi AI | `/admin`, `/admin/ai`, `/admin/ai-feedback` | A-F2b | 400–700 |

@@ -585,7 +585,7 @@ test('matches the Hán Lộ Admin shell and adaptive inventory contract', async 
   ).toHaveCount(0);
 });
 
-test('M5.0 (a)(b)(c): khung sidebar desktop đúng mẫu 06, Q88/Q92/Q94', async ({
+test('M5.0 (a)(b)(c): khung sidebar desktop đúng mẫu 06, Q88/Q94, màu Q550', async ({
   page,
 }, testInfo: TestInfo) => {
   test.skip(
@@ -595,31 +595,36 @@ test('M5.0 (a)(b)(c): khung sidebar desktop đúng mẫu 06, Q88/Q92/Q94', async
   await login(page);
   await expect(page).toHaveURL(/\/admin\/exercises/u);
 
-  // (a) sidebar 232px nền navy-850; mục đang chọn nền jade-800 (Q92);
-  // thanh trên 60px nền trắng.
+  // (a) sidebar 232px, thẻ trắng viền mint; mục đang chọn chữ accent trên nền
+  // nhạt có vạch (Q550); thanh trên 60px.
   const frame = await page.evaluate(() => {
     const sidebar = document.querySelector('.adm-sidebar');
+    const card = document.querySelector('.adm-sidebar__card');
     const active = document.querySelector(
       '.adm-nav__item[aria-current="page"]',
     );
     const topbar = document.querySelector('.adm-topbar');
-    if (!sidebar || !active || !topbar) return null;
+    if (!sidebar || !card || !active || !topbar) return null;
     return {
       sidebarWidth: sidebar.getBoundingClientRect().width,
-      sidebarBg: getComputedStyle(sidebar).backgroundColor,
-      activeBg: getComputedStyle(active).backgroundColor,
+      cardBg: getComputedStyle(card).backgroundColor,
+      cardBorder: getComputedStyle(card).borderTopColor,
+      activeColor: getComputedStyle(active).color,
+      activeImage: getComputedStyle(active).backgroundImage,
       activeLabel: active.textContent,
       topbarHeight: topbar.getBoundingClientRect().height,
-      topbarBg: getComputedStyle(topbar).backgroundColor,
+      topbarBorder: getComputedStyle(topbar).borderBottomColor,
     };
   });
   expect(frame).not.toBeNull();
   expect(frame!.sidebarWidth).toBe(232);
-  expect(frame!.sidebarBg).toBe('rgb(10, 34, 74)');
+  expect(frame!.cardBg).toBe('rgb(255, 255, 255)');
+  expect(frame!.cardBorder).toBe('rgb(213, 232, 224)');
   expect(frame!.activeLabel).toBe('Bài tập');
-  expect(frame!.activeBg).toBe('rgb(6, 122, 96)');
+  expect(frame!.activeColor).toBe('rgb(6, 122, 96)');
+  expect(frame!.activeImage).toContain('rgb(227, 242, 236)');
   expect(frame!.topbarHeight).toBe(60);
-  expect(frame!.topbarBg).toBe('rgb(255, 255, 255)');
+  expect(frame!.topbarBorder).toBe('rgb(213, 232, 224)');
 
   // (b) Q94: mục chưa có trang KHÔNG chip, không link, aria-disabled,
   // "Sắp có" trong tên đọc + title; mọi nhãn 1 dòng, mục cao ≤ 44px.
@@ -693,12 +698,18 @@ test('M5.0 (a)(b)(c): khung sidebar desktop đúng mẫu 06, Q88/Q92/Q94', async
     if (!sidebar || !label) return null;
     return {
       sidebarWidth: sidebar.getBoundingClientRect().width,
-      labelDisplay: getComputedStyle(label).display,
+      labelWidth: label.getBoundingClientRect().width,
     };
   });
   expect(collapsed).not.toBeNull();
   expect(collapsed!.sidebarWidth).toBe(72);
-  expect(collapsed!.labelDisplay).toBe('none');
+  expect(collapsed!.labelWidth).toBe(1);
+  // Nhãn khuất mắt nhưng link vẫn có tên đọc (axe link-name).
+  await expect(
+    page.getByRole('link', { name: 'Người dùng', exact: true }),
+  ).toBeVisible();
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations).toEqual([]);
   await collapse.click();
   await expect(collapse).toHaveAttribute('aria-expanded', 'true');
 });
@@ -1068,4 +1079,12 @@ test('an unknown /admin URL keeps the console, focus shows in forced colors, and
   expect(await shimmer()).toBe('adm-shimmer');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await shimmer()).toBe('none');
+  // Q550: the frame does not move either.
+  const item = page.locator('.adm-nav__item').first();
+  await expect(item).toHaveCSS('transition-property', 'all');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(item).toHaveCSS(
+    'transition-property',
+    'background-color, color',
+  );
 });
