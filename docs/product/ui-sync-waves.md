@@ -26,7 +26,7 @@ Trạng thái: ✅ xong, 🔄 đang làm, ⬜ chưa làm. "Phụ thuộc" là đ
 | Đợt | Nội dung | Route / phần dùng chung | Phụ thuộc | Ước lượng, đường tách |
 | --- | --- | --- | --- | --- |
 | ✅ Q540–Q547 | Trang chủ, con trỏ, 5 trang đăng nhập, khung `/learn` (Q545 Pha A) | `/`, `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/verify-email` (khung), sidebar, thanh trên, thanh tab | – | – |
-| 🔄 Q548A | Onboarding | `/onboarding/course`, `/goal`, `/plan`; `StudyReminderSettings` | – | đã giao |
+| ✅ Q548A | Onboarding | `/onboarding/course`, `/goal`, `/plan`; `StudyReminderSettings` | – | đã giao |
 | ⬜ Q548B | Placement | `/onboarding/placement`, `/test`, `/result`, `/review/[id]`; radar | Q548A | B1 = chọn + làm bài, B2 = kết quả + xem lại |
 | ⬜ L-F1 | Cầu token: bảng màu cũ (cream, sand, stone, navy, jade) trỏ sang `--lp-*`; mở `--lp-*` cho toàn gốc học viên. Vẫn luôn sáng trong `/learn` | `learner.css` L4–296, alias trong `learner-web.css`, phạm vi `--lp-*` ở `learner-shell.css` | Q548B | 400–700 |
 | ⬜ L-F2a | Trạng thái và lối thoát | `state.tsx`, `learner-states.css`, lỗi tải mục, `learn-error`, `LearnerNotFound`, lỗi video, lỗi Sổ từ, `LearnerToast` (kể cả đẩy lên ở phòng thi V11), `ConsentPendingBanner`, `LearnerBackButton`, `nav-pending`, `app/not-found.tsx`, `global-error.tsx` (sửa `root-states.spec.tsx`); thêm skip link cho khung học viên | L-F1 | 600–900 |
