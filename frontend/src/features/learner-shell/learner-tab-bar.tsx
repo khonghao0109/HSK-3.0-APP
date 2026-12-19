@@ -4,11 +4,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon } from '@/components/ui/icon';
 
+import { useNavIndicator } from './nav-indicator';
 import { NavPending } from './nav-pending';
 
 /** Learner tab bar (Q1). Ôn tập links to /learn/review since M3.3b (Q271). */
 export function LearnerTabBar() {
   const pathname = usePathname();
+  const nav = useNavIndicator<HTMLElement>(pathname);
   const onHome = pathname === '/learn';
   const onPath =
     pathname === '/learn/path' || pathname.startsWith('/learn/lessons/');
@@ -21,7 +23,7 @@ export function LearnerTabBar() {
     pathname === '/learn/review' || pathname.startsWith('/learn/review/');
 
   return (
-    <nav className="tabbar" aria-label="Điều hướng chính">
+    <nav className="tabbar" aria-label="Điều hướng chính" ref={nav}>
       <Link href="/learn" aria-current={onHome ? 'page' : undefined}>
         <Icon name={onHome ? 'home-fill' : 'home'} />
         Trang chủ

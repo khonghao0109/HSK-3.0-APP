@@ -8,7 +8,9 @@ import { ToastButton } from './learner-toast';
 import { TOAST_COMING_SOON } from './learner-toast-messages';
 import { Icon } from '@/components/ui/icon';
 
+import { useNavIndicator } from './nav-indicator';
 import { NavPending } from './nav-pending';
+import type { ShellLearner } from './shell-learner';
 
 function SoonButton({ icon, label }: { icon: string; label: string }) {
   return (
@@ -52,11 +54,13 @@ export function LearnerSidebarSection({
   return null;
 }
 
+type SidebarProps = { ai: boolean; learner: ShellLearner | null };
+
 /**
- * Web sidebar of the `.w-app` frame from 1024px (Q81, mẫu `web/home.html`).
- * Hidden below 1024px, where the tab bar stays. No sign-out here (Q82). The
- * profile cell shows "Hồ sơ": `/auth/me` returns no name and there is no
- * avatar API yet. `ai` is the layout's server read of the AI status.
+ * Web sidebar of the `.w-app` frame from 1024px (Q81): a floating card since
+ * Q545. Hidden below 1024px, where the tab bar stays. No sign-out here (Q82).
+ * The learner block opens "Hồ sơ"; there is no avatar API, so it shows the
+ * first letter of the name. `ai` and `learner` are the layout's server reads.
  *
  * M2.10d F5: it is rendered on every `/learn` page, the player screens
  * included (their `.w-focus` frame hides it with CSS). Deciding from the URL
@@ -64,13 +68,23 @@ export function LearnerSidebarSection({
  * `/learn/lessons/<id>/practice` URL — Next keeps the URL for a not-found
  * render — so the frame switch moved to `:has()` in learner-web.css.
  */
-export function LearnerSidebar({ ai }: { ai: boolean }) {
+export function LearnerSidebar(props: SidebarProps) {
+  return (
+    <aside className="w-side w-only" aria-label="Thanh bên" data-stick="">
+      <SidebarCard {...props} />
+    </aside>
+  );
+}
+
+function SidebarCard({ ai, learner }: SidebarProps) {
   const pathname = usePathname();
   const override = useSyncExternalStore(
     subscribeSection,
     () => sectionOverride,
     () => null,
   );
+
+  const card = useNavIndicator<HTMLDivElement>(`${pathname} ${override}`);
 
   const onHome = pathname === '/learn';
   // Lesson screens belong to the path (mẫu web/lesson.html).
@@ -99,12 +113,36 @@ export function LearnerSidebar({ ai }: { ai: boolean }) {
     pathname === '/learn/assistant' || pathname.startsWith('/learn/assistant/');
 
   return (
-    <aside className="w-side w-only" aria-label="Thanh bên">
+    <div className="w-side__card" ref={card}>
       <Link className="w-brand" href="/learn">
         <span className="w-brand__mark" aria-hidden="true">
           汉
         </span>
         <span className="w-brand__name">Hán Lộ</span>
+      </Link>
+      <Link
+        className="w-side__me"
+        href="/learn/profile"
+        aria-current={onProfile ? 'page' : undefined}
+      >
+        <span className="w-side__avatar" aria-hidden="true">
+          {learner ? (
+            Array.from(learner.name)[0]?.toLocaleUpperCase('vi')
+          ) : (
+            <Icon name="user" />
+          )}
+        </span>
+        <span className="w-side__who">
+          {learner ? (
+            <>
+              <span className="sr-only">Hồ sơ:</span> <b>{learner.name}</b>{' '}
+              {learner.target && <small>Mục tiêu {learner.target}</small>}
+            </>
+          ) : (
+            'Hồ sơ'
+          )}
+        </span>
+        <NavPending />
       </Link>
       <nav className="w-nav" aria-label="Điều hướng chính">
         <Link href="/learn" aria-current={onHome ? 'page' : undefined}>
@@ -180,17 +218,6 @@ export function LearnerSidebar({ ai }: { ai: boolean }) {
           <NavPending />
         </Link>
       </nav>
-      <Link
-        className="w-side__me"
-        href="/learn/profile"
-        aria-current={onProfile ? 'page' : undefined}
-      >
-        <span className="w-side__avatar" aria-hidden="true">
-          <Icon name="user" />
-        </span>
-        <span className="w-side__who">Hồ sơ</span>
-        <NavPending />
-      </Link>
-    </aside>
+    </div>
   );
 }

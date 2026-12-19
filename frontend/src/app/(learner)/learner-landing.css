@@ -1,5 +1,6 @@
 /* Hán Lộ — home page `/` (Q540), one tree from 360px. Loaded by page.tsx.
-   Tokens `--lp-*` live on `.lp2` only; no global token changes here.
+   The `--lp-*` colours shared with the learner area and the custom cursor are
+   in learner-shell.css (Q545); the rest lives on `.lp2` only.
    `light-dark()` picks the colour from `color-scheme`: the system by default,
    `data-theme` (cookie, set by the server) once the visitor chose.
    Breakpoints: 1100, 860, 640, 420, 340, 300px.
@@ -24,24 +25,11 @@ html:has(.lp2[data-theme='dark']) {
 .learner-app .lp2 {
   color-scheme: light dark;
 
-  /* ---------- Colour ---------- */
-  --lp-band: light-dark(#edf7f3, #0e2225);
-  --lp-card: light-dark(#ffffff, #12292c);
-  --lp-line: light-dark(#d5e8e0, #26474a);
-  --lp-ink: light-dark(#0b1c46, #ecf7f3);
-  --lp-text: light-dark(#2a2f45, #c9dbd6);
-  --lp-muted: light-dark(#51606a, #9fb6b1);
-  --lp-accent: light-dark(#067a60, #62d3b6);
-  --lp-mint: light-dark(#0c9379, #19b394);
-  --lp-faint: light-dark(#e3f2ec, #17353a);
-  --lp-grid: light-dark(#cfe5dc, #29494d);
-  --lp-glow: light-dark(rgb(25 179 148 / 14%), rgb(98 211 182 / 14%));
-  --lp-shadow: light-dark(rgb(11 60 50 / 10%), rgb(0 0 0 / 35%));
+  /* ---------- Colour (the rest: learner-shell.css) ---------- */
   --lp-foot: light-dark(#0b1c46, #061214);
   --lp-foot-text: #d7ddeb;
 
   /* ---------- Motion (all durations and easings of the page) ---------- */
-  --lp-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --lp-reveal: 900ms;
   --lp-move: 1100ms;
   --lp-stagger: 80ms;
@@ -940,113 +928,11 @@ html:has(.lp2[data-theme='dark']) {
   }
 }
 
-@keyframes lp2-spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-@keyframes lp2-ripple {
-  to {
-    opacity: 0;
-    scale: 4.2;
-  }
-}
 /* Light of a call to action, faded as one number (border and fill). */
 @property --lp-lit {
   syntax: '<number>';
   inherits: true;
   initial-value: 0;
-}
-
-/* Custom cursor (Q543, landing-cursor.ts). The system cursor hides only while
-   this one shows. No colour transitions: a new theme applies at once. */
-.learner-app .lp2[data-cursor],
-.learner-app .lp2[data-cursor] * {
-  cursor: none;
-}
-.learner-app .lp2 .lp2-cursor {
-  --fill: 0;
-
-  position: fixed;
-  z-index: 40;
-  inset: 0 auto auto 0;
-  color: var(--lp-accent);
-  opacity: 0;
-  pointer-events: none;
-
-  &.is-on {
-    opacity: 1;
-  }
-  i {
-    position: absolute;
-    border-radius: 50%;
-  }
-  .lp2-ring {
-    width: var(--w);
-    height: var(--h);
-    margin: calc(var(--h) / -2) calc(var(--w) / -2);
-    border-radius: var(--r, 50%);
-    transform: translate3d(var(--x, 0), var(--y, 0), 0);
-
-    > i {
-      inset: 0;
-      border: 1.5px solid rgb(from currentcolor r g b / 40%);
-      background: rgb(from currentcolor r g b / var(--fill));
-      border-radius: inherit;
-      transform: rotate(var(--turn, 0rad))
-        scale(var(--along, 1), var(--across, 1))
-        rotate(calc(var(--turn, 0rad) * -1));
-
-      /* The light on the rim: a turning cone, cut to a thin circle. */
-      &::before {
-        content: '';
-        position: absolute;
-        inset: -1.5px;
-        border-radius: inherit;
-        background: conic-gradient(transparent 70%, currentcolor);
-        mask: radial-gradient(closest-side, transparent 92%, black 94%);
-      }
-    }
-  }
-  .lp2-dot {
-    inset: -3px;
-    width: 6px;
-    height: 6px;
-    background: currentcolor;
-    transform: translate3d(var(--dx, 0), var(--dy, 0), 0);
-  }
-  .lp2-ripple {
-    width: 16px;
-    height: 16px;
-    margin: -8px;
-    border: 1px solid currentcolor;
-    scale: 0.4;
-  }
-  .lp2:active & .lp2-ring > i {
-    scale: 0.8;
-  }
-  &[data-mode='hover'] {
-    --fill: 0.08;
-  }
-  &[data-mode='stick'] {
-    --fill: 0.06;
-
-    .lp2-ring > i::before,
-    .lp2-dot {
-      opacity: 0;
-    }
-  }
-  &[data-mode='merge'] {
-    .lp2-ring {
-      opacity: 0;
-    }
-  }
-  &[data-on='primary'] {
-    color: var(--action-primary-text);
-  }
-  &[data-on='footer'] {
-    color: var(--white);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1195,27 +1081,6 @@ html:has(.lp2[data-theme='dark']) {
         rotate var(--lp-hover) var(--lp-ease),
         opacity var(--lp-hover);
     }
-    .lp2-cursor {
-      .lp2-ring {
-        transition: 380ms var(--lp-ease);
-        transition-property: width, height, margin, border-radius, opacity;
-
-        > i {
-          transition: scale 250ms var(--lp-ease);
-        }
-        > i::before {
-          animation: lp2-spin 2.4s linear infinite;
-        }
-      }
-      .lp2-ring > i::before,
-      .lp2-dot {
-        transition: opacity 250ms;
-      }
-      .lp2-ripple {
-        animation: lp2-ripple 700ms var(--lp-ease) forwards;
-      }
-    }
-
     @media (hover: hover) and (pointer: fine) {
       [data-tilt]:hover {
         transform: perspective(900px) rotateX(var(--rx, 0deg))

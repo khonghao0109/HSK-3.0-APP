@@ -1,4 +1,5 @@
-import { startCursor } from './landing-cursor';
+import { startCursor } from '@/features/motion/cursor';
+
 import { startHero } from './landing-hero';
 
 /**
@@ -167,7 +168,7 @@ export function startLandingMotion(root: HTMLElement): () => void {
     startHero(root),
   ];
   if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    stops.push(startPointer(root), startCursor(root));
+    stops.push(startPointer(root), startCursor(root, '.lp2-btn'));
   }
   return () => stops.forEach((stop) => stop());
 }

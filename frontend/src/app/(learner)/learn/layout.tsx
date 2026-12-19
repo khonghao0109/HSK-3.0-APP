@@ -4,9 +4,11 @@ import type { ReactNode } from 'react';
 import { readAiAvailable } from '@/features/learner-ai/ai-status-server';
 import { ConsentPendingBanner } from '@/features/legal/consent-form';
 
+import { LearnerFrame } from '@/features/learner-shell/learner-frame';
 import { LearnerSidebar } from '@/features/learner-shell/learner-sidebar';
 import { LearnerTabBar } from '@/features/learner-shell/learner-tab-bar';
 import { LearnerToastProvider } from '@/features/learner-shell/learner-toast';
+import { readShellLearner } from '@/features/learner-shell/shell-learner';
 import { CONSENT_DEADLINE_HEADER } from '@/lib/api/learner-session-failure';
 
 /**
@@ -21,11 +23,14 @@ export default async function LearnShellLayout({
 }) {
   // M1.7b2 B2a: set by the proxy for a `pending` learner (never client-sent).
   const consentDeadline = (await headers()).get(CONSENT_DEADLINE_HEADER);
-  const ai = await readAiAvailable();
+  const [ai, learner] = await Promise.all([
+    readAiAvailable(),
+    readShellLearner(),
+  ]);
   return (
     <LearnerToastProvider>
-      <div className="w-app">
-        <LearnerSidebar ai={ai} />
+      <LearnerFrame>
+        <LearnerSidebar ai={ai} learner={learner} />
         <div className="w-main">
           <div className="app">
             {consentDeadline && (
@@ -35,7 +40,7 @@ export default async function LearnShellLayout({
             <LearnerTabBar />
           </div>
         </div>
-      </div>
+      </LearnerFrame>
     </LearnerToastProvider>
   );
 }

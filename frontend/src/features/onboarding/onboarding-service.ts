@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { cache } from 'react';
+
 import { backend } from '@/lib/api/server-backend';
 
 import {
@@ -20,12 +22,15 @@ export async function getOnboardingStatus(
   return onboardingStatusResponseSchema.parse(response).data;
 }
 
-export async function getCurrentGoal(token: string): Promise<UserGoal | null> {
-  const response = await backend.request('/api/v1/onboarding/goals/current', {
-    token,
-  });
-  return currentGoalResponseSchema.parse(response).data;
-}
+/** `cache`: the sidebar and the page share one read per render (Q545). */
+export const getCurrentGoal = cache(
+  async (token: string): Promise<UserGoal | null> => {
+    const response = await backend.request('/api/v1/onboarding/goals/current', {
+      token,
+    });
+    return currentGoalResponseSchema.parse(response).data;
+  },
+);
 
 /** Q503: levels of the goal step, only those with a ready lesson. */
 export async function getGoalLevels(token: string): Promise<LevelItem[]> {
