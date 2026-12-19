@@ -36,10 +36,9 @@ export function LearnerAuthBackLink() {
 }
 
 /**
- * Dòng `.wa-switch` của mẫu web: sign-in trỏ sang /sign-up và ngược lại. Bản
- * mobile cố ý không có link này (test "does not contain previous account link
- * text" của M2.1c), nên nó `.w-only` và chỉ được truyền vào form ở bản web qua
- * slot `switchLink`.
+ * Dòng `.wa-switch`: sign-in trỏ sang /sign-up và ngược lại, truyền vào form qua
+ * slot `switchLink`. Hiện ở mọi khổ (PO Q547); form không có slot thì không có
+ * dòng này (test "does not contain previous account link text" của M2.1c).
  */
 export function LearnerAuthSwitch({
   target,
@@ -48,7 +47,7 @@ export function LearnerAuthSwitch({
 }) {
   const toSignUp = target === 'sign-up';
   return (
-    <p className="wa-switch w-only">
+    <p className="wa-switch">
       {toSignUp ? 'Chưa có tài khoản? ' : 'Đã có tài khoản? '}
       <Link href={toSignUp ? '/sign-up' : '/sign-in'}>
         {toSignUp ? 'Tạo tài khoản' : 'Đăng nhập'}

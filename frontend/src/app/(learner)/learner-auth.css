@@ -329,9 +329,6 @@ html:has(.lp2.au) {
         height: 24px;
       }
     }
-    .wa-switch {
-      display: block;
-    }
     .wa-note {
       display: flex;
       gap: var(--sp-3);
