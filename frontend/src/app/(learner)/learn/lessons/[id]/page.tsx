@@ -63,7 +63,7 @@ export default async function LearnerLessonPage({
   return (
     <>
       {/* M2.10b: the .w-app frame's top bar (mẫu web/lesson.html). No streak
-          chip: this page loads no /learning/home (no new backend request). */}
+          chip: this page reads no /learning/home itself. */}
       <LearnerWebTopbar />
       {courseHref && <LearnerSidebarSection section="courses" />}
       <header className="m02-head m02-bar m-only">

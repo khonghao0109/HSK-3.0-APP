@@ -1,14 +1,19 @@
 /**
- * Custom cursor of `/` (Q543): a dot, and a ring that trails it, stretches with
- * speed and takes the shape of what it points at. It runs only for a real mouse
- * without forced colours; `LandingShell` does not start it when motion is
- * reduced or paused. Wherever it is off, the system cursor is back.
+ * Custom cursor (Q543, Q545) of `/` and the learner area: a dot, and a ring
+ * that trails it, stretches with speed and takes the shape of what it points
+ * at. It runs only for a real mouse without forced colours; its callers
+ * (`LandingShell`, `LearnerFrame`) do not start it when motion is reduced or
+ * paused. Wherever it is off, the system cursor is back.
  */
 
 const ALLOWED = '(hover: hover) and (pointer: fine) and (forced-colors: none)';
-/** Q543: only these give the system cursor back, running text does not. */
-const FIELDS = 'input, textarea, select, [contenteditable="true"]';
-const CONTROLS = 'a, button, summary';
+/**
+ * Q543: only these give the system cursor back, running text does not. A modal
+ * dialog covers this cursor, and an embedded page keeps the mouse events.
+ */
+const FIELDS =
+  'input, textarea, select, [contenteditable="true"], dialog, iframe';
+const CONTROLS = 'a, button:not(:disabled), summary';
 
 const DOT_LERP = 0.6;
 const RING_LERP = 0.18;
@@ -40,23 +45,24 @@ export function stretch(speed: number) {
   return { along: 1 + s, across: 1 - 0.6 * s };
 }
 
-export function cursorMode(target: Element): {
-  mode: Mode;
-  control: Element | null;
-} {
+/** `merge`: the calls to action the ring gives way to. */
+export function cursorMode(
+  target: Element,
+  merge: string,
+): { mode: Mode; control: Element | null } {
   const control = target.closest(CONTROLS);
   if (target.closest(FIELDS)) return { mode: 'text', control: null };
   if (!control) return { mode: 'base', control };
-  if (control.matches('.lp2-btn')) return { mode: 'merge', control };
+  if (control.matches(merge)) return { mode: 'merge', control };
   const { width, height } = control.getBoundingClientRect();
   const small = control.matches('button') && width < 360 && height < 120;
   return {
-    mode: small || control.closest('header') ? 'stick' : 'hover',
+    mode: small || control.closest('header, [data-stick]') ? 'stick' : 'hover',
     control,
   };
 }
 
-export function startCursor(root: HTMLElement): () => void {
+export function startCursor(root: HTMLElement, merge: string): () => void {
   const cursor = document.createElement('div');
   cursor.className = 'lp2-cursor';
   cursor.setAttribute('aria-hidden', 'true');
@@ -88,10 +94,12 @@ export function startCursor(root: HTMLElement): () => void {
   };
 
   const pointAt = (target: Element | null) => {
-    ({ mode, control } = cursorMode(target ?? root));
+    ({ mode, control } = cursorMode(target ?? root, merge));
     cursor.dataset.mode = mode;
-    // Jade does not show on a primary call to action or on the navy footer.
-    const primary = control?.matches('.lp2-btn.btn--primary');
+    // Jade does not show on a filled call to action or on the navy footer.
+    const primary =
+      mode === 'merge' &&
+      control?.matches('.btn--primary, .w-btn--primary, .lesson-cta');
     const onFill = primary ? 'primary' : '';
     cursor.dataset.on = target?.closest('footer') ? 'footer' : onFill;
     const side = `${RING_PX[mode] ?? 38}px`;
@@ -162,20 +170,28 @@ export function startCursor(root: HTMLElement): () => void {
     ripple.addEventListener('animationend', () => ripple.remove());
     cursor.append(ripple);
   };
-  const onScroll = () => {
+  const refresh = () => {
     // The page, or the header changing width, moves under a still mouse.
     if (shown) pointAt(document.elementFromPoint(mouse.x, mouse.y));
   };
 
+  // React may remove the control, or move it, under a still mouse.
+  const changes = new MutationObserver(() => {
+    const under = document.elementFromPoint(mouse.x, mouse.y);
+    if (control && !control.contains(under)) refresh();
+  });
+
   const passive = { passive: true, signal };
   root.addEventListener('pointermove', onMove, passive);
   root.addEventListener('pointerdown', onDown, passive);
-  window.addEventListener('scroll', onScroll, passive);
-  root.addEventListener('transitionend', onScroll, passive);
+  window.addEventListener('scroll', refresh, passive);
+  root.addEventListener('transitionend', refresh, passive);
   root.addEventListener('pointerleave', () => show(false), { signal });
   allowed.addEventListener('change', () => show(false), { signal });
+  changes.observe(root, { childList: true, subtree: true });
   return () => {
     stop.abort();
+    changes.disconnect();
     cancelAnimationFrame(frame);
     cursor.remove();
     root.removeAttribute('data-cursor');

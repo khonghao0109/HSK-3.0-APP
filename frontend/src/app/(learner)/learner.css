@@ -2059,8 +2059,8 @@ html:has(.learner-app) {
   grid-template-columns: repeat(5, 1fr);
   min-height: var(--tabbar-height);
   padding-bottom: env(safe-area-inset-bottom);
-  background: var(--surface-card);
-  border-top: 1px solid var(--border-default);
+  background: var(--lp-card);
+  border-top: 1px solid var(--lp-line);
 }
 
 .learner-app .tabbar > a,
@@ -2077,20 +2077,20 @@ html:has(.learner-app) {
   border: 0;
   background: none;
   text-decoration: none;
-  color: var(--stone-600);
+  color: var(--lp-muted);
   font-size: var(--fs-xs);
   font-weight: 500;
   line-height: 1.5;
 }
 
 .learner-app .tabbar > [aria-current='page'] {
-  color: var(--jade-800);
-  font-weight: 500;
+  color: var(--lp-accent);
+  font-weight: 600;
 }
 
 /* Q23: label jade-800 for AA contrast, icon stays jade-700. */
 .learner-app .tabbar > [aria-current='page'] .icon {
-  color: var(--jade-700);
+  color: var(--lp-icon);
 }
 
 /* Inset so the ring is not clipped at the bottom edge of the screen. */

@@ -6,16 +6,23 @@ import { usePathname } from 'next/navigation';
 import { LearnerSidebar, LearnerSidebarSection } from './learner-sidebar';
 import { LearnerToastProvider } from './learner-toast';
 import { TOAST_COMING_SOON } from './learner-toast-messages';
+import type { ShellLearner } from './shell-learner';
 
 vi.mock('next/navigation', () => ({
   usePathname: vi.fn(),
 }));
 
-function renderAt(pathname: string, ai = false) {
+const MINH = { name: 'Minh Anh', target: 'HSK 2' };
+
+function renderAt(
+  pathname: string,
+  ai = false,
+  learner: ShellLearner | null = MINH,
+) {
   vi.mocked(usePathname).mockReturnValue(pathname);
   return render(
     <LearnerToastProvider>
-      <LearnerSidebar ai={ai} />
+      <LearnerSidebar ai={ai} learner={learner} />
     </LearnerToastProvider>,
   );
 }
@@ -66,10 +73,38 @@ describe('LearnerSidebar', () => {
     expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
   });
 
+  it('heads the card with the learner and the target level (Q545)', () => {
+    renderAt('/learn');
+    const cell = screen.getByRole('link', {
+      name: 'Hồ sơ: Minh Anh Mục tiêu HSK 2',
+    });
+    expect(cell).toHaveAttribute('href', '/learn/profile');
+    expect(cell).not.toHaveAttribute('aria-current');
+    expect(cell.querySelector('[aria-hidden]')).toHaveTextContent('M');
+    // First in the card, right after the brand.
+    expect(screen.getAllByRole('link').indexOf(cell)).toBe(1);
+  });
+
+  it('leaves out what could not be read about the learner', () => {
+    const { unmount } = renderAt('/learn', false, {
+      name: 'ánh.nguyen',
+      target: null,
+    });
+    const cell = screen.getByRole('link', { name: 'Hồ sơ: ánh.nguyen' });
+    expect(cell.querySelector('[aria-hidden]')).toHaveTextContent('Á');
+    unmount();
+
+    renderAt('/learn', false, null);
+    expect(screen.getByRole('link', { name: 'Hồ sơ' })).toHaveAttribute(
+      'href',
+      '/learn/profile',
+    );
+  });
+
   it('marks the profile cell, not a nav item, on /learn/profile', () => {
     renderAt('/learn/profile');
     expect(mainNav().querySelectorAll('[aria-current]')).toHaveLength(0);
-    const cell = screen.getByRole('link', { name: 'Hồ sơ' });
+    const cell = screen.getByRole('link', { name: /^Hồ sơ/u });
     expect(cell).toHaveAttribute('href', '/learn/profile');
     expect(cell).toHaveAttribute('aria-current', 'page');
   });
@@ -182,10 +217,17 @@ describe('LearnerSidebar', () => {
   });
 
   it('marks Khoá học on a course lesson without a Level (C3b-UI2)', () => {
+    // Every row is 220px wide; the highlight reads where the current one is.
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(220);
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this.getAttribute('href') === '/learn/courses' ? 92 : 0;
+      },
+    );
     vi.mocked(usePathname).mockReturnValue('/learn/lessons/31');
     const view = render(
       <LearnerToastProvider>
-        <LearnerSidebar ai={false} />
+        <LearnerSidebar ai={false} learner={null} />
         <LearnerSidebarSection section="courses" />
       </LearnerToastProvider>,
     );
@@ -196,10 +238,13 @@ describe('LearnerSidebar', () => {
     );
     expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
 
+    const card = view.container.querySelector<HTMLElement>('.w-side__card');
+    expect(card?.style.getPropertyValue('--iy')).toBe('92px');
+
     // Leaving the lesson gives the item back to the pathname rule.
     view.rerender(
       <LearnerToastProvider>
-        <LearnerSidebar ai={false} />
+        <LearnerSidebar ai={false} learner={null} />
       </LearnerToastProvider>,
     );
     expect(

@@ -138,24 +138,12 @@
     display: none;
   }
 
-  /* body.web background (web.css); the player screens above keep their own
-     root colour (learner.css, e.g. navy-950 for `.done-main`). */
-  .learner-app:has(.w-side):not(:has(.app > .ex)):not(:has(.app > .done-main)) {
-    background: var(--cream-50);
-  }
-
   /* ---------- Frame (web.css "Khung đã đăng nhập") ---------- */
   .learner-app
     .w-app:has(> .w-side):not(:has(.app > .ex)):not(:has(.app > .done-main)) {
     display: grid;
     grid-template-columns: var(--w-side) minmax(0, 1fr);
     min-height: 100vh;
-    background: linear-gradient(
-      to right,
-      var(--surface-card) calc(var(--w-side) - 1px),
-      var(--border-default) 0 var(--w-side),
-      transparent 0
-    );
   }
 
   /* web.css `body.web { min-width: 1024px }`: the frame scrolls sideways
@@ -165,17 +153,52 @@
     min-width: 1024px;
   }
 
+  /* Q545: a card floating in its 264px column, which keeps its width so that
+     no child page moves. Colours `--lp-*`: learner-shell.css. */
   .learner-app .w-side {
+    display: block;
     position: sticky;
     top: 0;
     height: 100vh;
-    overflow-y: auto;
+    padding: var(--sp-4) 0 var(--sp-4) var(--sp-4);
+  }
+
+  .learner-app .w-side__card {
+    position: relative;
+    height: 100%;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--sp-3);
+    scrollbar-width: thin;
     display: flex;
     flex-direction: column;
     gap: var(--sp-1);
-    padding: var(--sp-5) var(--sp-4);
-    background: var(--surface-card);
-    border-right: 1px solid var(--border-default);
+    padding: var(--sp-4) var(--sp-3) var(--sp-3);
+    background:
+      radial-gradient(
+          220px 150px at 0 0,
+          color-mix(in srgb, var(--lp-mint) 22%, transparent),
+          transparent
+        )
+        no-repeat,
+      linear-gradient(var(--lp-faint), transparent) top / 100% 168px no-repeat,
+      var(--lp-card);
+    border: 1px solid var(--lp-line);
+    border-radius: var(--r-xl);
+    box-shadow: 0 20px 40px -28px var(--lp-shadow);
+  }
+
+  .learner-app .w-side__card .w-brand {
+    padding: 0 var(--sp-2);
+  }
+
+  .learner-app .w-side__card .w-brand__mark {
+    background: var(--lp-ink);
+    color: var(--lp-card);
+  }
+
+  .learner-app .w-side__card .w-brand__name {
+    color: var(--lp-ink);
   }
 
   .learner-app .w-brand {
@@ -209,10 +232,10 @@
   }
 
   .learner-app .w-side__group {
-    margin: var(--sp-4) var(--sp-3) var(--sp-1);
+    margin: var(--sp-3) var(--sp-3) var(--sp-1);
     font-size: var(--fs-xs);
     font-weight: 500;
-    color: var(--text-muted);
+    color: var(--lp-muted);
   }
 
   /* Rows 44px (touch target Q42/Q69) with a 2px gap; icons share one column (flex: none below). */
@@ -239,23 +262,26 @@
     font-size: var(--fs-base);
     font-weight: 500;
     line-height: 1.5;
-    color: var(--stone-700);
-  }
-
-  .learner-app .w-nav a:hover,
-  .learner-app .w-nav button:hover {
-    background: var(--cream-100);
-    color: var(--text-strong);
+    color: var(--lp-text);
   }
 
   .learner-app .w-nav a[aria-current='page'] {
-    background: var(--jade-50);
-    color: var(--jade-800);
+    color: var(--lp-accent);
     font-weight: 600;
-    box-shadow: inset 3px 0 0 var(--jade-700);
   }
 
-  /* Q12: the ring wins over the current-page bar while focused. */
+  .learner-app .w-nav a:hover,
+  .learner-app .w-nav button:hover,
+  .learner-app .w-side__me:hover {
+    background: color-mix(in srgb, var(--lp-accent) 6%, transparent);
+    color: var(--lp-ink);
+  }
+
+  /* Until the highlight is placed (nav-indicator.ts; no JavaScript yet). */
+  .learner-app .w-side__card:not([data-ind]) [aria-current='page'] {
+    background: var(--lp-ind);
+  }
+
   .learner-app .w-nav a:focus-visible,
   .learner-app .w-nav button:focus-visible,
   .learner-app .w-side__me:focus-visible,
@@ -267,6 +293,12 @@
     width: 22px;
     height: 22px;
     flex: none;
+    color: var(--lp-muted);
+  }
+
+  .learner-app .w-nav :is(a, button):hover .icon,
+  .learner-app .w-nav [aria-current='page'] .icon {
+    color: var(--lp-accent);
   }
 
   .learner-app .w-tag {
@@ -295,6 +327,7 @@
 
   .learner-app .w-nav .w-tag {
     margin-left: auto;
+    color: var(--lp-muted);
   }
 
   .learner-app .w-side__spacer {
@@ -305,37 +338,49 @@
     display: flex;
     align-items: center;
     gap: var(--sp-3);
-    margin-top: var(--sp-3);
-    padding: var(--sp-3);
-    border: 1px solid var(--border-default);
+    margin-block: var(--sp-2) var(--sp-3);
+    padding: var(--sp-2);
     border-radius: var(--r-md);
     text-decoration: none;
-    color: inherit;
+    color: var(--lp-text);
     line-height: 1.5;
   }
 
-  .learner-app .w-side__me:hover,
-  .learner-app .w-side__me[aria-current='page'] {
-    border-color: var(--jade-600);
-  }
-
-  /* No avatar API yet (Q82): the user icon of the mobile Home avatar. */
+  /* No avatar API yet (Q82): the first letter of the name. */
   .learner-app .w-side__avatar {
     display: grid;
     place-items: center;
     flex: none;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--lp-line);
     border-radius: 50%;
-    background: var(--jade-50);
-    color: var(--navy-900);
+    background: var(--lp-card);
+    color: var(--lp-accent);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    outline: 1px dashed var(--lp-mint);
+    outline-offset: 3px;
   }
 
   .learner-app .w-side__who {
+    display: grid;
     min-width: 0;
-    color: var(--text-strong);
-    font-size: var(--fs-md);
+    color: var(--lp-ink);
     font-weight: 600;
+  }
+
+  .learner-app .w-side__who b {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .learner-app .w-side__who small {
+    color: var(--lp-text);
+    font-size: var(--fs-sm);
+    font-weight: 500;
   }
 
   .learner-app .w-main {
@@ -364,11 +409,12 @@
     display: flex;
     align-items: center;
     gap: var(--sp-4);
+    flex: none;
     height: var(--w-top);
     padding: 0 var(--w-pad);
-    background: rgb(254 250 242 / 92%);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border-default);
+    background: color-mix(in srgb, var(--lp-bg) 84%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--lp-line);
   }
 
   .learner-app .w-search {
@@ -381,7 +427,7 @@
     left: 14px;
     top: 50%;
     transform: translateY(-50%);
-    color: var(--stone-600);
+    color: var(--lp-muted);
     pointer-events: none;
   }
 
@@ -389,21 +435,21 @@
     width: 100%;
     height: 44px;
     padding: 0 var(--sp-4) 0 44px;
-    border: 1px solid var(--border-control);
+    border: 1px solid var(--lp-control);
     border-radius: var(--r-pill);
-    background: var(--surface-card);
+    background: var(--lp-card);
     font: inherit;
     font-size: var(--fs-md);
-    color: var(--text-strong);
+    color: var(--lp-ink);
   }
 
   .learner-app .w-search input::placeholder {
-    color: var(--stone-600);
+    color: var(--lp-muted);
   }
 
   .learner-app .w-search input:focus {
     outline: none;
-    border-color: var(--jade-700);
+    border-color: var(--lp-accent);
     box-shadow: var(--focus-ring);
   }
 
@@ -418,15 +464,15 @@
     display: inline-flex;
     align-items: center;
     gap: var(--sp-2);
-    min-height: 36px;
-    padding: 0 var(--sp-3);
+    min-height: 44px;
+    padding: 0 var(--sp-4);
     border-radius: var(--r-pill);
-    background: var(--surface-card);
-    border: 1px solid var(--border-default);
+    background: var(--lp-card);
+    border: 1px solid var(--lp-line);
     font-weight: 600;
     font-size: var(--fs-md);
     line-height: 1.5;
-    color: var(--text-strong);
+    color: var(--lp-ink);
     white-space: nowrap;
   }
 
@@ -434,7 +480,9 @@
     position: relative;
     width: 44px;
     height: 44px;
-    color: var(--text-strong);
+    border: 1px solid var(--lp-line);
+    background: var(--lp-card);
+    color: var(--lp-ink);
   }
 
   /* The avatar of web.css is a photo; no avatar API yet, so the user icon. */
@@ -444,9 +492,17 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: var(--white);
-    color: var(--navy-900);
-    box-shadow: 0 0 0 2px var(--avatar-ring);
+    border: 1px solid var(--lp-line);
+    background: var(--lp-card);
+    color: var(--lp-ink);
+  }
+
+  .learner-app .w-top :is(.icon-btn, .w-top__me):hover {
+    border-color: var(--lp-accent);
+  }
+
+  .learner-app .w-top .streak-icon {
+    color: var(--lp-muted);
   }
 
   .learner-app .w-top__me:focus-visible {

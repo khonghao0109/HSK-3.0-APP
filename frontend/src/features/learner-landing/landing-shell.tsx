@@ -2,7 +2,6 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -13,6 +12,7 @@ import {
 import { flushSync } from 'react-dom';
 
 import { Icon } from '@/components/ui/icon';
+import { useMedia } from '@/features/motion/use-media';
 
 import {
   readLandingTheme,
@@ -34,22 +34,6 @@ const LandingContext = createContext<LandingState>({
 });
 
 export const useLanding = () => useContext(LandingContext);
-
-function useMedia(query: string, onServer: boolean): boolean {
-  const subscribe = useCallback(
-    (notify: () => void) => {
-      const list = window.matchMedia(query);
-      list.addEventListener('change', notify);
-      return () => list.removeEventListener('change', notify);
-    },
-    [query],
-  );
-  return useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(query).matches,
-    () => onServer,
-  );
-}
 
 const never = () => () => undefined;
 
