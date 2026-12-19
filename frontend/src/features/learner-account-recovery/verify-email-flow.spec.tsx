@@ -135,6 +135,7 @@ describe('VerifyEmailFlow (M2.1c, Q72, Q73)', () => {
     fireEvent.click(button);
     fireEvent.click(button);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toBeEnabled();
     await act(async () => resolve(new Response(null, { status: 204 })));
     await screen.findByRole('heading', { name: 'Email đã được xác thực' });

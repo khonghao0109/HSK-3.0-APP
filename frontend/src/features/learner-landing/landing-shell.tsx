@@ -63,9 +63,12 @@ let remembered: PauseState;
  * page is complete without them.
  */
 export function LandingShell({
+  className,
   initialTheme,
   children,
 }: {
+  /** Added to `lp2` by a page that shares this root (sign-in, Q546). */
+  className?: string;
   initialTheme: LandingTheme | null;
   children: ReactNode;
 }) {
@@ -136,7 +139,7 @@ export function LandingShell({
     <LandingContext value={{ dark, toggleTheme, motion }}>
       <div
         ref={root}
-        className="lp2"
+        className={className ? `lp2 ${className}` : 'lp2'}
         data-theme={theme ?? undefined}
         data-motion={state}
       >

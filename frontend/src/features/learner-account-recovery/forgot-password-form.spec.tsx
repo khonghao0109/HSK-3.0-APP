@@ -125,6 +125,8 @@ describe('ForgotPasswordForm (Q71)', () => {
     fireEvent.submit(button.closest('form')!);
     fireEvent.submit(button.closest('form')!);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+    // Q546: shown and announced as sending, but it keeps the focus.
+    expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toBeEnabled();
     expect(screen.getByLabelText('Email')).toBeEnabled();
     resolve(new Response(null, { status: 204 }));

@@ -185,7 +185,8 @@ export function LearnerLoginForm({
         </div>
 
         <button
-          className="btn btn--primary btn--block auth__submit"
+          className="btn btn--primary btn--block auth__submit lp2-btn"
+          data-pull
           type="submit"
           disabled={pending}
           aria-disabled={pending ? 'true' : undefined}
