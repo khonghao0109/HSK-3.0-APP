@@ -81,4 +81,32 @@ describe('custom cursor', () => {
     expect(document.querySelector('.lp2-cursor')).toBeNull();
     vi.unstubAllGlobals();
   });
+
+  it.each(['btn btn--primary', 'btn w-btn w-btn--primary', 'lesson-cta'])(
+    'keeps the dot light on the filled call to action %s',
+    (className) => {
+      vi.stubGlobal('matchMedia', () => ({
+        matches: true,
+        addEventListener: () => undefined,
+      }));
+      document.body.innerHTML = `<main><a class="${className}">Học</a></main>`;
+      const stop = startCursor(
+        document.querySelector('main')!,
+        '.btn--primary, .w-btn--primary, .lesson-cta',
+      );
+      document
+        .querySelector('a')!
+        .dispatchEvent(
+          new PointerEvent('pointermove', {
+            bubbles: true,
+            pointerType: 'mouse',
+          }),
+        );
+      expect(
+        document.querySelector<HTMLElement>('.lp2-cursor')?.dataset.on,
+      ).toBe('primary');
+      stop();
+      vi.unstubAllGlobals();
+    },
+  );
 });

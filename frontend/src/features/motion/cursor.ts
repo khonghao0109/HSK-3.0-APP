@@ -82,8 +82,10 @@ export function startCursor(root: HTMLElement, merge: string): () => void {
   const pointAt = (target: Element | null) => {
     ({ mode, control } = cursorMode(target ?? root, merge));
     cursor.dataset.mode = mode;
-    // Jade does not show on a primary call to action or on the navy footer.
-    const primary = mode === 'merge' && control?.matches('.btn--primary');
+    // Jade does not show on a filled call to action or on the navy footer.
+    const primary =
+      mode === 'merge' &&
+      control?.matches('.btn--primary, .w-btn--primary, .lesson-cta');
     const onFill = primary ? 'primary' : '';
     cursor.dataset.on = target?.closest('footer') ? 'footer' : onFill;
     const side = `${RING_PX[mode] ?? 38}px`;

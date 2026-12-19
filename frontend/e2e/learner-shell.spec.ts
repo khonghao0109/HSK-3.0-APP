@@ -40,8 +40,12 @@ test.describe('Learner frame (Q545)', () => {
   }) => {
     const email = await registerReadyLearner(page, baseURL);
     await page.goto('/learn');
+    // The target level may drop out when the goal read is slow (1 s cap).
     const me = page.getByRole('complementary').getByRole('link', {
-      name: `Hồ sơ: ${email.split('@')[0]} Mục tiêu HSK 1`,
+      name: new RegExp(
+        `^Hồ sơ: ${email.split('@')[0].replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}`,
+        'u',
+      ),
     });
     await expect(me).toHaveAttribute('href', '/learn/profile');
     await expect(card(page)).toHaveAttribute('data-ind', 'still');

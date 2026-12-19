@@ -127,9 +127,10 @@
   &[data-on='primary'] {
     color: var(--action-primary-text);
   }
-  &[data-on='footer'] {
-    color: var(--white);
-  }
+}
+/* Only the footer of `/` is navy; learner pages have light <footer>s. */
+.learner-app .lp2 .lp2-cursor[data-on='footer'] {
+  color: var(--white);
 }
 /* A filled button or chip must not swallow the dot (no calls to action there). */
 .learner-app .w-app .lp2-cursor {
