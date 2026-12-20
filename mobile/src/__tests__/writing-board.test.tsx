@@ -153,7 +153,7 @@ describe('WritingBoard (G2d)', () => {
   it('animates the dash of the playing stroke for 500 ms inside the clip of that stroke', async () => {
     const timing = jest.spyOn(Animated, 'timing');
     await openBoard();
-    expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ toValue: 0, duration: 500, useNativeDriver: false }));
+    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 0, duration: 500, useNativeDriver: false }));
     expect(count('anim-clip')).toBe(1);
     timing.mockRestore();
   });

@@ -1,6 +1,6 @@
 import { Animated, StyleSheet, View } from 'react-native';
 
-import { color, motion } from '../theme/tokens';
+import { color, motion, semantic } from '../theme/tokens';
 import { useFollow } from './use-motion';
 
 /** `.progress` bar with progressbar semantics (0 to `max`, 100 unless told). */
@@ -21,7 +21,7 @@ export function ProgressBar({ label, value, max = 100, text }: { label: string; 
 }
 
 const styles = StyleSheet.create({
-  track: { height: 8, borderRadius: 4, backgroundColor: color.sand300, overflow: 'hidden' },
+  track: { height: 8, borderRadius: 4, backgroundColor: semantic.borderDefault, overflow: 'hidden' },
   // 3.3:1 on the track (jade600: 2.5:1).
   fill: { width: '100%', transformOrigin: 'left', height: 8, borderRadius: 4, backgroundColor: color.jade700 },
 });

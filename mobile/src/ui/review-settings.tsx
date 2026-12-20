@@ -13,6 +13,7 @@ import { readPreferences, savePreferences } from '../review/review-api';
 import { color, font, fontSize, MIN_TOUCH, semantic, space } from '../theme/tokens';
 import { Button } from './button';
 import { FadeModal } from './fade-modal';
+import { Rise } from './rise';
 import { useAnnounce } from './use-announce';
 
 const DAILY_LIMITS = [10, 20, 30] as const;
@@ -109,7 +110,7 @@ export function ReviewSettings({ onClose, onSaved }: { onClose: () => void; onSa
   return (
     <FadeModal visible onRequestClose={onClose}>
       <View style={styles.scrim}>
-        <View style={styles.dialog} accessibilityViewIsModal>
+        <Rise style={styles.dialog} accessibilityViewIsModal>
           <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
             <Text accessibilityRole="header" style={styles.title}>
               Cài đặt ôn tập
@@ -138,7 +139,7 @@ export function ReviewSettings({ onClose, onSaved }: { onClose: () => void; onSa
               <Button label="Lưu cài đặt" size="md" disabled={busy} onPress={() => void save()} />
             </View>
           </ScrollView>
-        </View>
+        </Rise>
       </View>
     </FadeModal>
   );

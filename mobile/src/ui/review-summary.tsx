@@ -5,7 +5,7 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import type { ReviewSummary } from '../api/review-contract';
 import { formatDuration, retentionText } from '../review/review-model';
 import type { ForgottenCard } from '../review/use-review-session';
-import { color, font, hanText, motion, semantic, space } from '../theme/tokens';
+import { card, font, hanText, motion, semantic, space } from '../theme/tokens';
 import { DoneButton, DoneScreen } from './done-screen';
 import { useLargeText } from './dictionary-bar';
 import { focusForScreenReader } from './screen-reader-focus';
@@ -79,21 +79,21 @@ export function ReviewSummaryScreen({
 
 const styles = StyleSheet.create({
   all: { gap: space[3] },
-  kicker: { fontFamily: font.sansSemiBold, fontSize: 13, color: '#ffffff', textAlign: 'center' },
-  title: { fontFamily: font.sansBold, fontSize: 19.5, color: '#ffffff', textAlign: 'center' },
+  kicker: { fontFamily: font.sansSemiBold, fontSize: 13, color: semantic.textBrand, textAlign: 'center' },
+  title: { fontFamily: font.sansBold, fontSize: 19.5, color: semantic.textStrong, textAlign: 'center' },
   stats: { flexDirection: 'row', gap: space[2], marginTop: space[2] },
   statsLarge: { flexDirection: 'column' },
-  stat: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 4, borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: 12, backgroundColor: color.paper },
+  stat: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 12, ...card },
   statLarge: { flex: 0 },
   statName: { fontFamily: font.sans, fontSize: 12, color: semantic.textMuted, textAlign: 'center' },
-  statValue: { fontFamily: font.sansBold, fontSize: 24, color: color.jade800 },
-  meta: { fontFamily: font.sans, fontSize: 13, color: '#ffffff', textAlign: 'center' },
+  statValue: { fontFamily: font.sansBold, fontSize: 24, color: semantic.textBrand },
+  meta: { fontFamily: font.sans, fontSize: 13, color: semantic.textMuted, textAlign: 'center' },
   list: { gap: space[2] },
-  listTitle: { fontFamily: font.sansSemiBold, fontSize: 15, color: '#ffffff' },
-  row: { minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[2], paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: 12, backgroundColor: color.paper },
-  rowHanzi: { ...hanText, fontSize: 18.4, color: color.navy900 },
+  listTitle: { fontFamily: font.sansSemiBold, fontSize: 15, color: semantic.textStrong },
+  row: { minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[2], paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: 12, ...card },
+  rowHanzi: { ...hanText, fontSize: 18.4, color: semantic.textStrong },
   rowMeta: { flexShrink: 1, fontFamily: font.sans, fontSize: 13, color: semantic.textMuted, textAlign: 'right' },
   actions: { flexDirection: 'row', gap: 12.4, marginTop: space[3] },
   actionsLarge: { flexDirection: 'column' },
-  note: { fontFamily: font.sans, fontSize: 12, color: '#ffffff', textAlign: 'center' },
+  note: { fontFamily: font.sans, fontSize: 12, color: semantic.textMuted, textAlign: 'center' },
 });

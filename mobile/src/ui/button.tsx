@@ -1,6 +1,5 @@
 import type { ComponentRef, ReactNode, Ref } from 'react';
 import {
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -12,6 +11,7 @@ import {
 
 import { color, CONTROL_HEIGHT, font, fontSize, MIN_TOUCH, radius, semantic } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
+import { PressScale } from './press-scale';
 
 type Variant = 'primary' | 'outline-navy' | 'outline' | 'social';
 /** `lg`: the auth/onboarding call to action; `md`: the mockup's plain `.btn` (cards, lists). */
@@ -43,19 +43,12 @@ export function Button({
   trailingInset?: number;
 }) {
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
-      style={({ pressed }) => [
-        styles.base,
-        styles[variant],
-        size === 'md' && styles.md,
-        style,
-        disabled && styles.disabled,
-        pressed && styles.pressed,
-      ]}
+      style={[styles.base, styles[variant], size === 'md' && styles.md, style, disabled && styles.disabled]}
       {...rest}
     >
       {leading ? <View style={size === 'md' ? null : styles.leading}>{leading}</View> : null}
@@ -75,7 +68,7 @@ export function Button({
           />
         </View>
       ) : null}
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -97,7 +90,6 @@ const styles = StyleSheet.create({
   social: { backgroundColor: semantic.surfaceCard, borderColor: semantic.borderDefault },
   md: { minHeight: MIN_TOUCH, borderRadius: 12, flexDirection: 'row', gap: 8, paddingVertical: 0, paddingHorizontal: 14 },
   disabled: { opacity: 0.5 },
-  pressed: { transform: [{ translateY: 1 }] },
   label: {
     color: color.paper,
     fontSize: fontSize.lg,

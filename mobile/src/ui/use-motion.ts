@@ -1,6 +1,6 @@
 /** The few movements of the app (Q423): transform and opacity only, native driver, none with "reduce motion". */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, type EasingFunction } from 'react-native';
+import { Animated, Easing, type EasingFunction } from 'react-native';
 
 import { motion } from '../theme/tokens';
 import { useReducedMotion } from './use-reduced-motion';
@@ -60,6 +60,23 @@ export function useShake(times: number, { distance, duration }: { distance: numb
     };
   }, [x, still, times, distance, duration]);
   return x;
+}
+
+/** 0 → 1 → 0, over and over while the component is there (recording, loading); stays at 0 when nothing may move. */
+export function usePulse(duration: number): Animated.Value {
+  const still = useReducedMotion() !== false;
+  const [pulse] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (still) return;
+    const to = (toValue: number) => Animated.timing(pulse, { toValue, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: true });
+    const loop = Animated.loop(Animated.sequence([to(1), to(0)]));
+    loop.start();
+    return () => {
+      loop.stop();
+      pulse.setValue(0);
+    };
+  }, [pulse, still, duration]);
+  return pulse;
 }
 
 /** `between(value, a, b)`: 0 → a, 1 → b. */

@@ -11,7 +11,7 @@ const DOTS: [number, number][] = [
   [176, 16], [148, 24], [124, 12], [100, 20], [76, 10], [52, 18],
   [-176, 18], [-148, 10], [-124, 22], [-100, 12], [-76, 20], [-52, 14],
 ];
-const INK = [color.jade500, color.jade200, color.cream200];
+const INK = [color.jade500, color.jade600, color.jade700];
 /** One dot in cinnabar, as the web. */
 const ACCENT = 6;
 

@@ -19,6 +19,7 @@ import { ProgressBar } from '../../ui/progress';
 import { ReviewCard } from '../../ui/review-card';
 import { ReviewSettings } from '../../ui/review-settings';
 import { ReviewSummaryScreen } from '../../ui/review-summary';
+import { Rise } from '../../ui/rise';
 import { ScreenState } from '../../ui/screen-state';
 import { useAnnounce } from '../../ui/use-announce';
 
@@ -184,7 +185,7 @@ function Session() {
       ) : null}
       <FadeModal visible={ending} onRequestClose={() => setEnding(false)}>
         <View style={styles.scrim}>
-          <View style={styles.dialog} accessibilityViewIsModal>
+          <Rise style={styles.dialog} accessibilityViewIsModal>
             <Text style={styles.dialogText}>{END_QUESTION}</Text>
             <View style={styles.dialogActions}>
               <Button label="Tiếp tục ôn" size="md" variant="outline" onPress={() => setEnding(false)} />
@@ -199,7 +200,7 @@ function Session() {
                 }}
               />
             </View>
-          </View>
+          </Rise>
         </View>
       </FadeModal>
     </SafeAreaView>

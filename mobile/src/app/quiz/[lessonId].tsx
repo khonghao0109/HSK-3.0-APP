@@ -214,10 +214,10 @@ function LessonComplete({ lessonId, title }: { lessonId: number; title: string }
               </View>
             </>
           ) : status === 'loading' ? (
-            <ActivityIndicator color="#ffffff" accessibilityLabel="Đang tải điểm" />
+            <ActivityIndicator color={semantic.actionPrimary} accessibilityLabel="Đang tải điểm" />
           ) : (
             <View style={styles.summaryFailed}>
-              <Text accessibilityRole="alert" style={styles.kicker}>
+              <Text accessibilityRole="alert" style={styles.doneFailed}>
                 {SUMMARY_FAILED}
               </Text>
               <DoneButton label="Thử lại" light onPress={retry} />
@@ -235,15 +235,16 @@ function LessonComplete({ lessonId, title }: { lessonId: number; title: string }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  kicker: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: '#ffffff', textAlign: 'center' },
-  doneTitle: { fontFamily: font.sansSemiBold, fontSize: 20, color: '#ffffff', textAlign: 'center' },
-  score: { marginTop: space[4], fontFamily: font.serifBold, fontSize: 48, color: color.jade200, textAlign: 'center' },
+  kicker: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand, textAlign: 'center' },
+  doneTitle: { fontFamily: font.sansSemiBold, fontSize: 20, color: semantic.textStrong, textAlign: 'center' },
+  score: { marginTop: space[4], fontFamily: font.serifBold, fontSize: 48, color: semantic.textBrand, textAlign: 'center' },
   percent: { fontSize: 26 },
   summary: { gap: space[3] },
   actions: { flexDirection: 'row', gap: space[3], marginTop: space[6] },
+  doneFailed: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.alertErrorText, textAlign: 'center' },
   summaryFailed: { gap: space[3], marginTop: space[4] },
   quiet: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  quietText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: '#ffffff', textDecorationLine: 'underline' },
+  quietText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textBrand, textDecorationLine: 'underline' },
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   center: { flex: 1, justifyContent: 'center', padding: space[5], gap: space[3] },
   title: { fontFamily: font.sansBold, fontSize: fontSize.xl, color: semantic.textStrong, textAlign: 'center' },

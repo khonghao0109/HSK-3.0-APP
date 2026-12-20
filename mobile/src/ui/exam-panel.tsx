@@ -10,6 +10,7 @@ import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../th
 import { Button } from './button';
 import { FadeModal } from './fade-modal';
 import { Icon } from './icon';
+import { Rise } from './rise';
 
 type Counts = { total: number; answered: number; unanswered: number; flagged: number };
 
@@ -90,7 +91,7 @@ export function ExamQuestionPanel({
     <FadeModal visible={open} onRequestClose={onClose}>
       <View style={styles.scrim}>
         <Pressable accessibilityRole="button" accessibilityLabel="Đóng danh sách câu" onPress={onClose} style={styles.away} />
-        <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: space[4] + insets.bottom }]}>
+        <Rise accessibilityViewIsModal style={[styles.sheet, { paddingBottom: space[4] + insets.bottom }]}>
           <View style={styles.head}>
             <Text accessibilityRole="header" style={styles.title}>
               {EXAM_ROOM.list}
@@ -122,7 +123,7 @@ export function ExamQuestionPanel({
             <Button label={EXAM_ROOM.review} size="md" variant="outline" disabled={locked} style={styles.action} onPress={onReview} />
             <Button label={EXAM_ROOM.submit} size="md" disabled={locked || busy} style={styles.action} onPress={onSubmit} />
           </View>
-        </View>
+        </Rise>
       </View>
     </FadeModal>
   );

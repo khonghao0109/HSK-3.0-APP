@@ -11,7 +11,7 @@ import { useSession } from '../auth/session-context';
 import { completeTopic, isExercisesRequired } from '../learn/lesson-progress';
 import type { LessonUnit } from '../learn/lesson-units';
 import { backToLesson } from '../learn/navigation';
-import { color, font, fontSize, radius, space } from '../theme/tokens';
+import { color, font, fontSize, radius, semantic, space } from '../theme/tokens';
 import { Button } from './button';
 import { CelebrationDots } from './celebration';
 import { DoneButton, DoneScreen } from './done-screen';
@@ -132,8 +132,8 @@ export function UnitResult({
 const styles = StyleSheet.create({
   // Above the score card below it, or the card would cover the dots.
   head: { zIndex: 1 },
-  kicker: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: '#ffffff', textAlign: 'center' },
-  title: { fontFamily: font.sansBold, fontSize: 19.5, color: '#ffffff', textAlign: 'center' },
+  kicker: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand, textAlign: 'center' },
+  title: { fontFamily: font.sansBold, fontSize: 19.5, color: semantic.textStrong, textAlign: 'center' },
   failed: { gap: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: color.red100 },
   failedText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.alertErrorText },
   actions: { flexDirection: 'row', gap: space[3], marginTop: space[4] },

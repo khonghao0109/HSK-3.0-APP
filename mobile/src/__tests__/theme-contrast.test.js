@@ -35,6 +35,7 @@ describe('theme contrast (UI-UP 4a, Q93, Q428, Q429)', () => {
     ['muted text on the tint of a chosen item', semantic.textMuted, semantic.surfaceFaint],
     ['amber text on the canvas', color.amberText, semantic.surfaceCanvas],
     ['error text on the canvas', color.red700, semantic.surfaceCanvas],
+    ['what failed, on a finished screen', color.alertErrorText, semantic.surfaceCanvas],
     ['MB-05 letter of a chosen option', color.paper, semantic.actionPrimary],
     ['MB-06 placeholder', semantic.textPlaceholder, color.paper],
     ['MB-11 violet text on its tint', color.violet700, color.violet100],
@@ -123,6 +124,12 @@ describe('theme in the source (UI-UP 4a)', () => {
 
   it('MB-34: every dialog follows "reduce motion"', () => {
     expect(found(/<Modal\b|animationType/, /ui\/fade-modal/)).toEqual([]);
+  });
+
+  it('Q551: every dialog rises in', () => {
+    const dialogs = sources.filter(({ text }) => /<FadeModal\b/.test(text));
+    expect(dialogs.length).toBeGreaterThan(7);
+    expect(dialogs.filter(({ text }) => (text.match(/<FadeModal\b/g) ?? []).length > (text.match(/<Rise\b/g) ?? []).length).map(({ file }) => file)).toEqual([]);
   });
 
   it('Q435: no upper-case labels', () => {

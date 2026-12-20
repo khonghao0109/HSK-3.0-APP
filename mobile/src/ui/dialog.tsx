@@ -3,8 +3,9 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, font, fontSize, semantic, space } from '../theme/tokens';
+import { color, elevation, font, fontSize, semantic, space } from '../theme/tokens';
 import { FadeModal } from './fade-modal';
+import { Rise } from './rise';
 
 type DialogProps = {
   open: boolean;
@@ -39,7 +40,7 @@ export function Dialog({ open, title, testID, onClose, icon, typesAtEnd = false,
       {/* iOS does not shrink a Modal for the keyboard (as auth-chrome): without this the alert and the buttons sit under it. */}
       <KeyboardAvoidingView style={styles.avoiding} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={[styles.scrim, { paddingTop: space[4] + insets.top }]}>
-          <View testID={testID} style={styles.dialog} accessibilityViewIsModal>
+          <Rise testID={testID} style={styles.dialog} accessibilityViewIsModal>
             {/* Scrolls: at large font on a small screen the two buttons must stay reachable. */}
             <ScrollView
               ref={scroll}
@@ -55,7 +56,7 @@ export function Dialog({ open, title, testID, onClose, icon, typesAtEnd = false,
               </Text>
               {children}
             </ScrollView>
-          </View>
+          </Rise>
         </View>
       </KeyboardAvoidingView>
     </FadeModal>
@@ -65,7 +66,7 @@ export function Dialog({ open, title, testID, onClose, icon, typesAtEnd = false,
 const styles = StyleSheet.create({
   avoiding: { flex: 1 },
   scrim: { flex: 1, justifyContent: 'center', padding: space[4], backgroundColor: color.scrim },
-  dialog: { maxHeight: '100%', borderRadius: 20, backgroundColor: semantic.surfaceCard },
+  dialog: { maxHeight: '100%', borderRadius: 20, backgroundColor: semantic.surfaceCard, ...elevation.e3 },
   dialogScroll: { flexGrow: 0 },
   dialogBody: { gap: space[3], padding: space[6] },
   dialogTitle: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },

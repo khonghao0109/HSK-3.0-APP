@@ -7,11 +7,12 @@ import { parseCreatedReport, type ReportCategory } from '../api/content-report-c
 import { askConsentIfRequired } from '../auth/app-session';
 import { useSession } from '../auth/session-context';
 import { CATEGORIES_BY_TARGET, CATEGORY_LABEL, REPORT, REPORT_TEXT_MAX, reportError, type ReportTarget } from '../reports/report-model';
-import { color, font, fontSize, MIN_TOUCH, semantic, space } from '../theme/tokens';
+import { font, fontSize, MIN_TOUCH, semantic, space } from '../theme/tokens';
 import { ErrorAlert } from './alert';
 import { Button } from './button';
 import { Dialog } from './dialog';
 import { Icon } from './icon';
+import { FocusHalo } from './text-field';
 import { useAnnounce } from './use-announce';
 
 type ReportProps = {
@@ -128,20 +129,26 @@ export function ReportTargetText({ label }: { label: string }) {
 }
 
 export function ReportText({ label, placeholder, value, onChange }: { label: string; placeholder?: string; value: string; onChange: (text: string) => void }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        multiline
-        textAlignVertical="top"
-        maxLength={REPORT_TEXT_MAX}
-        placeholder={placeholder}
-        placeholderTextColor={semantic.textMuted}
-        value={value}
-        onChangeText={onChange}
-        style={styles.input}
-      />
+      <View>
+        <TextInput
+          accessibilityLabel={label}
+          multiline
+          textAlignVertical="top"
+          maxLength={REPORT_TEXT_MAX}
+          placeholder={placeholder}
+          placeholderTextColor={semantic.textMuted}
+          value={value}
+          onChangeText={onChange}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={styles.input}
+        />
+        {focused ? <FocusHalo label={label} corner={10} /> : null}
+      </View>
     </View>
   );
 }
@@ -162,7 +169,7 @@ export function ReportButton(props: ReportProps) {
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={REPORT.button} onPress={() => setOpen(true)} style={styles.button}>
-        <Icon name="flag" size={18} color={color.stone600} />
+        <Icon name="flag" size={18} color={semantic.textMuted} />
         <Text style={styles.buttonText}>{REPORT.button}</Text>
       </Pressable>
       <ReportDialog {...props} open={open} onClose={() => setOpen(false)} />
@@ -174,8 +181,8 @@ const styles = StyleSheet.create({
   label: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   text: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
   radio: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: color.stone500 },
-  dotOn: { borderWidth: 6, borderColor: color.jade800 },
+  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: semantic.borderControl },
+  dotOn: { borderWidth: 6, borderColor: semantic.actionPrimary },
   radioText: { flexShrink: 1, fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textStrong },
   field: { gap: space[2] },
   input: {
@@ -183,7 +190,7 @@ const styles = StyleSheet.create({
     maxHeight: 200,
     padding: space[3],
     borderWidth: 1,
-    borderColor: color.stone500,
+    borderColor: semantic.borderControl,
     borderRadius: 10,
     backgroundColor: semantic.surfaceCard,
     fontFamily: font.sans,
@@ -194,5 +201,5 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3], marginTop: space[2] },
   waiting: { opacity: 0.5 },
   button: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: MIN_TOUCH, marginTop: space[3], paddingHorizontal: space[1] },
-  buttonText: { flexShrink: 1, fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.stone600 },
+  buttonText: { flexShrink: 1, fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textMuted },
 });

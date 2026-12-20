@@ -14,16 +14,15 @@ let mockParams: { id: string; attemptId?: string; questionKey?: string; n?: stri
 const mockFocusEffects: (() => void)[] = [];
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
-  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
     router: { replace: jest.fn(), push: jest.fn(), navigate: jest.fn(), back: jest.fn(), dismissAll: jest.fn(), dismissTo: jest.fn(), canDismiss: () => true, canGoBack: jest.fn(() => true) },
+    useCanGoBack: () => true,
     useLocalSearchParams: () => mockParams,
     useFocusEffect: (effect: () => void) =>
       useEffect(() => {
         mockFocusEffects.push(effect);
         effect();
       }, [effect]),
-    Unmatched: () => <Text>unmatched-route</Text>,
   };
 });
 
@@ -75,7 +74,7 @@ describe('Ô chat: hidden unless the account has it (§1.3)', () => {
   ])('with %s the route shows the not-found screen and nothing of the chat', async (_name, reply) => {
     const server = aiServer((call) => (call.path === STATUS ? reply() : undefined));
     await show(server);
-    expect(screen.getByText('unmatched-route')).toBeTruthy();
+    expect(screen.getByText('Không tìm thấy trang')).toBeTruthy();
     expect(screen.queryByLabelText('Câu hỏi cho trợ lý')).toBeNull();
     expect(screen.queryByText(/Trợ lý|AI/)).toBeNull();
     expect(server.of('POST', CHAT)).toHaveLength(0);
@@ -94,7 +93,7 @@ describe('Ô chat: the access went while the screen was open', () => {
     granted = false;
     await act(async () => mockFocusEffects.at(-1)?.());
     await flush();
-    expect(screen.getByText('unmatched-route')).toBeTruthy();
+    expect(screen.getByText('Không tìm thấy trang')).toBeTruthy();
     expect(screen.queryByLabelText('Câu hỏi cho trợ lý')).toBeNull();
   });
 });
@@ -535,7 +534,7 @@ describe('Ô chat: reopening a conversation', () => {
 
   it('an id that is not a conversation is the not-found screen', async () => {
     await show(aiServer(), 'abc');
-    expect(screen.getByText('unmatched-route')).toBeTruthy();
+    expect(screen.getByText('Không tìm thấy trang')).toBeTruthy();
   });
 });
 
@@ -581,7 +580,7 @@ describe('Ô chat: "Hỏi AI" about one question of a mock exam (B1)', () => {
   ])('%s is the not-found screen: nothing is sent about a question the app cannot name', async (_name, about) => {
     const server = aiServer();
     await show(server, 'new', about);
-    expect(screen.getByText('unmatched-route')).toBeTruthy();
+    expect(screen.getByText('Không tìm thấy trang')).toBeTruthy();
   });
 
   it('a conversation reopened from the list has no such context', async () => {
@@ -968,7 +967,7 @@ describe('Ô chat: "Hỏi AI" about one exercise answered wrong (Pha C, A2)', ()
     ['an exam question at the same time', { exerciseAttemptId: '77', n: '3', attemptId: '31', questionKey: 'q4' }],
   ])('%s is the not-found screen', async (_name, about) => {
     await show(aiServer(), 'new', about);
-    expect(screen.getByText('unmatched-route')).toBeTruthy();
+    expect(screen.getByText('Không tìm thấy trang')).toBeTruthy();
   });
 
   it('a conversation reopened from the list has no such context', async () => {

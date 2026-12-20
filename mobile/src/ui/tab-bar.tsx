@@ -19,7 +19,7 @@ const TABS: { key: TabKey; label: string; href: string; icon: IconName; active: 
 ];
 
 /** The tab a press has just left. The press replaces the screen, so it is the bar of the next screen that slides from it. */
-let pressed: { from: number } | null = null;
+let pressed: { from: number; to: string } | null = null;
 const listeners = new Set<() => void>();
 function setPressed(value: typeof pressed) {
   pressed = value;
@@ -30,8 +30,8 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
-/** True from a press on a tab until the mark has arrived: the root stack then changes screens without a transition. */
-export const useSwitchingTab = () => useSyncExternalStore(subscribe, () => pressed !== null);
+/** The route of a tab just pressed, until the mark has arrived: the root stack shows that one without a transition. */
+export const usePressedTab = () => useSyncExternalStore(subscribe, () => pressed?.to ?? null);
 
 /** `.tabbar` of the learner mockups, with the web's mark of the current tab (`--lp-ind`): a short bar and a tint. */
 export function TabBar({ current }: { current: TabKey }) {
@@ -70,7 +70,7 @@ export function TabBar({ current }: { current: TabKey }) {
               accessibilityState={{ selected: on }}
               onPress={() => {
                 if (on) return;
-                setPressed({ from: index });
+                setPressed({ from: index, to: tab.href.slice(1) });
                 router.replace(tab.href);
               }}
               style={styles.tab}

@@ -1,10 +1,21 @@
 import { forwardRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
-import { color, CONTROL_HEIGHT, font, fontSize, MIN_TOUCH, radius, semantic } from '../theme/tokens';
+import { color, CONTROL_HEIGHT, font, fontSize, MIN_TOUCH, motion, radius, semantic } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
+import { useEntrance } from './use-motion';
 
 type Props = TextInputProps & { label: string; icon: IconName; invalid?: boolean; secure?: boolean };
+
+/** Around a field that has the focus. Drawn over it, so focus does not move its text (MB-19); its parent is as large as the field. */
+export function FocusHalo({ label, invalid, corner = radius.md }: { label: string; invalid?: boolean; corner?: number }) {
+  const shown = useEntrance({ duration: motion.fast });
+  return (
+    <Animated.View testID={`${label}-focus`} pointerEvents="none" style={[styles.halo, invalid && styles.haloInvalid, { borderRadius: corner + 3, opacity: shown }]}>
+      <View testID={`${label}-focus-ring`} style={[styles.ring, invalid && styles.inputInvalid, { borderRadius: corner }]} />
+    </Animated.View>
+  );
+}
 
 /** `.field` + `.input-wrap` of the mockup (leading icon, eye toggle for passwords). */
 export const TextField = forwardRef<TextInputInstance, Props>(function TextField(
@@ -20,7 +31,7 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
       </Text>
       <View style={styles.wrap}>
         <View style={styles.lead} pointerEvents="none">
-          <Icon name={icon} size={25.6} strokeWidth={1.6} color={color.stone700} />
+          <Icon name={icon} size={25.6} strokeWidth={1.6} color={semantic.textMuted} />
         </View>
         <TextInput
           ref={ref}
@@ -46,8 +57,7 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
           ]}
           {...rest}
         />
-        {/* Drawn over the field, so focus does not move its text (MB-19). */}
-        {focused ? <View testID={`${label}-focus`} style={[styles.ring, invalid && styles.inputInvalid]} pointerEvents="none" /> : null}
+        {focused ? <FocusHalo label={label} invalid={invalid} /> : null}
         {secure ? (
           <Pressable
             accessibilityRole="button"
@@ -57,7 +67,7 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
             style={styles.toggle}
             hitSlop={4}
           >
-            <Icon name={revealed ? 'eye-off' : 'eye'} size={20} color={color.stone700} />
+            <Icon name={revealed ? 'eye-off' : 'eye'} size={20} color={semantic.textMuted} />
           </Pressable>
         ) : null}
       </View>
@@ -83,7 +93,10 @@ const styles = StyleSheet.create({
   },
   lead: { position: 'absolute', left: 16, zIndex: 1 },
   inputWithToggle: { paddingRight: 52 },
-  ring: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderWidth: 3, borderRadius: radius.md, borderColor: semantic.focus },
+  halo: { position: 'absolute', top: -3, right: -3, bottom: -3, left: -3, borderWidth: 3, borderColor: color.jade200 },
+  haloInvalid: { borderColor: color.alertErrorBorder },
+  // Q12: 3 of jade-700, as the web; the pale halo around it adds no contrast.
+  ring: { flex: 1, borderWidth: 3, borderColor: semantic.focus },
   inputInvalid: { borderColor: color.red600 },
   toggle: {
     position: 'absolute',

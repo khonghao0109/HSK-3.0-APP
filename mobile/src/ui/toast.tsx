@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
+import { Animated, StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, font, fontSize, motion } from '../theme/tokens';
+import { elevation, font, fontSize, motion, semantic } from '../theme/tokens';
+import { Rise } from './rise';
 import { between, useEntrance } from './use-motion';
 
 // Tab row height; the tab bar adds the device bottom inset below it (ui/tab-bar.tsx).
 const TAB_ROW = 56;
 
-/** The announcement itself, rising in (web `toast-in`). */
+/** The announcement as a line of the page itself (sign-in), rising in. */
 export function ToastText({ style, children }: { style: StyleProp<TextStyle>; children: string }) {
   const value = useEntrance({ duration: motion.base });
   return (
@@ -39,7 +40,14 @@ export function useToast({ tabbed = true }: { tabbed?: boolean } = {}) {
     timer.current = setTimeout(() => setMessage(null), 2400);
   }, []);
   const toast = message ? (
-    <ToastText style={[styles.toast, { bottom: (tabbed ? TAB_ROW : 0) + insets.bottom + 16 }]}>{message}</ToastText>
+    <Rise
+      accessible
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      style={[styles.toast, { bottom: (tabbed ? TAB_ROW : 0) + insets.bottom + 16 }]}
+    >
+      <Text style={styles.text}>{message}</Text>
+    </Rise>
   ) : null;
   return { show, toast };
 }
@@ -53,11 +61,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12.8,
     paddingHorizontal: 16,
     borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: color.navy900,
-    color: '#ffffff',
-    textAlign: 'center',
-    fontFamily: font.sansMedium,
-    fontSize: fontSize.md,
+    borderWidth: 1,
+    borderColor: semantic.borderStrong,
+    backgroundColor: semantic.surfaceCard,
+    ...elevation.e3,
   },
+  text: { textAlign: 'center', fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong },
 });

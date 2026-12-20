@@ -23,6 +23,7 @@ import { GLYPH_TRANSFORM, matchStroke, medianLength, medianPath, type Point, toD
 import { color, font, fontSize, hanText, MIN_TOUCH, motion, radius, semantic, space } from '../theme/tokens';
 import { FadeModal } from './fade-modal';
 import { Icon, type IconName } from './icon';
+import { Rise } from './rise';
 import { useAnnounce } from './use-announce';
 import { useShake } from './use-motion';
 import { useReducedMotion } from './use-reduced-motion';
@@ -206,7 +207,7 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
   return (
     <FadeModal visible statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <View style={styles.scrim}>
-        <View style={styles.dialog} accessibilityViewIsModal>
+        <Rise style={styles.dialog} accessibilityViewIsModal>
           <Pressable style={styles.close} accessibilityRole="button" accessibilityLabel="Đóng bảng viết" onPress={onClose}>
             <Icon name="x" />
           </Pressable>
@@ -318,7 +319,7 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
               <Credit key={source.code} source={source} />
             ))}
           </ScrollView>
-        </View>
+        </Rise>
       </View>
     </FadeModal>
   );

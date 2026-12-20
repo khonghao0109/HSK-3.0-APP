@@ -101,10 +101,10 @@ describe('lesson completion', () => {
     expect(api.writes).toEqual(['/learning/lessons/7/complete']);
   });
 
-  it('turns the status bar icons light over the navy result', async () => {
+  it('keeps the status bar icons dark over the mint result (Q551)', async () => {
     await show(backend().request);
     await screen.findByLabelText('Chưa có điểm');
-    expect(mockStatusBar.at(-1)).toBe('light');
+    expect(mockStatusBar.at(-1)).toBe('dark');
   });
 
   it('shows a dash when no attempt was scored', async () => {

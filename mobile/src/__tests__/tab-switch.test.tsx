@@ -20,6 +20,18 @@ jest.mock('../audio/practice-recorder', () => ({ useSweepLeftoverTakes: () => un
 jest.mock('../reminders/reminder-sync', () => ({ ReminderSync: () => null }));
 jest.mock('../auth/app-session', () => ({ getAppSession: () => ({ getStatus: () => 'signed-in', subscribe: () => () => undefined }) }));
 
+it('keeps the transition of any other screen opened while the mark still slides', async () => {
+  await renderRouter(
+    { _layout: RootLayout, learn: () => <TabBar current="learn" />, courses: () => null, 'review/index': () => <TabBar current="review" /> },
+    { initialUrl: '/learn' },
+  );
+  await act(async () => void fireEvent.press(screen.getByRole('tab', { name: 'Ôn tập' })));
+  expect(mockGiven['review/index']).toBe('none');
+  // A notification, or a link on the new screen, inside those 300 ms.
+  await act(async () => router.push('/courses'));
+  expect(mockGiven.courses).toBe('default');
+});
+
 it('drops the transition for a press on a tab, and gives it back for the way back', async () => {
   await renderRouter(
     { _layout: RootLayout, learn: () => <TabBar current="learn" />, courses: () => <TabBar current="learn" />, review: () => <TabBar current="review" /> },

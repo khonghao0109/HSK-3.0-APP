@@ -1,21 +1,23 @@
-/** The navy shell and buttons of unit-complete.html and lesson-complete.html. */
+/** The shell and buttons of unit-complete.html and lesson-complete.html. */
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { color, font, semantic, space } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
+import { PressScale } from './press-scale';
 
 export function DoneScreen({ children }: { children: ReactNode }) {
-  // The navy fills the safe areas too (the mockups have no cream strips).
+  // Scrolls under the safe areas too.
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
+      testID="done-screen"
       style={[styles.screen, { marginTop: -insets.top, marginBottom: -insets.bottom }]}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + space[5], paddingBottom: insets.bottom + space[5] }]}
     >
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       {children}
     </ScrollView>
   );
@@ -41,30 +43,29 @@ export function DoneButton({
   grow?: number;
   onPress: () => void;
 }) {
-  const ink = light ? semantic.textStrong : '#ffffff';
+  const ink = light ? semantic.textStrong : color.paper;
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled, busy }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, light ? styles.light : styles.primary, grow !== undefined && { flex: grow }, disabled && styles.disabled, pressed && styles.pressed]}
+      style={[styles.button, light ? styles.light : styles.primary, grow !== undefined && { flex: grow }, disabled && styles.disabled]}
     >
-      {leading ? <Icon name={leading} size={22} strokeWidth={2} color={light ? color.navy900 : '#ffffff'} /> : null}
+      {leading ? <Icon name={leading} size={22} strokeWidth={2} color={ink} /> : null}
       <Text style={[styles.label, { color: ink }]}>{label}</Text>
       {trailing ? <Icon name={trailing} size={22} strokeWidth={2.2} color={ink} /> : null}
-    </Pressable>
+    </PressScale>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.navy900 },
+  screen: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: space[3], gap: space[3] },
-  button: { minHeight: 48, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[3], paddingHorizontal: space[3] },
-  light: { backgroundColor: color.paper },
-  primary: { backgroundColor: color.jade800 },
+  button: { minHeight: 48, borderWidth: 1, borderColor: 'transparent', borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[3], paddingHorizontal: space[3] },
+  light: { borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
+  primary: { backgroundColor: semantic.actionPrimary },
   disabled: { opacity: 0.5 },
-  pressed: { transform: [{ translateY: 1 }] },
   label: { fontFamily: font.sansMedium, fontSize: 16, textAlign: 'center', flexShrink: 1 },
 });

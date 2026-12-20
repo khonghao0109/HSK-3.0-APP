@@ -20,6 +20,7 @@ import { FadeModal } from '../../../../ui/fade-modal';
 import { Icon } from '../../../../ui/icon';
 import { PlacementQuestionBody } from '../../../../ui/placement-question';
 import { ProgressBar } from '../../../../ui/progress';
+import { Rise } from '../../../../ui/rise';
 import { focusForScreenReader } from '../../../../ui/screen-reader-focus';
 import { useAnnounce } from '../../../../ui/use-announce';
 import { ScreenState } from '../../../../ui/screen-state';
@@ -164,7 +165,7 @@ function PlacementTest() {
       </KeyboardAvoidingView>
       <FadeModal visible={quit.open} onRequestClose={test.closeQuit}>
         <View style={styles.scrim}>
-          <View style={styles.dialog} accessibilityViewIsModal>
+          <Rise style={styles.dialog} accessibilityViewIsModal>
             {/* Scrolls: at large font on a small screen the two buttons must stay reachable. */}
             <ScrollView style={styles.dialogScroll} contentContainerStyle={styles.dialogBody}>
               <Text accessibilityRole="header" style={styles.dialogTitle}>
@@ -177,7 +178,7 @@ function PlacementTest() {
                 <Button label="Thoát" size="md" disabled={quit.busy} style={styles.danger} onPress={() => void test.confirmQuit()} />
               </View>
             </ScrollView>
-          </View>
+          </Rise>
         </View>
       </FadeModal>
     </SafeAreaView>
