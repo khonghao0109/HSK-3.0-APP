@@ -5,7 +5,7 @@
    "Sắp đến hạn" (3/7/14 ngày). Màu dùng token của learner.css. */
 
 .learner-app .app:has(> .rvo) {
-  --m03-navy: var(--navy-900);
+  --m03-navy: var(--surface-brand);
   --m03-canvas: #fefefe;
   --m03-line-soft: #efedea;
   --m03-ink: #101528;
@@ -650,7 +650,7 @@
   }
   .learner-app .rvo-cal__table td[data-l='4'] > span,
   .learner-app .rvo-cal__table td[data-l='5'] > span {
-    background: var(--navy-900);
+    background: var(--surface-brand);
     color: var(--text-on-brand);
     font-weight: 600;
   }
@@ -678,7 +678,7 @@
     background: var(--jade-800);
   }
   .learner-app .rvo-legend .l4 {
-    background: var(--navy-900);
+    background: var(--surface-brand);
   }
   .learner-app .rvo-legend .l5 {
     display: none;

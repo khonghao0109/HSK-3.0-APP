@@ -23,7 +23,7 @@
   gap: var(--sp-2);
   min-height: 44px;
   padding: var(--sp-3) var(--sp-2) var(--sp-2) 0;
-  background: var(--navy-900);
+  background: var(--surface-brand);
   color: var(--white);
 }
 

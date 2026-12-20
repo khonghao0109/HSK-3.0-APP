@@ -532,8 +532,20 @@ test('the result and the review follow the theme, with their effects only when m
     }
   };
 
+  /** The gold and the mist of the hero art follow the theme; the face does not. */
+  const expectArt = async (gold: string, mist: string) => {
+    for (const part of await page.locator('.prx-art__gold').all())
+      await expect(part).toHaveCSS('fill', gold);
+    const stops = page.locator('.prx-art__mist');
+    await expect(stops).toHaveCount(2);
+    for (const stop of await stops.all())
+      await expect(stop).toHaveCSS('stop-color', mist);
+  };
+
   await expect(root).toHaveAttribute('data-theme', 'dark');
   await expect(root).toHaveCSS('background-color', 'rgb(10, 26, 28)');
+  await expect(page.locator('.prx-art__gold').first()).toBeVisible();
+  await expectArt('rgb(217, 168, 85)', 'rgb(38, 71, 74)');
   await expectResultLayout(page, info);
   await expect(page.locator('.prx-art__face')).toHaveCSS(
     'fill',
@@ -586,6 +598,7 @@ test('the result and the review follow the theme, with their effects only when m
   await page.getByRole('link', { name: 'Quay lại kết quả' }).first().click();
   await expect(page.locator('.prx-hero')).toBeVisible();
   await expect(root).toHaveAttribute('data-theme', 'light');
+  await expectArt('rgb(238, 191, 114)', 'rgb(213, 232, 224)');
 
   const part = page.locator(
     isWeb(info) ? '.prx-bars .progress > span' : '.prx-radar__area',

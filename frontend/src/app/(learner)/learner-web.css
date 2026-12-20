@@ -216,7 +216,7 @@
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    background: var(--navy-900);
+    background: var(--logo-tile);
     color: var(--white);
     font-family: var(--font-cn-serif);
     font-size: 1.25rem;
@@ -917,7 +917,7 @@
   }
 
   .learner-app .path-tab[aria-selected='true'] {
-    background: var(--navy-900);
+    background: var(--surface-brand);
     border-color: var(--navy-900);
     color: var(--white);
   }
@@ -2056,7 +2056,7 @@
   .learner-app .dict-item .badge.badge--lv3 {
     background: var(--blue-100);
     box-shadow: none;
-    color: var(--navy-800);
+    color: var(--text-strong);
   }
 
   .learner-app .dict-item__chevron {
@@ -3078,7 +3078,7 @@
   }
 
   .learner-app .ex-foot:has(.m02-feedback) {
-    background: var(--jade-50);
+    background: var(--jade-100);
     border-top-color: var(--jade-200);
   }
 
@@ -3193,7 +3193,7 @@
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    background: var(--navy-900);
+    background: var(--logo-tile);
     color: var(--white);
     font-family: var(--font-cn-serif);
     font-size: 1.25rem;
@@ -3242,7 +3242,7 @@
 
   .learner-app .done-kicker {
     position: relative;
-    color: var(--jade-200);
+    color: var(--text-on-brand-accent);
     font-size: var(--fs-lg);
     font-weight: 500;
   }
@@ -3272,7 +3272,7 @@
     font-family: var(--font-serif);
     font-size: var(--fs-display);
     font-variant-numeric: tabular-nums;
-    color: var(--jade-200);
+    color: var(--text-on-brand-accent);
   }
 
   .learner-app .done-hero .done-medal__score small {

@@ -563,7 +563,7 @@
 
 @media (min-width: 1024px) {
   .learner-app .exv-cell[aria-current='true'] {
-    background: var(--navy-900);
+    background: var(--surface-brand);
     border-color: var(--navy-900);
     border-style: solid;
     color: var(--white);

@@ -13,7 +13,7 @@
   gap: var(--sp-2);
   min-height: 56px;
   padding: var(--sp-2) var(--sp-3) var(--sp-2) 0;
-  background: var(--navy-900);
+  background: var(--surface-brand);
   color: var(--white);
 }
 .learner-app .vid-mbar .icon-btn,
@@ -130,7 +130,7 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--r-md);
-  background: linear-gradient(135deg, var(--navy-900), var(--navy-700));
+  background: linear-gradient(135deg, var(--surface-brand), var(--navy-700));
 }
 .learner-app .vid-thumb--v2 {
   background: linear-gradient(135deg, var(--jade-800), var(--jade-600));

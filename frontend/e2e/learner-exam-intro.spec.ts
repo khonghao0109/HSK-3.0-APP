@@ -26,10 +26,10 @@ import {
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const TITLE = 'Giới thiệu đề · Hán Lộ';
-// Canvas/bar colours measured from the mockup (tokens: --cream-50,
-// --cream-100, --navy-900) — compared as computed rgb strings.
-const CANVAS_CREAM_50 = 'rgb(254, 250, 242)';
-const CANVAS_CREAM_100 = 'rgb(248, 242, 230)';
+// Canvas/bar colours (tokens: --cream-50, --cream-100, --surface-brand; the
+// mint of the home page since L-F1) — compared as computed rgb strings.
+const CANVAS_CREAM_50 = 'rgb(247, 252, 250)';
+const CANVAS_CREAM_100 = 'rgb(237, 247, 243)';
 const BAR_NAVY_900 = 'rgb(11, 28, 70)';
 const START_UNAVAILABLE =
   'Đề thi tạm thời không làm được. Vui lòng thử lại sau.';

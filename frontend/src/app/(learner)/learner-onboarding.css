@@ -25,23 +25,12 @@
   --ob-star: light-dark(#b27a00, #f5b40a);
   --ob-note-bg: light-dark(#fff4d6, #3a2f12);
 
-  /* ---------- The old tokens, painted with the colours of `/` ---------- */
-  --surface-canvas: var(--lp-bg);
-  --surface-card: var(--lp-card);
+  /* ---------- The old tokens that differ here from the bridge in learner.css ---------- */
   --surface-sunken: var(--lp-faint);
-  --cream-50-transparent: color-mix(in srgb, var(--lp-bg) 0%, transparent);
-  --cream-100: var(--lp-band);
-  --text-strong: var(--lp-ink);
-  --text-body: var(--lp-text);
-  --text-muted: var(--lp-muted);
-  --navy-900: var(--lp-ink);
-  --navy-100: var(--lp-faint);
   --stone-500: var(--lp-muted);
-  --stone-600: var(--lp-muted);
   --stone-700: var(--lp-text);
   --jade-600: var(--lp-accent);
   --jade-700: var(--lp-accent);
-  --jade-800: var(--lp-accent);
   --jade-100: var(--lp-line);
   --jade-50: var(--lp-faint);
   --slate-200: var(--lp-line);
@@ -52,7 +41,6 @@
   --red-100: var(--ob-danger-bg);
   --alert-error-text: var(--ob-danger);
   --alert-error-border: var(--ob-danger-line);
-  --border-default: var(--lp-line);
   --border-brand: var(--lp-accent);
   --border-control: var(--ob-control);
   --border-strong: var(--ob-control);
@@ -306,6 +294,11 @@
 }
 
 @media print {
+  /* Also on html: the build resolves `light-dark()` where a token is declared
+     (`.learner-app`), so a scheme set below it does not reach the colours. */
+  html:has(.lp2.obn:is([data-theme], :not([data-theme]))) {
+    color-scheme: light;
+  }
   .learner-app .lp2.obn:is([data-theme], :not([data-theme])) {
     color-scheme: light;
 

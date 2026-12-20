@@ -16,10 +16,7 @@
   --pt-scrim: light-dark(rgb(11 28 70 / 45%), rgb(0 0 0 / 60%));
 
   /* ---------- Old tokens only this screen uses ---------- */
-  --ink-900: var(--lp-ink);
-  --paper: var(--lp-card);
   --slate-100: var(--lp-band);
-  --path-hairline: var(--lp-line);
   --path-bar-shadow: var(--lp-shadow);
   --jade-200: var(--lp-accent);
   --blue-100: var(--lp-faint);

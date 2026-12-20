@@ -267,7 +267,7 @@
   max-width: min(78%, 560px);
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-lg) var(--r-lg) 4px var(--r-lg);
-  background: var(--navy-900);
+  background: var(--surface-brand);
   color: var(--white);
 }
 

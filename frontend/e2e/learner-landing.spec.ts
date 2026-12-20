@@ -210,6 +210,11 @@ test.describe('Landing page (Q540)', () => {
     await expect(page).toHaveURL(/\/sign-in$/u);
     await page.goBack();
     await expect(page.locator('.lp2')).toHaveAttribute('data-theme', 'dark');
+    // The logo in the footer: a navy character on a white tile.
+    await expect(page.locator('.w-footer .w-brand__mark')).toHaveCSS(
+      'color',
+      'rgb(11, 28, 70)',
+    );
   });
 
   test('the pause button stops every animation and the demo word', async ({

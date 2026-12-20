@@ -63,6 +63,15 @@ test.describe('Onboarding look (Q548)', () => {
       expect(html, route).toMatch(/class="lp2 obn" data-theme="dark"/u);
       expect(await pageColour(page), route).toBe(DARK);
     }
+    // Paper is light, text and cards included, whatever the theme.
+    await page.emulateMedia({ media: 'print' });
+    expect(await pageColour(page)).toBe(LIGHT);
+    await expect(page.locator('h1:visible')).toHaveCSS(
+      'color',
+      'rgb(11, 28, 70)',
+    );
+    await page.emulateMedia({ media: 'screen' });
+    expect(await pageColour(page)).toBe(DARK);
     await themeButton(page).click();
     await expect(root(page)).toHaveAttribute('data-theme', 'light');
     expect(await pageColour(page)).toBe(LIGHT);
@@ -250,20 +259,25 @@ test.describe('Onboarding look (Q548)', () => {
       page
         .getByRole('radio', { name })
         .evaluate((item) => getComputedStyle(item).borderTopColor);
-    expect(await edge('Giao tiếp')).not.toBe(await edge('Du học'));
+    // The colours may still be fading in (250ms).
+    await expect(async () => {
+      expect(await edge('Giao tiếp')).not.toBe(await edge('Du học'));
+    }).toPass({ timeout: 2_000 });
     // The chosen level is drawn in system colours at every width.
     const level = page.locator('.levels [aria-checked="true"]');
-    const fill = await level.evaluate((item) => {
-      const probe = document.createElement('i');
-      probe.style.backgroundColor = 'Highlight';
-      item.after(probe);
-      const colours = [item, probe].map(
-        (one) => getComputedStyle(one).backgroundColor,
-      );
-      probe.remove();
-      return colours;
-    });
-    expect(fill[0]).toBe(fill[1]);
+    await expect(async () => {
+      const fill = await level.evaluate((item) => {
+        const probe = document.createElement('i');
+        probe.style.backgroundColor = 'Highlight';
+        item.after(probe);
+        const colours = [item, probe].map(
+          (one) => getComputedStyle(one).backgroundColor,
+        );
+        probe.remove();
+        return colours;
+      });
+      expect(fill[0]).toBe(fill[1]);
+    }).toPass({ timeout: 2_000 });
   });
 
   // `@web`: the mobile and tablet projects have no mouse.
