@@ -160,7 +160,7 @@ export function PlacementChoice({ goal }: { goal: Goal }) {
                 </div>
               </div>
               <p className="tip obw-tip">
-                <Icon name="clock" />
+                <Icon name="clock" className="obc-clock" />
                 <span>
                   Nếu đổi ý, bạn có thể học theo lộ trình HSK {goal.targetBand}{' '}
                   ngay và làm bài xếp trình độ sau trong Hồ sơ.

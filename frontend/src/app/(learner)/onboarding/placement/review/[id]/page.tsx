@@ -3,11 +3,15 @@ import { notFound, redirect } from 'next/navigation';
 
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import { parseAttemptId } from '@/features/learner-exam/exam-ids';
+import { serverLandingTheme } from '@/features/learner-landing/server-landing-theme';
 import { PlacementReviewList } from '@/features/learner-placement/placement-review-list';
 import type { PlacementReview } from '@/features/learner-placement/placement-result-model';
 import { getPlacementReview } from '@/features/learner-placement/placement-service';
+import { OnboardingShell } from '@/features/onboarding/onboarding-shell';
 import { BackendRequestError, isAuthFailure } from '@/lib/api/api-error';
 import { redirectIfConsentRequired } from '@/lib/api/learner-session-failure';
+
+import '@/app/(learner)/learner-placement-result.css';
 
 export const metadata: Metadata = {
   title: 'Xem lại bài xếp trình độ',
@@ -43,5 +47,9 @@ export default async function PlacementReviewPage({
     throw error;
   }
 
-  return <PlacementReviewList review={review} />;
+  return (
+    <OnboardingShell theme={await serverLandingTheme()}>
+      <PlacementReviewList review={review} />
+    </OnboardingShell>
+  );
 }

@@ -1,9 +1,10 @@
 /* Hán Lộ — look of the onboarding steps course, goal, plan and placement choice
    (Q548). Layout stays in learner.css (below 1024px) and
    learner-web-onboarding.css: this sheet paints it. `.lp2.obn` is around these
-   pages and the placement test only (learner-placement.css has what the test
-   adds), so the placement result and review do not change. Every selector
-   starts with `.lp2.obn`, so it wins whatever order the sheets load in. */
+   pages and the rest of the placement only: learner-placement.css has what the
+   test adds, learner-placement-result.css the result and the review. Every
+   selector starts with `.lp2.obn`, so it wins whatever order the sheets load
+   in. */
 
 /* What takes the focus stops above the sticky footer, also with a message in it. */
 @media (max-width: 1023px) {
@@ -153,6 +154,10 @@
   }
   .ob-rec {
     color: var(--ob-note);
+  }
+  /* Only the bulb of the other tips is filled: filled, a clock is a disc. */
+  .tip .obc-clock {
+    fill: none;
   }
   .obc-picked {
     box-shadow: var(--shadow-card);

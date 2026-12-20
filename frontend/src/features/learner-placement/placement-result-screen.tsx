@@ -288,7 +288,8 @@ export function PlacementResultScreen({
                 Bạn đã áp dụng kết quả này.
               </p>
               <Link
-                className="btn btn--primary prx-main"
+                className="btn btn--primary prx-main lp2-btn"
+                data-pull=""
                 href="/learn"
                 ref={mainRef}
               >
@@ -302,7 +303,8 @@ export function PlacementResultScreen({
             </p>
           ) : (
             <button
-              className="btn btn--primary prx-main"
+              className="btn btn--primary prx-main lp2-btn"
+              data-pull=""
               type="button"
               ref={mainRef}
               aria-disabled={pending ? 'true' : undefined}

@@ -123,6 +123,13 @@ describe('PlacementResultScreen: what the result says', () => {
     expect(badge()?.textContent).toBe('HSK8');
   });
 
+  it('draws the hero art in the colours of the theme, not as a cream picture (Q548)', () => {
+    show();
+    const art = document.querySelector('.prx-hero__art')!;
+    expect(art.querySelector('image')).toBeNull();
+    expect(art.outerHTML).not.toMatch(/#[0-9a-f]{3,6}"/iu);
+  });
+
   it('labels a provisional result and explains every reason in Vietnamese', () => {
     show({
       confidence: 'provisional',

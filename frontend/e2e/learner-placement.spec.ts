@@ -480,6 +480,8 @@ test('the choice and the confirmation follow the theme of the home page (Q548)',
   await expect(
     page.getByRole('heading', { level: 1, name: 'Sẵn sàng bắt đầu!' }),
   ).toBeFocused();
+  // A clock, not a disc.
+  await expect(page.locator('.obw-tip .icon')).toHaveCSS('fill', 'none');
   await shot(page, info, '2-confirm-dark');
   await expectAxeClean(page, 'dark confirm');
 
@@ -491,6 +493,112 @@ test('the choice and the confirmation follow the theme of the home page (Q548)',
     'data-theme',
     'light',
   );
+});
+
+test('the result and the review follow the theme, with their effects only when motion is allowed (Q548)', async ({
+  page,
+  baseURL,
+  context,
+}, info) => {
+  await context.addCookies([
+    { name: 'hanlo_theme', value: 'dark', url: baseURL! },
+  ]);
+  await registerReadyLearner(page, baseURL, 3);
+  await page.goto('/onboarding/placement/test');
+  await finishTest(page, WRONG);
+
+  const root = page.locator('.lp2.obn');
+  const themeButton = page.getByRole('button', { name: 'Chế độ tối' });
+  const overlap = async (selector: string) => {
+    const [a, b] = await Promise.all([
+      themeButton.boundingBox(),
+      page.locator(selector).boundingBox(),
+    ]);
+    return (
+      a!.x < b!.x + b!.width &&
+      b!.x < a!.x + a!.width &&
+      a!.y < b!.y + b!.height &&
+      b!.y < a!.y + a!.height
+    );
+  };
+  const expectTargets = async (state: string) => {
+    for (const target of await page
+      .locator(':is(a, button):visible:not(nextjs-portal *)')
+      .all()) {
+      const box = (await target.boundingBox())!;
+      expect
+        .soft(Math.min(box.width, box.height), `${state} 44px`)
+        .toBeGreaterThanOrEqual(43.9);
+    }
+  };
+
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await expect(root).toHaveCSS('background-color', 'rgb(10, 26, 28)');
+  await expectResultLayout(page, info);
+  await expect(page.locator('.prx-art__face')).toHaveCSS(
+    'fill',
+    'rgb(6, 122, 96)',
+  );
+  if (isWeb(info)) {
+    expect(await overlap('.prx-bar__again')).toBe(false);
+  } else {
+    await expect(page.locator('.prx-radar__area')).toHaveCSS(
+      'stroke',
+      'rgb(98, 211, 182)',
+    );
+  }
+  await shot(page, info, '6-result-dark');
+  await expectAxeClean(page, 'dark result');
+  await expectTargets('result');
+
+  await page.route('**/apply', (route) =>
+    route.fulfill({
+      status: 409,
+      json: { error: { code: 'PLACEMENT_GOAL_REQUIRED' } },
+    }),
+  );
+  await page.locator('.prx-main').click();
+  await expect(page.locator('.prx-alert')).toBeVisible();
+  await expectAxeClean(page, 'dark result with an error');
+
+  // The sheet of this page stays loaded: it must not move the next one.
+  await page.getByRole('link', { name: 'Đặt mục tiêu' }).click();
+  await expect(page).toHaveURL(/\/onboarding\/goal\?/);
+  await expect(page.locator('.prx')).toHaveCount(0);
+  const kept = await themeButton.boundingBox();
+  await page.reload();
+  expect((await themeButton.boundingBox())!.x).toBe(kept!.x);
+  await page.goto('/onboarding/placement/result');
+
+  await page.getByRole('link', { name: 'Xem lại từng câu' }).click();
+  const verdict = page.locator('.prv-verdict').first();
+  await expect(verdict).toHaveText('Sai');
+  await expect(verdict).toHaveCSS('color', 'rgb(255, 176, 168)');
+  expect(await overlap('.prx-bar__title')).toBe(false);
+  await shot(page, info, '8-review-dark');
+  await expectAxeClean(page, 'dark review');
+  await expectTargets('review');
+  await expectNoSidewaysScroll(page, 'dark review');
+
+  // Another theme here holds on the result as well.
+  await themeButton.click();
+  await expect(root).toHaveCSS('background-color', 'rgb(247, 252, 250)');
+  await page.getByRole('link', { name: 'Quay lại kết quả' }).first().click();
+  await expect(page.locator('.prx-hero')).toBeVisible();
+  await expect(root).toHaveAttribute('data-theme', 'light');
+
+  const part = page.locator(
+    isWeb(info) ? '.prx-bars .progress > span' : '.prx-radar__area',
+  );
+  await page.reload();
+  await expect(part.first()).toHaveCSS(
+    'animation-name',
+    isWeb(info) ? 'prx-fill' : 'prx-grow',
+  );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(part.first()).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.prx-hero')).toHaveCSS('animation-name', 'none');
 });
 
 test('"Làm sau" goes to /learn without creating an attempt', async ({
