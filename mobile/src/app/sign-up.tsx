@@ -148,7 +148,8 @@ export default function SignUpScreen() {
         <View style={authStyles.submit}>
           <Button
             label={pending ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
-            disabled={pending || (consentRequired && !agreed)}
+            busy={pending}
+            disabled={consentRequired && !agreed}
             onPress={() => void submit()}
           />
         </View>
@@ -164,12 +165,12 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 4,
     borderWidth: 1.5,
-    borderColor: color.stone600,
+    borderColor: semantic.borderControl,
     backgroundColor: semantic.surfaceCard,
     alignItems: 'center',
     justifyContent: 'center',
   },
   boxChecked: { backgroundColor: semantic.actionPrimary, borderColor: semantic.actionPrimary },
   tick: { color: color.paper, fontSize: 14, fontFamily: font.sansBold },
-  consentText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 20, color: color.stone700 },
+  consentText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 20, color: semantic.textMuted },
 });

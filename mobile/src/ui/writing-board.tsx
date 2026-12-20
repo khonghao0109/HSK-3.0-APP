@@ -6,7 +6,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Animated,
-  Easing,
   Linking,
   PanResponder,
   Pressable,
@@ -16,13 +15,14 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 
 import type { StrokeSource, WordStrokes } from '../learn/stroke-data';
-import { GLYPH_TRANSFORM, matchStroke, medianLength, medianPath, type Point, toDataPoint } from '../learn/strokes';
+import { GLYPH_TRANSFORM, matchStroke, medianPath, type Point, toDataPoint } from '../learn/strokes';
 import { color, font, fontSize, hanText, MIN_TOUCH, motion, radius, semantic, space } from '../theme/tokens';
 import { FadeModal } from './fade-modal';
 import { Icon, type IconName } from './icon';
+import { PlayingStroke } from './playing-stroke';
 import { Rise } from './rise';
 import { useAnnounce } from './use-announce';
 import { useShake } from './use-motion';
@@ -38,50 +38,6 @@ type Props = {
 const NEXT_CHAR_MS = 700;
 // Mockup --blue-600: the learner's ink must not look like the jade hint.
 const INK = color.blue600;
-
-const AnimatedPath = Animated.createAnimatedComponent(Path);
-
-/** One stroke being written: a fat line along the median, revealed by its dash, clipped to the glyph. */
-function PlayingStroke({ id, stroke, median, onDone }: { id: string; stroke: string; median: Point[]; onDone: () => void }) {
-  const length = medianLength(median) + 160;
-  const [offset] = useState(() => new Animated.Value(length));
-  useEffect(() => {
-    const animation = Animated.timing(offset, {
-      toValue: 0,
-      duration: motion.stroke,
-      easing: Easing.inOut(Easing.ease),
-      useNativeDriver: false, // an SVG prop, not a view transform
-    });
-    animation.start();
-    const timer = setTimeout(onDone, motion.stroke);
-    return () => {
-      clearTimeout(timer);
-      animation.stop();
-    };
-  }, [offset, onDone]);
-  return (
-    <>
-      <Defs>
-        <ClipPath id={id}>
-          <Path d={stroke} />
-        </ClipPath>
-      </Defs>
-      <G testID="anim-clip" clipPath={`url(#${id})`}>
-        <AnimatedPath
-          testID="anim"
-          d={medianPath(median)}
-          fill="none"
-          stroke={semantic.textStrong}
-          strokeWidth={160}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeDasharray={[length, length]}
-          strokeDashoffset={offset}
-        />
-      </G>
-    </>
-  );
-}
 
 /**
  * The drawing finger. One PanResponder for the life of the board (a new one would lose the gesture's

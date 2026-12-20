@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { OAUTH_EXCHANGE_FAILED, oauthErrorMessage } from '../../auth/oauth-start';
@@ -8,7 +8,8 @@ import { resetTo } from '../../auth/reset-stack';
 import { useSession } from '../../auth/session-context';
 import { goAfterSignIn } from '../../learn/onboarding-api';
 import { Button } from '../../ui/button';
-import { color, font, fontSize, semantic } from '../../theme/tokens';
+import { Rise } from '../../ui/rise';
+import { font, fontSize, semantic } from '../../theme/tokens';
 
 /**
  * `hanlo://auth/oauth?code=…` (M2.1e, Q452): the deep link the server's return
@@ -35,16 +36,21 @@ export default function OAuthReturnScreen() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.body}>
         {failed || !usable ? (
-          <>
+          <Rise style={styles.parts}>
             <Text accessibilityRole="alert" style={styles.text}>
               {failed ? OAUTH_EXCHANGE_FAILED : oauthErrorMessage(typeof error === 'string' ? error : undefined)}
             </Text>
             <Button label="Về trang đăng nhập" onPress={() => router.replace('/sign-in')} />
-          </>
+          </Rise>
         ) : (
-          <Text accessibilityLiveRegion="polite" style={styles.text}>
-            Đang đăng nhập…
-          </Text>
+          <View style={styles.parts}>
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <ActivityIndicator testID="oauth-busy" color={semantic.actionPrimary} />
+            </View>
+            <Text accessibilityLiveRegion="polite" style={styles.text}>
+              Đang đăng nhập…
+            </Text>
+          </View>
         )}
       </View>
     </SafeAreaView>
@@ -53,6 +59,7 @@ export default function OAuthReturnScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
-  body: { flex: 1, justifyContent: 'center', padding: 24, gap: 16 },
-  text: { fontFamily: font.sans, fontSize: fontSize.base, color: color.navy900, textAlign: 'center' },
+  body: { flex: 1, justifyContent: 'center', padding: 24 },
+  parts: { gap: 16 },
+  text: { fontFamily: font.sans, fontSize: fontSize.base, color: semantic.textStrong, textAlign: 'center' },
 });
