@@ -1,8 +1,9 @@
-/* Hán Lộ — look of the onboarding steps course, goal and plan (Q548). Layout
-   stays in learner.css (below 1024px) and learner-web-onboarding.css: this
-   sheet paints it. `.lp2.obn` is around these three pages only, so placement,
-   which shares that layout, does not change. Every selector starts with
-   `.lp2.obn`, so it wins whatever order the sheets load in. */
+/* Hán Lộ — look of the onboarding steps course, goal, plan and placement choice
+   (Q548). Layout stays in learner.css (below 1024px) and
+   learner-web-onboarding.css: this sheet paints it. `.lp2.obn` is around these
+   pages and the placement test only (learner-placement.css has what the test
+   adds), so the placement result and review do not change. Every selector
+   starts with `.lp2.obn`, so it wins whatever order the sheets load in. */
 
 /* What takes the focus stops above the sticky footer, also with a message in it. */
 @media (max-width: 1023px) {
@@ -53,6 +54,7 @@
   --border-default: var(--lp-line);
   --border-brand: var(--lp-accent);
   --border-control: var(--ob-control);
+  --border-strong: var(--ob-control);
   --control-track-off: var(--ob-control);
   --shadow-card: 0 12px 32px -20px var(--lp-shadow);
   --shadow-app-desktop: 0 0 0 1px var(--lp-line), 0 20px 60px var(--lp-shadow);
@@ -101,10 +103,10 @@
   }
 
   /* ---------- Choices ---------- */
-  :is(.ob-option, .goal, .minute, .time-select .input) {
+  :is(.ob-option, .goal, .minute, .obc-card, .time-select .input) {
     border-color: var(--ob-control);
   }
-  :is(.ob-option, .goal, .minute) {
+  :is(.ob-option, .goal, .minute, .obc-card) {
     position: relative;
     isolation: isolate;
     overflow: clip; /* Not hidden: the card still grows with larger text. */
@@ -141,16 +143,23 @@
       }
     }
   }
-  [aria-checked='true'] :is(.goal__icon, .ob-option__icon) {
+  [aria-checked='true'] :is(.goal__icon, .ob-option__icon, .obc-card__ico) {
     background: var(--lp-card);
     color: var(--lp-accent);
   }
   /* The tick of the sprite is drawn in --white. */
-  :is(.goal__check, .obw-minute__check) {
+  :is(.goal__check, .obw-minute__check, .obc-card__check) {
     --white: var(--lp-card);
   }
   .ob-rec {
     color: var(--ob-note);
+  }
+  .obc-picked {
+    box-shadow: var(--shadow-card);
+  }
+  /* Focused by the code when the confirmation opens: no ring (M2.3b). */
+  .obc .ob__title:focus-visible {
+    outline: 2px solid transparent;
   }
   .time-select select {
     /* %237b8f89: ≥ 3:1 on the light and the dark card. */
@@ -172,7 +181,14 @@
 
   /* The ring of Q12 as a shadow, at once and around the corners; its outline
      only shows in forced colours. */
-  :is(.ob-option, .goal, .minute, .levels button, .input):focus-visible,
+  :is(
+    .ob-option,
+    .goal,
+    .minute,
+    .obc-card,
+    .levels button,
+    .input
+  ):focus-visible,
   .switch input:focus-visible + span {
     outline: 2px solid transparent;
     box-shadow: var(--focus-ring);
@@ -253,7 +269,9 @@
 }
 
 @media (forced-colors: active) {
-  .learner-app .lp2.obn :is(.ob-option, .goal, .minute)[aria-checked='true'] {
+  .learner-app
+    .lp2.obn
+    :is(.ob-option, .goal, .minute, .obc-card)[aria-checked='true'] {
     border-color: Highlight;
   }
   .learner-app .lp2.obn .levels button[aria-checked='true'] {
@@ -268,7 +286,14 @@
      transparent outline of the ring would stay invisible there. */
   .learner-app
     .lp2.obn
-    :is(.ob-option, .goal, .minute, .levels button, .input):focus-visible,
+    :is(
+      .ob-option,
+      .goal,
+      .minute,
+      .obc-card,
+      .levels button,
+      .input
+    ):focus-visible,
   .learner-app .lp2.obn .switch input:focus-visible + span {
     outline-color: CanvasText;
     box-shadow: none;
@@ -283,7 +308,7 @@
     .lp2-pause {
       display: none;
     }
-    :is(.ob-option, .goal, .minute) {
+    :is(.ob-option, .goal, .minute, .obc-card) {
       box-shadow: none;
     }
   }
@@ -321,7 +346,15 @@
       .obw-col > :is(.ob__title, .ob__sub) {
         --d: 40ms;
       }
-      .obw-col > :is(.ob-pick, .goal-grid, .minutes, .obw-pick__title) {
+      .obw-col
+        > :is(
+          .ob-pick,
+          .goal-grid,
+          .minutes,
+          .obc-list,
+          .obc-picked,
+          .obw-pick__title
+        ) {
         --d: 120ms;
       }
       /* No transform: on a phone it is the sticky footer. */
@@ -332,7 +365,7 @@
     .alert--error {
       animation: obn-rise 300ms var(--lp-ease);
     }
-    :is(.ob-option, .goal, .minute) {
+    :is(.ob-option, .goal, .minute, .obc-card) {
       transition: 250ms var(--lp-ease);
       transition-property: border-color, background-color, box-shadow;
 
@@ -343,10 +376,11 @@
         transform: translateY(1px);
       }
     }
-    :is(.goal__icon, .ob-option__icon, .levels button) {
+    :is(.goal__icon, .ob-option__icon, .obc-card__ico, .levels button) {
       transition: background-color 250ms;
     }
-    [aria-checked='true'] > :is(.goal__check, .obw-minute__check) {
+    [aria-checked='true']
+      > :is(.goal__check, .obw-minute__check, .obc-card__check) {
       animation: obn-fade 250ms;
     }
     /* As wide as its column: it must not follow the mouse. */

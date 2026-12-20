@@ -46,6 +46,18 @@ describe('PlacementChoice (onboarding 4/5 and 5/5)', () => {
     }
   });
 
+  it('marks the current step of both navs, also after the confirmation opens', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<PlacementChoice goal={goal} />);
+    const current = () =>
+      [...container.querySelectorAll('[aria-current="step"]')].map(
+        (item) => item.textContent,
+      );
+    expect(current()).toEqual(['4/5', '4/5Bước 4 trên 5']);
+    await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+    expect(current()).toEqual(['5/5', '5/5Bước 5 trên 5']);
+  });
+
   it('lets the learner skip: "Làm sau" and the plan card go to /learn without any request', async () => {
     const user = userEvent.setup();
     const fetchSpy = vi.spyOn(globalThis, 'fetch');

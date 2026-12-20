@@ -1,4 +1,4 @@
-import { isValidElement } from 'react';
+import { isValidElement, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
@@ -11,6 +11,7 @@ import {
   getCurrentGoal,
   getOnboardingStatus,
 } from '@/features/onboarding/onboarding-service';
+import { OnboardingShell } from '@/features/onboarding/onboarding-shell';
 import { BackendRequestError, normalizeApiFailure } from '@/lib/api/api-error';
 
 import OnboardingPlacementPage from './page';
@@ -20,6 +21,9 @@ vi.mock('next/navigation', () => ({
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
   useRouter: () => ({ replace: vi.fn() }),
+}));
+vi.mock('@/features/learner-landing/server-landing-theme', () => ({
+  serverLandingTheme: () => Promise.resolve('dark'),
 }));
 vi.mock('@/features/learner-auth/server-learner-session', () => ({
   getServerLearnerSession: vi.fn(),
@@ -68,7 +72,13 @@ describe('OnboardingPlacementPage', () => {
   });
 
   it('renders the choice step with the saved goal when placement is available', async () => {
-    const element = await OnboardingPlacementPage();
+    const shell = (await OnboardingPlacementPage()) as ReactElement<
+      Parameters<typeof OnboardingShell>[0]
+    >;
+    expect(shell.type).toBe(OnboardingShell);
+    // Q548: the theme of the cookie for the first paint.
+    expect(shell.props.theme).toBe('dark');
+    const element = shell.props.children;
     if (!isValidElement<Parameters<typeof PlacementChoice>[0]>(element)) {
       throw new Error('page did not return an element');
     }

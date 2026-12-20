@@ -2,7 +2,11 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
+import { serverLandingTheme } from '@/features/learner-landing/server-landing-theme';
 import { PlacementTest } from '@/features/learner-placement/placement-test';
+import { OnboardingShell } from '@/features/onboarding/onboarding-shell';
+
+import '@/app/(learner)/learner-placement.css';
 
 export const metadata: Metadata = {
   title: 'Bài kiểm tra xếp trình độ',
@@ -17,5 +21,9 @@ export default async function OnboardingPlacementTestPage() {
   if (session.state !== 'learner' || !session.token) {
     redirect('/sign-in');
   }
-  return <PlacementTest />;
+  return (
+    <OnboardingShell calm theme={await serverLandingTheme()}>
+      <PlacementTest />
+    </OnboardingShell>
+  );
 }
