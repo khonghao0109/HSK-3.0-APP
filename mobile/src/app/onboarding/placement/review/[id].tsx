@@ -3,9 +3,8 @@
  * of the web review). There is no placement review mockup: the marks follow the exam review.
  */
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { PlacementReview } from '../../../../api/placement-result-contract';
@@ -13,18 +12,20 @@ import { resetTo } from '../../../../auth/reset-stack';
 import type { AuthSession } from '../../../../auth/session';
 import { useResource } from '../../../../learn/use-resource';
 import { placementFailure, placementReview } from '../../../../placement/placement-api';
-import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../../../../theme/tokens';
+import { font, fontSize, semantic, space } from '../../../../theme/tokens';
+import { AppBar } from '../../../../ui/app-bar';
 import { Button } from '../../../../ui/button';
-import { Icon } from '../../../../ui/icon';
 import { PlacementReviewCard } from '../../../../ui/placement-review-card';
+import { Rise } from '../../../../ui/rise';
 import { ScreenState, StateBlock } from '../../../../ui/screen-state';
 
 const BACK = 'Quay lại kết quả';
+const RESULT = '/onboarding/placement/result';
 const MISSING = 'Không tìm thấy bài xếp trình độ này.';
 
 function leave() {
   if (router.canGoBack()) router.back();
-  else router.replace('/onboarding/placement/result');
+  else router.replace(RESULT);
 }
 
 type Loaded = { review: PlacementReview } | { review: null; why: 'missing' | 'open' };
@@ -54,23 +55,18 @@ export default function PlacementReviewScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <StatusBar style="dark" />
-      <View style={styles.bar}>
-        <Pressable accessibilityRole="button" accessibilityLabel={BACK} onPress={leave} style={styles.back}>
-          <Icon name="arrow-left" size={22} color={color.navy900} />
-        </Pressable>
-        <Text accessibilityRole="header" style={styles.title}>
-          Xem lại từng câu
-        </Text>
-        <View style={styles.back} />
-      </View>
+      <AppBar title="Xem lại từng câu" backLabel={BACK} fallback={RESULT} />
       {data?.review ? (
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.summary}>{`Bạn trả lời đúng ${data.review.items.filter((item) => item.isCorrect).length}/${data.review.items.length} câu.`}</Text>
-          {data.review.items.map((item) => (
-            <PlacementReviewCard key={item.index} item={item} />
-          ))}
-          <Button label={BACK} size="md" variant="outline" onPress={leave} />
+          <Rise>
+            <Text style={styles.summary}>{`Bạn trả lời đúng ${data.review.items.filter((item) => item.isCorrect).length}/${data.review.items.length} câu.`}</Text>
+          </Rise>
+          <Rise index={1} style={styles.cards}>
+            {data.review.items.map((item) => (
+              <PlacementReviewCard key={item.index} item={item} />
+            ))}
+            <Button label={BACK} size="md" variant="outline" style={styles.edge} onPress={leave} />
+          </Rise>
         </ScrollView>
       ) : data && !open ? (
         <StateBlock icon="help-circle" text={MISSING}>
@@ -85,9 +81,9 @@ export default function PlacementReviewScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
-  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[2], minHeight: 56 },
-  back: { width: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: color.navy900, textAlign: 'center' },
-  content: { padding: space[4], paddingTop: space[2], gap: space[3], width: '100%', maxWidth: 480, alignSelf: 'center' },
-  summary: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: color.stone700, borderRadius: radius.sm },
+  content: { padding: space[4], paddingTop: space[3], gap: space[3], width: '100%', maxWidth: 480, alignSelf: 'center' },
+  summary: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textMuted },
+  // Q548: the edge of a control is 3:1.
+  edge: { borderColor: semantic.borderControl },
+  cards: { gap: space[3] },
 });

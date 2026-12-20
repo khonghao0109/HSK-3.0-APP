@@ -175,7 +175,7 @@ function ConsentForm({ docs }: { docs: DueDocument[] }) {
             style={styles.check}
           >
             <View style={[styles.box, checked && styles.boxOn]}>
-              {checked ? <Icon name="check-circle" size={18} color={color.paper} /> : null}
+              {checked ? <Icon name="check" size={16} strokeWidth={3} color={color.paper} /> : null}
             </View>
             <Text style={styles.checkText}>{agreementSentence(docs)}</Text>
           </Pressable>

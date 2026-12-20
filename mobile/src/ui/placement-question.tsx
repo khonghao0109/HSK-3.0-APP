@@ -1,9 +1,10 @@
 /** The pending question of the placement test (mockup placement-test.html; behaviour of the web). */
 import { useEffect, type ComponentRef, type Ref } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { PlacementQuestion } from '../api/placement-contract';
 import { AudioButton, useLessonAudio } from '../audio/lesson-audio';
+import { RadioCard } from '../onboarding/option';
 import { FILL_MAX_CODE_POINTS, optionLabel, placementOptions, placementPrompt, SKILL_LABELS, type PlacementDraft } from '../placement/placement-model';
 import { color, font, fontSize, hanText, semantic, space } from '../theme/tokens';
 import { ArrangeSentence, FillBlank } from './exercise-bodies';
@@ -84,22 +85,20 @@ export function PlacementQuestionBody({
       <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={placementPrompt(question.type)}>
         {placementOptions(question).map((option, index) => {
           const { letter, text } = optionLabel(option.text, index);
-          const selected = draft.choice === option.id;
           return (
-            <Pressable
+            <RadioCard
               key={option.id}
-              accessibilityRole="radio"
-              accessibilityLabel={text === null ? letter : `${letter}. ${text}`}
-              accessibilityState={{ checked: selected, disabled: locked }}
+              label={text === null ? letter : `${letter}. ${text}`}
+              selected={draft.choice === option.id}
               disabled={locked}
               onPress={() => onChange({ ...draft, choice: option.id })}
-              style={[styles.option, selected && styles.optionOn]}
+              style={styles.option}
             >
               <View style={styles.mark}>
                 <Text style={styles.markText}>{letter}</Text>
               </View>
               {text === null ? null : <Text style={HAN.test(text) ? styles.optionHan : styles.optionText}>{text}</Text>}
-            </Pressable>
+            </RadioCard>
           );
         })}
       </View>
@@ -119,11 +118,11 @@ function QuestionMedia({ question }: { question: PlacementQuestion }) {
 
 const styles = StyleSheet.create({
   body: { gap: space[3] },
-  kicker: { fontFamily: font.sansBold, fontSize: fontSize.xs, color: color.jade800 },
-  heading: { fontFamily: font.sansSemiBold, fontSize: 19, lineHeight: 26, color: color.navy900 },
-  instruction: { fontFamily: font.sans, fontSize: 14, color: color.stone700 },
-  content: { fontFamily: font.sans, fontSize: 14, lineHeight: 21, color: color.stone700 },
-  contentHan: { ...hanText, fontSize: 22, lineHeight: 34, color: color.navy900 },
+  kicker: { fontFamily: font.sansBold, fontSize: fontSize.xs, color: semantic.textBrand },
+  heading: { fontFamily: font.sansSemiBold, fontSize: 19, lineHeight: 26, color: semantic.textStrong },
+  instruction: { fontFamily: font.sans, fontSize: 14, color: semantic.textMuted },
+  content: { fontFamily: font.sans, fontSize: 14, lineHeight: 21, color: semantic.textMuted },
+  contentHan: { ...hanText, fontSize: 22, lineHeight: 34, color: semantic.textStrong },
   // `.pt__options .option`.
   options: { marginTop: space[6], gap: 19 },
   option: {
@@ -133,15 +132,12 @@ const styles = StyleSheet.create({
     minHeight: 75,
     paddingVertical: space[3],
     paddingHorizontal: 22,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: semantic.borderDefault,
-    backgroundColor: semantic.surfaceCard,
+    // Locked for a moment while the answer is sent: not off.
+    opacity: 1,
   },
-  optionOn: { borderWidth: 2, paddingVertical: space[3] - 1, paddingHorizontal: 21, borderColor: color.jade600, backgroundColor: color.jade50 },
   // Grows with the letter when text is large.
-  mark: { minWidth: 36, minHeight: 36, paddingHorizontal: 4, borderRadius: 999, backgroundColor: color.jade800, alignItems: 'center', justifyContent: 'center' },
+  mark: { minWidth: 36, minHeight: 36, paddingHorizontal: 4, borderRadius: 999, backgroundColor: semantic.actionPrimary, alignItems: 'center', justifyContent: 'center' },
   markText: { fontFamily: font.sansBold, fontSize: 16, color: color.paper },
-  optionHan: { ...hanText, flex: 1, fontSize: 22, color: color.navy900 },
-  optionText: { flex: 1, fontFamily: font.sansMedium, fontSize: fontSize.md, color: color.navy900 },
+  optionHan: { ...hanText, flex: 1, fontSize: 22, color: semantic.textStrong },
+  optionText: { flex: 1, fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong },
 });

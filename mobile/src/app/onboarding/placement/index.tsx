@@ -13,9 +13,10 @@ import { parseCurrentGoal, parseOnboardingStatus } from '../../../api/onboarding
 import { OnboardingFrame } from '../../../onboarding/frame';
 import { RadioCard } from '../../../onboarding/option';
 import { useResource } from '../../../learn/use-resource';
-import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../../../theme/tokens';
+import { card, color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../../../theme/tokens';
 import { Button } from '../../../ui/button';
 import { Icon, type IconName } from '../../../ui/icon';
+import { Rise } from '../../../ui/rise';
 import { ScreenState } from '../../../ui/screen-state';
 import { focusForScreenReader } from '../../../ui/screen-reader-focus';
 
@@ -83,7 +84,9 @@ export default function OnboardingPlacement() {
 
   if (confirming) {
     return (
+      // A step of its own: from its top, its parts rising in turn.
       <OnboardingFrame
+        key="confirm"
         step={5}
         titleRef={title}
         back={() => setConfirming(false)}
@@ -97,25 +100,29 @@ export default function OnboardingPlacement() {
           </View>
         }
       >
-        <View style={styles.summary} accessible>
-          <View style={styles.summaryIcon}>
-            <Icon name="clipboard-check" size={24} color={color.jade800} />
+        <Rise index={1}>
+          <View style={styles.summary} accessible>
+            <View style={styles.summaryIcon}>
+              <Icon name="clipboard-check" size={24} color={semantic.textBrand} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.summaryLabel}>Lựa chọn của bạn</Text>
+              <Text style={styles.summaryValue}>Làm bài xếp trình độ (~15 phút, tối đa 20 câu)</Text>
+            </View>
           </View>
-          <View style={styles.flex}>
-            <Text style={styles.summaryLabel}>Lựa chọn của bạn</Text>
-            <Text style={styles.summaryValue}>Làm bài xếp trình độ (~15 phút, tối đa 20 câu)</Text>
+          <View style={styles.info} accessible>
+            <Icon name="info" size={25.6} color={semantic.textSubtle} />
+            <View style={styles.flex}>
+              <Text style={styles.infoTitle}>Điều gì xảy ra tiếp theo?</Text>
+              <Text style={styles.infoText}>
+                Bạn làm tối đa 20 câu ngắn để Hán Lộ ước lượng trình độ, sau đó mở lộ trình HSK phù hợp. Bài kiểm tra không tính điểm đạt/chưa đạt.
+              </Text>
+            </View>
           </View>
-        </View>
-        <View style={styles.info} accessible>
-          <Icon name="info" size={25.6} color={color.stone500} />
-          <View style={styles.flex}>
-            <Text style={styles.infoTitle}>Điều gì xảy ra tiếp theo?</Text>
-            <Text style={styles.infoText}>
-              Bạn làm tối đa 20 câu ngắn để Hán Lộ ước lượng trình độ, sau đó mở lộ trình HSK phù hợp. Bài kiểm tra không tính điểm đạt/chưa đạt.
-            </Text>
-          </View>
-        </View>
-        <Tip icon="clock" text={`Nếu đổi ý, bạn có thể học theo lộ trình HSK ${band} ngay và làm bài xếp trình độ sau trong Hồ sơ.`} />
+        </Rise>
+        <Rise index={2}>
+          <Tip icon="clock" text={`Nếu đổi ý, bạn có thể học theo lộ trình HSK ${band} ngay và làm bài xếp trình độ sau trong Hồ sơ.`} />
+        </Rise>
       </OnboardingFrame>
     );
   }
@@ -138,25 +145,29 @@ export default function OnboardingPlacement() {
         </View>
       }
     >
-      <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel="Chọn cách bắt đầu học">
-        <ChoiceCard
-          icon="clipboard-check"
-          title={TEST_TITLE}
-          description="Hán Lộ gợi ý cấp HSK và lộ trình phù hợp với trình độ hiện tại của bạn."
-          meta="~15 phút · tối đa 20 câu"
-          selected={choice === 'placement'}
-          onPress={() => setChoice('placement')}
-        />
-        <ChoiceCard
-          icon="book-open"
-          title={planTitle(band)}
-          description="Học ngay theo lộ trình của mục tiêu đã chọn: từ vựng, ngữ pháp và bài luyện tập."
-          meta="Theo mục tiêu bạn đã chọn"
-          selected={choice === 'plan'}
-          onPress={() => setChoice('plan')}
-        />
-      </View>
-      <Tip icon="lightbulb" text="Không chắc trình độ của mình? Làm bài xếp trình độ giúp lộ trình sát hơn, chỉ mất khoảng 15 phút." />
+      <Rise index={1}>
+        <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel="Chọn cách bắt đầu học">
+          <ChoiceCard
+            icon="clipboard-check"
+            title={TEST_TITLE}
+            description="Hán Lộ gợi ý cấp HSK và lộ trình phù hợp với trình độ hiện tại của bạn."
+            meta="~15 phút · tối đa 20 câu"
+            selected={choice === 'placement'}
+            onPress={() => setChoice('placement')}
+          />
+          <ChoiceCard
+            icon="book-open"
+            title={planTitle(band)}
+            description="Học ngay theo lộ trình của mục tiêu đã chọn: từ vựng, ngữ pháp và bài luyện tập."
+            meta="Theo mục tiêu bạn đã chọn"
+            selected={choice === 'plan'}
+            onPress={() => setChoice('plan')}
+          />
+        </View>
+      </Rise>
+      <Rise index={2}>
+        <Tip icon="lightbulb" text="Không chắc trình độ của mình? Làm bài xếp trình độ giúp lộ trình sát hơn, chỉ mất khoảng 15 phút." />
+      </Rise>
     </OnboardingFrame>
   );
 }
@@ -189,7 +200,7 @@ function ChoiceCard({
       </View>
       {selected ? (
         <View style={styles.check}>
-          <Icon name="check-circle" size={20} color={color.jade700} />
+          <Icon name="check-circle" size={20} color={semantic.textBrand} />
         </View>
       ) : null}
     </RadioCard>
@@ -223,39 +234,35 @@ const styles = StyleSheet.create({
   cardIcon: { width: 48, height: 48, borderRadius: radius.md, backgroundColor: semantic.surfaceFaint, alignItems: 'center', justifyContent: 'center' },
   // The chosen card is as mint as the tile.
   cardIconOn: { backgroundColor: semantic.surfaceCard },
-  cardTitle: { fontFamily: font.sansBold, fontSize: fontSize.md, color: color.navy900 },
+  cardTitle: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textStrong },
   // Room for the tick in the corner.
   cardTitleOn: { paddingRight: 20 },
   cardDesc: { marginTop: 2, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
-  cardMeta: { marginTop: space[1], fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: color.jade800 },
+  cardMeta: { marginTop: space[1], fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: semantic.textBrand },
   check: { position: 'absolute', top: space[3], right: space[3] },
   summary: {
+    ...card,
     marginTop: 22,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
     padding: space[4],
-    borderWidth: 1,
-    borderColor: semantic.borderDefault,
     borderRadius: radius.lg,
-    backgroundColor: semantic.surfaceCard,
   },
-  summaryIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.jade100, alignItems: 'center', justifyContent: 'center' },
+  summaryIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: semantic.surfaceFaint, alignItems: 'center', justifyContent: 'center' },
   summaryLabel: { fontFamily: font.sansBold, fontSize: fontSize.xs, color: semantic.textMuted },
   summaryValue: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textStrong },
   info: {
+    ...card,
     marginTop: 14,
     flexDirection: 'row',
     gap: 14,
     alignItems: 'flex-start',
     padding: space[4],
-    borderWidth: 1,
-    borderColor: semantic.borderDefault,
     borderRadius: 14,
-    backgroundColor: semantic.surfaceCard,
   },
-  infoTitle: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.navy900 },
-  infoText: { marginTop: 4, fontFamily: font.sans, fontSize: 13, lineHeight: 20, color: color.stone600 },
+  infoTitle: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
+  infoText: { marginTop: 4, fontFamily: font.sans, fontSize: 13, lineHeight: 20, color: semantic.textMuted },
   tip: {
     marginTop: 24,
     flexDirection: 'row',
@@ -264,10 +271,10 @@ const styles = StyleSheet.create({
     paddingVertical: 22,
     paddingHorizontal: 18,
     borderRadius: 14,
-    backgroundColor: color.cream100,
+    backgroundColor: semantic.surfaceBand,
   },
-  tipText: { flex: 1, fontFamily: font.sans, fontSize: 13, lineHeight: 20, color: color.stone700 },
+  tipText: { flex: 1, fontFamily: font.sans, fontSize: 13, lineHeight: 20, color: semantic.textMuted },
   link: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2] },
   linkText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong, textAlign: 'center' },
-  linkAccent: { color: color.jade800 },
+  linkAccent: { color: semantic.textBrand },
 });
