@@ -6,10 +6,14 @@
    `prefers-reduced-motion: no-preference` block at the end. */
 
 /* ---------- Colour ----------
-   `light-dark()` picks the side from `color-scheme`. The home page follows
-   the visitor; the learner area has both sides ready but stays light until
-   every child page is ready for dark (nothing sets `data-theme` on it yet). */
-.learner-app :is(.lp2, .w-app) {
+   For every learner page (L-F1); the old palette of learner.css points here.
+   `light-dark()` picks the side from `color-scheme`. Only the pages inside
+   `.lp2` follow the visitor: the rest has both sides ready but stays light
+   until L-Z. The build turns `light-dark()` into variables that resolve here,
+   on `.learner-app`: a theme must set `color-scheme` on html (as
+   learner-landing.css does with `:has()`), not only on an element inside. */
+.learner-app {
+  --lp-bg: light-dark(#f7fcfa, #0a1a1c);
   --lp-band: light-dark(#edf7f3, #0e2225);
   --lp-card: light-dark(#ffffff, #12292c);
   --lp-line: light-dark(#d5e8e0, #26474a);
@@ -20,6 +24,8 @@
   --lp-mint: light-dark(#0c9379, #19b394);
   --lp-faint: light-dark(#e3f2ec, #17353a);
   --lp-grid: light-dark(#cfe5dc, #29494d);
+  --lp-control: light-dark(#6b7f79, #7d9994);
+  --lp-icon: light-dark(#028e6a, #62d3b6);
   --lp-glow: light-dark(rgb(25 179 148 / 14%), rgb(98 211 182 / 14%));
   --lp-shadow: light-dark(rgb(11 60 50 / 10%), rgb(0 0 0 / 35%));
   --lp-ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -27,17 +33,10 @@
 .learner-app .w-app {
   color-scheme: light;
 
-  --lp-bg: light-dark(#f7fcfa, #0a1a1c);
-  --lp-control: light-dark(#6b7f79, #7d9994);
-  --lp-icon: light-dark(#028e6a, #62d3b6);
   /* Highlight of the current item: a short bar, then a tint. */
   --lp-ind:
     linear-gradient(var(--lp-accent) 0 0) 0 50% / 3px 24px no-repeat,
     linear-gradient(90deg, var(--lp-faint), var(--lp-band));
-
-  &[data-theme='dark'] {
-    color-scheme: dark;
-  }
 }
 
 /* Custom cursor (Q543, features/motion/cursor.ts). The system cursor hides
@@ -143,13 +142,8 @@
 
 /* ---------- Background ----------
    Not on the focus screens (`.ex`, `.done-main`, the video player): they keep
-   their own frame. The pages below paint themselves with the cream canvas
-   tokens, so these three follow the new background inside the frame. */
+   their own frame. */
 .learner-app .w-app:not(:has(.app > :is(.ex, .done-main, .vidp))) {
-  --cream-50: var(--lp-bg);
-  --cream-50-transparent: color-mix(in srgb, var(--lp-bg) 0%, transparent);
-  --surface-canvas: var(--lp-bg);
-
   background:
     radial-gradient(720px 420px at 88% -80px, var(--lp-glow), transparent) top /
       100% 640px no-repeat,

@@ -134,6 +134,94 @@ const ruleDecls = (selector: string) =>
     .filter((d) => d.selector === selector && d.atRules.length === 0)
     .map(({ decl }) => decl);
 
+describe('L-F1: the old palette points to the colours of the home page', () => {
+  const shell = readFileSync(resolve(learnerDir, 'learner-shell.css'), 'utf8');
+  const all: Record<string, string> = { ...tokens };
+  for (const { selector, decl, atRules } of declarations(`${webCss}${shell}`))
+    if (
+      selector === '.learner-app' &&
+      atRules.length === 0 &&
+      decl.startsWith('--')
+    )
+      all[decl.slice(0, decl.indexOf(':'))] = decl
+        .slice(decl.indexOf(':') + 1)
+        .trim();
+
+  /** Hex of a token on one side, through `var()` and `light-dark()`. */
+  const hex = (name: string, side: 0 | 1): string => {
+    const value = all[name] ?? '';
+    const ref = /^var\((--[\w-]+)\)$/u.exec(value)?.[1];
+    if (ref) return hex(ref, side);
+    const pair = /^light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\)$/u.exec(value);
+    const found = pair?.[side + 1] ?? value;
+    expect(found, name).toMatch(/^#[0-9a-f]{6}$/u);
+    return found;
+  };
+  const luminance = (color: string) => {
+    const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
+      const c = parseInt(color.slice(at, at + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (one: string, two: string, side: 0 | 1) => {
+    const [low = 0, high = 0] = [one, two]
+      .map((name) => luminance(hex(name, side)))
+      .sort((a, b) => a - b);
+    return (high + 0.05) / (low + 0.05);
+  };
+
+  it('has a light and a dark side for every colour of the old palette', () => {
+    // Navy 700–950: only ever a dark surface, the same in both themes.
+    const fixed = /^--navy-(?:700|8\d0|950)/u;
+    const old = Object.keys(tokens).filter(
+      (name) =>
+        /^--(?:navy|jade|cream|sand|stone|ink|paper)\b/u.test(name) &&
+        !fixed.test(name),
+    );
+    expect(old.length).toBeGreaterThan(20);
+    for (const name of old)
+      expect(tokens[name], name).toMatch(/var\(--lp-|^light-dark\(/u);
+  });
+
+  it.each([
+    ['light', 0],
+    ['dark', 1],
+  ] as const)('keeps AA in the %s theme', (_, side) => {
+    const surfaces = [
+      '--surface-canvas',
+      '--surface-card',
+      '--surface-sunken',
+      '--surface-success',
+      '--jade-100',
+    ];
+    const text = ['--text-strong', '--text-body', '--text-muted', '--jade-800'];
+    for (const surface of surfaces)
+      for (const name of text)
+        expect(
+          contrast(name, surface, side),
+          `${name} on ${surface}`,
+        ).toBeGreaterThanOrEqual(4.5);
+    for (const name of ['--text-on-brand-muted', '--text-on-brand-accent'])
+      expect(
+        contrast(name, '--surface-brand', side),
+        name,
+      ).toBeGreaterThanOrEqual(4.5);
+    for (const name of ['--action-primary', '--action-primary-hover'])
+      expect(
+        contrast('--action-primary-text', name, side),
+        name,
+      ).toBeGreaterThanOrEqual(4.5);
+    // WCAG 1.4.11: edges of controls, icons and the focus ring.
+    for (const surface of surfaces)
+      for (const name of ['--border-control', '--jade-700', '--jade-600'])
+        expect(
+          contrast(name, surface, side),
+          `${name} on ${surface}`,
+        ).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe('UI-UP Pha 1 tokens', () => {
   it('Q428: primary buttons are jade-800 from the token, with no local overrides', () => {
     expect(tokens['--action-primary']).toBe('var(--jade-800)');
@@ -568,8 +656,8 @@ describe('UI-UP 2b2: assistant and courses W-xx', () => {
       expect(decl, selector).toMatch(/^box-shadow: var\(--focus-ring\)$/u);
   });
 
-  it('W-06: the pressed rating reads jade-800 on jade-50 (4,97:1)', () => {
-    expect(tokens['--jade-800']).toBe('#067a60');
+  it('W-06: the pressed rating reads jade-800 on jade-50 (4,5:1 or more: L-F1)', () => {
+    expect(tokens['--jade-800']).toBe('var(--lp-accent)');
     const pressed = top(".learner-app .ast-rate__btn[aria-pressed='true']");
     expect(pressed).toContain('color: var(--jade-800)');
     expect(pressed).toContain('background: var(--jade-50)');

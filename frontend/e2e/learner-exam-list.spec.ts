@@ -92,15 +92,6 @@ async function shot(
   return path;
 }
 
-/** `#eef1f5` (a CSS custom property value) → `rgb(238, 241, 245)` for toHaveCSS. */
-function hexToRgb(value: string): string {
-  const hex = value.trim().replace(/^#/u, '');
-  const channels = [0, 2, 4].map((index) =>
-    parseInt(hex.slice(index, index + 2), 16),
-  );
-  return `rgb(${String(channels[0])}, ${String(channels[1])}, ${String(channels[2])})`;
-}
-
 function isWebFrame(page: Page): boolean {
   return (page.viewportSize()?.width ?? 0) >= 1024;
 }
@@ -271,30 +262,35 @@ test.describe('Learner exam list (M4.5 B1 / Q209–Q214)', () => {
       });
       await expect(todo).toBeVisible();
       // The not-started card border is the learner `--border-success` token
-      // (jade-600 since the unslop colour pass; mockup m04 had #3fa863). The
+      // (jade-600: the mint of the home page since L-F1; mockup m04 had #3fa863). The
       // learner tokens live on `.learner-app`, not `:root` (styles.css has a
       // different slate-100), so read them from that scope.
       const tokens = await page.evaluate(() => {
-        const host = document.querySelector('.learner-app');
-        if (host === null) return { slate100: '', jade600: '' };
-        const style = getComputedStyle(host);
-        return {
-          slate100: style.getPropertyValue('--slate-100').trim(),
-          jade600: style.getPropertyValue('--jade-600').trim(),
+        const probe = document.createElement('i');
+        document.querySelector('.learner-app')?.append(probe);
+        const rgb = (name: string) => {
+          probe.style.color = `var(${name})`;
+          return getComputedStyle(probe).color;
         };
+        const read = {
+          slate100: rgb('--slate-100'),
+          jade600: rgb('--jade-600'),
+        };
+        probe.remove();
+        return read;
       });
-      expect(tokens.jade600).toMatch(/^#[0-9a-f]{6}$/u);
+      expect(tokens.jade600).toBe('rgb(12, 147, 121)');
       const jadeShadow = new RegExp(
-        hexToRgb(tokens.jade600).replace(/[()]/gu, '\\$&'),
+        tokens.jade600.replace(/[()]/gu, '\\$&'),
         'u',
       );
       if (isWebFrame(page)) {
         // U4: the web "Chưa làm" badge uses the neutral slate token from the
         // real CSS; the card itself must not carry the mobile jade border.
-        expect(tokens.slate100).toMatch(/^#[0-9a-f]{6}$/u);
+        expect(tokens.slate100).toBe('rgb(238, 241, 245)');
         await expect(todo.locator('.exl-badge')).toHaveCSS(
           'background-color',
-          hexToRgb(tokens.slate100),
+          tokens.slate100,
         );
         await expect(todo).not.toHaveCSS('box-shadow', jadeShadow);
       } else {

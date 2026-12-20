@@ -155,7 +155,7 @@ test.describe('Learner frame (Q545)', () => {
     ).toHaveCount(0);
   });
 
-  test('focus screens keep their own frame and colours', async ({
+  test('focus screens keep their own frame, in the colours of the home page', async ({
     page,
     baseURL,
   }) => {
@@ -167,13 +167,14 @@ test.describe('Learner frame (Q545)', () => {
     await expect(page.locator('.tabbar')).toBeHidden();
     // The completion screens and the video player are told apart by class only.
     for (const name of ['ex', 'done-main', 'vidp']) {
-      const cream = await page
+      const canvas = await page
         .locator('.app > :is(.ex, .done-main, .vidp)')
         .evaluate((element, className) => {
           element.setAttribute('class', className);
-          return getComputedStyle(element).getPropertyValue('--cream-50');
+          element.style.backgroundColor = 'var(--cream-50)';
+          return getComputedStyle(element).backgroundColor;
         }, name);
-      expect(cream.trim(), name).toBe('#fefaf2');
+      expect(canvas, name).toBe('rgb(247, 252, 250)');
       expect(await background(page), name).toBe('rgba(0, 0, 0, 0)');
     }
   });

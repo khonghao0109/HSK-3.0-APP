@@ -1,38 +1,42 @@
 /* Hán Lộ — learner stylesheet scoped under .learner-app */
 
 .learner-app {
-  /* ---------- Primitive tokens ---------- */
+  /* ---------- Primitive tokens ----------
+     L-F1: navy, jade, cream, sand and stone are the colours of the home page
+     (`--lp-*`, learner-shell.css), so they have a light and a dark side.
+     Navy 700, 800 and 950 are only ever a dark surface: one value. */
   --navy-950: #071430;
-  --navy-900: #0b1c46;
+  --navy-900: var(--lp-ink);
   --navy-850: #0a224a;
   --navy-800: #13285a;
   --navy-700: #24396e;
-  --navy-100: #e7ebf5;
+  --navy-100: var(--lp-faint);
 
-  --jade-900: #055c48; /* hover of jade-800 buttons, white 7,98:1 */
-  --jade-800: #067a60;
-  --jade-700: #028e6a;
-  --jade-600: #0ea286;
-  --jade-500: #19b394;
-  --jade-200: #bfe9dc;
-  --jade-100: #dff4ed;
-  --jade-50: #effaf6;
-  --jade-25: #fbfefc;
+  --jade-900: light-dark(#055c48, #86e2ca);
+  --jade-800: var(--lp-accent);
+  --jade-700: var(--lp-icon);
+  --jade-600: var(--lp-mint);
+  --jade-500: var(--lp-mint);
+  --jade-200: var(--lp-grid);
+  --jade-100: var(--lp-faint);
+  --jade-50: var(--lp-band);
+  --jade-25: var(--lp-bg);
 
-  --cream-50: #fefaf2;
-  --cream-50-transparent: rgb(254 250 242 / 0);
-  --cream-100: #f8f2e6;
-  --cream-200: #efe7d8;
-  --paper: #ffffff;
+  --cream-50: var(--lp-bg);
+  --cream-50-transparent: color-mix(in srgb, var(--lp-bg) 0%, transparent);
+  --cream-100: var(--lp-band);
+  --cream-200: var(--lp-line);
+  --paper: var(--lp-card);
   --white: #ffffff;
 
-  --sand-350: #e4e1dc; /* g-board ghost stroke (vocab-unit mockup) */
-  --sand-300: #e8e4de;
-  --sand-400: #d9d3ca;
-  --stone-500: #8a8079;
-  --stone-600: #6b625c;
-  --stone-700: #5a5252;
-  --ink-900: #14182b;
+  --sand-350: var(--lp-line);
+  --sand-300: var(--lp-line);
+  /* Darker than sand-300: a hover that only changes the border must show. */
+  --sand-400: color-mix(in srgb, var(--lp-line), var(--lp-control) 25%);
+  --stone-500: var(--lp-control);
+  --stone-600: var(--lp-muted);
+  --stone-700: var(--lp-muted);
+  --ink-900: var(--lp-ink);
 
   --cinnabar-600: #d4502b;
   --cinnabar-500: #e2553a;
@@ -68,7 +72,7 @@
   --red-800: #b3261e;
   --navy-950-a40: rgb(7 20 48 / 40%);
 
-  --text-body: #2a2f45;
+  --text-body: var(--lp-text);
   --alert-error-text: #9b2a22;
   --alert-error-border: var(--red-200);
   --alert-info-text: #1a4fae;
@@ -79,14 +83,14 @@
   --exam-sel-border: #93c69c;
   --exam-radio: #2e9a50;
   --exam-green-text: #1d7d3c;
-  --exam-ink: #10131f;
-  --exam-line: #ddd9d1;
-  --exam-radio-border: #c4c3be;
-  --exam-line-soft: #e6e0d6;
-  --exam-opt-bg: #fefbf5;
-  --exam-player-bg: #fefcf8;
-  --exam-legend-todo: #eceae6;
-  --exam-legend-todo-line: #c9c4bb;
+  --exam-ink: var(--lp-ink);
+  --exam-line: var(--lp-line);
+  --exam-radio-border: var(--lp-control);
+  --exam-line-soft: var(--lp-line);
+  --exam-opt-bg: var(--lp-bg);
+  --exam-player-bg: var(--lp-bg);
+  --exam-legend-todo: var(--lp-faint);
+  --exam-legend-todo-line: var(--sand-400);
   /* M4.5 B2c (Q225): hộp "Mẹo" của màn xem lại trước khi nộp, đo từ
      docs/ui_reference/mobile/exam-review.html (.rv-tip). */
   --exam-tip-bg: #dbe8f6;
@@ -95,6 +99,7 @@
      sticky giữa chừng cuộn (đo bằng check che khuất của measure4). */
   --exam-foot-clearance: 96px;
 
+  --logo-tile: #0b1c46; /* Tile of the 汉 mark, in both themes. */
   --logo-google-blue: #4285f4;
   --logo-google-green: #34a853;
   --logo-google-yellow: #fbbc05;
@@ -107,8 +112,8 @@
   --avatar-ring: rgb(255 255 255 / 85%);
 
   /* Lộ trình (m02.css, 02-02). */
-  --path-hairline: #efe9e2;
-  --path-bar-bg: #f3f5ec;
+  --path-hairline: var(--lp-line);
+  --path-bar-bg: var(--lp-band);
   --path-tile-shadow: rgb(20 24 43 / 4%);
   --path-bar-shadow: rgb(20 24 43 / 5%);
 
@@ -118,8 +123,8 @@
   --lesson-badge-text: #1f4f9c;
 
   /* Bài luyện tập (m02.css, 02-04/02-05). */
-  --ex-feedback-bg: #f2f6ea;
-  --ex-feedback-border: #e3ead8;
+  --ex-feedback-bg: var(--lp-band);
+  --ex-feedback-border: var(--lp-line);
   --ex-chip-ok: #e1f0e8;
   --ex-chip-ok-text: #1e5a45;
   --ex-ok-text: var(--feedback-ok-text);
@@ -155,7 +160,7 @@
   --surface-canvas: var(--cream-50);
   --surface-card: var(--paper);
   --surface-sunken: var(--cream-100);
-  --surface-brand: var(--navy-900);
+  --surface-brand: light-dark(#0b1c46, #061214);
   --surface-brand-strong: var(--navy-950);
   --surface-success: var(--jade-50);
   --surface-raised: var(--paper);
@@ -167,6 +172,7 @@
   --text-muted: var(--stone-600);
   --text-subtle: var(--stone-500);
   --text-on-brand: var(--white);
+  --text-on-brand-accent: #bfe9dc; /* Jade text on navy, in both themes. */
   --text-brand: var(--jade-700);
   --text-accent-cn: var(--cinnabar-600);
   --text-danger: var(--red-700); /* 5,4:1 trên trắng; red-600 chỉ 4,1:1 */
@@ -184,7 +190,7 @@
      đậm hơn, vẫn ≥ 4,5:1 (jade-700 chỉ 4,13:1). */
   --action-primary: var(--jade-800);
   --action-primary-hover: var(--jade-900);
-  --action-primary-text: var(--white);
+  --action-primary-text: light-dark(#ffffff, #06211c);
   --action-info: var(--blue-600);
 
   --status-success: var(--jade-600);
@@ -285,8 +291,8 @@
   --skeleton-band: var(--surface-canvas);
   /* Q430: dots of the completion celebration (done-burst.tsx). */
   --celebrate-dot-1: var(--jade-500);
-  --celebrate-dot-2: var(--jade-200);
-  --celebrate-dot-3: var(--cream-200);
+  --celebrate-dot-2: var(--text-on-brand-accent);
+  --celebrate-dot-3: var(--text-on-brand-muted);
   --celebrate-dot-accent: var(--cinnabar-600);
   --celebrate-dot-dur: 700ms;
   --celebrate-dot-delay: 150ms;
@@ -541,7 +547,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .btn--navy {
-  background: var(--navy-900);
+  background: var(--surface-brand);
   color: var(--white);
 }
 
@@ -715,7 +721,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .toast {
-  background: var(--navy-900);
+  background: var(--surface-brand);
   color: var(--white);
   border-radius: var(--r-md);
   padding: var(--sp-3) var(--sp-4);
@@ -2196,7 +2202,7 @@ html:has(.learner-app) {
 .learner-app .home-hero__greet p {
   font-size: 0.8125rem;
   line-height: 1.5;
-  color: var(--navy-100);
+  color: var(--text-on-brand-muted);
   margin-top: 2px;
 }
 
@@ -4111,7 +4117,7 @@ html:has(.learner-app) {
 .learner-app .done-medal__score {
   display: flex;
   align-items: baseline;
-  color: var(--jade-200);
+  color: var(--text-on-brand-accent);
   font-family: var(--font-serif);
   font-size: 3rem;
   font-weight: 600;
@@ -4617,7 +4623,7 @@ html:has(.learner-app) {
    Chép từ docs/ui_reference/mobile/css/m03.css. `.m03` của mẫu là `.app` chứa `.dict` hoặc
    `.word`; bỏ nút loa (Q66), nút tim chỉ toast (Q63). */
 .learner-app .app:has(> .dict, > .word) {
-  --m03-navy: var(--navy-900);
+  --m03-navy: var(--surface-brand);
   --m03-canvas: #fefefe;
   --m03-line: #e9e7e4;
   --m03-line-soft: #efedea;
@@ -5544,7 +5550,7 @@ html:has(.learner-app) {
   min-height: 60px;
   /* Mockup .m04-bar: 10px 6px 6px 0 (đo tại 390×844). */
   padding: var(--sp-3) var(--sp-2) var(--sp-2) 0;
-  background: var(--navy-900);
+  background: var(--surface-brand);
   color: var(--white);
 }
 
@@ -5870,7 +5876,7 @@ html:has(.learner-app) {
   gap: var(--sp-2);
   min-height: 60px;
   padding: var(--sp-3) var(--sp-2) var(--sp-2) 0;
-  background: var(--navy-900);
+  background: var(--surface-brand);
   color: var(--white);
 }
 
@@ -7591,7 +7597,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .ex.ext .uxb-qcell[aria-current='step'] {
-  background: var(--navy-900);
+  background: var(--surface-brand);
   border-color: var(--navy-900);
   color: var(--white);
   outline: none;
@@ -8068,7 +8074,7 @@ html:has(.learner-app) {
     align-items: center;
     height: 58px;
     padding: 0 var(--sp-2);
-    background: var(--navy-900);
+    background: var(--surface-brand);
     color: var(--white);
   }
 
@@ -8099,7 +8105,7 @@ html:has(.learner-app) {
   .learner-app .ex.ext .uxb-qcell.is-done[aria-current='step'],
   .learner-app .ex.ext .uxb-qcell.is-flag[aria-current='step'],
   .learner-app .ex.ext .uxb-qcell[aria-current='step'] {
-    background: var(--navy-900);
+    background: var(--surface-brand);
     border-color: var(--navy-700);
     box-shadow: 0 0 0 2px var(--navy-100);
     color: var(--white);

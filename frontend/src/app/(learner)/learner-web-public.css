@@ -142,7 +142,7 @@
     gap: var(--sp-8);
     height: 72px;
     padding: 0 max(var(--w-pad), calc((100% - var(--w-max)) / 2));
-    background: rgb(254 250 242 / 94%);
+    background: color-mix(in srgb, var(--lp-bg) 94%, transparent);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border-default);
   }
@@ -186,7 +186,7 @@
   .learner-app .w-public .w-footer {
     margin-top: auto;
     padding: var(--sp-10) 0;
-    background: var(--navy-900);
+    background: var(--surface-brand);
     color: var(--text-on-brand-muted);
   }
 

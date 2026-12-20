@@ -77,7 +77,7 @@
     align-content: center;
     gap: var(--sp-5);
     padding: var(--sp-10);
-    background: var(--navy-900);
+    background: var(--surface-brand);
     color: var(--text-on-brand);
     text-align: center;
   }
@@ -430,6 +430,6 @@
 
   .learner-app .w-public .wa-points .icon {
     flex: none;
-    color: var(--jade-200);
+    color: var(--text-on-brand-accent);
   }
 }

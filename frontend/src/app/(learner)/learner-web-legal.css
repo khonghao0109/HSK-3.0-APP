@@ -167,7 +167,7 @@
 
   .learner-app .w-public .w-footer .w-brand__mark {
     background: var(--white);
-    color: var(--navy-900);
+    color: var(--logo-tile);
   }
 }
 

@@ -26,7 +26,7 @@ html:has(.lp2[data-theme='dark']) {
   color-scheme: light dark;
 
   /* ---------- Colour (the rest: learner-shell.css) ---------- */
-  --lp-foot: light-dark(#0b1c46, #061214);
+  --lp-foot: var(--surface-brand);
   --lp-foot-text: #d7ddeb;
 
   /* ---------- Motion (all durations and easings of the page) ---------- */
@@ -37,11 +37,6 @@ html:has(.lp2[data-theme='dark']) {
   --lp-tilt: 600ms;
   --lp-float: 6s;
   --lp-rise: 28px;
-
-  /* ---------- Shared tokens, redefined for this page only ---------- */
-  --action-primary: light-dark(#067a60, #62d3b6);
-  --action-primary-hover: light-dark(#055c48, #86e2ca);
-  --action-primary-text: light-dark(#ffffff, #06211c);
 
   min-height: 100dvh;
   background: var(--lp-bg);
@@ -755,7 +750,7 @@ html:has(.lp2[data-theme='dark']) {
     }
     .w-brand__mark {
       background: var(--white);
-      color: var(--navy-900);
+      color: var(--logo-tile);
     }
     .w-brand__name {
       color: var(--white);
