@@ -4,12 +4,13 @@ import type { ComponentRef, ReactNode, Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
 import { Icon } from '../ui/icon';
+import { Rise } from '../ui/rise';
 
 const TOTAL_STEPS = 5;
 
-/** `.ob` of onboarding-*.html: back, progress dots, "n/5", serif title, sub, sticky footer. */
+/** `.ob` of onboarding-*.html: back, progress dots, "n/5", serif title, sub, sticky footer. They rise in turn; a step gives its own parts `Rise` 1 to 3. */
 export function OnboardingFrame({
   step,
   title,
@@ -42,7 +43,7 @@ export function OnboardingFrame({
               onPress={typeof back === 'string' ? () => router.replace(back) : back}
               style={styles.back}
             >
-              <Icon name="arrow-left" size={22} strokeWidth={2} color={color.navy900} />
+              <Icon name="arrow-left" size={22} strokeWidth={2} color={semantic.textStrong} />
             </Pressable>
           ) : (
             <View style={styles.back} />
@@ -56,19 +57,21 @@ export function OnboardingFrame({
             {step}/{TOTAL_STEPS}
           </Text>
         </View>
-        <Text ref={titleRef} accessibilityRole="header" style={styles.title}>
-          {title}
-        </Text>
-        {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
+        <Rise>
+          <Text ref={titleRef} accessibilityRole="header" style={styles.title}>
+            {title}
+          </Text>
+          {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
+        </Rise>
         {children}
       </ScrollView>
-      <View style={styles.footer}>{footer}</View>
+      <View style={styles.footer}>{footer ? <Rise index={3}>{footer}</Rise> : null}</View>
     </SafeAreaView>
   );
 }
 
 export const obStyles = StyleSheet.create({
-  h2: { marginTop: 30, fontFamily: font.sansSemiBold, fontSize: 19, color: color.navy900 },
+  h2: { marginTop: 30, fontFamily: font.sansSemiBold, fontSize: 19, color: semantic.textStrong },
   // `.mc-note`: mint box with a jade info icon.
   note: {
     marginTop: 16,
@@ -92,9 +95,10 @@ const styles = StyleSheet.create({
   back: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   dots: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 18 },
   dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: semantic.borderStrong },
-  dotOn: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.jade600 },
-  step: { width: MIN_TOUCH, textAlign: 'right', fontFamily: font.sansMedium, fontSize: 15, color: color.navy900 },
-  title: { marginTop: 26, fontFamily: font.serifBold, fontSize: 21.4, lineHeight: 28, color: color.navy900 },
-  sub: { marginTop: 6, fontFamily: font.sans, fontSize: 15, lineHeight: 22, color: semantic.textMuted },
+  dotOn: { width: 12, height: 12, borderRadius: 6, backgroundColor: semantic.textBrand },
+  step: { width: MIN_TOUCH, textAlign: 'right', fontFamily: font.sansMedium, fontSize: 15, color: semantic.textStrong },
+  // The padding is the first 4 above the next line: at large text Android cut the tails of the last line there.
+  title: { marginTop: 26, paddingBottom: 4, fontFamily: font.serifBold, fontSize: 21.4, lineHeight: 28, color: semantic.textStrong },
+  sub: { marginTop: 2, fontFamily: font.sans, fontSize: 15, lineHeight: 22, color: semantic.textMuted },
   footer: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingHorizontal: 21, paddingTop: 12, paddingBottom: 24 },
 });

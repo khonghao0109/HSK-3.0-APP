@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { requestJson } from '../../api/client';
 import { parseCurrentGoal } from '../../api/onboarding-contract';
@@ -15,10 +15,12 @@ import { savePlan, todayInVietnam } from '../../onboarding/plan-api';
 import { REMINDER_COPY, REMINDER_TIMES } from '../../reminders/reminder-plan';
 import { syncReminders } from '../../reminders/reminders';
 import { useNotificationAccess } from '../../reminders/use-notification-access';
-import { color, font, fontSize, MIN_TOUCH, semantic } from '../../theme/tokens';
+import { card, color, font, fontSize, MIN_TOUCH, semantic } from '../../theme/tokens';
 import { ErrorAlert } from '../../ui/alert';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
+import { PressScale } from '../../ui/press-scale';
+import { Rise } from '../../ui/rise';
 import { ScreenState, STATE_TEXT } from '../../ui/screen-state';
 
 const MINUTES = [
@@ -35,11 +37,11 @@ const MESSAGES = {
   offline: STATE_TEXT.offline,
 } as const;
 
-/** `.minute`: jade when picked; "Tăng tốc" (30) keeps its red; the rest navy. The small "phút" takes the darker shade (4.5:1). */
-function minuteColor(value: number, chosen: number, small = false): string {
-  if (value === chosen) return small ? color.jade800 : color.jade600;
-  if (value === 30) return small ? color.cinnabar700 : color.cinnabar500;
-  return color.navy900;
+/** `.minute`: jade when picked; "Tăng tốc" (30) keeps its red; the rest navy. */
+function minuteColor(value: number, chosen: number): string {
+  if (value === chosen) return semantic.textBrand;
+  if (value === 30) return color.cinnabar700;
+  return semantic.textStrong;
 }
 
 /** onboarding-plan.html (step 3/5): minutes per day, time, reminder; saves goal + plan. */
@@ -96,7 +98,7 @@ export default function OnboardingPlan() {
       subtitle="Duy trì thói quen nhỏ, đạt thành tựu lớn"
       footer={
         status !== 'loading' || data ? (
-          <Button label={pending ? 'Đang lưu…' : 'Tiếp tục'} disabled={pending} onPress={() => void submit()} />
+          <Button label={pending ? 'Đang lưu…' : 'Tiếp tục'} busy={pending} onPress={() => void submit()} />
         ) : null
       }
     >
@@ -104,63 +106,69 @@ export default function OnboardingPlan() {
         <ScreenState status={status} onRetry={retry} />
       ) : (
         <>
-          <View style={styles.minutes} accessibilityRole="radiogroup" accessibilityLabel="Số phút mỗi ngày">
-            {MINUTES.map((m) => (
-              <RadioCard
-                key={m.value}
-                label={`${m.value} phút, ${m.label}`}
-                selected={m.value === chosenMinutes}
-                onPress={() => setMinutes(m.value)}
-                style={styles.minute}
-              >
-                <Text testID="minute-value" style={[styles.minuteValue, { color: minuteColor(m.value, chosenMinutes) }]}>
-                  {m.value}
-                </Text>
-                <Text style={[styles.minuteUnit, { color: minuteColor(m.value, chosenMinutes, true) }]}>phút</Text>
-                <Text testID="minute-label" style={styles.minuteLabel}>
-                  {m.label}
-                </Text>
-              </RadioCard>
-            ))}
-          </View>
-          <Text accessibilityRole="header" style={obStyles.h2}>
-            Bạn muốn học vào lúc nào?
-          </Text>
-          {/* shortcut: chips instead of the mockup's <select>; no picker package on the dependency list. */}
-          <View style={styles.times} accessibilityRole="radiogroup" accessibilityLabel="Giờ học mỗi ngày">
-            {TIMES.map((t) => (
-              <Pressable
-                key={t}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: t === chosenTime }}
-                onPress={() => setTime(t)}
-                style={[styles.time, t === chosenTime && styles.timeOn]}
-              >
-                <Text style={[styles.timeText, t === chosenTime && styles.timeTextOn]}>{t}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View testID="plan-remind" style={styles.remind}>
-            <Icon name="bell" size={25.6} color={color.navy900} />
-            <View style={styles.remindBody}>
-              <Text style={styles.remindTitle}>Nhận nhắc nhở học tập</Text>
-              {/* Q491 (M7.3): the phone reminds, not an email. */}
-              <Text style={styles.remindSub}>{REMINDER_COPY.plan(chosenTime)}</Text>
+          <Rise index={1}>
+            <View style={styles.minutes} accessibilityRole="radiogroup" accessibilityLabel="Số phút mỗi ngày">
+              {MINUTES.map((m) => (
+                <RadioCard
+                  key={m.value}
+                  label={`${m.value} phút, ${m.label}`}
+                  selected={m.value === chosenMinutes}
+                  onPress={() => setMinutes(m.value)}
+                  style={styles.minute}
+                >
+                  <Text testID="minute-value" style={[styles.minuteValue, { color: minuteColor(m.value, chosenMinutes) }]}>
+                    {m.value}
+                  </Text>
+                  <Text style={[styles.minuteUnit, { color: minuteColor(m.value, chosenMinutes) }]}>phút</Text>
+                  <Text testID="minute-label" style={styles.minuteLabel}>
+                    {m.label}
+                  </Text>
+                </RadioCard>
+              ))}
             </View>
-            <Switch
-              accessibilityLabel="Nhận nhắc nhở học tập"
-              value={chosenReminder}
-              onValueChange={setReminder}
-              // Android's default thumb is a teal-on-teal tint; the mockup thumb is white on jade.
-              trackColor={{ true: color.jade600, false: semantic.trackOff }}
-              thumbColor={color.paper}
-              ios_backgroundColor={semantic.trackOff}
-            />
-          </View>
-          <View testID="plan-tip" style={styles.tip} accessibilityLiveRegion="polite">
-            <Icon name="sparkles" size={24} color={color.amber500} />
-            <Text style={styles.tipText}>{MINUTES.find((m) => m.value === chosenMinutes)?.tip}</Text>
-          </View>
+          </Rise>
+          <Rise index={2}>
+            <Text accessibilityRole="header" style={obStyles.h2}>
+              Bạn muốn học vào lúc nào?
+            </Text>
+            {/* shortcut: chips instead of the mockup's <select>; no picker package on the dependency list. */}
+            <View style={styles.times} accessibilityRole="radiogroup" accessibilityLabel="Giờ học mỗi ngày">
+              {TIMES.map((t) => (
+                <PressScale
+                  key={t}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: t === chosenTime }}
+                  onPress={() => setTime(t)}
+                  style={[styles.time, t === chosenTime && styles.timeOn]}
+                >
+                  <Text style={[styles.timeText, t === chosenTime && styles.timeTextOn]}>{t}</Text>
+                </PressScale>
+              ))}
+            </View>
+          </Rise>
+          <Rise index={3}>
+            <View testID="plan-remind" style={styles.remind}>
+              <Icon name="bell" size={25.6} color={semantic.textStrong} />
+              <View style={styles.remindBody}>
+                <Text style={styles.remindTitle}>Nhận nhắc nhở học tập</Text>
+                {/* Q491 (M7.3): the phone reminds, not an email. */}
+                <Text style={styles.remindSub}>{REMINDER_COPY.plan(chosenTime)}</Text>
+              </View>
+              <Switch
+                accessibilityLabel="Nhận nhắc nhở học tập"
+                value={chosenReminder}
+                onValueChange={setReminder}
+                // Android's default thumb is a teal-on-teal tint; the mockup thumb is white on jade.
+                trackColor={{ true: semantic.trackOn, false: semantic.trackOff }}
+                thumbColor={color.paper}
+                ios_backgroundColor={semantic.trackOff}
+              />
+            </View>
+            <View testID="plan-tip" style={styles.tip} accessibilityLiveRegion="polite">
+              <Icon name="sparkles" size={24} color={color.amber500} />
+              <Text style={styles.tipText}>{MINUTES.find((m) => m.value === chosenMinutes)?.tip}</Text>
+            </View>
+          </Rise>
           {message ? <ErrorAlert message={MESSAGES[message]} /> : null}
           {explanation}
           {message === 'content_unavailable' || message === 'level_unavailable' ? (
@@ -183,7 +191,7 @@ const styles = StyleSheet.create({
   minute: { flex: 1, alignItems: 'center', gap: 2, paddingTop: 22, paddingBottom: 20, paddingHorizontal: 4 },
   minuteValue: { fontFamily: font.sansBold, fontSize: 45.6, lineHeight: 46, letterSpacing: -0.9 },
   minuteUnit: { fontFamily: font.sansSemiBold, fontSize: fontSize.base },
-  minuteLabel: { marginTop: 12, fontFamily: font.sans, fontSize: 13, color: color.stone600 },
+  minuteLabel: { marginTop: 12, fontFamily: font.sans, fontSize: 13, color: semantic.textMuted },
   times: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   time: {
     minHeight: MIN_TOUCH,
@@ -191,15 +199,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 10,
     borderWidth: 1.5,
-    borderColor: semantic.borderDefault,
+    borderColor: semantic.borderControl,
     backgroundColor: semantic.surfaceCard,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  timeOn: { borderColor: color.jade600, backgroundColor: color.jade50 },
-  timeText: { fontFamily: font.sansMedium, fontSize: fontSize.base, color: color.navy900 },
-  timeTextOn: { color: color.jade800 },
+  timeOn: { borderColor: semantic.textBrand, backgroundColor: semantic.surfaceFaint },
+  timeText: { fontFamily: font.sansMedium, fontSize: fontSize.base, color: semantic.textStrong },
+  timeTextOn: { color: semantic.textBrand },
   remind: {
+    ...card,
     marginTop: 22,
     flexDirection: 'row',
     alignItems: 'center',
@@ -208,13 +217,10 @@ const styles = StyleSheet.create({
     paddingLeft: 18,
     paddingRight: 10,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: semantic.borderDefault,
-    backgroundColor: semantic.surfaceCard,
   },
   remindBody: { flex: 1 },
-  remindTitle: { fontFamily: font.sansSemiBold, fontSize: fontSize.base, color: color.navy900 },
-  remindSub: { fontFamily: font.sans, fontSize: fontSize.xs, color: color.stone600 },
+  remindTitle: { fontFamily: font.sansSemiBold, fontSize: fontSize.base, color: semantic.textStrong },
+  remindSub: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
   tip: {
     marginTop: 24,
     flexDirection: 'row',
@@ -223,7 +229,7 @@ const styles = StyleSheet.create({
     paddingVertical: 22,
     paddingHorizontal: 18,
     borderRadius: 14,
-    backgroundColor: color.cream100,
+    backgroundColor: semantic.surfaceBand,
   },
-  tipText: { flex: 1, fontFamily: font.sans, fontSize: 13, lineHeight: 20, color: color.stone700 },
+  tipText: { flex: 1, fontFamily: font.sans, fontSize: 13, lineHeight: 20, color: semantic.textMuted },
 });

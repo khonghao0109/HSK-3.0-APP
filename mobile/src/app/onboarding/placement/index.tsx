@@ -178,9 +178,9 @@ function ChoiceCard({
   onPress: () => void;
 }) {
   return (
-    <RadioCard label={`${title}. ${description} ${meta}`} selected={selected} onPress={onPress} style={selected ? styles.cardOn : styles.card}>
-      <View style={styles.cardIcon}>
-        <Icon name={icon} size={24} color={color.jade800} />
+    <RadioCard label={`${title}. ${description} ${meta}`} selected={selected} onPress={onPress} style={styles.card}>
+      <View testID="choice-icon" style={[styles.cardIcon, selected && styles.cardIconOn]}>
+        <Icon name={icon} size={24} color={semantic.textBrand} />
       </View>
       <View style={styles.flex}>
         <Text style={[styles.cardTitle, selected && styles.cardTitleOn]}>{title}</Text>
@@ -214,24 +214,15 @@ function TextLink({ label, accent = false, onPress }: { label: string; accent?: 
   );
 }
 
-const card = {
-  flexDirection: 'row',
-  alignItems: 'flex-start',
-  gap: space[3],
-  minHeight: 96,
-  padding: space[4],
-  borderRadius: radius.lg,
-} as const;
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   waiting: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   footer: { gap: space[2] },
   choices: { marginTop: 22, gap: space[3] },
-  card: { ...card },
-  // 2px border: 1 less padding keeps the content still.
-  cardOn: { ...card, padding: space[4] - 1, borderWidth: 2, borderColor: color.jade700, backgroundColor: color.jade50 },
-  cardIcon: { width: 48, height: 48, borderRadius: radius.md, backgroundColor: color.jade100, alignItems: 'center', justifyContent: 'center' },
+  card: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3], minHeight: 96, padding: space[4], borderRadius: radius.lg },
+  cardIcon: { width: 48, height: 48, borderRadius: radius.md, backgroundColor: semantic.surfaceFaint, alignItems: 'center', justifyContent: 'center' },
+  // The chosen card is as mint as the tile.
+  cardIconOn: { backgroundColor: semantic.surfaceCard },
   cardTitle: { fontFamily: font.sansBold, fontSize: fontSize.md, color: color.navy900 },
   // Room for the tick in the corner.
   cardTitleOn: { paddingRight: 20 },
