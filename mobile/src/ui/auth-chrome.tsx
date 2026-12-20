@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
 import { Button } from './button';
 import { Icon, Logo } from './icon';
+import { Rise } from './rise';
 import { ToastText } from './toast';
 
 const COMING_SOON = 'Tính năng sắp ra mắt.';
@@ -48,38 +49,44 @@ export function AuthScreen({
 
   return (
     <AuthFrame fallback="/welcome">
-      <Text accessibilityRole="header" style={authStyles.title}>
-        Chào mừng đến với{'\n'}
-        <Text style={styles.titleBrand}>Hán Lộ</Text>
-      </Text>
-      <Text style={authStyles.subtitle}>{subtitle}</Text>
-
-      {children}
-
-      <View style={styles.divider}>
-        <View style={styles.dividerRule} />
-        <Text style={styles.dividerText}>hoặc</Text>
-        <View style={styles.dividerRule} />
-      </View>
-      {/* M2.1e: Google/Facebook open the system browser (Q452); Apple comes later (Q448). */}
-      <View style={styles.social}>
-        {(['Google', 'Apple', 'Facebook'] as const).map((provider) => (
-          <Button
-            key={provider}
-            variant="social"
-            leading={<Logo name={provider === 'Google' ? 'google' : provider === 'Apple' ? 'apple' : 'facebook'} size={25.6} />}
-            label={`Tiếp tục với ${provider}`}
-            onPress={() => void press(provider)}
-          />
-        ))}
-      </View>
-      {toast ? <ToastText style={styles.toast}>{toast}</ToastText> : null}
-      {terms ?? (
-        <Text style={styles.terms}>
-          Bằng việc tiếp tục, bạn đồng ý với{'\n'}
-          <LegalLinks />
+      <Rise>
+        <Text accessibilityRole="header" style={authStyles.title}>
+          Chào mừng đến với{'\n'}
+          <Text style={styles.titleBrand}>Hán Lộ</Text>
         </Text>
-      )}
+        <Text style={authStyles.subtitle}>{subtitle}</Text>
+      </Rise>
+
+      <Rise index={1}>{children}</Rise>
+
+      <Rise index={2}>
+        <View style={styles.divider}>
+          <View style={styles.dividerRule} />
+          <Text style={styles.dividerText}>hoặc</Text>
+          <View style={styles.dividerRule} />
+        </View>
+        {/* M2.1e: Google/Facebook open the system browser (Q452); Apple comes later (Q448). */}
+        <View style={styles.social}>
+          {(['Google', 'Apple', 'Facebook'] as const).map((provider) => (
+            <Button
+              key={provider}
+              variant="social"
+              leading={<Logo name={provider === 'Google' ? 'google' : provider === 'Apple' ? 'apple' : 'facebook'} size={25.6} />}
+              label={`Tiếp tục với ${provider}`}
+              onPress={() => void press(provider)}
+            />
+          ))}
+        </View>
+      </Rise>
+      {toast ? <ToastText style={styles.toast}>{toast}</ToastText> : null}
+      <Rise index={3}>
+        {terms ?? (
+          <Text style={styles.terms}>
+            Bằng việc tiếp tục, bạn đồng ý với{'\n'}
+            <LegalLinks />
+          </Text>
+        )}
+      </Rise>
     </AuthFrame>
   );
 }
@@ -97,7 +104,7 @@ export function AuthFrame({ fallback, children }: { fallback: string; children: 
             onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}
             style={styles.back}
           >
-            <Icon name="arrow-left" size={22} strokeWidth={2} color={color.navy900} />
+            <Icon name="arrow-left" size={22} strokeWidth={2} color={semantic.textStrong} />
           </Pressable>
           {children}
         </ScrollView>
@@ -126,9 +133,9 @@ export const authStyles = StyleSheet.create({
     fontFamily: font.serifBold,
     fontSize: 29,
     lineHeight: 44,
-    color: color.navy900,
+    color: semantic.textStrong,
   },
-  subtitle: { marginTop: 10, fontFamily: font.sans, fontSize: 17, lineHeight: 24, color: color.stone700 },
+  subtitle: { marginTop: 10, fontFamily: font.sans, fontSize: 17, lineHeight: 24, color: semantic.textMuted },
   form: { marginTop: 35 },
   gap: { marginTop: 26 },
   submit: { marginTop: 28 },
@@ -139,7 +146,7 @@ export const authStyles = StyleSheet.create({
     marginTop: 6,
     paddingHorizontal: 2,
   },
-  forgotText: { fontSize: fontSize.md, fontFamily: font.sansSemiBold, color: color.jade800 },
+  forgotText: { fontSize: fontSize.md, fontFamily: font.sansSemiBold, color: semantic.textBrand },
 });
 
 const styles = StyleSheet.create({
@@ -163,9 +170,9 @@ const styles = StyleSheet.create({
   // base.css `.divider-text`: flex rules either side of the word, gap sp-3.
   divider: { marginTop: 29, minHeight: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
   dividerRule: { flex: 1, height: 1, backgroundColor: semantic.borderDefault },
-  dividerText: { fontFamily: font.sans, fontSize: fontSize.md, color: color.stone600 },
+  dividerText: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textMuted },
   social: { gap: 12, marginTop: 21 },
   toast: { marginTop: 12, textAlign: 'center', color: semantic.textStrong, fontFamily: font.sans, fontSize: fontSize.sm },
-  terms: { marginTop: 34, textAlign: 'center', fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 24, color: color.stone700 },
-  link: { color: color.jade800, fontFamily: font.sansMedium },
+  terms: { marginTop: 34, textAlign: 'center', fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 24, color: semantic.textMuted },
+  link: { color: semantic.textBrand, fontFamily: font.sansMedium },
 });

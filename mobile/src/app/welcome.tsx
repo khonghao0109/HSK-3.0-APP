@@ -4,8 +4,10 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
-import { color, LEARNER_MAX_WIDTH, semantic, font, hanText } from '../theme/tokens';
+import { color, LEARNER_MAX_WIDTH, semantic, font } from '../theme/tokens';
 import { Button } from '../ui/button';
+import { HanLoInk } from '../ui/han-lo-ink';
+import { Rise } from '../ui/rise';
 import { WELCOME_ART } from '../ui/welcome-art';
 
 /** The drawing brings its own cream sky; on the mint canvas it would show as a box. */
@@ -35,7 +37,7 @@ export default function WelcomeScreen() {
           >
             <SvgXml xml={ART} width={100 * cqw} height={(100 * cqw * 492) / 310} />
           </View>
-          <View
+          <Rise
             accessible
             accessibilityRole="header"
             accessibilityLabel="Hán Lộ"
@@ -45,25 +47,23 @@ export default function WelcomeScreen() {
             <BrandText size={brandSize}>H</BrandText>
             <AccentA size={brandSize} />
             <BrandText size={brandSize}>n Lộ</BrandText>
-          </View>
+          </Rise>
           {/* HTML collapses the space after <br>; RN would render it, so the line starts bare. */}
-          <Text
-            style={[
-              styles.tagline,
-              { left: 7.2 * cqw, top: 56.3 * cqw, fontSize: taglineSize, lineHeight: 1.38 * taglineSize },
-            ]}
-          >
-            {'Con đường chinh phục\ntiếng Trung'}
-          </Text>
-          <Text
+          <Rise index={1} style={[styles.placed, { left: 7.2 * cqw, top: 56.3 * cqw }]}>
+            <Text style={[styles.tagline, { fontSize: taglineSize, lineHeight: 1.38 * taglineSize }]}>
+              {'Con đường chinh phục\ntiếng Trung'}
+            </Text>
+          </Rise>
+          <View
             importantForAccessibility="no-hide-descendants"
             accessibilityElementsHidden
-            style={[styles.hanzi, { left: 7.9 * cqw, top: 75.6 * cqw, fontSize: 10.6 * cqw, lineHeight: 12.2 * cqw }]}
+            style={[styles.placed, { left: 7.2 * cqw, top: 75.6 * cqw }]}
           >
-            {'汉\n路'}
-          </Text>
+            <HanLoInk size={12 * cqw} lineHeight={12.2 * cqw} />
+          </View>
         </View>
-        <View
+        <Rise
+          index={2}
           accessibilityLabel="Bắt đầu"
           style={[
             styles.actions,
@@ -91,7 +91,7 @@ export default function WelcomeScreen() {
             labelStyle={{ fontSize: 4.4 * cqw, fontFamily: font.sansSemiBold }}
             onPress={() => router.push('/sign-in')}
           />
-        </View>
+        </Rise>
       </ScrollView>
     </View>
   );
@@ -126,11 +126,10 @@ function AccentA({ size }: { size: number }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   screen: { flexGrow: 1, width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center' },
+  placed: { position: 'absolute' },
   brandRow: { position: 'absolute', flexDirection: 'row' },
-  brand: { fontFamily: font.serifBold, color: color.navy900, letterSpacing: -0.08 },
+  brand: { fontFamily: font.serifBold, color: semantic.textStrong, letterSpacing: -0.08 },
   acuteBody: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
-  tagline: { position: 'absolute', color: color.stone700, fontFamily: font.sans },
-  // Mockup: Kaiti, else Noto Serif SC (Kaiti is not on iOS/Android); 1.6cqw letter-spacing runs vertically.
-  hanzi: { position: 'absolute', color: color.cinnabar600, ...hanText },
+  tagline: { color: semantic.textMuted, fontFamily: font.sans },
   actions: { marginTop: 'auto', paddingTop: 10, paddingBottom: 24 },
 });

@@ -115,6 +115,8 @@ export const motion = {
   // Half a breath of a loading skeleton.
   skeleton: 800,
   stroke: 500,
+  // One of the 18 strokes of 汉路 on the welcome screen: 2.9 s in all.
+  ink: 160,
   rise: 8,
   // Between two parts of a page that come in one after the other.
   stagger: 60,

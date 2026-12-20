@@ -100,7 +100,7 @@ export default function SignInScreen() {
         <View style={{ marginTop: 14 }}>
           <Button
             label={pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
-            disabled={pending}
+            busy={pending}
             onPress={() => void submit()}
           />
         </View>

@@ -1,5 +1,6 @@
 import type { ComponentRef, ReactNode, Ref } from 'react';
 import {
+  ActivityIndicator,
   StyleSheet,
   Text,
   View,
@@ -22,6 +23,7 @@ export function Button({
   variant = 'primary',
   size = 'lg',
   disabled,
+  busy,
   trailing,
   leading,
   style,
@@ -34,6 +36,8 @@ export function Button({
   label: string;
   variant?: Variant;
   size?: Size;
+  /** Its request is on the way: cannot be pressed, a spinner takes the leading place, and the words stay clear to read. */
+  busy?: boolean;
   trailing?: IconName;
   leading?: ReactNode;
   /** Screen-specific size (min height, radius) from its mockup; merged over the base. */
@@ -42,16 +46,18 @@ export function Button({
   /** Distance of the trailing icon from the right edge (default 20). */
   trailingInset?: number;
 }) {
+  const ink = variant === 'primary' ? color.paper : color.navy900;
+  const lead = busy ? <ActivityIndicator testID="button-busy" color={ink} /> : leading;
   return (
     <PressScale
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
-      style={[styles.base, styles[variant], size === 'md' && styles.md, style, disabled && styles.disabled]}
+      accessibilityState={{ disabled: !!disabled || !!busy, ...(busy && { busy }) }}
+      disabled={disabled || busy}
+      style={[styles.base, styles[variant], size === 'md' && styles.md, style, disabled && !busy && styles.disabled]}
       {...rest}
     >
-      {leading ? <View style={size === 'md' ? null : styles.leading}>{leading}</View> : null}
+      {lead ? <View style={size === 'md' ? null : styles.leading}>{lead}</View> : null}
       <Text style={[styles.label, variant !== 'primary' && styles.labelDark, size === 'md' && styles.labelMd, labelStyle]}>
         {label}
       </Text>
@@ -64,7 +70,7 @@ export function Button({
             name={trailing}
             size={size === 'md' ? 18 : 25.6}
             strokeWidth={size === 'md' ? 2 : 2.4}
-            color={variant === 'primary' ? color.paper : color.navy900}
+            color={ink}
           />
         </View>
       ) : null}
