@@ -460,7 +460,11 @@ function MoreNumbers({ data }: { data: Dashboard }) {
         </dl>
       </Card>
 
-      <Card id="dash-words" title="Từ thiếu nghĩa tiếng Việt">
+      <Card
+        id="dash-words"
+        title="Từ thiếu nghĩa tiếng Việt"
+        className="adm-card--clip"
+      >
         {content.words.length === 0 ? (
           <Empty>Chưa có từ nào được xuất bản.</Empty>
         ) : (

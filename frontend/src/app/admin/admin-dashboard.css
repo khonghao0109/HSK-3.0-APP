@@ -1,17 +1,15 @@
 /**
- * M5.5 — trang Tổng quan. Kích thước và màu theo
- * docs/ui_reference/admin/css/admin.css (.kpi) và m06.css (06-01). Lệch có
- * chủ đích: chữ xu hướng jade-800 thay jade-700 cho đủ 4,5:1 (như ux-c.css);
- * khoảng cách lẻ của mẫu làm tròn về lưới 4px (css-metrics.spec.ts).
+ * M5.5 — trang Tổng quan. Kích thước theo
+ * docs/ui_reference/admin/css/admin.css (.kpi) và m06.css (06-01), khoảng cách
+ * lẻ của mẫu làm tròn về lưới 4px (css-metrics.spec.ts). Màu theo Q550.
  */
 .admin-app {
-  --dash-green: #20a874;
-  --dash-blue: #2f7fd8;
-  --dash-gray: #8a8f98;
-  --dash-amber: #f5c04a;
-  --dash-coral: #ef7f6b;
-  --dash-olive: #7fb15a;
-  --dash-bar: #1e64e0;
+  /* Năm khoảng điểm có thứ tự: một tông mint, điểm cao đậm nhất. */
+  --dash-score-1: var(--adm-accent-strong);
+  --dash-score-2: var(--adm-accent);
+  --dash-score-3: var(--adm-mint);
+  --dash-score-4: #3faf95;
+  --dash-score-5: #79c5b1;
 }
 
 /* Khoảng thời gian: <details> nên dùng được khi chưa có JS. */
@@ -68,7 +66,7 @@
 }
 .dash-kpi__info {
   flex: none;
-  color: var(--dash-bar);
+  color: var(--adm-icon);
 }
 .dash-kpi__value {
   margin-top: var(--adm-sp-2);
@@ -91,7 +89,7 @@
   white-space: nowrap;
 }
 .dash-kpi__trend--up {
-  color: var(--adm-jade-800);
+  color: var(--adm-accent);
 }
 .dash-kpi__trend--down {
   color: var(--adm-red-text);
@@ -145,7 +143,7 @@
   stroke-width: 30;
 }
 .dash-donut text {
-  fill: var(--adm-navy-900);
+  fill: var(--adm-text-strong);
   text-anchor: middle;
 }
 .dash-donut__label {
@@ -156,19 +154,19 @@
   font-weight: 600;
 }
 .dash-stroke--90-100 {
-  stroke: var(--dash-green);
+  stroke: var(--dash-score-1);
 }
 .dash-stroke--80-89 {
-  stroke: var(--dash-blue);
+  stroke: var(--dash-score-2);
 }
 .dash-stroke--70-79 {
-  stroke: var(--dash-gray);
+  stroke: var(--dash-score-3);
 }
 .dash-stroke--60-69 {
-  stroke: var(--dash-amber);
+  stroke: var(--dash-score-4);
 }
 .dash-stroke--0-59 {
-  stroke: var(--dash-coral);
+  stroke: var(--dash-score-5);
 }
 .dash-legend {
   display: grid;
@@ -191,19 +189,19 @@
   forced-color-adjust: none;
 }
 .dash-dot--90-100 {
-  background: var(--dash-green);
+  background: var(--dash-score-1);
 }
 .dash-dot--80-89 {
-  background: var(--dash-blue);
+  background: var(--dash-score-2);
 }
 .dash-dot--70-79 {
-  background: var(--dash-gray);
+  background: var(--dash-score-3);
 }
 .dash-dot--60-69 {
-  background: var(--dash-amber);
+  background: var(--dash-score-4);
 }
 .dash-dot--0-59 {
-  background: var(--dash-coral);
+  background: var(--dash-score-5);
 }
 .dash-legend span:last-child {
   font-variant-numeric: tabular-nums;
@@ -237,14 +235,9 @@
   display: block;
   width: 100%;
   height: 12px;
-}
-.dash-fill--listening,
-.dash-fill--reading,
-.dash-fill--speaking {
-  fill: var(--dash-bar);
-}
-.dash-fill--writing {
-  fill: var(--dash-olive);
+  border-radius: 4px;
+  background: var(--adm-faint);
+  fill: var(--adm-mint);
 }
 .dash-axis {
   display: flex;
@@ -253,11 +246,16 @@
   font-size: var(--adm-fs-sm);
 }
 
-/* Hoạt động gần đây */
-.admin-app .dash-activity .adm-table th {
+/* Bảng nằm dưới tiêu đề thẻ: hàng tiêu đề không nền. */
+.admin-app .dash-card-head ~ .adm-table-wrap th {
   background: transparent;
   color: var(--adm-text-muted);
   font-weight: 500;
+}
+/* Hoạt động gần đây: vùng cuộn nhận focus nên thẻ không được cắt (vòng focus
+   3px nằm ngoài vùng); chính vùng cuộn bo theo mép trong của thẻ. */
+.admin-app .dash-activity .adm-table-wrap {
+  border-radius: 0 0 calc(var(--adm-r-lg) - 1px) calc(var(--adm-r-lg) - 1px);
 }
 .admin-app .dash-activity .adm-table td {
   padding-top: var(--adm-sp-2);
@@ -277,7 +275,7 @@
   justify-content: space-between;
   gap: var(--adm-sp-4);
   padding: var(--adm-sp-2) 0;
-  border-bottom: 1px solid var(--adm-slate-100);
+  border-bottom: 1px solid var(--adm-faint);
 }
 .dash-facts > div:last-child {
   border-bottom: 0;
@@ -293,7 +291,7 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.admin-app .dash-facts__alert {
+.admin-app :is(.dash-facts, .dash-table) .dash-facts__alert {
   color: var(--adm-red-text);
   font-weight: 600;
 }
@@ -301,6 +299,13 @@
 .admin-app .dash-table td:not(:first-child) {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* Hiệu ứng duy nhất của trang (Q550): các khối hiện dần một lần khi mở. */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-app :is(.dash-kpis, .dash-panels, .dash-activity) {
+    animation: adm-fade-in var(--adm-dur-slow) var(--adm-ease);
+  }
 }
 
 @media (max-width: 1200px) {
