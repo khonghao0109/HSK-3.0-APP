@@ -1,8 +1,8 @@
 /**
  * Trang AI Ops (M7.4d1) — khối "Kill switch" của
- * docs/ui_reference/admin/ai-ops.html (.uxc-card, .uxc-head, .uxc-switchrow,
- * .uxc-hint, .uxc-warn và .switch của shared/css/base.css), chuyển sang biến
- * --adm-* của .admin-app. Không hex, không Tailwind (ADR-008).
+ * docs/ui_reference/admin/ai-ops.html (.uxc-card, .uxc-head, .uxc-hint,
+ * .uxc-warn), chuyển sang biến --adm-* của .admin-app. Công tắc (.aio-switch*)
+ * ở admin.css. Không hex, không Tailwind (ADR-008).
  */
 .admin-app .aio-card {
   max-width: 40rem;
@@ -22,8 +22,7 @@
   color: var(--adm-text-strong);
   line-height: 1.35;
 }
-.admin-app .aio-head p,
-.admin-app .aio-switchrow p {
+.admin-app .aio-head p {
   margin-top: 2px;
   color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
@@ -32,75 +31,6 @@
 .admin-app .aio-live {
   padding: 0 0 var(--adm-sp-3);
 }
-.admin-app .aio-switchrow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--adm-sp-4);
-  padding: var(--adm-sp-3) 0;
-}
-.admin-app .aio-switchrow h3 {
-  font-size: var(--adm-fs-sm);
-  font-weight: 600;
-  color: var(--adm-text-strong);
-}
-.admin-app .aio-switchrow p {
-  max-width: 46ch;
-}
-
-/* Công tắc: vùng bấm 2.75rem, input phủ kín và trong suốt, rãnh + núm vẽ bằng
-   span kế bên. Rãnh tắt dùng slate-500 (mẫu: slate-300) để đạt tương phản 3:1. */
-.admin-app .aio-switch {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
-  align-items: center;
-  justify-content: center;
-}
-.admin-app .aio-switch input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.admin-app .aio-switch span {
-  position: relative;
-  width: 2.6rem;
-  height: 1.5rem;
-  border-radius: var(--adm-r-pill);
-  background: var(--adm-slate-500);
-  transition: background var(--adm-dur);
-  /* Rãnh nằm trên input trong suốt: để chuột bấm xuyên tới input. */
-  pointer-events: none;
-}
-.admin-app .aio-switch span::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 1.125rem;
-  height: 1.125rem;
-  border-radius: 50%;
-  background: var(--adm-surface-card);
-  box-shadow: var(--adm-shadow-knob);
-  transition: transform var(--adm-dur);
-}
-.admin-app .aio-switch input:checked + span {
-  background: var(--adm-jade-600);
-}
-.admin-app .aio-switch input:checked + span::after {
-  transform: translateX(1.1rem);
-}
-.admin-app .aio-switch input:focus-visible + span {
-  outline: 2px solid transparent;
-  box-shadow: var(--adm-focus-ring);
-}
-
 .admin-app .aio-fact {
   margin: 0 0 var(--adm-sp-1);
   color: var(--adm-text-body);
@@ -137,11 +67,4 @@
   margin: 0;
   color: var(--adm-text-muted);
   font-size: var(--adm-fs-xs);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-app .aio-switch span,
-  .admin-app .aio-switch span::after {
-    transition: none;
-  }
 }

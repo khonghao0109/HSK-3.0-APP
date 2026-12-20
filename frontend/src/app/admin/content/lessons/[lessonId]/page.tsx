@@ -23,8 +23,6 @@ import { loadContentSchedule } from '@/features/schedules/schedules-service';
 import { BackendRequestError } from '@/lib/api/api-error';
 
 import '../../../admin-content-editor.css';
-import '../../../admin-levels.css';
-import '../../../admin-schedules.css';
 
 export const metadata: Metadata = { title: 'Sửa bài học' };
 

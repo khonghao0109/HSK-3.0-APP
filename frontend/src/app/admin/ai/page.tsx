@@ -8,8 +8,6 @@ import { getServerAdminSession } from '@/features/auth/server-session';
 import { redirectToSessionLogin } from '@/features/auth/session-redirect';
 import { BackendRequestError } from '@/lib/api/api-error';
 
-// Dialog and live-region classes (uo-*) are shared with the users screen.
-import '../admin-users.css';
 import '../admin-ai.css';
 
 export const metadata: Metadata = { title: 'AI Ops' };

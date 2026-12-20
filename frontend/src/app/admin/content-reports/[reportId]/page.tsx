@@ -9,7 +9,6 @@ import { loadSessionAdminId } from '@/features/content/content-service';
 import { BackendRequestError } from '@/lib/api/api-error';
 
 import '../../admin-content-reports.css';
-import '../../admin-users.css';
 
 export const metadata: Metadata = { title: 'Xử lý báo lỗi nội dung' };
 

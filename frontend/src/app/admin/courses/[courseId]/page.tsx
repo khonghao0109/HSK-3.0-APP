@@ -11,11 +11,9 @@ import { CourseUnits } from '@/features/courses/course-units';
 import { courseKindLabel } from '@/features/courses/course-values';
 import { BackendRequestError } from '@/lib/api/api-error';
 
-import '../../admin-ai.css';
 import '../../admin-content-editor.css';
 import '../../admin-content-list.css';
 import '../../admin-courses.css';
-import '../../admin-levels.css';
 
 export const metadata: Metadata = { title: 'Sửa khoá học' };
 
