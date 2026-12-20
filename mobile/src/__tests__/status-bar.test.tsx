@@ -71,8 +71,6 @@ describe('status bar icons over a navy bar (K4)', () => {
     ['home', HomeScreen],
     ['learning path', LearnPathScreen],
     ['lesson', LessonScreen],
-    ['consent', ConsentScreen],
-    ['profile', ProfileTab],
   ];
   it.each(navy)('%s asks for light icons', async (_name, Screen) => {
     await show(Screen);
@@ -101,6 +99,8 @@ describe('status bar icons over the light screens', () => {
     ['placement result', PlacementResultScreen],
     ['courses', CoursesScreen],
     ['course detail', CourseDetailScreen],
+    ['consent', ConsentScreen],
+    ['profile', ProfileTab],
   ];
   it.each(bright)('%s asks for dark icons', async (_name, Screen) => {
     await show(Screen);

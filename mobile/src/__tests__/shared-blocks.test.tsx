@@ -108,6 +108,8 @@ describe('what comes in', () => {
   it('comes one after the other by `index`, and never from a full 0, which iOS hides from VoiceOver', async () => {
     await phone(false);
     await show([0, 1, 2].map((index) => <Rise key={index} index={index} testID={`r${index}`} />));
+    // Android would draw the shadow of a card inside in full while the card is still faint.
+    expect(screen.getByTestId('r0').props.needsOffscreenAlphaCompositing).toBe(true);
     expect(timings().map(({ delay }) => delay)).toEqual([0, 60, 120]);
     expect(flat(screen.getByTestId('r0')).opacity).toBeGreaterThan(0.01);
   });

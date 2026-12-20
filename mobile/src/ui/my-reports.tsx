@@ -131,7 +131,7 @@ export function MyReports() {
 const CHIP: Record<ReportStatus, { backgroundColor: string; color: string }> = {
   new: { backgroundColor: color.slate200, color: semantic.textMuted },
   in_progress: { backgroundColor: color.amber100, color: color.amberText },
-  resolved: { backgroundColor: color.jade100, color: color.jade800 },
+  resolved: { backgroundColor: color.jade100, color: semantic.textBrand },
   rejected: { backgroundColor: color.slate200, color: semantic.textMuted },
 };
 
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   chip: { overflow: 'hidden', paddingVertical: 2, paddingHorizontal: space[2], borderRadius: 6, fontFamily: font.sansSemiBold, fontSize: fontSize.sm },
   meta: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
   text: { marginTop: space[1], fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
-  answer: { overflow: 'hidden', padding: space[3], borderRadius: 10, backgroundColor: color.cream100 },
+  answer: { overflow: 'hidden', padding: space[3], borderRadius: 10, backgroundColor: semantic.surfaceBand },
   term: { fontFamily: font.sansSemiBold },
   appeal: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3], marginTop: space[2] },
 });

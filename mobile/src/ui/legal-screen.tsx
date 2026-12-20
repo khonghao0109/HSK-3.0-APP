@@ -5,8 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { parseLegalMarkdown, type LegalBlock, type LegalInline } from '../legal/legal-markdown';
 import { LEGAL_TEXT } from '../legal/legal-text.generated';
 import { LEGAL } from '../profile/profile-model';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../theme/tokens';
+import { card, font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../theme/tokens';
 import { AppBar } from './app-bar';
+import { Rise } from './rise';
 
 function open(href: string) {
   if (href === '/terms' || href === '/privacy') router.push(href);
@@ -84,9 +85,11 @@ export function LegalScreen({ type }: { type: 'terms' | 'privacy' }) {
       {/* Web LearnerBackButton: back, or the start page when there is nothing to go back to. */}
       <AppBar title={LEGAL[type].bar} backLabel={LEGAL.back} fallback="/" />
       <ScrollView style={styles.body} contentContainerStyle={styles.page}>
-        {parseLegalMarkdown(LEGAL_TEXT[type]).map((block, index) => (
-          <Block key={index} block={block} />
-        ))}
+        <Rise style={styles.parts}>
+          {parseLegalMarkdown(LEGAL_TEXT[type]).map((block, index) => (
+            <Block key={index} block={block} />
+          ))}
+        </Rise>
       </ScrollView>
     </SafeAreaView>
   );
@@ -95,15 +98,16 @@ export function LegalScreen({ type }: { type: 'terms' | 'privacy' }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
-  page: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', padding: space[5], gap: space[3], paddingBottom: space[10] },
+  page: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', padding: space[5], paddingBottom: space[10] },
+  parts: { gap: space[3] },
   h1: { fontFamily: font.sansBold, fontSize: fontSize.xl, color: semantic.textStrong },
   h2: { marginTop: space[5], fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
   h3: { marginTop: space[3], fontFamily: font.sansSemiBold, fontSize: fontSize.base, color: semantic.textStrong },
   text: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 23, color: semantic.textBody },
   bold: { fontFamily: font.sansBold },
-  link: { color: color.jade800, textDecorationLine: 'underline' },
+  link: { color: semantic.textBrand, textDecorationLine: 'underline' },
   item: { flexDirection: 'row', gap: space[2] },
   grow: { flex: 1 },
-  card: { gap: space[2], padding: space[4], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: semantic.surfaceCard },
+  card: { ...card, gap: space[2], padding: space[4], borderRadius: radius.md },
   label: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textMuted },
 });

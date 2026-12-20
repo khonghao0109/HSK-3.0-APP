@@ -58,7 +58,7 @@ export function Button({
       {...rest}
     >
       {lead ? <View style={size === 'md' ? null : styles.leading}>{lead}</View> : null}
-      <Text style={[styles.label, variant !== 'primary' && styles.labelDark, size === 'md' && styles.labelMd, labelStyle]}>
+      <Text style={[styles.label, variant !== 'primary' && styles.labelDark, size === 'md' && styles.labelMd, size === 'lg' && (lead || trailing) ? styles.beside : null, labelStyle]}>
         {label}
       </Text>
       {trailing ? (
@@ -104,6 +104,8 @@ const styles = StyleSheet.create({
   },
   labelMd: { fontSize: fontSize.md, fontFamily: font.sansSemiBold },
   labelDark: { color: color.navy900, fontSize: fontSize.base, fontFamily: font.sansMedium },
+  // Beside the spinner, logo or icon that lies over the row, 25.6 wide; the same on both sides: the words stay centred.
+  beside: { marginHorizontal: 34 },
   leading: { position: 'absolute', left: 20 },
   trailing: { position: 'absolute', right: 20 },
 });
