@@ -129,140 +129,145 @@ export function VideoTagPicker({
       ) : null}
       <dialog
         ref={dialogRef}
-        className="adm-video-dialog"
+        className="adm-dialog adm-dialog--wide"
         aria-labelledby={titleId}
         onClose={() => openRef.current?.focus()}
       >
-        <h2 className="adm-panel__title" id={titleId}>
-          Gắn từ <span lang="zh-Hans">{word.hanzi}</span>
-        </h2>
-        <fieldset className="adm-video-fieldset">
-          <legend className="adm-field__label">Cách gắn</legend>
-          <label className="adm-video-choice">
-            <input
-              type="radio"
-              name={`mode-${word.hanzi}`}
-              checked={mode === 'word'}
-              onChange={() => setMode('word')}
-            />
-            Chọn từ trong từ điển
-          </label>
-          <label className="adm-video-choice">
-            <input
-              type="radio"
-              name={`mode-${word.hanzi}`}
-              checked={mode === 'level'}
-              disabled={!levelOnly}
-              onChange={() => setMode('level')}
-            />
-            Chỉ gắn cấp HSK
-          </label>
-          {!levelOnly ? (
-            <p className="adm-video-hint">
-              Từ này chưa khớp từ nào trong từ điển nên chỉ gắn được bằng cách
-              chọn từ.
-            </p>
-          ) : null}
-        </fieldset>
-        {mode === 'word' ? (
-          <div className="adm-video-search" role="search">
-            <label className="adm-field__label" htmlFor={`tag-q-${word.hanzi}`}>
-              Tìm từ (chữ Hán hoặc pinyin)
-            </label>
-            <div className="adm-video-actions">
+        <div className="adm-dialog__body">
+          <h2 className="adm-dialog__title" id={titleId}>
+            Gắn từ <span lang="zh-Hans">{word.hanzi}</span>
+          </h2>
+          <fieldset className="adm-video-fieldset">
+            <legend className="adm-field__label">Cách gắn</legend>
+            <label className="adm-video-choice">
               <input
-                id={`tag-q-${word.hanzi}`}
-                className="adm-input"
-                value={query}
-                maxLength={64}
-                onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  // Enter searches; it must not submit the editor form around the dialog.
-                  if (event.key !== 'Enter') return;
-                  event.preventDefault();
-                  void search();
-                }}
+                type="radio"
+                name={`mode-${word.hanzi}`}
+                checked={mode === 'word'}
+                onChange={() => setMode('word')}
               />
-              <button
-                className="adm-btn adm-btn--outline"
-                type="button"
-                onClick={() => void search()}
+              Chọn từ trong từ điển
+            </label>
+            <label className="adm-video-choice">
+              <input
+                type="radio"
+                name={`mode-${word.hanzi}`}
+                checked={mode === 'level'}
+                disabled={!levelOnly}
+                onChange={() => setMode('level')}
+              />
+              Chỉ gắn cấp HSK
+            </label>
+            {!levelOnly ? (
+              <p className="adm-video-hint">
+                Từ này chưa khớp từ nào trong từ điển nên chỉ gắn được bằng cách
+                chọn từ.
+              </p>
+            ) : null}
+          </fieldset>
+          {mode === 'word' ? (
+            <div className="adm-video-search" role="search">
+              <label
+                className="adm-field__label"
+                htmlFor={`tag-q-${word.hanzi}`}
               >
-                {searching ? 'Đang tìm…' : 'Tìm'}
-              </button>
+                Tìm từ (chữ Hán hoặc pinyin)
+              </label>
+              <div className="adm-video-actions">
+                <input
+                  id={`tag-q-${word.hanzi}`}
+                  className="adm-input"
+                  value={query}
+                  maxLength={64}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    // Enter searches; it must not submit the editor form around the dialog.
+                    if (event.key !== 'Enter') return;
+                    event.preventDefault();
+                    void search();
+                  }}
+                />
+                <button
+                  className="adm-btn adm-btn--outline"
+                  type="button"
+                  onClick={() => void search()}
+                >
+                  {searching ? 'Đang tìm…' : 'Tìm'}
+                </button>
+              </div>
             </div>
-          </div>
-        ) : null}
-        <div aria-live="polite">
-          {mode === 'word' && results !== null ? (
-            results.length === 0 ? (
-              <p className="adm-muted">Không tìm thấy từ công khai nào.</p>
-            ) : (
-              <fieldset className="adm-video-fieldset adm-video-results">
-                <legend className="sr-only">Kết quả tìm</legend>
-                {results.map((found) => (
-                  <label key={found.wordId} className="adm-video-choice">
-                    <input
-                      type="radio"
-                      name={`found-${word.hanzi}`}
-                      checked={chosen?.wordId === found.wordId}
-                      onChange={() => setChosen(found)}
-                    />
-                    <span lang="zh-Hans" className="adm-table__strong">
-                      {found.hanzi}
-                    </span>
-                    <span>{found.pinyin}</span>
-                    <span>{found.meaningVi ?? '—'}</span>
-                    <span>
-                      {found.levelCode ? levelLabel(found.levelCode) : '—'}
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-            )
           ) : null}
-        </div>
-        <div className="adm-field">
-          <label
-            className="adm-field__label"
-            htmlFor={`tag-level-${word.hanzi}`}
-          >
-            {mode === 'word'
-              ? 'Cấp HSK (bỏ trống: theo từ đã chọn)'
-              : 'Cấp HSK'}
-          </label>
-          <select
-            id={`tag-level-${word.hanzi}`}
-            className="adm-input"
-            value={levelId}
-            onChange={(event) => setLevelId(event.target.value)}
-          >
-            <option value="">Chọn cấp</option>
-            {levels.map((level) => (
-              <option key={level.id} value={level.id}>
-                {levelLabel(level.code)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <p className="adm-form-error" role="alert">
-          {message ?? ''}
-        </p>
-        <div className="adm-video-actions">
-          <button
-            className="adm-btn adm-btn--primary"
-            type="button"
-            onClick={apply}
-          >
-            Gắn
-          </button>
-          <button
-            className="adm-btn adm-btn--ghost"
-            type="button"
-            onClick={close}
-          >
-            Huỷ
-          </button>
+          <div aria-live="polite">
+            {mode === 'word' && results !== null ? (
+              results.length === 0 ? (
+                <p className="adm-muted">Không tìm thấy từ công khai nào.</p>
+              ) : (
+                <fieldset className="adm-video-fieldset adm-video-results">
+                  <legend className="sr-only">Kết quả tìm</legend>
+                  {results.map((found) => (
+                    <label key={found.wordId} className="adm-video-choice">
+                      <input
+                        type="radio"
+                        name={`found-${word.hanzi}`}
+                        checked={chosen?.wordId === found.wordId}
+                        onChange={() => setChosen(found)}
+                      />
+                      <span lang="zh-Hans" className="adm-table__strong">
+                        {found.hanzi}
+                      </span>
+                      <span>{found.pinyin}</span>
+                      <span>{found.meaningVi ?? '—'}</span>
+                      <span>
+                        {found.levelCode ? levelLabel(found.levelCode) : '—'}
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              )
+            ) : null}
+          </div>
+          <div className="adm-field">
+            <label
+              className="adm-field__label"
+              htmlFor={`tag-level-${word.hanzi}`}
+            >
+              {mode === 'word'
+                ? 'Cấp HSK (bỏ trống: theo từ đã chọn)'
+                : 'Cấp HSK'}
+            </label>
+            <select
+              id={`tag-level-${word.hanzi}`}
+              className="adm-input"
+              value={levelId}
+              onChange={(event) => setLevelId(event.target.value)}
+            >
+              <option value="">Chọn cấp</option>
+              {levels.map((level) => (
+                <option key={level.id} value={level.id}>
+                  {levelLabel(level.code)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <p className="adm-form-error" role="alert">
+            {message ?? ''}
+          </p>
+          <div className="adm-video-actions adm-video-actions--tight">
+            <button
+              className="adm-btn adm-btn--primary"
+              type="button"
+              onClick={apply}
+            >
+              Gắn
+            </button>
+            <button
+              className="adm-btn adm-btn--ghost"
+              type="button"
+              onClick={close}
+            >
+              Huỷ
+            </button>
+          </div>
         </div>
       </dialog>
     </span>

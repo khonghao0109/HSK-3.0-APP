@@ -94,12 +94,12 @@ export function TestGenerateButton() {
       <DialogShell
         dialogRef={dialogRef}
         labelId={titleId}
-        className="tst-dialog"
+        className="adm-dialog adm-dialog--wide"
         busy={busy}
         onCancel={() => setOpen(false)}
       >
-        <div className="tst-dialog__body">
-          <h2 className="tst-dialog__title" id={titleId}>
+        <div className="adm-dialog__body">
+          <h2 className="adm-dialog__title" id={titleId}>
             Sinh đề từ cấu trúc chuẩn
           </h2>
           <p>
@@ -144,7 +144,7 @@ export function TestGenerateButton() {
             />
             <span>Dùng cả câu nháp (chỉ để xem trước)</span>
           </label>
-          <div className="tst-dialog__actions">
+          <div className="adm-dialog__actions">
             <button
               className="adm-btn adm-btn--ghost"
               type="button"

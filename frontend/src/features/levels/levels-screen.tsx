@@ -349,17 +349,13 @@ export function LevelsScreen({ levels }: { levels: AdminLevelRow[] }) {
       <DialogShell
         dialogRef={editRef}
         labelId={editTitleId}
-        className="adm-level-dialog"
+        className="adm-dialog"
         busy={pending}
         onCancel={() => setEditing(null)}
       >
         {editing ? (
-          <form
-            className="adm-level-dialog__body"
-            onSubmit={saveEdit}
-            noValidate
-          >
-            <h2 className="adm-level-dialog__title" id={editTitleId}>
+          <form className="adm-dialog__body" onSubmit={saveEdit} noValidate>
+            <h2 className="adm-dialog__title" id={editTitleId}>
               Sửa cấp {levelLabel(editing.code)}
             </h2>
             <dl className="adm-facts adm-facts--two-col">
@@ -408,7 +404,7 @@ export function LevelsScreen({ levels }: { levels: AdminLevelRow[] }) {
                 {dialogError}
               </p>
             ) : null}
-            <div className="adm-level-dialog__actions">
+            <div className="adm-dialog__actions">
               <button
                 className="adm-btn adm-btn--ghost"
                 type="button"
@@ -432,20 +428,20 @@ export function LevelsScreen({ levels }: { levels: AdminLevelRow[] }) {
       <DialogShell
         dialogRef={archiveRef}
         labelId={archiveTitleId}
-        className="adm-level-dialog"
+        className="adm-dialog"
         busy={pending}
         onCancel={() => setArchiving(null)}
       >
         {archiving ? (
-          <div className="adm-level-dialog__body">
-            <h2 className="adm-level-dialog__title" id={archiveTitleId}>
+          <div className="adm-dialog__body">
+            <h2 className="adm-dialog__title" id={archiveTitleId}>
               Lưu trữ cấp {levelLabel(archiving.code)}?
             </h2>
             <p>
               Cấp đã lưu trữ sẽ ẩn khỏi danh sách này và khỏi người học. Chỉ lưu
               trữ được khi cấp không còn nội dung đã xuất bản.
             </p>
-            <div className="adm-level-dialog__actions">
+            <div className="adm-dialog__actions">
               <button
                 ref={cancelArchiveRef}
                 className="adm-btn adm-btn--ghost"

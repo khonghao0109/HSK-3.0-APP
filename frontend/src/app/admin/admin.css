@@ -57,6 +57,9 @@
   --adm-red-600: #e0453a;
   /* chữ trắng trên red-600 chỉ 4,13:1 → nút danger dùng #c73429 (5,31:1). */
   --adm-red-strong: #c73429;
+  /* Nền khi hover của nút đặc, chữ trắng 8,0:1 và 7,0:1. */
+  --adm-accent-strong: #055c48;
+  --adm-red-deep: #a82a21;
   --adm-red-100: #fdeceb;
   --adm-red-text: #b3261e;
   --adm-alert-error-text: #9b2a22;
@@ -90,6 +93,7 @@
   --adm-sp-6: 24px;
   --adm-r-sm: 8px;
   --adm-r-md: 12px;
+  --adm-r-lg: 16px;
   --adm-r-xl: 20px;
   --adm-r-pill: 999px;
   --adm-dur-fast: 150ms;
@@ -105,11 +109,11 @@
   --adm-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
   --adm-ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
   --adm-elev-0: none;
-  --adm-elev-1: 0 1px 2px rgb(20 24 43 / 4%), 0 4px 14px rgb(20 24 43 / 5%);
-  --adm-elev-2: 0 2px 4px rgb(20 24 43 / 6%), 0 8px 24px rgb(20 24 43 / 8%);
+  --adm-elev-1: 0 12px 32px -20px var(--adm-shadow);
+  --adm-elev-2: 0 24px 48px -20px var(--adm-shadow);
   --adm-elev-sidebar: 0 20px 40px -28px var(--adm-shadow);
   --adm-elev-state: 0 24px 64px -32px var(--adm-shadow);
-  --adm-elev-3: 0 10px 30px rgb(11 28 70 / 16%);
+  --adm-elev-3: 0 24px 64px -24px rgb(11 60 50 / 32%);
   /* Q429: viền ô nhập 4,25:1 trên trắng, 4,10:1 trên nền (WCAG 1.4.11). */
   --adm-border-control: var(--adm-control);
   /* A-04: lớp semantic, cùng tên với learner.css (tiền tố --adm-). */
@@ -451,26 +455,22 @@
   min-height: 2.5rem;
   padding: 0 var(--adm-sp-4);
   border: 1px solid transparent;
-  border-radius: var(--adm-r-sm);
+  border-radius: var(--adm-r-md);
   font-weight: 600;
   font-size: var(--adm-fs-sm);
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color var(--adm-dur-fast),
-    border-color var(--adm-dur-fast),
-    color var(--adm-dur-fast);
 }
 .admin-app .adm-btn--primary {
-  background: var(--adm-jade-800);
-  border-color: var(--adm-jade-800);
-  color: var(--adm-paper);
+  background: var(--adm-accent);
+  border-color: var(--adm-accent);
+  color: var(--adm-card);
 }
 .admin-app .adm-btn--primary:hover {
-  background: var(--adm-jade-700);
-  border-color: var(--adm-jade-700);
+  background: var(--adm-accent-strong);
+  border-color: var(--adm-accent-strong);
 }
 .admin-app .adm-btn--outline {
   background: var(--adm-surface-card);
@@ -478,20 +478,24 @@
   border-color: var(--adm-border-default);
 }
 .admin-app .adm-btn--outline:hover {
-  border-color: var(--adm-mint);
-  background: var(--adm-surface-canvas);
+  border-color: var(--adm-accent);
+  background: var(--adm-faint);
 }
 .admin-app .adm-btn--ghost {
   background: transparent;
   color: var(--adm-text-strong);
 }
 .admin-app .adm-btn--ghost:hover {
-  background: var(--adm-slate-100);
+  background: var(--adm-faint);
 }
 .admin-app .adm-btn--danger {
   background: var(--adm-red-strong);
   border-color: var(--adm-red-strong);
-  color: var(--adm-paper);
+  color: var(--adm-card);
+}
+.admin-app .adm-btn--danger:hover {
+  background: var(--adm-red-deep);
+  border-color: var(--adm-red-deep);
 }
 /* Nút xoá ở mỗi dòng: chữ red-text trên trắng 6,54:1; nút đỏ đặc chỉ dùng
    trong hộp xác nhận. */
@@ -530,7 +534,8 @@
   cursor: pointer;
 }
 .admin-app .adm-icon-btn:hover {
-  background: var(--adm-slate-100);
+  background: var(--adm-faint);
+  color: var(--adm-accent);
 }
 /* Nút menu chỉ dành cho drawer ≤900px; desktop thu sidebar bằng "Thu gọn".
    Sau .adm-icon-btn để display:none thắng display:inline-grid. */
@@ -544,26 +549,30 @@
   min-height: 2.5rem;
   padding: 0 var(--adm-sp-3);
   border: 1px solid var(--adm-border-control);
-  border-radius: var(--adm-r-sm);
+  border-radius: var(--adm-r-md);
   background: var(--adm-surface-card);
   color: var(--adm-text-strong);
   font-size: var(--adm-fs-sm);
-  transition:
-    border-color var(--adm-dur-fast),
-    box-shadow var(--adm-dur-fast);
 }
 .admin-app .adm-input::placeholder {
   color: var(--adm-text-muted);
 }
+.admin-app .adm-input:hover:enabled {
+  border-color: var(--adm-accent);
+}
+/* Viền đỏ cho ô lỗi; vòng focus giữ jade-700 theo Q12. */
+.admin-app .adm-input[aria-invalid='true']:not(:focus) {
+  border-color: var(--adm-red-strong);
+}
 .admin-app .adm-input:focus {
   outline: 2px solid transparent;
-  border-color: var(--adm-jade-600);
+  border-color: var(--adm-accent);
   box-shadow: var(--adm-focus-ring);
 }
 .admin-app select.adm-input {
   appearance: none;
   padding-right: 36px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b7686' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b7f79' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.7rem center;
 }
@@ -580,10 +589,15 @@
 /* Thẻ và panel */
 .admin-app .adm-card {
   background: var(--adm-surface-card);
-  /* Q433: bóng thay viền; viền trong suốt còn hiện ở forced colors. */
-  border: 1px solid transparent;
-  border-radius: var(--adm-r-md);
+  /* Q550: viền mint và bóng nhẹ như thẻ khu học viên. */
+  border: 1px solid var(--adm-line);
+  border-radius: var(--adm-r-lg);
   box-shadow: var(--adm-elev-1);
+}
+/* Card chứa bảng/danh sách: cắt nền thead và viền li theo góc bo (mẫu
+   .cnt-card); không đặt cho mọi adm-card vì card khác có thể chứa popover. */
+.admin-app .adm-card--clip {
+  overflow: hidden;
 }
 .admin-app .adm-panel {
   padding: var(--adm-sp-5);
@@ -610,15 +624,15 @@
 .admin-app .adm-table th {
   text-align: left;
   font-weight: 600;
-  color: var(--adm-text-body);
-  background: var(--adm-surface-canvas);
+  color: var(--adm-text-strong);
+  background: var(--adm-band);
   padding: var(--adm-sp-3) var(--adm-sp-3);
   border-bottom: 1px solid var(--adm-border-default);
   white-space: nowrap;
 }
 .admin-app .adm-table td {
   padding: var(--adm-sp-3) var(--adm-sp-3);
-  border-bottom: 1px solid var(--adm-slate-100);
+  border-bottom: 1px solid var(--adm-faint);
   color: var(--adm-text-body);
 }
 .admin-app .adm-table tbody tr:hover {
@@ -650,7 +664,7 @@
   font-size: var(--adm-fs-xs);
   padding: 2px 8px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--adm-r-pill);
   white-space: nowrap;
   flex: none;
 }
@@ -718,6 +732,10 @@
   pointer-events: none;
 }
 
+.admin-app .adm-search:focus-within > .adm-icon {
+  color: var(--adm-accent);
+}
+
 /* Phân trang: "Hiển thị X đến Y của N kết quả" + Trước/Sau (admin.css
    .pagination; không cỡ trang vì query hiện không có — M5.0 mục 4). */
 .admin-app .adm-pagination {
@@ -747,7 +765,7 @@
   height: 2.25rem;
   padding: 0 var(--adm-sp-3);
   border: 1px solid var(--adm-border-default);
-  border-radius: var(--adm-r-sm);
+  border-radius: var(--adm-r-md);
   background: var(--adm-surface-card);
   color: var(--adm-text-strong);
   font-size: var(--adm-fs-sm);
@@ -755,13 +773,14 @@
   cursor: pointer;
 }
 .admin-app .adm-page-btn:hover {
-  border-color: var(--adm-jade-600);
-  color: var(--adm-jade-700);
+  border-color: var(--adm-accent);
+  background: var(--adm-faint);
 }
 .admin-app .adm-page-btn--disabled,
 .admin-app .adm-page-btn--disabled:hover {
   color: var(--adm-text-muted);
   border-color: var(--adm-border-default);
+  background: var(--adm-surface-card);
   cursor: default;
 }
 
@@ -810,6 +829,7 @@
   text-decoration: none;
 }
 .admin-app .adm-breadcrumb a:hover {
+  color: var(--adm-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -890,7 +910,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--adm-slate-200);
+  background: var(--adm-line);
   color: var(--adm-text-body);
   display: grid;
   place-items: center;
@@ -916,16 +936,16 @@
   margin-top: var(--adm-sp-1);
 }
 .admin-app .adm-flow__step[aria-current='step'] {
-  background: var(--adm-jade-50);
-  border-color: var(--adm-jade-200);
+  background: linear-gradient(90deg, var(--adm-faint), var(--adm-band));
+  border-color: var(--adm-grid);
 }
 .admin-app .adm-flow__step[aria-current='step'] .adm-flow__dot,
 .admin-app .adm-flow__step.is-done .adm-flow__dot {
-  background: var(--adm-jade-800);
-  color: var(--adm-paper);
+  background: var(--adm-accent);
+  color: var(--adm-card);
 }
 .admin-app .adm-flow__step[aria-current='step'] b {
-  color: var(--adm-jade-800);
+  color: var(--adm-accent);
 }
 .admin-app .adm-flow-current {
   padding: var(--adm-sp-4) var(--adm-sp-4);
@@ -943,7 +963,7 @@
 .admin-app .adm-flow-current__state {
   font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--adm-jade-800);
+  color: var(--adm-accent);
   margin-bottom: 4px;
 }
 .admin-app .adm-flow-current__state[data-state='review'] {
@@ -998,7 +1018,7 @@
 .admin-app .adm-review-form__self-warning {
   margin: 0;
   padding: var(--adm-sp-3) var(--adm-sp-4);
-  border: 1px solid var(--adm-amber-100);
+  border: 1px solid transparent;
   border-radius: var(--adm-r-md);
   background: var(--adm-amber-100);
   color: var(--adm-amber-text);
@@ -1268,8 +1288,8 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--adm-jade-600);
-  box-shadow: 0 0 0 4px var(--adm-jade-100);
+  background: var(--adm-accent);
+  box-shadow: 0 0 0 4px var(--adm-faint);
 }
 .admin-app .adm-timeline__rail::after {
   content: '';
@@ -1278,7 +1298,7 @@
   bottom: -2px;
   left: 8px;
   width: 1px;
-  background: var(--adm-slate-200);
+  background: var(--adm-line);
 }
 .admin-app .adm-timeline li:last-child .adm-timeline__rail::after {
   display: none;
@@ -1466,8 +1486,46 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Chuyển động của khung (Q550: ≤ 200ms); giảm chuyển động thì không gắn. */
+/* Chuyển động (Q550: ≤ 200ms); giảm chuyển động thì không gắn. Vòng focus
+   hiện ngay, không chuyển dần. */
+@keyframes adm-dialog-in {
+  from {
+    transform: translateY(var(--adm-rise)) scale(0.98);
+  }
+}
+@keyframes adm-fade-in {
+  from {
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .admin-app :is(.adm-btn, .adm-input, .adm-page-btn, .uo-tab) {
+    transition:
+      background-color var(--adm-dur-fast),
+      border-color var(--adm-dur-fast),
+      color var(--adm-dur-fast),
+      transform var(--adm-dur-fast);
+  }
+  .admin-app
+    :is(.adm-btn, .adm-page-btn):active:not(
+      [disabled],
+      .adm-page-btn--disabled
+    ) {
+    transform: translateY(1px);
+  }
+  .admin-app .aio-switch span {
+    transition: background-color var(--adm-dur);
+  }
+  .admin-app .aio-switch span::after {
+    transition: transform var(--adm-dur) var(--adm-ease);
+  }
+  /* Chỉ dịch hộp, không làm mờ chữ: nội dung đọc được ngay khi mở. */
+  .admin-app .adm-dialog[open] {
+    animation: adm-dialog-in var(--adm-dur) var(--adm-ease);
+  }
+  .admin-app .adm-dialog[open]::backdrop {
+    animation: adm-fade-in var(--adm-dur);
+  }
   .admin-app :is(.adm-nav__item, .adm-collapse, .adm-icon-btn) {
     transition:
       background-color var(--adm-dur-fast),
@@ -1517,7 +1575,7 @@
   color: var(--adm-text-strong);
 }
 .admin-app .uo-tab[aria-current='page'] {
-  color: var(--adm-text-strong);
+  color: var(--adm-accent);
   font-weight: 600;
 }
 .admin-app .uo-tab[aria-current='page']::after {
@@ -1528,7 +1586,7 @@
   bottom: -1px;
   height: 3px;
   border-radius: 3px 3px 0 0;
-  background: var(--adm-jade-700);
+  background: var(--adm-accent);
 }
 
 /* Bộ lọc: trạng thái + tìm kiếm + nút Lọc (mẫu .uo-filters). */
@@ -1564,29 +1622,38 @@
   color: var(--adm-red-text);
 }
 
-/* Dialog native (TL-72); nền mờ bằng --adm-backdrop-bg. */
-.admin-app .uo-dialog {
+/* Khung chung cho mọi hộp thoại admin (dialog native, A-F2b). */
+.admin-app .adm-dialog {
   width: min(92vw, 32rem);
   border: 1px solid var(--adm-border-default);
-  border-radius: var(--adm-r-md);
+  border-radius: var(--adm-r-xl);
   padding: 0;
   color: var(--adm-text-strong);
   background: var(--adm-surface-card);
   box-shadow: var(--adm-elev-3);
 }
-.admin-app .uo-dialog::backdrop {
+/* Hộp có bảng chọn hoặc danh sách lỗi dài (video, đề thi). */
+.admin-app .adm-dialog--wide {
+  width: min(92vw, 35rem);
+}
+.admin-app .adm-dialog::backdrop {
   background: var(--adm-backdrop-bg);
 }
-.admin-app .uo-dialog__body {
+.admin-app .adm-dialog__body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--adm-sp-3);
   padding: var(--adm-sp-5);
 }
-.admin-app .uo-dialog__title {
+/* Vùng thông báo còn rỗng không chiếm thêm một khoảng cách. */
+.admin-app .adm-dialog__body > :is([aria-live], .adm-form-error):empty {
+  position: absolute;
+}
+.admin-app .adm-dialog__title {
   margin: 0;
   font-size: var(--adm-fs-lg);
 }
-.admin-app .uo-dialog__text {
+.admin-app .adm-dialog__text {
   margin: 0;
   color: var(--adm-text-body);
   font-size: var(--adm-fs-sm);
@@ -1607,7 +1674,7 @@
   font: inherit;
   color: inherit;
 }
-.admin-app .uo-dialog__error {
+.admin-app .adm-dialog__error {
   margin: 0;
   padding: var(--adm-sp-2) var(--adm-sp-3);
   border: 1px solid var(--adm-alert-error-border);
@@ -1616,7 +1683,7 @@
   color: var(--adm-alert-error-text);
   font-size: var(--adm-fs-sm);
 }
-.admin-app .uo-dialog__actions {
+.admin-app .adm-dialog__actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -1668,7 +1735,6 @@
   height: 1.5rem;
   border-radius: var(--adm-r-pill);
   background: var(--adm-slate-500);
-  transition: background var(--adm-dur);
   /* Rãnh nằm trên input trong suốt: để chuột bấm xuyên tới input. */
   pointer-events: none;
 }
@@ -1682,10 +1748,9 @@
   border-radius: 50%;
   background: var(--adm-surface-card);
   box-shadow: var(--adm-shadow-knob);
-  transition: transform var(--adm-dur);
 }
 .admin-app .aio-switch input:checked + span {
-  background: var(--adm-jade-600);
+  background: var(--adm-accent);
 }
 .admin-app .aio-switch input:checked + span::after {
   transform: translateX(1.1rem);
@@ -1695,49 +1760,11 @@
   box-shadow: var(--adm-focus-ring);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .admin-app .aio-switch span,
-  .admin-app .aio-switch span::after {
-    transition: none;
-  }
-}
-
 .admin-app .adm-level-actions {
   display: flex;
   align-items: center;
   gap: var(--adm-sp-1);
   flex-wrap: wrap;
-}
-
-/* Dialog sửa/lưu trữ cấp (mẫu .tst-dialog của Đề thi). */
-.admin-app .adm-level-dialog {
-  border: 1px solid var(--adm-border-default);
-  border-radius: var(--adm-r-md);
-  padding: 0;
-  max-width: min(30rem, calc(100vw - 2rem));
-  width: 100%;
-  background: var(--adm-surface-card);
-  color: var(--adm-text-strong);
-}
-.admin-app .adm-level-dialog::backdrop {
-  background: var(--adm-backdrop-bg);
-}
-.admin-app .adm-level-dialog__body {
-  display: grid;
-  gap: var(--adm-sp-3);
-  padding: var(--adm-sp-4);
-}
-.admin-app .adm-level-dialog__body p {
-  margin: 0;
-}
-.admin-app .adm-level-dialog__title {
-  margin: 0;
-  font-size: var(--adm-fs-lg);
-}
-.admin-app .adm-level-dialog__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--adm-sp-2);
 }
 
 /* Hẹn giờ xuất bản trong quy trình xuất bản (M5.4, Q461). */
@@ -1766,7 +1793,7 @@
   .admin-app .uo-filters .adm-btn {
     width: 100%;
   }
-  .admin-app .uo-dialog__actions > * {
+  .admin-app .adm-dialog__actions > * {
     width: 100%;
   }
 }

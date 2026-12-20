@@ -24,7 +24,7 @@ import {
 
 /**
  * M5.4 — hẹn giờ xuất bản trong khối "Quy trình xuất bản" và bảng
- * /admin/schedules. Không có mockup (Q461): dialog theo khuôn `.adm-level-dialog`.
+ * /admin/schedules. Không có mockup (Q461): dialog theo khuôn `.adm-dialog`.
  * Client thuần: không import module kéo Zod (client-bundle-guard).
  */
 
@@ -132,19 +132,19 @@ function ScheduleTimeDialog({
     <DialogShell
       dialogRef={dialogRef}
       labelId={titleId}
-      className="adm-level-dialog"
+      className="adm-dialog"
       busy={busy}
       onCancel={onClose}
     >
       <form
-        className="adm-level-dialog__body"
+        className="adm-dialog__body"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           submit();
         }}
       >
-        <h2 className="adm-level-dialog__title" id={titleId}>
+        <h2 className="adm-dialog__title" id={titleId}>
           {title}
         </h2>
         <p className="adm-muted">{SCHEDULE_TEXT.dialogHelp}</p>
@@ -169,7 +169,7 @@ function ScheduleTimeDialog({
             {shown}
           </p>
         ) : null}
-        <div className="adm-level-dialog__actions">
+        <div className="adm-dialog__actions">
           <button
             className="adm-btn adm-btn--ghost"
             type="button"
@@ -226,12 +226,12 @@ export function ScheduleCancelButton({
       <DialogShell
         dialogRef={dialogRef}
         labelId={titleId}
-        className="adm-level-dialog"
+        className="adm-dialog"
         busy={action.busy}
         onCancel={() => setOpen(false)}
       >
-        <div className="adm-level-dialog__body">
-          <h2 className="adm-level-dialog__title" id={titleId}>
+        <div className="adm-dialog__body">
+          <h2 className="adm-dialog__title" id={titleId}>
             {SCHEDULE_TEXT.cancelTitle}
           </h2>
           <p>{SCHEDULE_TEXT.cancelHelp}</p>
@@ -240,7 +240,7 @@ export function ScheduleCancelButton({
               {action.error}
             </p>
           ) : null}
-          <div className="adm-level-dialog__actions">
+          <div className="adm-dialog__actions">
             <button
               ref={keepRef}
               className="adm-btn adm-btn--ghost"

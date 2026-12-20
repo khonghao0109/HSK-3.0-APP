@@ -191,7 +191,7 @@ export function AiKillSwitch({ initial }: { initial: AiRuntime | null }) {
           </p>
 
           <dialog
-            className="uo-dialog"
+            className="adm-dialog"
             ref={dialogRef}
             aria-labelledby="aio-dialog-title"
             onCancel={(event) => {
@@ -201,11 +201,11 @@ export function AiKillSwitch({ initial }: { initial: AiRuntime | null }) {
             }}
             onClose={() => switchRef.current?.focus()}
           >
-            <div className="uo-dialog__body">
-              <h2 className="uo-dialog__title" id="aio-dialog-title">
+            <div className="adm-dialog__body">
+              <h2 className="adm-dialog__title" id="aio-dialog-title">
                 Tắt trợ lý AI?
               </h2>
-              <p className="uo-dialog__text">
+              <p className="adm-dialog__text">
                 Toàn bộ người học sẽ không còn thấy Trợ lý AI và không gửi được
                 câu hỏi mới. Lịch sử hội thoại cũ vẫn được giữ.
               </p>
@@ -240,7 +240,7 @@ export function AiKillSwitch({ initial }: { initial: AiRuntime | null }) {
                   </span>
                 </p>
               </div>
-              <div className="uo-dialog__actions">
+              <div className="adm-dialog__actions">
                 <button
                   className="adm-btn adm-btn--outline"
                   type="button"

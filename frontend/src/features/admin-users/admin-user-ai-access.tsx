@@ -182,11 +182,11 @@ export function AdminUserAiAccess({
   return (
     <form className="uo-field" onSubmit={grant}>
       {access === 'error' ? (
-        <p className="uo-dialog__error" role="alert">
+        <p className="adm-dialog__error" role="alert">
           Không tải được quyền trợ lý AI. Thử lại sau.
         </p>
       ) : (
-        <p className="uo-dialog__text" aria-live="polite">
+        <p className="adm-dialog__text" aria-live="polite">
           {ready ? accessText(access) : 'Đang tải quyền trợ lý AI…'}
         </p>
       )}
@@ -227,7 +227,7 @@ export function AdminUserAiAccess({
       {revoking ? (
         <>
           <p className="uo-label">Thu hồi quyền trợ lý AI?</p>
-          <p className="uo-dialog__text">
+          <p className="adm-dialog__text">
             Người dùng sẽ không dùng được trợ lý AI ngay sau khi thu hồi. Lịch
             sử hội thoại vẫn được giữ.
           </p>
@@ -235,12 +235,12 @@ export function AdminUserAiAccess({
       ) : null}
 
       {error ? (
-        <p className="uo-dialog__error" role="alert">
+        <p className="adm-dialog__error" role="alert">
           {error}
         </p>
       ) : null}
 
-      <div className="uo-dialog__actions">
+      <div className="adm-dialog__actions">
         {cancel}
         {ready && !access.granted ? (
           <button

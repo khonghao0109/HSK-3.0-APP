@@ -426,17 +426,17 @@ export function CourseControls({ course }: { course: AdminCourse }) {
       <DialogShell
         dialogRef={dialogRef}
         labelId={titleId}
-        className="adm-level-dialog"
+        className="adm-dialog"
         busy={pending}
         onCancel={() => setConfirm(null)}
       >
         {confirm ? (
-          <div className="adm-level-dialog__body">
-            <h2 className="adm-level-dialog__title" id={titleId}>
+          <div className="adm-dialog__body">
+            <h2 className="adm-dialog__title" id={titleId}>
               {confirm.title}
             </h2>
             <p>{confirm.text}</p>
-            <div className="adm-level-dialog__actions">
+            <div className="adm-dialog__actions">
               <button
                 ref={cancelRef}
                 className="adm-btn adm-btn--ghost"

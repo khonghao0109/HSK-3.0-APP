@@ -144,4 +144,65 @@ describe('admin CSS (UI-UP 3a, A-01, A-04 to A-06)', () => {
       /prefers-reduced-motion: no-preference\) \{\s*\.admin-app \.adm-skeleton::after \{\s*animation: adm-shimmer/u,
     );
   });
+
+  it('A-F2b: white text on a solid button stays AA at rest and on hover', () => {
+    const admin = css.find(({ file }) => file === 'admin.css')?.text ?? '';
+    const value = (name: string): string => {
+      const raw =
+        new RegExp(`^\\s*${name}: ([^;]+);`, 'mu').exec(admin)?.[1] ?? '';
+      const alias = /^var\((--[\w-]+)\)$/u.exec(raw)?.[1];
+      return alias ? value(alias) : raw;
+    };
+    const luminance = (hex: string) => {
+      const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
+        const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    for (const selector of [
+      '.adm-btn--primary',
+      '.adm-btn--primary:hover',
+      '.adm-btn--danger',
+      '.adm-btn--danger:hover',
+    ]) {
+      const token = admin
+        .split(`.admin-app ${selector} {`)[1]
+        ?.match(/background: var\((--adm-[\w-]+)\)/u)?.[1];
+      const hex = value(token ?? '');
+      expect(hex, selector).toMatch(/^#[0-9a-f]{6}$/u);
+      expect(1.05 / (luminance(hex) + 0.05), selector).toBeGreaterThan(4.5);
+    }
+  });
+
+  it('A-F2b: every admin dialog is .adm-dialog, and only admin.css styles its frame', () => {
+    expect(
+      css
+        .filter(({ text }) => text.includes('::backdrop'))
+        .map(({ file }) => file),
+    ).toEqual(['admin.css']);
+    const features = join(__dirname, '../../features');
+    const dialogs = readdirSync(features, {
+      recursive: true,
+      encoding: 'utf8',
+    })
+      .filter(
+        (file) =>
+          file.endsWith('.tsx') &&
+          !file.endsWith('.spec.tsx') &&
+          !/^(learner-|privacy)/u.test(file),
+      )
+      .map((file) => ({
+        file,
+        text: readFileSync(join(features, file), 'utf8'),
+      }))
+      .filter(({ text }) => /<(dialog|DialogShell)\b/u.test(text));
+    expect(dialogs.length).toBeGreaterThan(8);
+    for (const { file, text } of dialogs) {
+      expect(text, file).toMatch(
+        /className="adm-dialog(?: adm-dialog--wide)?"/u,
+      );
+      expect(text, file).not.toMatch(/(?:uo|qn|tst|level|mb|video)-dialog/u);
+    }
+  });
 });

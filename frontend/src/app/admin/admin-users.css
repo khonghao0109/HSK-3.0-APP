@@ -81,8 +81,8 @@
   color: var(--adm-text-muted);
 }
 
-/* Phần riêng của dialog trang Người dùng (khung .uo-dialog ở admin.css). */
-.admin-app .uo-dialog__who {
+/* Phần riêng của dialog trang Người dùng (khung .adm-dialog ở admin.css). */
+.admin-app .adm-dialog__who {
   display: grid;
   gap: 2px;
   margin: 0;

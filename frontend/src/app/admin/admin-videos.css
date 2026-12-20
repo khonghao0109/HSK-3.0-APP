@@ -4,10 +4,6 @@
  * (CSS theo route). Biến --adm-* kế thừa từ .admin-app (admin.css).
  */
 
-.admin-app .adm-card--clip {
-  overflow: hidden;
-}
-
 /* Ô xem trước của mẫu (.uxc-thumb): khối 40×30 nền slate, icon phát, không ảnh ngoài. */
 .admin-app .adm-video-thumb {
   display: inline-grid;
@@ -220,19 +216,6 @@
 }
 .admin-app .adm-video-actions--tight {
   margin-top: 0;
-}
-.admin-app .adm-video-dialog {
-  width: min(560px, calc(100vw - 2 * var(--adm-sp-4)));
-  max-height: calc(100vh - 2 * var(--adm-sp-6));
-  padding: var(--adm-sp-5);
-  border: 1px solid var(--adm-border-default);
-  border-radius: var(--adm-r-md);
-}
-.admin-app .adm-video-dialog::backdrop {
-  background: rgb(11 28 70 / 40%);
-}
-.admin-app .adm-video-dialog > * + * {
-  margin-top: var(--adm-sp-3);
 }
 .admin-app .adm-video-choice {
   display: flex;

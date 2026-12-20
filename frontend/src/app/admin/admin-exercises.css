@@ -8,13 +8,6 @@
  * (CSS theo route: hai route này không chia page chung).
  */
 
-/* Card chứa bảng/danh sách: cắt nền thead và viền li theo góc bo của card
-   (mẫu .cnt-card { overflow: hidden }); admin.css không đặt overflow cho
-   adm-card vì card khác có thể chứa popover. */
-.admin-app .adm-card--clip {
-  overflow: hidden;
-}
-
 /* Tách khối Đáp án / Giải thích khỏi JSON trong panel Nội dung
    (tương đương .answer-block/.prose-block của V1). */
 .admin-app .adm-panel-section {

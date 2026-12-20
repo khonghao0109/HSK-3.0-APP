@@ -182,7 +182,7 @@ export function CourseUnits({
     </p>
   ) : null;
   const actions = (submit: string) => (
-    <div className="adm-level-dialog__actions">
+    <div className="adm-dialog__actions">
       <button
         className="adm-btn adm-btn--ghost"
         type="button"
@@ -354,17 +354,13 @@ export function CourseUnits({
       <DialogShell
         dialogRef={dialogRef}
         labelId={titleId}
-        className="adm-level-dialog"
+        className="adm-dialog"
         busy={pending}
         onCancel={() => setDialog(null)}
       >
         {dialog?.kind === 'unit' ? (
-          <form
-            className="adm-level-dialog__body"
-            onSubmit={saveUnit}
-            noValidate
-          >
-            <h2 className="adm-level-dialog__title" id={titleId}>
+          <form className="adm-dialog__body" onSubmit={saveUnit} noValidate>
+            <h2 className="adm-dialog__title" id={titleId}>
               {dialog.unit ? 'Sửa đơn vị' : 'Thêm đơn vị'}
             </h2>
             <div className="adm-field">
@@ -460,12 +456,8 @@ export function CourseUnits({
           </form>
         ) : null}
         {dialog?.kind === 'lesson' ? (
-          <form
-            className="adm-level-dialog__body"
-            onSubmit={createLesson}
-            noValidate
-          >
-            <h2 className="adm-level-dialog__title" id={titleId}>
+          <form className="adm-dialog__body" onSubmit={createLesson} noValidate>
+            <h2 className="adm-dialog__title" id={titleId}>
               Tạo bài trong đơn vị {dialog.unit.title}
             </h2>
             <p>Bài mới ở trạng thái bản nháp, cấp độ theo đơn vị.</p>
@@ -515,8 +507,8 @@ export function CourseUnits({
           </form>
         ) : null}
         {dialog?.kind === 'archive' || dialog?.kind === 'publish' ? (
-          <div className="adm-level-dialog__body">
-            <h2 className="adm-level-dialog__title" id={titleId}>
+          <div className="adm-dialog__body">
+            <h2 className="adm-dialog__title" id={titleId}>
               {dialog.kind === 'archive'
                 ? 'Lưu trữ đơn vị?'
                 : 'Xuất bản đơn vị?'}
@@ -526,7 +518,7 @@ export function CourseUnits({
                 ? `Đơn vị “${dialog.unit.title}” sẽ không sửa được nữa và không thêm được bài mới. Dữ liệu không bị xoá.`
                 : `Khi khoá đã xuất bản, người học sẽ thấy đơn vị “${dialog.unit.title}” cùng các bài đã xuất bản trong đơn vị. Thay đổi được ghi vào nhật ký quản trị.`}
             </p>
-            <div className="adm-level-dialog__actions">
+            <div className="adm-dialog__actions">
               <button
                 ref={firstField}
                 className="adm-btn adm-btn--ghost"
