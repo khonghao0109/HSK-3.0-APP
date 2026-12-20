@@ -15,6 +15,7 @@ import {
   registerReadyLearner,
   watchCsp,
 } from './support/learner-fixtures';
+import { settled } from './support/settled';
 
 // Q481: Sổ từ against the disposable e2e DB. Two published words (HSK 1 and
 // HSK 2) are inserted with psql (the Admin CMS has no word API); each test
@@ -237,6 +238,7 @@ test.describe('Learner Sổ từ (Q481)', () => {
     await page.goto('/learn/dictionary/saved');
     await expect(page.getByText('Sổ từ đang trống')).toBeVisible();
     await expectCount(page, 0);
+    await settled(page);
     expect(
       (await new AxeBuilder({ page }).include('main').analyze()).violations,
     ).toEqual([]);

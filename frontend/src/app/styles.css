@@ -161,24 +161,32 @@ h3 {
 }
 
 /* 404 gốc và lỗi toàn cục (Q438). Hai trang này không có layout người học nên
-   mang theo vài token Hán Lộ của learner.css, không dùng bảng màu :root cũ. */
+   mang theo màu `--lp-*` của learner-shell.css (cùng giá trị, có test so), không
+   dùng bảng màu :root cũ. */
 .state-page {
-  --state-navy: #0b1c46;
-  --state-jade: #067a60;
-  --state-canvas: #fefaf2;
-  --state-card: #ffffff;
-  --state-text: #2a2f45;
+  --state-navy: light-dark(#0b1c46, #ecf7f3);
+  --state-jade: light-dark(#067a60, #62d3b6);
+  --state-jade-hover: light-dark(#055c48, #86e2ca);
+  --state-on-jade: light-dark(#ffffff, #06211c);
+  --state-canvas: light-dark(#f7fcfa, #0a1a1c);
+  --state-card: light-dark(#ffffff, #12292c);
+  --state-line: light-dark(#d5e8e0, #26474a);
+  --state-glow: light-dark(rgb(25 179 148 / 14%), rgb(98 211 182 / 14%));
+  --state-text: light-dark(#2a2f45, #c9dbd6);
   min-height: 100svh;
   display: grid;
   place-items: center;
   padding: 24px;
   color: var(--state-text);
-  background: var(--state-canvas);
+  background:
+    radial-gradient(720px 420px at 88% -80px, var(--state-glow), transparent),
+    var(--state-canvas);
 }
 .state-card {
   width: min(100%, 420px);
-  border-radius: 16px;
-  padding: 32px 24px;
+  border: 1px solid var(--state-line);
+  border-radius: 24px;
+  padding: 31px 23px;
   background: var(--state-card);
   box-shadow:
     0 1px 2px rgb(20 24 43 / 4%),
@@ -208,11 +216,14 @@ h3 {
   border: 1px solid transparent;
   border-radius: 12px;
   padding: 8px 16px;
-  color: var(--state-card);
+  color: var(--state-on-jade);
   background: var(--state-jade);
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+}
+.state-card__cta:hover {
+  background: var(--state-jade-hover);
 }
 .state-card__cta:focus-visible {
   outline-color: var(--state-navy);

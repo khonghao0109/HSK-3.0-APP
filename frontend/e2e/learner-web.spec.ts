@@ -448,6 +448,11 @@ test.describe('Learner web frame (M2.10a) @web', () => {
   }) => {
     await registerReadyLearner(page, baseURL);
     await page.goto('/learn/path');
+    // L-F2a: the skip link is first.
+    await page.keyboard.press('Tab');
+    await expect(
+      page.getByRole('link', { name: 'Đến nội dung chính' }),
+    ).toBeFocused();
     const order: string[] = [];
     for (let i = 0; i < 40 && order.at(-1) !== 'main'; i += 1) {
       await page.keyboard.press('Tab');
@@ -840,6 +845,8 @@ test.describe('Learner web frame (M2.10a) @web', () => {
       });
       const boxes = await expectNoTextOverlap(page, `${route} zoom 200%`);
 
+      // Past the skip link.
+      await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       const side = await activeFocusRing(page);
       expect.soft(side.inSidebar, `sidebar focus ${route}`).toBe(true);
@@ -875,6 +882,8 @@ test.describe('Learner web frame (M2.10a) @web', () => {
       await expect(sidebar(page)).toBeVisible();
       const boxes = await expectNoTextOverlap(page, `${route} forced colours`);
 
+      // Past the skip link.
+      await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       const side = await activeFocusRing(page);
       expect.soft(side.inSidebar, `sidebar focus ${route}`).toBe(true);

@@ -26,12 +26,6 @@
   --ex-chip-ok: var(--lp-faint);
   --ex-chip-ok-text: var(--lp-accent);
   --shadow-float: 0 0 0 1px var(--lp-line), 0 24px 64px -24px var(--lp-shadow);
-  --state-icon-warn-bg: var(--ob-note-bg);
-  --state-icon-warn-fg: var(--ob-note);
-  --state-icon-warn-ring: var(--ob-star);
-  --state-icon-danger-bg: var(--ob-danger-bg);
-  --state-icon-danger-fg: var(--ob-danger);
-  --state-icon-danger-ring: var(--ob-danger-line);
   --skeleton-bg: var(--lp-line);
   --skeleton-band: var(--lp-card);
 

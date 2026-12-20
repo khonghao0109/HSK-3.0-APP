@@ -1757,8 +1757,6 @@
     height: 80px;
     margin-bottom: var(--sp-2);
     border-radius: 20px;
-    background: var(--cream-100);
-    color: var(--stone-600);
   }
 
   .learner-app .lesson-nf__art .icon {

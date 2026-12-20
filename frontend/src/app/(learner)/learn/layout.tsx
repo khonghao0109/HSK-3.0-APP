@@ -8,6 +8,7 @@ import { LearnerFrame } from '@/features/learner-shell/learner-frame';
 import { LearnerSidebar } from '@/features/learner-shell/learner-sidebar';
 import { LearnerTabBar } from '@/features/learner-shell/learner-tab-bar';
 import { LearnerToastProvider } from '@/features/learner-shell/learner-toast';
+import { SkipLink } from '@/features/learner-shell/skip-link';
 import { readShellLearner } from '@/features/learner-shell/shell-learner';
 import { CONSENT_DEADLINE_HEADER } from '@/lib/api/learner-session-failure';
 
@@ -30,9 +31,10 @@ export default async function LearnShellLayout({
   return (
     <LearnerToastProvider>
       <LearnerFrame>
+        <SkipLink />
         <LearnerSidebar ai={ai} learner={learner} />
         <div className="w-main">
-          <div className="app">
+          <div className="app" id="noi-dung">
             {consentDeadline && (
               <ConsentPendingBanner deadline={consentDeadline} />
             )}
