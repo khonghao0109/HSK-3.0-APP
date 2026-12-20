@@ -294,6 +294,8 @@ test.describe('M5.1a — trang Nội dung (CMS lesson/topic)', () => {
       'Vui lòng chọn quyết định đánh giá.',
     );
     const firstDecision = page.getByRole('radio', { name: 'Duyệt' });
+    // A-P2a: ô chọn gốc theo màu nhấn của admin, không phải xanh của Chromium.
+    await expect(firstDecision).toHaveCSS('accent-color', 'rgb(6, 122, 96)');
     await expect(firstDecision).toBeFocused();
     await expect(firstDecision).toHaveAttribute(
       'aria-describedby',

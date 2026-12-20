@@ -30,7 +30,9 @@ function rangeOf(testInfo: TestInfo) {
   return { year, query: `from=${year}-05-01&to=${year}-05-31` };
 }
 
-/** 3 người học, 1 bài hoàn thành, 4 kết quả thi, 1 job lỗi trong tháng 5. */
+const wordWithoutMeaning = (year: number) => `鬣${year}-${runId}`;
+
+/** 3 người học, 1 bài hoàn thành, 4 kết quả thi, 1 từ thiếu nghĩa trong tháng 5. */
 function seed(year: number) {
   const people = [
     ['Nguyễn Minh Anh', 1],
@@ -78,6 +80,12 @@ function seed(year: number) {
     VALUES (${userId(1)}, 'lesson_started', ${lessonId}, 'dash-a-${year}-${runId}', '${year}-05-12'),
            (${userId(1)}, 'lesson_completed', ${lessonId}, 'dash-b-${year}-${runId}', '${year}-05-31T02:12:00'),
            (${userId(2)}, 'lesson_started', ${lessonId}, 'dash-c-${year}-${runId}', '${year}-05-12');
+    WITH word AS (
+      INSERT INTO "Word" (hanzi, pinyin, "pinyinNormalized", "pinyinTone", status, "isPure", "publishedAt", "updatedAt")
+      VALUES (${sqlLiteral(wordWithoutMeaning(year))}, 'lie', 'lie', 'lie4', 'published', true, now(), now()) RETURNING id
+    )
+    INSERT INTO "WordLevel" ("wordId", "levelId")
+    SELECT word.id, "Level".id FROM word, "Level" WHERE code = 'HSK1';
     UPDATE "User" SET "lastLoginAt" = '${year}-05-31T02:41:00' WHERE email = ${email(3)};
   `);
 }
@@ -154,6 +162,29 @@ test.describe('M5.5 — trang Tổng quan', () => {
     const track = await page.locator('.dash-bar').first().boundingBox();
     expect((bar?.width ?? 0) / (track?.width ?? 1)).toBeCloseTo(0.78, 1);
     await expect(page.locator('.dash-donut circle')).toHaveCount(4);
+
+    // Q553: 70–100 thang mint, dưới 60 đỏ son (60–69 không có bài nào).
+    const slices = page.locator('.dash-donut circle');
+    for (const [index, color] of [
+      'rgb(5, 92, 72)',
+      'rgb(6, 122, 96)',
+      'rgb(12, 147, 121)',
+      'rgb(217, 59, 48)',
+    ].entries())
+      await expect(slices.nth(index)).toHaveCSS('stroke', color);
+    const dots = page.locator('.dash-legend i');
+    await expect(dots.nth(3)).toHaveCSS('background-color', 'rgb(201, 133, 0)');
+    await expect(dots.nth(4)).toHaveCSS('background-color', 'rgb(217, 59, 48)');
+
+    // Số từ thiếu nghĩa khác 0: đỏ cảnh báo, không phải màu chữ của ô bảng.
+    await expect(
+      page
+        .locator('section[aria-labelledby="dash-words"] .dash-facts__alert')
+        .first(),
+    ).toHaveCSS('color', 'rgb(179, 38, 30)');
+    queryDisposableDb(
+      `DELETE FROM "Word" WHERE hanzi = ${sqlLiteral(wordWithoutMeaning(year))};`,
+    );
 
     const rows = page.locator('.dash-activity tbody tr');
     await expect(rows.first()).toContainText(`31/05/${year} 10:24`);

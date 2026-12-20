@@ -4,12 +4,13 @@
  * lẻ của mẫu làm tròn về lưới 4px (css-metrics.spec.ts). Màu theo Q550.
  */
 .admin-app {
-  /* Năm khoảng điểm có thứ tự: một tông mint, điểm cao đậm nhất. */
+  /* Q553: từ 70 điểm là thang mint, điểm cao đậm nhất; 60–69 hổ phách
+     (3,07:1 trên nền thẻ), dưới 60 đỏ son (4,55:1). */
   --dash-score-1: var(--adm-accent-strong);
   --dash-score-2: var(--adm-accent);
   --dash-score-3: var(--adm-mint);
-  --dash-score-4: #3faf95;
-  --dash-score-5: #79c5b1;
+  --dash-score-4: #c98500;
+  --dash-score-5: #d93b30;
 }
 
 /* Khoảng thời gian: <details> nên dùng được khi chưa có JS. */

@@ -47,12 +47,45 @@ describe('DashboardView (M5.5, dashboard.html)', () => {
         slice.getAttribute('stroke-dashoffset'),
       ]),
     ).toEqual([
-      // Chu vi 2π·63 = 395,84.
-      ['98.96 395.84', '0'],
-      ['197.92 395.84', '-98.96'],
-      ['49.48 395.84', '-296.88'],
-      ['49.48 395.84', '-346.36'],
+      // Chu vi 2π·63 = 395,84; mỗi lát ngắn đi 2 để chừa khe (Q553).
+      ['96.96 395.84', '0'],
+      ['195.92 395.84', '-98.96'],
+      ['47.48 395.84', '-296.88'],
+      ['47.48 395.84', '-346.36'],
     ]);
+  });
+
+  it('Q553: chỉ một khoảng có điểm thì vòng liền; lát rất nhỏ vẫn thấy và đủ khe 2px', () => {
+    /** [đầu, dài] của từng lát, theo thứ tự vẽ. */
+    const arcs = (counts: number[]) => {
+      const { container, unmount } = render(
+        <DashboardView
+          data={{
+            ...DASHBOARD,
+            scoreDistribution: DASHBOARD.scoreDistribution.map(
+              (row, index) => ({ ...row, count: counts[index] ?? 0 }),
+            ),
+          }}
+        />,
+      );
+      const found = [...container.querySelectorAll('circle')].map((slice) => [
+        Math.abs(Number(slice.getAttribute('stroke-dashoffset'))),
+        Number(slice.getAttribute('stroke-dasharray')?.split(' ')[0]),
+      ]);
+      unmount();
+      return found;
+    };
+    expect(arcs([0, 8, 0, 0, 0])).toEqual([[0, 395.84]]);
+    for (const counts of [
+      [1, 0, 0, 0, 999],
+      [999, 0, 0, 0, 1],
+      [1, 1, 1, 1, 996],
+    ])
+      arcs(counts).forEach(([start = 0, length = 0], index, all) => {
+        const next = all[index + 1]?.[0] ?? 395.84;
+        expect(length, String(counts)).toBeGreaterThan(1.9);
+        expect(next - start - length, String(counts)).toBeCloseTo(2, 1);
+      });
   });
 
   it('kỹ năng: chỉ kỹ năng có dữ liệu', () => {
