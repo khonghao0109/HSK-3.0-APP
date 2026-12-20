@@ -13,7 +13,6 @@ import { getConsentGate } from '../auth/app-session';
 import { ApiError, NetworkError, type AuthSession } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
 import { useResource } from '../learn/use-resource';
-import { ComingSoonTab } from '../ui/coming-soon';
 import { TabBar } from '../ui/tab-bar';
 import { semantic } from '../theme/tokens';
 
@@ -251,20 +250,12 @@ describe('learning path on a phone with a home indicator (K4)', () => {
 });
 
 describe('consent screen status bar (K4)', () => {
-  it('paints the status-bar strip navy like its app bar, with the cream body below', async () => {
+  it('paints the status-bar strip navy like its app bar, with the mint body below', async () => {
     const session = fakeSession((path) => ok(path === '/users/me/consents' ? blocked : null));
     await render(<ConsentScreen />, { wrapper: wrap(session) });
     await screen.findByText('Chúng tôi đã cập nhật điều khoản');
     expect(StyleSheet.flatten(screen.getByTestId('consent-root').props.style).backgroundColor).toBe('#0b1c46');
     expect(StyleSheet.flatten(screen.getByTestId('consent-body').props.style).backgroundColor).toBe(semantic.surfaceCanvas);
-  });
-});
-
-describe('coming-soon tabs (K4)', () => {
-  it('paints the status-bar strip navy like the app bar, with the cream body below', async () => {
-    await render(<ComingSoonTab tab="profile" title="Hồ sơ" icon="user" />, { wrapper: wrap(fakeSession(() => ok({}))) });
-    expect(StyleSheet.flatten(screen.getByTestId('coming-soon-root').props.style).backgroundColor).toBe('#0b1c46');
-    expect(StyleSheet.flatten(screen.getByTestId('coming-soon-body').props.style).backgroundColor).toBe(semantic.surfaceCanvas);
   });
 });
 

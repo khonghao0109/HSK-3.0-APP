@@ -1,6 +1,5 @@
 /** "Video học tiếng Trung" (mockup mobile/videos.html, M3.8b C4): chips for every public level (Q473), no search, no view count. */
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -38,7 +37,6 @@ export default function VideoListScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <DictionaryBar title="Video học tiếng Trung" backLabel="Quay lại Trang chủ" onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
       <ScrollView style={styles.body} contentContainerStyle={[styles.main, { paddingBottom: space[6] + insets.bottom }]}>
         <View style={styles.column}>
@@ -96,7 +94,7 @@ function VideoCard({ video }: { video: LearnerVideo }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: space[4] },
   column: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', gap: space[3] },

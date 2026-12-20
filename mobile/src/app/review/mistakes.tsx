@@ -4,7 +4,6 @@
  * and "Xem thêm". Chips, counter and first page come from one read, like Lịch sử thi.
  */
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -113,7 +112,6 @@ export default function MistakesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <DictionaryBar title={T.title} backLabel={T.back} onBack={back} />
       <ScrollView style={styles.body} contentContainerStyle={[styles.main, large && styles.mainLarge, { paddingBottom: space[6] + insets.bottom }]}>
         <View style={styles.column}>
@@ -181,7 +179,7 @@ export default function MistakesScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: space[4] },
   mainLarge: { paddingHorizontal: space[3] },

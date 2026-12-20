@@ -247,6 +247,11 @@ describe('the history link of the bar', () => {
     expect(router.navigate).toHaveBeenCalledWith('/exam/history');
   });
 
+  it('is navy on the light bar (Q551)', async () => {
+    await show();
+    expect(StyleSheet.flatten(screen.getByText('Lịch sử thi').props.style)).toMatchObject({ color: '#0b1c46' });
+  });
+
   it('is there on a cancelled attempt and on one still to be graded', async () => {
     const cancelled = await render(
       <SafeAreaProvider initialMetrics={metrics}>

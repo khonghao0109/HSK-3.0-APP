@@ -3,7 +3,6 @@
  * Việt takes the third fact and the parts are left out; the words with the character come from the web sample.
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -45,7 +44,6 @@ export default function HanziRoute() {
 function Frame({ end, children }: { end?: ReactNode; children: ReactNode }) {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <DictionaryBar title={TITLE} onBack={back} end={end} />
       <SafeAreaView style={styles.body} edges={['bottom']}>
         {children}
@@ -254,7 +252,7 @@ function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: re
 const DONE = semantic.textStrong;
 const NOW = color.cinnabar600;
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCard },
   state: { flexGrow: 1, justifyContent: 'center', padding: space[4] },
   main: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingBottom: space[6] },

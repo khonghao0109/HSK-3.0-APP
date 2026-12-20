@@ -6,7 +6,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { Directory } from 'expo-file-system';
 import { Redirect, Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -74,7 +73,6 @@ function Collector() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       {/* As ocr.tsx: the iOS swipe-back would take a stroke that starts at the left edge for "go back". */}
       <Stack.Screen options={{ gestureEnabled: session === null }} />
-      <StatusBar style="light" />
       <AppBar title="Thu mẫu chữ viết tay" backLabel="Quay lại" fallback="/" />
       {session ? (
         <Writing key={session.index} session={session} onNext={(saved) => goOn(session, saved)} onStop={() => setSession(null)} />
@@ -233,7 +231,7 @@ export default function DevHandwritingSamples() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   content: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', gap: space[4], padding: space[4], paddingBottom: space[10] },
   modes: { gap: space[2] },

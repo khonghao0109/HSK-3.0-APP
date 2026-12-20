@@ -18,7 +18,6 @@ import ProfileTab from '../app/profile';
 import type { AuthSession } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
 import { OnboardingFrame } from '../onboarding/frame';
-import { ComingSoonTab } from '../ui/coming-soon';
 
 const styles: (string | undefined)[] = [];
 jest.mock('expo-status-bar', () => ({
@@ -65,45 +64,45 @@ beforeEach(() => {
   styles.length = 0;
 });
 
-// K4 Android: the root layout's dark status bar left dark icons on the navy app bars.
-describe('status bar icons over the navy app bar (K4)', () => {
+// K4 Android: the root layout's dark status bar left dark icons on the navy bars. Only the screens with a navy bar of
+// their own are left; each turns light in its own wave (docs/product/ui-sync-waves.md).
+describe('status bar icons over a navy bar (K4)', () => {
   const navy: [string, ComponentType][] = [
     ['home', HomeScreen],
     ['learning path', LearnPathScreen],
-    ['courses', CoursesScreen],
-    ['course detail', CourseDetailScreen],
     ['lesson', LessonScreen],
     ['consent', ConsentScreen],
     ['profile', ProfileTab],
-    ['coming-soon tab', () => <ComingSoonTab tab="review" title="Ôn tập" icon="layers" />],
   ];
   it.each(navy)('%s asks for light icons', async (_name, Screen) => {
     await show(Screen);
     expect(styles).toContain('light');
   });
 
-  it('cream screens keep the root dark icons', async () => {
+  it('light screens keep the root dark icons', async () => {
     await show(OnboardingCourseScreen);
     expect(styles).not.toContain('light');
   });
 });
 
-describe('status bar icons over the cream Kiểm tra screen (F2)', () => {
+describe('status bar icons over the light Kiểm tra screen (F2)', () => {
   it('are dark while it loads', async () => {
     await show(QuizScreen);
     expect(styles.at(-1)).toBe('dark');
   });
 });
 
-// Home keeps its light icons mounted underneath: a cream screen opened above it must ask for dark ones.
-describe('status bar icons over the cream onboarding and placement screens', () => {
-  const cream: [string, ComponentType][] = [
+// Home keeps its light icons mounted underneath: a light screen opened above it must ask for dark ones.
+describe('status bar icons over the light screens', () => {
+  const bright: [string, ComponentType][] = [
     ['onboarding frame', () => <OnboardingFrame step={4} title="Bạn muốn bắt đầu thế nào?" back={null} footer={null}><Text>x</Text></OnboardingFrame>],
     ['placement choice', PlacementChoiceScreen],
     ['placement test', PlacementTestScreen],
     ['placement result', PlacementResultScreen],
+    ['courses', CoursesScreen],
+    ['course detail', CourseDetailScreen],
   ];
-  it.each(cream)('%s asks for dark icons', async (_name, Screen) => {
+  it.each(bright)('%s asks for dark icons', async (_name, Screen) => {
     await show(Screen);
     expect(styles.at(-1)).toBe('dark');
   });

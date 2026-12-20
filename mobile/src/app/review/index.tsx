@@ -1,6 +1,5 @@
 /** Tab "Ôn tập" (review-calendar.html; content of web review-overview.tsx, Q268–Q282), M7.7c Pha D. */
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -89,7 +88,6 @@ export default function ReviewScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <DictionaryBar
         title="Ôn tập"
         backIcon="arrow-left"
@@ -140,7 +138,7 @@ export default function ReviewScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: 10, paddingHorizontal: 17, paddingBottom: space[6] },
   mainLarge: { paddingHorizontal: space[3] },

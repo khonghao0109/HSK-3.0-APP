@@ -1,5 +1,4 @@
 import { useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -56,8 +55,6 @@ export default function CourseDetailScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {/* Light icons on the navy app bar (the root layout's default is dark). */}
-      <StatusBar style="light" />
       <AppBar title="Lộ trình khoá" backLabel="Quay lại" fallback="/courses" />
       <ScrollView style={styles.body} contentContainerStyle={styles.content}>
         {data ? (
@@ -178,7 +175,7 @@ function CourseBody({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   // Bottom room for the fixed "Bài tiếp theo" bar (52) and its 10pt gap.
   content: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingTop: 18, paddingHorizontal: 16, paddingBottom: 76, gap: 14 },

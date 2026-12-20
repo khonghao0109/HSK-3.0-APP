@@ -129,6 +129,12 @@ describe('theme in the source (UI-UP 4a)', () => {
     expect(found(/textTransform: ?'uppercase'/)).toEqual([]);
   });
 
+  it('Q551: under a shared bar a screen has no navy strip and no status bar style of its own', () => {
+    const under = sources.filter(({ text }) => /<(AppBar|DictionaryBar)\b/.test(text));
+    expect(under.length).toBeGreaterThan(15);
+    expect(under.filter(({ text }) => /<StatusBar\b|safe: \{[^}]*navy/.test(text)).map(({ file }) => file)).toEqual([]);
+  });
+
   it('MB-28: an ellipsis is one character', () => {
     expect(found(/[A-Za-zÀ-ỹ]\.\.\.['"`<]/)).toEqual([]);
   });

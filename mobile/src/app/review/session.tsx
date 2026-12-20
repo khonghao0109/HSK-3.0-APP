@@ -3,7 +3,6 @@
  * grade buttons and summary as the web), M7.7c Pha D.
  */
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -104,7 +103,6 @@ function Session() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <DictionaryBar
         title="Ôn tập"
         backIcon="x"
@@ -217,7 +215,7 @@ export default function ReviewSessionScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingHorizontal: space[5], paddingBottom: space[6] },
   column: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center' },

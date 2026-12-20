@@ -1,6 +1,5 @@
 /** Sổ từ (Q481; mockup mobile/saved-words.html MB-07, without "Lọc nâng cao"): the learner's saved words, newest first. */
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -139,7 +138,6 @@ function SavedWords() {
   const waiting = data !== null && (data.levelCode !== asked.levelCode || data.q !== asked.q) && first.status === 'ready';
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <DictionaryBar title="Sổ từ" backLabel="Quay lại Hồ sơ" onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
       {/* Above the list: in its header a learner kept far down would not see it. */}
       {data && first.status !== 'ready' ? (
@@ -260,7 +258,7 @@ function Row({ word }: { word: SavedWord }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   banner: { backgroundColor: semantic.surfaceCanvas },
   content: { flexGrow: 1, width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingTop: space[4], paddingHorizontal: space[4], gap: space[2] },
