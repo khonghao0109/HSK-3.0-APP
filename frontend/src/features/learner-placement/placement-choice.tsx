@@ -102,7 +102,7 @@ export function PlacementChoice({ goal }: { goal: Goal }) {
               <li key={mark} className={mark <= step ? 'is-done' : undefined} />
             ))}
           </ol>
-          <span aria-label={stepLabel}>
+          <span aria-current="step" aria-label={stepLabel}>
             {step}/{STEP_TOTAL}
           </span>
         </div>
@@ -117,7 +117,7 @@ export function PlacementChoice({ goal }: { goal: Goal }) {
                 <i key={mark} className={mark === step ? 'is-on' : undefined} />
               ))}
             </div>
-            <p className="ob__step">
+            <p className="ob__step" aria-current="step">
               <span aria-hidden="true">
                 {step}/{STEP_TOTAL}
               </span>
@@ -184,6 +184,7 @@ export function PlacementChoice({ goal }: { goal: Goal }) {
                     <button
                       key={item.id}
                       className="obc-card"
+                      data-pull=""
                       type="button"
                       role="radio"
                       aria-checked={selected}
@@ -252,7 +253,8 @@ export function PlacementChoice({ goal }: { goal: Goal }) {
 
           {confirming ? (
             <Link
-              className="btn btn--primary btn--block"
+              className="btn btn--primary btn--block lp2-btn"
+              data-pull=""
               href={PLACEMENT_TEST_HREF}
             >
               Làm bài ngay
@@ -260,7 +262,8 @@ export function PlacementChoice({ goal }: { goal: Goal }) {
             </Link>
           ) : toTest ? (
             <button
-              className="btn btn--primary btn--block"
+              className="btn btn--primary btn--block lp2-btn"
+              data-pull=""
               type="button"
               onClick={() => setConfirming(true)}
             >
@@ -268,7 +271,11 @@ export function PlacementChoice({ goal }: { goal: Goal }) {
               <Icon name="arrow-right" className="obw-cta__arrow w-only" />
             </button>
           ) : (
-            <Link className="btn btn--primary btn--block" href="/learn">
+            <Link
+              className="btn btn--primary btn--block lp2-btn"
+              data-pull=""
+              href="/learn"
+            >
               {`Bắt đầu học HSK ${String(goal.targetBand)}`}
               <Icon name="arrow-right" className="obw-cta__arrow w-only" />
             </Link>

@@ -1,0 +1,154 @@
+/* Hán Lộ — look of the placement test (Q548), on top of learner-onboarding.css,
+   which gives the colours. A screen to concentrate on: nothing moves longer
+   than 200ms and nothing comes in one after the other. Layout stays in
+   learner.css (below 1024px) and learner-web-onboarding.css. */
+
+/* The sticky footer here is 108px high, not the 240px of the plan step. */
+@media (max-width: 1023px) {
+  html:has(.lp2.obn.obn-calm) {
+    scroll-padding-bottom: 124px;
+  }
+}
+
+.learner-app .lp2.obn.obn-calm {
+  /* ---------- New colours ---------- */
+  --pt-danger-text: light-dark(#ffffff, #3b1f20);
+  --pt-scrim: light-dark(rgb(11 28 70 / 45%), rgb(0 0 0 / 60%));
+
+  /* ---------- Old tokens only this screen uses ---------- */
+  --ink-900: var(--lp-ink);
+  --paper: var(--lp-card);
+  --slate-100: var(--lp-band);
+  --path-hairline: var(--lp-line);
+  --path-bar-shadow: var(--lp-shadow);
+  --jade-200: var(--lp-accent);
+  --blue-100: var(--lp-faint);
+  --alert-info-text: var(--lp-text);
+  --text-danger: var(--ob-danger);
+  --ex-chip-text: var(--lp-ink);
+  --ex-chip-ok: var(--lp-faint);
+  --ex-chip-ok-text: var(--lp-accent);
+  --shadow-float: 0 0 0 1px var(--lp-line), 0 24px 64px -24px var(--lp-shadow);
+  --state-icon-warn-bg: var(--ob-note-bg);
+  --state-icon-warn-fg: var(--ob-note);
+  --state-icon-warn-ring: var(--ob-star);
+  --state-icon-danger-bg: var(--ob-danger-bg);
+  --state-icon-danger-fg: var(--ob-danger);
+  --state-icon-danger-ring: var(--ob-danger-line);
+  --skeleton-bg: var(--lp-line);
+  --skeleton-band: var(--lp-card);
+
+  /* ---------- What `.lp2` sets and this layout does not use ---------- */
+  .pt-title {
+    font-family: var(--font-sans);
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+  .cn {
+    font-family: var(--font-cn);
+  }
+
+  /* ---------- Answers ---------- */
+  :is(.pt-opt, .pr-bank .pr-chip) {
+    border-color: var(--ob-control);
+  }
+  .pt-opt {
+    box-shadow: var(--shadow-card);
+
+    &:hover {
+      border-color: var(--lp-accent);
+    }
+    &[aria-checked='true'] {
+      border-color: var(--lp-accent);
+    }
+  }
+  /* The number on a filled circle: mint is too light for white. */
+  :is(.pt-opt, .pt-parts) {
+    --white: var(--action-primary-text);
+  }
+
+  /* ---------- Quit ---------- */
+  .pt-dialog {
+    &::backdrop {
+      background: var(--pt-scrim);
+    }
+  }
+  .pt-danger {
+    background: var(--ob-danger);
+    color: var(--pt-danger-text);
+  }
+
+  /* As in learner-onboarding.css: at once, around the corners; the outline
+     only shows in forced colours. */
+  :is(.pt-opt, .pr-chip, .pt-q, .pr-q):focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+
+  @media (min-width: 1024px) {
+    .pt-title {
+      font-size: var(--fs-lg);
+    }
+    /* Room for the theme button after the counter. */
+    .pt-bar {
+      padding-right: 100px;
+    }
+    .obn-theme {
+      right: 40px;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .learner-app .lp2.obn.obn-calm {
+    .pt-opt[aria-checked='true'] {
+      border-color: Highlight;
+    }
+    :is(.pt-opt, .pr-chip, .pt-q, .pr-q):focus-visible {
+      outline-color: CanvasText;
+      box-shadow: none;
+    }
+  }
+}
+
+/* ---------- Motion: changes of state only ---------- */
+@keyframes obn-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .learner-app .lp2.obn.obn-calm:not([data-motion='paused']) {
+    :is(.pt-opt, .pt-opt__mark, .pt-parts li, .pr-chip) {
+      transition: 150ms var(--lp-ease);
+      transition-property: border-color, background-color, color, transform;
+    }
+    .progress > span {
+      transition-duration: 200ms;
+    }
+    .alert--error,
+    .pt-info,
+    .pt-dialog__error {
+      animation: obn-fade 160ms var(--lp-ease);
+    }
+    .pt-dialog[open] {
+      animation: obn-dialog 160ms var(--lp-ease);
+
+      &::backdrop {
+        animation: obn-fade 160ms;
+      }
+    }
+  }
+}
+
+/* Paused on an earlier step: this screen stays still as well. */
+.learner-app .lp2.obn.obn-calm[data-motion='paused'] {
+  :is(.pt-opt, .pr-chip, .progress > span) {
+    transition: none;
+  }
+  .skeleton::after {
+    animation: none;
+  }
+}

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
+import { serverLandingTheme } from '@/features/learner-landing/server-landing-theme';
 import { PlacementChoice } from '@/features/learner-placement/placement-choice';
 import type {
   OnboardingStatus,
@@ -11,6 +12,7 @@ import {
   getCurrentGoal,
   getOnboardingStatus,
 } from '@/features/onboarding/onboarding-service';
+import { OnboardingShell } from '@/features/onboarding/onboarding-shell';
 import { isAuthFailure } from '@/lib/api/api-error';
 import { redirectIfConsentRequired } from '@/lib/api/learner-session-failure';
 
@@ -41,5 +43,9 @@ export default async function OnboardingPlacementPage() {
   // `/learn` sends a learner without a goal back into onboarding.
   if (status.placementAvailable !== true || goal === null) redirect('/learn');
 
-  return <PlacementChoice goal={goal} />;
+  return (
+    <OnboardingShell theme={await serverLandingTheme()}>
+      <PlacementChoice goal={goal} />
+    </OnboardingShell>
+  );
 }

@@ -64,8 +64,8 @@ async function shot(page: Page, info: TestInfo, state: string) {
   });
 }
 
-/** Q12: the solid jade-700 focus ring. */
-const SOLID_JADE_700 = /rgb\(2, 142, 106\)/;
+/** Q548: the focus ring in the accent of the light theme. */
+const ACCENT_RING = /rgb\(6, 122, 96\)/;
 
 /** From 1024px the web frame of the mockups applies. */
 function isWeb(info: TestInfo): boolean {
@@ -122,7 +122,7 @@ async function expectTestLayout(page: Page, info: TestInfo) {
   await radios.first().focus();
   await page.keyboard.press('ArrowDown');
   await expect(radios.nth(1)).toBeFocused();
-  await expect(radios.nth(1)).toHaveCSS('box-shadow', SOLID_JADE_700);
+  await expect(radios.nth(1)).toHaveCSS('box-shadow', ACCENT_RING);
 }
 
 function deleteQuestions(): void {
@@ -314,6 +314,16 @@ async function expectNoSidewaysScroll(page: Page, state: string) {
 }
 
 async function expectAxeClean(page: Page, state: string) {
+  // Q548: the steps fade in; a loop (the cursor) never ends.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (item) =>
+          item.playState !== 'running' ||
+          item.effect?.getComputedTiming().iterations === Infinity,
+      ),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(AXE_TAGS)
     .analyze();
@@ -441,6 +451,46 @@ test('reload resumes the pending question; quitting abandons and returns to /lea
   await dialog.getByRole('button', { name: 'Thoát', exact: true }).click();
   await expect(page).toHaveURL(/\/learn$/);
   expect(attempts(email)).toBe('abandoned');
+});
+
+test('the choice and the confirmation follow the theme of the home page (Q548)', async ({
+  page,
+  baseURL,
+  context,
+}, info) => {
+  await signUpToChoice(page);
+  await context.addCookies([
+    { name: 'hanlo_theme', value: 'dark', url: baseURL! },
+  ]);
+  const html = await (await page.reload())!.text();
+  expect(html).toMatch(/class="lp2 obn" data-theme="dark"/u);
+  const root = page.locator('.lp2.obn');
+  await expect(root).toHaveCSS('background-color', 'rgb(10, 26, 28)');
+  await shot(page, info, '1-choice-dark');
+  if (isWeb(info)) {
+    // Not the beige of the old light palette.
+    await page.locator('.obc-back').hover();
+    await expect(page.locator('.obc-back')).toHaveCSS(
+      'border-top-color',
+      'rgb(107, 144, 138)',
+    );
+  }
+  await expectAxeClean(page, 'dark choice');
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Sẵn sàng bắt đầu!' }),
+  ).toBeFocused();
+  await shot(page, info, '2-confirm-dark');
+  await expectAxeClean(page, 'dark confirm');
+
+  // Chosen here, kept by the test: no second theme button to look for.
+  await page.getByRole('button', { name: 'Chế độ tối' }).click();
+  await expect(root).toHaveCSS('background-color', 'rgb(247, 252, 250)');
+  await page.getByRole('link', { name: 'Làm bài ngay' }).click();
+  await expect(page.locator('.lp2.obn-calm')).toHaveAttribute(
+    'data-theme',
+    'light',
+  );
 });
 
 test('"Làm sau" goes to /learn without creating an attempt', async ({

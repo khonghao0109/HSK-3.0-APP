@@ -48,11 +48,14 @@ let remembered: PauseState;
  */
 export function LandingShell({
   className,
+  calm = false,
   initialTheme,
   children,
 }: {
   /** Added to `lp2` by a page that shares this root (sign-in, Q546). */
   className?: string;
+  /** A screen to concentrate on: theme only, no effects and nothing to pause. */
+  calm?: boolean;
   initialTheme: LandingTheme | null;
   children: ReactNode;
 }) {
@@ -71,7 +74,7 @@ export function LandingShell({
   const [state, setState] = useState(remembered);
   const paused = state === 'paused';
   const reduced = useMedia('(prefers-reduced-motion: reduce)', true);
-  const motion = !reduced && !paused;
+  const motion = !calm && !reduced && !paused;
 
   useEffect(() => {
     const element = root.current;
@@ -128,15 +131,17 @@ export function LandingShell({
         data-motion={state}
       >
         {children}
-        <button
-          type="button"
-          className="lp2-round lp2-pause"
-          aria-label="Tạm dừng chuyển động"
-          aria-pressed={paused}
-          onClick={togglePause}
-        >
-          <Icon name={paused ? 'play' : 'pause'} />
-        </button>
+        {calm ? null : (
+          <button
+            type="button"
+            className="lp2-round lp2-pause"
+            aria-label="Tạm dừng chuyển động"
+            aria-pressed={paused}
+            onClick={togglePause}
+          >
+            <Icon name={paused ? 'play' : 'pause'} />
+          </button>
+        )}
       </div>
     </LandingContext>
   );
