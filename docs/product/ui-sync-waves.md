@@ -64,7 +64,7 @@ Trạng thái: ✅ xong, 🟡 chờ review, 🔄 đang làm, ⬜ chưa làm. "Ph
 | ✅ M-F2a | Thanh trên sáng mint thay navy (Q551), tab bar có vạch trượt (`useFollow`); `StatusBar` gom vào component header | AppBar, DictionaryBar, BarButton, FlowHeader, OnboardingFrame, AuthFrame, LegalScreen; xoá `ComingSoonTab` không dùng | M-F1 | 500–900; StatusBar đặt riêng ở 35 route thì để từng đợt trang đổi |
 | ✅ M-F2b | Thành phần: nút co khi nhấn, toast, Dialog/FadeModal nổi lên trên nền mint, report-dialog, ScreenState có skeleton, StateBlock, StaleBanner, ErrorAlert, ProgressBar, Medal, DoneScreen (bỏ navy đặc), ô nhập có quầng focus, thẻ, helper hiện dần `useEntrance`; **màn 404 (`+not-found.tsx`) và ErrorBoundary ở `_layout`** (Q552) | `mobile/src/ui/**` | M-F2a | 600–1.000; nợ (TL đồng ý 20/12/2026): bấm tab rồi Quay lại trong 300ms thì không có chuyển cảnh |
 | ✅ M-P1 | Chào, đăng nhập (chữ 汉路 SVG chuyển động ở `/welcome`, dùng `react-native-svg` có sẵn) | `/welcome`, `/sign-in`, `/sign-up`, `/forgot-password`, `/auth/oauth`, `/session-expired` | M-F2b | 500–900 |
-| ⬜ M-P2 | Consent, pháp lý, hồ sơ, thông báo | `/consent`, `/privacy`, `/terms`, `/profile`, `/notifications` | M-F2b | 500–800 |
+| ✅ M-P2 | Consent, pháp lý, hồ sơ, thông báo | `/consent`, `/privacy`, `/terms`, `/profile`, `/notifications` | M-F2b | 500–800 |
 | ⬜ M-P3 | Onboarding | `/onboarding/course`, `/goal`, `/plan` | M-F2b, Q548A | 300–600 |
 | ⬜ M-P4 | Placement | `/onboarding/placement/**` | M-F2b, Q548B | 500–900 |
 | ⬜ M-P5 | Trang chủ, lộ trình, khoá, tổng quan bài | `/home`, `/learn`, `/courses`, `/courses/[code]`, `/lesson/[id]` | M-F2b, L-P1 | 700–1.100 |
