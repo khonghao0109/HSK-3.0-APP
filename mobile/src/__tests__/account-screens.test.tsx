@@ -113,6 +113,16 @@ describe('the consent gate', () => {
   });
 
   const agree = () => screen.getByRole('button', { name: 'Đồng ý và tiếp tục' });
+  it('its button says it is off until the box is ticked; pressed, it says why', async () => {
+    await show(<ConsentScreen />, true, consent);
+    const agree = () => screen.getByRole('button', { name: 'Đồng ý và tiếp tục' });
+    expect(agree().props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(agree());
+    expect(screen.getByText('Tick ô xác nhận để đồng ý.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('checkbox'));
+    expect(agree().props.accessibilityState).toMatchObject({ disabled: false });
+  });
+
   it('says it is saving, with a spinner, and takes no second press', async () => {
     const accept = jest.fn(() => new Promise<Response>(() => undefined));
     await show(<ConsentScreen />, true, (call) => (call.path.endsWith('/accept') ? accept() : consent(call)));

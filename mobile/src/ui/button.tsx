@@ -53,7 +53,8 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled || !!busy, ...(busy && { busy }) }}
-      disabled={disabled || busy}
+      // Not `false`: a Pressable lays that over the state of a caller whose button says it is off and, pressed, says why.
+      disabled={disabled || busy || undefined}
       style={[styles.base, styles[variant], size === 'md' && styles.md, style, disabled && !busy && styles.disabled]}
       {...rest}
     >

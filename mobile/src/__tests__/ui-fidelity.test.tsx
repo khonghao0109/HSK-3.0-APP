@@ -60,10 +60,12 @@ const flat = (node: { props: { style?: unknown } }) => StyleSheet.flatten(node.p
 describe('onboarding course matches the mockup (M7.7b-UI)', () => {
   it('draws the picked card, icon tile, recommendation pill and mint note like .mc-*', async () => {
     await show(OnboardingCourseScreen, () => ({ courses }));
-    const picked = flat(await screen.findByRole('radio', { name: 'Chủ đề HSK 3.0' }));
-    expect(picked).toMatchObject({ borderWidth: 2, borderColor: '#0ea286', backgroundColor: '#fbfefc' });
+    // Q548: the mark of the chosen card, as the web's: a 2px jade edge on the faint mint.
+    const marks = (await screen.findAllByTestId('choice-mark')).map(flat);
+    expect(marks.map((mark) => mark.opacity)).toEqual([1, 0]);
+    expect(marks[0]).toMatchObject({ borderWidth: 2, borderColor: '#067a60', backgroundColor: '#e3f2ec' });
     expect(flat(screen.getByRole('radio', { name: 'Giáo trình K4' }))).toMatchObject({ borderWidth: 1, backgroundColor: '#ffffff' });
-    expect(flat(screen.getAllByTestId('course-icon')[0])).toMatchObject({ width: 44, height: 44, borderRadius: 12, backgroundColor: '#e7ebf5' });
+    expect(screen.getAllByTestId('course-icon').map(flat)).toEqual(['#ffffff', '#e3f2ec'].map((backgroundColor) => expect.objectContaining({ width: 44, height: 44, borderRadius: 12, backgroundColor })));
     expect(flat(screen.getByTestId('course-rec'))).toMatchObject({ backgroundColor: '#fff4d6', borderRadius: 999 });
     expect(flat(screen.getByText('Gợi ý cho người mới')).color).toBe('#7a5300');
     expect(flat(screen.getByTestId('ob-note'))).toMatchObject({ backgroundColor: '#edf7f3', borderWidth: 1, borderRadius: 12 });
@@ -78,7 +80,7 @@ describe('onboarding plan matches the mockup (M7.7b-UI)', () => {
     const values = screen.getAllByTestId('minute-value').map(flat);
     expect(values.map((v) => v.fontSize)).toEqual([45.6, 45.6, 45.6]);
     // Picked 15 is jade, 30 "Tăng tốc" is always red, 10 stays navy.
-    expect(values.map((v) => v.color)).toEqual(['#0b1c46', '#0ea286', '#e2553a']);
+    expect(values.map((v) => v.color)).toEqual(['#0b1c46', '#067a60', '#b4431f']);
     expect(flat(screen.getAllByTestId('minute-label')[0])).toMatchObject({ marginTop: 12, fontSize: 13, color: '#51606a' });
     expect(flat(screen.getByTestId('plan-remind'))).toMatchObject({ borderWidth: 1, borderRadius: 14, backgroundColor: '#ffffff' });
     expect(flat(screen.getByTestId('plan-tip'))).toMatchObject({ backgroundColor: '#edf7f3', borderRadius: 14, paddingVertical: 22 });

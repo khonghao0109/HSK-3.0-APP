@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { ComponentType } from 'react';
-import { AccessibilityInfo, BackHandler } from 'react-native';
+import { AccessibilityInfo, BackHandler, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import PlacementChoiceScreen from '../app/onboarding/placement';
@@ -117,6 +117,13 @@ describe('the choice of how to start', () => {
     expect(screen.getByText('Theo mục tiêu bạn đã chọn')).toBeTruthy();
     expect(screen.queryByText(/500 từ|HSK 1/)).toBeNull();
     expect(screen.getByRole('radio', { name: /^Làm bài xếp trình độ/ })).toBeChecked();
+  });
+
+  it('leaves the edge of the chosen card to its mark, and keeps the icon tile in sight on it (Q548)', async () => {
+    await show(PlacementChoiceScreen);
+    const flat = (node: { props: { style?: unknown } }) => StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
+    expect(screen.getAllByRole('radio').map((card) => flat(card).borderWidth)).toEqual([1, 1]);
+    expect(screen.getAllByTestId('choice-icon').map((tile) => flat(tile).backgroundColor)).toEqual(['#ffffff', '#e3f2ec']);
   });
 
   it('starts the plan of the chosen level as before', async () => {

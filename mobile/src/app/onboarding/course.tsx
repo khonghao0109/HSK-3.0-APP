@@ -8,10 +8,11 @@ import { useSession } from '../../auth/session-context';
 import { useResource } from '../../learn/use-resource';
 import { OnboardingFrame, obStyles } from '../../onboarding/frame';
 import { Radio, RadioCard } from '../../onboarding/option';
-import { color, font, fontSize } from '../../theme/tokens';
+import { color, font, fontSize, semantic } from '../../theme/tokens';
 import { ErrorAlert } from '../../ui/alert';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
+import { Rise } from '../../ui/rise';
 import { ScreenState, StateBlock } from '../../ui/screen-state';
 
 const RECOMMENDED = 'HSK3_TOPIC';
@@ -67,7 +68,7 @@ export default function OnboardingCourse() {
       subtitle="Chọn một khoá để học trước. Có thể theo thêm hoặc đổi khoá bất cứ lúc nào."
       footer={
         courses.length > 0 ? (
-          <Button label="Tiếp tục" disabled={pending || !selectedCourse} onPress={() => void next()} />
+          <Button label="Tiếp tục" busy={pending} disabled={!selectedCourse} onPress={() => void next()} />
         ) : null
       }
     >
@@ -77,40 +78,44 @@ export default function OnboardingCourse() {
         <StateBlock icon="layers" text="Chưa có khoá học nào mở. Vui lòng quay lại sau." />
       ) : (
         <>
-          <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="Khoá học">
-            {courses.map((course) => {
-              const on = course.code === selected;
-              return (
-                <RadioCard key={course.code} label={course.title} selected={on} onPress={() => setPicked(course.code)}>
-                  <View style={styles.row}>
-                    <View testID="course-icon" style={styles.icon}>
-                      <Icon name={course.kind === 'textbook' ? 'book-open' : 'layers'} size={22} color={color.navy900} />
+          <Rise index={1}>
+            <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="Khoá học">
+              {courses.map((course) => {
+                const on = course.code === selected;
+                return (
+                  <RadioCard key={course.code} label={course.title} selected={on} onPress={() => setPicked(course.code)}>
+                    <View style={styles.row}>
+                      <View testID="course-icon" style={[styles.icon, on && styles.iconOn]}>
+                        <Icon name={course.kind === 'textbook' ? 'book-open' : 'layers'} size={22} color={on ? semantic.textBrand : semantic.textStrong} />
+                      </View>
+                      <View style={styles.body}>
+                        {course.code === RECOMMENDED ? (
+                          <View testID="course-rec" style={styles.rec}>
+                            <Text style={styles.recText}>Gợi ý cho người mới</Text>
+                          </View>
+                        ) : null}
+                        <Text style={styles.name}>{course.title}</Text>
+                        {course.description ? <Text style={styles.desc}>{course.description}</Text> : null}
+                      </View>
+                      <Radio selected={on} />
                     </View>
-                    <View style={styles.body}>
-                      {course.code === RECOMMENDED ? (
-                        <View testID="course-rec" style={styles.rec}>
-                          <Text style={styles.recText}>Gợi ý cho người mới</Text>
-                        </View>
-                      ) : null}
-                      <Text style={styles.name}>{course.title}</Text>
-                      {course.description ? <Text style={styles.desc}>{course.description}</Text> : null}
-                    </View>
-                    <Radio selected={on} />
-                  </View>
-                </RadioCard>
-              );
-            })}
-          </View>
-          <View testID="ob-note" style={obStyles.note} accessibilityLiveRegion="polite">
-            <Icon name="info" size={18} color={color.jade800} />
-            <Text style={obStyles.noteText}>
-              {selectedCourse?.kind === 'textbook'
-                ? 'Bước tiếp theo: chọn thời gian học mỗi ngày (khoá giáo trình không hỏi cấp HSK 3.0).'
-                : skipsGoal
-                  ? 'Bước tiếp theo: chọn thời gian học mỗi ngày (khoá chuyên ngành không hỏi cấp HSK 3.0).'
-                  : 'Bước tiếp theo: chọn cấp HSK mục tiêu.'}
-            </Text>
-          </View>
+                  </RadioCard>
+                );
+              })}
+            </View>
+          </Rise>
+          <Rise index={2}>
+            <View testID="ob-note" style={obStyles.note} accessibilityLiveRegion="polite">
+              <Icon name="info" size={18} color={semantic.textBrand} />
+              <Text style={obStyles.noteText}>
+                {selectedCourse?.kind === 'textbook'
+                  ? 'Bước tiếp theo: chọn thời gian học mỗi ngày (khoá giáo trình không hỏi cấp HSK 3.0).'
+                  : skipsGoal
+                    ? 'Bước tiếp theo: chọn thời gian học mỗi ngày (khoá chuyên ngành không hỏi cấp HSK 3.0).'
+                    : 'Bước tiếp theo: chọn cấp HSK mục tiêu.'}
+              </Text>
+            </View>
+          </Rise>
           {error ? <ErrorAlert message={error} /> : null}
         </>
       )}
@@ -121,10 +126,12 @@ export default function OnboardingCourse() {
 const styles = StyleSheet.create({
   list: { marginTop: 20, gap: 12 },
   row: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  icon: { width: 44, height: 44, borderRadius: 12, backgroundColor: color.navy100, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 44, height: 44, borderRadius: 12, backgroundColor: semantic.surfaceFaint, alignItems: 'center', justifyContent: 'center' },
+  // The chosen card is as mint as the tile.
+  iconOn: { backgroundColor: semantic.surfaceCard },
   body: { flex: 1, gap: 3, alignItems: 'flex-start' },
   rec: { paddingHorizontal: 8, paddingVertical: 1, borderRadius: 999, backgroundColor: color.amber100 },
   recText: { fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: color.amberText },
-  name: { fontFamily: font.sansBold, fontSize: fontSize.base, color: color.navy900 },
-  desc: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.stone700 },
+  name: { fontFamily: font.sansBold, fontSize: fontSize.base, color: semantic.textStrong },
+  desc: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
 });

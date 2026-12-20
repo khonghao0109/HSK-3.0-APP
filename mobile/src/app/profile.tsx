@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -27,6 +27,8 @@ import { Rise } from '../ui/rise';
 import { ScreenState } from '../ui/screen-state';
 import { TabBar } from '../ui/tab-bar';
 
+const SUPPORT_FOLLOW_MS = 3000;
+
 /**
  * Tab "Hồ sơ": the web profile page below 1024px, in its order (frontend learn/profile/page.tsx:96-156).
  * Each block reads for itself, so one that fails leaves the others on screen.
@@ -34,7 +36,8 @@ import { TabBar } from '../ui/tab-bar';
 export default function ProfileTab() {
   const session = useSession();
   const [signingOut, setSigningOut] = useState(false);
-  // Q530: "Hỗ trợ" on Home opens at the requests. The blocks above load one by one and move them, so it follows until the learner touches the page.
+  // Q530: "Hỗ trợ" on Home opens at the requests. The blocks above load one by one and move them,
+  // so it follows for as long as they may take, or until the learner touches the page. Not longer: a screen reader scrolls without a touch.
   const { section } = useLocalSearchParams<{ section?: string }>();
   const toSupport = useRef(section === 'yeu-cau-ho-tro');
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -42,6 +45,13 @@ export default function ProfileTab() {
   const showSupport = () => {
     if (toSupport.current && supportY.current !== null) scroller.current?.scrollTo({ y: supportY.current - space[4], animated: false });
   };
+
+  useEffect(() => {
+    const settled = setTimeout(() => {
+      toSupport.current = false;
+    }, SUPPORT_FOLLOW_MS);
+    return () => clearTimeout(settled);
+  }, []);
 
   const signOut = async () => {
     setSigningOut(true);

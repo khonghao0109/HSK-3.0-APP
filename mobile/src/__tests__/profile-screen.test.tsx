@@ -130,6 +130,24 @@ describe('Hồ sơ: opened from "Hỗ trợ" (Q530)', () => {
     scrollTo.mockRestore();
   });
 
+  it('lets go of the page once it has had time to load: what changes later, with no touch (a screen reader), does not pull it back', async () => {
+    jest.useFakeTimers();
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
+    mockParams.section = 'yeu-cau-ho-tro';
+    await showServer();
+    await layout(400);
+    await act(async () => void jest.advanceTimersByTime(2900));
+    await layout(900);
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    await act(async () => void jest.advanceTimersByTime(200));
+    await layout(1300);
+    await fireEvent(screen.getByTestId('profile-body'), 'contentSizeChange', 412, 2600);
+    await act(async () => void jest.advanceTimersByTime(100));
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    scrollTo.mockRestore();
+    jest.useRealTimers();
+  });
+
   it('starts at the top from the tab bar', async () => {
     const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
     await showServer();
