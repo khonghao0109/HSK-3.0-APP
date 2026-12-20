@@ -28,8 +28,6 @@ import { BackendRequestError } from '@/lib/api/api-error';
 
 import '../../../admin-content-editor.css';
 import '../../../admin-stories.css';
-import '../../../admin-levels.css';
-import '../../../admin-schedules.css';
 
 export const metadata: Metadata = { title: 'Soạn truyện' };
 

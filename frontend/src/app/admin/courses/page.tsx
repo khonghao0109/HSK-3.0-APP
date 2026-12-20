@@ -15,7 +15,6 @@ import { CourseFilters, CourseTable } from '@/features/courses/course-table';
 import { BackendRequestError } from '@/lib/api/api-error';
 
 import '../admin-content-list.css';
-import '../admin-users.css';
 
 export const metadata: Metadata = { title: 'Khoá học' };
 

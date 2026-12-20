@@ -14,7 +14,6 @@ import {
 import { loadSchedules } from '@/features/schedules/schedules-service';
 import { BackendRequestError } from '@/lib/api/api-error';
 
-import '../admin-levels.css';
 import '../admin-schedules.css';
 
 export const metadata: Metadata = { title: 'Lịch xuất bản' };
