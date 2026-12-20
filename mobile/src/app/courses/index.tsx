@@ -22,6 +22,7 @@ import { Button } from '../../ui/button';
 import { CourseMeta, CourseProgress } from '../../ui/course-parts';
 import { FadeModal } from '../../ui/fade-modal';
 import { Icon } from '../../ui/icon';
+import { Rise } from '../../ui/rise';
 import { ScreenState, StaleBanner, StateBlock } from '../../ui/screen-state';
 import { TabBar } from '../../ui/tab-bar';
 import { useToast } from '../../ui/toast';
@@ -140,7 +141,7 @@ export default function CoursesScreen() {
       </ScrollView>
       <FadeModal visible={leaving !== null} onRequestClose={() => setLeaving(null)}>
         <View style={styles.scrim}>
-          <View style={styles.dialog} accessibilityViewIsModal>
+          <Rise style={styles.dialog} accessibilityViewIsModal>
             <Text accessibilityRole="header" style={styles.title}>
               {leaving ? courseLeaveTitle(leaving.title) : ''}
             </Text>
@@ -159,7 +160,7 @@ export default function CoursesScreen() {
             >
               <Text style={styles.dangerText}>Bỏ theo dõi</Text>
             </Pressable>
-          </View>
+          </Rise>
         </View>
       </FadeModal>
       {toast}

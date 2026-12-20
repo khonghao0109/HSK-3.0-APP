@@ -7,7 +7,7 @@ import { useSession } from '../auth/session-context';
 import { freshKey } from '../learn/lesson-progress';
 import { readAllSaved, saveWords } from '../learn/vocabulary-data';
 import { answerMark, type UnitWord } from '../learn/vocabulary-unit';
-import { color, font, fontSize, hanText, radius, semantic, space } from '../theme/tokens';
+import { card, color, font, fontSize, hanText, radius, semantic, space } from '../theme/tokens';
 import { Medal } from './celebration';
 import { DoneButton } from './done-screen';
 import { Icon } from './icon';
@@ -128,13 +128,14 @@ const WRONG_INK = color.red800;
 
 const styles = StyleSheet.create({
   summary: { gap: space[2] },
-  stat: { borderRadius: 10, minHeight: 62, alignItems: 'center', paddingTop: space[3], paddingBottom: space[2], backgroundColor: color.paper },
+  // No elevation: on Android it would lie over the dots flying from the title, whatever their zIndex.
+  stat: { borderRadius: 10, minHeight: 62, alignItems: 'center', paddingTop: space[3], paddingBottom: space[2], ...card, elevation: 0 },
   statTitle: { fontFamily: font.sansMedium, fontSize: fontSize.xs, color: semantic.textStrong },
-  statValue: { fontFamily: font.sansSemiBold, fontSize: 24, color: color.jade700 },
+  statValue: { fontFamily: font.sansSemiBold, fontSize: 24, color: semantic.textBrand },
   statUnit: { fontSize: 16, color: color.jade800 },
-  heading: { marginTop: space[4], marginBottom: space[1], fontFamily: font.sansBold, fontSize: fontSize.lg, color: color.paper },
+  heading: { marginTop: space[4], marginBottom: space[1], fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
   list: { gap: space[2] },
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3], padding: space[3], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: color.paper },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: radius.md, ...card },
   hanzi: { ...hanText, minWidth: 54, fontSize: fontSize.lg, color: semantic.textStrong },
   pinyin: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
   meaning: { flex: 1, textAlign: 'right', fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textStrong },
@@ -142,5 +143,5 @@ const styles = StyleSheet.create({
   markText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
   markWrong: { color: WRONG_INK },
   save: { gap: space[2] },
-  saveFailed: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.paper, textAlign: 'center' },
+  saveFailed: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.alertErrorText, textAlign: 'center' },
 });

@@ -1,6 +1,6 @@
 /** The sheet above the practice bar (vu-card / vu-example, `.g-sheet`): recording, recorded, no mic. */
-import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { Animated, Easing, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, type ComponentRef, type Ref } from 'react';
+import { Animated, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MIC_WHY, recordingClock, type PracticeRecorder, type RecorderState } from '../audio/practice-recorder';
 import { mayCheckTones } from '../pronunciation/pronunciation-model';
@@ -10,7 +10,7 @@ import { Dialog } from './dialog';
 import { Icon, type IconName } from './icon';
 import { focusForScreenReader } from './screen-reader-focus';
 import { ToneCheck } from './tone-check';
-import { useReducedMotion } from './use-reduced-motion';
+import { usePulse } from './use-motion';
 
 export const MIC_DENIED = 'Mở Cài đặt, bật quyền Micro cho ứng dụng, rồi quay lại bấm Thử lại. Bạn vẫn học tiếp được mà không cần ghi âm.';
 export const MIC_FAILED = 'Đóng ứng dụng khác đang dùng micro rồi thử lại. Bạn vẫn học tiếp được mà không cần ghi âm.';
@@ -34,25 +34,8 @@ function SheetButton({ label, icon, solid, hint, buttonRef, onPress }: ButtonPro
   );
 }
 
-/** The red dot and the ten bars move while recording; they stay still when the phone asks for less motion. */
-function usePulse(): Animated.Value {
-  const still = useReducedMotion() !== false;
-  const [pulse] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (still) return;
-    const to = (toValue: number) => Animated.timing(pulse, { toValue, duration: motion.pulse, easing: Easing.inOut(Easing.ease), useNativeDriver: true });
-    const loop = Animated.loop(Animated.sequence([to(1), to(0)]));
-    loop.start();
-    return () => {
-      loop.stop();
-      pulse.setValue(0);
-    };
-  }, [pulse, still]);
-  return pulse;
-}
-
 function Recording({ elapsedMs, seconds, hanzi, pinyin, onStop }: Pick<Props, 'elapsedMs' | 'seconds' | 'hanzi' | 'pinyin' | 'onStop'>) {
-  const pulse = usePulse();
+  const pulse = usePulse(motion.pulse);
   const limit = Number.isInteger(seconds) ? seconds : `khoảng ${Math.floor(seconds)}`;
   // "Ghi lại" and "Thử lại" are gone by now: the screen reader goes to what ends the recording.
   const end = useRef<ComponentRef<typeof View>>(null);

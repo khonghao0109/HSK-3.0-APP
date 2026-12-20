@@ -6,6 +6,7 @@ import { color, font, MIN_TOUCH, semantic, elevation } from '../theme/tokens';
 import { m03 } from './dictionary-bar';
 import { FadeModal } from './fade-modal';
 import { Icon, type IconName } from './icon';
+import { Rise } from './rise';
 
 export type MenuItem = { icon: IconName; label: string; onPress: () => void };
 
@@ -23,14 +24,14 @@ export function WordMenu({ open, onClose, onGone, items }: Props) {
     <FadeModal testID="word-menu" visible={open} statusBarTranslucent onRequestClose={onClose} onDismiss={onGone}>
       <View style={styles.flex} accessibilityViewIsModal>
         <Pressable accessibilityRole="button" accessibilityLabel="Đóng tuỳ chọn" onPress={onClose} style={StyleSheet.absoluteFill} />
-        <View style={[styles.menu, { top: insets.top + 48 }]}>
+        <Rise style={[styles.menu, { top: insets.top + 48 }]}>
           {items.map((item) => (
             <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} onPress={item.onPress} style={styles.item}>
               <Icon name={item.icon} size={18} color={color.stone600} />
               <Text style={styles.label}>{item.label}</Text>
             </Pressable>
           ))}
-        </View>
+        </Rise>
       </View>
     </FadeModal>
   );

@@ -1,19 +1,21 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { ResourceStatus } from '../learn/use-resource';
 import { STATE_TEXT } from '../learn/load-text';
-import { color, font, fontSize, MIN_TOUCH, semantic, space } from '../theme/tokens';
+import { color, font, fontSize, MIN_TOUCH, motion, semantic, space } from '../theme/tokens';
 import { Button } from './button';
 import { useAnnounce } from './use-announce';
 import { Icon, type IconName } from './icon';
+import { Rise } from './rise';
+import { between, usePulse } from './use-motion';
 
 export { STATE_TEXT };
 
 const TONE = {
-  jade: { bg: color.jade50, fg: color.jade800, line: 'transparent' },
+  jade: { bg: semantic.surfaceFaint, fg: color.jade800, line: 'transparent' },
   danger: { bg: color.red100, fg: color.red800, line: color.alertErrorBorder },
-  warn: { bg: color.amber100, fg: color.amberText, line: '#f0d49a' },
+  warn: { bg: color.amber100, fg: color.amberText, line: color.amberLine },
 } as const;
 
 /** `.uxd-state` of state-empty / state-offline: round icon, title, text, actions. */
@@ -33,17 +35,41 @@ export function StateBlock({
   const t = TONE[tone];
   const alert = tone !== 'jade';
   return (
-    <View style={styles.state}>
+    <Rise style={styles.state}>
       {/* Only the message is one element: iOS VoiceOver cannot reach a button inside an `accessible` view. */}
       <View style={styles.message} accessible={alert} accessibilityRole={alert ? 'alert' : undefined} accessibilityLiveRegion={alert ? 'polite' : undefined}>
         <View style={[styles.icon, { backgroundColor: t.bg, borderColor: t.line }]}>
           <Icon name={icon} size={28.8} color={t.fg} />
         </View>
-        {title ? <Text style={styles.title}>{title}</Text> : null}
+        {title ? <Text accessibilityRole="header" style={styles.title}>{title}</Text> : null}
         <Text style={styles.text}>{text}</Text>
       </View>
       {children ? <View style={styles.actions}>{children}</View> : null}
-    </View>
+    </Rise>
+  );
+}
+
+/** Breathes while it waits; stands still with "reduce motion". */
+function Skeleton() {
+  const breath = usePulse(motion.skeleton);
+  return (
+    <Animated.View
+      style={[styles.loading, { opacity: between(breath, 1, 0.5) }]}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={STATE_TEXT.loading}
+      accessibilityState={{ busy: true }}
+    >
+      {[70, 60, 80].map((width) => (
+        <View key={width} style={styles.row}>
+          <View style={styles.avatar} />
+          <View style={styles.lines}>
+            <View style={[styles.skel, { height: 16, width: `${width}%` }]} />
+            <View style={[styles.skel, { height: 10, width: `${width - 30}%` }]} />
+          </View>
+        </View>
+      ))}
+    </Animated.View>
   );
 }
 
@@ -53,25 +79,7 @@ export function ScreenState({ status, title, compact, onRetry }: { status: Resou
   const text = status === 'offline' ? STATE_TEXT.offline : STATE_TEXT.error;
   useAnnounce(status === 'offline' || status === 'error' ? (title ? `${title}. ${text}` : text) : null);
   if (status === 'loading' || status === 'ready') {
-    return (
-      <View
-        style={styles.loading}
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={STATE_TEXT.loading}
-        accessibilityState={{ busy: true }}
-      >
-        {[70, 60, 80].map((width) => (
-          <View key={width} style={styles.row}>
-            <View style={styles.avatar} />
-            <View style={styles.lines}>
-              <View style={[styles.skel, { height: 16, width: `${width}%` }]} />
-              <View style={[styles.skel, { height: 10, width: `${width - 30}%` }]} />
-            </View>
-          </View>
-        ))}
-      </View>
-    );
+    return <Skeleton />;
   }
   // Mostly inside a scroll view, where flex cannot centre it (MB-25).
   return (
@@ -93,7 +101,7 @@ export function ScreenState({ status, title, compact, onRetry }: { status: Resou
 export function StaleBanner({ status, onRetry }: { status: ResourceStatus; onRetry: () => void }) {
   if (status !== 'offline' && status !== 'error') return null;
   return (
-    <View style={styles.banner}>
+    <Rise style={styles.banner}>
       <View style={styles.bannerMessage} accessible accessibilityRole="alert" accessibilityLiveRegion="polite">
         <Icon name={status === 'offline' ? 'wifi-off' : 'alert-triangle'} size={18} color={TONE.danger.fg} />
         <Text style={styles.bannerText}>{status === 'offline' ? STATE_TEXT.offline : STATE_TEXT.error}</Text>
@@ -101,7 +109,7 @@ export function StaleBanner({ status, onRetry }: { status: ResourceStatus; onRet
       <Pressable accessibilityRole="button" accessibilityLabel="Thử lại" onPress={onRetry} style={styles.bannerBtn}>
         <Text style={styles.bannerBtnText}>Thử lại</Text>
       </Pressable>
-    </View>
+    </Rise>
   );
 }
 
@@ -115,9 +123,9 @@ const styles = StyleSheet.create({
   retry: { paddingHorizontal: space[5] },
   loading: { padding: 20, gap: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.sand300 },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: semantic.borderDefault },
   lines: { flex: 1, gap: 8 },
-  skel: { borderRadius: 6, backgroundColor: color.sand300 },
+  skel: { borderRadius: 6, backgroundColor: semantic.borderDefault },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',

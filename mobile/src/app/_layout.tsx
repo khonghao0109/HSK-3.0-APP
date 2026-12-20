@@ -11,8 +11,16 @@ import { SessionProvider, useSessionStatus } from '../auth/session-context';
 import { ReminderSync } from '../reminders/reminder-sync';
 import { FONT_ASSETS } from '../theme/fonts';
 import { semantic } from '../theme/tokens';
-import { useSwitchingTab } from '../ui/tab-bar';
+import { ScreenCrash } from '../ui/system-screens';
+import { usePressedTab } from '../ui/tab-bar';
 import { useReducedMotion } from '../ui/use-reduced-motion';
+
+/**
+ * Two levels (Q552). `screenErrorBoundary` catches one screen: the stack stays, so "Thử lại" comes back to it.
+ * `ErrorBoundary` is around this whole layout: only what crashes outside the screens (a provider, the stack) gets there.
+ */
+export const unstable_settings = { screenErrorBoundary: ScreenCrash };
+export { RootCrash as ErrorBoundary } from '../ui/system-screens';
 
 /** Never block startup on fonts: after this, render with whatever has loaded (system font fallback). */
 export const FONT_WAIT_MS = 3000;
@@ -35,7 +43,7 @@ function MotionSetting() {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
   const [timedOut, setTimedOut] = useState(false);
-  const switchingTab = useSwitchingTab();
+  const pressedTab = usePressedTab();
   useSweepLeftoverTakes();
   useEffect(() => {
     const timer = setTimeout(() => setTimedOut(true), FONT_WAIT_MS);
@@ -52,12 +60,12 @@ export default function RootLayout() {
       <ReminderSync />
       <MotionSetting />
       <Stack
-        screenOptions={{
+        screenOptions={({ route }) => ({
           headerShown: false,
           contentStyle: { backgroundColor: semantic.surfaceCanvas },
           // Q551: a transition of the whole screen would hide the mark sliding in the tab bar.
-          animation: switchingTab ? 'none' : 'default',
-        }}
+          animation: route.name.replace(/\/index$/, '') === pressedTab ? 'none' : 'default',
+        })}
       >
         {/* Leaving the test asks first: no swipe back out of it. */}
         <Stack.Screen name="onboarding/placement/test/index" options={{ gestureEnabled: false }} />

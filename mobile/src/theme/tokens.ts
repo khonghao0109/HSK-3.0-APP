@@ -32,6 +32,7 @@ export const color = {
   amber500: '#f5b40a',
   amber100: '#fff4d6',
   amberText: '#7a5300',
+  amberLine: '#f0d49a',
   slate200: '#e2e7ee',
   paper: '#ffffff',
   sand300: mint.line,
@@ -97,6 +98,9 @@ export const elevation = {
   e3: { shadowColor: '#0b3c32', shadowOpacity: 0.16, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
 } as const;
 
+/** A white card on the canvas. */
+export const card = { borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard, ...elevation.e1 } as const;
+
 /** Web `--dur-*`, `--ease-*`, `--rise` (proposal §1.3), in ms and points. */
 export const motion = {
   fast: 150,
@@ -108,8 +112,12 @@ export const motion = {
   iconDelay: 50,
   // Not entrances: half a beat of the recording pulse, one stroke of the writing board.
   pulse: 450,
+  // Half a breath of a loading skeleton.
+  skeleton: 800,
   stroke: 500,
   rise: 8,
+  // Between two parts of a page that come in one after the other.
+  stagger: 60,
   // Only the flashcard: with `ease` it is past half of its turn after two frames.
   standard: Easing.bezier(0.2, 0, 0, 1),
   // Q551: the web's `--lp-ease`, for everything that appears or follows a value.

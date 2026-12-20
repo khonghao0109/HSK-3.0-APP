@@ -22,6 +22,7 @@ import { ExamQuestionBody } from '../../../ui/exam-question';
 import { FadeModal } from '../../../ui/fade-modal';
 import { Icon } from '../../../ui/icon';
 import { ProgressBar } from '../../../ui/progress';
+import { Rise } from '../../../ui/rise';
 import { focusForScreenReader } from '../../../ui/screen-reader-focus';
 import { ScreenState, StateBlock } from '../../../ui/screen-state';
 import { useToast } from '../../../ui/toast';
@@ -321,7 +322,7 @@ function Dialog({ open, title, testID, onClose, children }: { open: boolean; tit
   return (
     <FadeModal visible={open} onRequestClose={onClose}>
       <View style={styles.scrim}>
-        <View testID={testID} style={styles.dialog} accessibilityViewIsModal>
+        <Rise testID={testID} style={styles.dialog} accessibilityViewIsModal>
           {/* Scrolls: at large font on a small screen the two buttons must stay reachable. */}
           <ScrollView style={styles.dialogScroll} contentContainerStyle={styles.dialogBody}>
             <Text accessibilityRole="header" style={styles.dialogTitle}>
@@ -329,7 +330,7 @@ function Dialog({ open, title, testID, onClose, children }: { open: boolean; tit
             </Text>
             {children}
           </ScrollView>
-        </View>
+        </Rise>
       </View>
     </FadeModal>
   );

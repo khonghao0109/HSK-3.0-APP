@@ -1,4 +1,4 @@
-import { router, Unmatched, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -14,6 +14,7 @@ import { AssistantGate } from '../../ui/assistant-gate';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { ScreenState } from '../../ui/screen-state';
+import { NotFoundScreen } from '../../ui/system-screens';
 import { useToast } from '../../ui/toast';
 import { useAnnounce } from '../../ui/use-announce';
 
@@ -30,7 +31,7 @@ export default function AssistantChatScreen() {
     if (exerciseAttemptId !== undefined) return !exam && ID.test(exerciseAttemptId) ? { text: CHAT.askingExercise(Number(n)), context: { type: 'exercise_attempt', attemptId: Number(exerciseAttemptId) } } : null;
     return ID.test(attemptId ?? '') && /^q[1-9]\d{0,8}$/.test(questionKey ?? '') ? { text: CHAT.asking(Number(n)), context: { type: 'exam_question', attemptId: Number(attemptId), questionKey: questionKey as string } } : null;
   }, [asked, attemptId, questionKey, n, exerciseAttemptId]);
-  if (conversationId === undefined || (asked && !about)) return <Unmatched />;
+  if (conversationId === undefined || (asked && !about)) return <NotFoundScreen />;
   return <AssistantGate>{(status, recheck) => <Chat conversationId={conversationId} about={about} status={status} recheck={recheck} />}</AssistantGate>;
 }
 

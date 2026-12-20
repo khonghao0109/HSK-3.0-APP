@@ -173,6 +173,8 @@ describe('the celebration (Q430)', () => {
     expect(loop).not.toHaveBeenCalled();
     const dots = dotBox();
     expect(dots?.children).toHaveLength(12);
+    // On the mint canvas a pale dot is lost (Q551).
+    for (const dot of (dots?.children ?? []) as { props: { style?: unknown } }[]) expect(['#19b394', '#0ea286', '#028e6a', '#d4502b']).toContain(flat(dot).backgroundColor);
     expect(dots?.props).toMatchObject({ pointerEvents: 'none', importantForAccessibility: 'no-hide-descendants', accessibilityElementsHidden: true });
   });
 
@@ -210,6 +212,11 @@ describe('the celebration (Q430)', () => {
     await render(inApp(<ReviewSummaryScreen summary={summary} forgotten={[]} onBack={jest.fn()} onRetry={null} />));
     expect(dotBox()).toBeNull();
   });
+});
+
+it('keeps the score card under the dots on Android: no elevation', async () => {
+  await render(<VocabularySummary score={83} words={[]} results={{}} />);
+  expect(flat(screen.getByLabelText('Trả lời đúng 83%')).elevation).toBe(0);
 });
 
 describe('the progress bar', () => {

@@ -13,7 +13,6 @@ const mockFocusEffects: (() => void)[] = [];
 let mockParams: { gone?: string } = {};
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
-  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
     router: { replace: jest.fn(), push: jest.fn(), navigate: jest.fn(), setParams: jest.fn(), back: jest.fn(), dismissAll: jest.fn(), canDismiss: () => true, canGoBack: () => true },
     useFocusEffect: (effect: () => void) =>
@@ -21,8 +20,8 @@ jest.mock('expo-router', () => {
         mockFocusEffects.push(effect);
         effect();
       }, [effect]),
+    useCanGoBack: () => true,
     useLocalSearchParams: () => mockParams,
-    Unmatched: () => <Text>unmatched-route</Text>,
   };
 });
 
@@ -76,7 +75,7 @@ describe('Danh sách hội thoại: hidden unless the account has the chat (§1.
   ])('with %s the route is the not-found screen and no conversation is read', async (_name, reply) => {
     const server = aiServer((call) => (call.path === STATUS ? reply() : undefined));
     await show(server);
-    expect(screen.getByText('unmatched-route')).toBeTruthy();
+    expect(screen.getByText('Không tìm thấy trang')).toBeTruthy();
     expect(screen.queryByText(/Trợ lý|AI|trò chuyện/)).toBeNull();
     expect(server.calls.map((call) => call.path)).toEqual([STATUS]);
   });
