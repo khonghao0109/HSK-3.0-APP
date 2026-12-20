@@ -250,11 +250,11 @@ describe('learning path on a phone with a home indicator (K4)', () => {
 });
 
 describe('consent screen status bar (K4)', () => {
-  it('paints the status-bar strip navy like its app bar, with the mint body below', async () => {
+  it('Q551: is mint from the status bar down', async () => {
     const session = fakeSession((path) => ok(path === '/users/me/consents' ? blocked : null));
     await render(<ConsentScreen />, { wrapper: wrap(session) });
     await screen.findByText('Chúng tôi đã cập nhật điều khoản');
-    expect(StyleSheet.flatten(screen.getByTestId('consent-root').props.style).backgroundColor).toBe('#0b1c46');
+    expect(StyleSheet.flatten(screen.getByTestId('consent-root').props.style).backgroundColor).toBe(semantic.surfaceCanvas);
     expect(StyleSheet.flatten(screen.getByTestId('consent-body').props.style).backgroundColor).toBe(semantic.surfaceCanvas);
   });
 });

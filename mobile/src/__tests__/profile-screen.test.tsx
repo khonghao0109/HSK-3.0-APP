@@ -110,6 +110,26 @@ describe('Hồ sơ: opened from "Hỗ trợ" (Q530)', () => {
     scrollTo.mockRestore();
   });
 
+  it('asks again once the page has grown: Android had stopped it at the end of the shorter one', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
+    const frame = jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((next) => {
+      next(0);
+      return 0;
+    });
+    const grown = () => fireEvent(screen.getByTestId('profile-body'), 'contentSizeChange', 412, 2400);
+    mockParams.section = 'yeu-cau-ho-tro';
+    await showServer();
+    await layout(900);
+    scrollTo.mockClear();
+    await grown();
+    expect(scrollTo.mock.calls).toEqual([[{ y: 884, animated: false }]]);
+    await fireEvent(screen.getByTestId('profile-body'), 'touchStart');
+    await grown();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    frame.mockRestore();
+    scrollTo.mockRestore();
+  });
+
   it('starts at the top from the tab bar', async () => {
     const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
     await showServer();

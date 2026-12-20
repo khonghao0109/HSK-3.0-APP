@@ -4,7 +4,7 @@
  */
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { isConsentRequired, requestJson } from '../api/client';
 import { parseOnboardingStatus } from '../api/onboarding-contract';
@@ -15,8 +15,10 @@ import { useRefocus } from '../learn/use-refocus';
 import { useResource } from '../learn/use-resource';
 import { currentPlacement, latestPlacementResult } from '../placement/placement-api';
 import { resultSummary } from '../placement/placement-result-model';
-import { color, font, fontSize, radius, semantic, space } from '../theme/tokens';
+import { card, font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
+import { PressScale } from './press-scale';
+import { Rise } from './rise';
 
 const LENGTH = '~15 phút · tối đa 20 câu';
 
@@ -41,7 +43,8 @@ async function load(session: AuthSession, before: Rows): Promise<Rows | null> {
   return { current, latest };
 }
 
-export function PlacementProfileSection() {
+/** `index`: its place among the parts of the page that rise in. */
+export function PlacementProfileSection({ index }: { index: number }) {
   // The rows on screen, for the read that has to keep one of them.
   const last = useRef(NOTHING);
   const { data, retry } = useResource((session) => load(session, last.current));
@@ -55,7 +58,7 @@ export function PlacementProfileSection() {
   const test = () => router.push('/onboarding/placement/test');
 
   return (
-    <View style={styles.section}>
+    <Rise index={index} style={styles.section}>
       <Text accessibilityRole="header" style={styles.heading}>
         Xếp trình độ
       </Text>
@@ -67,32 +70,32 @@ export function PlacementProfileSection() {
         )}
         {latest ? <Row icon="award" title="Xem kết quả" detail={resultSummary(latest)} onPress={() => router.push('/onboarding/placement/result')} divided /> : null}
       </View>
-    </View>
+    </Rise>
   );
 }
 
 /** A settings row of Hồ sơ; `danger` is the web's red row (Xoá tài khoản). */
 export function Row({ icon, title, detail, onPress, divided, danger }: { icon: IconName; title: string; detail: string; onPress: () => void; divided?: boolean; danger?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} onPress={onPress} style={[styles.row, divided && styles.divided]}>
-      <Icon name={icon} size={22} color={danger ? color.red700 : color.jade800} />
+    <PressScale accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} onPress={onPress} style={[styles.row, divided && styles.divided]}>
+      <Icon name={icon} size={22} color={danger ? semantic.danger : semantic.textBrand} />
       <View style={styles.text}>
         <Text style={[styles.title, danger && styles.danger]}>{title}</Text>
         <Text style={styles.detail}>{detail}</Text>
       </View>
-      <Icon name="chevron-right" size={20} color={color.stone500} />
-    </Pressable>
+      <Icon name="chevron-right" size={20} color={semantic.textSubtle} />
+    </PressScale>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { width: '100%', maxWidth: 480, alignSelf: 'center', gap: space[2] },
-  heading: { fontFamily: font.sansBold, fontSize: fontSize.base, color: color.navy900 },
-  card: { borderRadius: radius.lg, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
+  section: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', gap: space[2] },
+  heading: { fontFamily: font.sansBold, fontSize: fontSize.base, color: semantic.textStrong },
+  card: { ...card, borderRadius: radius.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 64, paddingVertical: space[3], paddingHorizontal: space[4] },
   divided: { borderTopWidth: 1, borderTopColor: semantic.borderDefault },
   text: { flex: 1, gap: 2 },
-  title: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.navy900 },
-  danger: { color: color.red700 },
+  title: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
+  danger: { color: semantic.danger },
   detail: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 18, color: semantic.textMuted },
 });

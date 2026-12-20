@@ -79,9 +79,12 @@ export const semantic = {
   borderStrong: mint.grid,
   // Q429: input borders and the off switch track reach 3:1.
   borderControl: mint.control,
+  trackOn: color.jade600,
   trackOff: color.slate500,
   // Q74: primary buttons of the welcome/auth flow use jade-800 (5.3:1 with white).
   actionPrimary: color.jade800,
+  /** Deletes something: its words, its icon, its button. */
+  danger: color.red700,
   focus: color.jade700,
 } as const;
 

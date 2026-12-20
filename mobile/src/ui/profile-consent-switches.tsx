@@ -1,6 +1,6 @@
 /** The optional consents of Hồ sơ (web `optional-consent-switches.tsx`, Q190/Q361): the choice is only recorded (Q200). */
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { requestJson } from '../api/client';
 import { parseUserConsents } from '../api/consent-contract';
@@ -9,16 +9,18 @@ import { useSession } from '../auth/session-context';
 import { useRefocus } from '../learn/use-refocus';
 import { useResource } from '../learn/use-resource';
 import { CONSENT_SWITCHES, switchError, SWITCHES_UNAVAILABLE } from '../profile/profile-model';
-import { color, font, fontSize, MIN_TOUCH, semantic, space } from '../theme/tokens';
+import { color, font, fontSize, MIN_TOUCH, motion, semantic, space } from '../theme/tokens';
 import { ErrorAlert } from './alert';
 import { STATE_TEXT } from './screen-state';
+import { between, usePulse } from './use-motion';
 
 /** One block of Hồ sơ still on its way: the web page has no loading text, so only the app's label for screen readers. */
 export function BlockLoading() {
+  const breath = usePulse(motion.skeleton);
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={STATE_TEXT.loading} accessibilityState={{ busy: true }} style={styles.loading}>
+    <Animated.View accessible accessibilityRole="progressbar" accessibilityLabel={STATE_TEXT.loading} accessibilityState={{ busy: true }} style={[styles.loading, { opacity: between(breath, 1, 0.5) }]}>
       <View style={styles.skeleton} />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -92,7 +94,7 @@ export function ProfileConsentSwitches() {
                 accessibilityState={{ checked: on, busy: !!busy[type] }}
                 value={on}
                 onValueChange={(granted) => void change(type, granted, on)}
-                trackColor={{ true: color.jade600, false: semantic.trackOff }}
+                trackColor={{ true: semantic.trackOn, false: semantic.trackOff }}
                 thumbColor={color.paper}
                 ios_backgroundColor={semantic.trackOff}
               />
@@ -107,11 +109,11 @@ export function ProfileConsentSwitches() {
 
 const styles = StyleSheet.create({
   loading: { minHeight: 24, justifyContent: 'center' },
-  skeleton: { height: 14, width: '60%', borderRadius: 6, backgroundColor: color.sand300 },
+  skeleton: { height: 14, width: '60%', borderRadius: 6, backgroundColor: semantic.borderDefault },
   row: { minHeight: 64, justifyContent: 'center', paddingVertical: space[3], paddingHorizontal: space[4], borderBottomWidth: 1, borderBottomColor: semantic.borderDefault },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: MIN_TOUCH },
   // Wraps under large text; the switch keeps its place at the end.
   text: { flex: 1, gap: 2 },
-  name: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.navy900 },
+  name: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   hint: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 18, color: semantic.textMuted },
 });

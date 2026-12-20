@@ -88,7 +88,7 @@ export function ProfileAi() {
               accessibilityState={{ checked: on, busy }}
               value={on}
               onValueChange={(value) => void change(value)}
-              trackColor={{ true: color.jade600, false: semantic.trackOff }}
+              trackColor={{ true: semantic.trackOn, false: semantic.trackOff }}
               thumbColor={color.paper}
               ios_backgroundColor={semantic.trackOff}
             />
@@ -124,10 +124,10 @@ const styles = StyleSheet.create({
   block: { borderBottomWidth: 1, borderBottomColor: semantic.borderDefault },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: MIN_TOUCH },
   text: { flex: 1, gap: 2 },
-  name: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.navy900 },
+  name: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   hint: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 18, color: semantic.textMuted },
   notice: { paddingVertical: space[2], paddingHorizontal: space[4], fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
   dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted },
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3], marginTop: space[2] },
-  danger: { backgroundColor: color.red700 },
+  danger: { backgroundColor: semantic.danger },
 });

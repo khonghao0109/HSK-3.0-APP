@@ -19,7 +19,7 @@ import { Row } from './placement-profile-section';
 import { TextField } from './text-field';
 import { useAnnounce } from './use-announce';
 
-export function ProfilePrivacyRights() {
+export function ProfilePrivacyRights({ divided = true }: { /** Rows stand above it in the same card. */ divided?: boolean }) {
   const session = useSession();
   // One line for every outcome; a later one replaces an earlier one (web PRP:289-291).
   const [notice, setNotice] = useState<string | null>(null);
@@ -118,7 +118,7 @@ export function ProfilePrivacyRights() {
 
   return (
     <View>
-      <Row icon="download" title={RIGHTS.exportRow} detail={RIGHTS.exportHelper} onPress={() => setDialog('export')} divided />
+      <Row icon="download" title={RIGHTS.exportRow} detail={RIGHTS.exportHelper} onPress={() => setDialog('export')} divided={divided} />
       {/* PO 07/12: the list and its state only; the app has no "Tải về". */}
       {exports?.map((item) => (
         <View key={item.id} accessible style={styles.item}>
@@ -149,7 +149,7 @@ export function ProfilePrivacyRights() {
         onClose={close}
         icon={
           <View testID="profile-delete-icon" style={styles.dialogIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Icon name="trash" size={24} color={DANGER} />
+            <Icon name="trash" size={24} color={semantic.danger} />
           </View>
         }
       >
@@ -175,15 +175,13 @@ export function ProfilePrivacyRights() {
   );
 }
 
-const DANGER = color.red700;
-
 const styles = StyleSheet.create({
   item: { gap: 2, paddingVertical: space[2], paddingHorizontal: space[4] },
-  itemTitle: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.navy900 },
+  itemTitle: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textStrong },
   itemState: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 18, color: semantic.textMuted },
   notice: { paddingVertical: space[2], paddingHorizontal: space[4], fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
   waiting: { opacity: 0.5 },
-  danger: { backgroundColor: DANGER },
+  danger: { backgroundColor: semantic.danger },
   // Web `.privacy-dialog__ico`: a 52px red-100 circle.
   dialogIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: color.red100 },
   dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted },
