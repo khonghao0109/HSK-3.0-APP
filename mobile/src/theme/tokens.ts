@@ -33,6 +33,9 @@ export const color = {
   amber100: '#fff4d6',
   amberText: '#7a5300',
   amberLine: '#f0d49a',
+  // The edge and the fold of the level badge (web `--prx-gold`, `--prx-fold`).
+  gold300: '#eebf72',
+  gold500: '#c9964a',
   slate200: '#e2e7ee',
   paper: '#ffffff',
   sand300: mint.line,

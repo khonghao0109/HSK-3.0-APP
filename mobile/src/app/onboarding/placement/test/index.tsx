@@ -13,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LessonAudioProvider } from '../../../../audio/lesson-audio';
 import { placementProgress } from '../../../../placement/placement-model';
 import { NOTICES, usePlacementTest } from '../../../../placement/use-placement-test';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic, space } from '../../../../theme/tokens';
+import { color, elevation, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic, space } from '../../../../theme/tokens';
 import { ErrorAlert } from '../../../../ui/alert';
 import { Button } from '../../../../ui/button';
 import { FadeModal } from '../../../../ui/fade-modal';
@@ -83,7 +83,7 @@ function PlacementTest() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.top}>
           <Pressable accessibilityRole="button" accessibilityLabel="Thoát bài kiểm tra" onPress={test.openQuit} style={styles.close}>
-            <Icon name="x" size={25.6} strokeWidth={2} color={color.navy900} />
+            <Icon name="x" size={25.6} strokeWidth={2} color={semantic.textStrong} />
           </Pressable>
           <Text accessibilityRole="header" style={styles.title}>
             Bài kiểm tra xếp trình độ
@@ -109,7 +109,7 @@ function PlacementTest() {
               {notice === 'closed' || notice === 'expired' ? (
                 <>
                   <Button label="Làm bài mới" onPress={test.restart} />
-                  <Button label="Tiếp tục" variant="outline" onPress={test.leave} />
+                  <Button label="Tiếp tục" variant="outline" style={styles.edge} onPress={test.leave} />
                 </>
               ) : (
                 <Button label="Tiếp tục" onPress={test.leave} />
@@ -143,7 +143,7 @@ function PlacementTest() {
                   size="md"
                   variant="outline"
                   accessibilityState={{ busy: sending }}
-                  style={sending && styles.waiting}
+                  style={[styles.edge, sending && styles.waiting]}
                   onPress={() => void test.retry()}
                 />
               ) : null}
@@ -174,7 +174,7 @@ function PlacementTest() {
               <Text style={styles.dialogText}>Kết quả các câu đã làm sẽ không được lưu. Bạn có thể làm lại bất cứ lúc nào.</Text>
               <ErrorAlert message={quit.error} />
               <View style={styles.dialogActions}>
-                <Button label="Tiếp tục làm" size="md" variant="outline" disabled={quit.busy} onPress={test.closeQuit} />
+                <Button label="Tiếp tục làm" size="md" variant="outline" style={styles.edge} disabled={quit.busy} onPress={test.closeQuit} />
                 <Button label="Thoát" size="md" disabled={quit.busy} style={styles.danger} onPress={() => void test.confirmQuit()} />
               </View>
             </ScrollView>
@@ -193,12 +193,12 @@ const styles = StyleSheet.create({
   // `.pt__top`, `.pt__progress`.
   top: { ...column, flexDirection: 'row', alignItems: 'center', paddingTop: 12, paddingLeft: 10 },
   close: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, paddingLeft: 14, fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: color.navy900 },
+  title: { flex: 1, paddingLeft: 14, fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: semantic.textStrong },
   progress: { ...column, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14, marginTop: 14 },
   // 100 still leaves "Câu 20 · tối đa 20 câu" beside the bar on a 320 pt phone; with large text the
   // count wraps under the bar instead of squeezing it away.
   bar: { flexGrow: 1, flexBasis: 100 },
-  count: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: color.navy900 },
+  count: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong },
   main: { ...column, paddingTop: 26, paddingBottom: space[6], gap: space[4] },
   info: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.amberText, backgroundColor: color.amber100, borderRadius: 10, padding: space[3] },
   notice: { gap: space[3] },
@@ -207,14 +207,16 @@ const styles = StyleSheet.create({
   // `.pt .ob__footer .btn`.
   next: { minHeight: 60, borderRadius: 12 },
   nextLabel: { fontSize: 19 },
+  // Q548: the edge of a control is 3:1.
+  edge: { borderColor: semantic.borderControl },
   waiting: { opacity: 0.5 },
   scrim: { flex: 1, justifyContent: 'center', padding: space[4], backgroundColor: color.scrim },
-  dialog: { maxHeight: '100%', borderRadius: 20, backgroundColor: semantic.surfaceCard },
+  dialog: { maxHeight: '100%', borderRadius: 20, backgroundColor: semantic.surfaceCard, ...elevation.e3 },
   dialogScroll: { flexGrow: 0 },
   dialogBody: { gap: space[4], padding: space[6] },
   dialogTitle: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
   dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted },
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3] },
   // `.btn--danger` of the learner app (Q93).
-  danger: { backgroundColor: color.red700 },
+  danger: { backgroundColor: semantic.danger },
 });

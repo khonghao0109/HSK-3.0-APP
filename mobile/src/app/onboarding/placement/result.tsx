@@ -23,6 +23,7 @@ import { Button } from '../../../ui/button';
 import { Icon, type IconName } from '../../../ui/icon';
 import { PlacementHero } from '../../../ui/placement-hero';
 import { PlacementSkills } from '../../../ui/placement-skills';
+import { Rise } from '../../../ui/rise';
 import { ScreenState, StaleBanner } from '../../../ui/screen-state';
 import { focusForScreenReader } from '../../../ui/screen-reader-focus';
 import { useAnnounce } from '../../../ui/use-announce';
@@ -94,117 +95,123 @@ function ResultBody({
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <StaleBanner status={status} onRetry={reload} />
-      <View style={styles.hero}>
+      <Rise style={styles.hero}>
         <PlacementHero rung={rung} />
         <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={leave} style={styles.back}>
-          <Icon name="arrow-left" size={22} color={color.navy900} />
+          <Icon name="arrow-left" size={22} color={semantic.textStrong} />
         </Pressable>
-      </View>
+      </Rise>
 
       <View style={styles.body}>
-        <Text ref={heading} accessibilityRole="header" style={styles.title}>
-          {lead}
-          <Text style={styles.level}>{label}</Text>
-        </Text>
-        {!result.atLeast && rung !== null && rung < 9 ? <Text style={styles.sub}>{`Cùng bứt phá lên HSK ${rung + 1} nhé!`}</Text> : null}
-        <View style={styles.counts}>
-          <Text style={styles.count}>{`${result.correctCount}/${result.answeredCount} câu đúng`}</Text>
-          <Text style={styles.time}>{`Thời gian ${placementDuration(result.durationSeconds)}`}</Text>
-        </View>
-        <View style={[styles.badge, !sure && styles.badgeWarn]} accessible accessibilityLabel={CONFIDENCE_LABELS[result.confidence]}>
-          <Icon name={sure ? 'check-circle' : 'info'} size={16} color={sure ? color.jade800 : color.amberText} />
-          <Text style={[styles.badgeText, !sure && styles.badgeTextWarn]}>{CONFIDENCE_LABELS[result.confidence]}</Text>
-        </View>
-        {!sure && reasons.length > 0 ? (
-          <View style={styles.reasons} accessible accessibilityLabel={`Vì sao đây là kết quả tạm. ${reasons.join(' ')}`}>
-            {reasons.map((reason) => (
-              <Text key={reason} style={styles.reason}>
-                {reason}
-              </Text>
-            ))}
+        <Rise index={1}>
+          <Text ref={heading} accessibilityRole="header" style={styles.title}>
+            {lead}
+            <Text style={styles.level}>{label}</Text>
+          </Text>
+          {!result.atLeast && rung !== null && rung < 9 ? <Text style={styles.sub}>{`Cùng bứt phá lên HSK ${rung + 1} nhé!`}</Text> : null}
+          <View style={styles.counts}>
+            <Text style={styles.count}>{`${result.correctCount}/${result.answeredCount} câu đúng`}</Text>
+            <Text style={styles.time}>{`Thời gian ${placementDuration(result.durationSeconds)}`}</Text>
           </View>
-        ) : null}
-
-        <Text accessibilityRole="header" style={styles.h2}>
-          Phân tích kỹ năng
-        </Text>
-        <PlacementSkills skills={result.skills} />
-        <Text style={styles.fine}>Điểm kỹ năng dùng để gợi ý bài học, không phải điểm thi HSK.</Text>
-
-        <View style={styles.actions}>
-          {applied ? (
-            <>
-              <Note icon="check-circle" text={APPLIED} live />
-              <MainButton ref={main} label="Vào lộ trình" onPress={() => resetTo('/home')} />
-            </>
-          ) : textbook ? (
-            <Note icon="info" text="Bạn đang học khoá giáo trình nên kết quả này chỉ để tham khảo." />
-          ) : (
-            <MainButton
-              ref={main}
-              label={pending ? 'Đang áp dụng…' : applyLabel(result, goalRung)}
-              disabled={pending}
-              onPress={() => void apply()}
-            />
-          )}
-
-          {problem && !applied ? (
-            <View style={styles.alert}>
-              <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.alertText}>
-                {problem.message}
-              </Text>
-              {problem.action === 'apply' || problem.action === 'reload' ? (
-                <Button label="Thử lại" size="md" variant="outline" disabled={pending} onPress={() => void tryAgain()} />
-              ) : null}
-              {/* The goal step belongs to onboarding, which moves forward by replacing: no result may stay underneath. */}
-              {problem.action === 'goal' ? (
-                <Button label="Đặt mục tiêu" size="md" variant="outline" onPress={() => resetTo(`/onboarding/goal?band=${rung ?? 1}`)} />
-              ) : null}
-              {problem.action === 'test' ? (
-                <Button label="Mở bài kiểm tra" size="md" variant="outline" onPress={() => router.replace(TEST_ROUTE)} />
-              ) : null}
+          <View style={[styles.badge, !sure && styles.badgeWarn]} accessible accessibilityLabel={CONFIDENCE_LABELS[result.confidence]}>
+            <Icon name={sure ? 'check-circle' : 'info'} size={16} color={sure ? semantic.textBrand : color.amberText} />
+            <Text style={[styles.badgeText, !sure && styles.badgeTextWarn]}>{CONFIDENCE_LABELS[result.confidence]}</Text>
+          </View>
+          {!sure && reasons.length > 0 ? (
+            <View style={styles.reasons} accessible accessibilityLabel={`Vì sao đây là kết quả tạm. ${reasons.join(' ')}`}>
+              {reasons.map((reason) => (
+                <Text key={reason} style={styles.reason}>
+                  {reason}
+                </Text>
+              ))}
             </View>
           ) : null}
+        </Rise>
 
-          <Button
-            label="Xem lại từng câu"
-            size="md"
-            variant="outline"
-            style={styles.secondary}
-            // This screen stays underneath the review: a late answer to apply would pull the learner off it.
-            disabled={pending}
-            onPress={() => router.push(`/onboarding/placement/review/${result.id}`)}
-          />
-          <Button
-            label="Làm lại"
-            size="md"
-            variant="outline"
-            style={styles.secondary}
-            leading={<Icon name="rotate-cw" size={18} color={color.navy900} />}
-            // `replace`: the result of the old attempt must not wait under the new one.
-            onPress={() => router.replace(TEST_ROUTE)}
-          />
-          {applied ? null : textbook ? (
-            <TextLink ref={main} label="Về trang chủ" onPress={() => resetTo('/home')} />
-          ) : (
-            <TextLink label="Để sau" onPress={() => resetTo('/home')} />
-          )}
-        </View>
+        <Rise index={2}>
+          <Text accessibilityRole="header" style={styles.h2}>
+            Phân tích kỹ năng
+          </Text>
+          <PlacementSkills skills={result.skills} />
+          <Text style={styles.fine}>Điểm kỹ năng dùng để gợi ý bài học, không phải điểm thi HSK.</Text>
+        </Rise>
 
-        <Text style={styles.fine}>Kết quả này chỉ là gợi ý ban đầu. Bạn có thể làm lại bài xếp trình độ trong Hồ sơ.</Text>
+        <Rise index={3}>
+          <View style={styles.actions}>
+            {applied ? (
+              <>
+                <Note icon="check-circle" text={APPLIED} live />
+                <MainButton ref={main} label="Vào lộ trình" onPress={() => resetTo('/home')} />
+              </>
+            ) : textbook ? (
+              <Note icon="info" text="Bạn đang học khoá giáo trình nên kết quả này chỉ để tham khảo." />
+            ) : (
+              <MainButton
+                ref={main}
+                label={pending ? 'Đang áp dụng…' : applyLabel(result, goalRung)}
+                busy={pending}
+                onPress={() => void apply()}
+              />
+            )}
+
+            {problem && !applied ? (
+              <Rise style={styles.alert}>
+                <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.alertText}>
+                  {problem.message}
+                </Text>
+                {problem.action === 'apply' || problem.action === 'reload' ? (
+                  <Button label="Thử lại" size="md" variant="outline" style={styles.edge} disabled={pending} onPress={() => void tryAgain()} />
+                ) : null}
+                {/* The goal step belongs to onboarding, which moves forward by replacing: no result may stay underneath. */}
+                {problem.action === 'goal' ? (
+                  <Button label="Đặt mục tiêu" size="md" variant="outline" style={styles.edge} onPress={() => resetTo(`/onboarding/goal?band=${rung ?? 1}`)} />
+                ) : null}
+                {problem.action === 'test' ? (
+                  <Button label="Mở bài kiểm tra" size="md" variant="outline" style={styles.edge} onPress={() => router.replace(TEST_ROUTE)} />
+                ) : null}
+              </Rise>
+            ) : null}
+
+            <Button
+              label="Xem lại từng câu"
+              size="md"
+              variant="outline"
+              style={[styles.secondary, styles.edge]}
+              // This screen stays underneath the review: a late answer to apply would pull the learner off it.
+              disabled={pending}
+              onPress={() => router.push(`/onboarding/placement/review/${result.id}`)}
+            />
+            <Button
+              label="Làm lại"
+              size="md"
+              variant="outline"
+              style={[styles.secondary, styles.edge]}
+              leading={<Icon name="rotate-cw" size={18} color={semantic.textStrong} />}
+              // `replace`: the result of the old attempt must not wait under the new one.
+              onPress={() => router.replace(TEST_ROUTE)}
+            />
+            {applied ? null : textbook ? (
+              <TextLink ref={main} label="Về trang chủ" onPress={() => resetTo('/home')} />
+            ) : (
+              <TextLink label="Để sau" onPress={() => resetTo('/home')} />
+            )}
+          </View>
+
+          <Text style={styles.fine}>Kết quả này chỉ là gợi ý ban đầu. Bạn có thể làm lại bài xếp trình độ trong Hồ sơ.</Text>
+        </Rise>
       </View>
     </ScrollView>
   );
 }
 
-function MainButton({ ref, label, disabled, onPress }: { ref: React.Ref<ComponentRef<typeof View>>; label: string; disabled?: boolean; onPress: () => void }) {
+function MainButton({ ref, label, busy, onPress }: { ref: React.Ref<ComponentRef<typeof View>>; label: string; busy?: boolean; onPress: () => void }) {
   return (
     <Button
       ref={ref}
       label={label}
       size="md"
       trailing="arrow-right"
-      disabled={disabled}
+      busy={busy}
       style={styles.main}
       labelStyle={styles.mainLabel}
       onPress={onPress}
@@ -215,7 +222,7 @@ function MainButton({ ref, label, disabled, onPress }: { ref: React.Ref<Componen
 function Note({ icon, text, live }: { icon: IconName; text: string; live?: boolean }): ReactNode {
   return (
     <View style={styles.note} accessible accessibilityLiveRegion={live ? 'polite' : undefined}>
-      <Icon name={icon} size={18} color={color.jade800} />
+      <Icon name={icon} size={18} color={semantic.textBrand} />
       <Text style={styles.noteText}>{text}</Text>
     </View>
   );
@@ -238,12 +245,12 @@ const styles = StyleSheet.create({
   back: { position: 'absolute', left: 6, top: 14, width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 22 },
   // `.pr__title`, `.pr__sub`.
-  title: { fontFamily: font.serifBold, fontSize: 24, lineHeight: 34, color: color.navy900, textAlign: 'center' },
-  level: { color: color.jade600 },
-  sub: { marginTop: 4, fontFamily: font.sans, fontSize: 14, lineHeight: 21, color: color.stone700, textAlign: 'center' },
+  title: { fontFamily: font.serifBold, fontSize: 24, lineHeight: 34, color: semantic.textStrong, textAlign: 'center' },
+  level: { color: semantic.textBrand },
+  sub: { marginTop: 4, fontFamily: font.sans, fontSize: 14, lineHeight: 21, color: semantic.textMuted, textAlign: 'center' },
   counts: { marginTop: space[3], flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space[4], rowGap: 2 },
-  count: { fontFamily: font.sansBold, fontSize: fontSize.md, color: color.navy900 },
-  time: { fontFamily: font.sans, fontSize: fontSize.md, color: color.stone700 },
+  count: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textStrong },
+  time: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textMuted },
   badge: {
     marginTop: space[2],
     alignSelf: 'center',
@@ -253,31 +260,33 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: space[3],
     borderRadius: radius.pill,
-    backgroundColor: color.jade100,
+    backgroundColor: semantic.surfaceFaint,
   },
   badgeWarn: { backgroundColor: color.amber100 },
-  badgeText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
+  badgeText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand },
   badgeTextWarn: { color: color.amberText },
   reasons: { marginTop: space[2], gap: 4 },
-  reason: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.stone700, textAlign: 'center' },
-  h2: { marginTop: space[5], fontFamily: font.sansBold, fontSize: fontSize.lg, color: color.navy900 },
+  reason: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted, textAlign: 'center' },
+  h2: { marginTop: space[5], fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
   fine: { marginTop: space[2], fontFamily: font.sans, fontSize: fontSize.xs, lineHeight: 18, color: semantic.textMuted, textAlign: 'center' },
   actions: { marginTop: space[5], gap: space[3] },
   // `.pr__footer .btn`.
   main: { minHeight: 60, borderRadius: 14, paddingVertical: space[2] },
   mainLabel: { flexShrink: 1, fontSize: 17 },
   secondary: { minHeight: 48 },
+  // Q548: the edge of a control is 3:1.
+  edge: { borderColor: semantic.borderControl },
   note: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[2],
     padding: space[3],
     borderRadius: radius.md,
-    backgroundColor: color.jade50,
+    backgroundColor: semantic.surfaceFaint,
   },
-  noteText: { flex: 1, fontFamily: font.sansMedium, fontSize: fontSize.sm, lineHeight: 19, color: color.navy900 },
+  noteText: { flex: 1, fontFamily: font.sansMedium, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textStrong },
   alert: { gap: space[2], padding: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: color.alertErrorBorder, backgroundColor: color.red100 },
   alertText: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.alertErrorText },
   link: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2] },
-  linkText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.jade800 },
+  linkText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textBrand },
 });
