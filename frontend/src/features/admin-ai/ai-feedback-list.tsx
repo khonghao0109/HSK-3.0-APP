@@ -151,7 +151,10 @@ export function AiFeedbackList() {
         ))}
       </div>
 
-      <section className="adm-card" aria-labelledby="aif-list-title">
+      <section
+        className="adm-card adm-card--clip"
+        aria-labelledby="aif-list-title"
+      >
         <h2 className="sr-only" id="aif-list-title">
           Danh sách phản hồi AI
         </h2>

@@ -120,12 +120,12 @@ export function BuilderMetaDialog({
     <DialogShell
       dialogRef={dialogRef}
       labelId={titleId}
-      className="tst-dialog"
+      className="adm-dialog adm-dialog--wide"
       busy={busy}
       onCancel={onClose}
     >
-      <div className="tst-dialog__body">
-        <h2 className="tst-dialog__title" id={titleId}>
+      <div className="adm-dialog__body">
+        <h2 className="adm-dialog__title" id={titleId}>
           Sửa thông tin đề
         </h2>
         {errors._form ? (
@@ -218,7 +218,7 @@ export function BuilderMetaDialog({
             }
           />
         </label>
-        <div className="tst-dialog__actions">
+        <div className="adm-dialog__actions">
           <button
             className="adm-btn adm-btn--ghost"
             type="button"
@@ -279,12 +279,12 @@ export function BuilderAddSectionDialog({
     <DialogShell
       dialogRef={dialogRef}
       labelId={titleId}
-      className="tst-dialog"
+      className="adm-dialog adm-dialog--wide"
       busy={busy}
       onCancel={onClose}
     >
-      <div className="tst-dialog__body">
-        <h2 className="tst-dialog__title" id={titleId}>
+      <div className="adm-dialog__body">
+        <h2 className="adm-dialog__title" id={titleId}>
           Thêm phần
         </h2>
         <p className="adm-muted">{`Đề đang có ${String(count)}/${String(maxSections)} phần.`}</p>
@@ -317,7 +317,7 @@ export function BuilderAddSectionDialog({
             {error}
           </p>
         ) : null}
-        <div className="tst-dialog__actions">
+        <div className="adm-dialog__actions">
           <button
             className="adm-btn adm-btn--ghost"
             type="button"
@@ -386,17 +386,17 @@ export function BuilderConfirmDialog({
     <DialogShell
       dialogRef={dialogRef}
       labelId={titleId}
-      className="tst-dialog"
+      className="adm-dialog adm-dialog--wide"
       busy={busy}
       onCancel={onClose}
     >
-      <div className="tst-dialog__body">
-        <h2 className="tst-dialog__title" id={titleId}>
+      <div className="adm-dialog__body">
+        <h2 className="adm-dialog__title" id={titleId}>
           {title}
         </h2>
         <p className="adm-muted">{description}</p>
         {failure && failure.concurrent ? (
-          <div className="tst-dialog__failure" role="alert">
+          <div className="adm-dialog__failure" role="alert">
             <p>Đề vừa được người khác sửa. Tải lại để xem bản mới nhất.</p>
             <button
               className="adm-btn adm-btn--outline"
@@ -413,7 +413,7 @@ export function BuilderConfirmDialog({
           </p>
         ) : null}
         {failure && failure.reasons.length > 0 ? (
-          <div className="tst-dialog__failure" role="alert">
+          <div className="adm-dialog__failure" role="alert">
             <p>Đề chưa đủ điều kiện xuất bản:</p>
             <ul className="tst-reasons">
               {failure.reasons.map((reason, index) => {
@@ -430,7 +430,7 @@ export function BuilderConfirmDialog({
             </ul>
           </div>
         ) : null}
-        <div className="tst-dialog__actions">
+        <div className="adm-dialog__actions">
           <button
             ref={cancelRef}
             className="adm-btn adm-btn--ghost"

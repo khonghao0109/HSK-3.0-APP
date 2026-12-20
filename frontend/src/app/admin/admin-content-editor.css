@@ -45,12 +45,6 @@
   font-size: var(--adm-fs-xs);
   line-height: 1.45;
 }
-/* Viền đỏ cho input lỗi; vòng focus giữ jade-700 theo Q12 (chỉ đổi border,
-   không đổi focus ring). */
-.admin-app .adm-input[aria-invalid='true']:not(:focus) {
-  border-color: var(--adm-red-strong);
-}
-
 /* Đầu panel có nút thao tác bên phải (card "Chủ đề của bài"). */
 .admin-app .adm-panel__head--row {
   display: flex;

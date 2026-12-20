@@ -337,7 +337,7 @@ export function QuestionWorkflow({
       )}
 
       <dialog
-        className="qn-dialog"
+        className="adm-dialog"
         ref={dialogRef}
         aria-labelledby="qn-archive-title"
         onCancel={(event) => {
@@ -347,8 +347,8 @@ export function QuestionWorkflow({
         onClose={onDialogClosed}
       >
         {dialogOpen ? (
-          <div className="qn-dialog__body">
-            <h2 className="qn-dialog__title" id="qn-archive-title">
+          <div className="adm-dialog__body">
+            <h2 className="adm-dialog__title" id="qn-archive-title">
               Lưu trữ câu hỏi
             </h2>
             <p className="adm-muted">
@@ -360,7 +360,7 @@ export function QuestionWorkflow({
                 {dialogError}
               </p>
             ) : null}
-            <div className="qn-dialog__actions">
+            <div className="adm-dialog__actions">
               <button
                 ref={cancelRef}
                 className="adm-btn adm-btn--ghost"

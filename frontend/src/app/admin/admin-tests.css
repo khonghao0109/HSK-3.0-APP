@@ -436,38 +436,7 @@
 }
 
 /* ── Dialog ──────────────────────────────────────────────────────────── */
-.admin-app .tst-dialog {
-  border: 1px solid var(--adm-border-default);
-  border-radius: var(--adm-r-md);
-  padding: 0;
-  max-width: min(34rem, calc(100vw - 2rem));
-  width: 100%;
-  background: var(--adm-surface-card);
-  color: var(--adm-text-strong);
-}
-
-.admin-app .tst-dialog::backdrop {
-  background: var(--adm-backdrop-bg);
-}
-
-.admin-app .tst-dialog__body {
-  display: grid;
-  gap: var(--adm-sp-3);
-  padding: var(--adm-sp-4);
-}
-
-.admin-app .tst-dialog__title {
-  margin: 0;
-  font-size: var(--adm-fs-lg);
-}
-
-.admin-app .tst-dialog__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--adm-sp-2);
-}
-
-.admin-app .tst-dialog__failure {
+.admin-app .adm-dialog__failure {
   display: grid;
   gap: var(--adm-sp-2);
   border: 1px solid var(--adm-alert-error-border);
@@ -478,7 +447,7 @@
   font-size: var(--adm-fs-sm);
 }
 
-.admin-app .tst-dialog__failure p {
+.admin-app .adm-dialog__failure p {
   margin: 0;
 }
 

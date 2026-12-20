@@ -1,6 +1,6 @@
 /*
  * M5.6, M5.7 (Q519, no mockup): the queue reuses .adm-table /
- * .adm-record-list, the dialog .uo-dialog of admin.css. Only layout here.
+ * .adm-record-list, the dialog .adm-dialog of admin.css. Only layout here.
  */
 .admin-app .crp-badges {
   display: inline-flex;

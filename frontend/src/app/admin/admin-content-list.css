@@ -7,13 +7,6 @@
  * của admin.css. Import từ app/admin/content/page.tsx (CSS theo route).
  */
 
-/* Card chứa bảng/danh sách: cắt nền thead và viền li theo góc bo của card
-   (mẫu .cnt-card { overflow: hidden }); admin.css không đặt overflow cho
-   adm-card vì card khác có thể chứa popover. */
-.admin-app .adm-card--clip {
-  overflow: hidden;
-}
-
 /* Cột "Cập nhật gần nhất": "dd/mm/yyyy hh:mm" (Q95) không xuống dòng giữa
    ngày và giờ. */
 .admin-app .adm-content-date {

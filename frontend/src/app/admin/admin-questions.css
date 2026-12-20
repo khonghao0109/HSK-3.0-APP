@@ -366,35 +366,6 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- Dialog lưu trữ (TL-91) ---------- */
-.admin-app .qn-dialog {
-  width: min(92vw, 32rem);
-  border: 1px solid var(--adm-border-default);
-  border-radius: var(--adm-r-md);
-  padding: 0;
-  color: var(--adm-text-strong);
-  background: var(--adm-surface-card);
-  box-shadow: var(--adm-elev-3);
-}
-.admin-app .qn-dialog::backdrop {
-  background: var(--adm-backdrop-bg);
-}
-.admin-app .qn-dialog__body {
-  display: grid;
-  gap: var(--adm-sp-3);
-  padding: var(--adm-sp-5);
-}
-.admin-app .qn-dialog__title {
-  margin: 0;
-  font-size: var(--adm-fs-lg);
-}
-.admin-app .qn-dialog__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--adm-sp-2);
-}
-
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
   .admin-app .qn-layout {

@@ -146,22 +146,22 @@ export function ReportActions({
         {done === 'in_progress' ? 'Đã nhận xử lý.' : null}
       </p>
       {error ? (
-        <p className="uo-dialog__error" role="alert">
+        <p className="adm-dialog__error" role="alert">
           {error}
         </p>
       ) : null}
       <dialog
-        className="uo-dialog"
+        className="adm-dialog"
         ref={dialogRef}
         aria-labelledby={`${id}-title`}
         onClose={() => (openerRef.current ?? mainContent())?.focus()}
       >
         <form
-          className="uo-dialog__body"
+          className="adm-dialog__body"
           noValidate
           onSubmit={(event) => void submit(event)}
         >
-          <h2 className="uo-dialog__title" id={`${id}-title`}>
+          <h2 className="adm-dialog__title" id={`${id}-title`}>
             {rejecting ? COPY.reject : COPY.resolve}
             {kind === 'appeal' ? ' khiếu nại' : ' báo lỗi'}
           </h2>
@@ -206,7 +206,7 @@ export function ReportActions({
             />
             {rejecting ? (
               <p
-                className={missing ? 'uo-dialog__error' : 'uo-dialog__text'}
+                className={missing ? 'adm-dialog__error' : 'adm-dialog__text'}
                 id={`${id}-hint`}
               >
                 {missing ? COPY.replyMissing : COPY.rejectHint}
@@ -214,11 +214,11 @@ export function ReportActions({
             ) : null}
           </div>
           {error ? (
-            <p className="uo-dialog__error" role="alert">
+            <p className="adm-dialog__error" role="alert">
               {error}
             </p>
           ) : null}
-          <div className="uo-dialog__actions">
+          <div className="adm-dialog__actions">
             <button
               className="adm-btn adm-btn--outline"
               type="button"

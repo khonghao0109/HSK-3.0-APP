@@ -464,9 +464,9 @@ export function AdminUsersTable({
       </ol>
 
       <dialog
-        className="uo-dialog"
+        className="adm-dialog"
         ref={dialogRef}
-        aria-labelledby="uo-dialog-title"
+        aria-labelledby="user-dialog-title"
         onCancel={(event) => {
           // Esc đóng dialog; việc trả focus nằm trong sự kiện close.
           event.preventDefault();
@@ -475,8 +475,8 @@ export function AdminUsersTable({
         onClose={onDialogClosed}
       >
         {dialog ? (
-          <div className="uo-dialog__body">
-            <h2 className="uo-dialog__title" id="uo-dialog-title">
+          <div className="adm-dialog__body">
+            <h2 className="adm-dialog__title" id="user-dialog-title">
               {dialog.kind === 'role'
                 ? 'Đổi vai trò'
                 : dialog.kind === 'suspend'
@@ -487,7 +487,7 @@ export function AdminUsersTable({
                       ? 'Quyền trợ lý AI'
                       : 'Mở khoá tài khoản'}
             </h2>
-            <p className="uo-dialog__who">
+            <p className="adm-dialog__who">
               <strong>{userLabel(dialog.user)}</strong>
               <span className="adm-muted">{dialog.user.email}</span>
             </p>
@@ -511,7 +511,7 @@ export function AdminUsersTable({
                   <option value="user">Người học</option>
                   <option value="admin">Quản trị viên</option>
                 </select>
-                <p className="uo-dialog__text">
+                <p className="adm-dialog__text">
                   Người dùng sẽ nhận quyền theo vai trò mới ngay sau khi xác
                   nhận.
                 </p>
@@ -549,14 +549,14 @@ export function AdminUsersTable({
             ) : null}
 
             {dialog.kind === 'unsuspend' ? (
-              <p className="uo-dialog__text">
+              <p className="adm-dialog__text">
                 Người dùng sẽ có thể đăng nhập lại ngay sau khi mở khoá.
               </p>
             ) : null}
 
             {dialog.kind === 'deletion' ? (
               <div className="uo-field">
-                <p className="uo-dialog__text">
+                <p className="adm-dialog__text">
                   {dialog.user.status === 'deletion_pending'
                     ? DELETION_PENDING_COPY
                     : DELETION_ACTIVE_COPY}
@@ -593,13 +593,13 @@ export function AdminUsersTable({
             ) : null}
 
             {dialogError ? (
-              <p className="uo-dialog__error" role="alert">
+              <p className="adm-dialog__error" role="alert">
                 {dialogError}
               </p>
             ) : null}
 
             {dialog.kind === 'ai-access' ? null : (
-              <div className="uo-dialog__actions">
+              <div className="adm-dialog__actions">
                 <button
                   className="adm-btn adm-btn--outline"
                   type="button"

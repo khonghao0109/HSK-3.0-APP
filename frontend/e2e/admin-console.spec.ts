@@ -1087,4 +1087,18 @@ test('an unknown /admin URL keeps the console, focus shows in forced colors, and
     'transition-property',
     'background-color, color',
   );
+
+  // A-F2b: the shared dialog moves in, and stands still under reduced motion.
+  await page.goto('/admin/levels');
+  for (const [reducedMotion, name] of [
+    ['no-preference', 'adm-dialog-in'],
+    ['reduce', 'none'],
+  ] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await page.getByRole('button', { name: /^Sửa/u }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toHaveCSS('animation-name', name);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  }
 });

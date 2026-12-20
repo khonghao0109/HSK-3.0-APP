@@ -157,11 +157,6 @@
   line-height: 1.45;
 }
 
-/* Viền đỏ cho ô lỗi (giống form bài học M5.1a); focus vẫn jade. */
-.admin-app .adm-exercise-form .adm-input[aria-invalid='true']:not(:focus) {
-  border-color: var(--adm-red-strong);
-}
-
 @media (max-width: 900px) {
   .admin-app .adm-exercise-form__grid,
   .admin-app .adm-exercise-form__fields {

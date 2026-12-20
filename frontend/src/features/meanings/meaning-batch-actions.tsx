@@ -124,20 +124,20 @@ function NoteDialog({
     <DialogShell
       dialogRef={ref}
       labelId={titleId}
-      className="adm-mb-dialog"
+      className="adm-dialog"
       busy={pending}
       onCancel={onClose}
     >
       {open ? (
         <form
-          className="adm-mb-dialog__body"
+          className="adm-dialog__body"
           noValidate
           onSubmit={(event: FormEvent<HTMLFormElement>) => {
             event.preventDefault();
             onSubmit(validNote(fieldRef.current?.value ?? ''));
           }}
         >
-          <h2 className="adm-mb-dialog__title" id={titleId}>
+          <h2 className="adm-dialog__title" id={titleId}>
             {title}
           </h2>
           <p>{text}</p>
@@ -160,7 +160,7 @@ function NoteDialog({
               {error}
             </p>
           ) : null}
-          <div className="adm-mb-dialog__actions">
+          <div className="adm-dialog__actions">
             <button
               className="adm-btn adm-btn--outline"
               type="button"
@@ -399,13 +399,13 @@ export function MeaningBatchActions({
       <DialogShell
         dialogRef={approveRef}
         labelId={approveTitleId}
-        className="adm-mb-dialog"
+        className="adm-dialog"
         busy={pending}
         onCancel={() => setDialog(null)}
       >
         {dialog === 'approve' ? (
           <form
-            className="adm-mb-dialog__body"
+            className="adm-dialog__body"
             aria-describedby={approveTextId}
             noValidate
             onSubmit={(event) => {
@@ -418,7 +418,7 @@ export function MeaningBatchActions({
               }
             }}
           >
-            <h2 className="adm-mb-dialog__title" id={approveTitleId}>
+            <h2 className="adm-dialog__title" id={approveTitleId}>
               {MEANINGS_TEXT.approveTitle(batch.batchId)}
             </h2>
             <p id={approveTextId}>
@@ -444,7 +444,7 @@ export function MeaningBatchActions({
                 {error}
               </p>
             ) : null}
-            <div className="adm-mb-dialog__actions">
+            <div className="adm-dialog__actions">
               <button
                 className="adm-btn adm-btn--outline"
                 type="button"

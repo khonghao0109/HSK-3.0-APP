@@ -59,34 +59,3 @@
   align-items: flex-start;
   gap: var(--adm-sp-2);
 }
-
-/* Dialog duyệt/từ chối/hoàn tác (mẫu .adm-level-dialog). */
-.admin-app .adm-mb-dialog {
-  border: 1px solid var(--adm-border-default);
-  border-radius: var(--adm-r-md);
-  padding: 0;
-  max-width: min(32rem, calc(100vw - 2rem));
-  width: 100%;
-  background: var(--adm-surface-card);
-  color: var(--adm-text-strong);
-}
-.admin-app .adm-mb-dialog::backdrop {
-  background: var(--adm-backdrop-bg);
-}
-.admin-app .adm-mb-dialog__body {
-  display: grid;
-  gap: var(--adm-sp-3);
-  padding: var(--adm-sp-4);
-}
-.admin-app .adm-mb-dialog__body p {
-  margin: 0;
-}
-.admin-app .adm-mb-dialog__title {
-  margin: 0;
-  font-size: var(--adm-fs-lg);
-}
-.admin-app .adm-mb-dialog__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--adm-sp-2);
-}

@@ -258,7 +258,7 @@
   }
 }
 
-/* Q357: dialog "Sinh đề" (khung dialog dùng chung .tst-dialog của admin-tests.css). */
+/* Q357: dialog "Sinh đề" (khung .adm-dialog ở admin.css). */
 .admin-app .tst-gen-check {
   display: flex;
   align-items: center;

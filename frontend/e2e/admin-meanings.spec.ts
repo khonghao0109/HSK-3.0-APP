@@ -144,11 +144,6 @@ async function loginAsAdmin(page: Page) {
 }
 
 async function expectAccessibleWithoutHorizontalScroll(page: Page) {
-  // Scan the resting page: the pointer left on a just-clicked primary button
-  // shows its hover colour, whose contrast is a known admin.css issue
-  // (white on --adm-jade-700, 4.13:1) reported separately, not a state of
-  // this screen.
-  await page.mouse.move(0, 0);
   const axe = await new AxeBuilder({ page }).include('main').analyze();
   expect(axe.violations).toEqual([]);
   const overflow = await page.evaluate(
