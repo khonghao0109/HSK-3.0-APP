@@ -3,12 +3,16 @@ import { redirect } from 'next/navigation';
 
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import { getCourses } from '@/features/learner-course/course-service';
+import { serverLandingTheme } from '@/features/learner-landing/server-landing-theme';
 import { hskRung } from '@/features/learner-placement/placement-result-model';
 import { PlacementResultScreen } from '@/features/learner-placement/placement-result-screen';
 import { getLatestPlacementResult } from '@/features/learner-placement/placement-service';
+import { OnboardingShell } from '@/features/onboarding/onboarding-shell';
 import { getPublicLevels } from '@/features/onboarding/onboarding-service';
 import { BackendRequestError, isAuthFailure } from '@/lib/api/api-error';
 import { redirectIfConsentRequired } from '@/lib/api/learner-session-failure';
+
+import '@/app/(learner)/learner-placement-result.css';
 
 export const metadata: Metadata = {
   title: 'Kết quả xếp trình độ',
@@ -57,10 +61,12 @@ export default async function PlacementResultPage() {
   if (data.result === null) redirect('/learn');
 
   return (
-    <PlacementResultScreen
-      initialResult={data.result}
-      initialGoalRung={data.goalRung}
-      textbook={data.textbook}
-    />
+    <OnboardingShell theme={await serverLandingTheme()}>
+      <PlacementResultScreen
+        initialResult={data.result}
+        initialGoalRung={data.goalRung}
+        textbook={data.textbook}
+      />
+    </OnboardingShell>
   );
 }

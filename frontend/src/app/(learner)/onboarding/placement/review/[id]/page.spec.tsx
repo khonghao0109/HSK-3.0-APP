@@ -1,9 +1,10 @@
-import { isValidElement } from 'react';
+import { isValidElement, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import { PlacementReviewList } from '@/features/learner-placement/placement-review-list';
 import { getPlacementReview } from '@/features/learner-placement/placement-service';
+import { OnboardingShell } from '@/features/onboarding/onboarding-shell';
 import { BackendRequestError, normalizeApiFailure } from '@/lib/api/api-error';
 
 import PlacementReviewPage from './page';
@@ -15,6 +16,9 @@ vi.mock('next/navigation', () => ({
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND');
   }),
+}));
+vi.mock('@/features/learner-landing/server-landing-theme', () => ({
+  serverLandingTheme: () => Promise.resolve('dark'),
 }));
 vi.mock('@/features/learner-auth/server-learner-session', () => ({
   getServerLearnerSession: vi.fn(),
@@ -43,8 +47,13 @@ describe('PlacementReviewPage', () => {
     vi.mocked(getPlacementReview).mockResolvedValue({ id: 7, items: [] });
   });
 
-  it('renders the review of the attempt in the URL', async () => {
-    const element = await open('7');
+  it('renders the review of the attempt in the URL, in the theme of the cookie (Q548)', async () => {
+    const shell = (await open('7')) as ReactElement<
+      Parameters<typeof OnboardingShell>[0]
+    >;
+    expect(shell.type).toBe(OnboardingShell);
+    expect(shell.props.theme).toBe('dark');
+    const element = shell.props.children;
     if (!isValidElement<Parameters<typeof PlacementReviewList>[0]>(element)) {
       throw new Error('page did not return an element');
     }

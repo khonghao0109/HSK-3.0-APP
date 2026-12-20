@@ -1,4 +1,4 @@
-import { isValidElement } from 'react';
+import { isValidElement, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
@@ -7,6 +7,7 @@ import { getCourses } from '@/features/learner-course/course-service';
 import type { PlacementResult } from '@/features/learner-placement/placement-result-model';
 import { PlacementResultScreen } from '@/features/learner-placement/placement-result-screen';
 import { getLatestPlacementResult } from '@/features/learner-placement/placement-service';
+import { OnboardingShell } from '@/features/onboarding/onboarding-shell';
 import { getPublicLevels } from '@/features/onboarding/onboarding-service';
 import { BackendRequestError, normalizeApiFailure } from '@/lib/api/api-error';
 
@@ -17,6 +18,9 @@ vi.mock('next/navigation', () => ({
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
   useRouter: () => ({ replace: vi.fn() }),
+}));
+vi.mock('@/features/learner-landing/server-landing-theme', () => ({
+  serverLandingTheme: () => Promise.resolve('dark'),
 }));
 vi.mock('@/features/learner-auth/server-learner-session', () => ({
   getServerLearnerSession: vi.fn(),
@@ -69,7 +73,14 @@ const failure = (status: number) =>
   new BackendRequestError(normalizeApiFailure({ status }));
 
 async function props() {
-  const element = await PlacementResultPage();
+  const shell = (await PlacementResultPage()) as ReactElement<
+    Parameters<typeof OnboardingShell>[0]
+  >;
+  // Q548: in the theme of the cookie, with the effects of the steps before.
+  expect(shell.type).toBe(OnboardingShell);
+  expect(shell.props.theme).toBe('dark');
+  expect(shell.props.calm).toBeUndefined();
+  const element = shell.props.children;
   if (!isValidElement<Parameters<typeof PlacementResultScreen>[0]>(element)) {
     throw new Error('page did not return an element');
   }

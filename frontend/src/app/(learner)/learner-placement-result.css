@@ -1,0 +1,194 @@
+/* Hán Lộ — look of the placement result and review (Q548), on top of
+   learner-onboarding.css, which gives the colours and the frame. Layout stays
+   in learner.css (below 1024px) and learner-web-onboarding.css. */
+
+/* No sticky footer here; from 1024px the bar is 72px high and sticky. */
+html:has(.lp2.obn .prx) {
+  scroll-padding: 88px 0 16px;
+}
+
+.learner-app .lp2.obn {
+  .prx {
+    /* ---------- New colours ---------- */
+    --prx-gold: light-dark(#eebf72, #d9a855);
+    --prx-fold: light-dark(#c9964a, #a87a35);
+    --prx-face: #067a60; /* White on it: 5.3:1, in both themes. */
+    --prx-face-text: #ffffff;
+
+    /* ---------- Old tokens only these screens use ---------- */
+    --white: var(--lp-card); /* The tick of the sprite. */
+    --text-on-amber: var(--ob-note);
+    --jade-100: var(--lp-faint);
+    --ex-right-bg: var(--lp-faint);
+    --ex-right-border: var(--lp-accent);
+    --ex-wrong-text: var(--ob-danger);
+    --ex-wrong-border: var(--ob-danger-line);
+  }
+
+  /* ---------- What `.lp2` sets and this layout does not use ---------- */
+  .prx-title {
+    font-size: 1.5rem;
+    line-height: inherit;
+    letter-spacing: normal;
+  }
+  .prx-bar__title {
+    font-family: var(--font-sans);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: inherit;
+    letter-spacing: normal;
+  }
+  .prx .cn {
+    font-family: var(--font-cn);
+  }
+
+  /* ---------- Hero ---------- */
+  .prx-art__mist {
+    stop-color: var(--lp-line);
+  }
+  .prx-art__gold {
+    fill: var(--prx-gold);
+  }
+  .prx-art__fold {
+    fill: var(--prx-fold);
+  }
+  .prx-art__face {
+    fill: var(--prx-face);
+  }
+  .prx-art__text {
+    fill: var(--prx-face-text);
+    font-weight: 600;
+  }
+  .prx-art__fast {
+    fill: var(--ob-fast);
+  }
+  .prx-art__accent {
+    fill: var(--lp-accent);
+  }
+  .prx-art__ink {
+    fill: var(--lp-muted);
+  }
+
+  /* ---------- Buttons ---------- */
+  .prx .btn--outline {
+    border-color: var(--ob-control);
+
+    &:hover {
+      border-color: var(--lp-accent);
+    }
+  }
+  .prx-main {
+    isolation: isolate;
+    min-height: 60px;
+    padding-inline: var(--sp-5);
+    font-size: 1.125rem;
+  }
+
+  /* ---------- Theme button: level with the title of the review ---------- */
+  &:has(.prv) .obn-theme {
+    top: var(--sp-8);
+  }
+  .prv .prx-bar {
+    padding-right: 48px;
+  }
+
+  /* With a mouse: next to the theme button, not over the buttons below. */
+  @media (max-width: 1023px) and (hover: hover) and (pointer: fine) {
+    &:has(.prx) .lp2-pause {
+      position: absolute;
+      top: 10px;
+      right: calc(max(12px, 50% - 228px) + 52px);
+      bottom: auto;
+    }
+    &:has(.prv) .lp2-pause {
+      top: var(--sp-8);
+    }
+    .prv .prx-bar {
+      padding-right: 100px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .prx .prx-bar {
+      padding-right: 100px;
+      background: color-mix(in srgb, var(--lp-bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+    }
+    &:has(.prx) .obn-theme {
+      top: 14px;
+      right: 40px;
+    }
+    .prx-title {
+      font-size: var(--fs-2xl);
+      line-height: 1.25;
+    }
+    .prx-bar__title {
+      font-size: var(--fs-lg);
+    }
+    .prx-main {
+      min-height: 56px;
+      padding-inline: var(--sp-8);
+      font-size: var(--fs-lg);
+    }
+  }
+}
+
+/* Forced colours are drawn in learner.css. */
+@media (forced-colors: none) {
+  .learner-app .lp2.obn {
+    .prx-radar__grid {
+      stroke: var(--ob-control);
+      stroke-opacity: 0.5;
+    }
+    .prx-radar__area {
+      fill: color-mix(in srgb, var(--lp-accent) 18%, transparent);
+    }
+  }
+}
+
+/* ---------- Motion ---------- */
+@keyframes prx-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes prx-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .learner-app .lp2.obn:not([data-motion]) {
+    /* Entrance, under 0.8s; the review has no more than its first cards. */
+    .prx-body > *,
+    .prv-item:nth-child(-n + 3) {
+      animation: obn-rise 400ms var(--lp-ease) var(--d, 240ms) backwards;
+    }
+    .prx-body > :first-child {
+      --d: 40ms;
+    }
+    .prx-body > :nth-child(2) {
+      --d: 120ms;
+    }
+    /* Its cards come in by themselves. */
+    .prx-body > .prv-list {
+      animation: none;
+    }
+    .prv-item:nth-child(2) {
+      --d: 180ms;
+    }
+    .prv-item:nth-child(3) {
+      --d: 240ms;
+    }
+    .prx-bars .progress > span {
+      animation: prx-fill 400ms var(--lp-ease) 360ms backwards;
+    }
+    .prx-radar__area,
+    .prx-radar__dot {
+      transform-origin: 160px 150px; /* The centre of placement-radar.tsx. */
+      animation: prx-grow 400ms var(--lp-ease) 360ms backwards;
+    }
+  }
+}
