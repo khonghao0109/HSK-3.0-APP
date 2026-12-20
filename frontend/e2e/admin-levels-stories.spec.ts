@@ -154,7 +154,22 @@ test.describe('M5.4 — Cấp độ và Truyện (admin)', () => {
     const storyId = Number(/stories\/(\d+)$/u.exec(page.url())?.[1]);
     storiesToArchive.add(storyId);
 
-    await expect(page.getByLabel(/^Chữ Hán đoạn 2/u)).toHaveValue('他很高兴。');
+    const hanzi = page.getByLabel(/^Chữ Hán đoạn 2/u);
+    await expect(hanzi).toHaveValue('他很高兴。');
+    // A-P2b: chữ trong ô nhiều dòng không dính viền, ngày giờ không
+    // xuống dòng từng ký tự (cột hẹp ở 1024 tách giữa ngày và giờ).
+    await expect(hanzi).toHaveCSS('padding-top', '8px');
+    await expect(hanzi).toHaveCSS('padding-bottom', '8px');
+    const updated = await page
+      .locator('section[aria-labelledby="story-state-title"] dd')
+      .last()
+      .evaluate((cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return { text: cell.textContent, lines: range.getClientRects().length };
+      });
+    expect(updated.text).toMatch(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/u);
+    expect(updated.lines).toBeLessThanOrEqual(2);
     await expectAccessibleWithoutHorizontalScroll(page);
 
     await page.getByRole('radio', { name: 'Duyệt' }).check();
