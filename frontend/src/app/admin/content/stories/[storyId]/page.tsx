@@ -114,7 +114,7 @@ export default async function StoryDetailPage({
                 label={contentStatusLabel(story.status)}
               />
             </div>
-            <dl className="adm-facts adm-facts--two-col">
+            <dl className="adm-facts">
               <div>
                 <dt>Số đoạn</dt>
                 <dd>{initial.blocks.length}</dd>

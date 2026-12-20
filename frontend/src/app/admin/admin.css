@@ -571,6 +571,31 @@
   border-color: var(--adm-accent);
   box-shadow: var(--adm-focus-ring);
 }
+/* Ô nhiều dòng: chữ không dính viền trên và dưới. */
+.admin-app textarea.adm-input {
+  padding-block: var(--adm-sp-2);
+}
+/* Nút chọn tệp của trình duyệt theo kiểu nút phụ; tổng cao vẫn bằng ô nhập. */
+.admin-app .adm-input[type='file'] {
+  padding: var(--adm-sp-1);
+  line-height: 1.75rem;
+}
+.admin-app .adm-input[type='file']::file-selector-button {
+  height: 1.75rem;
+  margin: 0 var(--adm-sp-2) 0 0;
+  padding: 0 var(--adm-sp-3);
+  border: 1px solid var(--adm-border-default);
+  border-radius: var(--adm-r-sm);
+  background: var(--adm-faint);
+  color: var(--adm-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-app .adm-input[type='file']:disabled::file-selector-button {
+  opacity: 0.55;
+  cursor: default;
+}
 .admin-app select.adm-input {
   appearance: none;
   padding-right: 36px;
@@ -1406,6 +1431,12 @@
   .admin-app .adm-btn,
   .admin-app .adm-input {
     min-height: 2.75rem;
+  }
+  .admin-app .adm-input[type='file'] {
+    line-height: 2rem;
+  }
+  .admin-app .adm-input[type='file']::file-selector-button {
+    height: 2rem;
   }
   .admin-app .adm-icon-btn {
     width: 2.75rem;

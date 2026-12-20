@@ -125,6 +125,13 @@ async function expectAccessibleWithoutHorizontalScroll(page: Page) {
 }
 
 test.describe('M5.5 — trang Tổng quan', () => {
+  // Từ đã xuất bản học viên thấy được: xoá cả khi test đỏ giữa chừng.
+  test.afterEach(({}, testInfo) => {
+    queryDisposableDb(
+      `DELETE FROM "Word" WHERE hanzi = ${sqlLiteral(wordWithoutMeaning(rangeOf(testInfo).year))};`,
+    );
+  });
+
   test('số liệu, biểu đồ, bảng hoạt động đúng dữ liệu đã nạp; không lộ tên đầy đủ, email, IP', async ({
     page,
   }, testInfo) => {
@@ -182,9 +189,6 @@ test.describe('M5.5 — trang Tổng quan', () => {
         .locator('section[aria-labelledby="dash-words"] .dash-facts__alert')
         .first(),
     ).toHaveCSS('color', 'rgb(179, 38, 30)');
-    queryDisposableDb(
-      `DELETE FROM "Word" WHERE hanzi = ${sqlLiteral(wordWithoutMeaning(year))};`,
-    );
 
     const rows = page.locator('.dash-activity tbody tr');
     await expect(rows.first()).toContainText(`31/05/${year} 10:24`);

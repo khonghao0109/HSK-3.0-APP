@@ -15,7 +15,7 @@
 }
 .admin-app .adm-mb-done {
   margin: 0;
-  color: var(--adm-jade-800);
+  color: var(--adm-accent);
   font-size: var(--adm-fs-sm);
 }
 .admin-app .adm-mb-caption {

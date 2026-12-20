@@ -187,6 +187,14 @@ test.describe('M1.2a — Duyệt nghĩa tiếng Việt theo lô (admin)', () => 
     await expect(page.getByRole('checkbox')).toHaveCount(0);
     await expectAccessibleWithoutHorizontalScroll(page);
 
+    // A-P2b: nút chọn tệp theo màu admin, không phải nút xám của trình duyệt.
+    expect(
+      await page
+        .getByLabel('Tệp lô nghĩa (.json)')
+        .evaluate(
+          (input) => getComputedStyle(input, '::file-selector-button').color,
+        ),
+    ).toBe('rgb(6, 122, 96)');
     await page.getByLabel('Tệp lô nghĩa (.json)').setInputFiles({
       name: `batch-${f.nn}.json`,
       mimeType: 'application/json',

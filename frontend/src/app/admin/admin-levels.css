@@ -13,8 +13,9 @@
 }
 .admin-app .adm-level-stats > div {
   border: 1px solid var(--adm-border-default);
-  border-radius: var(--adm-r-md);
+  border-radius: var(--adm-r-lg);
   background: var(--adm-surface-card);
+  box-shadow: var(--adm-elev-1);
   padding: var(--adm-sp-3) var(--adm-sp-4);
 }
 .admin-app .adm-level-stats dt {
