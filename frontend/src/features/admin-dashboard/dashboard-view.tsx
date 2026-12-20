@@ -28,9 +28,11 @@ import {
  */
 const REMINDER_DAYS_SHOWN = 7;
 const DONUT_RADIUS = 63;
+/** Khe giữa hai lát (Q553), đo ở giữa bề dày vòng. */
+const DONUT_GAP = 2;
 /** Phần trăm → độ dài cung (`pathLength` làm lệch mối nối trên Chromium). */
-const arc = (percent: number) =>
-  Math.round(percent * 2 * Math.PI * DONUT_RADIUS) / 100;
+const arc = (percent: number, gap = 0) =>
+  Math.round(percent * 2 * Math.PI * DONUT_RADIUS - gap * 100) / 100;
 
 export function DashboardHeader({
   range,
@@ -241,6 +243,8 @@ function Empty({ children }: { children: ReactNode }) {
 function ScoreDistribution({ data }: { data: Dashboard }) {
   const total = data.exams.submissions;
   const rows = scoreSlices(data.scoreDistribution);
+  const slices = rows.filter((row) => row.count > 0);
+  const gap = slices.length > 1 ? DONUT_GAP : 0;
   return (
     <Card id="dash-dist" title="Phân bố điểm số">
       {total === 0 ? (
@@ -248,20 +252,18 @@ function ScoreDistribution({ data }: { data: Dashboard }) {
       ) : (
         <div className="dash-donut-wrap">
           <svg className="dash-donut" viewBox="0 0 156 156" aria-hidden="true">
-            {rows
-              .filter((row) => row.count > 0)
-              .map((row) => (
-                <circle
-                  className={`dash-stroke--${row.bucket}`}
-                  key={row.bucket}
-                  cx="78"
-                  cy="78"
-                  r={DONUT_RADIUS}
-                  strokeDasharray={`${arc(row.percent)} ${arc(100)}`}
-                  strokeDashoffset={-arc(row.start)}
-                  transform="rotate(-90 78 78)"
-                />
-              ))}
+            {slices.map((row) => (
+              <circle
+                className={`dash-stroke--${row.bucket}`}
+                key={row.bucket}
+                cx="78"
+                cy="78"
+                r={DONUT_RADIUS}
+                strokeDasharray={`${arc(row.share, gap)} ${arc(100)}`}
+                strokeDashoffset={-arc(row.start)}
+                transform="rotate(-90 78 78)"
+              />
+            ))}
             <text className="dash-donut__label" x="78" y="71">
               Tổng
             </text>

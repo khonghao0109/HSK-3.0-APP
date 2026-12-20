@@ -89,18 +89,27 @@ export function pointTrend(
   return trend(delta, `${formatDecimal(Math.abs(delta))} ${unit}`);
 }
 
-/** Phần trăm và điểm bắt đầu (0–100) của từng lát trên biểu đồ tròn. */
+/**
+ * Phần trăm thật (chú giải), cùng phần và điểm bắt đầu (0–100) để vẽ. Lát có
+ * bài luôn chiếm ít nhất 1% vòng để còn thấy; lát lớn nhất nhường phần đó.
+ */
 export function scoreSlices<T extends { count: number }>(
   rows: readonly T[],
-): Array<T & { percent: number; start: number }> {
-  const total = rows.reduce((sum, row) => sum + row.count, 0);
-  const percentOf = (count: number) =>
-    total === 0 ? 0 : (count / total) * 100;
+): Array<T & { percent: number; share: number; start: number }> {
+  const sum = (values: number[]) => values.reduce((all, one) => all + one, 0);
+  const total = sum(rows.map((row) => row.count));
+  const percents = rows.map(({ count }) =>
+    total === 0 ? 0 : (count / total) * 100,
+  );
+  const shares = percents.map((percent) =>
+    percent === 0 ? 0 : Math.max(percent, 1),
+  );
+  const excess = sum(shares) - sum(percents);
+  const largest = shares.indexOf(Math.max(...shares));
   return rows.map((row, index) => ({
     ...row,
-    percent: percentOf(row.count),
-    start: percentOf(
-      rows.slice(0, index).reduce((sum, before) => sum + before.count, 0),
-    ),
+    percent: percents[index] ?? 0,
+    share: (shares[index] ?? 0) - (index === largest ? excess : 0),
+    start: sum(shares.slice(0, index)) - (index > largest ? excess : 0),
   }));
 }

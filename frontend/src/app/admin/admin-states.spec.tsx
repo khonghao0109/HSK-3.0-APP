@@ -19,6 +19,31 @@ const css = readdirSync(__dirname)
   .filter((file) => file.endsWith('.css'))
   .map((file) => ({ file, text: readFileSync(join(__dirname, file), 'utf8') }));
 
+/** Values of the colour tokens, following aliases down to the hex. */
+const text = (name: string) =>
+  css.find(({ file }) => file === name)?.text ?? '';
+const admin = text('admin.css');
+const tokens = admin + text('admin-dashboard.css');
+const value = (name: string): string => {
+  const raw =
+    new RegExp(`^\\s*${name}: ([^;]+);`, 'mu').exec(tokens)?.[1] ?? '';
+  const alias = /^var\((--[\w-]+)\)$/u.exec(raw)?.[1];
+  return alias ? value(alias) : raw;
+};
+const luminance = (hex: string) => {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
+    const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (one: string, two: string) => {
+  const [dark = 0, light = 0] = [luminance(one), luminance(two)].sort(
+    (x, y) => x - y,
+  );
+  return (light + 0.05) / (dark + 0.05);
+};
+
 describe('admin states (UI-UP 3a, A-03, Q436, Q438)', () => {
   it('the shared boundary re-fetches with retry() and shows the Q436 sentence', () => {
     const retry = vi.fn();
@@ -146,13 +171,6 @@ describe('admin CSS (UI-UP 3a, A-01, A-04 to A-06)', () => {
   });
 
   it('A-F2b: the text of a solid button stays AA at rest and on hover', () => {
-    const admin = css.find(({ file }) => file === 'admin.css')?.text ?? '';
-    const value = (name: string): string => {
-      const raw =
-        new RegExp(`^\\s*${name}: ([^;]+);`, 'mu').exec(admin)?.[1] ?? '';
-      const alias = /^var\((--[\w-]+)\)$/u.exec(raw)?.[1];
-      return alias ? value(alias) : raw;
-    };
     // Only the declarations between this rule's own braces.
     const declared = (selector: string, property: string) => {
       const block = admin.split(`\n.admin-app ${selector} {`)[1]?.split('}')[0];
@@ -162,19 +180,6 @@ describe('admin CSS (UI-UP 3a, A-01, A-04 to A-06)', () => {
       )?.[1];
       const token = /^var\((--adm-[\w-]+)\)$/u.exec(raw ?? '')?.[1];
       return token ? value(token) : raw;
-    };
-    const luminance = (hex: string) => {
-      const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
-        const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
-        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    const contrast = (one: string, two: string) => {
-      const [dark = 0, light = 0] = [luminance(one), luminance(two)].sort(
-        (x, y) => x - y,
-      );
-      return (light + 0.05) / (dark + 0.05);
     };
     for (const rest of ['.adm-btn--primary', '.adm-btn--danger'])
       for (const selector of [rest, `${rest}:hover`]) {
@@ -186,6 +191,22 @@ describe('admin CSS (UI-UP 3a, A-01, A-04 to A-06)', () => {
           expect(hex, selector).toMatch(/^#[0-9a-f]{6}$/u);
         expect(contrast(color, background), selector).toBeGreaterThan(4.5);
       }
+  });
+
+  it('Q553: score chart keeps mint for 70 up, warning colours below, all ≥ 3:1', () => {
+    const score = [1, 2, 3, 4, 5].map((n) => value(`--dash-score-${n}`));
+    expect(score.slice(0, 3)).toEqual(
+      ['--adm-accent-strong', '--adm-accent', '--adm-mint'].map(value),
+    );
+    for (const hex of score)
+      expect(contrast(hex, value('--adm-card')), hex).toBeGreaterThanOrEqual(3);
+    const [amber = '', red = ''] = score.slice(3);
+    const channels = (hex: string) =>
+      [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+    const [ar = 0, ag = 0, ab = 0] = channels(amber);
+    const [rr = 0, rg = 0, rb = 0] = channels(red);
+    expect(ar > ag && ag > 2 * ab, 'amber').toBe(true);
+    expect(rr > 3 * rg && rr > 3 * rb, 'red').toBe(true);
   });
 
   it('A-F2b: every admin dialog is .adm-dialog, and only admin.css styles its frame', () => {

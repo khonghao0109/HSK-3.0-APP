@@ -14,6 +14,8 @@
 
 .admin-app {
   color-scheme: light;
+  /* Ô chọn gốc của trình duyệt (radio, checkbox) theo màu nhấn. */
+  accent-color: var(--adm-accent);
 
   /* ----- Màu (Q550): vế sáng của `--lp-*` trong (learner)/learner-shell.css.
      Chép giá trị, không import, để admin không kéo CSS khu học viên;
@@ -968,9 +970,6 @@
 }
 .admin-app .adm-flow-current__state[data-state='review'] {
   color: var(--adm-amber-text);
-}
-.admin-app .adm-flow-current__state[data-state='approved'] {
-  color: var(--adm-blue-text);
 }
 .admin-app .adm-flow-current__meta {
   font-size: var(--adm-fs-xs);
