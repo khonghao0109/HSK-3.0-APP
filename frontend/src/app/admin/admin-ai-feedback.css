@@ -23,11 +23,11 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.admin-app .aif-filter__btn:hover,
-.admin-app .aif-filter__btn[aria-pressed='true'] {
+.admin-app .aif-filter__btn:hover {
   color: var(--adm-text-strong);
 }
 .admin-app .aif-filter__btn[aria-pressed='true'] {
+  color: var(--adm-accent);
   font-weight: 600;
 }
 .admin-app .aif-filter__btn[aria-pressed='true']::after {
@@ -38,7 +38,7 @@
   bottom: 0;
   height: 3px;
   border-radius: 3px 3px 0 0;
-  background: var(--adm-jade-700);
+  background: var(--adm-accent);
 }
 .admin-app .aif-filter__btn:focus-visible {
   outline: 2px solid transparent;
@@ -63,7 +63,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--adm-jade-800);
+  color: var(--adm-accent);
   font: inherit;
   font-weight: 600;
   white-space: nowrap;

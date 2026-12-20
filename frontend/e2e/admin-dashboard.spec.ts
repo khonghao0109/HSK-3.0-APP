@@ -102,6 +102,10 @@ function consoleIssues(page: Page): string[] {
 
 async function expectAccessibleWithoutHorizontalScroll(page: Page) {
   await page.mouse.move(0, 0);
+  // Các khối hiện dần khi mở trang: chờ xong rồi mới đo tương phản.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((item) => item.finished)),
+  );
   const axe = await new AxeBuilder({ page }).include('main').analyze();
   expect(axe.violations).toEqual([]);
   const overflow = await page.evaluate(
@@ -166,6 +170,34 @@ test.describe('M5.5 — trang Tổng quan', () => {
       path: testInfo.outputPath('dashboard.png'),
       fullPage: true,
     });
+    // A-P1: bốn khối hiện dần một lần khi mở trang.
+    const blocks = page.locator('.dash-kpis, .dash-panels, .dash-activity');
+    await expect(blocks).toHaveCount(4);
+    for (const [reducedMotion, name] of [
+      ['no-preference', 'adm-fade-in'],
+      ['reduce', 'none'],
+    ] as const) {
+      await page.emulateMedia({ reducedMotion });
+      for (const block of await blocks.all())
+        await expect(block).toHaveCSS('animation-name', name);
+    }
+
+    const activity = page.locator('.dash-activity');
+    const wrap = activity.getByRole('region');
+    // Bảng ở đáy thẻ theo góc bo, vòng focus không bị cắt.
+    // Thẻ bo 16px, viền 1px: mép trong bo 15px.
+    for (const corner of ['left', 'right'])
+      await expect(wrap).toHaveCSS(`border-bottom-${corner}-radius`, '15px');
+    await page.keyboard.press('Tab');
+    await wrap.focus();
+    await expect(wrap).not.toHaveCSS('box-shadow', 'none');
+    for (const corner of ['left', 'right'])
+      await expect(wrap).toHaveCSS(`border-bottom-${corner}-radius`, '15px');
+    await expect(activity).toHaveCSS('overflow', 'visible');
+    await expect(
+      page.locator('section[aria-labelledby="dash-words"]'),
+    ).toHaveCSS('overflow', 'hidden');
+
     expect(issues).toEqual([]);
   });
 

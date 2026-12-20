@@ -1499,7 +1499,8 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .admin-app :is(.adm-btn, .adm-input, .adm-page-btn, .uo-tab) {
+  .admin-app
+    :is(.adm-btn, .adm-input, .adm-page-btn, .uo-tab, .aif-filter__btn) {
     transition:
       background-color var(--adm-dur-fast),
       border-color var(--adm-dur-fast),
