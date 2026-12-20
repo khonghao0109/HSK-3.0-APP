@@ -22,6 +22,8 @@ Importer chỉ đọc các phần manifest ghi, kiểm sha256 từng phần và 
 PO đồng ý dùng 19/11/2026 (Q357). Nạp: `npm run dictionary:import:strokes -- --manifest content/hanzi/makemeahanzi/graphics-hsk1-9/manifest.json`.
 App mobile đóng gói thêm trung tuyến đã lấy mẫu lại của cùng tệp này cho bộ so nét viết tay (M7.5a, Q419); xem
 `mobile/src/handwriting/`.
+Màn chào của app mobile còn đóng gói nguyên văn nét (`strokes`, `medians`) của hai chữ 汉 và 路 lấy từ cùng tệp này để vẽ chữ 汉路
+(M-P1, 20/12/2026); xem `mobile/src/ui/han-lo-strokes.ts`, test so với dữ liệu gốc ở `mobile/src/__tests__/welcome-art.test.js`.
 
 ## Thay đổi so với bản gốc (Arphic Public License §2a)
 
