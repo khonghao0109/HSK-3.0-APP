@@ -202,6 +202,11 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
           contrast(name, surface, side),
           `${name} on ${surface}`,
         ).toBeGreaterThanOrEqual(4.5);
+    for (const tone of ['', '-danger', '-warn'])
+      expect(
+        contrast(`--state-icon${tone}-fg`, `--state-icon${tone}-bg`, side),
+        `state icon${tone}`,
+      ).toBeGreaterThanOrEqual(4.5);
     for (const name of ['--text-on-brand-muted', '--text-on-brand-accent'])
       expect(
         contrast(name, '--surface-brand', side),
@@ -774,6 +779,8 @@ describe('learner-motion.css (Q423)', () => {
       '.learner-app .mo-page-in',
       '.learner-app .mo-stagger > *',
       '.learner-app .mo-feedback',
+      '.learner-app .toast',
+      '.learner-app :is(.state, .lesson-nf__body, .consent-banner)',
       '.learner-app .mo-feedback-icon',
       '.learner-app .done-medal:has(+ .done-burst)',
       '.learner-app .done-burst > i',

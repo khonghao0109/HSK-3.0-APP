@@ -39,6 +39,7 @@ export function LearnerBackButton({
   return (
     <a
       className={className}
+      data-back
       href={fallbackHref}
       onClick={handleClick}
       aria-label={ariaLabel}

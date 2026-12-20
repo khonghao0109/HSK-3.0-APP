@@ -21,6 +21,7 @@ import {
   seedExamIntroFixtures,
   type ExamIntroFixture,
 } from './support/learner-fixtures';
+import { settled } from './support/settled';
 
 // M4.5 B3: the exam history on the real backend. The fixture has no media, so
 // this spec stays clear of the media ingest ceiling of the shared database.
@@ -51,6 +52,7 @@ async function shot(
 
 async function audit(page: Page, state: string): Promise<void> {
   await page.waitForLoadState('networkidle');
+  await settled(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(AXE_TAGS)
     .analyze();

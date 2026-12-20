@@ -181,12 +181,23 @@
     animation: mo-fade-out var(--dialog-exit) both;
   }
 
-  /* Toast: in 200ms, out 150ms. */
-  .learner-app .mo-toast-in {
-    animation: mo-rise var(--dur) var(--ease-decelerate) both;
+  /* Toast: in 300ms. It leaves at once: an exit timed here would not start
+     again when a page reuses the box for a second message (sign-in). */
+  .learner-app .toast {
+    animation: mo-rise var(--dur-slow) var(--lp-ease) backwards;
   }
-  .learner-app .mo-toast-out {
-    animation: mo-fade-out var(--dur-fast) var(--ease-accelerate) both;
+
+  /* An empty, error or 404 block, and the consent banner, in one piece:
+     200ms, so it also suits the focus screens. */
+  .learner-app :is(.state, .lesson-nf__body, .consent-banner) {
+    animation: mo-rise var(--dur) var(--lp-ease) backwards;
+  }
+  /* LearnerBackButton: the arrow leans the way it goes. */
+  .learner-app [data-back] .icon {
+    transition: transform var(--dur) var(--lp-ease);
+  }
+  .learner-app [data-back]:is(:hover, :focus-visible) .icon {
+    transform: translateX(-3px);
   }
 
   /* Skeleton: a light band across, only while loading. */

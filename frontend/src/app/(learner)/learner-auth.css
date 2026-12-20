@@ -242,10 +242,6 @@ html:has(.lp2.au) {
       accent-color: var(--lp-accent);
     }
   }
-  .toast {
-    background: var(--lp-ink);
-    color: var(--lp-bg);
-  }
 
   /* ---------- Result views ---------- */
   .auth-result__icon {

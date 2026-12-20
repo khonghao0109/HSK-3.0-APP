@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { notFound } from 'next/navigation';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import LearnerError from './(learner)/error';
@@ -36,6 +39,28 @@ describe('root states outside /admin (UI-UP 3b, Q436, Q438)', () => {
       '/learn',
     );
     expect(document.body).not.toHaveTextContent(/AI|trợ lý|404/iu);
+  });
+
+  it('the two pages without the learner sheet keep its --lp-* colours', () => {
+    const read = (file: string) =>
+      readFileSync(join(__dirname, file), 'utf8').replace(/\s+/gu, ' ');
+    const root = read('styles.css');
+    const shell = read('(learner)/learner-shell.css');
+    for (const [state, lp] of [
+      ['navy', 'ink'],
+      ['jade', 'accent'],
+      ['canvas', 'bg'],
+      ['card', 'card'],
+      ['line', 'line'],
+      ['text', 'text'],
+      ['glow', 'glow'],
+    ]) {
+      const value = new RegExp(`--lp-${lp}: (light-dark\\(.+?\\));`, 'u').exec(
+        shell,
+      )?.[1];
+      expect(value, lp).toBeDefined();
+      expect(root, state).toContain(`--state-${state}: ${value};`);
+    }
   });
 
   function renderError(error: Error & { digest?: string }) {

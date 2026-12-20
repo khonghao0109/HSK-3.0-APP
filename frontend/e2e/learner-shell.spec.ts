@@ -155,6 +155,32 @@ test.describe('Learner frame (Q545)', () => {
     ).toHaveCount(0);
   });
 
+  test('the first Tab offers a way past the menu, to the content (L-F2a)', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    for (const route of ['/learn', '/learn/videos', '/learn/missing']) {
+      await page.goto(route);
+      const skip = page.getByRole('link', { name: 'Đến nội dung chính' });
+      await expect(skip).not.toBeInViewport();
+      await page.keyboard.press('Tab');
+      await expect(skip).toBeFocused();
+      await expect(skip).toBeInViewport({ ratio: 1 });
+      expect((await skip.boundingBox())!.height).toBeGreaterThanOrEqual(43.9);
+      await page.keyboard.press('Enter');
+      const main = page.getByRole('main');
+      await expect(main).toBeFocused();
+      await expect(skip).not.toBeInViewport();
+      await page.keyboard.press('Tab');
+      expect(
+        await main.evaluate((item) => item.contains(document.activeElement)),
+        route,
+      ).toBe(true);
+      expect(new URL(page.url()).hash).toBe('');
+    }
+  });
+
   test('focus screens keep their own frame, in the colours of the home page', async ({
     page,
     baseURL,

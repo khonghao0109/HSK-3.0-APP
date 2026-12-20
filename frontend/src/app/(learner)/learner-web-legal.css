@@ -377,9 +377,9 @@
   gap: var(--sp-2) var(--sp-3);
   margin: var(--sp-3) var(--sp-4) 0;
   padding: var(--sp-3) var(--sp-4);
-  border: 1px solid var(--jade-200);
-  border-radius: var(--r-md);
-  background: var(--jade-50);
+  border: 1px solid var(--lp-line);
+  border-radius: var(--r-lg);
+  background: var(--lp-faint);
   font-size: var(--fs-sm);
   color: var(--text-body);
 }

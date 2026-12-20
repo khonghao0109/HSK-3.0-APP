@@ -278,15 +278,15 @@
   --dialog-exit: var(--dur-fast) var(--ease-accelerate);
   --feedback-enter: var(--dur) var(--ease-decelerate);
   /* Trạng thái rỗng/lỗi dùng chung (learner-states.css, mẫu state-*). */
-  --state-icon-bg: var(--surface-success);
+  --state-icon-bg: var(--lp-faint);
   --state-icon-fg: var(--jade-800);
   --state-icon-ring: var(--jade-200);
-  --state-icon-danger-bg: var(--feedback-wrong-bg);
-  --state-icon-danger-fg: var(--feedback-wrong-text);
-  --state-icon-danger-ring: var(--feedback-wrong-border);
-  --state-icon-warn-bg: var(--amber-100);
-  --state-icon-warn-fg: var(--text-on-amber);
-  --state-icon-warn-ring: var(--amber-500);
+  --state-icon-danger-bg: light-dark(#fdeceb, #3b1f20);
+  --state-icon-danger-fg: light-dark(#b3261e, #ffb0a8);
+  --state-icon-danger-ring: light-dark(#e9aaa4, #7d4441);
+  --state-icon-warn-bg: light-dark(#fff4d6, #3a2f12);
+  --state-icon-warn-fg: light-dark(#7a5300, #f3cf7a);
+  --state-icon-warn-ring: light-dark(#b27a00, #f5b40a);
   --skeleton-bg: var(--surface-skeleton);
   --skeleton-band: var(--surface-canvas);
   /* Q430: dots of the completion celebration (done-burst.tsx). */
@@ -721,23 +721,18 @@ html:has(.learner-app) {
 }
 
 .learner-app .toast {
-  background: var(--surface-brand);
-  color: var(--white);
-  border-radius: var(--r-md);
-  padding: var(--sp-3) var(--sp-4);
+  /* The colours of the page, swapped: dark on light and light on dark. */
+  background: var(--lp-ink);
+  color: var(--lp-bg);
+  border-radius: var(--r-lg);
+  padding: var(--sp-3) var(--sp-5);
   font-size: var(--fs-md);
-  box-shadow: var(--shadow-float);
+  box-shadow:
+    0 16px 40px -16px var(--lp-shadow),
+    var(--shadow-float);
   display: flex;
   gap: var(--sp-3);
   align-items: center;
-  animation: toast-in var(--dur) ease-out;
-}
-
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
 }
 
 /* ---------- App Shell ---------- */
@@ -3206,8 +3201,8 @@ html:has(.learner-app) {
   height: 72px;
   margin-bottom: var(--sp-2);
   border-radius: var(--r-lg);
-  background: var(--cream-100);
-  color: var(--stone-600);
+  background: var(--lp-faint);
+  color: var(--lp-accent);
 }
 
 .learner-app .lesson-nf__art .icon {
@@ -3234,7 +3229,7 @@ html:has(.learner-app) {
   overflow-wrap: break-word;
 }
 
-/* As "Tiếp tục học" (Q42): >= 44px, solid jade-800, white text 5.3:1. */
+/* As "Tiếp tục học" (Q42): >= 44px, the colours of a primary button. */
 .learner-app .lesson-nf__cta {
   display: flex;
   align-items: center;
@@ -3244,13 +3239,17 @@ html:has(.learner-app) {
   margin-top: var(--sp-3);
   padding: var(--sp-2) var(--sp-4);
   border-radius: 10px;
-  background: var(--jade-800);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
   font-size: 0.875rem;
   font-weight: 600;
   text-align: center;
   text-decoration: none;
   overflow-wrap: break-word;
+}
+
+.learner-app .lesson-nf__cta:hover {
+  background: var(--action-primary-hover);
 }
 
 /* ---------- 02-04/02-05 Bài luyện tập (M2.5b, Q45–Q50) ---------- */
