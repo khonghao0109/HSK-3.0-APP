@@ -61,7 +61,7 @@ Trạng thái: ✅ xong, 🟡 chờ review, 🔄 đang làm, ⬜ chưa làm. "Ph
 | Đợt | Nội dung | Route / phần dùng chung | Phụ thuộc | Ước lượng, đường tách |
 | --- | --- | --- | --- | --- |
 | ✅ M-F1 | Token mint, đường cong `Easing.bezier(0.16,1,0.3,1)`, nền gốc, màn chờ font | `tokens.ts` (lớp ngữ nghĩa), `_layout`, `/`, các màn dev; `theme-contrast.test.js` + 12 test màu | – | 300–600 |
-| ⬜ M-F2a | Thanh trên sáng mint thay navy (Q551), tab bar có vạch trượt (`useFollow`); `StatusBar` gom vào component header | AppBar, DictionaryBar, BarButton, FlowHeader, OnboardingFrame, AuthFrame, LegalScreen; xoá `ComingSoonTab` không dùng | M-F1 | 500–900; StatusBar đặt riêng ở 35 route thì để từng đợt trang đổi |
+| ✅ M-F2a | Thanh trên sáng mint thay navy (Q551), tab bar có vạch trượt (`useFollow`); `StatusBar` gom vào component header | AppBar, DictionaryBar, BarButton, FlowHeader, OnboardingFrame, AuthFrame, LegalScreen; xoá `ComingSoonTab` không dùng | M-F1 | 500–900; StatusBar đặt riêng ở 35 route thì để từng đợt trang đổi |
 | ⬜ M-F2b | Thành phần: nút co khi nhấn, toast, Dialog/FadeModal nổi lên trên nền mint, report-dialog, ScreenState có skeleton, StateBlock, StaleBanner, ErrorAlert, ProgressBar, Medal, DoneScreen (bỏ navy đặc), ô nhập có quầng focus, thẻ, helper hiện dần `useEntrance`; **màn 404 (`+not-found.tsx`) và ErrorBoundary ở `_layout`** (Q552) | `mobile/src/ui/**` | M-F2a | 600–1.000 |
 | ⬜ M-P1 | Chào, đăng nhập (chữ 汉路 SVG chuyển động ở `/welcome`, dùng `react-native-svg` có sẵn) | `/welcome`, `/sign-in`, `/sign-up`, `/forgot-password`, `/auth/oauth`, `/session-expired` | M-F2b | 500–900 |
 | ⬜ M-P2 | Consent, pháp lý, hồ sơ, thông báo | `/consent`, `/privacy`, `/terms`, `/profile`, `/notifications` | M-F2b | 500–800 |

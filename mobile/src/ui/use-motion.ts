@@ -24,12 +24,12 @@ export function useEntrance({ duration, easing = motion.ease, delay = 0 }: Timin
 
 /**
  * Follows `target`: drawn there at first, then moving to each new one. null when nothing may move: draw `target`
- * itself then. Not `setValue`: on iOS a jump of a value already on screen lost to the render that asked for it.
+ * itself then. `from`: where it was before this component appeared. Not `setValue`: on iOS a jump of a value already on screen lost to the render that asked for it.
  */
-export function useFollow(target: number, { duration, easing = motion.ease }: Timing): Animated.Value | null {
+export function useFollow(target: number, { duration, easing = motion.ease, from = target }: Timing & { from?: number }): Animated.Value | null {
   const still = useReducedMotion() !== false;
-  const [value] = useState(() => new Animated.Value(target));
-  const at = useRef(target);
+  const [value] = useState(() => new Animated.Value(from));
+  const at = useRef(from);
   useEffect(() => {
     if (at.current === target) return;
     at.current = target;

@@ -1,6 +1,5 @@
 /** "Thi thử": the list of mock exams (web learn/exam/page.tsx, Q209–Q214, Q226), M7.7c Pha E; one "Lịch sử thi" link in the list head (Q243), Pha F. */
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -82,7 +81,6 @@ export default function ExamListScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <DictionaryBar
         title={EXAM_LIST.title}
         backLabel={EXAM_LIST.back}
@@ -186,7 +184,7 @@ export default function ExamListScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: space[4] },
   mainLarge: { paddingHorizontal: space[3] },

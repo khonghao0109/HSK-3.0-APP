@@ -1,6 +1,5 @@
 /** Tra từ — mockup dictionary.html; behaviour of the web (M7.7c Pha C). */
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -60,7 +59,6 @@ export default function DictionaryScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <DictionaryBar
         title="Từ điển"
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
@@ -172,8 +170,7 @@ function ResultRow({ row, top }: { row: WordRow; top: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  // Navy under the status bar like every app-bar screen; the body keeps the canvas (Q551).
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingTop: 14, paddingHorizontal: 18, paddingBottom: space[6] },
   mainLarge: { paddingHorizontal: 12 },

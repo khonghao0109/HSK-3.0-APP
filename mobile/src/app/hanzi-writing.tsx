@@ -5,7 +5,6 @@
  * Opened from "Xem cách viết Hán tự" of the word page with ?hanzi=<word>.
  */
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -67,7 +66,6 @@ export default function HanziWritingScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <DictionaryBar
         title="Luyện viết Hán tự"
         onBack={leave}
@@ -176,7 +174,7 @@ export default function HanziWritingScreen() {
 const GRID_SOLID = '#e7c3be'; // the mockup's 米 grid (ux-a.css .uxa-board__grid--solid)
 const GRID = '#d9a8a2'; // --uxa-grid
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { gap: space[3], padding: space[4], paddingTop: space[3], paddingBottom: space[8] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },

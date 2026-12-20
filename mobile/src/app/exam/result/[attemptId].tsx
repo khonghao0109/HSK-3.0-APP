@@ -4,7 +4,6 @@
  * Q220, Q237): when that read fails they are left out and the result stays whole.
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -224,7 +223,6 @@ export default function ExamResultScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <DictionaryBar
         title={EXAM_RESULT.title}
         // From the history the back does not go to the intro: the bar's own generic label.
@@ -233,7 +231,7 @@ export default function ExamResultScreen() {
         end={
           // Words at every text size, as the web bar; they wrap within half the bar and the title takes the rest.
           <Pressable accessibilityRole="button" accessibilityLabel={EXAM_RESULT.history} onPress={openExamHistory} style={[styles.history, { maxWidth: width / 2 }]}>
-            <Icon name="history" size={18} strokeWidth={2} color="#ffffff" />
+            <Icon name="history" size={18} strokeWidth={2} />
             <Text style={styles.historyText}>{EXAM_RESULT.history}</Text>
           </Pressable>
         }
@@ -261,13 +259,13 @@ export default function ExamResultScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: space[4] },
   mainLarge: { paddingHorizontal: space[3] },
   column: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', gap: space[3] },
   history: { flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, paddingHorizontal: space[2] },
-  historyText: { flexShrink: 1, fontFamily: font.sansMedium, fontSize: fontSize.xs, color: '#ffffff' },
+  historyText: { flexShrink: 1, fontFamily: font.sansMedium, fontSize: fontSize.xs, color: semantic.textStrong },
   preview: { gap: space[2], padding: space[4], borderRadius: radius.lg, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   previewTitle: { fontFamily: font.sansBold, fontSize: fontSize.base, color: semantic.textStrong },
   link: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: MIN_TOUCH, paddingLeft: space[2] },

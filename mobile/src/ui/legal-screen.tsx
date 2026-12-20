@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -82,8 +81,6 @@ function Block({ block }: { block: LegalBlock }) {
 export function LegalScreen({ type }: { type: 'terms' | 'privacy' }) {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {/* Light icons on the navy app bar (the root layout's default is dark). */}
-      <StatusBar style="light" />
       {/* Web LearnerBackButton: back, or the start page when there is nothing to go back to. */}
       <AppBar title={LEGAL[type].bar} backLabel={LEGAL.back} fallback="/" />
       <ScrollView style={styles.body} contentContainerStyle={styles.page}>
@@ -96,7 +93,7 @@ export function LegalScreen({ type }: { type: 'terms' | 'privacy' }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   page: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', padding: space[5], gap: space[3], paddingBottom: space[10] },
   h1: { fontFamily: font.sansBold, fontSize: fontSize.xl, color: semantic.textStrong },

@@ -80,9 +80,9 @@ export const obStyles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: semantic.borderDefault,
-    backgroundColor: color.cream100,
+    backgroundColor: semantic.surfaceBand,
   },
-  noteText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.stone700 },
+  noteText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
 });
 
 const styles = StyleSheet.create({
@@ -91,10 +91,10 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', marginLeft: -11 },
   back: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   dots: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 18 },
-  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#e2e6ec' },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: semantic.borderStrong },
   dotOn: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.jade600 },
   step: { width: MIN_TOUCH, textAlign: 'right', fontFamily: font.sansMedium, fontSize: 15, color: color.navy900 },
   title: { marginTop: 26, fontFamily: font.serifBold, fontSize: 21.4, lineHeight: 28, color: color.navy900 },
-  sub: { marginTop: 6, fontFamily: font.sans, fontSize: 15, lineHeight: 22, color: color.stone700 },
+  sub: { marginTop: 6, fontFamily: font.sans, fontSize: 15, lineHeight: 22, color: semantic.textMuted },
   footer: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingHorizontal: 21, paddingTop: 12, paddingBottom: 24 },
 });

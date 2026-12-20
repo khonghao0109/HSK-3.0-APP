@@ -11,6 +11,7 @@ import { SessionProvider, useSessionStatus } from '../auth/session-context';
 import { ReminderSync } from '../reminders/reminder-sync';
 import { FONT_ASSETS } from '../theme/fonts';
 import { semantic } from '../theme/tokens';
+import { useSwitchingTab } from '../ui/tab-bar';
 import { useReducedMotion } from '../ui/use-reduced-motion';
 
 /** Never block startup on fonts: after this, render with whatever has loaded (system font fallback). */
@@ -34,6 +35,7 @@ function MotionSetting() {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
   const [timedOut, setTimedOut] = useState(false);
+  const switchingTab = useSwitchingTab();
   useSweepLeftoverTakes();
   useEffect(() => {
     const timer = setTimeout(() => setTimedOut(true), FONT_WAIT_MS);
@@ -49,7 +51,14 @@ export default function RootLayout() {
       <ExpiredSessionRedirect />
       <ReminderSync />
       <MotionSetting />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: semantic.surfaceCanvas } }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: semantic.surfaceCanvas },
+          // Q551: a transition of the whole screen would hide the mark sliding in the tab bar.
+          animation: switchingTab ? 'none' : 'default',
+        }}
+      >
         {/* Leaving the test asks first: no swipe back out of it. */}
         <Stack.Screen name="onboarding/placement/test/index" options={{ gestureEnabled: false }} />
         <Stack.Screen name="exam/attempt/[attemptId]" options={{ gestureEnabled: false }} />

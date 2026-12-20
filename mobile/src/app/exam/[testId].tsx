@@ -1,6 +1,5 @@
 /** "Giới thiệu đề": the facts of one mock exam, then start or resume (web learn/exam/[testId] + exam-start-button), M7.7c Pha E. */
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -87,7 +86,6 @@ export default function ExamIntroScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <DictionaryBar title={EXAM_INTRO.title} backLabel={EXAM_INTRO.back} onBack={() => (router.canGoBack() ? router.back() : router.replace('/exam'))} />
       <ScrollView style={styles.body} contentContainerStyle={[styles.main, large && styles.mainLarge, { paddingBottom: space[6] + insets.bottom }]}>
         <View style={styles.column}>
@@ -171,7 +169,7 @@ export default function ExamIntroScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: space[4] },
   mainLarge: { paddingHorizontal: space[3] },

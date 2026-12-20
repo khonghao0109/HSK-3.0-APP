@@ -8,7 +8,6 @@
 import { CameraView } from 'expo-camera';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -184,7 +183,6 @@ export default function OcrScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       {/* iOS swipe-back starts at the left edge and took a left-to-right stroke on the pad as "go back" (Simulator). */}
       <Stack.Screen options={{ gestureEnabled: tab !== 'handwriting' }} />
-      <StatusBar style="light" />
       <DictionaryBar
         title="Nhận diện chữ viết / OCR"
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
@@ -354,7 +352,7 @@ function SideButton({ icon, text, label, disabled, onPress }: SideProps) {
 
 const CORNER = 28;
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   tabs: { flexDirection: 'row', gap: space[2], paddingHorizontal: space[4], paddingVertical: space[3], backgroundColor: semantic.surfaceCanvas },
   tab: { flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   tabOn: { backgroundColor: color.jade800, borderColor: color.jade800 },

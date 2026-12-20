@@ -4,7 +4,6 @@
  * speed, shadowing (record and play back on the phone, no score), and the words of the video with "Lưu để ôn".
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -99,7 +98,6 @@ export default function VideoScreen() {
   );
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <DictionaryBar title="Video bài học" backLabel="Quay lại danh sách video" onBack={() => (router.canGoBack() ? router.back() : router.replace('/videos'))} />
       {data ? (
         <LessonAudioProvider>
@@ -520,7 +518,7 @@ function SaveButton({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   column: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center' },
   stage: { aspectRatio: 16 / 9, backgroundColor: '#000000' },

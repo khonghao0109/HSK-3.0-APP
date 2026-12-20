@@ -1,7 +1,6 @@
 /** Chi tiết từ — mockups word.html and word-full.html, merged as the web page does (M7.7c Pha C). */
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -45,7 +44,6 @@ export default function WordRoute() {
 function Frame({ title, backLabel, end, children }: { title?: string; backLabel?: string; end?: ReactNode; children: ReactNode }) {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <DictionaryBar title={title} backLabel={backLabel} onBack={back} end={end} />
       <SafeAreaView style={styles.body} edges={['bottom']}>
         {children}
@@ -233,7 +231,7 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   // The canvas, as the rest of the app (Q551).
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   state: { flexGrow: 1, justifyContent: 'center', padding: space[4] },

@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -61,8 +60,6 @@ export default function CoursesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {/* Light icons on the navy app bar (the root layout's default is dark). */}
-      <StatusBar style="light" />
       <AppBar title="Khoá học" backLabel="Quay lại Trang chủ" fallback="/home" />
       <ScrollView style={styles.body} contentContainerStyle={styles.content}>
         {!data ? (
@@ -172,7 +169,7 @@ export default function CoursesScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   // course.css `.mc-body`, `.mc-h1`, `.mc-lead`, `.mc-note`, `.mc-card`, `.mc-actions`.
   content: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingTop: 18, paddingHorizontal: 16, paddingBottom: 24, gap: 14 },

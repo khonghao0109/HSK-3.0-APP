@@ -5,7 +5,6 @@
  * No quiet hours, no weekdays (PO 11/12).
  */
 import * as Notifications from 'expo-notifications';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -80,7 +79,6 @@ export default function NotificationsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <AppBar title={REMINDER_COPY.row} backLabel={LEGAL.back} fallback="/profile" />
       <ScrollView style={styles.body} contentContainerStyle={styles.content}>
         {status !== 'ready' ? (
@@ -133,8 +131,7 @@ export default function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  // Navy behind the status bar, as every screen with the app bar (privacy.tsx, profile.tsx).
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   content: { padding: space[4], alignItems: 'center' },
   card: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, gap: space[3], padding: space[4], borderRadius: radius.lg, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
