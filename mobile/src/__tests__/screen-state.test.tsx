@@ -42,7 +42,7 @@ describe('a state with a way out', () => {
     expect(groupOf(retry())).toBeNull();
     const message = groupOf(screen.getByText(STATE_TEXT.offline));
     expect(message?.props.accessibilityRole).toBe('alert');
-    expect(message?.props.accessibilityLiveRegion).toBe('polite');
+    expect(message?.props.accessibilityLiveRegion).toBeUndefined();
   });
 
   it('does the same for a warning block with its own action', async () => {

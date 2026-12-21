@@ -31,7 +31,7 @@ export function ExamListeningBar({ title, phase, remainingSeconds, positionRatio
     <View accessibilityLabel={`Âm thanh ${title}`} style={[styles.bar, { paddingBottom: space[2] + insets.bottom }]}>
       <View style={styles.row}>
         <Icon name="volume" size={20} color={color.navy900} />
-        <Text accessibilityLiveRegion="polite" style={[styles.status, phase === 'error' && styles.error]}>
+        <Text style={[styles.status, phase === 'error' && styles.error]}>
           {status}
         </Text>
         {/* Outside the live region: a ticking clock is not read out every second. */}

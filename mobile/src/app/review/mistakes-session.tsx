@@ -120,7 +120,7 @@ function Done({ total, answers }: { total: number; answers: ReadonlyMap<number, 
   const text = total === 0 ? null : T.doneText(sessionTally(total, answers));
   useAnnounce(text ? `${title}. ${text}` : title);
   return (
-    <View style={styles.center} accessibilityLiveRegion="polite">
+    <View style={styles.center}>
       <StateBlock icon="check-circle" title={text ? title : undefined} text={text ?? title}>
         <Button label={T.back} size="md" onPress={toList} />
       </StateBlock>

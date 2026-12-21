@@ -101,7 +101,7 @@ export function ProfileAi() {
         <View style={styles.block}>
           {ai?.available || ai?.hasHistory ? <Row icon="trash" title={PROFILE_AI.clearRow} detail={PROFILE_AI.clearHelper} onPress={() => setAsking(true)} /> : null}
           {notice ? (
-            <Text accessibilityLiveRegion="polite" style={styles.notice}>
+            <Text style={styles.notice}>
               {notice}
             </Text>
           ) : null}

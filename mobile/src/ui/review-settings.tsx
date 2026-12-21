@@ -130,7 +130,7 @@ export function ReviewSettings({ onClose, onSaved }: { onClose: () => void; onSa
               ))}
             </View>
             {message ? (
-              <Text accessibilityLiveRegion="polite" style={[styles.message, status !== 'saved' && styles.error]}>
+              <Text style={[styles.message, status !== 'saved' && styles.error]}>
                 {message}
               </Text>
             ) : null}

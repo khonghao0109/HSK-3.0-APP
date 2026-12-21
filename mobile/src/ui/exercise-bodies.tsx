@@ -322,7 +322,7 @@ export function Dictation({
         style={[styles.input, styles.textarea, exercise.inputMode === 'hanzi' && styles.cnInput]}
       />
       {hanTyped && (
-        <Text style={styles.dictationWarn} accessibilityRole="alert" accessibilityLiveRegion="polite">
+        <Text style={styles.dictationWarn} accessibilityRole="alert">
           {PINYIN_ONLY}
         </Text>
       )}

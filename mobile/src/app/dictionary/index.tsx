@@ -113,12 +113,12 @@ export default function DictionaryScreen() {
             ))}
           </View>
         </View>
-        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.count}>
+        <Text accessibilityRole="header" style={styles.count}>
           {heading}
         </Text>
         {problem === 'slow' ? (
           <View style={styles.slow}>
-            <Text accessibilityLiveRegion="polite" style={styles.slowText}>
+            <Text style={styles.slowText}>
               {SLOW_DOWN}
             </Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Thử lại" onPress={search.retry} style={styles.slowRetry}>

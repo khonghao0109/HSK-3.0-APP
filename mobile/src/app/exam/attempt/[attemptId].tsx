@@ -155,7 +155,7 @@ export default function ExamRoomScreen() {
               ) : null}
             </View>
             {room.low ? (
-              <Text accessibilityLiveRegion="polite" style={styles.low}>
+              <Text style={styles.low}>
                 {EXAM_LOW_NOTICE}
               </Text>
             ) : null}
@@ -296,7 +296,7 @@ function Locked({ room, lock, attemptId, testId }: { room: ExamRoom; lock: ExamL
   return (
     <View style={styles.locked}>
       {/* The message alone is one element: VoiceOver cannot reach a button inside an `accessible` view. */}
-      <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite">
+      <View accessible accessibilityRole="alert">
         <Text style={styles.lockedText}>{LOCK_TEXT[lock]}</Text>
         {room.unsaved > 0 ? <Text style={styles.lockedText}>{lock === 'submitted' ? EXAM_UNSAVED_BEFORE_SUBMIT : EXAM_UNSAVED_BEFORE_EXPIRY}</Text> : null}
       </View>
@@ -307,7 +307,7 @@ function Locked({ room, lock, attemptId, testId }: { room: ExamRoom; lock: ExamL
         </View>
       ) : room.resultUnconfirmed ? (
         <View style={styles.lockedActions}>
-          <View accessible accessibilityLiveRegion="polite">
+          <View accessible>
             <Text style={styles.lockedText}>{EXAM_RESULT.unavailableTitle}</Text>
             <Text style={styles.lockedNote}>{EXAM_RESULT.unavailableText}</Text>
           </View>

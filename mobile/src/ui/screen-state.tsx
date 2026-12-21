@@ -24,6 +24,7 @@ export function StateBlock({
   tone = 'jade',
   title,
   text,
+  live = true,
   children,
 }: {
   icon: IconName;
@@ -31,13 +32,15 @@ export function StateBlock({
   title?: string;
   text: string;
   children?: ReactNode;
+  /** False when the caller announces the text itself (useAnnounce), so it is not read twice. */
+  live?: boolean;
 }) {
   const t = TONE[tone];
   const alert = tone !== 'jade';
   return (
     <Rise style={styles.state}>
       {/* Only the message is one element: iOS VoiceOver cannot reach a button inside an `accessible` view. */}
-      <View style={styles.message} accessible={alert} accessibilityRole={alert ? 'alert' : undefined} accessibilityLiveRegion={alert ? 'polite' : undefined}>
+      <View style={styles.message} accessible={alert} accessibilityRole={alert ? 'alert' : undefined} accessibilityLiveRegion={alert && live ? 'polite' : undefined}>
         <View style={[styles.icon, { backgroundColor: t.bg, borderColor: t.line }]}>
           <Icon name={icon} size={28.8} color={t.fg} />
         </View>
@@ -89,6 +92,7 @@ export function ScreenState({ status, title, compact, onRetry }: { status: Resou
         tone={status === 'offline' ? 'danger' : 'warn'}
         title={title}
         text={text}
+        live={false}
       >
         {/* The mockup's `.btn`: icon beside the word. The large button pins a leading icon over the label here. */}
         <Button label="Thử lại" size="md" style={styles.retry} leading={<Icon name="refresh" color={color.paper} />} onPress={onRetry} />
@@ -99,10 +103,11 @@ export function ScreenState({ status, title, compact, onRetry }: { status: Resou
 
 /** Data is still on screen but the refresh failed: say so and offer "Thử lại" (no offline storage). */
 export function StaleBanner({ status, onRetry }: { status: ResourceStatus; onRetry: () => void }) {
+  useAnnounce(status === 'offline' ? STATE_TEXT.offline : status === 'error' ? STATE_TEXT.error : null);
   if (status !== 'offline' && status !== 'error') return null;
   return (
     <Rise style={styles.banner}>
-      <View style={styles.bannerMessage} accessible accessibilityRole="alert" accessibilityLiveRegion="polite">
+      <View style={styles.bannerMessage} accessible accessibilityRole="alert">
         <Icon name={status === 'offline' ? 'wifi-off' : 'alert-triangle'} size={18} color={TONE.danger.fg} />
         <Text style={styles.bannerText}>{status === 'offline' ? STATE_TEXT.offline : STATE_TEXT.error}</Text>
       </View>

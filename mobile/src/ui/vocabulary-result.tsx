@@ -108,7 +108,7 @@ export function SaveForReview({ wordIds }: { wordIds: number[] }) {
   return (
     <View style={styles.save}>
       {state === 'failed' ? (
-        <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.saveFailed}>
+        <Text accessibilityRole="alert" style={styles.saveFailed}>
           {SAVE_FAILED}
         </Text>
       ) : null}

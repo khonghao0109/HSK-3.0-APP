@@ -928,7 +928,7 @@ describe('Hồ sơ: accessibility', () => {
     await showServer((call) => (call.path === DELETION ? fail(400, 'INVALID_PASSWORD') : undefined));
     await press(EXPORT_ROW);
     await press('Gửi yêu cầu');
-    expect(screen.getByText(REQUESTED).props.accessibilityLiveRegion).toBe('polite');
+    expect(screen.getByText(REQUESTED).props.accessibilityLiveRegion).toBeUndefined();
     await press(DELETE_ROW);
     await type(PASSWORD);
     await confirmDeletion();

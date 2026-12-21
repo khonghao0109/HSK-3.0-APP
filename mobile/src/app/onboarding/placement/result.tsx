@@ -140,7 +140,7 @@ function ResultBody({
           <View style={styles.actions}>
             {applied ? (
               <>
-                <Note icon="check-circle" text={APPLIED} live />
+                <Note icon="check-circle" text={APPLIED} />
                 <MainButton ref={main} label="Vào lộ trình" onPress={() => resetTo('/home')} />
               </>
             ) : textbook ? (
@@ -156,7 +156,7 @@ function ResultBody({
 
             {problem && !applied ? (
               <Rise style={styles.alert}>
-                <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.alertText}>
+                <Text accessible accessibilityRole="alert" style={styles.alertText}>
                   {problem.message}
                 </Text>
                 {problem.action === 'apply' || problem.action === 'reload' ? (
@@ -219,9 +219,9 @@ function MainButton({ ref, label, busy, onPress }: { ref: React.Ref<ComponentRef
   );
 }
 
-function Note({ icon, text, live }: { icon: IconName; text: string; live?: boolean }): ReactNode {
+function Note({ icon, text }: { icon: IconName; text: string }): ReactNode {
   return (
-    <View style={styles.note} accessible accessibilityLiveRegion={live ? 'polite' : undefined}>
+    <View style={styles.note} accessible>
       <Icon name={icon} size={18} color={semantic.textBrand} />
       <Text style={styles.noteText}>{text}</Text>
     </View>

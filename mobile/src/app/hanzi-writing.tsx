@@ -122,7 +122,7 @@ export default function HanziWritingScreen() {
                 </Svg>
               </View>
             </View>
-            <Text accessibilityLiveRegion="polite" style={styles.now}>
+            <Text style={styles.now}>
               {now}
             </Text>
             <View style={styles.actions}>

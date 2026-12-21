@@ -34,7 +34,7 @@ const toOverview = () => router.dismissTo('/review');
 function State({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
   useAnnounce(text ? `${title}. ${text}` : title);
   return (
-    <View style={styles.state} accessibilityLiveRegion="polite">
+    <View style={styles.state}>
       <Text accessibilityRole="header" style={styles.stateTitle}>
         {title}
       </Text>
@@ -151,7 +151,7 @@ function Session() {
                 <ReviewCard item={item} flipped={flipped} onFlip={review.flip} />
                 {unsent ? (
                   <View style={styles.failed}>
-                    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.failedText}>
+                    <Text accessibilityRole="alert" style={styles.failedText}>
                       {GRADE_FAILED}
                     </Text>
                     {/* Q266: nothing is graded from the front, so neither is it resent from there. */}

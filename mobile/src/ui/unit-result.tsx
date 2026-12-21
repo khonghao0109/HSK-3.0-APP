@@ -86,11 +86,11 @@ export function UnitResult({
       {/* A question published while the unit was open: the backend wants it answered first. */}
       {save === 'exercises' ? (
         <View style={styles.failed}>
-          <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.failedText}>
+          <Text accessible accessibilityRole="alert" style={styles.failedText}>
             {QUESTIONS_LEFT}
           </Text>
           {reading === 'failed' ? (
-            <Text accessibilityLiveRegion="polite" style={styles.failedText}>
+            <Text style={styles.failedText}>
               {READ_FAILED}
             </Text>
           ) : null}

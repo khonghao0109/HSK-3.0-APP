@@ -21,7 +21,7 @@ export function ExamClipStatus({ state }: { state: QuestionAudio['state'] }) {
   return (
     <View style={styles.live}>
       {text ? <Icon name="volume" size={16} color={color.jade800} /> : null}
-      <Text accessibilityLiveRegion="polite" style={styles.liveText}>
+      <Text style={styles.liveText}>
         {text ?? ''}
       </Text>
     </View>

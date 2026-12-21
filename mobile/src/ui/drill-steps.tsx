@@ -48,7 +48,7 @@ export function DrillView({
     <>
       <ScrollView contentContainerStyle={styles.main}>{body}</ScrollView>
       <View style={styles.foot}>
-        <View accessibilityLiveRegion="polite">{verdict ? <FeedbackCard unit tone={verdict.tone} title={verdict.title} text={verdict.text} /> : null}</View>
+        <View>{verdict ? <FeedbackCard unit tone={verdict.tone} title={verdict.title} text={verdict.text} /> : null}</View>
         {verdict ? <Button ref={goOn} label="Tiếp tục" size="md" onPress={onNext} /> : check}
       </View>
     </>

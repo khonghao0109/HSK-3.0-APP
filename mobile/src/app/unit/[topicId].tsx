@@ -197,7 +197,7 @@ function EmptyUnit({ lessonId, topicId, done }: { lessonId: number; topicId: num
   return (
     <View style={styles.empty}>
       <StateBlock icon="book-open" title="Đơn vị này chưa có nội dung" text="Bạn có thể quay lại bài học.">
-        <View accessibilityLiveRegion="polite" style={styles.emptySave}>
+        <View style={styles.emptySave}>
           {save === 'saved' ? <Text style={styles.savedText}>Đã học xong</Text> : null}
           {save === 'failed' ? (
             <Text accessibilityRole="alert" style={styles.failedText}>

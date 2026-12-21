@@ -231,7 +231,7 @@ describe('Ô chat: asking', () => {
     await show(aiServer());
     await ask();
     await waitFor(() => expect(announce).toHaveBeenCalledWith('你好'));
-    expect(screen.getByTestId('assistant-answer-latest').props.accessibilityLiveRegion).toBe('polite');
+    expect(screen.getByTestId('assistant-answer-latest').props.accessibilityLiveRegion).toBeUndefined();
     platform.restore();
     announce.mockRestore();
   });

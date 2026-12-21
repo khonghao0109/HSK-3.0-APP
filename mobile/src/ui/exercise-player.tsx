@@ -4,7 +4,7 @@
  * fill_blank and arrange_sentence wait for "Xác nhận". Nothing is written before the learner answers.
  */
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAiStatus } from '../ai/use-ai-status';
 import type { Attempt } from '../api/attempt-contract';
@@ -35,6 +35,7 @@ import { Icon } from './icon';
 import { StateBlock } from './screen-state';
 import { SPEAKING, SpeakingExercise, type SpeakingStatus } from './speaking-exercise';
 import { focusForScreenReader } from './screen-reader-focus';
+import { useAnnounce } from './use-announce';
 
 export const SUBMIT_FAILED = 'Không gửi được câu trả lời. Vui lòng thử lại.';
 const SENTENCE_END = /[.。!?！？]$/u;
@@ -240,10 +241,7 @@ export function Question({
   const onward = useRef<ComponentRef<typeof View>>(null);
   const spoke = speaking && result !== null;
   useEffect(() => (spoke ? focusForScreenReader(onward.current) : undefined), [spoke]);
-  // Spoken on both platforms: TalkBack read nothing from a live region here (M-P6), so there is none.
-  useEffect(() => {
-    if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
-  }, [spoken]);
+  useAnnounce(spoken);
 
   const choiceResult =
     result && result.isCorrect !== null && isChoice

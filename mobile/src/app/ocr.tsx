@@ -288,7 +288,7 @@ export default function OcrScreen() {
             </View>
           ) : null}
           {status ? (
-            <Text accessibilityLiveRegion="polite" style={styles.note}>
+            <Text style={styles.note}>
               {status}
             </Text>
           ) : null}

@@ -259,11 +259,10 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
                 </View>
               </Animated.View>
             </View>
-            <Text testID="write-status" style={styles.status} accessibilityLiveRegion="polite">
+            <Text testID="write-status" style={styles.status}>
               {status}
             </Text>
-            {/* Always mounted: Android only reads changes of a live region that is already there. */}
-            <Text testID="write-message" style={styles.message} accessibilityLiveRegion="polite">
+            <Text testID="write-message" style={styles.message}>
               {say}
             </Text>
             <View style={styles.tools}>

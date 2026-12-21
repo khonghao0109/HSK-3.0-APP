@@ -127,7 +127,7 @@ export function ProfilePrivacyRights({ divided = true }: { /** Rows stand above 
         </View>
       ))}
       {notice ? (
-        <Text accessibilityLiveRegion="polite" style={styles.notice}>
+        <Text style={styles.notice}>
           {notice}
         </Text>
       ) : null}

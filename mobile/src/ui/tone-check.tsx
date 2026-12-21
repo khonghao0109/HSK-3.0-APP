@@ -139,7 +139,7 @@ export function ToneCheck({ wordId, uri, onOutcome }: { wordId: number; uri: str
   return (
     <View testID="tone-check" style={styles.stack} onLayout={(event) => (done || error || withdrawn ? onOutcome?.(event.nativeEvent.layout.y) : undefined)}>
       {result ? (
-        <View testID="tone-result" accessibilityLiveRegion="polite" style={styles.result}>
+        <View testID="tone-result" style={styles.result}>
           <View style={styles.titleRow}>
             <Text ref={outcome} accessible accessibilityRole="header" style={styles.title}>
               {TONE_CHECK.title}
@@ -164,7 +164,7 @@ export function ToneCheck({ wordId, uri, onOutcome }: { wordId: number; uri: str
           </Pressable>
         </View>
       ) : unsupported ? (
-        <Text ref={outcome} accessible accessibilityLiveRegion="polite" style={styles.small}>
+        <Text ref={outcome} accessible style={styles.small}>
           {TONE_CHECK.unsupported}
         </Text>
       ) : (
@@ -180,7 +180,7 @@ export function ToneCheck({ wordId, uri, onOutcome }: { wordId: number; uri: str
         />
       )}
       {withdrawn ? (
-        <Text accessibilityLiveRegion="polite" style={styles.small}>
+        <Text style={styles.small}>
           {TONE_CHECK.withdrawn}
         </Text>
       ) : null}

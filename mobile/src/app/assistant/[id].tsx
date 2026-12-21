@@ -206,7 +206,7 @@ function Answer({ bubble, latest, newest, onRate, onSaid }: { bubble: Bubble; la
           </View>
         ) : (
           // Android reads a finished answer here; iOS is told by `useAnnounce`.
-          <View key="answer" testID={latest ? 'assistant-answer-latest' : undefined} accessibilityLiveRegion={latest ? 'polite' : 'none'} style={styles.card}>
+          <View key="answer" testID={latest ? 'assistant-answer-latest' : undefined} style={styles.card}>
             {bubble.outOfCurriculum ? <Text style={styles.tag}>{CHAT.outOfCurriculum}</Text> : null}
             <Text style={styles.answerText}>{bubble.text}</Text>
             {bubble.incomplete ? <Text style={styles.incomplete}>{CHAT.incomplete}</Text> : null}

@@ -99,7 +99,7 @@ function PlacementTest() {
         ) : null}
         <ScrollView ref={scroller} style={styles.flex} contentContainerStyle={styles.main} keyboardShouldPersistTaps="handled">
           {info ? (
-            <Text accessibilityLiveRegion="polite" style={styles.info}>
+            <Text style={styles.info}>
               {info}
             </Text>
           ) : null}

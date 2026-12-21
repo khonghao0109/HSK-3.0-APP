@@ -129,7 +129,7 @@ function Steps({ title, words, steps: all, onExit, renderEnd }: Props & { words:
           <View style={[styles.foot, step.kind !== 'quiz' && styles.footSheet]}>
             {step.kind === 'quiz' ? (
               <>
-                <View accessibilityLiveRegion="polite">
+                <View>
                   {feedback ? <FeedbackCard unit tone={correct ? 'right' : 'wrong'} title={feedback.title} text={feedback.text} /> : null}
                 </View>
                 {feedback ? <Button ref={goOn} label="Tiếp tục" size="md" onPress={go} /> : null}

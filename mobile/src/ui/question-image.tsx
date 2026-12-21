@@ -74,7 +74,7 @@ export function ReadyQuestionImage({ uri, alt, onRetry }: { uri: string; alt: st
 function ImageFailed({ onRetry }: { onRetry: () => void }) {
   return (
     <View style={styles.imageFailed}>
-      <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.imageFailedText}>
+      <Text accessible accessibilityRole="alert" style={styles.imageFailedText}>
         {IMAGE_FAILED}
       </Text>
       <Button label="Tải lại hình" size="md" variant="outline" onPress={onRetry} />

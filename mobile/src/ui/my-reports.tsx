@@ -85,7 +85,7 @@ export function MyReports() {
         />
       ))}
       {notice ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.meta, styles.pad]}>
+        <Text style={[styles.meta, styles.pad]}>
           {notice}
         </Text>
       ) : null}

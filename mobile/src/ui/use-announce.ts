@@ -1,9 +1,12 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 
-/** Reads a status out on iOS; Android reads the live region that shows it. */
+/**
+ * Reads a status out on both platforms. VoiceOver ignores live regions, and TalkBack 17 read nothing
+ * from them on the emulator (M-P6), so a status announced here has no live region of its own.
+ */
 export function useAnnounce(text: string | null) {
   useEffect(() => {
-    if (text && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(text);
+    if (text) AccessibilityInfo.announceForAccessibility(text);
   }, [text]);
 }
