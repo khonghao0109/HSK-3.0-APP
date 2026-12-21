@@ -128,11 +128,7 @@
 }
 
 .learner-app .ehs-badge--danger {
-  background: color-mix(
-    in srgb,
-    var(--feedback-wrong-text) 16%,
-    var(--lp-card)
-  );
+  background: var(--red-100);
   color: var(--ex-wrong-text);
 }
 

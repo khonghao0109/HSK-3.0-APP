@@ -529,25 +529,17 @@
 }
 
 .learner-app .privacy-rights__link--danger > .icon:not(.privacy-rights__chev) {
-  background: color-mix(
-    in srgb,
-    var(--feedback-wrong-text) 16%,
-    var(--lp-card)
-  );
-  color: var(--feedback-wrong-text);
+  background: var(--red-100);
+  color: var(--text-danger);
 }
 
 .learner-app .privacy-rights__link--danger b {
-  color: var(--feedback-wrong-text);
+  color: var(--text-danger);
 }
 
 .learner-app .privacy-rights__link--danger:hover {
-  border-color: var(--feedback-wrong-text);
-  background: color-mix(
-    in srgb,
-    var(--feedback-wrong-text) 16%,
-    var(--lp-card)
-  );
+  border-color: var(--text-danger);
+  background: var(--red-100);
 }
 
 /* Large zoom (≤ 299px): the decorative leading icon would push each row past

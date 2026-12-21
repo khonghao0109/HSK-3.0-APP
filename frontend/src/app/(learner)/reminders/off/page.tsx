@@ -5,6 +5,7 @@ import {
   LearnerAuthFrame,
   serverAuthTheme,
 } from '@/features/learner-auth/learner-auth-frame';
+import { PublicCursor } from '@/features/learner-shell/public-cursor';
 
 // M5.8 (Q480): public page of the email link; no Referer, not indexed.
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
 export default async function ReminderOptOutPage() {
   return (
     <LearnerAuthFrame theme={await serverAuthTheme()} art="path">
+      <PublicCursor />
       <ReminderOptOutFlow />
     </LearnerAuthFrame>
   );

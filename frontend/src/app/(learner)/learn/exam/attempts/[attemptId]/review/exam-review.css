@@ -250,11 +250,7 @@
 }
 
 .learner-app .exv-cell--wrong {
-  background: color-mix(
-    in srgb,
-    var(--feedback-wrong-text) 16%,
-    var(--lp-card)
-  );
+  background: var(--red-100);
   border-color: var(--ex-wrong-border);
   color: var(--ex-wrong-text);
 }
@@ -389,11 +385,7 @@
 }
 
 .learner-app .exv-status--wrong {
-  background: color-mix(
-    in srgb,
-    var(--feedback-wrong-text) 16%,
-    var(--lp-card)
-  );
+  background: var(--red-100);
   border: 1px solid var(--ex-wrong-border);
   color: var(--ex-wrong-text);
 }
@@ -482,11 +474,7 @@
 }
 
 .learner-app .exv-opt.is-chosen:not(.is-correct) {
-  background: color-mix(
-    in srgb,
-    var(--feedback-wrong-text) 16%,
-    var(--lp-card)
-  );
+  background: var(--red-100);
   border: 2px solid var(--ex-wrong-text);
 }
 
