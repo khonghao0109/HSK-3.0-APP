@@ -281,6 +281,13 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
     expect(layout).not.toContain('stroke="var(--white)"');
   });
 
+  it('L-Z: the root 404 and global error follow the system theme', () => {
+    const root = readFileSync(resolve(learnerDir, '../styles.css'), 'utf8');
+    expect(root).toMatch(
+      /html:not\(:has\(\.learner-app\)\):has\(\.state-page\) \{\s*color-scheme: light dark;/u,
+    );
+  });
+
   it('Q556: no phone title bar of the lesson, path, course, dictionary, review or legal pages is navy', () => {
     const bars = allLearnerCss.flatMap(({ file, source }) =>
       declarations(source)

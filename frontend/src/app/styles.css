@@ -163,6 +163,11 @@ h3 {
 /* 404 gốc và lỗi toàn cục (Q438). Hai trang này không có layout người học nên
    mang theo màu `--lp-*` của learner-shell.css (cùng giá trị, có test so), không
    dùng bảng màu :root cũ. */
+/* L-Z: theo theme của máy như cả web học viên (ở đây không có cookie gốc
+   .learner-app). Đặt trên html vì bản build hạ `light-dark()` thành biến kế thừa. */
+html:not(:has(.learner-app)):has(.state-page) {
+  color-scheme: light dark;
+}
 .state-page {
   --state-navy: light-dark(#0b1c46, #ecf7f3);
   --state-jade: light-dark(#067a60, #62d3b6);
