@@ -601,6 +601,31 @@ describe('UI-UP 2b2: mock exam and placement W-xx', () => {
     );
   });
 
+  it('L-P9: exam list and history use --lp-* names, and move only when motion is allowed', () => {
+    const own = files.filter(({ file }) =>
+      [
+        'learn/exam/exam-list.css',
+        'learn/exam/history/exam-history.css',
+      ].includes(file),
+    );
+    const old = /var\(--(cream|sand|jade|stone|slate|ink)-\d+\)/u;
+    expect(
+      own.flatMap(({ file, decls }) =>
+        decls
+          .filter(({ decl }) => old.test(decl))
+          .map(({ decl }) => `${file}: ${decl}`),
+      ),
+    ).toEqual([]);
+    const lift = all.filter(
+      ({ selector, decl }) =>
+        selector.includes('.exl-item:hover') && decl.startsWith('transform'),
+    );
+    expect(lift.length).toBe(1);
+    expect(lift[0]?.atRules.join(' ')).toContain(
+      'prefers-reduced-motion: no-preference',
+    );
+  });
+
   it('W-21: the exam list chips and the sort pill have a 44px touch target', () => {
     const list = 'learn/exam/exam-list.css';
     const px = (decl: string) => {

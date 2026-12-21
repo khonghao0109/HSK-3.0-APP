@@ -47,7 +47,7 @@
   border-radius: var(--r-md);
   background: var(--surface-card);
   box-shadow: inset 0 0 0 1px var(--border-default);
-  color: var(--ink-900);
+  color: var(--lp-ink);
   text-decoration: none;
 }
 
@@ -79,7 +79,7 @@
 .learner-app .ehs-card__date,
 .learner-app .ehs-card__score span {
   font-size: var(--fs-xs);
-  color: var(--slate-700);
+  color: var(--lp-text);
 }
 
 .learner-app .ehs-card__date {
@@ -123,8 +123,8 @@
 }
 
 .learner-app .ehs-badge--success {
-  background: var(--jade-100);
-  color: var(--jade-800);
+  background: var(--lp-faint);
+  color: var(--lp-accent);
 }
 
 .learner-app .ehs-badge--danger {
@@ -133,8 +133,8 @@
 }
 
 .learner-app .ehs-badge--neutral {
-  background: var(--slate-100);
-  color: var(--slate-700);
+  background: var(--lp-faint);
+  color: var(--lp-text);
 }
 
 .learner-app .ehs-badge--pending {
@@ -189,8 +189,8 @@
   .learner-app .ehs-chips .exl-chip[aria-current='true'] {
     min-height: 2.75rem;
     margin: 0;
-    border-color: var(--jade-800);
-    background: var(--jade-800);
+    border-color: var(--lp-accent);
+    background: var(--lp-accent);
     box-shadow: none;
     font-weight: 600;
   }
@@ -273,15 +273,15 @@
   }
 
   .learner-app .ehs-table th {
-    background: var(--cream-100);
-    color: var(--stone-600);
+    background: var(--lp-band);
+    color: var(--lp-muted);
     font-size: var(--fs-sm);
     font-weight: 500;
     white-space: nowrap;
   }
 
   .learner-app .ehs-table tbody tr:hover {
-    background: var(--jade-50);
+    background: var(--lp-band);
   }
 
   .learner-app .ehs-table tbody tr:last-child td {
@@ -292,7 +292,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    color: var(--jade-800);
+    color: var(--lp-accent);
     font-family: var(--font-cn);
     font-size: 1.25rem;
     font-weight: 600;
@@ -337,5 +337,12 @@
   .learner-app .ehs-tablewrap:focus-visible {
     outline: 2px solid CanvasText;
     outline-offset: 2px;
+  }
+}
+
+/* L-P9: a row tints in 150ms under the mouse, as the other /learn tables. */
+@media (prefers-reduced-motion: no-preference) {
+  .learner-app .ehs-table tbody tr {
+    transition: background-color var(--dur-fast);
   }
 }
