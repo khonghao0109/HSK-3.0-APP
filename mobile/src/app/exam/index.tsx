@@ -1,7 +1,7 @@
 /** "Thi thử": the list of mock exams (web learn/exam/page.tsx, Q209–Q214, Q226), M7.7c Pha E; one "Lịch sử thi" link in the list head (Q243), Pha F. */
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -25,7 +25,8 @@ import { levelLabel } from '../../learn/format';
 import { openExam, openExamHistory, openExamResult, openExamRoom } from '../../learn/navigation';
 import { useRefocus } from '../../learn/use-refocus';
 import { useResource } from '../../learn/use-resource';
-import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { BarButton, DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { ExamCard } from '../../ui/exam-card';
@@ -57,6 +58,8 @@ const open = (item: ExamTestListItem) => {
 };
 
 export default function ExamListScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const wanted = useRef(NO_FILTERS);
   const levels = useRef<Awaited<ReturnType<typeof readLevels>> | null>(null);
   const { data, status, retry } = useResource(async (session) => {
@@ -187,7 +190,7 @@ export default function ExamListScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: space[4] },
@@ -220,4 +223,4 @@ const styles = StyleSheet.create({
   cards: { gap: space[2] },
   pager: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
   page: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textMuted },
-});
+}));

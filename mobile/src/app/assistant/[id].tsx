@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,7 +8,8 @@ import { CHAT, limitOf, timeOf } from '../../ai/ai-model';
 import { useChat, type Bubble } from '../../ai/use-chat';
 import type { AiChatContext, AiStatus } from '../../api/ai-contract';
 import { resetTo } from '../../auth/reset-stack';
-import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { makeStyles, useTheme, type Theme } from '../../theme/theme';
+import { color as light, font, fontSize, hanText, MIN_TOUCH, radius, space } from '../../theme/tokens';
 import { AnswerExtras, AskingAbout, Starts } from '../../ui/assistant-extras';
 import { AssistantGate } from '../../ui/assistant-gate';
 import { Button } from '../../ui/button';
@@ -41,6 +42,9 @@ type About = { text: string; context: AiChatContext };
 const toList = () => (router.canGoBack() ? router.back() : router.replace('/assistant'));
 
 function Chat({ conversationId, about, status, recheck }: { conversationId: number | null; about: About | null; status: AiStatus; recheck: () => void }) {
+  const styles = useStyles();
+  const theme = useTheme();
+  const { color, semantic } = theme;
   const [text, setText] = useState('');
   const { show, toast } = useToast({ tabbed: false });
   const chat = useChat(conversationId, status, { leave: () => resetTo('/home'), missing: () => router.dismissTo({ pathname: '/assistant', params: { gone: '1' } }), restore: setText }, about?.context);
@@ -97,7 +101,7 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
           {CHAT.title}
         </Text>
         <PressScale accessibilityRole="button" accessibilityLabel={CHAT.about} onPress={() => show(CHAT.aboutText)} style={styles.barBtn}>
-          <Icon name="sparkles" size={26} color={VIOLET.spark} />
+          <Icon name="sparkles" size={26} color={violet(theme).spark} />
         </PressScale>
       </View>
       <KeyboardAvoidingView style={styles.body} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={-bottom}>
@@ -180,6 +184,7 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
 }
 
 function Question({ bubble }: { bubble: Bubble }) {
+  const styles = useStyles();
   return (
     <View style={styles.question}>
       <Text style={styles.questionText}>{bubble.text}</Text>
@@ -188,11 +193,15 @@ function Question({ bubble }: { bubble: Bubble }) {
   );
 }
 
-const Avatar = () => <Image source={require('../../../assets/assistant-avatar.png')} style={styles.avatar} accessibilityIgnoresInvertColors />;
+const Avatar = () => {
+  const styles = useStyles();
+  return <Image source={require('../../../assets/assistant-avatar.png')} style={styles.avatar} accessibilityIgnoresInvertColors />;
+};
 
 type Extras = Pick<Parameters<typeof AnswerExtras>[0], 'onRate' | 'onSaid'>;
 
 function Answer({ bubble, latest, newest, onRate, onSaid }: { bubble: Bubble; latest: boolean; newest: boolean } & Extras) {
+  const styles = useStyles();
   return (
     <View style={styles.answer}>
       <Avatar />
@@ -223,6 +232,7 @@ function Answer({ bubble, latest, newest, onRate, onSaid }: { bubble: Bubble; la
  * states, of one height: it keeps the screen reader's focus, and nothing is added above the message being read.
  */
 function Older({ state, onRead }: { state: 'idle' | 'loading' | 'failed'; onRead: () => void }) {
+  const styles = useStyles();
   // Said on both platforms; the control keeps the focus, so its new name is there to re-read.
   useAnnounce(state === 'failed' ? CHAT.olderFailed : null);
   const label = state === 'loading' ? CHAT.olderLoading : state === 'failed' ? `${CHAT.olderFailed} ${CHAT.retry}` : CHAT.older;
@@ -235,6 +245,7 @@ function Older({ state, onRead }: { state: 'idle' | 'loading' | 'failed'; onRead
 
 /** One sentence about a message that did not go through, with what the learner can do about it. */
 function Notice({ text, children }: { text: string; children?: ReactNode }) {
+  const styles = useStyles();
   useAnnounce(text);
   return (
     <View style={styles.notice}>
@@ -248,6 +259,7 @@ function Notice({ text, children }: { text: string; children?: ReactNode }) {
 
 /** `.uxa-state` of assistant-states.html: the assistant cannot be asked for now. */
 function Halt({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+  const styles = useStyles();
   useAnnounce(`${title}. ${text}`);
   return (
     <View style={styles.notice}>
@@ -265,9 +277,13 @@ function Halt({ title, text, children }: { title: string; text: string; children
 }
 
 // `--m05-*` of docs/ui_reference/mobile/css/m05.css.
-const VIOLET = { bubble: color.violet600, strong: color.violet600, soft: color.violet100, spark: color.violet300, line: semantic.borderDefault };
+const violet = ({ color, semantic }: Theme) => ({ bubble: light.violet600, strong: light.violet600, soft: color.violet100, spark: color.violet300, line: semantic.borderDefault });
 
-const styles = StyleSheet.create({
+// The question bubble and send button keep their violet in both themes: their white words need it.
+const useStyles = makeStyles((theme) => {
+  const { color, semantic } = theme;
+  const VIOLET = violet(theme);
+  return {
   safe: { flex: 1, backgroundColor: semantic.surfaceHeader },
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 2, backgroundColor: semantic.surfaceHeader },
   barBtn: { width: 52, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
@@ -308,4 +324,5 @@ const styles = StyleSheet.create({
   send: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET.strong },
   waiting: { opacity: 0.5 },
   note: { paddingBottom: space[2], textAlign: 'center', fontFamily: font.sans, fontSize: 11, color: semantic.textMuted },
+  };
 });

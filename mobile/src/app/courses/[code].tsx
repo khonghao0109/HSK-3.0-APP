@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -18,7 +18,8 @@ import {
 } from '../../learn/course-model';
 import { openLesson } from '../../learn/navigation';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, semantic, hanText } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, hanText } from '../../theme/tokens';
 import { AppBar } from '../../ui/app-bar';
 import { Button } from '../../ui/button';
 import { CourseMeta, CourseProgress } from '../../ui/course-parts';
@@ -34,6 +35,7 @@ const unitMeta = (unit: CourseDetail['units'][number]) =>
 
 /** course-detail.html: course progress, next lesson, unlock rule and units on the lesson trail. */
 export default function CourseDetailScreen() {
+  const styles = useStyles();
   const { code } = useLocalSearchParams<{ code: string }>();
   const session = useSession();
   const { show, toast } = useToast();
@@ -99,6 +101,8 @@ function CourseBody({
   busy: boolean;
   onMakeCurrent: () => void;
 }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const next = nextCourseLesson(course);
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(next ? [next.unitIndex] : []));
   const toggle = (index: number) =>
@@ -175,7 +179,7 @@ function CourseBody({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   // Bottom room for the fixed "Bài tiếp theo" bar (52) and its 10pt gap.
@@ -198,4 +202,4 @@ const styles = StyleSheet.create({
   unitState: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   unitStateText: { fontFamily: font.sansSemiBold, fontSize: 12, color: semantic.textMuted },
   unitCurrent: { color: semantic.textBrand },
-});
+}));

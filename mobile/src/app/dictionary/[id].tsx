@@ -2,7 +2,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,9 +13,10 @@ import { NO_VIETNAMESE, parseWordId, wordView, type WordView } from '../../dicti
 import { useSaveWord } from '../../dictionary/use-save-word';
 import { TOAST_COMING_SOON } from '../../learn/format';
 import { useResource } from '../../learn/use-resource';
-import { color, font, hanText, MIN_TOUCH, radius, semantic, space, elevation } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, hanText, MIN_TOUCH, radius, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
-import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
+import { BarButton, DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { Icon } from '../../ui/icon';
 import { MicWhyDialog, RecorderSheet } from '../../ui/practice-sheet';
 import { ReportDialog } from '../../ui/report-dialog';
@@ -42,6 +43,7 @@ export default function WordRoute() {
 }
 
 function Frame({ title, backLabel, end, children }: { title?: string; backLabel?: string; end?: ReactNode; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <DictionaryBar title={title} backLabel={backLabel} onBack={back} end={end} />
@@ -53,6 +55,7 @@ function Frame({ title, backLabel, end, children }: { title?: string; backLabel?
 }
 
 function Missing() {
+  const styles = useStyles();
   return (
     <Frame title="Từ điển" backLabel="Quay lại Tra từ">
       <ScrollView contentContainerStyle={styles.state}>
@@ -65,6 +68,7 @@ function Missing() {
 }
 
 function Word({ id }: { id: number }) {
+  const styles = useStyles();
   const { data, status, retry } = useResource((session) => loadWord(session, id));
   if (data) return <Page word={wordView(data.word)} initialSaved={data.saved} />;
   if (status === 'ready') return <Missing />;
@@ -78,6 +82,8 @@ function Word({ id }: { id: number }) {
 }
 
 function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const audio = useLessonAudio();
   const recorder = usePracticeRecorder(RECORD_LIMIT_MS.word);
   const recording = recorder.state === 'recording';
@@ -180,7 +186,7 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
           onPress={() => void save.toggle()}
           style={[styles.save, save.saved && styles.saveOn]}
         >
-          <Icon name={save.saved ? 'check' : 'heart'} size={19} color={save.saved ? color.paper : semantic.textBrand} />
+          <Icon name={save.saved ? 'check' : 'heart'} size={19} color={save.saved ? semantic.onAction : semantic.textBrand} />
           <Text style={[styles.saveText, save.saved && styles.saveTextOn]}>{save.saved ? 'Đã lưu' : 'Lưu để ôn'}</Text>
         </PressScale>
       </ScrollView>
@@ -222,7 +228,7 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, color, m03, elevation }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   // The canvas, as the rest of the app (Q551).
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
@@ -254,7 +260,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     borderRadius: 6,
     backgroundColor: semantic.actionPrimary,
-    color: color.paper,
+    color: semantic.onAction,
     fontFamily: font.sansBold,
     fontSize: 11,
   },
@@ -272,5 +278,5 @@ const styles = StyleSheet.create({
   },
   saveOn: { borderColor: semantic.actionPrimary, backgroundColor: semantic.actionPrimary },
   saveText: { fontFamily: font.sansSemiBold, fontSize: 14.7, color: semantic.textBrand },
-  saveTextOn: { color: color.paper },
-});
+  saveTextOn: { color: semantic.onAction },
+}));

@@ -8,12 +8,13 @@ import { resetTo } from '../auth/reset-stack';
 import { useSession } from '../auth/session-context';
 import { goAfterSignIn } from '../learn/onboarding-api';
 import { ErrorAlert } from '../ui/alert';
-import { AuthScreen, authStyles } from '../ui/auth-chrome';
+import { AuthScreen, useAuthStyles } from '../ui/auth-chrome';
 import { Button } from '../ui/button';
 import { TextField } from '../ui/text-field';
 
 /** docs/ui_reference/mobile/sign-in.html */
 export default function SignInScreen() {
+  const authStyles = useAuthStyles();
   const session = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

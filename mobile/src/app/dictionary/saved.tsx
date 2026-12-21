@@ -1,7 +1,7 @@
 /** Sổ từ (Q481; mockup mobile/saved-words.html MB-07, without "Lọc nâng cao"): the learner's saved words, newest first. */
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Text, TextInput, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,7 +15,8 @@ import { levelLabel } from '../../learn/format';
 import { openWord } from '../../learn/navigation';
 import { useRefocus } from '../../learn/use-refocus';
 import { useResource, type ResourceStatus } from '../../learn/use-resource';
-import { color, font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { DictionaryBar } from '../../ui/dictionary-bar';
 import { ExamChip } from '../../ui/exam-chip';
@@ -36,6 +37,8 @@ export default function SavedWordsScreen() {
 }
 
 function SavedWords() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const session = useSession();
   const { bottom } = useSafeAreaInsets();
   const filter = useRef(EVERYTHING);
@@ -235,6 +238,7 @@ function SavedWords() {
 
 /** `.uxa-wordrow`: the row opens the word; the speaker beside it is its own button. */
 function Row({ word }: { word: SavedWord }) {
+  const styles = useStyles();
   const level = word.levelCode ? levelLabel(word.levelCode) : null;
   return (
     <View style={styles.row}>
@@ -262,7 +266,7 @@ function Row({ word }: { word: SavedWord }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   banner: { backgroundColor: semantic.surfaceCanvas },
@@ -300,8 +304,8 @@ const styles = StyleSheet.create({
     backgroundColor: semantic.actionPrimary,
     fontFamily: font.sansSemiBold,
     fontSize: fontSize.xs,
-    color: color.paper,
+    color: semantic.onAction,
   },
   noSay: { width: 44, height: 44 },
   footer: { alignItems: 'center', gap: space[3], paddingTop: space[3] },
-});
+}));

@@ -6,7 +6,7 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { PressScale } from '../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Path } from 'react-native-svg';
@@ -15,7 +15,8 @@ import { askConsentIfRequired } from '../auth/app-session';
 import { useSession } from '../auth/session-context';
 import { NO_STROKES, readWordStrokes, STROKES_FAILED, type WordStrokes } from '../learn/stroke-data';
 import { GLYPH_TRANSFORM } from '../learn/strokes';
-import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space , hanziGrid } from '../theme/tokens';
+import { makeStyles, useTheme, type Theme } from '../theme/theme';
+import { font, fontSize, hanText, MIN_TOUCH, radius, space } from '../theme/tokens';
 import { Button } from '../ui/button';
 import { BarButton, DictionaryBar } from '../ui/dictionary-bar';
 import { Icon } from '../ui/icon';
@@ -27,9 +28,13 @@ import { Credit } from '../ui/writing-board';
 type Load = { status: 'loading' } | { status: 'ready'; data: WordStrokes } | { status: 'none' } | { status: 'failed' };
 type State = 'done' | 'now' | 'next';
 const STATE_WORD: Record<State, string> = { done: 'Đã viết', now: 'Đang viết', next: 'Chưa viết' };
-const FILL: Record<State, string> = { done: semantic.textStrong, now: color.jade700, next: semantic.borderStrong };
+const fill = ({ semantic, color }: Theme): Record<State, string> => ({ done: semantic.textStrong, now: color.jade700, next: semantic.borderStrong });
 
 export default function HanziWritingScreen() {
+  const styles = useStyles();
+  const theme = useTheme();
+  const { semantic, hanziGrid } = theme;
+  const FILL = fill(theme);
   const session = useSession();
   const { hanzi = '' } = useLocalSearchParams<{ hanzi?: string }>();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
@@ -172,7 +177,7 @@ export default function HanziWritingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, color }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { gap: space[3], padding: space[4], paddingTop: space[3], paddingBottom: space[8] },
@@ -180,7 +185,7 @@ const styles = StyleSheet.create({
   chip: { minWidth: 52, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   chipOn: { backgroundColor: semantic.actionPrimary, borderColor: semantic.actionPrimary },
   chipText: { ...hanText, fontSize: fontSize.lg, color: semantic.textStrong },
-  chipTextOn: { color: color.paper },
+  chipTextOn: { color: semantic.onAction },
   h2: { fontFamily: font.sansBold, fontSize: fontSize.lg, lineHeight: 23, color: semantic.textStrong },
   boardFrame: { width: '100%', maxWidth: 300, alignSelf: 'center' },
   board: { width: '100%', aspectRatio: 1, padding: 6, borderWidth: 2, borderColor: semantic.borderStrong, borderRadius: radius.md, backgroundColor: semantic.surfaceCard },
@@ -194,8 +199,8 @@ const styles = StyleSheet.create({
   no: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: semantic.surfaceBand },
   noOn: { backgroundColor: semantic.actionPrimary },
   noText: { fontFamily: font.sansBold, fontSize: fontSize.xs, color: semantic.textMuted },
-  noTextOn: { color: color.paper },
+  noTextOn: { color: semantic.onAction },
   itemText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textBody },
   itemTextNow: { fontFamily: font.sansBold, color: semantic.textBrand },
   state: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
-});
+}));

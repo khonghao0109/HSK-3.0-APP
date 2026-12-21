@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,7 +11,8 @@ import { useSession } from '../../auth/session-context';
 import { openConversation } from '../../learn/navigation';
 import { useRefocus } from '../../learn/use-refocus';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space } from '../../theme/tokens';
 import { ErrorAlert } from '../../ui/alert';
 import { AssistantGate } from '../../ui/assistant-gate';
 import { Button } from '../../ui/button';
@@ -26,6 +27,8 @@ export default function AssistantListScreen() {
 }
 
 function Conversations() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const session = useSession();
   // Set by the chat when its conversation turned out to be deleted elsewhere.
   const { gone } = useLocalSearchParams<{ gone?: string }>();
@@ -146,7 +149,7 @@ function Conversations() {
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Button label={LIST.fresh} size="md" leading={<Icon name="message-square" color={color.paper} />} onPress={openNew} />
+            <Button label={LIST.fresh} size="md" leading={<Icon name="message-square" color={semantic.onAction} />} onPress={openNew} />
             <ErrorAlert message={failed ? LIST.removeFailed : gone ? LIST.gone : null} />
           </View>
         }
@@ -174,7 +177,7 @@ function Conversations() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, color }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceHeader },
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 6, backgroundColor: semantic.surfaceHeader },
   barBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
@@ -202,4 +205,4 @@ const styles = StyleSheet.create({
   dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted },
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3], marginTop: space[2] },
   danger: { backgroundColor: color.red700 },
-});
+}));

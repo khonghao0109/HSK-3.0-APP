@@ -15,7 +15,8 @@ import { routeForOnboarding } from '../learn/onboarding-routing';
 import { openAssistant, openCourses, openExams, openLesson, openOcr, openPronunciation, openSupport, openVideos } from '../learn/navigation';
 import { useResource } from '../learn/use-resource';
 import { useAiStatus } from '../ai/use-ai-status';
-import { color, font, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic, exploreTile } from '../theme/tokens';
+import { makeStyles, type Theme, useTheme } from '../theme/theme';
+import { font, LEARNER_MAX_WIDTH, MIN_TOUCH } from '../theme/tokens';
 import { Button } from '../ui/button';
 import { Icon, type IconName } from '../ui/icon';
 import { ProgressBar } from '../ui/progress';
@@ -24,30 +25,34 @@ import { TabBar } from '../ui/tab-bar';
 import { useToast } from '../ui/toast';
 
 // `.home-explore__icon--*` of docs/ui_reference/mobile/css/m02.css.
-const AMBER = exploreTile.amber;
-const RED = exploreTile.red;
-const JADE = { bg: color.jade50, fg: color.jade700 };
-const BLUE = exploreTile.blue;
-const VIOLET = { bg: color.violet100, fg: color.violet700 };
 /**
  * Without `open` the tile says the feature is coming (Q16: only "Đọc hiểu" and "Tài liệu" are left, Q530).
  * For an account without the chat (chat-spec §1.3), `ai: 'hidden'` is left out and `ai: 'soon'` says so too.
  */
-const EXPLORE: { label: string; icon: IconName; bg: string; fg: string; open?: () => void; ai?: 'hidden' | 'soon' }[] = [
-  { label: 'Thi thử', icon: 'trophy', ...AMBER, open: openExams },
-  { label: 'Video', icon: 'play', ...VIOLET, open: openVideos },
-  { label: 'Phát âm', icon: 'mic', ...RED, open: openPronunciation },
-  { label: 'Đọc hiểu', icon: 'book-open', ...JADE },
-  { label: 'Tài liệu', icon: 'file-text', ...BLUE },
-  { label: 'Trợ lý AI', icon: 'sparkles', ...VIOLET, open: openAssistant, ai: 'hidden' },
-  { label: 'Hội thoại', icon: 'message-circle', ...JADE, open: openAssistant, ai: 'soon' },
-  { label: 'Nhận diện chữ', icon: 'file-stack', ...BLUE, open: openOcr },
-  { label: 'Hỗ trợ', icon: 'help-circle', ...AMBER, open: openSupport },
-];
+const explore = ({ color, exploreTile }: Theme): { label: string; icon: IconName; bg: string; fg: string; open?: () => void; ai?: 'hidden' | 'soon' }[] => {
+  const AMBER = exploreTile.amber;
+  const RED = exploreTile.red;
+  const JADE = { bg: color.jade50, fg: color.jade700 };
+  const BLUE = exploreTile.blue;
+  const VIOLET = { bg: color.violet100, fg: color.violet700 };
+  return [
+    { label: 'Thi thử', icon: 'trophy', ...AMBER, open: openExams },
+    { label: 'Video', icon: 'play', ...VIOLET, open: openVideos },
+    { label: 'Phát âm', icon: 'mic', ...RED, open: openPronunciation },
+    { label: 'Đọc hiểu', icon: 'book-open', ...JADE },
+    { label: 'Tài liệu', icon: 'file-text', ...BLUE },
+    { label: 'Trợ lý AI', icon: 'sparkles', ...VIOLET, open: openAssistant, ai: 'hidden' },
+    { label: 'Hội thoại', icon: 'message-circle', ...JADE, open: openAssistant, ai: 'soon' },
+    { label: 'Nhận diện chữ', icon: 'file-stack', ...BLUE, open: openOcr },
+    { label: 'Hỗ trợ', icon: 'help-circle', ...AMBER, open: openSupport },
+  ];
+};
 
 
 /** home.html / home-course.html, with the web's approved copy ("Hôm nay", no XP card). */
 export default function HomeScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const session = useSession();
   const { show, toast } = useToast();
   const { data, status, retry } = useResource((s) => requestJson(s, '/learning/home', parseLearningHome));
@@ -132,6 +137,7 @@ export default function HomeScreen() {
 
 /** `.home-gauge`: the web's arc of minutesToday/target from 225° (0/15 is an empty ring). */
 function GoalGauge({ minutes, target, size }: { minutes: number; target: number; size: number }) {
+  const { color } = useTheme();
   const r = (GAUGE - GAUGE_STROKE) / 2;
   const length = 2 * Math.PI * r;
   const on = target > 0 ? length * Math.min(1, minutes / target) : 0;
@@ -161,6 +167,9 @@ const GAUGE_STROKE = 7;
 const GAUGE_MAX_SCALE = 1.6;
 
 function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: number | null; assistant: boolean; onToast: (text: string) => void }) {
+  const styles = useStyles();
+  const theme = useTheme();
+  const { color, semantic } = theme;
   const goal = home.dailyGoal;
   const gauge = GAUGE * Math.max(1, Math.min(GAUGE_MAX_SCALE, useWindowDimensions().fontScale));
   const course = home.currentCourse ?? null;
@@ -299,7 +308,7 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
         Khám phá
       </Text>
       <View testID="home-explore" style={styles.explore}>
-        {EXPLORE.filter((item) => assistant || item.ai !== 'hidden').map((item) => (
+        {explore(theme).filter((item) => assistant || item.ai !== 'hidden').map((item) => (
           <PressScale
             key={item.label}
             accessibilityRole="button"
@@ -318,7 +327,7 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, color }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceHeader },
   scroll: { flexGrow: 1, backgroundColor: semantic.surfaceCanvas },
   hero: { backgroundColor: semantic.surfaceHeader, paddingTop: 4, paddingHorizontal: 18, paddingBottom: 58, overflow: 'hidden' },
@@ -382,7 +391,7 @@ const styles = StyleSheet.create({
   progStrong: { fontFamily: font.sansBold, color: semantic.textStrong },
   next: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10, backgroundColor: semantic.surfaceBand },
   no: { width: 30, height: 30, borderRadius: 15, backgroundColor: semantic.actionPrimary, alignItems: 'center', justifyContent: 'center' },
-  noText: { fontFamily: font.sansBold, fontSize: 13, color: color.paper },
+  noText: { fontFamily: font.sansBold, fontSize: 13, color: semantic.onAction },
   grow: { flex: 1, gap: 2 },
   nextMeta: { fontFamily: font.sans, fontSize: 12, color: semantic.textMuted },
   nextTitle: { fontFamily: font.sansBold, fontSize: 15, color: semantic.textStrong },
@@ -419,4 +428,4 @@ const styles = StyleSheet.create({
   exploreItem: { width: '25%', alignItems: 'center', gap: 6, minHeight: 76, paddingVertical: 6, paddingHorizontal: 2, borderRadius: 10 },
   exploreIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   exploreLabel: { fontFamily: font.sansSemiBold, fontSize: 12, lineHeight: 15, color: semantic.textStrong, textAlign: 'center' },
-});
+}));

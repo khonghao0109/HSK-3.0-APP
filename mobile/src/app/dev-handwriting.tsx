@@ -6,7 +6,7 @@
  */
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isDevelopmentVariant } from '../config';
@@ -14,7 +14,8 @@ import { MEDIANS_PACK } from '../handwriting/medians-pack';
 import { unpackMedians } from '../handwriting/pack';
 import { handwritingRecognizer } from '../handwriting/recognize';
 import { seeded, synthesize } from '../handwriting/synthetic';
-import { font, fontSize, semantic, space } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, fontSize, space } from '../theme/tokens';
 
 const percent = (n: number, of: number) => `${Math.round((1000 * n) / of) / 10}%`;
 const ms = (value: number) => `${Math.round(value * 10) / 10}ms`;
@@ -44,6 +45,7 @@ function measure(): string {
 }
 
 function Bench() {
+  const styles = useStyles();
   const [result, setResult] = useState('Đang đo…');
   useEffect(() => {
     // After the first frame, so the screen shows before the work starts.
@@ -64,7 +66,7 @@ export default function DevHandwritingBench() {
   return <Bench />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   safe: { flex: 1, padding: space[4], backgroundColor: semantic.surfaceCanvas },
   text: { fontFamily: font.sans, fontSize: fontSize.base, color: semantic.textStrong },
-});
+}));

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { PressScale } from '../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,7 +21,8 @@ import {
 import { useResource } from '../learn/use-resource';
 import { PROFILE } from '../profile/profile-model';
 import { stopReminders, turnOffReminders } from '../reminders/reminders';
-import { card, color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH } from '../theme/tokens';
 import { ErrorAlert } from '../ui/alert';
 import { AppBar } from '../ui/app-bar';
 import { Button } from '../ui/button';
@@ -40,6 +41,7 @@ function leave(outcome: 'accepted' | 'nothing-to-accept' | 'dismissed') {
 
 /** consent.html: blocks until the learner accepts the current terms/privacy versions. */
 export default function ConsentScreen() {
+  const styles = useStyles();
   const { data, status, retry } = useResource(
     async (session) => dueDocuments((await requestJson(session, '/users/me/consents', parseUserConsents)).documents),
     { consentGate: false },
@@ -65,6 +67,8 @@ export default function ConsentScreen() {
 }
 
 function ConsentForm({ docs }: { docs: DueDocument[] }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const session = useSession();
   const [checked, setChecked] = useState(false);
   const [pending, setPending] = useState(false);
@@ -176,7 +180,7 @@ function ConsentForm({ docs }: { docs: DueDocument[] }) {
             style={styles.check}
           >
             <View style={[styles.box, checked && styles.boxOn]}>
-              {checked ? <Icon name="check" size={16} strokeWidth={3} color={color.paper} /> : null}
+              {checked ? <Icon name="check" size={16} strokeWidth={3} color={semantic.onAction} /> : null}
             </View>
             <Text style={styles.checkText}>{agreementSentence(docs)}</Text>
           </PressScale>
@@ -221,7 +225,7 @@ function ConsentForm({ docs }: { docs: DueDocument[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, card }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', padding: 20, gap: 16 },
@@ -249,4 +253,4 @@ const styles = StyleSheet.create({
   boxOn: { backgroundColor: semantic.actionPrimary, borderColor: semantic.actionPrimary },
   checkText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.base, lineHeight: 22, color: semantic.textStrong },
   actions: { gap: 12 },
-});
+}));

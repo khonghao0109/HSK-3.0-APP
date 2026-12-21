@@ -1,7 +1,7 @@
 /** "Giới thiệu đề": the facts of one mock exam, then start or resume (web learn/exam/[testId] + exam-start-button), M7.7c Pha E. */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getConsentGate } from '../../auth/app-session';
@@ -15,7 +15,8 @@ import { openExamRoom } from '../../learn/navigation';
 import { useRefocus } from '../../learn/use-refocus';
 import { useResource } from '../../learn/use-resource';
 import { newIdempotencyKey } from '../../placement/placement-model';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, radius, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { ExamPanel } from '../../ui/exam-card';
@@ -26,6 +27,8 @@ import { useToast } from '../../ui/toast';
 const toList = () => router.dismissTo('/exam');
 
 export default function ExamIntroScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const testId = Number(useLocalSearchParams<{ testId: string }>().testId);
   const session = useSession();
   // `missing`: no such test for this learner (the not-found page of the web).
@@ -168,7 +171,7 @@ export default function ExamIntroScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, color }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: space[4] },
@@ -207,4 +210,4 @@ const styles = StyleSheet.create({
   },
   rule: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
   ruleText: { flex: 1 },
-});
+}));

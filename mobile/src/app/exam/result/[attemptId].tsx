@@ -5,7 +5,7 @@
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { BackHandler, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { PressScale } from '../../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,7 +27,8 @@ import {
 import { firstWrongQuestion, REVIEW_STATUS_LABELS } from '../../../exam/exam-review-model';
 import { openExamHistory, openExamReview } from '../../../learn/navigation';
 import { useResource } from '../../../learn/use-resource';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../../theme/tokens';
+import { makeStyles, useTheme } from '../../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space } from '../../../theme/tokens';
 import { Button } from '../../../ui/button';
 import { DictionaryBar, useLargeText } from '../../../ui/dictionary-bar';
 import { ExamPanel } from '../../../ui/exam-card';
@@ -50,6 +51,7 @@ type Loaded =
 
 /** A heading, a line and one button: the result screens that have no result. */
 function Notice({ title, text, action, alert, onPress }: { title: string; text: string; action: string; alert?: boolean; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <ExamPanel title={title}>
       <Text accessibilityRole={alert ? 'alert' : undefined} style={styles.text}>
@@ -61,6 +63,8 @@ function Notice({ title, text, action, alert, onPress }: { title: string; text: 
 }
 
 function Result({ result, review, large }: { result: ExamResult; review: ExamReview | null; large: boolean }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const badge = passBadgeLabel(result.passed);
   const byType = review ? questionTypeBreakdown(review.questions) : [];
   const wrong = review ? firstWrongQuestion(review.questions) : null;
@@ -166,13 +170,14 @@ function Result({ result, review, large }: { result: ExamResult; review: ExamRev
       ) : null}
 
       <Button label={EXAM_RESULT.review} variant="outline" leading={<Icon name="list" color={semantic.textStrong} />} onPress={toReview} />
-      <Button label={EXAM_RESULT.retake} leading={<Icon name="rotate-cw" color={color.paper} />} onPress={() => router.dismissTo(introOf(result.testId))} />
+      <Button label={EXAM_RESULT.retake} leading={<Icon name="rotate-cw" color={semantic.onAction} />} onPress={() => router.dismissTo(introOf(result.testId))} />
       <Text style={[styles.fine, styles.center]}>{EXAM_RESULT.noXp}</Text>
     </>
   );
 }
 
 export default function ExamResultScreen() {
+  const styles = useStyles();
   const params = useLocalSearchParams<{ attemptId: string; from?: string }>();
   const attemptId = Number(params.attemptId);
   // Read once: the review pops back to this screen by its path, which replaces the params.
@@ -259,7 +264,7 @@ export default function ExamResultScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, color }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: space[4] },
@@ -297,4 +302,4 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   name: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   value: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong, fontVariant: ['tabular-nums'] },
-});
+}));

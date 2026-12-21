@@ -5,7 +5,7 @@
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Fragment, useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, ScrollView, Text, View } from 'react-native';
 import { PressScale } from '../../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -31,7 +31,8 @@ import {
 } from '../../../exam/exam-review-model';
 import { useReviewMedia } from '../../../exam/use-review-media';
 import { useResource } from '../../../learn/use-resource';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../../theme/tokens';
+import { makeStyles, type Theme, useTheme } from '../../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space } from '../../../theme/tokens';
 import { Button } from '../../../ui/button';
 import { DictionaryBar, useLargeText } from '../../../ui/dictionary-bar';
 import { useAnnounce } from '../../../ui/use-announce';
@@ -63,13 +64,14 @@ const SUMMARY: readonly { key: keyof typeof REVIEW_SUMMARY_LABELS; icon: IconNam
   { key: 'flagged', icon: 'bookmark' },
   { key: 'wrong', icon: 'x' },
 ];
-const CELL: Record<ReviewStatus, { borderColor: string; backgroundColor: string; tint: string }> = {
+const cellLooks = ({ color, semantic }: Theme): Record<ReviewStatus, { borderColor: string; backgroundColor: string; tint: string }> => ({
   correct: { borderColor: color.jade600, backgroundColor: color.jade50, tint: semantic.textBrand },
   wrong: { borderColor: color.red600, backgroundColor: color.red100, tint: color.red700 },
   blank: { borderColor: semantic.borderStrong, backgroundColor: semantic.surfaceCard, tint: semantic.textStrong },
-};
+});
 
 function Notice({ title, text, action, alert, onPress }: { title: string; text: string; action: string; alert?: boolean; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <ExamPanel title={title}>
       <Text accessibilityRole={alert ? 'alert' : undefined} style={styles.text}>
@@ -81,6 +83,10 @@ function Notice({ title, text, action, alert, onPress }: { title: string; text: 
 }
 
 function Review({ review, attemptId, scrollTo, jumpTo }: { review: ExamReview; attemptId: number; scrollTo: (y: number) => void; jumpTo?: string }) {
+  const styles = useStyles();
+  const theme = useTheme();
+  const { semantic } = theme;
+  const CELL = cellLooks(theme);
   const [filter, setFilter] = useState<ReviewFilter>('all');
   const media = useReviewMedia(attemptId, reviewHasMedia(review.questions));
   // "Hỏi AI" exists only while the status says the account has the chat (chat-spec §1.3).
@@ -210,6 +216,7 @@ function Review({ review, attemptId, scrollTo, jumpTo }: { review: ExamReview; a
 }
 
 export default function ExamReviewScreen() {
+  const styles = useStyles();
   const params = useLocalSearchParams<{ attemptId: string; q?: string }>();
   const attemptId = Number(params.attemptId);
   const jumpTo = typeof params.q === 'string' ? params.q : undefined;
@@ -282,7 +289,7 @@ export default function ExamReviewScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, color }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: space[4] },
@@ -315,4 +322,4 @@ const styles = StyleSheet.create({
   list: { gap: space[3] },
   section: { marginTop: space[2], fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
   group: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textMuted },
-});
+}));

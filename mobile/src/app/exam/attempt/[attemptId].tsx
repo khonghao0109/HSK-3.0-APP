@@ -6,7 +6,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { PressScale } from '../../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,7 +14,8 @@ import { EXAM_CLOSED_MESSAGE, EXAM_EXPIRED_MESSAGE, EXAM_LOW_NOTICE, EXAM_SUBMIT
 import { EXAM_ROOM, roomCopy } from '../../../exam/exam-model';
 import { EXAM_RESULT } from '../../../exam/exam-result-model';
 import { useExamAttempt, type ExamLock, type ExamRoom } from '../../../exam/use-exam-attempt';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../../theme/tokens';
+import { makeStyles, useTheme } from '../../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space } from '../../../theme/tokens';
 import { ErrorAlert } from '../../../ui/alert';
 import { Button } from '../../../ui/button';
 import { ExamListeningBar } from '../../../ui/exam-listening-bar';
@@ -33,6 +34,8 @@ const LOCK_TEXT: Record<ExamLock, string> = { expired: EXAM_EXPIRED_MESSAGE, clo
 const SAVE_TEXT = { saved: EXAM_ROOM.saved, saving: EXAM_ROOM.saving, unsaved: EXAM_ROOM.unsaved } as const;
 
 export default function ExamRoomScreen() {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const attemptId = Number(useLocalSearchParams<{ attemptId: string }>().attemptId);
   // A native stack keeps the room mounted under a pushed screen (the consent screen): its sound must not go on there.
   const [covered, setCovered] = useState(false);
@@ -286,6 +289,8 @@ export default function ExamRoomScreen() {
 }
 
 function IconButton({ icon, label, onPress }: { icon: 'x' | 'arrow-left'; label: string; onPress: () => void }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <PressScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.close}>
       <Icon name={icon} size={25.6} strokeWidth={2} color={semantic.textStrong} />
@@ -295,6 +300,7 @@ function IconButton({ icon, label, onPress }: { icon: 'x' | 'arrow-left'; label:
 
 /** Why the room is locked and, once the server has a result (Q164), the way to it. */
 function Locked({ room, lock, attemptId, testId }: { room: ExamRoom; lock: ExamLock; attemptId: number; testId: number }) {
+  const styles = useStyles();
   useAnnounce(room.resultUnconfirmed ? `${EXAM_RESULT.unavailableTitle}. ${EXAM_RESULT.unavailableText}` : null);
   return (
     <View style={styles.locked}>
@@ -322,6 +328,7 @@ function Locked({ room, lock, attemptId, testId }: { room: ExamRoom; lock: ExamL
 }
 
 function Dialog({ open, title, testID, onClose, children }: { open: boolean; title: string; testID?: string; onClose: () => void; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <FadeModal visible={open} onRequestClose={onClose}>
       <View style={styles.scrim}>
@@ -341,7 +348,7 @@ function Dialog({ open, title, testID, onClose, children }: { open: boolean; tit
 
 const column = { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingHorizontal: space[4] } as const;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, color }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   flex: { flex: 1 },
   top: { ...column, flexDirection: 'row', alignItems: 'center', paddingTop: space[2], paddingLeft: space[1] },
@@ -382,4 +389,4 @@ const styles = StyleSheet.create({
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3], marginTop: space[2] },
   // `.btn--danger` of the learner app (Q93).
   danger: { backgroundColor: color.red700 },
-});
+}));

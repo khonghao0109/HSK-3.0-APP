@@ -6,12 +6,13 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { File, Paths } from 'expo-file-system';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isDevelopmentVariant } from '../config';
 import { recognizeHanzi } from '../ocr/hanzi-ocr';
-import { font, fontSize, semantic, space } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, fontSize, space } from '../theme/tokens';
 
 // Android reaches the Mac through `adb reverse`, so 127.0.0.1 there too.
 const LOOPBACK = new Set(['127.0.0.1', 'localhost']);
@@ -52,6 +53,7 @@ async function measure(origin: string, onProgress: (done: number, total: number)
 }
 
 function Bench() {
+  const styles = useStyles();
   const { src } = useLocalSearchParams<{ src?: string }>();
   const origin = loopback(src);
   const [status, setStatus] = useState('Đang đo…');
@@ -85,9 +87,9 @@ export default function DevOcrBench() {
   return <Bench />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   page: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { gap: space[3], padding: space[6] },
   title: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
   status: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textMuted },
-});
+}));

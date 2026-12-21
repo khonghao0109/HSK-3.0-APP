@@ -1,7 +1,7 @@
 /** Tra từ — mockup dictionary.html; behaviour of the web (M7.7c Pha C). */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
+import { ScrollView, Text, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,8 +9,9 @@ import { NO_VIETNAMESE, rowLabel, SEARCH_QUERY_MAX_LENGTH, type WordRow } from '
 import { useSearch } from '../../dictionary/use-search';
 import { TOAST_COMING_SOON } from '../../learn/format';
 import { openHandwriting, openOcr, openWord } from '../../learn/navigation';
-import { color, font, fontSize, hanText, MIN_TOUCH, semantic, space } from '../../theme/tokens';
-import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, hanText, MIN_TOUCH, space } from '../../theme/tokens';
+import { BarButton, DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { Icon, type IconName } from '../../ui/icon';
 import { ScreenState, StateBlock } from '../../ui/screen-state';
 import { TabBar } from '../../ui/tab-bar';
@@ -26,6 +27,8 @@ const TOOLS: { icon: IconName; label: string; open?: () => void }[] = [
 ];
 
 export default function DictionaryScreen() {
+  const styles = useStyles();
+  const { color, semantic, m03 } = useTheme();
   const { show, toast } = useToast();
   const search = useSearch();
   // Q530: opened from "Phát âm" on Home.
@@ -142,6 +145,7 @@ export default function DictionaryScreen() {
 
 /** `.dict-item`; the first one is the large `.dict-item--top`. */
 function ResultRow({ row, top }: { row: WordRow; top: boolean }) {
+  const styles = useStyles();
   const narrow = useWindowDimensions().width <= 360;
   const large = useLargeText();
   const level = row.level ? <Text style={[styles.badge, top && styles.badgeTop]}>{row.level}</Text> : null;
@@ -170,7 +174,7 @@ function ResultRow({ row, top }: { row: WordRow; top: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic, m03 }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingTop: 14, paddingHorizontal: 18, paddingBottom: space[6] },
@@ -224,7 +228,7 @@ const styles = StyleSheet.create({
     fontFamily: font.sansMedium,
     fontSize: 11,
   },
-  badgeTop: { marginTop: 5, paddingVertical: 0, paddingHorizontal: 5, lineHeight: 14, fontFamily: font.sansBold, fontSize: 11, color: color.paper, backgroundColor: semantic.actionPrimary },
+  badgeTop: { marginTop: 5, paddingVertical: 0, paddingHorizontal: 5, lineHeight: 14, fontFamily: font.sansBold, fontSize: 11, color: semantic.onAction, backgroundColor: semantic.actionPrimary },
   slow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2], marginBottom: 9, paddingHorizontal: space[3], borderRadius: 10, backgroundColor: color.amber100 },
   slowText: { flexGrow: 1, flexShrink: 1, paddingVertical: 10, fontFamily: font.sans, fontSize: fontSize.sm, color: color.amberText },
   slowRetry: { minHeight: MIN_TOUCH, justifyContent: 'center' },
@@ -243,4 +247,4 @@ const styles = StyleSheet.create({
     backgroundColor: m03.sunken,
   },
   moreText: { flex: 1, fontFamily: font.sans, fontSize: 12, color: m03.ink },
-});
+}));

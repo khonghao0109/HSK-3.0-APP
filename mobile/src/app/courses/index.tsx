@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,7 +17,8 @@ import {
   courseLeaveTitle,
 } from '../../learn/course-model';
 import { useResource } from '../../learn/use-resource';
-import { color, CONTROL_HEIGHT, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { color as light, CONTROL_HEIGHT, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius } from '../../theme/tokens';
 import { AppBar } from '../../ui/app-bar';
 import { Button } from '../../ui/button';
 import { CourseMeta, CourseProgress } from '../../ui/course-parts';
@@ -30,6 +31,8 @@ import { useToast } from '../../ui/toast';
 
 /** courses.html: follow several courses, learn one ("Đang học"). */
 export default function CoursesScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const session = useSession();
   const { show, toast } = useToast();
   const { data, status, retry, setData } = useResource((s) => requestJson(s, '/learning/courses', parseCourseList));
@@ -170,7 +173,8 @@ export default function CoursesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+// The danger button keeps its dark red in both themes: its white words need it.
+const useStyles = makeStyles(({ semantic, color }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   // course.css `.mc-body`, `.mc-h1`, `.mc-lead`, `.mc-note`, `.mc-card`, `.mc-actions`.
@@ -209,6 +213,6 @@ const styles = StyleSheet.create({
   ghostText: { fontFamily: font.sansSemiBold, fontSize: 14, color: color.stone700 },
   scrim: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: color.scrim },
   dialog: { gap: 12, padding: 20, borderRadius: 16, backgroundColor: semantic.surfaceCard },
-  danger: { minHeight: CONTROL_HEIGHT, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: color.red800 },
+  danger: { minHeight: CONTROL_HEIGHT, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: light.red800 },
   dangerText: { fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: color.paper },
-});
+}));

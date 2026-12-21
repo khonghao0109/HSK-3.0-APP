@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { OAUTH_EXCHANGE_FAILED, oauthErrorMessage } from '../../auth/oauth-start';
@@ -10,7 +10,8 @@ import { goAfterSignIn } from '../../learn/onboarding-api';
 import { Button } from '../../ui/button';
 import { Rise } from '../../ui/rise';
 import { useAnnounce } from '../../ui/use-announce';
-import { font, fontSize, semantic } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize } from '../../theme/tokens';
 
 /**
  * `hanlo://auth/oauth?code=…` (M2.1e, Q452): the deep link the server's return
@@ -18,6 +19,8 @@ import { font, fontSize, semantic } from '../../theme/tokens';
  * opened the browser buy a session; a link the app did not start is refused.
  */
 export default function OAuthReturnScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const session = useSession();
   const { code, error } = useLocalSearchParams<{ code?: string; error?: string }>();
   const [failed, setFailed] = useState(false);
@@ -61,9 +64,9 @@ export default function OAuthReturnScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, justifyContent: 'center', padding: 24 },
   parts: { gap: 16 },
   text: { fontFamily: font.sans, fontSize: fontSize.base, color: semantic.textStrong, textAlign: 'center' },
-});
+}));

@@ -4,7 +4,7 @@
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { PressScale } from '../../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Path } from 'react-native-svg';
@@ -15,7 +15,8 @@ import { characterView, parseHanzi, type CharacterView } from '../../../dictiona
 import { TOAST_COMING_SOON } from '../../../learn/format';
 import { GLYPH_TRANSFORM } from '../../../learn/strokes';
 import { useResource } from '../../../learn/use-resource';
-import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } from '../../../theme/tokens';
+import { makeStyles, useTheme } from '../../../theme/theme';
+import { font, fontSize, hanText, MIN_TOUCH, radius, space } from '../../../theme/tokens';
 import { Button } from '../../../ui/button';
 import { BarButton, DictionaryBar, useLargeText } from '../../../ui/dictionary-bar';
 import { Icon } from '../../../ui/icon';
@@ -42,6 +43,7 @@ export default function HanziRoute() {
 }
 
 function Frame({ end, children }: { end?: ReactNode; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <DictionaryBar title={TITLE} onBack={back} end={end} />
@@ -53,6 +55,7 @@ function Frame({ end, children }: { end?: ReactNode; children: ReactNode }) {
 }
 
 function Missing() {
+  const styles = useStyles();
   return (
     <Frame>
       <ScrollView contentContainerStyle={styles.state}>
@@ -65,6 +68,7 @@ function Missing() {
 }
 
 function Hanzi({ hanzi }: { hanzi: string }) {
+  const styles = useStyles();
   const { data, status, retry } = useResource((session) => loadCharacter(session, hanzi));
   if (data) return <Page character={characterView(data)} />;
   if (status === 'ready') return <Missing />;
@@ -78,6 +82,7 @@ function Hanzi({ hanzi }: { hanzi: string }) {
 }
 
 function Page({ character }: { character: CharacterView }) {
+  const styles = useStyles();
   const { show, toast } = useToast({ tabbed: false });
   const announce = show; // show() says the text itself (toast.tsx)
   const large = useLargeText();
@@ -141,6 +146,10 @@ function Page({ character }: { character: CharacterView }) {
 
 /** Choose a stroke, or play them in order (all at once with reduced motion); strokes have no names (Q465). "Luyện tập viết" opens the practice screen. */
 function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: readonly string[]; onDone: (message: string) => void; large: boolean }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
+  const DONE = semantic.textStrong;
+  const NOW = color.cinnabar600;
   const { stop } = useLessonAudio();
   const total = strokes.length;
   const [current, setCurrent] = useState(1);
@@ -241,9 +250,7 @@ function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: re
   );
 }
 
-const DONE = semantic.textStrong;
-const NOW = color.cinnabar600;
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, color }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCard },
   state: { flexGrow: 1, justifyContent: 'center', padding: space[4] },
@@ -269,7 +276,7 @@ const styles = StyleSheet.create({
   thumbOn: { borderColor: color.jade700 },
   thumbNumber: { position: 'absolute', top: 1, left: 3, fontFamily: font.sans, fontSize: 11, color: semantic.textMuted },
   stage: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3] },
-  board: { flexGrow: 1, flexBasis: 200, aspectRatio: 238 / 144, overflow: 'hidden', borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: color.paper },
+  board: { flexGrow: 1, flexBasis: 200, aspectRatio: 238 / 144, overflow: 'hidden', borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: semantic.surfaceCard },
   // One column, each as wide as the screen.
   stageLarge: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
   boardLarge: { flexGrow: 0, flexBasis: 'auto' },
@@ -277,4 +284,4 @@ const styles = StyleSheet.create({
   actions: { flexGrow: 1, flexBasis: 112, gap: space[3] },
   action: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 48, paddingHorizontal: space[2], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: semantic.surfaceCard },
   actionText: { flex: 1, fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: semantic.textStrong },
-});
+}));
