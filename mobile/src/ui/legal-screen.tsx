@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { parseLegalMarkdown, type LegalBlock, type LegalInline } from '../legal/legal-markdown';
 import { LEGAL_TEXT } from '../legal/legal-text.generated';
 import { LEGAL } from '../profile/profile-model';
-import { card, font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, radius, space } from '../theme/tokens';
 import { AppBar } from './app-bar';
 import { Rise } from './rise';
 
@@ -15,6 +16,7 @@ function open(href: string) {
 }
 
 function Inline({ parts }: { parts: LegalInline[] }) {
+  const styles = useStyles();
   return parts.map((part, index) => {
     const { href } = part;
     if (href) {
@@ -35,6 +37,7 @@ function Inline({ parts }: { parts: LegalInline[] }) {
 }
 
 function Block({ block }: { block: LegalBlock }) {
+  const styles = useStyles();
   switch (block.kind) {
     case 'heading':
       return (
@@ -80,6 +83,7 @@ function Block({ block }: { block: LegalBlock }) {
 
 /** `/terms` and `/privacy` (M2.1f): the web's text, the bytes of docs/legal (`legal-text.generated.ts`). Public, static (Q444). */
 export function LegalScreen({ type }: { type: 'terms' | 'privacy' }) {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       {/* Web LearnerBackButton: back, or the start page when there is nothing to go back to. */}
@@ -95,7 +99,7 @@ export function LegalScreen({ type }: { type: 'terms' | 'privacy' }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, card }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   page: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', padding: space[5], paddingBottom: space[10] },
@@ -110,4 +114,4 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   card: { ...card, gap: space[2], padding: space[4], borderRadius: radius.md },
   label: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textMuted },
-});
+}));

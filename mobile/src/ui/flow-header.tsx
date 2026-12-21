@@ -1,7 +1,8 @@
 /** Top bar and progress of a unit or practice run: exit, title, "x/y". */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { font, fontSize, MIN_TOUCH, semantic, space } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, fontSize, MIN_TOUCH, space } from '../theme/tokens';
 import { Icon } from './icon';
 import { ProgressBar } from './progress';
 
@@ -26,6 +27,7 @@ export function FlowHeader({
   /** 0–100. */
   value: number;
 }) {
+  const styles = useStyles();
   return (
     <>
       <View style={styles.bar}>
@@ -47,7 +49,7 @@ export function FlowHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   flex: { flex: 1 },
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: space[1] },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
@@ -55,4 +57,4 @@ const styles = StyleSheet.create({
   count: { minWidth: MIN_TOUCH, textAlign: 'right', paddingRight: space[2], fontFamily: font.sansBold, fontSize: fontSize.sm, color: semantic.textStrong },
   progress: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4] },
   progressCount: { fontFamily: font.sansBold, fontSize: fontSize.sm, color: semantic.textStrong },
-});
+}));

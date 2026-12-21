@@ -4,7 +4,7 @@
  * fill_blank and arrange_sentence wait for "Xác nhận". Nothing is written before the learner answers.
  */
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 
 import { useAiStatus } from '../ai/use-ai-status';
 import type { Attempt } from '../api/attempt-contract';
@@ -26,7 +26,8 @@ import {
 import { freshKey, LessonLockedError, startLesson, submitAttempt } from '../learn/lesson-progress';
 import { openAskAboutExercise } from '../learn/navigation';
 import { useRefocus } from '../learn/use-refocus';
-import { color, font, fontSize, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, radius, space } from '../theme/tokens';
 import { Button } from './button';
 import { ArrangeSentence, Choices, Dictation, FillBlank, ListeningAudio, Matching } from './exercise-bodies';
 import { FeedbackCard } from './feedback-card';
@@ -69,6 +70,7 @@ export function ExercisePlayer({
   onFinished: () => void;
   onExit: () => void;
 }) {
+  const styles = useStyles();
   const session = useSession();
   const { stop } = useLessonAudio();
   // "Hỏi AI" exists only while the status says so (chat-spec §1.3); a read that fails or is slow changes nothing else here.
@@ -161,6 +163,8 @@ export function Question({
   /** Shown under the verdict of a wrong answer. */
   wrongNote?: string;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [input, setInput] = useState<PlayerInput>(EMPTY_INPUT);
   const [result, setResult] = useState<Attempt | null>(null);
   const [sending, setSending] = useState(false);
@@ -371,7 +375,7 @@ export function Question({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   flex: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', padding: space[5] },
   main: { padding: space[4], paddingBottom: space[6], gap: space[4] },
@@ -381,4 +385,4 @@ const styles = StyleSheet.create({
   laterText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textStrong },
   note: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted, textAlign: 'center' },
   error: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.alertErrorText, textAlign: 'center' },
-});
+}));

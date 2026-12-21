@@ -1,14 +1,15 @@
 /** What the chat gained in M7.4d3 Pha B: the starts of a new conversation, and what hangs under an answer (sources, next steps, rating). */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { PressScale } from './press-scale';
 
 import { CHAT, type NamedSource } from '../ai/ai-model';
 import type { Bubble } from '../ai/use-chat';
 import type { AiFeedbackBody, AiFeedbackRating } from '../api/ai-contract';
 import { openLesson, openWord } from '../learn/navigation';
-import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme, type Theme } from '../theme/theme';
+import { font, fontSize, hanText, MIN_TOUCH, radius, space } from '../theme/tokens';
 import { ErrorAlert } from './alert';
 import { Button } from './button';
 import { Icon, type IconName } from './icon';
@@ -16,6 +17,7 @@ import { Dialog } from './dialog';
 
 /** "Hỏi AI" about one question (mock exam, exercise): which one, and two questions ready to send. */
 export function AskingAbout({ text, fresh, onAsk }: { text: string; fresh: boolean; onAsk: (text: string) => void }) {
+  const styles = useStyles();
   return (
     <View style={styles.block}>
       <Text style={styles.asking}>{text}</Text>
@@ -31,9 +33,11 @@ export function AskingAbout({ text, fresh, onAsk }: { text: string; fresh: boole
 }
 
 function Start({ icon, title, hint, onPress }: { icon: IconName; title: string; hint: string; onPress: () => void }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <PressScale accessibilityRole="button" accessibilityLabel={`${title}. ${hint}`} onPress={onPress} style={styles.start}>
-      <Icon name={icon} size={22} color={VIOLET} />
+      <Icon name={icon} size={22} color={color.violet600} />
       <View style={styles.startText}>
         <Text style={styles.startTitle}>{title}</Text>
         <Text style={styles.startHint}>{hint}</Text>
@@ -44,6 +48,8 @@ function Start({ icon, title, hint, onPress }: { icon: IconName; title: string; 
 
 /** A new conversation before its first message: the tutor's review (only while the tutor is on) and roleplay. */
 export function Starts({ tutor, onCoach, onRoleplay }: { tutor: boolean; onCoach: () => void; onRoleplay: (scenario: string) => void }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const [asking, setAsking] = useState(false);
   const [scenario, setScenario] = useState('');
   const [empty, setEmpty] = useState(false);
@@ -83,7 +89,7 @@ function openSource(source: NamedSource): (() => void) | null {
   return null;
 }
 
-const RATINGS: { rating: AiFeedbackRating; icon: IconName; tint: string }[] = [
+const ratings = ({ color, semantic }: Theme): { rating: AiFeedbackRating; icon: IconName; tint: string }[] => [
   { rating: 'helpful', icon: 'thumbs-up-fill', tint: semantic.textBrand },
   { rating: 'unclear', icon: 'thumbs-down', tint: semantic.textStrong },
   { rating: 'report', icon: 'flag', tint: color.cinnabar600 },
@@ -91,6 +97,9 @@ const RATINGS: { rating: AiFeedbackRating; icon: IconName; tint: string }[] = [
 
 /** Under a finished answer: "Nguồn bài học", the next steps of a coach answer, and "Bạn thấy câu trả lời thế nào?" (assistant.html). */
 export function AnswerExtras({ bubble, newest, onRate, onSaid }: { bubble: Bubble; /** The last answer of the conversation: the only one that can be rated (Q406). */ newest: boolean; onRate: (messageId: number, body: AiFeedbackBody) => Promise<'saved' | 'failed' | 'busy'>; onSaid: (text: string) => void }) {
+  const styles = useStyles();
+  const theme = useTheme();
+  const { color, semantic } = theme;
   const [reporting, setReporting] = useState(false);
   const [reason, setReason] = useState<string>(CHAT.reportReasons[0]);
   const [note, setNote] = useState('');
@@ -127,7 +136,7 @@ export function AnswerExtras({ bubble, newest, onRate, onSaid }: { bubble: Bubbl
               const open = openSource(source);
               const inside = (
                 <>
-                  <Icon name={SOURCE_ICON[source.type]} size={15} color={VIOLET} />
+                  <Icon name={SOURCE_ICON[source.type]} size={15} color={color.violet600} />
                   <Text style={styles.chipText}>{source.label}</Text>
                   {open ? <Icon name="chevron-right" size={13} color={semantic.textStrong} /> : null}
                 </>
@@ -159,7 +168,7 @@ export function AnswerExtras({ bubble, newest, onRate, onSaid }: { bubble: Bubbl
             {CHAT.feedback}
           </Text>
           <View style={styles.row}>
-            {RATINGS.map(({ rating, icon, tint }) => {
+            {ratings(theme).map(({ rating, icon, tint }) => {
               const chosen = bubble.rating === rating;
               return (
                 <PressScale
@@ -199,9 +208,7 @@ export function AnswerExtras({ bubble, newest, onRate, onSaid }: { bubble: Bubbl
   );
 }
 
-const VIOLET = color.violet600;
-
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   block: { gap: space[2] },
   asking: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
   // Wraps under large text: each button keeps its full label.
@@ -223,11 +230,11 @@ const styles = StyleSheet.create({
   chipPress: { minHeight: MIN_TOUCH },
   chipText: { ...hanText, flexShrink: 1, fontFamily: font.sansMedium, fontSize: fontSize.xs, color: semantic.textStrong },
   rate: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: space[3], borderRadius: radius.sm, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
-  rateChosen: { borderColor: VIOLET, backgroundColor: color.violet100 },
+  rateChosen: { borderColor: color.violet600, backgroundColor: color.violet100 },
   rateText: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textStrong },
   reasons: { gap: 2 },
   reason: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: MIN_TOUCH },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: semantic.borderControl },
-  radioOn: { borderColor: VIOLET, borderWidth: 6 },
+  radioOn: { borderColor: color.violet600, borderWidth: 6 },
   reasonText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textBody },
-});
+}));

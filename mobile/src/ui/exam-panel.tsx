@@ -2,12 +2,13 @@
  * "Danh sách câu" of the exam room and the "Xem lại" mode before submitting (web exam-take.tsx panel,
  * exam-pre-submit-review.tsx; Q216, Q225). Both show only the learner's own state: answered, flagged.
  */
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { PressScale } from './press-scale';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EXAM_ROOM, panelCellLabel, reviewSections, type ExamAnswerState, type FlatQuestion } from '../exam/exam-model';
-import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, MIN_TOUCH, radius, space } from '../theme/tokens';
 import { Button } from './button';
 import { FadeModal } from './fade-modal';
 import { Icon } from './icon';
@@ -17,6 +18,8 @@ type Counts = { total: number; answered: number; unanswered: number; flagged: nu
 
 /** One number of a grid. The state is drawn as a tick, a bookmark and a ring, and said in `label`. */
 function Cell({ number, label, answered, flagged, current, onPress }: { number: number; label: string; answered: boolean; flagged: boolean; current: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   return (
     <PressScale
       accessibilityRole="button"
@@ -41,6 +44,8 @@ function Cell({ number, label, answered, flagged, current, onPress }: { number: 
 }
 
 function Legend({ answered, unanswered, flagged }: { answered: string; unanswered: string; flagged: string }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   return (
     <View accessibilityLabel={EXAM_ROOM.reviewLegend} style={styles.legend}>
       <View style={styles.legendItem}>
@@ -87,6 +92,7 @@ export function ExamQuestionPanel({
   onSubmit: () => void;
   onClose: () => void;
 }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <FadeModal visible={open} onRequestClose={onClose}>
@@ -150,6 +156,8 @@ export function ExamReview({
   onSubmit: () => void;
   onContinue: () => void;
 }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const summary = [
     [EXAM_ROOM.reviewAnswered, counts.answered],
     [EXAM_ROOM.reviewUnanswered, counts.unanswered],
@@ -195,7 +203,7 @@ export function ExamReview({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   scrim: { flex: 1, justifyContent: 'flex-end', backgroundColor: color.scrim },
   away: { flex: 1 },
   sheet: { maxHeight: '85%', gap: space[3], paddingTop: space[4], paddingHorizontal: space[4], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, backgroundColor: semantic.surfaceCard },
@@ -229,4 +237,4 @@ const styles = StyleSheet.create({
   tipText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textBody },
   tipLabel: { fontFamily: font.sansBold },
   reviewActions: { gap: space[3] },
-});
+}));

@@ -2,13 +2,14 @@
  * The player of a question clip in the exam room (Q123; web exam-take.tsx `.ext-audio`): the speed
  * choice first, then the position and one play button. No pause, seek or replay.
  */
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { PressScale } from './press-scale';
 
 import { formatTimer } from '../exam/exam-clock';
 import { EXAM_CLIP } from '../exam/exam-model';
 import type { ClipSpeed, QuestionAudio } from '../exam/use-question-audio';
-import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, MIN_TOUCH, radius, space } from '../theme/tokens';
 import { Icon } from './icon';
 import { useAnnounce } from './use-announce';
 
@@ -17,6 +18,8 @@ const PLAY_LABEL = { ready: EXAM_CLIP.play, playing: EXAM_CLIP.playing, heard: E
 
 /** "Đang phát" / "Đã nghe" beside the prompt; nothing before the first press. */
 export function ExamClipStatus({ state }: { state: QuestionAudio['state'] }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const text = state === 'ready' ? null : PLAY_LABEL[state];
   useAnnounce(text);
   return (
@@ -31,6 +34,8 @@ export function ExamClipStatus({ state }: { state: QuestionAudio['state'] }) {
 
 export function ExamQuestionAudio({ clip, locked }: { clip: QuestionAudio; locked: boolean }) {
   // Q123: the speed is chosen before the listen, so not during it either (the web lets the press through but ignores it).
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const fixed = locked || clip.state !== 'ready';
   const stopped = locked || clip.loading || clip.state !== 'ready';
   // A speed is a radio: the press says its new state (press-scale.tsx), so the note is not read too.
@@ -80,7 +85,7 @@ export function ExamQuestionAudio({ clip, locked }: { clip: QuestionAudio; locke
               onPress={clip.play}
               style={[styles.play, stopped && styles.off]}
             >
-              <Icon name="play" size={20} color={color.paper} />
+              <Icon name="play" size={20} color={semantic.onAction} />
             </PressScale>
           </View>
           {clip.failed ? (
@@ -94,7 +99,7 @@ export function ExamQuestionAudio({ clip, locked }: { clip: QuestionAudio; locke
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   live: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
   liveText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand },
   block: { gap: space[2], padding: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
@@ -113,4 +118,4 @@ const styles = StyleSheet.create({
   play: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: semantic.actionPrimary },
   off: { opacity: 0.5 },
   error: { fontFamily: font.sans, fontSize: fontSize.sm, color: color.alertErrorText },
-});
+}));

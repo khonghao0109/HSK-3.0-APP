@@ -1,18 +1,19 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { UNIT_BADGES, type LessonUnit } from '../learn/lesson-units';
 import { TOAST_LOCKED } from '../learn/format';
 import { openQuiz } from '../learn/navigation';
-import { color, font, fontSize, MIN_TOUCH, radius, semantic, space, hanText } from '../theme/tokens';
+import { makeStyles, useTheme, type Theme } from '../theme/theme';
+import { font, fontSize, MIN_TOUCH, radius, space, hanText } from '../theme/tokens';
 import { Icon } from './icon';
 
-const BADGE_TONE = {
+const badgeTone = ({ color, semantic }: Theme) => ({
   vocabulary: { bg: color.jade50, fg: color.jade800 },
   grammar: { bg: color.violet100, fg: color.violet700 },
   key_text: { bg: color.amber100, fg: semantic.textStrong },
   quiz: { bg: semantic.surfaceBand, fg: color.slate700 },
-} as const;
+}) as const;
 
 /** Where a unit row leads: its unit screen, or Kiểm tra. */
 export function openUnit(lessonId: number, unit: LessonUnit) {
@@ -26,6 +27,10 @@ export const continueUnit = (units: readonly LessonUnit[]) =>
 
 /** lesson-units.html `.lu-rows`. */
 export function LessonUnitsList({ lessonId, units, onLocked }: { lessonId: number; units: LessonUnit[]; onLocked: (text: string) => void }) {
+  const styles = useStyles();
+  const theme = useTheme();
+  const { color, semantic } = theme;
+  const BADGE_TONE = badgeTone(theme);
   return (
     <View style={styles.rows}>
       {units.map((unit) => {
@@ -66,7 +71,7 @@ export function LessonUnitsList({ lessonId, units, onLocked }: { lessonId: numbe
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   rows: { gap: space[3] },
   row: {
     minHeight: 64,
@@ -78,7 +83,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: semantic.borderDefault,
     borderRadius: radius.lg,
-    backgroundColor: color.paper,
+    backgroundColor: semantic.surfaceCard,
   },
   rowLocked: { backgroundColor: color.cream100 },
   pressed: { backgroundColor: color.jade100 },
@@ -92,4 +97,4 @@ const styles = StyleSheet.create({
   end: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
   endText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textMuted },
   doneText: { color: color.jade800 },
-});
+}));

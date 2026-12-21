@@ -1,14 +1,17 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { CourseSummary } from '../api/learning-contract';
 import { COURSE_KIND_ICON, COURSE_KIND_LABEL, curriculumLabel } from '../learn/course-model';
 import { percentOf } from '../learn/format';
-import { color, font, fontSize, semantic } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize } from '../theme/tokens';
 import { Icon } from './icon';
 import { ProgressBar } from './progress';
 
 /** Kind, curriculum version and status (text + icon, never colour alone). */
 export function CourseMeta({ course, withStatus = true }: { course: CourseSummary; withStatus?: boolean }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const version = curriculumLabel(course.curriculumVersion);
   return (
     <View style={styles.meta}>
@@ -24,8 +27,8 @@ export function CourseMeta({ course, withStatus = true }: { course: CourseSummar
       {withStatus ? (
         course.isCurrent ? (
           <View testID="status-current" style={[styles.status, styles.current]}>
-            <Icon name="check" size={14} color={color.paper} />
-            <Text style={[styles.statusText, { color: color.paper }]}>Đang học</Text>
+            <Icon name="check" size={14} color={semantic.onAction} />
+            <Text style={[styles.statusText, { color: semantic.onAction }]}>Đang học</Text>
           </View>
         ) : course.enrolled ? (
           <View testID="status-following" style={[styles.status, styles.following]}>
@@ -41,6 +44,7 @@ export function CourseMeta({ course, withStatus = true }: { course: CourseSummar
 }
 
 export function CourseProgress({ label, progress }: { label: string; progress: CourseSummary['progress'] }) {
+  const styles = useStyles();
   const percent = percentOf(progress.completedLessons, progress.totalLessons);
   return (
     <View style={styles.prog}>
@@ -55,7 +59,7 @@ export function CourseProgress({ label, progress }: { label: string; progress: C
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   // course.css `.mc-meta`, `.mc-kind`, `.mc-ver`, `.mc-status`.
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24, paddingHorizontal: 8, borderRadius: 999 },
@@ -72,4 +76,4 @@ const styles = StyleSheet.create({
   progMeta: { flexDirection: 'row', justifyContent: 'space-between' },
   progText: { fontFamily: font.sans, fontSize: 13, color: color.stone700 },
   progStrong: { fontFamily: font.sansBold, color: semantic.textStrong },
-});
+}));

@@ -1,15 +1,18 @@
 /** One test of the exam list (web `.exl-item`) and the white panel the exam screens share. */
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { PressScale } from './press-scale';
 
 import type { ExamTestListItem } from '../api/exam-contract';
 import { cardLabel, EXAM_LIST, EXAM_SKILL_ICONS, EXAM_STATUS_HINTS, EXAM_STATUS_ICONS, EXAM_STATUS_LABELS, skillsLabel } from '../exam/exam-list-model';
-import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import type { Theme } from '../theme/theme';
+import { font, fontSize, MIN_TOUCH, radius, space } from '../theme/tokens';
 import { Icon } from './icon';
 
 /** A white card with an optional heading. */
 export function ExamPanel({ title, children }: { title?: string; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.panel}>
       {title ? (
@@ -22,13 +25,16 @@ export function ExamPanel({ title, children }: { title?: string; children: React
   );
 }
 
-const STATUS_COLOR = { not_started: semantic.textMuted, in_progress: color.amberText, done: semantic.textBrand } as const;
+const statusColor = ({ semantic, color }: Theme) => ({ not_started: semantic.textMuted, in_progress: color.amberText, done: semantic.textBrand });
 
 /** The whole card is one button; its label says everything on it. */
 export function ExamCard({ item, large, onPress }: { item: ExamTestListItem; large: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  const theme = useTheme();
+  const { semantic } = theme;
   const latest = item.latestAttempt;
   const score = latest?.resultAvailable ? latest.score : null;
-  const tint = STATUS_COLOR[item.status];
+  const tint = statusColor(theme)[item.status];
   return (
     <PressScale accessibilityRole="button" accessibilityLabel={cardLabel(item)} onPress={onPress} style={[styles.card, large && styles.cardLarge]}>
       {large ? null : (
@@ -60,7 +66,7 @@ export function ExamCard({ item, large, onPress }: { item: ExamTestListItem; lar
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   panel: { gap: space[3], padding: space[4], borderRadius: radius.lg, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   panelTitle: { fontFamily: font.sansBold, fontSize: fontSize.base, color: semantic.textStrong },
   card: {
@@ -86,4 +92,4 @@ const styles = StyleSheet.create({
   score: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong, fontVariant: ['tabular-nums'] },
   scoreMax: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
   hint: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textMuted },
-});
+}));

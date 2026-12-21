@@ -3,7 +3,7 @@
  * mockups; behaviour of the web lesson player). Everything is done by tapping.
  */
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { PressScale } from './press-scale';
 import { FocusHalo } from './text-field';
@@ -21,23 +21,26 @@ import {
   type PlayerExercise,
 } from '../learn/exercise-model';
 import { formatClock } from '../learn/format';
-import { color, font, fontSize, MIN_TOUCH, motion, radius, semantic, space, hanText } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, MIN_TOUCH, motion, radius, space, hanText } from '../theme/tokens';
 import { Icon } from './icon';
 import { focusForScreenReader } from './screen-reader-focus';
 import { useAnnounce } from './use-announce';
 import { useShake } from './use-motion';
 
 const HAN = /\p{Script=Han}/u;
-const choiceFont = (text: string) => (HAN.test(text) ? styles.cn : styles.vi);
+const choiceFont = (styles: ReturnType<typeof useStyles>, text: string) => (HAN.test(text) ? styles.cn : styles.vi);
 
 type Mark = 'right' | 'wrong' | null;
 const MARK_STYLE = { right: 'optRight', wrong: 'optWrong' } as const;
 
 function MarkIcon({ mark }: { mark: Mark }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   if (!mark) return null;
   return (
     <View style={[styles.mark, mark === 'wrong' && styles.markWrong]}>
-      <Icon name={mark === 'right' ? 'check' : 'x'} size={12} strokeWidth={3} color={color.paper} />
+      <Icon name={mark === 'right' ? 'check' : 'x'} size={12} strokeWidth={3} color={semantic.onAction} />
     </View>
   );
 }
@@ -57,6 +60,7 @@ export function Choices({
   locked: boolean;
   onChoose: (id: string) => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.options} accessibilityRole="radiogroup">
       {options.map((option) => {
@@ -74,7 +78,7 @@ export function Choices({
             onPress={() => onChoose(option.id)}
             style={[styles.opt, checked && !result && styles.optPicked, mark && styles[MARK_STYLE[mark]]]}
           >
-            <Text style={[choiceFont(option.text), mark === 'wrong' && styles.wrongText]}>{option.text}</Text>
+            <Text style={[choiceFont(styles, option.text), mark === 'wrong' && styles.wrongText]}>{option.text}</Text>
             <MarkIcon mark={mark} />
           </PressScale>
         );
@@ -98,6 +102,7 @@ const RATES: { rate: PlaybackRate; label: string }[] = [
  * and the wave goes back to the start when the sound stops or ends.
  */
 export function ListeningAudio({ mediaId, duration, playLabel = 'Phát âm thanh' }: { mediaId: number; duration: number | null; playLabel?: string }) {
+  const styles = useStyles();
   const { current, clip, rate, setRate } = useLessonAudio();
   const mine = current?.mediaId === mediaId ? clip : null;
   // The file's own length once it plays; until then the one the activity gave (Q55).
@@ -158,6 +163,7 @@ export function ArrangeSentence({
   result: { correct: boolean } | null;
   onChange: (tokenIds: string[]) => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.arrange}>
       <Text style={styles.hint}>(Chạm vào từ để ghép câu)</Text>
@@ -174,7 +180,7 @@ export function ArrangeSentence({
               onPress={() => onChange([...placed, token.id])}
               style={[styles.chip, styles.bankChip, used && styles.chipUsed]}
             >
-              <Text style={[choiceFont(token.text), used && styles.hidden]}>{token.text}</Text>
+              <Text style={[choiceFont(styles, token.text), used && styles.hidden]}>{token.text}</Text>
             </PressScale>
           );
         })}
@@ -193,7 +199,7 @@ export function ArrangeSentence({
               onPress={() => onChange(placed.filter((other) => other !== id))}
               style={[styles.chip, result && (result.correct ? styles.optRight : styles.optWrong)]}
             >
-              <Text style={choiceFont(token.text)}>{token.text}</Text>
+              <Text style={choiceFont(styles, token.text)}>{token.text}</Text>
             </PressScale>
           ) : null;
         })}
@@ -221,6 +227,7 @@ export function FillBlank({
   /** Return: what the field holds, which `value` may not have rendered yet (both events arrive together on iOS). */
   onSubmit: (text: string) => void;
 }) {
+  const styles = useStyles();
   const [before, after] = splitBlank(prompt);
   return (
     <View style={styles.fill}>
@@ -289,6 +296,8 @@ export function Dictation({
   onChange: (text: string) => void;
   onSubmit: (text: string) => void;
 }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const pinyin = exercise.inputMode === 'pinyin';
   const hanTyped = pinyin && HAN.test(value);
   // Said on change: the alert below is only seen, neither screen reader reads it as it appears.
@@ -355,6 +364,7 @@ export function Matching({
   finishNote?: string | null;
   onMove: (move: MatchingMove) => void;
 }) {
+  const styles = useStyles();
   const [picked, setPicked] = useState<{ side: Side; id: string } | null>(null);
   const [wrong, setWrong] = useState<MatchingMove | null>(null);
   useEffect(() => {
@@ -428,7 +438,7 @@ export function Matching({
         style={[styles.cell, selected && styles.optPicked, matched && styles.optRight, miss && styles.optWrong]}
       >
         {side === 'left' && pair.leftReading ? <Text style={styles.reading}>{pair.leftReading}</Text> : null}
-        <Text style={[choiceFont(text), miss && styles.wrongText]}>{text}</Text>
+        <Text style={[choiceFont(styles, text), miss && styles.wrongText]}>{text}</Text>
         <MarkIcon mark={matched ? 'right' : miss ? 'wrong' : null} />
       </PressScale>
     );
@@ -458,16 +468,16 @@ export function Matching({
   );
 }
 
-const box = {
-  borderWidth: 1,
-  borderColor: semantic.borderControl,
-  borderRadius: 10,
-  backgroundColor: color.paper,
-  alignItems: 'center',
-  justifyContent: 'center',
-} as const;
-
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => {
+  const box = {
+    borderWidth: 1,
+    borderColor: semantic.borderControl,
+    borderRadius: 10,
+    backgroundColor: semantic.surfaceCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+  } as const;
+  return {
   cn: { ...hanText, fontSize: fontSize.lg, color: semantic.textStrong, textAlign: 'center' },
   vi: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong, textAlign: 'center' },
   wrongText: { color: color.red800 },
@@ -512,11 +522,12 @@ const styles = StyleSheet.create({
   cnInput: { ...hanText },
   sentence: { ...hanText, fontSize: 22, lineHeight: 36, color: semantic.textStrong },
   blank: { textDecorationLine: 'underline', color: color.jade800 },
-  input: { minHeight: 48, paddingHorizontal: space[3], borderWidth: 1, borderColor: semantic.borderControl, borderRadius: radius.md, backgroundColor: color.paper, fontFamily: font.sans, fontSize: fontSize.lg, color: semantic.textStrong },
+  input: { minHeight: 48, paddingHorizontal: space[3], borderWidth: 1, borderColor: semantic.borderControl, borderRadius: radius.md, backgroundColor: semantic.surfaceCard, fontFamily: font.sans, fontSize: fontSize.lg, color: semantic.textStrong },
   matching: { gap: space[3] },
   matchRow: { flexDirection: 'row', gap: space[3], alignItems: 'stretch' },
   half: { flex: 1 },
   column: { flex: 1, fontFamily: font.sansBold, fontSize: fontSize.sm, color: semantic.textStrong },
   cell: { ...box, flex: 1, minHeight: 64, padding: space[2], borderRadius: radius.lg },
   reading: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
+  } as const;
 });

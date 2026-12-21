@@ -1,10 +1,11 @@
 /** The app bar and colours of the module 03 mockups (dictionary.html, word.html). */
 import { StatusBar } from 'expo-status-bar';
 import type { ComponentRef, ReactNode, Ref } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 import { PressScale } from './press-scale';
 
-import { font, MIN_TOUCH, semantic } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, MIN_TOUCH } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
 
 export { m03 } from '../theme/tokens';
@@ -18,6 +19,7 @@ export function BarButton({ icon, label, onPress, size = 20, buttonRef, expanded
   buttonRef?: Ref<ComponentRef<typeof View>>;
   expanded?: boolean;
 }) {
+  const styles = useStyles();
   return (
     <PressScale
       ref={buttonRef}
@@ -46,6 +48,7 @@ export function DictionaryBar({
   backIcon?: IconName;
   end?: ReactNode;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.bar}>
       <StatusBar style="auto" />
@@ -68,9 +71,9 @@ export function useLargeText() {
   return width / fontScale <= 299;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingTop: 4, paddingHorizontal: 2, borderBottomWidth: 1, borderBottomColor: semantic.borderDefault, backgroundColor: semantic.surfaceCanvas },
   button: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, textAlign: 'center', fontFamily: font.sansBold, fontSize: 16, color: semantic.textStrong },
   end: { flexDirection: 'row' },
-});
+}));

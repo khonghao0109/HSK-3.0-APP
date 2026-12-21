@@ -1,7 +1,6 @@
 import type { ComponentRef, ReactNode, Ref } from 'react';
 import {
   ActivityIndicator,
-  StyleSheet,
   Text,
   View,
   type PressableProps,
@@ -10,7 +9,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { color, CONTROL_HEIGHT, font, fontSize, MIN_TOUCH, radius, semantic } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { CONTROL_HEIGHT, font, fontSize, MIN_TOUCH, radius } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
 import { PressScale } from './press-scale';
 
@@ -46,7 +46,9 @@ export function Button({
   /** Distance of the trailing icon from the right edge (default 20). */
   trailingInset?: number;
 }) {
-  const ink = variant === 'primary' ? color.paper : color.navy900;
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
+  const ink = variant === 'primary' ? semantic.onAction : color.navy900;
   const lead = busy ? <ActivityIndicator testID="button-busy" color={ink} /> : leading;
   return (
     <PressScale
@@ -79,7 +81,7 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   base: {
     minHeight: CONTROL_HEIGHT,
     borderRadius: radius.md,
@@ -98,7 +100,7 @@ const styles = StyleSheet.create({
   md: { minHeight: MIN_TOUCH, borderRadius: 12, flexDirection: 'row', gap: 8, paddingVertical: 0, paddingHorizontal: 14 },
   disabled: { opacity: 0.5 },
   label: {
-    color: color.paper,
+    color: semantic.onAction,
     fontSize: fontSize.lg,
     fontFamily: font.sansSemiBold,
     textAlign: 'center',
@@ -109,6 +111,6 @@ const styles = StyleSheet.create({
   beside: { marginHorizontal: 34 },
   leading: { position: 'absolute', left: 20 },
   trailing: { position: 'absolute', right: 20 },
-});
+}));
 
 export const touchTarget = { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH } as const;

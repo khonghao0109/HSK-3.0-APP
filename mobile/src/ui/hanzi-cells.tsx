@@ -5,13 +5,16 @@
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
-import { font, semantic, cellGrid } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font } from '../theme/tokens';
 
 const HAN = /\p{Script=Han}/u;
 /** Web: cells of 1.25em; from four characters the type steps down so the word stays on one line. */
 const sizeFor = (count: number) => (count >= 6 ? 33.5 : count === 5 ? 40 : count === 4 ? 50 : 67);
 
 export function HanziCells({ text, room }: { text: string; room: number }) {
+  const styles = useStyles();
+  const { cellGrid: GRID } = useTheme();
   const { fontScale } = useWindowDimensions();
   const chars = Array.from(text);
   const count = chars.filter((char) => HAN.test(char)).length;
@@ -43,11 +46,9 @@ export function HanziCells({ text, room }: { text: string; room: number }) {
   );
 }
 
-const GRID = cellGrid;
-
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   cell: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: semantic.borderStrong },
   joined: { marginLeft: -1 },
   char: { fontFamily: font.cnSerif, includeFontPadding: false, textAlign: 'center', color: semantic.textStrong },
-});
+}));

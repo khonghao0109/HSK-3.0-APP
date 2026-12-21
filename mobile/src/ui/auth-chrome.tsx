@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
+import { makeStyles, THEMES, useTheme, type Theme } from '../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH } from '../theme/tokens';
 import { Button } from './button';
 import { Icon, Logo } from './icon';
 import { Rise } from './rise';
@@ -26,6 +27,8 @@ export function AuthScreen({
   /** M2.1e: Google/Facebook sign-in; resolves to a sentence to show, or null. Apple stays "coming soon" (Q448). */
   onSocial?: (provider: 'google' | 'facebook') => Promise<string | null>;
 }) {
+  const styles = useStyles();
+  const authStyles = useAuthStyles();
   const [toast, setToast] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -94,6 +97,8 @@ export function AuthScreen({
 
 /** Canvas, keyboard room and the back button of every `.auth` screen. `fallback`: where back leads when nothing is underneath. */
 export function AuthFrame({ fallback, children }: { fallback: string; children: ReactNode }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <StatusBar style="auto" />
@@ -116,6 +121,7 @@ export function AuthFrame({ fallback, children }: { fallback: string; children: 
 
 /** The names open the legal screens (MB-02). */
 export function LegalLinks() {
+  const styles = useStyles();
   return (
     <Text>
       <Text accessibilityRole="link" onPress={() => router.push('/terms')} style={styles.link}>
@@ -128,7 +134,7 @@ export function LegalLinks() {
   );
 }
 
-export const authStyles = StyleSheet.create({
+const authStyleFactory = ({ semantic }: Theme) => ({
   title: {
     marginTop: 20,
     fontFamily: font.serifBold,
@@ -148,9 +154,14 @@ export const authStyles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   forgotText: { fontSize: fontSize.md, fontFamily: font.sansSemiBold, color: semantic.textBrand },
-});
+}) as const;
 
-const styles = StyleSheet.create({
+/** The shared `.auth` styles for the current side. */
+export const useAuthStyles = makeStyles(authStyleFactory);
+/** Light only: callers outside this file should move to `useAuthStyles()`. */
+export const authStyles = StyleSheet.create(authStyleFactory(THEMES.light));
+
+const useStyles = makeStyles(({ color, semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   screen: {
     width: '100%',
@@ -176,4 +187,4 @@ const styles = StyleSheet.create({
   toast: { marginTop: 12, textAlign: 'center', color: semantic.textStrong, fontFamily: font.sans, fontSize: fontSize.sm },
   terms: { marginTop: 34, textAlign: 'center', fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 24, color: semantic.textMuted },
   link: { color: semantic.textBrand, fontFamily: font.sansMedium },
-});
+}));
