@@ -14,7 +14,6 @@ import { onboardingRoute } from '../learn/onboarding-api';
 import { routeForOnboarding } from '../learn/onboarding-routing';
 import { openAssistant, openCourses, openExams, openLesson, openOcr, openPronunciation, openSupport, openVideos } from '../learn/navigation';
 import { useResource } from '../learn/use-resource';
-import { useAiStatus } from '../ai/use-ai-status';
 import { makeStyles, type Theme, useTheme } from '../theme/theme';
 import { font, LEARNER_MAX_WIDTH, MIN_TOUCH } from '../theme/tokens';
 import { Button } from '../ui/button';
@@ -27,9 +26,9 @@ import { useToast } from '../ui/toast';
 // `.home-explore__icon--*` of docs/ui_reference/mobile/css/m02.css.
 /**
  * Without `open` the tile says the feature is coming (Q16: only "Đọc hiểu" and "Tài liệu" are left, Q530).
- * For an account without the chat (chat-spec §1.3), `ai: 'hidden'` is left out and `ai: 'soon'` says so too.
+ * "Trợ lý AI" and "Hội thoại" (both the AI chat) are there for every account: without the chat they open it locked (Q560).
  */
-const explore = ({ color, exploreTile }: Theme): { label: string; icon: IconName; bg: string; fg: string; open?: () => void; ai?: 'hidden' | 'soon' }[] => {
+const explore = ({ color, exploreTile }: Theme): { label: string; icon: IconName; bg: string; fg: string; open?: () => void }[] => {
   const AMBER = exploreTile.amber;
   const RED = exploreTile.red;
   const JADE = { bg: color.jade50, fg: color.jade700 };
@@ -41,8 +40,8 @@ const explore = ({ color, exploreTile }: Theme): { label: string; icon: IconName
     { label: 'Phát âm', icon: 'mic', ...RED, open: openPronunciation },
     { label: 'Đọc hiểu', icon: 'book-open', ...JADE },
     { label: 'Tài liệu', icon: 'file-text', ...BLUE },
-    { label: 'Trợ lý AI', icon: 'sparkles', ...VIOLET, open: openAssistant, ai: 'hidden' },
-    { label: 'Hội thoại', icon: 'message-circle', ...JADE, open: openAssistant, ai: 'soon' },
+    { label: 'Trợ lý AI', icon: 'sparkles', ...VIOLET, open: openAssistant },
+    { label: 'Hội thoại', icon: 'message-circle', ...JADE, open: openAssistant },
     { label: 'Nhận diện chữ', icon: 'file-stack', ...BLUE, open: openOcr },
     { label: 'Hỗ trợ', icon: 'help-circle', ...AMBER, open: openSupport },
   ];
@@ -59,8 +58,6 @@ export default function HomeScreen() {
   // The review card is optional: without the overview it is left out, home still works.
   const review = useResource((s) => requestJson(s, '/review/overview', parseReviewDue));
   const reviewRetry = review.retry;
-  // The "Trợ lý AI" tile exists only while this says the account has the chat (chat-spec §1.3).
-  const { ai, reload: aiReload } = useAiStatus();
   // Coming back (e.g. after "Học khoá này") reloads; the old data stays visible meanwhile.
   const focused = useRef(false);
   useFocusEffect(
@@ -68,10 +65,9 @@ export default function HomeScreen() {
       if (focused.current) {
         retry();
         reviewRetry();
-        aiReload();
       }
       focused.current = true;
-    }, [retry, reviewRetry, aiReload]),
+    }, [retry, reviewRetry]),
   );
 
   useEffect(() => {
@@ -125,7 +121,7 @@ export default function HomeScreen() {
           </View>
         </View>
         <View style={styles.body}>
-          {data ? <HomeBody home={data} due={review.data?.dueToday ?? null} assistant={ai?.available === true} onToast={show} /> : <ScreenState status={status} onRetry={retry} />}
+          {data ? <HomeBody home={data} due={review.data?.dueToday ?? null} onToast={show} /> : <ScreenState status={status} onRetry={retry} />}
           {data ? <StaleBanner status={status} onRetry={retry} /> : null}
         </View>
       </ScrollView>
@@ -166,7 +162,7 @@ const GAUGE_STROKE = 7;
 // The ring grows with the text inside it; more would not fit half of a 320-point phone.
 const GAUGE_MAX_SCALE = 1.6;
 
-function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: number | null; assistant: boolean; onToast: (text: string) => void }) {
+function HomeBody({ home, due, onToast }: { home: LearningHome; due: number | null; onToast: (text: string) => void }) {
   const styles = useStyles();
   const theme = useTheme();
   const { color, semantic } = theme;
@@ -308,12 +304,12 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
         Khám phá
       </Text>
       <View testID="home-explore" style={styles.explore}>
-        {explore(theme).filter((item) => assistant || item.ai !== 'hidden').map((item) => (
+        {explore(theme).map((item) => (
           <PressScale
             key={item.label}
             accessibilityRole="button"
             accessibilityLabel={item.label}
-            onPress={(assistant || !item.ai ? item.open : undefined) ?? (() => onToast(TOAST_COMING_SOON))}
+            onPress={item.open ?? (() => onToast(TOAST_COMING_SOON))}
             style={styles.exploreItem}
           >
             <View style={[styles.exploreIcon, { backgroundColor: item.bg }]}>

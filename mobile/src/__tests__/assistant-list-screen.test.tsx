@@ -1,7 +1,7 @@
 /** Danh sách hội thoại (M7.4d3 Pha A): mockup assistant-list.html, chat-spec §1.3, §6. */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { Dimensions, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Dimensions, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import AssistantListScreen from '../app/assistant/index';
@@ -68,16 +68,45 @@ const twoPages = (call: AiCall) => {
   return undefined;
 };
 
-describe('Danh sách hội thoại: hidden unless the account has the chat (§1.3)', () => {
+describe('Trợ lý AI, locked for an account the chat is not open to (Q560)', () => {
   it.each([
-    ['`available: false`', () => ok({ available: false, hasHistory: true })],
-    ['a status that cannot be read', () => fail(500, 'INTERNAL_ERROR')],
-  ])('with %s the route is the not-found screen and no conversation is read', async (_name, reply) => {
+    ['`available: false`', () => ok({ available: false })],
+    ['`available: false` with history left', () => ok({ available: false, hasHistory: true })],
+  ])('with %s: what it is, its chat dimmed and closed, the sentence read once; nothing else is read or sent', async (_name, reply) => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     const server = aiServer((call) => (call.path === STATUS ? reply() : undefined));
     await show(server);
-    expect(screen.getByText('Không tìm thấy trang')).toBeTruthy();
-    expect(screen.queryByText(/Trợ lý|AI|trò chuyện/)).toBeNull();
+    expect(screen.getByRole('header', { name: 'Trợ lý AI' })).toBeTruthy();
+    expect(screen.getByText('Đang thử nghiệm')).toBeTruthy();
+    expect(screen.getByText('Trợ lý dùng AI và nguồn bài học Hán Lộ để trả lời.')).toBeTruthy();
+    expect(screen.getByText('Trợ lý AI đang thử nghiệm, chưa mở cho tài khoản của bạn.')).toBeTruthy();
+    const input = screen.getByLabelText('Câu hỏi cho trợ lý');
+    expect(input.props.editable).toBe(false);
+    expect(input).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Gửi câu hỏi' })).toBeDisabled();
+    expect(StyleSheet.flatten(screen.getByTestId('assistant-locked-chat').props.style).opacity).toBe(0.5);
+    // Nothing of the list: no new conversation, no row.
+    expect(screen.queryByRole('button', { name: 'Cuộc trò chuyện mới' })).toBeNull();
+    expect(announce.mock.calls).toEqual([['Trợ lý AI đang thử nghiệm, chưa mở cho tài khoản của bạn.']]);
+    // The status only: no conversation read, no chat sent, nothing written.
+    expect(server.calls.map((call) => `${call.method} ${call.path}`)).toEqual([`GET ${STATUS}`]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Quay lại Trang chủ' }));
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('a status that cannot be read: the error with "Thử lại", not the locked page; nothing else is read', async () => {
+    let broken = true;
+    const server = aiServer((call) => (call.path === STATUS && broken ? fail(500, 'INTERNAL_ERROR') : undefined));
+    await show(server);
+    expect(screen.getByTestId('screen-state')).toBeTruthy();
+    expect(screen.queryByText('Trợ lý AI đang thử nghiệm, chưa mở cho tài khoản của bạn.')).toBeNull();
     expect(server.calls.map((call) => call.path)).toEqual([STATUS]);
+    broken = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
+    await flush();
+    await flush();
+    expect(screen.getByRole('header', { name: 'Trợ lý AI' })).toBeTruthy();
+    expect(screen.getByText('Chưa có cuộc trò chuyện nào')).toBeTruthy();
   });
 });
 
