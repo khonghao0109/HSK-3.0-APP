@@ -42,9 +42,10 @@ export function MyReports({ initial }: { initial: MyReportsPage }) {
   // After an appeal the button that opened the dialog is gone. The list takes
   // the focus once the dialog has closed: until then the page is inert.
   useEffect(() => {
-    if (appealing !== null || !focusList.current) return;
+    const sent = focusList.current;
+    // Also on opening: an answer that came while the dialog was closing.
     focusList.current = false;
-    listRef.current?.focus();
+    if (appealing === null && sent) listRef.current?.focus();
   }, [appealing]);
   const id = useId();
 

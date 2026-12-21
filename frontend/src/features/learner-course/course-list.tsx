@@ -11,6 +11,7 @@ import {
   useTransition,
 } from 'react';
 
+import { DialogContent } from '@/components/ui/dialog-exit';
 import { Icon } from '@/components/ui/icon';
 import { EmptyState } from '@/components/ui/state';
 import { useLearnerToast } from '@/features/learner-shell/learner-toast';
@@ -269,7 +270,7 @@ export function CourseList({
 
       <dialog
         ref={dialogRef}
-        className="ext-dialog crs-dialog"
+        className="mo-dialog ext-dialog crs-dialog"
         aria-labelledby={`${ids}-leave-title`}
         aria-describedby={`${ids}-leave-text`}
         onClose={() => {
@@ -278,17 +279,19 @@ export function CourseList({
           openerRef.current = null;
         }}
       >
-        <h2 id={`${ids}-leave-title`}>
-          {leaving ? courseLeaveTitle(leaving.title) : ''}
-        </h2>
-        <p className="muted" id={`${ids}-leave-text`}>
-          {leaving
-            ? courseLeaveText(
-                leaving.progress.completedLessons,
-                leaving.progress.totalLessons,
-              )
-            : ''}
-        </p>
+        <DialogContent live={leaving !== null}>
+          <h2 id={`${ids}-leave-title`}>
+            {leaving ? courseLeaveTitle(leaving.title) : ''}
+          </h2>
+          <p className="muted" id={`${ids}-leave-text`}>
+            {leaving
+              ? courseLeaveText(
+                  leaving.progress.completedLessons,
+                  leaving.progress.totalLessons,
+                )
+              : ''}
+          </p>
+        </DialogContent>
         <div className="ext-dialog__actions">
           <button
             className="btn btn--outline"

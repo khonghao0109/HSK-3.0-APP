@@ -10,6 +10,7 @@ import {
   type LegalInline,
 } from './legal-markdown';
 import { LEGAL_TEXT } from './legal-text.generated';
+import { PublicCursor } from '@/features/learner-shell/public-cursor';
 
 const DOCUMENTS = [
   {
@@ -107,6 +108,7 @@ export function LegalPage({ type }: { type: 'terms' | 'privacy' }) {
     type === 'terms' ? [terms, privacy] : [privacy, terms];
   return (
     <div className="w-public">
+      <PublicCursor />
       <header className="w-pubnav w-only">
         <LearnerBrand href="/" />
         <div className="w-pubnav__end">

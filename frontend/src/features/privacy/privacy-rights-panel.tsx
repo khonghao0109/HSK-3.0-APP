@@ -11,6 +11,7 @@ import {
 
 import { useRouter } from 'next/navigation';
 
+import { afterExit, DialogContent } from '@/components/ui/dialog-exit';
 import { ErrorState, loadErrorKind, LoadingState } from '@/components/ui/state';
 import { LearnerLogoutButton } from '@/features/learner-auth/learner-logout-button';
 
@@ -113,7 +114,10 @@ function TrashIcon() {
   );
 }
 
-/** Native modal dialog: the browser traps focus; Esc runs `onClose`. */
+/**
+ * Native modal dialog: the browser traps focus; Esc runs `onClose`. The content
+ * goes once the dialog has faded out, so the next opening starts afresh.
+ */
 export function PrivacyDialog({
   open,
   onClose,
@@ -128,16 +132,30 @@ export function PrivacyDialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [filled, setFilled] = useState(false);
+  /** Counts the openings: each one has a fresh content. */
+  const [opening, setOpening] = useState(0);
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setFilled(true);
+      setOpening(opening + 1);
+    }
+  }
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (open || !dialog.open) return;
+    dialog.close();
+    // Opened again meanwhile: the content stays.
+    afterExit(dialog, () => setFilled(dialog.open));
   }, [open]);
   return (
     <dialog
       ref={ref}
-      className="privacy-dialog"
+      className="mo-dialog privacy-dialog"
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       onCancel={(event) => {
@@ -145,7 +163,11 @@ export function PrivacyDialog({
         onClose();
       }}
     >
-      {open && children}
+      {filled && (
+        <DialogContent key={opening} live={open}>
+          {children}
+        </DialogContent>
+      )}
     </dialog>
   );
 }

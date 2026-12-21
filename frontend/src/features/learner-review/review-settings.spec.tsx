@@ -42,6 +42,8 @@ beforeEach(() => {
       configurable: true,
       value: function (this: HTMLDialogElement) {
         this.open = false;
+        // As a browser does.
+        this.dispatchEvent(new Event('close'));
       },
     });
   }

@@ -750,6 +750,37 @@ describe('ReviewSession (M3.3a)', () => {
     ).toBeInTheDocument();
   });
 
+  it('opens the settings again while the last ones fade out (L-F2b1)', async () => {
+    const t = fake();
+    t.current.mockResolvedValue(
+      ok({ session: session(), items: [item(1, '学习')] }),
+    );
+    t.preferences.mockResolvedValue(
+      ok({ dailyCardLimit: 20, levelCodes: [], levels: [] }),
+    );
+    renderSession(t);
+    const opener = await screen.findByRole('button', {
+      name: 'Cài đặt ôn tập',
+    });
+    fireEvent.click(opener);
+    const first = screen.getByRole<HTMLDialogElement>('dialog');
+    let gone = () => {};
+    const finished = new Promise<void>((resolve) => {
+      gone = resolve;
+    });
+    first.getAnimations = () => [{ finished }] as never;
+    first.open = false;
+    fireEvent(first, new Event('close'));
+    fireEvent.click(opener);
+    await act(async () => {
+      gone();
+      await finished;
+    });
+    const second = screen.getByRole('dialog', { name: 'Cài đặt ôn tập' });
+    expect(second).toHaveAttribute('open');
+    expect(second).not.toBe(first);
+  });
+
   it('shows — when retention is null', async () => {
     const t = fake();
     t.current.mockResolvedValue(ok({ session: session(0, 1), items: [] }));

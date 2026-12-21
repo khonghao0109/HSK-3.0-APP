@@ -8,6 +8,8 @@ import {
 } from 'next/font/google';
 import type { ReactNode } from 'react';
 
+import { serverLandingTheme } from '@/features/learner-landing/server-landing-theme';
+
 import './learner.css';
 import './learner-web.css';
 import './learner-lesson-units.css';
@@ -63,9 +65,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function LearnerLayout({ children }: { children: ReactNode }) {
+export default async function LearnerLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  // L-Z: the theme of the cookie, so the first paint has it; none = system.
+  const theme = await serverLandingTheme();
   return (
     <div
+      data-theme={theme ?? undefined}
       className={`learner-app ${inter.variable} ${notoSerif.variable} ${notoSerifSC.variable} ${notoSansSC.variable} ${lxgwWenKai.variable}`}
       lang="vi"
     >
@@ -176,7 +185,7 @@ export default function LearnerLayout({ children }: { children: ReactNode }) {
             <circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" />
             <path
               d="m9 9 6 6M15 9l-6 6"
-              stroke="var(--white)"
+              stroke="var(--lp-card)"
               strokeWidth="2.2"
             />
           </symbol>
@@ -184,7 +193,7 @@ export default function LearnerLayout({ children }: { children: ReactNode }) {
             <circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" />
             <path
               d="m8 12.5 2.8 2.8L16.5 9.5"
-              stroke="var(--white)"
+              stroke="var(--lp-card)"
               strokeWidth="2.2"
             />
           </symbol>
@@ -274,7 +283,7 @@ export default function LearnerLayout({ children }: { children: ReactNode }) {
               stroke="none"
               d="M2 4.2c0-.66.54-1.2 1.2-1.2H8a4.2 4.2 0 0 1 3.2 1.48V21a3.6 3.6 0 0 0-2.7-1.2H3.2A1.2 1.2 0 0 1 2 18.6Zm20 0c0-.66-.54-1.2-1.2-1.2H16a4.2 4.2 0 0 0-3.2 1.48V21a3.6 3.6 0 0 1 2.7-1.2h5.3a1.2 1.2 0 0 0 1.2-1.2Z"
             />
-            <path d="M12 9.5v4" stroke="var(--white)" strokeWidth="2" />
+            <path d="M12 9.5v4" stroke="var(--lp-card)" strokeWidth="2" />
           </symbol>
           <symbol id="i-book-open-text" viewBox="0 0 24 24">
             <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2Z" />
@@ -349,7 +358,7 @@ export default function LearnerLayout({ children }: { children: ReactNode }) {
             <circle cx="12" cy="12" r="11" fill="currentColor" stroke="none" />
             <path
               d="m8.2 8.2 7.6 7.6M15.8 8.2l-7.6 7.6"
-              stroke="var(--white)"
+              stroke="var(--lp-card)"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth="2.6"

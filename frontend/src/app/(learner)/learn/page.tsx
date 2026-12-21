@@ -8,6 +8,9 @@ import { loadHomeCourse } from '@/features/learner-course/course-page-data';
 import {
   HomeCourseCard,
   HomeFollowingCard,
+  HomeNextCard,
+  HomeProgressStat,
+  homeAsideHasContent,
 } from '@/features/learner-course/home-course-card';
 import {
   dailyGoalPercent,
@@ -111,20 +114,19 @@ export default async function LearnerHomePage() {
     : EXPLORE.filter((item) => item.href !== '/learn/assistant');
 
   const { dailyGoal, continueLesson } = home;
+  const nextId =
+    courses && home.currentCourse?.code === courses.course.code
+      ? (home.currentCourse.nextLesson?.lessonId ?? null)
+      : null;
   const goalPercent = dailyGoalPercent(dailyGoal);
   const lessonPercent = wholePercent(continueLesson?.completionPercent ?? 0);
 
   return (
     <>
       <LearnerWebTopbar streakDays={home.streakDays} />
-      <header className="home-hero">
-        <img
-          className="home-hero__art"
-          src="/images/learner/home-header-art.png"
-          alt=""
-          width={134}
-          height={112}
-        />
+      {/* A named section, not a header: from 1024px the web top bar is the
+          banner, and two would repeat the landmark (axe). */}
+      <section className="home-hero" aria-labelledby="home-hero-title">
         <div className="home-hero__top">
           <Link className="home-hero__logo" href="/learn">
             Hán Lộ
@@ -146,11 +148,11 @@ export default async function LearnerHomePage() {
             <Icon name="user" />
           </Link>
           <div>
-            <h1>Hôm nay</h1>
+            <h1 id="home-hero-title">Hôm nay</h1>
             <p>{homeDateLabel(new Date())}</p>
           </div>
         </div>
-      </header>
+      </section>
 
       <main className="home-body mo-stagger">
         <div className="home-stats">
@@ -189,18 +191,22 @@ export default async function LearnerHomePage() {
               </div>
             </div>
           </section>
-          {courses && <HomeFollowingCard courses={courses.following} />}
+          {courses && <HomeProgressStat course={courses.course} />}
         </div>
 
+        {/* Q554: from 1024px the course card and, beside it, its next lesson
+            and the other followed course. */}
         {courses && (
-          <HomeCourseCard
-            course={courses.course}
-            nextLessonId={
-              home.currentCourse?.code === courses.course.code
-                ? (home.currentCourse.nextLesson?.lessonId ?? null)
-                : null
-            }
-          />
+          <div className="home-pair">
+            <HomeCourseCard course={courses.course} nextLessonId={nextId} />
+            {/* Nothing beside it (the only course is done): the card takes the row. */}
+            {homeAsideHasContent(courses.course, nextId, courses.following) && (
+              <div className="home-aside w-only">
+                <HomeNextCard course={courses.course} nextLessonId={nextId} />
+                <HomeFollowingCard courses={courses.following} />
+              </div>
+            )}
+          </div>
         )}
 
         {/* C3b-UI2: one "Học tiếp" entry. The course block replaces this card;

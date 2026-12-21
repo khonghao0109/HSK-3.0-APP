@@ -394,7 +394,10 @@ describe('LearnerHomePage', () => {
   it('toasts from the bell and links the avatar to the profile', async () => {
     await renderHome(readyHome);
     // The hero of the mobile layout; the web top bar has its own (M2.10a).
-    const hero = within(screen.getByRole('banner'));
+    // One banner, the web top bar; the hero is a named section (axe
+    // landmark-no-duplicate-banner).
+    expect(screen.getAllByRole('banner')).toHaveLength(1);
+    const hero = within(screen.getByRole('region', { name: 'Hôm nay' }));
     fireEvent.click(hero.getByRole('button', { name: 'Thông báo' }));
     expect(
       screen.getByText('Thông báo sẽ có khi tính năng ra mắt.'),
@@ -510,13 +513,63 @@ describe('LearnerHomePage', () => {
       expect(
         screen.queryByRole('heading', { name: 'Tiếp tục học' }),
       ).toBeNull();
-      const ctas = screen.getAllByRole('link', { name: /^Học tiếp/ });
-      expect(ctas).toHaveLength(1);
-      // /learning/home decides the lesson; the unit comes from the course.
-      expect(ctas[0]).toHaveAttribute('href', '/learn/lessons/31');
-      const next = container.querySelector('a.crs-home__next');
-      expect(next).toHaveAttribute('href', '/learn/lessons/31');
-      expect(next).toHaveTextContent('Cấp 1 · Bài 4');
+      // Q554: one "Học tiếp" per layout: in the course card below 1024px, in
+      // "Bài tiếp theo" beside it from 1024px (CSS shows one of the two).
+      for (const scope of ['.crs-home', '.home-next']) {
+        const box = container.querySelector<HTMLElement>(scope)!;
+        const ctas = within(box).getAllByRole('link', { name: /^Học tiếp/ });
+        expect(ctas, scope).toHaveLength(1);
+        // /learning/home decides the lesson; the unit comes from the course.
+        expect(ctas[0]).toHaveAttribute('href', '/learn/lessons/31');
+        const next = box.querySelector('a.crs-home__next');
+        expect(next, scope).toHaveAttribute('href', '/learn/lessons/31');
+        expect(next).toHaveTextContent('Cấp 1 · Bài 4');
+      }
+      expect(container.querySelector('.home-next')).toHaveClass('w-only');
+      expect(
+        screen.getByRole('region', { name: 'Bài tiếp theo' }),
+      ).toBeInTheDocument();
+    });
+
+    it('Q554: with nothing beside it, the course card takes the whole row', async () => {
+      const done: CourseDetail = {
+        ...detail,
+        units: detail.units.map((unit) => ({
+          ...unit,
+          lessons: unit.lessons.map((one) => ({
+            ...one,
+            state: 'done' as const,
+            completionPercent: 100,
+          })),
+        })),
+      };
+      vi.mocked(getCourses).mockResolvedValue([summary]);
+      vi.mocked(getCourse).mockResolvedValue(done);
+      const { container } = await renderHome(readyHome);
+      expect(container.querySelector('.crs-home')).not.toBeNull();
+      expect(container.querySelector('.home-aside')).toBeNull();
+      expect(
+        screen.queryByRole('region', { name: 'Bài tiếp theo' }),
+      ).toBeNull();
+    });
+
+    it('Q554: the streak is the number itself, never counted from 0', async () => {
+      const { container } = await renderHome({ ...readyHome, streakDays: 12 });
+      expect(container.querySelector('.home-streak b')?.textContent).toBe('12');
+    });
+
+    it('Q554: the third stat card shows the lessons done of the course (web)', async () => {
+      vi.mocked(getCourses).mockResolvedValue([summary]);
+      vi.mocked(getCourse).mockResolvedValue(detail);
+      const { container } = await renderHome(readyHome);
+      const stat = screen.getByRole('region', { name: 'Tiến độ khoá' });
+      expect(stat).toHaveClass('home-stat', 'w-only');
+      expect(stat.closest('.home-stats')).not.toBeNull();
+      expect(
+        within(stat).getByRole('progressbar', { name: 'Tiến độ khoá' }),
+      ).toBeInTheDocument();
+      // The lantern art of the old navy header is gone (Q554).
+      expect(container.querySelector('.home-hero__art')).toBeNull();
     });
 
     it('lists a followed course in "Khoá đang theo" (web)', async () => {

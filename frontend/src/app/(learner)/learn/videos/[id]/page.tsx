@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: 'Video bài học' };
 function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className="vidp">
-      <header className="vidp-bar">
+      <header className="vidp-bar w-mbar">
         <Link
           className="icon-btn"
           href="/learn/videos"

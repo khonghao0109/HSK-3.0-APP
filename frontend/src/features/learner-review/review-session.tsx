@@ -78,7 +78,8 @@ export function ReviewSession({
   const [pending, setPending] = useState(false);
   const [gradeError, setGradeError] = useState<ReviewGrade | null>(null);
   const [forgotten, setForgotten] = useState<ShownCard[]>([]);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  /** The number of the opening on screen, 0 for none: each one is a new dialog. */
+  const [settings, setSettings] = useState(0);
   // When the current card appeared; set in handlers, never during render.
   const [shownAt, setShownAt] = useState(0);
   // Q262: one key per card; a different grade after a failure gets a new
@@ -323,17 +324,21 @@ export function ReviewSession({
             type="button"
             aria-label="Cài đặt ôn tập"
             aria-haspopup="dialog"
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => setSettings((last) => last + 1)}
           >
             <Icon name="settings" />
           </button>
         </div>
       </header>
-      {settingsOpen && (
+      {settings > 0 && (
         <ReviewSettings
+          key={settings}
           open
           transport={transport}
-          onClose={() => setSettingsOpen(false)}
+          onClose={() =>
+            // It may have been opened again while this one faded out.
+            setSettings((now) => (now === settings ? 0 : now))
+          }
         />
       )}
 
@@ -375,7 +380,7 @@ export function ReviewSession({
             <button
               className="btn btn--primary"
               type="button"
-              onClick={() => setSettingsOpen(true)}
+              onClick={() => setSettings((last) => last + 1)}
             >
               Cài đặt ôn tập
             </button>

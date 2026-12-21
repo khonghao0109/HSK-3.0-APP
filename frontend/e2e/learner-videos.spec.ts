@@ -225,6 +225,8 @@ test.describe('M3.8b — Video học tiếng Trung', () => {
     await page.goto(`/learn/videos/${id}`);
     await page.getByRole('button', { name: 'Phát video' }).click();
     const subtitle = page.getByTestId('video-subtitle');
+    // The player comes some time after the click: the API script loads first.
+    await page.waitForFunction(() => Reflect.has(window, '__ytPlayer'));
     await page.evaluate(() => Reflect.get(window, '__ytPlayer').seekTo(1.5));
     await expect(subtitle).toContainText('你好');
     await page.evaluate(() => Reflect.get(window, '__ytPlayer').seekTo(4));

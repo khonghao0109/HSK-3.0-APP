@@ -31,20 +31,6 @@
   }
 }
 
-@keyframes mo-dialog-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-}
-
-@keyframes mo-dialog-out {
-  to {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-}
-
 /* Q430: medal 0,85 → 1; each dot from the centre to its own --burst-x/y. */
 @keyframes mo-medal {
   from {
@@ -87,6 +73,19 @@
   }
 }
 
+/* Q554: the goal ring grows from 0. A registered number, not transform: the
+   one exception to "only transform and opacity" (TL 21/12/2026). */
+@keyframes home-gauge {
+  from {
+    --gauge: 0%;
+  }
+}
+@keyframes home-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* Recording dot and level meter of the speaking step (learner-lesson-units.css). */
   .learner-app .lu-flow .g-recdot {
@@ -99,12 +98,17 @@
   /* `backwards`: the from-frame holds through the delay; once done nothing
      stays applied, so long lists keep no composited layer (2a1 review). */
   .learner-app .mo-page-in {
-    animation: mo-rise var(--dur) var(--ease-decelerate) backwards;
+    animation: mo-rise var(--enter-dur) var(--lp-ease) backwards;
   }
 
-  /* Thẻ xuất hiện: 20ms apart, at most six steps (≤ 300ms in all). */
+  /* Focus screens (the players): nothing longer than 200ms. */
+  .learner-app .ex-body.mo-page-in {
+    animation-duration: var(--dur);
+  }
+
+  /* Thẻ xuất hiện: 40ms apart, at most six steps (≤ 500ms in all). */
   .learner-app .mo-stagger > * {
-    animation: mo-rise var(--dur) var(--ease-decelerate) backwards;
+    animation: mo-rise var(--enter-dur) var(--lp-ease) backwards;
   }
   .learner-app .mo-stagger > :nth-child(2) {
     animation-delay: var(--stagger-step);
@@ -167,18 +171,145 @@
     transition: transform var(--dur-slow) var(--ease-standard);
   }
 
-  /* Hộp thoại: in 300ms emphasized, out 150ms accelerate (closeDialog). */
-  .learner-app dialog.mo-dialog[open] {
-    animation: mo-dialog-in var(--dialog-enter) both;
+  /* Hộp thoại: in 200ms, out 150ms. `close()` ends the modal at once; display
+     and overlay keep the box painted, in its place, until it has faded. Only
+     where `overlay` is known: elsewhere the box would leave the top layer and
+     fade out where it stands in the page, so there it goes at once. */
+  .learner-app .mo-dialog,
+  .learner-app .mo-dialog::backdrop {
+    transition:
+      opacity var(--dur) var(--lp-ease),
+      transform var(--dur) var(--lp-ease);
   }
-  .learner-app dialog.mo-dialog[open]::backdrop {
-    animation: mo-fade-in var(--dialog-enter) both;
+  @starting-style {
+    .learner-app .mo-dialog[open],
+    .learner-app .mo-dialog[open]::backdrop {
+      opacity: 0;
+    }
+    .learner-app .mo-dialog[open] {
+      transform: translateY(12px) scale(0.98);
+    }
   }
-  .learner-app dialog.mo-dialog.is-closing {
-    animation: mo-dialog-out var(--dialog-exit) both;
+  @supports (overlay: auto) {
+    .learner-app .mo-dialog:not([open]),
+    .learner-app .mo-dialog:not([open])::backdrop {
+      opacity: 0;
+      transition:
+        opacity var(--dur-fast) var(--lp-ease),
+        transform var(--dur-fast) var(--lp-ease),
+        display var(--dur-fast) allow-discrete,
+        overlay var(--dur-fast) allow-discrete;
+    }
+    .learner-app .mo-dialog:not([open]) {
+      transform: translateY(12px) scale(0.98);
+    }
   }
-  .learner-app dialog.mo-dialog.is-closing::backdrop {
-    animation: mo-fade-out var(--dialog-exit) both;
+
+  /* The writing board is no <dialog>: its owner unmounts it after the exit. */
+  .learner-app .g-scrim {
+    animation: mo-fade-in var(--dur) var(--lp-ease) backwards;
+  }
+  .learner-app .g-scrim .g-dialog {
+    animation: mo-rise var(--dur) var(--lp-ease) backwards;
+  }
+  .learner-app .g-scrim.is-closing {
+    animation: mo-fade-out var(--dur-fast) var(--lp-ease) forwards;
+  }
+
+  /* L-F2b2: buttons and fields. Colours change in 150ms; a button lifts 1px
+     under a mouse and sinks on press. The focus ring shows at once (W-25). */
+  .learner-app :is(.btn, .icon-btn) {
+    transition:
+      background-color var(--dur-fast),
+      border-color var(--dur-fast),
+      color var(--dur-fast),
+      transform var(--dur-fast) var(--lp-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .learner-app .btn:is(.btn--primary, .btn--danger, .btn--outline):hover {
+      transform: translateY(-1px);
+    }
+  }
+  .learner-app :is(.btn, .icon-btn):active {
+    transform: scale(0.97);
+  }
+  .learner-app .input {
+    transition:
+      border-color var(--dur-fast),
+      background-color var(--dur-fast);
+  }
+  /* The knob springs a little past its place. */
+  .learner-app .switch span {
+    transition: background-color var(--dur);
+  }
+  .learner-app .switch span::before {
+    transition: transform 250ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+
+  /* L-F2b3: the pressed part of a segmented control slides its colour. */
+  .learner-app .seg button {
+    transition:
+      background-color var(--dur-fast),
+      color var(--dur-fast),
+      box-shadow var(--dur-fast);
+  }
+
+  /* L-P2: cards of the courses lift under a mouse; a lesson disc of the
+     path grows a little. */
+  .learner-app :is(.crs-card, a.trail__node .trail__disc) {
+    transition:
+      transform 400ms var(--lp-ease),
+      box-shadow 400ms var(--lp-ease),
+      border-color var(--dur-fast),
+      background-color var(--dur-fast);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .learner-app .crs-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--lp-accent);
+      box-shadow: 0 24px 48px -20px var(--lp-shadow);
+    }
+    .learner-app a.trail__node:hover .trail__disc {
+      transform: scale(1.06);
+    }
+  }
+
+  /* L-P3, L-P6b: a unit row of the lesson page and a row of the mistakes
+     book nudge right under a mouse; the
+     start button lifts as the other primary buttons do (L-F2b2). */
+  .learner-app :is(a.lu-row, a.mk-row),
+  .learner-app .lesson-cta {
+    transition:
+      transform var(--dur-fast) var(--lp-ease),
+      border-color var(--dur-fast),
+      background-color var(--dur-fast);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .learner-app :is(a.lu-row:not(.is-locked), a.mk-row):hover {
+      transform: translateX(3px);
+      border-color: var(--lp-accent);
+    }
+    .learner-app .lesson-cta:not([aria-disabled='true']):hover {
+      transform: translateY(-1px);
+    }
+  }
+
+  /* L-P4a: a focus screen. A chosen answer, a used chip and a matched cell
+     change colour in 150ms; nothing comes in one after the other. */
+  .learner-app :is(.ls-opt, .mt-cell, .pr-chip) {
+    transition:
+      border-color var(--dur-fast),
+      background-color var(--dur-fast),
+      color var(--dur-fast);
+  }
+
+  /* Q554 (L-P1): on /learn the ring and the bars fill from 0, 400ms after
+     their card has started to rise. */
+  .learner-app .home-gauge {
+    animation: home-gauge 400ms var(--lp-ease) 200ms backwards;
+  }
+  .learner-app .home-body .progress > span {
+    animation: home-bar 400ms var(--lp-ease) 200ms backwards;
   }
 
   /* Toast: in 300ms. It leaves at once: an exit timed here would not start

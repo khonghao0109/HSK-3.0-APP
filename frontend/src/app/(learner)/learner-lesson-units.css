@@ -97,23 +97,23 @@
 }
 
 .learner-app .lu-badge.is-violet {
-  background: var(--violet-100);
-  color: var(--violet-700);
+  background: var(--tint-violet-bg);
+  color: var(--tint-violet);
 }
 
 .learner-app .lu-badge.is-amber {
-  background: var(--amber-100);
+  background: var(--tint-amber-bg);
   color: var(--ink-900);
 }
 
 .learner-app .lu-badge.is-blue {
-  background: var(--blue-100);
-  color: var(--blue-600);
+  background: var(--info-bg);
+  color: var(--info);
 }
 
 .learner-app .lu-badge.is-mute {
-  background: var(--slate-100);
-  color: var(--slate-700);
+  background: var(--lp-band);
+  color: var(--lp-muted);
 }
 
 @media (min-width: 1024px) {
@@ -437,7 +437,7 @@
   }
 
   .learner-app .lu-flow .ex-foot .m02-feedback--wrong {
-    background: var(--red-100);
+    background: var(--feedback-wrong-bg);
   }
 
   .learner-app .lu-flow .m02-feedback__title {
@@ -457,7 +457,7 @@
   .learner-app .lu-flow .m02-feedback--wrong .m02-feedback__btn {
     border: 0;
     background: var(--jade-800);
-    color: var(--white);
+    color: var(--action-primary-text);
   }
 
   .learner-app .lu-flow .m02-feedback--wrong .m02-feedback__btn:hover {
@@ -576,7 +576,7 @@
 }
 
 .learner-app .lu-chip.is-subj {
-  background: var(--blue-100);
+  background: var(--info-bg);
   border-color: transparent;
 }
 
@@ -586,12 +586,12 @@
 }
 
 .learner-app .lu-chip.is-key {
-  background: var(--amber-100);
+  background: var(--tint-amber-bg);
   border-color: transparent;
 }
 
 .learner-app .lu-chip.is-mw {
-  background: var(--violet-100);
+  background: var(--tint-violet-bg);
   border-color: transparent;
 }
 
@@ -630,7 +630,7 @@
 .learner-app .lu-hl {
   padding: 0 2px;
   border-radius: 4px;
-  background: var(--amber-100);
+  background: var(--tint-amber-bg);
   color: var(--ink-900);
   font-weight: 700;
 }
@@ -694,8 +694,8 @@
 }
 
 .learner-app .lu-line.is-b .lu-line__who {
-  background: var(--violet-100);
-  color: var(--violet-700);
+  background: var(--tint-violet-bg);
+  color: var(--tint-violet);
 }
 
 .learner-app .lu-line__body {
@@ -986,9 +986,9 @@
 }
 
 .learner-app .lu-flow .g-tool[aria-pressed='true'] .g-tool__dot {
-  border-color: var(--red-600);
-  background: var(--red-100);
-  color: var(--red-600);
+  border-color: var(--rec);
+  background: var(--rec-bg);
+  color: var(--rec);
 }
 
 .learner-app .lu-flow .g-sheet {
@@ -1032,7 +1032,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--red-600);
+  background: var(--rec);
 }
 
 .learner-app .lu-flow .g-meter {
@@ -1046,7 +1046,7 @@
   flex: 1;
   height: 100%;
   border-radius: 2px;
-  background: var(--red-600);
+  background: var(--rec);
   opacity: 0.75;
   /* Q423: the bar scales (transform), its height stays; --meter per bar. */
   transform: scaleY(var(--meter, 0.3));
@@ -1168,8 +1168,8 @@
   justify-self: start;
   padding: 2px var(--sp-3);
   border-radius: var(--r-pill);
-  background: var(--amber-100);
-  color: var(--text-on-amber);
+  background: var(--state-icon-warn-bg);
+  color: var(--state-icon-warn-fg);
   font-size: var(--fs-sm);
   font-weight: 600;
 }
@@ -1206,7 +1206,7 @@
 }
 
 .learner-app .lu-flow .pc__syllable.is-bad {
-  --pc: var(--red-800);
+  --pc: var(--feedback-wrong-text);
 }
 
 .learner-app .lu-flow .pc__syllable b {
@@ -1264,8 +1264,8 @@
 }
 
 .learner-app .word__rec[aria-pressed='true'] {
-  background: var(--red-100);
-  color: var(--red-700);
+  background: var(--rec-bg);
+  color: var(--rec);
 }
 
 .learner-app .word-rec {
@@ -1336,10 +1336,10 @@
   min-height: 44px;
   margin-top: var(--sp-2);
   padding: 0 var(--sp-5);
-  border: 1px solid var(--blue-600);
+  border: 1px solid var(--info);
   border-radius: var(--r-pill);
-  background: var(--blue-100);
-  color: var(--blue-600);
+  background: var(--info-bg);
+  color: var(--info);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -1414,8 +1414,8 @@
 }
 
 .learner-app .lu-flow .g-opt.is-wrong {
-  border-color: var(--red-600);
-  background: var(--red-100);
+  border-color: var(--feedback-wrong-text);
+  background: var(--feedback-wrong-bg);
   color: var(--ex-wrong-chip-text);
 }
 
@@ -1442,7 +1442,7 @@
 
 .learner-app .lu-flow .g-fb.is-bad {
   border-color: var(--ex-wrong-border);
-  background: var(--red-100);
+  background: var(--feedback-wrong-bg);
   color: var(--ex-wrong-chip-text);
 }
 
@@ -1481,7 +1481,7 @@
   border: 0;
   border-radius: var(--btn-radius);
   background: var(--jade-800);
-  color: var(--white);
+  color: var(--action-primary-text);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -1494,7 +1494,7 @@
 .learner-app .lu-flow .g-btn:focus-visible {
   outline: none;
   box-shadow:
-    0 0 0 3px var(--white),
+    0 0 0 3px var(--lp-card),
     0 0 0 6px var(--jade-700);
 }
 
@@ -1608,7 +1608,7 @@
 }
 
 .learner-app .lu-flow .g-blank.is-wrong {
-  border-color: var(--red-600);
+  border-color: var(--feedback-wrong-text);
   color: var(--ex-wrong-chip-text);
 }
 
@@ -1637,7 +1637,7 @@
 }
 
 .learner-app .lu-flow .g-answer.is-bad {
-  border-color: var(--red-600);
+  border-color: var(--feedback-wrong-text);
 }
 
 .learner-app .lu-flow .g-answer__empty {
@@ -1695,9 +1695,9 @@
   height: 88px;
   border: 0;
   border-radius: 50%;
-  background: var(--blue-600);
+  background: var(--info);
   box-shadow: var(--shadow-float);
-  color: var(--white);
+  color: var(--info-text);
   cursor: pointer;
 }
 
@@ -1709,8 +1709,8 @@
 .learner-app .lu-flow .g-listen__big:focus-visible {
   outline: none;
   box-shadow:
-    0 0 0 3px var(--white),
-    0 0 0 6px var(--blue-600);
+    0 0 0 3px var(--lp-card),
+    0 0 0 6px var(--info);
 }
 
 /* Mẫu vu-matching: tiêu đề .uxa-h2 và gợi ý .mt-hint, không kiểu pr-q. */
@@ -1785,7 +1785,7 @@
   display: grid;
   place-items: center;
   padding: var(--sp-4);
-  background: rgb(20 24 43 / 55%);
+  background: var(--dialog-scrim);
 }
 
 .learner-app .lu-flow .g-dialog {
@@ -1796,7 +1796,8 @@
   align-items: center;
   width: min(420px, 100%);
   padding: var(--sp-5) var(--sp-5) var(--sp-4);
-  border-radius: var(--r-xl);
+  border: 1px solid var(--lp-line);
+  border-radius: 24px;
   background: var(--surface-card);
   box-shadow: var(--shadow-float);
 }
@@ -1834,7 +1835,7 @@
   max-width: 340px;
   aspect-ratio: 1;
   border: 1px solid var(--border-strong);
-  background: var(--white);
+  background: var(--lp-card);
   touch-action: none;
 }
 
@@ -1884,7 +1885,7 @@
 
 .learner-app .lu-flow .g-board .ink {
   fill: none;
-  stroke: var(--blue-600);
+  stroke: var(--info);
   stroke-width: 36;
   stroke-linecap: round;
   stroke-linejoin: round;

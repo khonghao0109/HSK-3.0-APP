@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { settled } from './support/settled';
 import { queryDisposableDb, sqlLiteral } from './support/disposable-db';
 import { registerReadyLearner } from './support/learner-fixtures';
 
@@ -33,6 +34,9 @@ function seedToken(email: string): string {
 
 async function expectAccessibleNoScroll(page: Page, state: string) {
   await page.mouse.move(0, 0);
+  // L-P16: the auth frame fades its card in; axe reads a fading colour as
+  // low contrast.
+  await settled(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(AXE_TAGS)
     .analyze();
@@ -71,6 +75,11 @@ test.describe('Reminder opt-out page (M5.8)', () => {
       /noindex/u,
     );
     await expectAccessibleNoScroll(page, 'confirm');
+    // L-P16: the mint sign-in frame of /verify-email (Q546), mint button.
+    await expect(page.locator('.lp2.au .au-card')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Tắt nhắc nhở' }),
+    ).toHaveClass(/lp2-btn/u);
 
     await page.getByRole('button', { name: 'Tắt nhắc nhở' }).click();
     await expect(

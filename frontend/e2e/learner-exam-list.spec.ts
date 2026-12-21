@@ -273,7 +273,7 @@ test.describe('Learner exam list (M4.5 B1 / Q209–Q214)', () => {
           return getComputedStyle(probe).color;
         };
         const read = {
-          slate100: rgb('--slate-100'),
+          faint: rgb('--lp-faint'),
           jade600: rgb('--jade-600'),
         };
         probe.remove();
@@ -285,12 +285,12 @@ test.describe('Learner exam list (M4.5 B1 / Q209–Q214)', () => {
         'u',
       );
       if (isWebFrame(page)) {
-        // U4: the web "Chưa làm" badge uses the neutral slate token from the
-        // real CSS; the card itself must not carry the mobile jade border.
-        expect(tokens.slate100).toBe('rgb(238, 241, 245)');
+        // U4, L-P9: the web "Chưa làm" badge is neutral mint (--lp-faint),
+        // not the old cool slate; the card must not carry the mobile border.
+        expect(tokens.faint).toBe('rgb(227, 242, 236)');
         await expect(todo.locator('.exl-badge')).toHaveCSS(
           'background-color',
-          tokens.slate100,
+          tokens.faint,
         );
         await expect(todo).not.toHaveCSS('box-shadow', jadeShadow);
       } else {

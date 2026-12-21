@@ -34,7 +34,7 @@
 
 .learner-app .dc-warn {
   margin: var(--sp-2) 0 0;
-  color: var(--red-800);
+  color: var(--feedback-wrong-text);
   font-size: var(--fs-sm);
   line-height: 1.5;
 }

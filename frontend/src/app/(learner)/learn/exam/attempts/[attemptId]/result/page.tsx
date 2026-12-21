@@ -63,7 +63,7 @@ function ResultShell({
           Lịch sử thi
         </Link>
       </header>
-      <header className="exr-mbar m-only">
+      <header className="exr-mbar w-mbar m-only">
         <LearnerBackButton
           fallbackHref={backHref}
           ariaLabel="Quay lại giới thiệu đề"

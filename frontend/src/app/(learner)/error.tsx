@@ -1,6 +1,7 @@
 'use client';
 
 import { LOAD_ERRORS, loadErrorKind } from '@/components/ui/state';
+import { PublicCursor } from '@/features/learner-shell/public-cursor';
 
 /** Q436 sentences; retry() fetches the page again, reset() would not. */
 export default function LearnerError({
@@ -29,6 +30,7 @@ export default function LearnerError({
       >
         Thử lại
       </button>
+      <PublicCursor />
     </main>
   );
 }

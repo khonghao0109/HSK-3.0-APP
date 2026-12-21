@@ -451,7 +451,7 @@ export function ExamReviewView({
           <Icon name="arrow-right" />
         </Link>
       </header>
-      <header className="exr-mbar m-only">
+      <header className="exr-mbar w-mbar m-only">
         <Link
           className="icon-btn"
           href={resultHref}

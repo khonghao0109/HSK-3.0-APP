@@ -104,9 +104,9 @@ test.describe('Learner Home (M2.4a)', () => {
     );
   });
 
-  // UI-UP 2a1 (Q423): the blocks of the home body rise in 20ms apart (one
+  // UI-UP 2a1 (Q423): the blocks of the home body rise in 40ms apart (one
   // rise each, no page-in on top); reduced motion attaches no animation.
-  test('home blocks rise in 20ms apart, and not at all with reduced motion', async ({
+  test('home blocks rise in 40ms apart, and not at all with reduced motion', async ({
     page,
     baseURL,
   }) => {
@@ -119,7 +119,7 @@ test.describe('Learner Home (M2.4a)', () => {
     );
     await expect(blocks.nth(0)).toHaveCSS('animation-name', 'mo-rise');
     await expect(blocks.nth(0)).toHaveCSS('animation-delay', '0s');
-    await expect(blocks.nth(1)).toHaveCSS('animation-delay', '0.02s');
+    await expect(blocks.nth(1)).toHaveCSS('animation-delay', '0.04s');
     // Each block rises once: nothing inside it is staggered again.
     await expect(page.locator('.home-explore > li').first()).toHaveCSS(
       'animation-name',
@@ -225,10 +225,12 @@ test.describe('Learner Home (M2.4a)', () => {
     ).toHaveAttribute('href', '/learn/exam');
     // M2.5a: Home's lesson entry links to its lesson page instead of
     // toasting. C3b-UI2 (TL 24/11): that entry is the course block's
-    // "Học tiếp", which replaced the Tiếp tục học card.
-    await expect(
-      page.locator('.crs-home').getByRole('link', { name: /^Học tiếp/ }),
-    ).toHaveAttribute('href', /^\/learn\/lessons\/\d+$/u);
+    // "Học tiếp", which replaced the Tiếp tục học card (in "Bài tiếp theo"
+    // from 1024px, Q554; only the one on screen is a link).
+    await expect(page.getByRole('link', { name: /^Học tiếp/ })).toHaveAttribute(
+      'href',
+      /^\/learn\/lessons\/\d+$/u,
+    );
   });
 
   test('reaches the video list from the "Video" tile of Khám phá (M3.8b)', async ({
@@ -406,7 +408,10 @@ test.describe('Learner Home (M2.4a)', () => {
     const targets: Array<{ label: string; control: Locator }> = isWeb(page)
       ? [
           { label: 'logo', control: page.locator('.w-brand') },
-          { label: 'bell', control: page.locator('.w-top .icon-btn') },
+          {
+            label: 'bell',
+            control: page.locator('.w-top .icon-btn[aria-label="Thông báo"]'),
+          },
           { label: 'avatar', control: page.locator('.w-top__me') },
         ]
       : [
@@ -414,9 +419,10 @@ test.describe('Learner Home (M2.4a)', () => {
           { label: 'bell', control: page.locator('.home-hero__bell') },
           { label: 'avatar', control: page.locator('.home-hero__avatar') },
         ];
-    // C3b-UI2 (TL 24/11): the lesson entry is the course block's "Học tiếp".
+    // C3b-UI2 (TL 24/11): the lesson entry is the course block's "Học tiếp";
+    // from 1024px the one of "Bài tiếp theo" (Q554).
     const lesson = page
-      .locator('.crs-home')
+      .locator(isWeb(page) ? '.home-next' : '.crs-home')
       .getByRole('link', { name: /^Học tiếp/ });
     await expect(lesson).toHaveCount(1);
     targets.push({ label: 'lesson', control: lesson });
@@ -447,7 +453,7 @@ test.describe('Learner Home (M2.4a)', () => {
     }
   });
 
-  test('keeps the gauge readable and hides the art in forced colors', async ({
+  test('keeps the gauge, the bar and the toast readable in forced colors', async ({
     page,
     baseURL,
   }) => {
@@ -455,7 +461,6 @@ test.describe('Learner Home (M2.4a)', () => {
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/learn');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.locator('.home-hero__art')).toBeHidden();
     const gaugeImage = await page
       .locator('.home-gauge')
       .evaluate((node) => window.getComputedStyle(node).backgroundImage);

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { afterExit } from '@/components/ui/dialog-exit';
 import type { ReviewTransport } from './review-transport';
 
 /** M3.3c (Q279): the three choices of "Số thẻ mỗi ngày", as the API accepts them. */
@@ -87,10 +88,11 @@ export function ReviewSettings({
   return (
     <dialog
       ref={ref}
-      className="rv-settings"
+      className="mo-dialog rv-settings"
       aria-labelledby={titleId}
       aria-describedby={descId}
-      onClose={onClose}
+      // The owner unmounts it: only once it has faded out.
+      onClose={(event) => afterExit(event.currentTarget, onClose)}
     >
       <form
         className="rv-settings__form"
@@ -163,7 +165,11 @@ export function ReviewSettings({
           </p>
         )}
         <div className="modal__actions">
-          <button className="btn btn--outline" type="button" onClick={onClose}>
+          <button
+            className="btn btn--outline"
+            type="button"
+            onClick={() => ref.current?.close()}
+          >
             Huỷ
           </button>
           <button

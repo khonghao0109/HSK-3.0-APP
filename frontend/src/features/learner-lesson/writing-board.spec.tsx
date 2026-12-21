@@ -238,12 +238,57 @@ describe('WritingBoard (G2d)', () => {
     Reflect.deleteProperty(SVGElement.prototype, 'animate');
   });
 
-  it('Esc and the close button close it', async () => {
-    const onClose = await openBoard();
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    // After drawing, focus is on the page body, outside the dialog.
-    fireEvent.keyDown(document.body, { key: 'Escape' });
+  it('closes once, also when its owner hands a new onClose while it fades', async () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const view = (onClose: () => void) => (
+      <WritingBoard
+        hanzi="十"
+        pinyin="shí"
+        data={words('十')}
+        onClose={onClose}
+      />
+    );
+    const { rerender } = render(view(first));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    const scrim = screen.getByRole('dialog').parentElement!;
+    let gone = () => {};
+    const finished = new Promise<void>((resolve) => {
+      gone = resolve;
+    });
+    scrim.getAnimations = () => [{ finished }] as never;
     fireEvent.click(screen.getByRole('button', { name: 'Đóng bảng viết' }));
-    expect(onClose).toHaveBeenCalledTimes(3);
+    rerender(view(second));
+    rerender(view(second));
+    await act(async () => {
+      gone();
+      await finished;
+    });
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [
+      'Esc in the dialog',
+      () => fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' }),
+    ],
+    [
+      // After drawing, focus is on the page body, outside the dialog.
+      'Esc on the page',
+      () => fireEvent.keyDown(document.body, { key: 'Escape' }),
+    ],
+    [
+      'the close button',
+      () =>
+        fireEvent.click(screen.getByRole('button', { name: 'Đóng bảng viết' })),
+    ],
+  ])('%s closes it, once', async (_, close) => {
+    const onClose = await openBoard();
+    close();
+    close();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

@@ -297,7 +297,7 @@
 
   .learner-app .w-public .obw-levels button[aria-checked='true'] {
     background: var(--jade-800);
-    color: var(--white);
+    color: var(--action-primary-text);
     font-weight: 600;
     /* Bỏ quầng jade-100 của mobile; vòng focus vẫn vẽ ở rule dưới. */
     box-shadow: none;
@@ -817,7 +817,7 @@
   .learner-app .pt-parts li.is-on .pt-parts__no {
     border-color: var(--jade-800);
     background: var(--jade-800);
-    color: var(--white);
+    color: var(--action-primary-text);
   }
 
   .learner-app .pt-parts b,
@@ -913,7 +913,7 @@
   .learner-app .pt-opt[aria-checked='true'] .pt-opt__mark {
     border-color: var(--jade-800);
     background: var(--jade-800);
-    color: var(--white);
+    color: var(--action-primary-text);
   }
 
   .learner-app .pt-foot {

@@ -529,7 +529,7 @@ export function PlacementTest() {
       ) : null}
 
       <dialog
-        className="pt-dialog"
+        className="mo-dialog pt-dialog"
         ref={dialogRef}
         aria-labelledby="pt-quit-title"
         aria-describedby="pt-quit-body"

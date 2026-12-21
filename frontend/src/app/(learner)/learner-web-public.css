@@ -76,10 +76,7 @@
   }
 
   .learner-app .w-public .w-card {
-    background: var(--surface-card);
-    border: 1px solid var(--border-default);
-    border-radius: var(--r-lg);
-    box-shadow: var(--shadow-card);
+    /* The rest of the card: learner-web.css. */
     padding: var(--sp-6);
   }
 
@@ -142,9 +139,9 @@
     gap: var(--sp-8);
     height: 72px;
     padding: 0 max(var(--w-pad), calc((100% - var(--w-max)) / 2));
-    background: color-mix(in srgb, var(--lp-bg) 94%, transparent);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border-default);
+    background: color-mix(in srgb, var(--lp-bg) 85%, transparent);
+    backdrop-filter: blur(12px) saturate(1.2);
+    border-bottom: 1px solid var(--lp-line);
   }
 
   .learner-app .w-public .w-pubnav .w-brand {
@@ -166,7 +163,7 @@
   }
 
   .learner-app .w-public .w-pubnav nav a:hover {
-    color: var(--jade-800);
+    color: var(--lp-accent);
   }
 
   .learner-app .w-public .w-pubnav__end {

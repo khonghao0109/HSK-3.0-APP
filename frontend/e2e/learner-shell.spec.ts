@@ -134,25 +134,55 @@ test.describe('Learner frame (Q545)', () => {
     expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
   });
 
-  test('stays light, whatever the system and the home page chose', async ({
+  test('follows the system until the cookie chose, on every width (L-Z)', async ({
     page,
     baseURL,
     context,
   }) => {
+    const root = page.locator('.learner-app');
+    const light = 'rgb(247, 252, 250)';
+    const dark = 'rgb(10, 26, 28)';
     await registerReadyLearner(page, baseURL);
+    await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/learn');
-    const light = await background(page);
-    expect(light).toBe('rgb(247, 252, 250)');
+    expect(await background(page)).toBe(light);
+    await expect(root).not.toHaveAttribute('data-theme', /.*/u);
+    // No choice: the system decides.
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(() => background(page)).toBe(dark);
+    // A choice from / (the same hanlo_theme cookie) wins over the system.
+    await context.addCookies([
+      { name: 'hanlo_theme', value: 'light', url: baseURL! },
+    ]);
+    await page.reload();
+    await expect(root).toHaveAttribute('data-theme', 'light');
+    expect(await background(page)).toBe(light);
     await context.addCookies([
       { name: 'hanlo_theme', value: 'dark', url: baseURL! },
     ]);
-    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.emulateMedia({ colorScheme: 'light' });
     await page.reload();
-    expect(await background(page)).toBe(light);
-    await expect(frame(page)).not.toHaveAttribute('data-theme', /.*/u);
-    await expect(
-      page.getByRole('button', { name: /Chế độ tối|Giao diện/u }),
-    ).toHaveCount(0);
+    await expect(root).toHaveAttribute('data-theme', 'dark');
+    expect(await background(page)).toBe(dark);
+  });
+
+  test('the top-bar button chooses the theme, and it lasts (Q558) @web', async ({
+    page,
+    baseURL,
+  }) => {
+    const root = page.locator('.learner-app');
+    const button = page.getByRole('button', { name: 'Chế độ tối' });
+    await registerReadyLearner(page, baseURL);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/learn');
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).toHaveAttribute('data-theme', 'light');
+    await expect.poll(() => background(page)).toBe('rgb(247, 252, 250)');
+    await page.reload();
+    await expect(root).toHaveAttribute('data-theme', 'light');
+    expect(await background(page)).toBe('rgb(247, 252, 250)');
   });
 
   test('the first Tab offers a way past the menu, to the content (L-F2a)', async ({
@@ -179,6 +209,59 @@ test.describe('Learner frame (Q545)', () => {
       ).toBe(true);
       expect(new URL(page.url()).hash).toBe('');
     }
+  });
+
+  test('a dialog fades in and out; the page is usable again at once (L-F2b1)', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn/profile');
+    const opener = page.getByRole('button', { name: /Xuất dữ liệu/u });
+    const dialog = page.locator('.privacy-dialog', {
+      hasText: 'Yêu cầu xuất dữ liệu',
+    });
+    /** Closes it and looks before the next frame. */
+    const close = () =>
+      dialog.evaluate((item: HTMLDialogElement) => {
+        const button = [...item.querySelectorAll('button')].find(
+          (one) => one.textContent?.trim() === 'Huỷ',
+        );
+        button?.click();
+        return new Promise<Record<string, unknown>>((resolve) => {
+          requestAnimationFrame(() =>
+            resolve({
+              open: item.open,
+              painted: getComputedStyle(item).display !== 'none',
+              position: getComputedStyle(item).position,
+              text: item.textContent !== '',
+              focus: document.activeElement?.textContent,
+            }),
+          );
+        });
+      });
+    await opener.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveCSS('opacity', '1');
+    const before = (await dialog.boundingBox())!;
+    expect(before.width).toBeLessThanOrEqual(520);
+    expect(await close()).toMatchObject({
+      open: false,
+      painted: true,
+      position: 'fixed',
+      text: true,
+      focus: expect.stringContaining('Xuất dữ liệu'),
+    });
+    await expect(page.locator('.privacy-dialog:visible')).toHaveCount(0);
+    await expect(page.getByText('Yêu cầu xuất dữ liệu')).toHaveCount(0);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await opener.click();
+    await expect(dialog).toBeVisible();
+    expect(await dialog.evaluate((item) => item.getAnimations().length)).toBe(
+      0,
+    );
+    expect(await close()).toMatchObject({ open: false, painted: false });
   });
 
   test('focus screens keep their own frame, in the colours of the home page', async ({
@@ -223,6 +306,44 @@ test.describe('Learner cursor (Q543, Q545) @web', () => {
     await expect(frame(page)).not.toHaveCSS('cursor', 'none');
   };
 
+  test('runs on the public pages as well (L-F2c)', async ({ page }) => {
+    // /reminders/off sits in the sign-in frame (Q546, Q557): its LandingShell
+    // hides the system cursor on .lp2.au, as on /sign-in.
+    for (const [route, root] of [
+      ['/terms', '.learner-app'],
+      ['/privacy', '.learner-app'],
+      ['/reminders/off', '.lp2.au'],
+      ['/missing-page', '.learner-app'],
+    ] as const) {
+      await page.goto(route);
+      await expect(async () => {
+        await page.mouse.move(640, 300);
+        await page.mouse.move(660, 300);
+        await expect(page.locator(root)).toHaveCSS('cursor', 'none', {
+          timeout: 200,
+        });
+      }, route).toPass({ timeout: 10_000 });
+      await expect(page.locator('.lp2-cursor'), route).toHaveClass(/is-on/u);
+      // Over the navy footer the ring turns white.
+      const footer = page.locator('footer.w-footer');
+      if (await footer.isVisible()) {
+        await footer.hover();
+        await expect(page.locator('.lp2-cursor')).toHaveAttribute(
+          'data-on',
+          'footer',
+        );
+        await expect(page.locator('.lp2-cursor')).toHaveCSS(
+          'color',
+          'rgb(255, 255, 255)',
+        );
+      }
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/terms');
+    await page.mouse.move(640, 300);
+    await expect(page.locator('.lp2-cursor')).toHaveCount(0);
+  });
+
   test('frames a menu item, melts on a call to action, gives fields back', async ({
     page,
     baseURL,
@@ -239,7 +360,7 @@ test.describe('Learner cursor (Q543, Q545) @web', () => {
     await expect
       .poll(async () => Math.round((await ring.boundingBox())!.width))
       .toBe(Math.round(width) + 12);
-    await page.locator('main .btn--primary').first().hover();
+    await page.locator('main .btn--primary:visible').first().hover();
     await expect(cursor).toHaveAttribute('data-mode', 'merge');
     await expect(ring).toHaveCSS('opacity', '0');
     // A control with a cursor of its own does not show both.

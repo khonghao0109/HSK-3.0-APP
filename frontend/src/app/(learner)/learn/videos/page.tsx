@@ -76,7 +76,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <LearnerWebTopbar />
-      <header className="vid-mbar m-only">
+      <header className="vid-mbar w-mbar m-only">
         <Link
           className="icon-btn"
           href="/learn"
@@ -201,7 +201,7 @@ export default async function LearnerVideosPage({
           </ul>
         )}
         {totalPages > 1 ? (
-          <nav className="vid-pager" aria-label="Phân trang video">
+          <nav className="pager vid-pager" aria-label="Phân trang video">
             {pageNumber > 1 ? (
               <Link
                 className="btn btn--outline"

@@ -13,6 +13,7 @@ import {
   watchCsp,
   type ExamTakeFixture,
 } from './support/learner-fixtures';
+import { settled } from './support/settled';
 
 /**
  * M4.2b 2b-2 (F16-F20, F23, F24-F28): the exam-taking island on the real
@@ -117,6 +118,8 @@ async function audit(
   title = TAKE_TITLE,
 ): Promise<void> {
   await page.waitForLoadState('networkidle');
+  // A dialog fades in (L-F2b1): axe reads a colour mid fade as low contrast.
+  await settled(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(AXE_TAGS)
     .analyze();
@@ -764,6 +767,55 @@ test.describe('Learner exam taking (M4.2b / TL-141..143)', () => {
       timeout: 10_000,
     });
     await expectClean(page, 'case-16', consoleErrors, cspConsole);
+  });
+
+  test('24. at 390 and 360 the clock and the saved note never overlap (L-P11)', async ({
+    page,
+    baseURL,
+  }) => {
+    await startAttempt(page, baseURL, fixtures);
+    // Hold the answer save so the longest label ("Đang lưu…") stays up.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/answers', async (route) => {
+      await held;
+      await route.continue();
+    });
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const saving of [false, true]) {
+        if (saving) await page.getByRole('radio').first().click();
+        const boxes = await page.evaluate(() =>
+          ['.ext-timer', '.ext-saved'].map((selector) => {
+            const box = document
+              .querySelector(selector)
+              ?.getBoundingClientRect();
+            return box
+              ? {
+                  left: box.left,
+                  right: box.right,
+                  top: box.top,
+                  bottom: box.bottom,
+                }
+              : null;
+          }),
+        );
+        const [timer, saved] = boxes;
+        expect(timer && saved, `${String(width)} boxes`).toBeTruthy();
+        if (!timer || !saved) continue;
+        const overlap =
+          timer.left < saved.right &&
+          saved.left < timer.right &&
+          timer.top < saved.bottom &&
+          saved.top < timer.bottom;
+        expect(
+          overlap,
+          `${String(width)} saving=${String(saving)} ${JSON.stringify(boxes)}`,
+        ).toBe(false);
+        expect(saved.right).toBeLessThanOrEqual(width);
+      }
+    }
+    release();
   });
 
   test('9. the quit dialog keeps working: stay, then leave to the intro with a resume card', async ({
@@ -1473,9 +1525,10 @@ test.describe('Learner exam taking (M4.2b / TL-141..143)', () => {
     await expect(
       reviewAfter.getByRole('button', { name: 'Câu 5, đã trả lời' }),
     ).toBeVisible();
+    // --action-primary (#067a60): white on #028e6a was 4.13 (review pre-merge).
     await expect(
       reviewAfter.getByRole('button', { name: 'Câu 5, đã trả lời' }),
-    ).toHaveCSS('background-color', 'rgb(2, 142, 106)');
+    ).toHaveCSS('background-color', 'rgb(6, 122, 96)');
 
     // Nộp bài từ màn xem lại dùng đúng dialog sẵn có rồi sang màn kết quả.
     await reviewAfter.getByRole('button', { name: 'Nộp bài' }).click();

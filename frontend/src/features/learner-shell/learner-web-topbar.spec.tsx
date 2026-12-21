@@ -16,6 +16,15 @@ function renderTopbar(props: Parameters<typeof LearnerWebTopbar>[0] = {}) {
 }
 
 describe('LearnerWebTopbar', () => {
+  it('puts the streak chip and the profile link in the banner landmark (axe region)', () => {
+    renderTopbar({ streakDays: 3 });
+    const banner = screen.getByRole('banner');
+    expect(banner).toContainElement(
+      screen.getByRole('link', { name: 'Hồ sơ' }),
+    );
+    expect(banner).toHaveTextContent('Chuỗi ngày học: 3 ngày');
+  });
+
   it('searches Tra từ with a GET form on ?q=', () => {
     const { container } = renderTopbar();
     const box = screen.getByRole('searchbox', { name: 'Tra từ' });

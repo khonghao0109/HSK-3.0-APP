@@ -512,7 +512,7 @@
   /* `.w-content`: 1200px of content plus the 40px gutters. */
   .learner-app
     :where(.app:has(> .w-top))
-    > :where(header, main, aside):not(.w-top) {
+    > :where(header, main, aside, .home-hero):not(.w-top) {
     width: 100%;
     max-width: calc(var(--w-max) + 2 * var(--w-pad));
     margin-inline: auto;
@@ -536,7 +536,6 @@
   }
 
   /* Logo, bell and avatar live in the sidebar and top bar on the web. */
-  .learner-app .home-hero__art,
   .learner-app .home-hero__top,
   .learner-app .home-hero__avatar {
     display: none;
@@ -562,25 +561,70 @@
     color: var(--text-muted);
   }
 
+  /* Q554: a row of equal stat cards, then the course card (1.4fr) beside its
+     next lesson (1fr), then Khám phá. */
   .learner-app .home-body {
     margin-top: var(--sp-6);
     padding-bottom: var(--sp-12);
-    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
-    gap: 0 var(--sp-6);
+    gap: 0;
   }
 
   .learner-app .home-stats {
-    grid-column: 2;
-    grid-row: 1;
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--sp-6);
+  }
+
+  /* One column up to 1279px: beside the next-lesson card the course card
+     keeps ~100px for its text at 1024 (review L-Z). */
+  .learner-app .home-pair {
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--sp-6);
+    margin-top: var(--sp-6);
+  }
+
+  @media (min-width: 1280px) {
+    .learner-app .home-pair:has(> .home-aside) {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    }
+  }
+
+  .learner-app .home-aside {
+    display: grid;
     gap: var(--sp-4);
   }
 
-  /* No lesson to continue: the two cards share the row. */
-  .learner-app .home-body:not(:has(> .home-lesson, > .crs-home)) .home-stats {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* The next lesson has its own card here (HomeNextCard). */
+  .learner-app .home-pair .crs-home :is(.crs-home__next, .crs-home__cta .btn) {
+    display: none;
+  }
+
+  .learner-app .home-next {
+    display: grid;
+    gap: var(--sp-4);
+    padding: var(--sp-6);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-lg);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .learner-app .home-next :is(.btn, .w-tag) {
+    justify-self: start;
+  }
+
+  .learner-app .home-stat.home-progress {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--sp-3);
+  }
+
+  .learner-app .home-stat.home-progress h2 {
+    grid-column: 1;
   }
 
   .learner-app .home-stat {
@@ -666,10 +710,10 @@
   /* "Tiếp tục học": the heading is the card's tag (web/home.html). */
   .learner-app .home-body > .home-section:has(+ .home-lesson) {
     grid-column: 1;
-    grid-row: 1;
+    grid-row: 2;
     z-index: 1;
     justify-self: start;
-    margin: calc(var(--sp-6) + 1px) 0 0
+    margin: calc(var(--sp-6) * 2 + 1px) 0 0
       calc(var(--sp-6) + 220px + var(--sp-8) + 1px);
     padding: 2px var(--sp-3);
     border-radius: var(--r-pill);
@@ -686,7 +730,8 @@
 
   .learner-app .home-lesson {
     grid-column: 1;
-    grid-row: 1;
+    grid-row: 2;
+    margin-top: var(--sp-6);
     display: grid;
     grid-template-columns: 220px minmax(0, 1fr);
     align-items: start;
@@ -695,14 +740,6 @@
     border-radius: var(--r-lg);
     box-shadow: var(--shadow-card);
     line-height: 1.5;
-  }
-
-  /* C3b-UI2 (web/home-course.html): the course block takes the continue
-     card's place, the stat cards stack beside it. */
-  .learner-app .home-body > .crs-home {
-    grid-column: 1;
-    grid-row: 1;
-    margin-top: 0;
   }
 
   .learner-app .home-lesson:hover {
@@ -770,7 +807,7 @@
     padding: 0 var(--sp-6);
     border-radius: var(--r-md);
     background: var(--jade-800);
-    color: var(--white);
+    color: var(--action-primary-text);
     font-size: var(--fs-base);
     font-weight: 600;
     line-height: 1.2;
@@ -917,9 +954,9 @@
   }
 
   .learner-app .path-tab[aria-selected='true'] {
-    background: var(--surface-brand);
-    border-color: var(--navy-900);
-    color: var(--white);
+    background: var(--action-primary);
+    border-color: var(--action-primary);
+    color: var(--action-primary-text);
   }
 
   .learner-app .path-tab[aria-selected='true']::after {
@@ -1128,7 +1165,7 @@
     display: block;
     height: 8px;
     border-radius: var(--r-pill);
-    background: var(--slate-200);
+    background: var(--progress-track);
     overflow: hidden;
   }
 
@@ -1214,10 +1251,10 @@
     height: 96px;
     margin: var(--sp-6) var(--sp-6) var(--sp-6) var(--sp-8);
     border-radius: 50%;
-    background: var(--jade-100);
+    background: var(--lp-faint);
     border: 3px solid var(--surface-card);
-    box-shadow: 0 0 0 2px var(--jade-200);
-    color: var(--navy-900);
+    box-shadow: 0 0 0 2px var(--lp-grid);
+    color: var(--lp-ink);
   }
 
   .learner-app .profile__avatar .icon {
@@ -1305,26 +1342,8 @@
 }
 
 /* 1024–1279px (learn.css): the aside cards go above the lessons, side by
-   side; the lesson grid keeps four columns. Home: mẫu home.html keeps its two
-   columns here and its card text runs under the stat cards, so the stat
-   cards go under the "Tiếp tục học" card instead. */
+   side; the lesson grid keeps four columns. */
 @media (min-width: 1024px) and (max-width: 1279px) {
-  .learner-app .home-body,
-  .learner-app .home-body:not(:has(> .home-lesson, > .crs-home)) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .learner-app .home-stats,
-  .learner-app .home-body:not(:has(> .home-lesson, > .crs-home)) .home-stats {
-    grid-column: 1;
-    grid-row: auto;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .learner-app .home-body:has(> .home-lesson, > .crs-home) .home-stats {
-    margin-top: var(--sp-4);
-  }
-
   .learner-app .app:has(> .path-body) {
     grid-template-columns:
       var(--w-pad) minmax(0, 1fr) var(--sp-4)
@@ -1459,8 +1478,8 @@
     padding: 0 var(--sp-6);
     border: 0;
     border-radius: var(--r-md);
-    background: var(--jade-800);
-    color: var(--white);
+    background: var(--action-primary);
+    color: var(--action-primary-text);
     font-size: var(--fs-base);
     font-weight: 600;
     line-height: 1.2;
@@ -1651,7 +1670,7 @@
     right: var(--sp-4);
     border: 1px solid var(--border-default);
     background: var(--surface-card);
-    color: var(--cinnabar-600);
+    color: var(--action-danger);
     box-shadow: var(--shadow-card);
   }
 
@@ -1876,8 +1895,8 @@
     padding: 0 var(--sp-6);
     border: 0;
     border-radius: var(--r-md);
-    background: var(--jade-800);
-    color: var(--white);
+    background: var(--action-primary);
+    color: var(--action-primary-text);
     font: inherit;
     font-size: var(--fs-base);
     font-weight: 600;
@@ -2052,7 +2071,7 @@
 
   .learner-app .dict-item .badge.badge--lv2,
   .learner-app .dict-item .badge.badge--lv3 {
-    background: var(--blue-100);
+    background: var(--info-bg);
     box-shadow: none;
     color: var(--text-strong);
   }
@@ -2583,8 +2602,8 @@
   }
 
   .learner-app .word-rel .badge--neutral {
-    background: var(--slate-100);
-    color: var(--slate-700);
+    background: var(--lp-band);
+    color: var(--lp-muted);
   }
 
   /* The aside (mẫu .wword__aside). */
@@ -2628,8 +2647,8 @@
     padding: 0 var(--sp-6);
     border: 0;
     border-radius: var(--r-md);
-    background: var(--jade-800);
-    color: var(--white);
+    background: var(--action-primary);
+    color: var(--action-primary-text);
     font: inherit;
     font-size: var(--fs-base);
     font-weight: 600;
@@ -2791,8 +2810,9 @@
     gap: var(--sp-6);
     height: 72px;
     padding: 0 var(--w-pad);
-    background: var(--surface-card);
-    border-bottom: 1px solid var(--border-default);
+    background: color-mix(in srgb, var(--lp-card) 88%, transparent);
+    backdrop-filter: blur(12px) saturate(1.2);
+    border-bottom: 1px solid var(--lp-line);
     color: var(--text-strong);
   }
 
@@ -2922,7 +2942,7 @@
 
   .learner-app .ls-opt.is-wrong {
     border-color: var(--ex-wrong-text);
-    background: var(--red-100);
+    background: var(--feedback-wrong-bg);
     color: var(--ex-wrong-text);
   }
 
@@ -3081,7 +3101,7 @@
   }
 
   .learner-app .ex-foot:has(.m02-feedback--wrong) {
-    background: var(--red-100);
+    background: var(--feedback-wrong-bg);
     border-top-color: var(--ex-wrong-border);
   }
 
@@ -3116,7 +3136,7 @@
     padding: 0 var(--sp-6);
     border-radius: var(--r-md);
     background: var(--jade-800);
-    color: var(--white);
+    color: var(--action-primary-text);
     font: inherit;
     font-size: var(--fs-base);
     font-weight: 600;
@@ -3134,7 +3154,7 @@
   }
 
   .learner-app .m02-feedback--wrong .m02-feedback__btn:hover {
-    background: rgb(179 38 30 / 8%);
+    background: color-mix(in srgb, var(--feedback-wrong-text) 8%, transparent);
   }
 
   .learner-app .m02-feedback__btn:focus-visible {
@@ -3310,7 +3330,7 @@
   .learner-app .done-btn--primary {
     border: 0;
     background: var(--jade-800);
-    color: var(--text-on-brand);
+    color: var(--action-primary-text);
   }
 
   .learner-app .done-btn--primary:hover {
@@ -3503,7 +3523,7 @@
     font-size: var(--fs-sm);
     font-weight: 500;
     color: var(--text-muted);
-    background: var(--cream-100);
+    background: var(--lp-band);
     white-space: nowrap;
   }
 
@@ -3514,7 +3534,7 @@
   .learner-app .exi-table__total td {
     font-weight: 600;
     color: var(--text-strong);
-    background: var(--cream-100);
+    background: var(--lp-band);
     border-top: 2px solid var(--border-strong);
   }
 
@@ -3635,7 +3655,7 @@
     gap: var(--sp-2);
     min-height: 44px;
     padding: 0 var(--sp-1);
-    color: var(--jade-800);
+    color: var(--lp-accent);
     font-size: var(--fs-md);
     font-weight: 600;
     text-decoration: none;
@@ -3672,7 +3692,7 @@
     gap: 24px;
     padding: 32px;
     background: var(--surface-card);
-    border: 1px solid var(--sand-300);
+    border: 1px solid var(--lp-line);
     border-radius: var(--r-lg);
   }
 
@@ -3698,7 +3718,7 @@
     font-weight: 600;
     line-height: 35px;
     letter-spacing: normal;
-    color: var(--navy-900);
+    color: var(--lp-ink);
   }
 
   .learner-app .exr-score--web {
@@ -3708,7 +3728,7 @@
     gap: 4px;
     font-size: 15px;
     line-height: 22.5px;
-    color: var(--stone-600);
+    color: var(--lp-muted);
   }
 
   .learner-app .exr-score--web b {
@@ -3716,16 +3736,16 @@
     line-height: 36px;
     font-weight: 600;
     letter-spacing: normal;
-    color: var(--jade-800);
+    color: var(--lp-accent);
   }
 
   .learner-app .exr-score--web.is-pass b {
-    color: var(--jade-800);
+    color: var(--lp-accent);
   }
 
   .learner-app .exr-score--web.is-fail b,
   .learner-app .exr-score--web.is-unset b {
-    color: var(--navy-900);
+    color: var(--lp-ink);
   }
 
   .learner-app .exr-score--web .exr-score__unit,
@@ -3733,7 +3753,7 @@
     font-size: 15px;
     line-height: 22.5px;
     font-weight: 400;
-    color: var(--stone-600);
+    color: var(--lp-muted);
   }
 
   .learner-app .exr-score--web .exr-badge,
@@ -3747,7 +3767,7 @@
     border: 0;
     font-size: 13px;
     line-height: 18.85px;
-    color: var(--stone-600);
+    color: var(--lp-muted);
   }
 
   .learner-app .exr-meta--web > span + span {
@@ -3769,7 +3789,7 @@
     gap: 12px;
     padding: 24px;
     background: var(--surface-card);
-    border: 1px solid var(--sand-300);
+    border: 1px solid var(--lp-line);
     border-radius: var(--r-lg);
   }
 
@@ -3789,7 +3809,7 @@
     font-size: 18px;
     font-weight: 600;
     line-height: 24.3px;
-    color: var(--navy-900);
+    color: var(--lp-ink);
   }
 
   .learner-app .exr-skills {
@@ -3802,7 +3822,7 @@
     gap: 12px;
     height: 22.5px;
     padding-left: 0;
-    --exr-fill: var(--jade-700);
+    --exr-fill: var(--lp-icon);
   }
 
   .learner-app .exr-skill__icon {
@@ -3810,7 +3830,7 @@
     height: 20px;
     border-radius: 0;
     background: transparent;
-    color: var(--jade-800);
+    color: var(--lp-accent);
   }
 
   .learner-app .exr-skill__icon .icon {
@@ -3824,7 +3844,7 @@
     font-size: 15px;
     font-weight: 600;
     line-height: 22.5px;
-    color: var(--navy-900);
+    color: var(--lp-ink);
   }
 
   .learner-app .exr-skill__value {
@@ -3832,16 +3852,16 @@
     font-size: 15px;
     font-weight: 600;
     line-height: 22.5px;
-    color: var(--navy-900);
+    color: var(--lp-ink);
   }
 
   .learner-app .exr-progress {
     height: 8px;
-    background: var(--slate-200);
+    background: var(--lp-line);
   }
 
   .learner-app .exr-progress::-webkit-progress-bar {
-    background: var(--slate-200);
+    background: var(--lp-line);
   }
 
   .learner-app .exr-card--skills .exr-fine {
@@ -3849,7 +3869,7 @@
     font-size: 13px;
     font-weight: 400;
     line-height: 18.85px;
-    color: var(--stone-600);
+    color: var(--lp-muted);
   }
 
   .learner-app .exr-weak {
@@ -3862,7 +3882,7 @@
     gap: 12px;
     padding: 12px 16px;
     border-radius: var(--r-md);
-    background: var(--cream-100);
+    background: var(--lp-band);
     font-size: 15px;
     font-weight: 400;
     line-height: 22.5px;
@@ -3928,7 +3948,7 @@
     padding: 0;
     font-size: 13px;
     line-height: 18.85px;
-    color: var(--stone-600);
+    color: var(--lp-muted);
   }
 }
 
@@ -4001,7 +4021,7 @@
     height: 72px;
     padding: 0 40px;
     gap: 24px;
-    background: var(--white);
+    background: var(--lp-card);
     color: var(--text-body);
   }
 
@@ -4056,21 +4076,21 @@
     border: 0;
     border-radius: 999px;
     overflow: hidden;
-    background: var(--slate-200);
+    background: var(--lp-line);
   }
 
   .learner-app .ex.ext .ext-progress::-webkit-progress-bar {
-    background: var(--slate-200);
+    background: var(--lp-line);
     border-radius: 999px;
   }
 
   .learner-app .ex.ext .ext-progress::-webkit-progress-value {
-    background: var(--jade-600);
+    background: var(--lp-mint);
     border-radius: 999px;
   }
 
   .learner-app .ex.ext .ext-progress::-moz-progress-bar {
-    background: var(--jade-600);
+    background: var(--lp-mint);
     border-radius: 999px;
   }
 
@@ -4088,9 +4108,9 @@
   .learner-app .ex.ext .ext-timer {
     min-height: 36px;
     padding: 0 12px;
-    border: 1px solid var(--sand-300);
+    border: 1px solid var(--lp-line);
     border-radius: 999px;
-    background: var(--white);
+    background: var(--lp-card);
     color: var(--text-strong);
     font-size: 0.9375rem;
   }
@@ -4098,7 +4118,7 @@
   .learner-app .ex.ext .ext-timer.is-low {
     color: var(--cinnabar-700);
     border-color: var(--cinnabar-600);
-    background: var(--white);
+    background: var(--lp-card);
   }
 
   .learner-app .ex.ext .ext-count {
@@ -4113,7 +4133,7 @@
   }
 
   .learner-app .ex.ext .ext-saved {
-    color: var(--jade-800);
+    color: var(--lp-accent);
     font-size: 0.8125rem;
     font-weight: 600;
   }
@@ -4135,9 +4155,9 @@
   .learner-app .ex.ext .ext-question {
     min-width: 0;
     padding: 24px;
-    border: 1px solid var(--sand-300);
+    border: 1px solid var(--lp-line);
     border-radius: 16px;
-    background: var(--white);
+    background: var(--lp-card);
   }
 
   .learner-app .ex.ext .ext-card {
@@ -4151,9 +4171,9 @@
   .learner-app .ex.ext .uxb-part,
   .learner-app .ex.ext .tk-part {
     padding: 12px 16px;
-    border: 1px solid var(--sand-300);
+    border: 1px solid var(--lp-line);
     border-radius: 12px;
-    background: var(--white);
+    background: var(--lp-card);
     color: var(--text-muted);
     font-size: var(--fs-sm);
     font-weight: 500;
@@ -4182,7 +4202,7 @@
     margin: 0;
     overflow: visible;
     clip-path: none;
-    color: var(--jade-800);
+    color: var(--lp-accent);
     font-size: 0.875rem;
     font-weight: 500;
   }
@@ -4221,26 +4241,26 @@
 
   .learner-app .ex.ext .ext-audio .uxb-seg {
     padding: 4px;
-    border-color: var(--sand-300);
-    background: var(--cream-100);
+    border-color: var(--lp-line);
+    background: var(--lp-band);
   }
 
   .learner-app .ex.ext .ext-audio .uxb-note {
-    color: var(--stone-600);
+    color: var(--lp-muted);
     font-size: 0.9375rem;
   }
 
   .learner-app .ex.ext .uxb-seg__btn {
     min-width: 66px;
     min-height: 44px;
-    color: var(--stone-700);
+    color: var(--lp-muted);
     font-size: 0.9375rem;
   }
 
   .learner-app .ex.ext .uxb-seg__btn.is-on {
-    background: var(--jade-800);
-    border-color: var(--jade-800);
-    color: var(--white);
+    background: var(--lp-accent);
+    border-color: var(--lp-accent);
+    color: var(--action-primary-text);
   }
 
   .learner-app .ex.ext .uxb-play {
@@ -4249,7 +4269,7 @@
     width: 64px;
     height: 64px;
     border-radius: 50%;
-    background: var(--jade-800);
+    background: var(--lp-accent);
   }
 
   .learner-app .ex.ext .uxb-play .icon {
@@ -4269,7 +4289,7 @@
     width: 4px;
     height: 20px;
     border-radius: 2px;
-    background: var(--sand-400);
+    background: var(--border-strong);
   }
 
   .learner-app .ex.ext .pq-wave > i:nth-child(odd) {
@@ -4277,14 +4297,14 @@
   }
 
   .learner-app .ex.ext .pq-wave > i.is-played {
-    background: var(--jade-600);
+    background: var(--lp-mint);
   }
 
   .learner-app .ex.ext .ext-audioclock {
     grid-area: clock;
     display: flex;
     justify-content: space-between;
-    color: var(--stone-600);
+    color: var(--lp-muted);
     font-size: 0.875rem;
   }
 
@@ -4307,9 +4327,9 @@
     gap: 16px;
     min-height: 64px;
     padding: 12px 20px;
-    border: 1px solid var(--sand-300);
+    border: 1px solid var(--lp-line);
     border-radius: 16px;
-    background: var(--white);
+    background: var(--lp-card);
     color: var(--text-body);
     font-size: 1rem;
     font-weight: 400;
@@ -4325,9 +4345,9 @@
     justify-content: center;
     width: 36px;
     height: 36px;
-    border: 1px solid var(--sand-400);
+    border: 1px solid var(--border-strong);
     border-radius: 50%;
-    background: var(--white);
+    background: var(--lp-card);
     color: var(--text-body);
     font-size: 0.9375rem;
     font-weight: 600;
@@ -4338,15 +4358,15 @@
   }
 
   .learner-app .ex.ext .uxb-opt[aria-checked='true'] {
-    border-color: var(--jade-700);
-    background: var(--jade-50);
-    color: var(--jade-800);
+    border-color: var(--lp-icon);
+    background: var(--lp-band);
+    color: var(--lp-accent);
   }
 
   .learner-app .ex.ext .uxb-opt[aria-checked='true'] .uxb-opt__key {
-    border-color: var(--jade-800);
-    background: var(--jade-800);
-    color: var(--white);
+    border-color: var(--lp-accent);
+    background: var(--lp-accent);
+    color: var(--action-primary-text);
   }
 
   /* W6: nav inside the card, hairline on top, content-wide buttons. */
@@ -4357,7 +4377,7 @@
     gap: 12px;
     margin-top: 20px;
     padding-top: 16px;
-    border-top: 1px solid var(--sand-300);
+    border-top: 1px solid var(--lp-line);
   }
 
   .learner-app .ex.ext .ext-qnav .btn {
@@ -4394,7 +4414,7 @@
     top: 96px;
     margin-top: 0;
     padding: 24px;
-    border-color: var(--sand-300);
+    border-color: var(--lp-line);
     border-radius: 16px;
   }
 
@@ -4409,8 +4429,8 @@
   .learner-app .ex.ext .uxb-countbadge {
     padding: 2px var(--sp-3);
     border-radius: 999px;
-    background: var(--jade-50);
-    color: var(--jade-800);
+    background: var(--lp-band);
+    color: var(--lp-accent);
     font-size: 0.9375rem;
     font-weight: 600;
   }
@@ -4424,7 +4444,7 @@
     border-bottom: 0;
     font-size: 0.8125rem;
     font-weight: 400;
-    color: var(--stone-600);
+    color: var(--lp-muted);
   }
 
   .learner-app .ex.ext .uxb-legend__dot {
@@ -4461,8 +4481,8 @@
     max-width: none;
     margin: 0;
     padding: 16px 40px;
-    background: var(--white);
-    border-top: 1px solid var(--sand-300);
+    background: var(--lp-card);
+    border-top: 1px solid var(--lp-line);
   }
 
   .learner-app .ex.ext .ext-foot__row {
@@ -4477,7 +4497,7 @@
     flex: 1 1 auto;
     max-width: none;
     margin: 0 auto 0 0;
-    color: var(--stone-600);
+    color: var(--lp-muted);
     font-size: 0.8125rem;
   }
 
@@ -4552,7 +4572,7 @@
     min-width: 64px;
     min-height: 64px;
     border-radius: 50%;
-    background: var(--jade-800);
+    background: var(--lp-accent);
   }
 
   .learner-app .ex.ext .ext-player .uxb-play .icon {
