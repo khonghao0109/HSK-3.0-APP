@@ -50,6 +50,11 @@ describe.each(['light', 'dark'] as Scheme[])('%s palette', (scheme) => {
     expect(contrast(t.exploreTile[tone].fg, t.exploreTile[tone].bg)).toBeGreaterThanOrEqual(3);
   });
 
+  it('reads the day numbers of the review calendar on every heat level', () => {
+    for (const level of [1, 2, 3, 4]) expect(contrast(t.m03.ink, t.reviewHeat[level]!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.semantic.onAction, t.reviewHeat[5]!)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('keeps the video player dark with white words', () => {
     expect(contrast(t.player.text, t.player.band)).toBeGreaterThanOrEqual(4.5);
   });

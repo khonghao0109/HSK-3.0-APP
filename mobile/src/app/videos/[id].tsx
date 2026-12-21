@@ -117,7 +117,6 @@ export default function VideoScreen() {
 
 function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveWrapper }) {
   const styles = useStyles();
-  const { semantic } = useTheme();
   const insets = useSafeAreaInsets();
   // `WebView<object>`: its declared default `P = undefined` makes the props `never` (react-native-webview 14.0.1 index.d.ts).
   const web = useRef<WebView<object>>(null);
@@ -287,7 +286,7 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
           ) : (
             <VideoTile id={video.id} text={tileText(video.title, video.words[0]?.hanzi)} durationMs={video.subtitleDurationMs} large>
               <PressScale accessibilityRole="button" accessibilityLabel="Phát video" onPress={() => setStarted(1)} style={styles.play}>
-                <Icon name="play" size={32} color={semantic.textStrong} />
+                <Icon name="play" size={32} color={player.icon} />
               </PressScale>
             </VideoTile>
           )}

@@ -35,7 +35,7 @@ export function OnboardingFrame({
   const { semantic } = useTheme();
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      {/* Light: Home may stay mounted underneath with light icons. */}
+      {/* Its own status bar: the screen underneath may have asked for another style. */}
       <StatusBar style="auto" />
       <ScrollView contentContainerStyle={styles.main}>
         <View style={styles.top}>
@@ -92,7 +92,6 @@ const obFactory = ({ semantic }: Theme) =>
   noteText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
   });
 export const useObStyles = makeStyles(obFactory);
-/** Light only: kept for goal.tsx and plan.tsx until they move to `useObStyles`. */
 
 const useStyles = makeStyles(({ semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },

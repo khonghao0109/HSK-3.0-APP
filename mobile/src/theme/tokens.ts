@@ -116,6 +116,19 @@ export const player = {
   textSoft: color.navy100,
   /** The round play button over the picture. */
   button: 'rgba(255, 255, 255, 0.92)',
+  /** The play icon on that button. */
+  icon: color.navy900,
+} as const;
+
+/** Fills that keep their colour in both themes because white words or icons sit on them. */
+export const fixedFill = {
+  /** Round sound buttons (review card, listen pad). */
+  sound: color.blue600,
+  /** "Bỏ theo dõi" and other destructive confirms. */
+  danger: color.red800,
+  /** The assistant's question bubble and send button. */
+  question: color.violet600,
+  onFill: color.paper,
 } as const;
 
 /** Lines of the 田字格 under a character (web --sand-300 at 90%). */

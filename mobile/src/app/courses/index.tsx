@@ -18,7 +18,7 @@ import {
 } from '../../learn/course-model';
 import { useResource } from '../../learn/use-resource';
 import { makeStyles, useTheme } from '../../theme/theme';
-import { color as light, CONTROL_HEIGHT, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius } from '../../theme/tokens';
+import { fixedFill, CONTROL_HEIGHT, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius } from '../../theme/tokens';
 import { AppBar } from '../../ui/app-bar';
 import { Button } from '../../ui/button';
 import { CourseMeta, CourseProgress } from '../../ui/course-parts';
@@ -213,6 +213,6 @@ const useStyles = makeStyles(({ semantic, color }) => ({
   ghostText: { fontFamily: font.sansSemiBold, fontSize: 14, color: color.stone700 },
   scrim: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: color.scrim },
   dialog: { gap: 12, padding: 20, borderRadius: 16, backgroundColor: semantic.surfaceCard },
-  danger: { minHeight: CONTROL_HEIGHT, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: light.red800 },
+  danger: { minHeight: CONTROL_HEIGHT, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: fixedFill.danger },
   dangerText: { fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: color.paper },
 }));

@@ -9,7 +9,7 @@ import { useChat, type Bubble } from '../../ai/use-chat';
 import type { AiChatContext, AiStatus } from '../../api/ai-contract';
 import { resetTo } from '../../auth/reset-stack';
 import { makeStyles, useTheme, type Theme } from '../../theme/theme';
-import { color as light, font, fontSize, hanText, MIN_TOUCH, radius, space } from '../../theme/tokens';
+import { fixedFill, font, fontSize, hanText, MIN_TOUCH, radius, space } from '../../theme/tokens';
 import { AnswerExtras, AskingAbout, Starts } from '../../ui/assistant-extras';
 import { AssistantGate } from '../../ui/assistant-gate';
 import { Button } from '../../ui/button';
@@ -277,7 +277,7 @@ function Halt({ title, text, children }: { title: string; text: string; children
 }
 
 // `--m05-*` of docs/ui_reference/mobile/css/m05.css.
-const violet = ({ color, semantic }: Theme) => ({ bubble: light.violet600, strong: light.violet600, soft: color.violet100, spark: color.violet300, line: semantic.borderDefault });
+const violet = ({ color, semantic }: Theme) => ({ bubble: fixedFill.question, strong: fixedFill.question, soft: color.violet100, spark: color.violet300, line: semantic.borderDefault });
 
 // The question bubble and send button keep their violet in both themes: their white words need it.
 const useStyles = makeStyles((theme) => {

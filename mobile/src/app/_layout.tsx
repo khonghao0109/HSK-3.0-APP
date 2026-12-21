@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { useEffect, useState } from 'react';
@@ -45,7 +45,11 @@ export default function RootLayout() {
   const [timedOut, setTimedOut] = useState(false);
   const pressedTab = usePressedTab();
   // The same side ThemeProvider picks, for the grounds drawn before and around the screens.
-  const ground = THEMES[useColorScheme() === 'dark' ? 'dark' : 'light'].semantic.surfaceCanvas;
+  const dark = useColorScheme() === 'dark';
+  const ground = THEMES[dark ? 'dark' : 'light'].semantic.surfaceCanvas;
+  // The navigator's own ground (#f2f2f2 by default) shows between two screens: give it the canvas.
+  const base = dark ? DarkTheme : DefaultTheme;
+  const navigation = { ...base, colors: { ...base.colors, background: ground, card: ground } };
   useSweepLeftoverTakes();
   useEffect(() => {
     const timer = setTimeout(() => setTimedOut(true), FONT_WAIT_MS);
@@ -63,6 +67,7 @@ export default function RootLayout() {
       <ExpiredSessionRedirect />
       <ReminderSync />
       <MotionSetting />
+      <NavigationTheme value={navigation}>
       <Stack
         screenOptions={({ route }) => ({
           headerShown: false,
@@ -75,6 +80,7 @@ export default function RootLayout() {
         <Stack.Screen name="onboarding/placement/test/index" options={{ gestureEnabled: false }} />
         <Stack.Screen name="exam/attempt/[attemptId]" options={{ gestureEnabled: false }} />
       </Stack>
+      </NavigationTheme>
     </SessionProvider>
     </ThemeProvider>
   );

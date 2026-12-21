@@ -154,7 +154,7 @@ const dark: Theme = {
     blue: { bg: darkColor.blue100, fg: darkColor.blue600 },
   },
   hanziGrid: { solid: '#6b3a36', dashed: '#5a3330' },
-  reviewHeat: ['transparent', '#123a33', '#17493f', '#1f5f51', '#2f8a72', mintDark.accent],
+  reviewHeat: ['transparent', '#123a33', '#17493f', '#1f5f51', '#1f6b5a', mintDark.accent],
   cellGrid: 'rgba(60, 90, 85, 0.9)',
   player,
   welcomeArt: {

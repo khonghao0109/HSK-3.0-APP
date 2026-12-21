@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { SPEECH_RATE, SPEECH_RATE_SLOW } from '../audio/chinese-voice';
 import { useLessonAudio } from '../audio/lesson-audio';
 import { makeStyles, useTheme } from '../theme/theme';
-import { color as light, font, fontSize, MIN_TOUCH, radius, space } from '../theme/tokens';
+import { fixedFill, font, fontSize, MIN_TOUCH, radius, space } from '../theme/tokens';
 import { Icon } from './icon';
 import { useAnnounce } from './use-announce';
 
@@ -65,7 +65,7 @@ export function ListenPad({ sentence }: { sentence: string }) {
 }
 
 // A solid blue sound button with a white icon in both themes (the dark blue600 is too light for white).
-const fixedBlue = light.blue600;
+const fixedBlue = fixedFill.sound;
 
 const useStyles = makeStyles(({ color, semantic }) => ({
   pad: { gap: space[2] },

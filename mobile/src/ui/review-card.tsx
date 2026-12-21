@@ -11,7 +11,7 @@ import { AUDIO_ERROR, useLessonAudio } from '../audio/lesson-audio';
 import { openWord } from '../learn/navigation';
 import { reviewCardView } from '../review/review-model';
 import { makeStyles, useTheme } from '../theme/theme';
-import { color as light, font, fontSize, MIN_TOUCH, motion, space } from '../theme/tokens';
+import { fixedFill, font, fontSize, MIN_TOUCH, motion, space } from '../theme/tokens';
 import { HanziCells } from './hanzi-cells';
 import { Icon } from './icon';
 import { focusForScreenReader } from './screen-reader-focus';
@@ -154,7 +154,7 @@ function Card({ item, flipped, onFlip }: Props) {
 }
 
 // A solid blue sound button with a white icon in both themes (the dark blue600 is too light for white).
-const fixedBlue = light.blue600;
+const fixedBlue = fixedFill.sound;
 
 const useStyles = makeStyles(({ color, elevation, m03, semantic }) => ({
   hold: { gap: space[1] },
