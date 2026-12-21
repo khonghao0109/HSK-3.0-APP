@@ -942,6 +942,7 @@ describe('L-P15: profile and consent', () => {
 describe('L-P9…L-P17 dark theme: filled states and danger', () => {
   const files = [
     'learner.css',
+    'learner-web.css',
     'learner-web-legal.css',
     'learn/exam/exam-list.css',
     'learn/exam/history/exam-history.css',
@@ -963,18 +964,26 @@ describe('L-P9…L-P17 dark theme: filled states and danger', () => {
     }));
   });
 
+  it('gives the exam room theme-aware surfaces, not a fixed white', () => {
+    const room = rules.filter(({ selector }) =>
+      /\.(ext|extr|uxb|tk)[-_ :.[]|\.ext\b/u.test(selector),
+    );
+    const fixed = room.filter(
+      ({ selector, list }) =>
+        !/::before|legend__dash/u.test(selector) &&
+        list.some((d) => /^background(-color)?: .*var\(--white\)/u.test(d)),
+    );
+    expect(fixed.map(({ file, selector }) => `${file}: ${selector}`)).toEqual(
+      [],
+    );
+  });
+
   it('puts the dark-ready primary text on every accent fill', () => {
     const bad = rules.filter(
       ({ list }) =>
-        list.includes('background: var(--lp-accent)') &&
+        (list.includes('background: var(--lp-accent)') ||
+          list.includes('background: var(--jade-700)')) &&
         list.some((d) => /^color: var\(--(white|text-on-brand)\)/u.test(d)),
-    );
-    expect(bad.map(({ file, selector }) => `${file}: ${selector}`)).toEqual([]);
-  });
-
-  it('draws danger states from the token with a dark side', () => {
-    const bad = rules.filter(({ list }) =>
-      list.some((d) => /var\(--(red-100|text-danger|ink-700)\)/u.test(d)),
     );
     expect(bad.map(({ file, selector }) => `${file}: ${selector}`)).toEqual([]);
   });

@@ -4017,7 +4017,7 @@
     height: 72px;
     padding: 0 40px;
     gap: 24px;
-    background: var(--white);
+    background: var(--lp-card);
     color: var(--text-body);
   }
 
@@ -4106,7 +4106,7 @@
     padding: 0 12px;
     border: 1px solid var(--lp-line);
     border-radius: 999px;
-    background: var(--white);
+    background: var(--lp-card);
     color: var(--text-strong);
     font-size: 0.9375rem;
   }
@@ -4114,7 +4114,7 @@
   .learner-app .ex.ext .ext-timer.is-low {
     color: var(--cinnabar-700);
     border-color: var(--cinnabar-600);
-    background: var(--white);
+    background: var(--lp-card);
   }
 
   .learner-app .ex.ext .ext-count {
@@ -4153,7 +4153,7 @@
     padding: 24px;
     border: 1px solid var(--lp-line);
     border-radius: 16px;
-    background: var(--white);
+    background: var(--lp-card);
   }
 
   .learner-app .ex.ext .ext-card {
@@ -4169,7 +4169,7 @@
     padding: 12px 16px;
     border: 1px solid var(--lp-line);
     border-radius: 12px;
-    background: var(--white);
+    background: var(--lp-card);
     color: var(--text-muted);
     font-size: var(--fs-sm);
     font-weight: 500;
@@ -4256,7 +4256,7 @@
   .learner-app .ex.ext .uxb-seg__btn.is-on {
     background: var(--lp-accent);
     border-color: var(--lp-accent);
-    color: var(--white);
+    color: var(--action-primary-text);
   }
 
   .learner-app .ex.ext .uxb-play {
@@ -4325,7 +4325,7 @@
     padding: 12px 20px;
     border: 1px solid var(--lp-line);
     border-radius: 16px;
-    background: var(--white);
+    background: var(--lp-card);
     color: var(--text-body);
     font-size: 1rem;
     font-weight: 400;
@@ -4343,7 +4343,7 @@
     height: 36px;
     border: 1px solid var(--border-strong);
     border-radius: 50%;
-    background: var(--white);
+    background: var(--lp-card);
     color: var(--text-body);
     font-size: 0.9375rem;
     font-weight: 600;
@@ -4362,7 +4362,7 @@
   .learner-app .ex.ext .uxb-opt[aria-checked='true'] .uxb-opt__key {
     border-color: var(--lp-accent);
     background: var(--lp-accent);
-    color: var(--white);
+    color: var(--action-primary-text);
   }
 
   /* W6: nav inside the card, hairline on top, content-wide buttons. */
@@ -4477,7 +4477,7 @@
     max-width: none;
     margin: 0;
     padding: 16px 40px;
-    background: var(--white);
+    background: var(--lp-card);
     border-top: 1px solid var(--lp-line);
   }
 

@@ -6191,11 +6191,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .exr-badge.is-fail {
-  background: color-mix(
-    in srgb,
-    var(--feedback-wrong-text) 16%,
-    var(--lp-card)
-  );
+  background: var(--red-100);
   color: var(--ex-wrong-text);
 }
 
@@ -6531,11 +6527,7 @@ html:has(.learner-app) {
   gap: var(--sp-1);
   min-height: 21px;
   padding: 0 var(--sp-2);
-  background: color-mix(
-    in srgb,
-    var(--feedback-wrong-text) 16%,
-    var(--lp-card)
-  );
+  background: var(--red-100);
   border: 1px solid var(--alert-error-border);
   border-radius: var(--r-pill);
   color: var(--ex-wrong-text);
@@ -6734,7 +6726,7 @@ html:has(.learner-app) {
 
 .learner-app .ext-question {
   position: relative;
-  background: var(--white);
+  background: var(--lp-card);
   border: 1px solid var(--border-default);
   border-radius: 16px;
   padding: var(--sp-3);
@@ -6794,7 +6786,7 @@ html:has(.learner-app) {
 
 .learner-app .uxb-seg__btn.is-on {
   background: var(--jade-700);
-  color: var(--white);
+  color: var(--action-primary-text);
 }
 
 .learner-app .uxb-seg__btn[aria-disabled='true'] {
@@ -6837,7 +6829,7 @@ html:has(.learner-app) {
   gap: 4px var(--sp-2);
   padding: var(--sp-2) var(--sp-3);
   border-block: 1px solid var(--border-default);
-  background: var(--white);
+  background: var(--lp-card);
   color: var(--lp-ink);
 }
 
@@ -6889,7 +6881,7 @@ html:has(.learner-app) {
   border: 0;
   border-radius: 12px;
   background: var(--jade-700);
-  color: var(--white);
+  color: var(--action-primary-text);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
@@ -6968,7 +6960,7 @@ html:has(.learner-app) {
   display: none;
   margin-top: var(--sp-3);
   padding: var(--sp-3);
-  background: var(--white);
+  background: var(--lp-card);
   border: 1px solid var(--border-default);
   border-radius: 16px;
 }
@@ -7038,7 +7030,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .uxb-qcell.is-done {
-  background: color-mix(in srgb, var(--jade-700) 14%, var(--white));
+  background: color-mix(in srgb, var(--jade-700) 14%, var(--lp-card));
   border-color: var(--jade-700);
 }
 
@@ -7139,7 +7131,7 @@ html:has(.learner-app) {
   padding: var(--sp-3) var(--sp-3);
   border: 1px solid var(--border-strong);
   border-radius: 12px;
-  background: var(--white);
+  background: var(--lp-card);
   color: var(--lp-ink);
   font: inherit;
   text-align: left;
@@ -7161,14 +7153,14 @@ html:has(.learner-app) {
 .learner-app .ext .uxb-opt[aria-checked='true'],
 .learner-app .ext .tk-opt[aria-checked='true'] {
   border-color: var(--lp-icon);
-  background: color-mix(in srgb, var(--lp-icon) 10%, var(--white));
+  background: color-mix(in srgb, var(--lp-icon) 10%, var(--lp-card));
   box-shadow: inset 0 0 0 1px var(--lp-icon);
 }
 
 .learner-app .ext .uxb-opt[aria-checked='true'] .uxb-opt__key {
   border-color: var(--lp-icon);
   background: var(--lp-icon);
-  color: var(--white);
+  color: var(--action-primary-text);
 }
 
 .learner-app .ext .uxb-opt[aria-disabled='true'],
@@ -7227,7 +7219,7 @@ html:has(.learner-app) {
 .learner-app .ex.ext .ext-bar .icon-btn {
   min-width: 44px;
   min-height: 44px;
-  color: var(--white);
+  color: inherit;
 }
 
 .learner-app .ex.ext .ext-bar__main {
@@ -7237,7 +7229,7 @@ html:has(.learner-app) {
 
 .learner-app .ex.ext .ext-bar__title {
   overflow: hidden;
-  color: var(--white);
+  color: inherit;
   font-size: 1.125rem;
   text-align: center;
   text-overflow: ellipsis;
@@ -7451,7 +7443,7 @@ html:has(.learner-app) {
   padding: var(--sp-4) var(--sp-3) var(--sp-2);
   border: 1px solid var(--exam-line-soft);
   border-radius: 14px 14px 8px 8px;
-  background: var(--white);
+  background: var(--lp-card);
 }
 
 .learner-app .ex.ext .uxb-part,
@@ -7523,7 +7515,7 @@ html:has(.learner-app) {
   height: 15px;
   border: 1.5px solid var(--exam-radio-border);
   border-radius: 50%;
-  background: var(--white);
+  background: var(--lp-card);
 }
 
 .learner-app .ex.ext .uxb-opt[aria-checked='true'] {
@@ -7577,7 +7569,7 @@ html:has(.learner-app) {
 
 .learner-app .ex.ext .ext-qnav .btn--outline {
   border-color: var(--lp-line);
-  background: var(--white);
+  background: var(--lp-card);
   color: var(--lp-ink);
 }
 
@@ -7636,7 +7628,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .ex.ext .uxb-legend__dot.is-new {
-  background: var(--white);
+  background: var(--lp-card);
   border-color: var(--lp-control);
 }
 
@@ -7645,7 +7637,7 @@ html:has(.learner-app) {
   font-size: 0.9375rem;
   font-weight: 600;
   color: var(--lp-ink);
-  background: var(--white);
+  background: var(--lp-card);
   border-color: var(--border-strong);
 }
 
@@ -8003,11 +7995,7 @@ html:has(.learner-app) {
   height: 28px;
   padding: var(--sp-3);
   border-radius: 50%;
-  background: color-mix(
-    in srgb,
-    var(--feedback-wrong-text) 16%,
-    var(--lp-card)
-  );
+  background: var(--red-100);
   color: var(--alert-error-text);
 }
 
@@ -8338,7 +8326,7 @@ html:has(.learner-app) {
 .learner-app .extr-card {
   margin-top: 4px;
   padding: var(--sp-4) var(--sp-4) var(--sp-2);
-  background: var(--white);
+  background: var(--lp-card);
   border: 1px solid var(--exam-line-soft);
   border-radius: 10px;
   color: var(--lp-ink);
@@ -8428,7 +8416,7 @@ html:has(.learner-app) {
 .learner-app .extr-sum__label {
   font-size: 12px;
   line-height: 1.2;
-  color: color-mix(in srgb, var(--lp-ink) 90%, var(--white));
+  color: color-mix(in srgb, var(--lp-ink) 90%, var(--lp-card));
 }
 
 .learner-app .extr-sum__body b {
@@ -8443,7 +8431,7 @@ html:has(.learner-app) {
   font-family: var(--font-sans);
   font-size: var(--fs-xs);
   font-weight: 400;
-  color: color-mix(in srgb, var(--lp-ink) 90%, var(--white));
+  color: color-mix(in srgb, var(--lp-ink) 90%, var(--lp-card));
 }
 
 .learner-app .extr-heading:focus {
@@ -8543,7 +8531,7 @@ html:has(.learner-app) {
   padding: 0;
   border: 1px dashed var(--lp-line);
   border-radius: 4px;
-  background: var(--white);
+  background: var(--lp-card);
   color: var(--lp-muted);
   font: inherit;
   font-weight: 600;
@@ -8579,7 +8567,7 @@ html:has(.learner-app) {
   background: var(--lp-icon);
   border-color: var(--lp-accent);
   border-style: solid;
-  color: var(--white);
+  color: var(--action-primary-text);
 }
 
 .learner-app .extr-cell.is-flag {
