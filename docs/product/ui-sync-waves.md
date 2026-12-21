@@ -85,7 +85,7 @@ Trạng thái: ✅ xong, 🟡 chờ review, 🔄 đang làm, ⬜ chưa làm. "Ph
 | ✅ A-F2b | Tô lại thành phần: nút, ô nhập, tìm kiếm, bộ lọc, thẻ, panel, bảng, phân trang, huy hiệu trạng thái, luồng duyệt, timeline, lịch sử bản, điều khiển lịch; class hộp thoại chung cho 7 hộp thoại | `admin.css` | A-F2a | ≤ 1.200 |
 | ✅ A-P1 | Tổng quan, AI Ops, phản hồi AI | `/admin`, `/admin/ai`, `/admin/ai-feedback` | A-F2b | 400–700 |
 | ✅ A-P2 | CMS nội dung | `/admin/content/**`, `/admin/words/**`, `/admin/levels`, `/admin/schedules`, `/admin/meanings/**` | A-F2b | a = bài/topic/truyện (✅), b = từ/cấp/lịch/nghĩa (✅) |
-| ⬜ A-P3 | Khoá, bài tập, import | `/admin/courses/**`, `/admin/exercises/**`, `/admin/import` | A-F2b | 500–900 |
+| ✅ A-P3 | Khoá, bài tập, import | `/admin/courses/**`, `/admin/exercises/**`, `/admin/import` | A-F2b | 500–900 |
 | ⬜ A-P4 | Ngân hàng câu hỏi, đề thi | `/admin/questions/**`, `/admin/tests/**` | A-F2b | a = câu hỏi, b = đề + builder |
 | ⬜ A-P5 | Media, video | `/admin/media/**`, `/admin/videos/**` | A-F2b | 500–900 |
 | ⬜ A-P6 | Người dùng, báo lỗi nội dung | `/admin/users`, `/admin/content-reports/**` | A-F2b | 400–700 |
