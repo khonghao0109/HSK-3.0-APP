@@ -664,7 +664,7 @@
     grid-row: 2;
     margin: 0;
     font-size: var(--fs-lg);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.35;
     color: var(--text-strong);
   }
