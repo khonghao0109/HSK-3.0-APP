@@ -393,8 +393,13 @@ describe('LearnerHomePage', () => {
 
   it('toasts from the bell and links the avatar to the profile', async () => {
     await renderHome(readyHome);
-    // The hero of the mobile layout; the web top bar has its own (M2.10a).
-    const hero = within(screen.getByRole('banner'));
+    // The hero of the mobile layout; the web top bar (.w-top, also a banner
+    // since the axe region fix) has its own (M2.10a).
+    const banners = screen
+      .getAllByRole('banner')
+      .filter((banner) => !banner.classList.contains('w-top'));
+    expect(banners).toHaveLength(1);
+    const hero = within(banners[0]!);
     fireEvent.click(hero.getByRole('button', { name: 'Thông báo' }));
     expect(
       screen.getByText('Thông báo sẽ có khi tính năng ra mắt.'),
