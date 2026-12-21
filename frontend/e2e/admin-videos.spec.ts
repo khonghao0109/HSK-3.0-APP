@@ -166,6 +166,10 @@ test.describe('M3.8a Pha B — Video admin', () => {
     ).toContainText(title);
     await expect(page.getByLabel('Bắt đầu').first()).toHaveValue('00:00:04');
     await expect(page.getByLabel('Chữ Hán').first()).toHaveValue('你好');
+    // A-P5: tab đang chọn gạch chân bằng màu accent (Q550).
+    await expect(
+      page.locator('.adm-video-tab[aria-selected="true"]'),
+    ).toHaveCSS('border-bottom-color', 'rgb(6, 122, 96)');
     // 你好 is one row or 你 + 好, depending on which words other specs added to the shared DB.
     await expect(
       page.getByRole('table', { name: 'Từ đã tách từ phụ đề video' }),
