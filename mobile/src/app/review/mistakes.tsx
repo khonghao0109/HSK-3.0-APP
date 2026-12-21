@@ -6,6 +6,7 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { askConsentIfRequired } from '../../auth/app-session';
@@ -121,7 +122,7 @@ export default function MistakesScreen() {
             <>
               <StaleBanner status={status} onRetry={retry} />
               {data.status === 'open' && data.lessonOnly && canReview(data.lessonOnly, data.filter) ? (
-                <Button label={T.start} size="md" leading={<Icon name="rotate-cw" size={18} color="#ffffff" />} onPress={() => router.navigate(sessionPath(data.filter))} />
+                <Button label={T.start} size="md" leading={<Icon name="rotate-cw" size={18} color={color.paper} />} onPress={() => router.navigate(sessionPath(data.filter))} />
               ) : null}
               <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.count}>
                 {data.status === 'open' ? T.count(data.summary.total) : T.fixedCount(data.summary.total)}
@@ -132,16 +133,16 @@ export default function MistakesScreen() {
                     <ExamChip key={chip.key} label={chip.label} checked={chip.key === filterKey(data.filter)} onPress={() => choose({ status: data.status, filter: chip.filter })} />
                   ))}
                 </View>
-                <Pressable
+                <PressScale
                   accessibilityRole="switch"
                   accessibilityLabel={T.fixed}
                   accessibilityState={{ checked: data.status === 'fixed' }}
                   onPress={() => choose({ status: data.status === 'open' ? 'fixed' : 'open', filter: { kind: 'all' } })}
                   style={[styles.toggle, data.status === 'fixed' && styles.toggleOn]}
                 >
-                  <Icon name="check-circle-line" size={16} color={data.status === 'fixed' ? '#ffffff' : semantic.textStrong} />
+                  <Icon name="check-circle-line" size={16} color={data.status === 'fixed' ? color.paper : semantic.textStrong} />
                   <Text style={[styles.toggleText, data.status === 'fixed' && styles.toggleTextOn]}>{T.fixed}</Text>
-                </Pressable>
+                </PressScale>
               </View>
 
               {list.items.length === 0 ? (
@@ -200,9 +201,9 @@ const styles = StyleSheet.create({
     borderColor: semantic.borderStrong,
     backgroundColor: semantic.surfaceCard,
   },
-  toggleOn: { borderColor: color.jade800, backgroundColor: color.jade800 },
+  toggleOn: { borderColor: semantic.actionPrimary, backgroundColor: semantic.actionPrimary },
   toggleText: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong },
-  toggleTextOn: { color: '#ffffff' },
+  toggleTextOn: { color: color.paper },
   rows: { gap: space[2] },
   row: { gap: space[1], minHeight: MIN_TOUCH, padding: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   link: { flexDirection: 'row', alignItems: 'center', gap: space[2] },

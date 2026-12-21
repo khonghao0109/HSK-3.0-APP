@@ -1,7 +1,8 @@
 /** Tab "Ôn tập" (review-calendar.html; content of web review-overview.tsx, Q268–Q282), M7.7c Pha D. */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { ReviewOverview } from '../../api/review-contract';
@@ -9,7 +10,7 @@ import { openReviewSession } from '../../learn/navigation';
 import { useRefocus } from '../../learn/use-refocus';
 import { useResource } from '../../learn/use-resource';
 import { loadOverview } from '../../review/review-api';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, semantic, space, elevation } from '../../theme/tokens';
+import { font, fontSize, LEARNER_MAX_WIDTH, semantic, space, elevation } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
 import { Icon } from '../../ui/icon';
@@ -34,14 +35,14 @@ function Stats({ overview, large }: { overview: ReviewOverview; large: boolean }
     <>
       <View style={[styles.stats, large && styles.statsLarge]}>
         {due > 0 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Đến hạn hôm nay: ${due} thẻ. Bắt đầu ôn`} onPress={openReviewSession} style={[styles.stat, !large && styles.half]}>
+          <PressScale accessibilityRole="button" accessibilityLabel={`Đến hạn hôm nay: ${due} thẻ. Bắt đầu ôn`} onPress={openReviewSession} style={[styles.stat, !large && styles.half]}>
             {dueText}
             <Text style={styles.statNote}>{`Thêm ${overview.upcoming.days3} thẻ trong 3 ngày tới`}</Text>
             <View style={styles.go}>
               <Text style={styles.goText}>Ôn ngay</Text>
-              <Icon name="chevron-right" size={16} color={color.jade800} />
+              <Icon name="chevron-right" size={16} color={semantic.textBrand} />
             </View>
-          </Pressable>
+          </PressScale>
         ) : (
           <View accessible accessibilityLabel="Đến hạn hôm nay: 0 thẻ" style={[styles.stat, !large && styles.half]}>
             {dueText}
@@ -109,11 +110,11 @@ export default function ReviewScreen() {
                 </View>
               ) : null}
               <Stats overview={data.overview} large={large} />
-              <Pressable accessibilityRole="button" accessibilityLabel="Sổ lỗi" onPress={() => router.navigate('/review/mistakes')} style={[styles.stat, styles.link]}>
-                <Icon name="bookmark" size={18} color={color.jade800} />
+              <PressScale accessibilityRole="button" accessibilityLabel="Sổ lỗi" onPress={() => router.navigate('/review/mistakes')} style={[styles.stat, styles.link]}>
+                <Icon name="bookmark" size={18} color={semantic.textBrand} />
                 <Text style={styles.linkText}>Sổ lỗi</Text>
-                <Icon name="chevron-right" size={16} color={color.jade800} />
-              </Pressable>
+                <Icon name="chevron-right" size={16} color={semantic.textBrand} />
+              </PressScale>
               {data.overview.dueToday === 0 ? (
                 <View style={styles.notice}>
                   <Text accessibilityRole="header" style={styles.noticeTitle}>
@@ -149,13 +150,13 @@ const styles = StyleSheet.create({
   half: { flex: 1 },
   link: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 44 },
   linkText: { flex: 1, fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: m03.ink },
-  statName: { fontFamily: font.sansMedium, fontSize: 12, color: '#3a3e4a' },
+  statName: { fontFamily: font.sansMedium, fontSize: 12, color: semantic.textBody },
   statValue: { fontFamily: font.sansSemiBold, fontSize: 20, color: m03.ink },
   statUnit: { fontFamily: font.sans, fontSize: 12, color: semantic.textMuted },
   rate: { color: m03.jade },
   statNote: { fontFamily: font.sans, fontSize: 12, color: semantic.textMuted },
   go: { minHeight: 24, flexDirection: 'row', alignItems: 'center', gap: 2 },
-  goText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
+  goText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand },
   soon: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space[2], minHeight: 28, alignItems: 'center' },
   soonName: { fontFamily: font.sans, fontSize: 13, color: semantic.textMuted },
   soonValue: { fontFamily: font.sansSemiBold, fontSize: 13, color: m03.ink },

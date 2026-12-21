@@ -5,6 +5,7 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LessonAudioProvider, useLessonAudio } from '../../audio/lesson-audio';
@@ -160,12 +161,12 @@ function Session() {
                 ) : null}
                 {large ? grades : null}
                 <View style={styles.tip}>
-                  <Icon name="lightbulb" size={17} color={color.stone600} />
+                  <Icon name="lightbulb" size={17} color={semantic.textMuted} />
                   <Text style={styles.tipText}>Mẹo: ôn đều mỗi ngày giúp nhớ lâu hơn</Text>
                 </View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Kết thúc phiên" accessibilityState={{ disabled: pending }} disabled={pending} onPress={() => setEnding(true)} style={styles.end}>
+                <PressScale accessibilityRole="button" accessibilityLabel="Kết thúc phiên" accessibilityState={{ disabled: pending }} disabled={pending} onPress={() => setEnding(true)} style={styles.end}>
                   <Text style={styles.endText}>Kết thúc phiên</Text>
-                </Pressable>
+                </PressScale>
               </>
             ) : null}
           </View>
@@ -234,10 +235,10 @@ const styles = StyleSheet.create({
   // PO 07/12 (web Q344): neutral buttons; only "Chưa nhớ" is red and "Tốt" has the brand border.
   rateButton: { flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center', paddingVertical: space[1], paddingHorizontal: space[1], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: 12, backgroundColor: semantic.surfaceCard },
   rateHalf: { flexBasis: '45%' },
-  good: { borderColor: color.navy900 },
+  good: { borderColor: semantic.textStrong },
   disabled: { opacity: 0.55 },
   pressed: { transform: [{ translateY: 1 }] },
-  rateLabel: { fontFamily: font.sansSemiBold, fontSize: 13, color: color.navy900, textAlign: 'center' },
+  rateLabel: { fontFamily: font.sansSemiBold, fontSize: 13, color: semantic.textStrong, textAlign: 'center' },
   again: { color: color.red700 },
   rateWhen: { fontFamily: font.sans, fontSize: 12, color: semantic.textMuted, textAlign: 'center' },
   tip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[1], marginTop: space[4] },

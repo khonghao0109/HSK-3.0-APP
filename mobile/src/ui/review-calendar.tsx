@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   day: { minWidth: 24, minHeight: 24, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   dayText: { fontFamily: font.sansMedium, fontSize: 11, color: m03.ink },
   // Q93: the mockup's #b9bbc2 is under 4.5:1.
-  out: { color: color.stone600 },
+  out: { color: semantic.textMuted },
   onDark: { color: color.paper },
   legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingTop: space[1] },
   legendText: { fontFamily: font.sans, fontSize: 11, color: semantic.textMuted },

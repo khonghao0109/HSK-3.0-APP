@@ -3,7 +3,8 @@
  * 10, 20 or 30 cards a day, every level or one. A failed save goes back to what the server has.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressScale } from './press-scale';
 
 import type { ReviewPreferences } from '../api/review-contract';
 import { isConsentRequired } from '../api/client';
@@ -33,10 +34,10 @@ const choiceOf = (value: ReviewPreferences): Choice => ({
 
 function Radio({ label, checked, disabled, onPress }: { label: string; checked: boolean; disabled: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked, disabled }} disabled={disabled} onPress={onPress} style={styles.radio}>
+    <PressScale accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked, disabled }} disabled={disabled} onPress={onPress} style={styles.radio}>
       <View style={[styles.dot, checked && styles.dotOn]} />
       <Text style={styles.radioText}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -156,9 +157,9 @@ const styles = StyleSheet.create({
   group: { gap: space[1] },
   radio: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[3] },
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: semantic.borderControl },
-  dotOn: { borderWidth: 6, borderColor: color.jade800 },
+  dotOn: { borderWidth: 6, borderColor: semantic.actionPrimary },
   radioText: { flexShrink: 1, fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textStrong },
-  message: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: color.jade800 },
+  message: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textBrand },
   error: { color: color.alertErrorText },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3] },
 });
