@@ -186,6 +186,22 @@
   }
 }
 
+/* Ghép cặp ở màn hẹp: ba ô xuống dòng thì cùng nằm ở cột sau số thứ tự,
+   nhãn "Chữ Hán", "Phiên âm", "Nghĩa" thẳng một mép trái. */
+@media (max-width: 430px) {
+  .admin-app .adm-exercise-form__row--pair {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    align-items: start;
+  }
+  .admin-app .adm-exercise-form__row--pair > :not(.adm-exercise-form__index) {
+    grid-column: 2;
+  }
+  .admin-app .adm-exercise-form__row--pair > .adm-btn {
+    justify-self: start;
+  }
+}
+
 /* Pha G4a: nút Thêm/Xoá cặp ghép cặp đạt vùng chạm 44px (adm-btn--sm chỉ 36px). */
 .admin-app .adm-btn.adm-exercise-form__pair-btn {
   min-height: 2.75rem;

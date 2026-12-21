@@ -96,6 +96,18 @@ test.describe('M5.4 — Khoá học (admin)', () => {
     ).toBeVisible();
 
     // Tạo đơn vị (khoá chuyên ngành: không bắt buộc cấp HSK).
+    // A-P4a: nút "Thêm đơn vị" không dính sát dưới tiêu đề "Đơn vị".
+    const unitsTitle = await page
+      .getByRole('heading', { name: 'Đơn vị', exact: true })
+      .boundingBox();
+    const addUnit = await page
+      .getByRole('button', { name: 'Thêm đơn vị' })
+      .boundingBox();
+    expect(unitsTitle && addUnit).toBeTruthy();
+    if (unitsTitle && addUnit)
+      expect(
+        Math.round(addUnit.y - (unitsTitle.y + unitsTitle.height)),
+      ).toBeGreaterThanOrEqual(8);
     await page.getByRole('button', { name: 'Thêm đơn vị' }).click();
     const unitDialog = page.getByRole('dialog', { name: 'Thêm đơn vị' });
     await unitDialog.getByLabel('Tên đơn vị *').fill('Đơn vị e2e');

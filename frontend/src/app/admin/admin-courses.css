@@ -21,6 +21,11 @@
   font-size: var(--adm-fs-xs);
 }
 
+/* Nút "Thêm đơn vị" nằm dưới tiêu đề "Đơn vị": tách khỏi chữ tiêu đề. */
+.admin-app .adm-course-units__add {
+  margin-top: var(--adm-sp-2);
+}
+
 /* Bảng đơn vị: thao tác xuống hàng thay vì tràn ngang ở 1024. */
 .admin-app .adm-course-units td {
   vertical-align: middle;

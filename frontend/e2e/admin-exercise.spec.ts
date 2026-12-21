@@ -621,6 +621,25 @@ test.describe('M5.1b1 — soạn bài tập bằng form từng loại', () => {
     }
   });
 
+  test('(12) ghép cặp ở màn hẹp: nhãn ba ô của một cặp thẳng mép trái', async ({
+    page,
+  }) => {
+    await loginAsAdmin(page);
+    await page.goto(`/admin/exercises/new?lessonId=${seededLessonId}`);
+    await page.getByLabel(/Loại bài tập/u).selectOption({ label: 'Ghép cặp' });
+    const labels = page
+      .locator('.adm-exercise-form__row')
+      .first()
+      .locator('.adm-field__label');
+    await expect(labels).toHaveCount(3);
+    const lefts = await labels.evaluateAll((items) =>
+      items.map((item) => Math.round(item.getBoundingClientRect().left)),
+    );
+    // A-P3 review: ở 390 nhãn "Chữ Hán" lệch phải so với hai nhãn dưới.
+    if ((page.viewportSize()?.width ?? 1440) <= 430)
+      expect(new Set(lefts).size, JSON.stringify(lefts)).toBe(1);
+  });
+
   test('(10) axe 0 vi phạm + đề 300 ký tự liền @390 không cuộn ngang', async ({
     page,
   }, testInfo) => {

@@ -1728,7 +1728,10 @@ export function ExerciseForm(props: ExerciseFormProps) {
                 },
               ];
               return (
-                <li className="adm-exercise-form__row" key={pair.id}>
+                <li
+                  className="adm-exercise-form__row adm-exercise-form__row--pair"
+                  key={pair.id}
+                >
                   <span className="adm-exercise-form__index" aria-hidden="true">
                     {index + 1}
                   </span>
