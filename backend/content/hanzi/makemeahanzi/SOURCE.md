@@ -40,3 +40,4 @@ npm run dictionary:build:strokes -- --graphics /đường/dẫn/graphics.txt
 ```
 
 - `ARPHICPL.TXT` giống từng byte bản `APL/english/ARPHICPL.TXT` ở cùng commit upstream (kiểm 01/12/2026).
+- Favicon web (`frontend/src/app/icon.svg`, chữ 汉) và ảnh chia sẻ web (`frontend/src/app/han-lo-strokes.ts`, 汉路) dùng nguyên các dòng nét của hai chữ này, không sửa (L-P17, 21/12/2026), như màn chào của app mobile.
