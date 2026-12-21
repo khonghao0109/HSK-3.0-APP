@@ -1,6 +1,7 @@
 /** One test of the exam list (web `.exl-item`) and the white panel the exam screens share. */
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { PressScale } from './press-scale';
 
 import type { ExamTestListItem } from '../api/exam-contract';
 import { cardLabel, EXAM_LIST, EXAM_SKILL_ICONS, EXAM_STATUS_HINTS, EXAM_STATUS_ICONS, EXAM_STATUS_LABELS, skillsLabel } from '../exam/exam-list-model';
@@ -21,7 +22,7 @@ export function ExamPanel({ title, children }: { title?: string; children: React
   );
 }
 
-const STATUS_COLOR = { not_started: semantic.textMuted, in_progress: color.amberText, done: color.jade800 } as const;
+const STATUS_COLOR = { not_started: semantic.textMuted, in_progress: color.amberText, done: semantic.textBrand } as const;
 
 /** The whole card is one button; its label says everything on it. */
 export function ExamCard({ item, large, onPress }: { item: ExamTestListItem; large: boolean; onPress: () => void }) {
@@ -29,10 +30,10 @@ export function ExamCard({ item, large, onPress }: { item: ExamTestListItem; lar
   const score = latest?.resultAvailable ? latest.score : null;
   const tint = STATUS_COLOR[item.status];
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={cardLabel(item)} onPress={onPress} style={[styles.card, large && styles.cardLarge]}>
+    <PressScale accessibilityRole="button" accessibilityLabel={cardLabel(item)} onPress={onPress} style={[styles.card, large && styles.cardLarge]}>
       {large ? null : (
         <View style={styles.icon}>
-          <Icon name={item.skills[0] ? EXAM_SKILL_ICONS[item.skills[0]] : 'layers'} size={20} color={color.jade800} />
+          <Icon name={item.skills[0] ? EXAM_SKILL_ICONS[item.skills[0]] : 'layers'} size={20} color={semantic.textBrand} />
         </View>
       )}
       <View style={styles.main}>
@@ -55,7 +56,7 @@ export function ExamCard({ item, large, onPress }: { item: ExamTestListItem; lar
         )}
       </View>
       {large ? null : <Icon name="chevron-right" size={18} color={semantic.textSubtle} />}
-    </Pressable>
+    </PressScale>
   );
 }
 

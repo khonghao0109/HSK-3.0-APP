@@ -143,7 +143,7 @@ export default function ExamIntroScreen() {
               <ExamPanel title={EXAM_INTRO.rulesTitle}>
                 {EXAM_INTRO.rules.map((rule) => (
                   <View key={rule} style={styles.rule}>
-                    <Icon name="check" size={16} color={color.jade800} />
+                    <Icon name="check" size={16} color={semantic.textBrand} />
                     <Text style={[styles.text, styles.ruleText]}>{rule}</Text>
                   </View>
                 ))}
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.jade50,
     fontFamily: font.sansBold,
     fontSize: fontSize.sm,
-    color: color.jade800,
+    color: semantic.textBrand,
   },
   partMain: { flex: 1, minWidth: 120, gap: 2 },
   partName: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },

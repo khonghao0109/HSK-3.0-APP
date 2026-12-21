@@ -5,7 +5,8 @@
  */
 import { router } from 'expo-router';
 import { useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { requestJson } from '../../api/client';
@@ -27,7 +28,7 @@ const LIST = '/exam';
 type Wanted = { levelCode: string | null; page: number };
 
 const TONE: Record<ExamHistoryTone, { backgroundColor: string; color: string }> = {
-  success: { backgroundColor: color.jade100, color: color.jade800 },
+  success: { backgroundColor: semantic.surfaceFaint, color: semantic.textBrand },
   danger: { backgroundColor: color.red100, color: color.red700 },
   neutral: { backgroundColor: color.slate200, color: semantic.textBody },
   pending: { backgroundColor: color.amber100, color: color.amberText },
@@ -37,7 +38,7 @@ const TONE: Record<ExamHistoryTone, { backgroundColor: string; color: string }> 
 function Row({ row }: { row: ExamHistoryRow }) {
   const tone = TONE[row.tone];
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={historyRowLabel(row)} onPress={() => openExamResult(row.attemptId, 'history')} style={styles.card}>
+    <PressScale accessibilityRole="button" accessibilityLabel={historyRowLabel(row)} onPress={() => openExamResult(row.attemptId, 'history')} style={styles.card}>
       <View style={styles.top}>
         <Text style={styles.title}>{row.title}</Text>
         <Text style={styles.date}>{row.date}</Text>
@@ -54,7 +55,7 @@ function Row({ row }: { row: ExamHistoryRow }) {
         <Text style={styles.total}>{row.total}</Text>
         <Text style={[styles.badge, tone]}>{row.status}</Text>
       </View>
-    </Pressable>
+    </PressScale>
   );
 }
 

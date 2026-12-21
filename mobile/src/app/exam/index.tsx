@@ -1,7 +1,8 @@
 /** "Thi thử": the list of mock exams (web learn/exam/page.tsx, Q209–Q214, Q226), M7.7c Pha E; one "Lịch sử thi" link in the list head (Q243), Pha F. */
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { requestJson } from '../../api/client';
@@ -24,7 +25,7 @@ import { levelLabel } from '../../learn/format';
 import { openExam, openExamHistory, openExamResult, openExamRoom } from '../../learn/navigation';
 import { useRefocus } from '../../learn/use-refocus';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { BarButton, DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { ExamCard } from '../../ui/exam-card';
@@ -99,11 +100,11 @@ export default function ExamListScreen() {
                   {EXAM_LIST.heading}
                 </Text>
                 <View style={styles.actions}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={EXAM_LIST.history} onPress={openExamHistory} style={styles.history}>
+                  <PressScale accessibilityRole="button" accessibilityLabel={EXAM_LIST.history} onPress={openExamHistory} style={styles.history}>
                     <Icon name="history" size={16} color={semantic.textStrong} />
                     <Text style={styles.sortValue}>{EXAM_LIST.history}</Text>
-                  </Pressable>
-                  <Pressable
+                  </PressScale>
+                  <PressScale
                     accessibilityRole="button"
                     accessibilityLabel={`Sắp xếp theo ${EXAM_SORT_LABELS[data.sort]}`}
                     accessibilityState={{ expanded: sorting }}
@@ -113,13 +114,13 @@ export default function ExamListScreen() {
                     <Text style={styles.sortLabel}>{EXAM_LIST.sort}</Text>
                     <Text style={styles.sortValue}>{EXAM_SORT_LABELS[data.sort]}</Text>
                     <Icon name="chevron-down" size={16} color={semantic.textStrong} />
-                  </Pressable>
+                  </PressScale>
                 </View>
               </View>
               {sorting ? (
                 <View accessibilityRole="menu" style={styles.menu}>
                   {EXAM_SORTS.map((sort) => (
-                    <Pressable
+                    <PressScale
                       key={sort}
                       accessibilityRole="menuitem"
                       accessibilityLabel={EXAM_SORT_LABELS[sort]}
@@ -128,8 +129,8 @@ export default function ExamListScreen() {
                       style={styles.option}
                     >
                       <Text style={styles.optionText}>{EXAM_SORT_LABELS[sort]}</Text>
-                      {sort === data.sort ? <Icon name="check" size={16} color={color.jade800} /> : null}
-                    </Pressable>
+                      {sort === data.sort ? <Icon name="check" size={16} color={semantic.textBrand} /> : null}
+                    </PressScale>
                   ))}
                 </View>
               ) : null}
