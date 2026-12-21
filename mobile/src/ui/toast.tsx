@@ -4,16 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { elevation, font, fontSize, motion, semantic } from '../theme/tokens';
 import { Rise } from './rise';
-import { useAnnounce } from './use-announce';
 import { between, useEntrance } from './use-motion';
 
 // Tab row height; the tab bar adds the device bottom inset below it (ui/tab-bar.tsx).
 const TAB_ROW = 56;
 
-/** The announcement as a line of the page itself (sign-in), rising in; it reads itself out. */
+/** The announcement as a line of the page itself (sign-in), rising in; whoever shows it reads it out. */
 export function ToastText({ style, children }: { style: StyleProp<TextStyle>; children: string }) {
   const value = useEntrance({ duration: motion.base });
-  useAnnounce(children);
   return (
     <Animated.Text
       accessibilityRole="alert"

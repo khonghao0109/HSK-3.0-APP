@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
@@ -35,6 +35,7 @@ export function AuthScreen({
   const showToast = (message: string) => {
     if (timer.current) clearTimeout(timer.current);
     setToast(message);
+    AccessibilityInfo.announceForAccessibility(message);
     timer.current = setTimeout(() => setToast(null), 2400);
   };
   const showComingSoon = () => showToast(COMING_SOON);

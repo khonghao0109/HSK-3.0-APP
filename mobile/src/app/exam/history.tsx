@@ -22,7 +22,7 @@ import { Button } from '../../ui/button';
 import { DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
 import { ExamChip } from '../../ui/exam-chip';
 import { ScreenState, StaleBanner, StateBlock } from '../../ui/screen-state';
-import { useAnnounce } from '../../ui/use-announce';
+import { useAnnounceChange } from '../../ui/use-announce';
 
 const LIST = '/exam';
 /** `levelCode` null: every level, the web default. */
@@ -89,7 +89,7 @@ export default function ExamHistoryScreen() {
   };
 
   // Read when a level or page changes the count, not on every render.
-  useAnnounce(data ? `${data.pagination.total} lần thi` : null);
+  useAnnounceChange(data ? `${data.pagination.total} lần thi` : null);
   const note = data ? examHistoryPassNote(data.items, data.pagination.total) : null;
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>

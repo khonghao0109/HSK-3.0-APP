@@ -35,7 +35,7 @@ import { DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { ExamChip } from '../../ui/exam-chip';
 import { Icon } from '../../ui/icon';
 import { ScreenState, STATE_TEXT, StaleBanner, StateBlock } from '../../ui/screen-state';
-import { useAnnounce } from '../../ui/use-announce';
+import { useAnnounceChange } from '../../ui/use-announce';
 
 type Wanted = { status: MistakeStatus; filter: MistakeFilter };
 const HAN = /\p{Script=Han}/u;
@@ -101,7 +101,7 @@ export default function MistakesScreen() {
   const list = data ? (more?.base === data ? more.list : data.list) : null;
   const count = data ? (data.status === 'open' ? T.count(data.summary.total) : T.fixedCount(data.summary.total)) : null;
   // A filter or the switch changes the count: say the new one.
-  useAnnounce(count);
+  useAnnounceChange(count);
   const loadMore = async () => {
     if (!data || !list || moreState === 'busy') return;
     setMoreState('busy');

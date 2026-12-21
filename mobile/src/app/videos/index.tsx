@@ -15,7 +15,7 @@ import { font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../.
 import { Button } from '../../ui/button';
 import { DictionaryBar } from '../../ui/dictionary-bar';
 import { ExamChip } from '../../ui/exam-chip';
-import { useAnnounce } from '../../ui/use-announce';
+import { useAnnounceChange } from '../../ui/use-announce';
 import { ScreenState, StaleBanner, StateBlock } from '../../ui/screen-state';
 import { durationLabel, tileText, VideoTile } from '../../ui/video-tile';
 
@@ -33,7 +33,7 @@ export default function VideoListScreen() {
   });
   const insets = useSafeAreaInsets();
   // The count changes with the level chosen: said each time it does.
-  useAnnounce(data ? `${data.total} video` : null);
+  useAnnounceChange(data ? `${data.total} video` : null);
   const choose = (levelId: number | null) => {
     wanted.current = levelId;
     retry();

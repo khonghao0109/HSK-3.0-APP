@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 /**
@@ -8,5 +8,23 @@ import { AccessibilityInfo } from 'react-native';
 export function useAnnounce(text: string | null) {
   useEffect(() => {
     if (text) AccessibilityInfo.announceForAccessibility(text);
+  }, [text]);
+}
+
+/**
+ * Like useAnnounce, but not on arrival: the first value is what the screen opens with and the reader finds it on
+ * the page; only a later change (a filter, a page, the learner's answer) is read out.
+ */
+export function useAnnounceChange(text: string | null) {
+  const first = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (first.current === undefined) {
+      if (text !== null) first.current = text;
+      return;
+    }
+    if (text && text !== first.current) {
+      first.current = null;
+      AccessibilityInfo.announceForAccessibility(text);
+    }
   }, [text]);
 }

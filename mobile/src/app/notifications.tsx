@@ -53,7 +53,8 @@ export default function NotificationsScreen() {
   const on = chosen?.on ?? goal?.reminderEnabled ?? false;
   const time = chosen?.time ?? goal?.reminderTime ?? '19:00';
   const denied = on && refused && !asking;
-  useAnnounce(denied ? REMINDER_DENIED : null);
+  // Read when the learner's own switch meets a refusal, not when the screen opens on one.
+  useAnnounce(denied && chosen ? REMINDER_DENIED : null);
 
   /** Saves the switch and time even when notifications are refused: the email then goes on (Q485). */
   const save = async (nextOn: boolean, nextTime: string) => {

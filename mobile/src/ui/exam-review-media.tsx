@@ -10,11 +10,9 @@ import { EXAM_REVIEW } from '../exam/exam-review-model';
 import type { ReviewMedia } from '../exam/use-review-media';
 import { font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
 import { Icon } from './icon';
-import { useAnnounce } from './use-announce';
 
-/** Loading, or the web line for a media that cannot be loaded. */
+/** Loading, or the web line for a media that cannot be loaded; not announced: a review holds one per clip. */
 function Note({ text }: { text: string }) {
-  useAnnounce(text);
   return (
     <Text style={styles.note}>
       {text}
