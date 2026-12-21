@@ -859,6 +859,29 @@ describe('UI-UP 2b1: review and dictionary W-xx', () => {
   });
 });
 
+describe('L-P13: video pages', () => {
+  const decls = declarations(
+    readFileSync(resolve(learnerDir, 'learn/videos/videos.css'), 'utf8'),
+  );
+  it('use --lp-* names and the pill radius token', () => {
+    const old =
+      /var\(--(cream|sand|jade-(?!9)|stone|slate|ink)\S*\)|var\(--paper\)|999px/u;
+    expect(
+      decls.filter(({ decl }) => old.test(decl)).map(({ decl }) => decl),
+    ).toEqual([]);
+  });
+  it('lift the list card only when motion is allowed', () => {
+    const lift = decls.filter(
+      ({ selector, decl }) =>
+        selector.includes('.vid-card:hover') && decl.startsWith('transform'),
+    );
+    expect(lift).toHaveLength(1);
+    expect(lift[0]?.atRules.join(' ')).toContain(
+      'prefers-reduced-motion: no-preference',
+    );
+  });
+});
+
 describe('UI-UP 2b2: mock exam and placement W-xx', () => {
   const files = [
     'learner.css',
