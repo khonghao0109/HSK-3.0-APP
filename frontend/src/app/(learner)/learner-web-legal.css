@@ -91,20 +91,20 @@
     padding: 0 var(--sp-3);
     border-radius: var(--r-md);
     font-weight: 500;
-    color: var(--stone-700);
+    color: var(--lp-muted);
     text-decoration: none;
   }
 
   .learner-app .w-public .legal__toc a:hover {
-    background: var(--cream-100);
+    background: var(--lp-band);
     color: var(--text-strong);
   }
 
   .learner-app .w-public .legal__toc a[aria-current='page'] {
-    background: var(--jade-50);
-    color: var(--jade-800);
+    background: var(--lp-band);
+    color: var(--lp-accent);
     font-weight: 600;
-    box-shadow: inset 3px 0 0 var(--jade-700);
+    box-shadow: inset 3px 0 0 var(--lp-icon);
   }
 
   .learner-app .w-public .legal__doc {
@@ -121,7 +121,7 @@
     justify-self: start;
     min-height: 44px;
     font-weight: 600;
-    color: var(--jade-800);
+    color: var(--lp-accent);
     text-decoration: none;
   }
 
@@ -218,7 +218,7 @@
   display: inline-block;
   margin: -12px 0;
   padding: 12px 0;
-  color: var(--jade-800);
+  color: var(--lp-accent);
   text-decoration: underline;
 }
 
@@ -236,7 +236,7 @@
 }
 
 .learner-app .legal__text th {
-  background: var(--cream-100);
+  background: var(--lp-band);
   color: var(--text-strong);
 }
 
