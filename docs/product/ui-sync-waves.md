@@ -34,15 +34,15 @@ Trạng thái: ✅ xong, 🟡 chờ review, 🔄 đang làm, ⬜ chưa làm. "Ph
 | 🟡 L-F2b2 | Nút, ô nhập, switch, select | `learner.css` §Buttons, §Forms, §Switch; ghim Q428/Q429/W-04/W-25 | L-F2b1 | ≤ 1.000 |
 | 🟡 L-F2b3 | Thanh tiến độ, thẻ, tab, phân trang, huy hiệu, nút icon | §Progress, thẻ L393–450 (dọn các `.w-card` định nghĩa lại ở 14 file), tab lộ trình + `.seg`, class phân trang chung, `course-badges`, `.icon-btn` (định nghĩa lại ở ~11 file) + `WordAudioButton`, `hanzi-cells` (田字格), các `<details>` sắp xếp/lọc | L-F2b2 | ≤ 1.200 |
 | 🟡 L-F2c | Khung công khai và khung tập trung | `w-pubnav` + `learner-web-public.css`, khung `.w-focus` (`learner-web.css` L2774–3165 và phần ở `learner-lesson-units.css`, `learner-mistakes.css`, `learner-web-onboarding.css`); bật con trỏ cho trang công khai theo §1.6 | L-F2b3 | 600–1.000 |
-| ⬜ L-P1 | Tổng quan `/learn` dạng lưới thẻ (Q545 Pha B) | `/learn` | L-F2c | 700–1.100 |
-| ⬜ L-P2 | Khoá học, lộ trình (giữ đường zigzag nút tròn) | `/learn/courses`, `/learn/courses/[code]`, `/learn/path` | L-P1 | 700–1.100 |
-| ⬜ L-P3 | Tổng quan bài, hoàn thành bài | `/learn/lessons/[id]`, `/complete` (done-burst) | L-P2 | 500–800 |
-| ⬜ L-P4 | Trình luyện tập (tập trung) | `/learn/lessons/[id]/practice`: lesson-player, nghe, ghép, nói, chính tả, bảng viết, record-sheet, pronunciation-check | L-P3 | a = player + nghe/ghép/chính tả, b = nói, bảng viết, chấm phát âm |
-| ⬜ L-P5 | Bài từ vựng, ngữ pháp (tập trung) | `/vocabulary`, `/grammar`, `learner-lesson-units.css` | L-P4 | 600–1.000 |
-| ⬜ L-P6a | Ôn tập, phiên thẻ (lật thẻ) | `/learn/review`, `/learn/review/session` | L-P5 | 600–1.000 |
-| ⬜ L-P6b | Lỗi sai, phiên ôn lỗi | `/learn/review/mistakes`, `/mistakes/session` | L-F2c | 400–700 |
-| ⬜ L-P7 | Từ điển | `/learn/dictionary`, `/learn/dictionary/[id]` (menu Q519) | L-P6a | a = tìm kiếm, b = chi tiết |
-| ⬜ L-P8 | Chữ Hán, Sổ từ | `/learn/dictionary/hanzi/[hanzi]`, `/learn/dictionary/saved`; xoá `welcome-illustration.svg` nếu không còn ai dùng | L-F2c | 400–700 |
+| 🟡 L-P1 | Tổng quan `/learn` dạng lưới thẻ (Q545 Pha B) | `/learn` | L-F2c | 700–1.100 |
+| 🟡 L-P2 | Khoá học, lộ trình (giữ đường zigzag nút tròn) | `/learn/courses`, `/learn/courses/[code]`, `/learn/path` | L-P1 | 700–1.100 |
+| 🟡 L-P3 | Tổng quan bài, hoàn thành bài | `/learn/lessons/[id]`, `/complete` (done-burst) | L-P2 | 500–800 |
+| 🟡 L-P4 | Trình luyện tập (tập trung) | `/learn/lessons/[id]/practice`: lesson-player, nghe, ghép, nói, chính tả, bảng viết, record-sheet, pronunciation-check | L-P3 | a = player + nghe/ghép/chính tả, b = nói, bảng viết, chấm phát âm |
+| 🟡 L-P5 | Bài từ vựng, ngữ pháp (tập trung) | `/vocabulary`, `/grammar`, `learner-lesson-units.css` | L-P4 | 600–1.000 |
+| 🟡 L-P6a | Ôn tập, phiên thẻ (lật thẻ) | `/learn/review`, `/learn/review/session` | L-P5 | 600–1.000 |
+| 🟡 L-P6b | Lỗi sai, phiên ôn lỗi | `/learn/review/mistakes`, `/mistakes/session` | L-F2c | 400–700 |
+| 🟡 L-P7 | Từ điển | `/learn/dictionary`, `/learn/dictionary/[id]` (menu Q519) | L-P6a | a = tìm kiếm, b = chi tiết |
+| 🟡 L-P8 | Chữ Hán, Sổ từ | `/learn/dictionary/hanzi/[hanzi]`, `/learn/dictionary/saved`; xoá `welcome-illustration.svg` nếu không còn ai dùng | L-F2c | 400–700 |
 | 🟡 L-P9 | Danh sách thi, lịch sử thi | `/learn/exam`, `/learn/exam/history` | L-F2c | 500–900 |
 | 🟡 L-P10 | Giới thiệu đề, kết quả thi | `/learn/exam/[testId]`, `/attempts/[attemptId]/result` | L-P7 | 700–1.100 |
 | ⬜ L-P11 | Phòng thi (tập trung, chỉ đổi màu) | `/learn/exam/attempts/[attemptId]` (audio phần thi, hộp thoại nộp/hết giờ, banner offline) | L-P10 | 700–1.200 |

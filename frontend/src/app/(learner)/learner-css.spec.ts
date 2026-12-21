@@ -171,6 +171,95 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
     return (high + 0.05) / (low + 0.05);
   };
 
+  it.each([
+    ['light', 0],
+    ['dark', 1],
+  ] as const)(
+    'review L-P2…L-P8: the text of wrong answers, trial tags, calendar and volume tags keeps AA in the %s theme',
+    (_, side) => {
+      // The calendar steps are declared on the review page.
+      for (const { decl } of declarations(
+        readFileSync(
+          resolve(learnerDir, 'learn/review/review-overview.css'),
+          'utf8',
+        ),
+      ).filter(({ decl }) => decl.startsWith('--rvo-heat')))
+        all[decl.slice(0, decl.indexOf(':'))] = decl
+          .slice(decl.indexOf(':') + 1)
+          .trim();
+      const pairs: Array<[string, string]> = [
+        ['--ex-wrong-chip-text', '--feedback-wrong-bg'],
+        ['--ex-wrong-chip-text', '--lp-card'],
+        ['--action-primary-text', '--ex-wrong-text'],
+        ['--action-primary-text', '--ex-wrong-chip-text'],
+        ['--state-icon-warn-fg', '--state-icon-warn-bg'],
+        ['--lp-ink', '--rvo-heat-1'],
+        ['--lp-ink', '--rvo-heat-2'],
+        ['--lp-ink', '--rvo-heat-3'],
+        ['--rvo-heat-4-text', '--rvo-heat-4'],
+        ['--rvo-heat-5-text', '--rvo-heat-5'],
+      ];
+      for (const [text, back] of pairs)
+        expect(
+          contrast(text, back, side),
+          `${text} on ${back}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      // .crs-vol: its text on 12% of --action-danger over the card (color-mix in sRGB).
+      const mix = [1, 3, 5]
+        .map((at) =>
+          Math.round(
+            parseInt(hex('--action-danger', side).slice(at, at + 2), 16) *
+              0.12 +
+              parseInt(hex('--lp-card', side).slice(at, at + 2), 16) * 0.88,
+          )
+            .toString(16)
+            .padStart(2, '0'),
+        )
+        .join('');
+      const vol = [
+        luminance(hex('--action-danger-hover', side)),
+        luminance(`#${mix}`),
+      ].sort((x, y) => x - y);
+      expect(
+        ((vol[1] ?? 0) + 0.05) / ((vol[0] ?? 0) + 0.05),
+        '.crs-vol',
+      ).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it.each([
+    ['light', 0],
+    ['dark', 1],
+  ] as const)(
+    'Q556: the light phone title bar keeps AA in the %s theme',
+    (_, side) => {
+      expect(contrast('--mbar-ink', '--mbar-bg', side)).toBeGreaterThanOrEqual(
+        4.5,
+      );
+      // The focus ring of its buttons (jade-700) on the bar: 3:1.
+      expect(contrast('--jade-700', '--mbar-bg', side)).toBeGreaterThanOrEqual(
+        3,
+      );
+    },
+  );
+
+  it('Q556: no phone title bar of the lesson, path, course, dictionary, review or legal pages is navy', () => {
+    const bars = allLearnerCss.flatMap(({ file, source }) =>
+      declarations(source)
+        .filter(({ selector }) =>
+          /\.(appbar|m02-head|m02-bar|path-head|w-mbar)\b/u.test(selector),
+        )
+        .filter(({ decl }) =>
+          /var\(--(surface-brand|navy-9\d0|m03-navy|text-on-brand|white)\)|rgb\(255 255 255/u.test(
+            decl,
+          ),
+        )
+        .map(({ selector, decl }) => `${file}: ${selector} ${decl}`),
+    );
+    expect(bars).toEqual([]);
+    expect(tokens['--mbar-bg']).toBe('var(--lp-card)');
+  });
+
   it('has a light and a dark side for every colour of the old palette', () => {
     // Navy 700–950: only ever a dark surface, the same in both themes.
     const fixed = /^--navy-(?:700|8\d0|950)/u;
@@ -202,6 +291,12 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
           contrast(name, surface, side),
           `${name} on ${surface}`,
         ).toBeGreaterThanOrEqual(4.5);
+    // L-P4a: right and wrong answers.
+    for (const tone of ['ok', 'wrong'])
+      expect(
+        contrast(`--feedback-${tone}-text`, `--feedback-${tone}-bg`, side),
+        `feedback ${tone}`,
+      ).toBeGreaterThanOrEqual(4.5);
     for (const tone of ['', '-danger', '-warn'])
       expect(
         contrast(`--state-icon${tone}-fg`, `--state-icon${tone}-bg`, side),
@@ -271,6 +366,242 @@ describe('L-F2b3: shared parts are defined once', () => {
     expect(tokens['--icon-btn-hover-bg']).toBe(
       'color-mix(in srgb, currentcolor 10%, transparent)',
     );
+  });
+});
+
+describe('L-P2: courses and the path', () => {
+  const sheets = allLearnerCss.filter(({ file }) =>
+    ['learner.css', 'learner-web.css', 'learn/courses/courses.css'].includes(
+      file,
+    ),
+  );
+  const decls = sheets.flatMap(({ file, source }) =>
+    declarations(source)
+      .filter(({ selector }) => /\.(crs|path|trail)[\w-]*/u.test(selector))
+      .map((one) => ({ ...one, file })),
+  );
+
+  it('keep the zigzag path and paint it from the tokens: no fixed colour, slate or white', () => {
+    expect(decls.length).toBeGreaterThan(50);
+    expect(
+      decls
+        .filter(
+          ({ decl, atRules }) =>
+            !atRules.some((rule) => rule.includes('forced-colors')) &&
+            /#[0-9a-f]{3,6}\b|var\(--(slate|white|cinnabar)-?/iu.test(decl),
+        )
+        .map(({ file, selector, decl }) => `${file}: ${selector} ${decl}`),
+    ).toEqual([]);
+  });
+
+  it('fill the chosen level, done lessons and their buttons with the primary colours', () => {
+    const filled = decls.filter(({ decl }) =>
+      decl.startsWith('background: var(--action-primary)'),
+    );
+    expect(filled.length).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe('L-P3: lesson page and lesson complete', () => {
+  it('paint their calls to action with the primary colours', () => {
+    for (const selector of [
+      '.learner-app .lesson-cta',
+      '.learner-app .done-btn--primary',
+    ]) {
+      expect(ruleDecls(selector), selector).toContain(
+        'background: var(--action-primary)',
+      );
+      expect(ruleDecls(selector), selector).toContain(
+        'color: var(--action-primary-text)',
+      );
+    }
+  });
+});
+
+describe('L-P4a: the practice player', () => {
+  const motion = declarations(
+    readFileSync(resolve(learnerDir, 'learner-motion.css'), 'utf8'),
+  );
+
+  it('marks wrong answers with the feedback tokens, never a fixed red', () => {
+    for (const selector of [
+      '.learner-app .ls-opt.is-wrong',
+      '.learner-app .mt-cell.is-wrong',
+      '.learner-app .m02-feedback--wrong',
+    ])
+      expect(ruleDecls(selector).join(';'), selector).toMatch(
+        /var\(--feedback-wrong-bg\)/u,
+      );
+    expect(
+      declarations(css)
+        .filter(({ selector }) =>
+          /\.(ls-opt|mt-cell|pr-chip|m02-feedback|ex-check|ex-error)/u.test(
+            selector,
+          ),
+        )
+        .filter(({ decl }) => /var\(--(red|slate)-/u.test(decl))
+        .map(({ selector, decl }) => `${selector} ${decl}`),
+    ).toEqual([]);
+  });
+
+  it('changes state in 200ms at most, only when motion is allowed', () => {
+    const player = motion.filter(({ selector }) =>
+      /\.(ls-opt|mt-cell|pr-chip)\b/u.test(selector),
+    );
+    expect(player.length).toBeGreaterThan(0);
+    for (const { decl, atRules } of player) {
+      expect(atRules).toEqual([
+        '@media (prefers-reduced-motion: no-preference)',
+      ]);
+      expect(decl).not.toMatch(/\b(3|4|5|6|7|8|9)\d\dms\b|var\(--dur-slow\)/u);
+    }
+  });
+});
+
+describe('L-P4b, L-P5: lesson unit pages, speaking, writing board, pronunciation check', () => {
+  const units = declarations(
+    readFileSync(resolve(learnerDir, 'learner-lesson-units.css'), 'utf8'),
+  ).filter(({ selector }) => /\.(g-|pc__|lu-|word__rec)/u.test(selector));
+
+  it('take every colour from a token with a light and a dark side', () => {
+    expect(units.length).toBeGreaterThan(10);
+    expect(
+      units
+        .filter(
+          ({ decl, atRules }) =>
+            !atRules.some((rule) => rule.includes('forced-colors')) &&
+            /#[0-9a-f]{3,6}\b|var\(--(red|blue|amber|white)-?/iu.test(decl),
+        )
+        .map(({ selector, decl }) => `${selector} ${decl}`),
+    ).toEqual([]);
+    for (const name of [
+      '--rec',
+      '--rec-bg',
+      '--info',
+      '--info-bg',
+      '--info-text',
+      '--tint-violet',
+      '--tint-violet-bg',
+      '--tint-amber-bg',
+    ])
+      expect(tokens[name], name).toMatch(/^light-dark\(/u);
+  });
+});
+
+describe('L-P6a: review and the card session', () => {
+  const overview = declarations(
+    readFileSync(
+      resolve(learnerDir, 'learn/review/review-overview.css'),
+      'utf8',
+    ),
+  );
+  const session = declarations(css).filter(({ selector }) =>
+    /\.(rv|fc)[-_]|\.ex\.rv/u.test(selector),
+  );
+
+  it('take every colour from a token with a light and a dark side', () => {
+    const fixed = [...overview, ...session].filter(
+      ({ decl, atRules }) =>
+        !atRules.some((rule) => rule.includes('forced-colors')) &&
+        /#[0-9a-f]{3,6}\b|var\(--(white|blue|slate)-?|rgb\((?!255 255 255 \/ 70%)/iu.test(
+          decl.replace(/light-dark\([^)]*\)/gu, ''),
+        ),
+    );
+    expect(fixed.map(({ selector, decl }) => `${selector} ${decl}`)).toEqual(
+      [],
+    );
+  });
+
+  it('keep five steps of the calendar, each with a dark side', () => {
+    const heat = overview.filter(({ decl }) => /^--rvo-heat-\d:/u.test(decl));
+    expect(heat).toHaveLength(5);
+    for (const { decl } of heat) expect(decl).toMatch(/light-dark\(/u);
+  });
+});
+
+describe('L-P6b: mistakes book and its session', () => {
+  it('take every colour from a token with a light and a dark side', () => {
+    const mistakes = declarations(
+      readFileSync(
+        resolve(
+          process.cwd(),
+          'src/features/learner-mistakes/learner-mistakes.css',
+        ),
+        'utf8',
+      ),
+    );
+    expect(mistakes.length).toBeGreaterThan(50);
+    expect(
+      mistakes
+        .filter(
+          ({ decl, atRules }) =>
+            !atRules.some((rule) => rule.includes('forced-colors')) &&
+            /#[0-9a-f]{3,6}\b|var\(--(white|red|slate|blue)-?|rgb\(/iu.test(
+              decl,
+            ),
+        )
+        .map(({ selector, decl }) => `${selector} ${decl}`),
+    ).toEqual([]);
+  });
+});
+
+describe('L-P7a, L-P7b: dictionary search and word detail', () => {
+  const search = [css, webCss].flatMap((source) =>
+    declarations(source).filter(({ selector }) =>
+      /\.dict[-_]|> \.dict|\.m03-menu|\.word[-_ .:[]|\.word$|\.badge--lv/u.test(
+        selector,
+      ),
+    ),
+  );
+
+  it('points the m03 colours to the --lp-* tokens', () => {
+    const m03 = declarations(css).filter(
+      ({ decl, selector }) =>
+        /^--m03-(?!font|navy)/u.test(decl) &&
+        selector.includes('> .dict, > .word'),
+    );
+    expect(m03.length).toBe(10);
+    for (const { decl } of m03) expect(decl).toMatch(/: var\(--(lp|info)/u);
+  });
+
+  it('has no fixed colour, and its filled parts read 4.5:1', () => {
+    expect(
+      search
+        .filter(
+          ({ selector, decl }) =>
+            !/\.appbar/u.test(selector) &&
+            // Mint (jade-600) is fine for an edge, not behind small text.
+            /#[0-9a-f]{3,6}\b|var\(--(white|slate|blue)-?|^background:.*var\(--jade-600\)|rgb\(/iu.test(
+              decl,
+            ),
+        )
+        .map(({ selector, decl }) => `${selector} ${decl}`),
+    ).toEqual([]);
+  });
+});
+
+describe('L-P8: hanzi detail and Sổ từ', () => {
+  it('take every colour from a token with a light and a dark side', () => {
+    const pages = [
+      'learn/dictionary/hanzi/[hanzi]/hanzi-detail.css',
+      'learn/dictionary/saved/saved-words.css',
+    ].flatMap((file) =>
+      declarations(readFileSync(resolve(learnerDir, file), 'utf8')).map(
+        (one) => ({ ...one, file }),
+      ),
+    );
+    expect(pages.length).toBeGreaterThan(50);
+    expect(
+      pages
+        .filter(
+          ({ decl, atRules }) =>
+            !atRules.some((rule) => rule.includes('forced-colors')) &&
+            /#[0-9a-f]{3,6}\b|var\(--(white|slate|blue|cinnabar)-?|rgb\(/iu.test(
+              decl,
+            ),
+        )
+        .map(({ file, selector, decl }) => `${file}: ${selector} ${decl}`),
+    ).toEqual([]);
   });
 });
 
@@ -892,7 +1223,8 @@ describe('learner-motion.css (Q423)', () => {
     );
     expect(inKeyframes.length).toBeGreaterThan(0);
     for (const { decl } of inKeyframes)
-      expect(decl.split(':')[0]).toMatch(/^(transform|opacity)$/u);
+      // Q554: the /learn goal ring grows through its registered --gauge.
+      expect(decl.split(':')[0]).toMatch(/^(transform|opacity|--gauge)$/u);
   });
 
   it('is loaded by the learner layout', () => {

@@ -13,6 +13,7 @@ import {
   watchCsp,
   type ExamTakeFixture,
 } from './support/learner-fixtures';
+import { settled } from './support/settled';
 
 /**
  * M4.2b 2b-2 (F16-F20, F23, F24-F28): the exam-taking island on the real
@@ -117,6 +118,8 @@ async function audit(
   title = TAKE_TITLE,
 ): Promise<void> {
   await page.waitForLoadState('networkidle');
+  // A dialog fades in (L-F2b1): axe reads a colour mid fade as low contrast.
+  await settled(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(AXE_TAGS)
     .analyze();

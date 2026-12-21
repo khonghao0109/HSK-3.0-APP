@@ -109,7 +109,7 @@
   --logo-facebook-white: #ffffff;
 
   /* Home avatar ring (m02.css, 02-01). */
-  --avatar-ring: rgb(255 255 255 / 85%);
+  --avatar-ring: var(--lp-line);
 
   /* Lộ trình (m02.css, 02-02). */
   --path-hairline: var(--lp-line);
@@ -125,18 +125,18 @@
   /* Bài luyện tập (m02.css, 02-04/02-05). */
   --ex-feedback-bg: var(--lp-band);
   --ex-feedback-border: var(--lp-line);
-  --ex-chip-ok: #e1f0e8;
-  --ex-chip-ok-text: #1e5a45;
+  --ex-chip-ok: var(--lp-faint);
+  --ex-chip-ok-text: var(--lp-accent);
   --ex-ok-text: var(--feedback-ok-text);
   --ex-wrong-text: var(--feedback-wrong-text);
-  --ex-wrong-chip-text: #9b2a22;
+  --ex-wrong-chip-text: light-dark(#9b2a22, #ffc7c1);
   --ex-wrong-border: var(--feedback-wrong-border);
   --ex-right-border: var(--feedback-ok-border);
   --ex-right-bg: var(--feedback-ok-bg);
   --ex-progress-end: #19ad86;
-  --ex-chip-text: #111111;
+  --ex-chip-text: var(--lp-ink);
   --ex-play-top: #15ad8a;
-  --ex-wave-rest: #d9d8dd;
+  --ex-wave-rest: var(--lp-grid);
   /* Hover stays >= 4.5:1 with white (jade-700 is 4.13:1). */
   --ex-btn-hover: var(--jade-900);
 
@@ -196,6 +196,21 @@
   --action-primary-text: light-dark(#ffffff, #06211c);
   /* L-F2b2: the one danger button (Xoá, Thoát, Bỏ theo dõi), text ≥ 4,5:1. */
   --action-danger: light-dark(#c2410c, #ff9a82);
+  /* Q556: the title bar of the phone layout, light mint as Q551/Q554 (it was
+     navy). One look for every learner page: .w-mbar, or these tokens. */
+  --mbar-bg: var(--lp-card);
+  --mbar-line: var(--lp-line);
+  --mbar-ink: var(--lp-ink);
+  /* L-P4b: the recording dot and meter; speaking and handwriting tools. */
+  --rec: light-dark(#d93a2f, #ff8a7e);
+  --rec-bg: light-dark(#fdeceb, #3b1f20);
+  --info: light-dark(#1e64e0, #8ab4ff);
+  --info-bg: light-dark(#e5eefc, #172a47);
+  --info-text: light-dark(#ffffff, #0b1730);
+  /* L-P5: tags of the unit pages (subject, key word, measure word, speaker B). */
+  --tint-violet: light-dark(#5a43b8, #c9bcff);
+  --tint-violet-bg: light-dark(#efebfd, #2a2346);
+  --tint-amber-bg: light-dark(#fff4d6, #3a2f12);
   --action-danger-hover: light-dark(#9a3412, #ffb8a5);
   --action-danger-text: light-dark(#ffffff, #3b1f20);
   --action-info: var(--blue-600);
@@ -209,13 +224,14 @@
   --status-info: var(--blue-600);
   --status-xp: var(--amber-500);
 
-  /* UI-UP Pha 1: đúng/sai dùng chung cho luyện tập, ôn tập, thi. */
-  --feedback-ok-bg: var(--green-50);
-  --feedback-ok-border: var(--green-600);
-  --feedback-ok-text: var(--green-800);
-  --feedback-wrong-bg: var(--red-100);
-  --feedback-wrong-border: var(--red-200);
-  --feedback-wrong-text: var(--red-800);
+  /* UI-UP Pha 1: đúng/sai dùng chung cho luyện tập, ôn tập, thi. L-P4a: cả
+     hai theme (chữ ≥ 4,5:1 trên nền của nó). */
+  --feedback-ok-bg: light-dark(#eef8f3, #13302a);
+  --feedback-ok-border: light-dark(#2f9c7f, #3fb391);
+  --feedback-ok-text: light-dark(#0f6b4c, #7fdcbf);
+  --feedback-wrong-bg: light-dark(#fdeceb, #3b1f20);
+  --feedback-wrong-border: light-dark(#f6c9c4, #7d4441);
+  --feedback-wrong-text: light-dark(#b3261e, #ffb0a8);
   --radius-control: var(--r-md);
   --radius-card: var(--r-lg);
   --radius-sheet: var(--r-xl);
@@ -778,6 +794,23 @@ html:has(.learner-app) {
   pointer-events: none;
 }
 
+/* ---------- Title bar of the phone layout (Q556) ----------
+   For a page bar of its own (exam, video, assistant, profile): the look of
+   .appbar and .m02-head, from the --mbar-* tokens. */
+.learner-app .w-mbar {
+  background: var(--mbar-bg);
+  box-shadow: inset 0 -1px 0 var(--mbar-line);
+  color: var(--mbar-ink);
+}
+
+.learner-app .w-mbar :is(.icon-btn, a, h1, p) {
+  color: inherit;
+}
+
+.learner-app .w-mbar .icon-btn:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
 /* ---------- App Shell ---------- */
 .learner-app .app {
   position: relative;
@@ -807,8 +840,10 @@ html:has(.learner-app) {
   align-items: center;
   min-height: var(--appbar-height);
   padding: 0 var(--sp-1);
-  background: var(--surface-brand);
-  color: var(--text-on-brand);
+  background: var(--mbar-bg);
+  /* Inside the bar: the height stays as it was. */
+  box-shadow: inset 0 -1px 0 var(--mbar-line);
+  color: var(--mbar-ink);
 }
 
 .learner-app .appbar__title {
@@ -2148,19 +2183,13 @@ html:has(.learner-app) {
 /* ---------- 02-01 Trang chủ ---------- */
 .learner-app .home-hero {
   position: relative;
-  background: var(--surface-brand);
-  color: var(--white);
+  /* Q554: light mint, as the home page (Q551 on the app), no navy band. */
+  background:
+    radial-gradient(420px 260px at 90% -60px, var(--lp-glow), transparent),
+    var(--lp-band);
+  color: var(--text-strong);
   padding: var(--sp-1) var(--sp-5) 60px;
   overflow: hidden;
-}
-
-.learner-app .home-hero__art {
-  position: absolute;
-  top: 13px;
-  right: 7px;
-  width: 128px;
-  height: auto;
-  pointer-events: none;
 }
 
 .learner-app .home-hero__top {
@@ -2178,13 +2207,13 @@ html:has(.learner-app) {
   font-weight: 600;
   font-size: 1.5rem;
   line-height: 1.2;
-  color: var(--white);
+  color: var(--lp-ink);
   text-decoration: none;
 }
 
 .learner-app .home-hero__bell {
   position: relative;
-  color: var(--white);
+  color: var(--lp-ink);
   margin-right: -8px;
 }
 
@@ -2213,8 +2242,8 @@ html:has(.learner-app) {
   border-radius: 50%;
   overflow: hidden;
   flex: none;
-  background: var(--white);
-  color: var(--navy-900);
+  background: var(--lp-card);
+  color: var(--lp-accent);
   box-shadow: 0 0 0 3px var(--avatar-ring);
 }
 
@@ -2238,7 +2267,7 @@ html:has(.learner-app) {
 .learner-app .home-hero__greet p {
   font-size: 0.8125rem;
   line-height: 1.5;
-  color: var(--text-on-brand-muted);
+  color: var(--text-muted);
   margin-top: 2px;
 }
 
@@ -2282,6 +2311,12 @@ html:has(.learner-app) {
   color: var(--navy-900);
 }
 
+@property --gauge {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
 /* Jade share of today's goal, capped at 100% (Q21). */
 .learner-app .home-gauge {
   --size: 72px;
@@ -2289,10 +2324,12 @@ html:has(.learner-app) {
   height: var(--size);
   margin: var(--sp-1) auto 0;
   border-radius: 50%;
+  /* --gauge: the share, registered so the ring can grow from 0 (Q554). */
+  --gauge: var(--value, 0%);
   background: conic-gradient(
     from 225deg,
-    var(--jade-600) 0 var(--value, 0%),
-    var(--slate-200) var(--value, 0%) 100%
+    var(--jade-600) 0 var(--gauge),
+    var(--progress-track) var(--gauge) 100%
   );
   display: grid;
   place-items: center;
@@ -2592,10 +2629,11 @@ html:has(.learner-app) {
   }
 }
 
-/* ---------- Khung module 02: đầu navy + tấm kem bo góc ---------- */
+/* ---------- Khung module 02: đầu (sáng mint từ Q556) + tấm bo góc ---------- */
 .learner-app .m02-head {
-  background: var(--surface-brand);
-  color: var(--text-on-brand);
+  background: var(--mbar-bg);
+  box-shadow: inset 0 -1px 0 var(--mbar-line);
+  color: var(--mbar-ink);
 }
 
 .learner-app .m02-sheet {
@@ -2623,7 +2661,7 @@ html:has(.learner-app) {
   font-weight: 600;
   font-size: 1.5rem;
   line-height: 1.2;
-  color: var(--white);
+  color: var(--mbar-ink);
   text-decoration: none;
 }
 
@@ -2654,7 +2692,7 @@ html:has(.learner-app) {
   padding: var(--sp-2) var(--sp-2) 0;
   border: 0;
   background: none;
-  color: var(--slate-700);
+  color: var(--lp-muted);
   font-size: var(--fs-xs);
   font-weight: 500;
   line-height: 1.5;
@@ -2843,7 +2881,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .trail__track {
-  stroke: var(--slate-200);
+  stroke: var(--lp-grid);
 }
 
 .learner-app .trail__arc {
@@ -2888,9 +2926,9 @@ html:has(.learner-app) {
 }
 
 .learner-app .trail__node.is-done .trail__disc {
-  border-color: var(--jade-800);
-  background: var(--jade-800);
-  color: var(--white);
+  border-color: var(--action-primary);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
 }
 
 .learner-app .trail__node.is-done .trail__badge {
@@ -3005,8 +3043,8 @@ html:has(.learner-app) {
   padding: 0;
   border: 0;
   border-radius: 8px;
-  background: var(--jade-800);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.5;
@@ -3060,7 +3098,7 @@ html:has(.learner-app) {
 .learner-app .m02-bar .icon-btn {
   position: relative;
   z-index: 1;
-  color: var(--white);
+  color: var(--mbar-ink);
 }
 
 .learner-app .m02-bar .icon-btn .icon {
@@ -3196,8 +3234,8 @@ html:has(.learner-app) {
   padding: 0 28px 0 0;
   border: 0;
   border-radius: 10px;
-  background: var(--jade-800);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
@@ -3215,8 +3253,8 @@ html:has(.learner-app) {
    focuses and shows the lock toast); slate-700 on slate-200 is 7.59:1. */
 .learner-app .lesson-cta[aria-disabled='true'],
 .learner-app .lesson-cta[aria-disabled='true']:hover {
-  background: var(--slate-200);
-  color: var(--slate-700);
+  background: var(--lp-band);
+  color: var(--lp-muted);
   cursor: not-allowed;
 }
 
@@ -3344,7 +3382,7 @@ html:has(.learner-app) {
 
 .learner-app .ex-progress {
   height: 6px;
-  background: var(--slate-100);
+  background: var(--progress-track);
 }
 
 .learner-app .ex-progress > span {
@@ -3386,7 +3424,7 @@ html:has(.learner-app) {
   height: 30px;
   margin-left: var(--sp-1);
   flex: none;
-  color: var(--red-600);
+  color: var(--feedback-wrong-text);
 }
 
 .learner-app .m02-feedback__icon--ok {
@@ -3425,8 +3463,8 @@ html:has(.learner-app) {
   padding: 0 var(--sp-4);
   border: 0;
   border-radius: 10px;
-  background: var(--jade-800);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
   font: inherit;
   font-size: var(--fs-md);
   font-weight: 500;
@@ -3444,14 +3482,14 @@ html:has(.learner-app) {
 
 .learner-app .ex-check[aria-disabled='true'],
 .learner-app .ex-check[aria-disabled='true']:hover {
-  background: var(--slate-200);
-  color: var(--slate-700);
+  background: var(--lp-band);
+  color: var(--lp-muted);
   cursor: default;
 }
 
 .learner-app .m02-feedback--wrong {
   border-color: var(--ex-wrong-border);
-  background: var(--red-100);
+  background: var(--feedback-wrong-bg);
 }
 
 .learner-app .m02-feedback--wrong .m02-feedback__title {
@@ -3488,7 +3526,7 @@ html:has(.learner-app) {
   padding: var(--sp-3) var(--sp-3);
   border: 1px solid var(--ex-wrong-border);
   border-radius: var(--r-md); /* W-19 */
-  background: var(--red-100);
+  background: var(--feedback-wrong-bg);
   color: var(--ex-wrong-text);
   font-size: 0.8125rem;
   line-height: 1.4;
@@ -3565,7 +3603,7 @@ html:has(.learner-app) {
 
 .learner-app .pr-chip.is-used {
   border-style: dashed;
-  background: var(--slate-100);
+  background: var(--lp-band);
   box-shadow: none;
   color: transparent;
 }
@@ -3610,7 +3648,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .pr-chip--answer.is-wrong {
-  background: var(--red-100);
+  background: var(--feedback-wrong-bg);
   color: var(--ex-wrong-chip-text);
 }
 
@@ -3697,8 +3735,8 @@ html:has(.learner-app) {
 }
 
 .learner-app .ls-opt.is-wrong {
-  border: 1.5px solid var(--red-600);
-  background: var(--red-100);
+  border: 1.5px solid var(--feedback-wrong-text);
+  background: var(--feedback-wrong-bg);
   color: var(--ex-wrong-text);
 }
 
@@ -3714,7 +3752,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .ls-opt.is-wrong .ls-opt__mark {
-  color: var(--red-600);
+  color: var(--feedback-wrong-text);
 }
 
 /* Pha E matching (mockup matching.html): tap a cell, then one in the other
@@ -3798,8 +3836,8 @@ html:has(.learner-app) {
 }
 
 .learner-app .mt-cell.is-wrong {
-  border: 1.5px solid var(--red-600);
-  background: var(--red-100);
+  border: 1.5px solid var(--feedback-wrong-text);
+  background: var(--feedback-wrong-bg);
   color: var(--ex-wrong-text);
   animation: mt-shake 0.4s;
 }
@@ -3825,7 +3863,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .mt-cell.is-wrong .mt-cell__mark {
-  color: var(--red-600);
+  color: var(--feedback-wrong-text);
 }
 
 /* Pha E: finished with wrong moves; neutral, not a failure. */
@@ -3862,7 +3900,7 @@ html:has(.learner-app) {
   border: 0;
   border-radius: 50%;
   background: var(--jade-600);
-  color: var(--white);
+  color: var(--action-primary-text);
 }
 
 .learner-app .ls-play {
@@ -3941,7 +3979,7 @@ html:has(.learner-app) {
 .learner-app .ls-tools .uxb-seg__btn.is-on {
   background: var(--surface-card);
   color: var(--jade-800);
-  box-shadow: 0 1px 2px rgb(20 24 43 / 10%);
+  box-shadow: 0 1px 2px var(--lp-shadow);
 }
 
 /* TL-204: keyboard focus must be visible on the speed buttons, including the
@@ -4312,8 +4350,8 @@ html:has(.learner-app) {
 .learner-app .done-btn--primary {
   gap: var(--sp-8);
   padding-left: var(--sp-4);
-  background: var(--jade-800);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
   font-size: var(--fs-base);
 }
 
@@ -4495,10 +4533,6 @@ html:has(.learner-app) {
 }
 
 @media (forced-colors: active) {
-  .learner-app .home-hero__art {
-    display: none;
-  }
-
   .learner-app .home-gauge {
     forced-color-adjust: none;
     background: conic-gradient(
@@ -4663,17 +4697,17 @@ html:has(.learner-app) {
    Chép từ docs/ui_reference/mobile/css/m03.css. `.m03` của mẫu là `.app` chứa `.dict` hoặc
    `.word`; bỏ nút loa (Q66), nút tim chỉ toast (Q63). */
 .learner-app .app:has(> .dict, > .word) {
-  --m03-navy: var(--surface-brand);
-  --m03-canvas: #fefefe;
-  --m03-line: #e9e7e4;
-  --m03-line-soft: #efedea;
-  --m03-ink: #101528;
-  --m03-jade: #0a8460;
-  --m03-jade-line: #a9dcc6;
-  --m03-sunken: #f6f5f2;
-  --m03-gray-btn: #b2b2b4;
-  --m03-blue-soft: #e4eaf8;
-  --m03-blue-ink: #1a4cae;
+  --m03-navy: var(--mbar-bg);
+  --m03-canvas: var(--lp-bg);
+  --m03-line: var(--lp-line);
+  --m03-line-soft: var(--lp-line);
+  --m03-ink: var(--lp-ink);
+  --m03-jade: var(--lp-accent);
+  --m03-jade-line: var(--lp-grid);
+  --m03-sunken: var(--lp-band);
+  --m03-gray-btn: var(--lp-control);
+  --m03-blue-soft: var(--info-bg);
+  --m03-blue-ink: var(--info);
   --m03-font-kai:
     var(--font-lxgw-wenkai), 'LXGW WenKai TC', 'Kaiti SC', 'STKaiti', 'KaiTi',
     var(--font-cn-serif);
@@ -4707,7 +4741,8 @@ html:has(.learner-app) {
   min-height: 48px;
   padding: var(--sp-2) 2px 0;
   grid-template-columns: 48px 1fr 48px;
-  background: var(--m03-navy);
+  background: var(--mbar-bg);
+  box-shadow: inset 0 -1px 0 var(--mbar-line);
 }
 .learner-app .app:has(> .dict, > .word) .appbar--wide {
   grid-template-columns: 48px 1fr auto;
@@ -4725,12 +4760,12 @@ html:has(.learner-app) {
   font-weight: 600;
 }
 .learner-app .app:has(> .dict, > .word) .appbar .icon-btn {
-  color: var(--white);
+  color: var(--mbar-ink);
   /* W-20: Q69 app-bar buttons are 44px. */
   height: 44px;
 }
 .learner-app .app:has(> .dict, > .word) .appbar .icon-btn:hover {
-  background: rgb(255 255 255 / 10%);
+  background: var(--icon-btn-hover-bg);
 }
 .learner-app .app:has(> .dict, > .word) .appbar .icon-btn .icon {
   width: 1.375rem;
@@ -4738,7 +4773,7 @@ html:has(.learner-app) {
   stroke-width: 2;
 }
 .learner-app .app:has(> .dict, > .word) .appbar .icon-btn:focus-visible {
-  box-shadow: 0 0 0 3px rgb(255 255 255 / 70%);
+  box-shadow: var(--focus-ring);
 }
 .learner-app .app:has(> .dict, > .word) .appbar__end {
   gap: 0;
@@ -4770,7 +4805,7 @@ html:has(.learner-app) {
   border: 1px solid var(--border-control);
   border-radius: 9px;
   background: var(--paper);
-  box-shadow: 0 1px 2px rgb(20 24 43 / 4%);
+  box-shadow: 0 1px 2px var(--lp-shadow);
 }
 .learner-app .dict-search__field {
   position: relative;
@@ -4784,7 +4819,7 @@ html:has(.learner-app) {
   left: 11px;
   width: 19px;
   height: 19px;
-  color: var(--slate-500);
+  color: var(--lp-control);
   stroke-width: 1.7;
   pointer-events: none;
 }
@@ -4969,8 +5004,8 @@ html:has(.learner-app) {
   line-height: 1.56;
   font-size: var(--fs-xs);
   font-weight: 500;
-  background: var(--jade-600);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
 }
 .learner-app .dict-more {
   position: relative;
@@ -4997,7 +5032,7 @@ html:has(.learner-app) {
   margin-left: auto;
   width: 15px;
   height: 15px;
-  color: var(--slate-700);
+  color: var(--lp-muted);
 }
 .learner-app .dict-more:hover {
   background: var(--cream-100);
@@ -5092,8 +5127,8 @@ html:has(.learner-app) {
   padding: 0 var(--sp-2);
   line-height: 1.64;
   border-radius: 6px;
-  background: var(--jade-600);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
   font-size: var(--fs-xs);
   font-weight: 500;
 }
@@ -5213,7 +5248,7 @@ html:has(.learner-app) {
   padding-top: var(--sp-2);
   border-top: 1px solid var(--m03-line-soft);
   font-size: var(--fs-xs);
-  color: var(--slate-700);
+  color: var(--lp-muted);
 }
 /* M3.4c Q315: the example's Vietnamese line (mẫu word-full .uxa-ex__vi). */
 .learner-app .word-ex__vi {
@@ -5283,9 +5318,9 @@ html:has(.learner-app) {
   background: var(--jade-50);
 }
 .learner-app .word-save[aria-pressed='true'] {
-  background: var(--jade-600);
-  border-color: var(--jade-600);
-  color: var(--white);
+  background: var(--action-primary);
+  border-color: var(--action-primary);
+  color: var(--action-primary-text);
 }
 .learner-app .word-bar .icon-btn {
   width: 42px;
@@ -8637,11 +8672,11 @@ html:has(.learner-app) {
    .uxa-again). Khung `.ex` của trình luyện tập; web ở learner-web.css.
    Không đặt `display` cho phần `.w-only` ở đây (rule `.w-only` phía trên). */
 .learner-app .ex.rv {
-  --rv-ink: #101528;
-  --rv-hz-ink: #0b0d14;
-  --rv-jade: #0a8460;
-  --rv-sunken: #f6f5f2;
-  --rv-line-soft: #efedea;
+  --rv-ink: var(--lp-ink);
+  --rv-hz-ink: var(--lp-ink);
+  --rv-jade: var(--lp-accent);
+  --rv-sunken: var(--lp-band);
+  --rv-line-soft: var(--lp-line);
   background: var(--surface-card);
   color: var(--rv-ink);
 }
@@ -8729,7 +8764,7 @@ html:has(.learner-app) {
   border: 1px solid var(--rv-line-soft);
   border-radius: var(--r-md);
   background: var(--paper);
-  box-shadow: 0 2px 10px rgb(20 24 43 / 9%);
+  box-shadow: 0 2px 10px var(--lp-shadow);
   text-align: center;
   grid-area: 1 / 1;
   /* Safari before 15.4 reads only the prefixed form; the build adds none. */
@@ -8800,9 +8835,9 @@ html:has(.learner-app) {
   margin-left: -23.5px;
   border: 0;
   border-radius: 50%;
-  background: var(--blue-600);
-  color: var(--white);
-  box-shadow: 0 3px 10px rgb(30 100 224 / 25%);
+  background: var(--info);
+  color: var(--info-text);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--info) 25%, transparent);
   cursor: pointer;
   transition:
     opacity var(--dur),
@@ -8936,7 +8971,7 @@ html:has(.learner-app) {
   width: 17px;
   height: 17px;
   fill: none;
-  stroke: var(--slate-700);
+  stroke: var(--lp-muted);
   stroke-width: 1.4;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -9123,7 +9158,7 @@ html:has(.learner-app) {
   margin: 0 0 var(--sp-2);
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--white);
+  color: var(--text-on-brand);
 }
 
 .learner-app .rv-again ul {
@@ -9270,7 +9305,7 @@ html:has(.learner-app) {
   text-align: center;
   font-size: var(--fs-sm);
   line-height: 1.45;
-  color: rgb(255 255 255 / 80%);
+  color: var(--text-on-brand-muted);
 }
 
 /* Unslop T2: every score, percent, count and timer uses tabular figures. */
@@ -9859,6 +9894,11 @@ html:has(.learner-app) {
 /* "Thoát bài kiểm tra?" (mẫu shared .modal) as a native dialog. */
 .learner-app .pt-dialog {
   --dialog-width: 420px;
+
+  /* Its --shadow-float already draws the edge (learner-placement.css). */
+  border: 0;
+  padding: var(--sp-6);
+  box-shadow: var(--shadow-float);
 }
 
 .learner-app .pt-dialog h2 {

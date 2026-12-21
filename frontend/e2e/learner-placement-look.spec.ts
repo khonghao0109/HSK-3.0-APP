@@ -206,7 +206,9 @@ test.describe('Placement test look (Q548)', () => {
     await expect(page.locator('.pt-alert')).toBeVisible();
     await quit(page).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog).toHaveCSS('transition-duration', '0.2s');
+    // Opacity and transform, both 200ms.
+    await expect(dialog).toHaveCSS('transition-property', 'opacity, transform');
+    await expect(dialog).toHaveCSS('transition-duration', '0.2s, 0.2s');
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     // Sent at last: the progress bar moves on.

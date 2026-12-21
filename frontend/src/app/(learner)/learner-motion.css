@@ -73,6 +73,19 @@
   }
 }
 
+/* Q554: the goal ring grows from 0. A registered number, not transform: the
+   one exception to "only transform and opacity" (TL 21/12/2026). */
+@keyframes home-gauge {
+  from {
+    --gauge: 0%;
+  }
+}
+@keyframes home-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* Recording dot and level meter of the speaking step (learner-lesson-units.css). */
   .learner-app .lu-flow .g-recdot {
@@ -239,6 +252,64 @@
       background-color var(--dur-fast),
       color var(--dur-fast),
       box-shadow var(--dur-fast);
+  }
+
+  /* L-P2: cards of the courses lift under a mouse; a lesson disc of the
+     path grows a little. */
+  .learner-app :is(.crs-card, a.trail__node .trail__disc) {
+    transition:
+      transform 400ms var(--lp-ease),
+      box-shadow 400ms var(--lp-ease),
+      border-color var(--dur-fast),
+      background-color var(--dur-fast);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .learner-app .crs-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--lp-accent);
+      box-shadow: 0 24px 48px -20px var(--lp-shadow);
+    }
+    .learner-app a.trail__node:hover .trail__disc {
+      transform: scale(1.06);
+    }
+  }
+
+  /* L-P3, L-P6b: a unit row of the lesson page and a row of the mistakes
+     book nudge right under a mouse; the
+     start button lifts as the other primary buttons do (L-F2b2). */
+  .learner-app :is(a.lu-row, a.mk-row),
+  .learner-app .lesson-cta {
+    transition:
+      transform var(--dur-fast) var(--lp-ease),
+      border-color var(--dur-fast),
+      background-color var(--dur-fast);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .learner-app :is(a.lu-row:not(.is-locked), a.mk-row):hover {
+      transform: translateX(3px);
+      border-color: var(--lp-accent);
+    }
+    .learner-app .lesson-cta:not([aria-disabled='true']):hover {
+      transform: translateY(-1px);
+    }
+  }
+
+  /* L-P4a: a focus screen. A chosen answer, a used chip and a matched cell
+     change colour in 150ms; nothing comes in one after the other. */
+  .learner-app :is(.ls-opt, .mt-cell, .pr-chip) {
+    transition:
+      border-color var(--dur-fast),
+      background-color var(--dur-fast),
+      color var(--dur-fast);
+  }
+
+  /* Q554 (L-P1): on /learn the ring and the bars fill from 0, 400ms after
+     their card has started to rise. */
+  .learner-app .home-gauge {
+    animation: home-gauge 400ms var(--lp-ease) 200ms backwards;
+  }
+  .learner-app .home-body .progress > span {
+    animation: home-bar 400ms var(--lp-ease) 200ms backwards;
   }
 
   /* Toast: in 300ms. It leaves at once: an exit timed here would not start

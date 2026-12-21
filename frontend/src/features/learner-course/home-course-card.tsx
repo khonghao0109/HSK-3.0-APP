@@ -81,6 +81,74 @@ export function HomeCourseCard({
   );
 }
 
+/** Q554: whether HomeNextCard or HomeFollowingCard has anything to show. */
+export function homeAsideHasContent(
+  course: CourseDetail,
+  nextLessonId: number | null,
+  following: CourseSummary[],
+) {
+  return (
+    following.length > 0 ||
+    (findCourseLesson(course, nextLessonId) ?? nextCourseLesson(course)) !==
+      null
+  );
+}
+
+/**
+ * Q554 (L-P1), from 1024px: the next lesson of "Khoá đang học" in its own card
+ * beside it, with its "Học tiếp". Below 1024px it stays in the course card, so
+ * the page shows one of the two (CSS).
+ */
+export function HomeNextCard({
+  course,
+  nextLessonId = null,
+}: {
+  course: CourseDetail;
+  nextLessonId?: number | null;
+}) {
+  const next =
+    findCourseLesson(course, nextLessonId) ?? nextCourseLesson(course);
+  if (!next) return null;
+  const href = `/learn/lessons/${next.lesson.id}`;
+  return (
+    <section className="home-next w-only" aria-labelledby="home-next-title">
+      <h2 className="crs-home__tag" id="home-next-title">
+        Bài tiếp theo
+      </h2>
+      <Link className="crs-home__next" href={href}>
+        <span className="crs-lesson__no" aria-hidden="true">
+          {next.lesson.position}
+        </span>
+        <span className="grow">
+          <small>{lessonMeta(next)}</small>
+          <b>{next.lesson.title}</b>
+        </span>
+      </Link>
+      <Link className="btn btn--primary" href={href}>
+        Học tiếp
+        <Icon name="arrow-right" />
+        <span className="sr-only">{` bài ${next.lesson.title}`}</span>
+      </Link>
+    </section>
+  );
+}
+
+/**
+ * Q554 (L-P1), from 1024px: the third stat card, the lessons done in
+ * "Khoá đang học" (the same numbers as the course card).
+ */
+export function HomeProgressStat({ course }: { course: CourseDetail }) {
+  return (
+    <section
+      className="home-stat home-progress w-only"
+      aria-labelledby="home-progress-title"
+    >
+      <h2 id="home-progress-title">Tiến độ khoá</h2>
+      <CourseProgress label="Tiến độ khoá" progress={course.progress} />
+    </section>
+  );
+}
+
 /**
  * Web aside "Khoá đang theo" (mẫu web/home-course.html; mobile has none):
  * the first other followed course, "Xem" opens the course list.
