@@ -645,7 +645,8 @@ test.describe('M5.1b1 — soạn bài tập bằng form từng loại', () => {
       .getByRole('button', { name: 'Xoá cặp 1' })
       .boundingBox();
     expect(last && remove).toBeTruthy();
-    if (last && remove)
+    // Chỉ ở màn hẹp: trên desktop cả hàng căn giữa theo chiều dọc như cũ.
+    if (last && remove && (page.viewportSize()?.width ?? 1440) <= 430)
       expect(
         Math.abs(remove.y + remove.height - (last.y + last.height)),
       ).toBeLessThanOrEqual(2);
