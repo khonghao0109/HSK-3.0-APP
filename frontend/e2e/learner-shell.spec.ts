@@ -307,17 +307,19 @@ test.describe('Learner cursor (Q543, Q545) @web', () => {
   };
 
   test('runs on the public pages as well (L-F2c)', async ({ page }) => {
-    for (const route of [
-      '/terms',
-      '/privacy',
-      '/reminders/off',
-      '/missing-page',
-    ]) {
+    // /reminders/off sits in the sign-in frame (Q546, Q557): its LandingShell
+    // hides the system cursor on .lp2.au, as on /sign-in.
+    for (const [route, root] of [
+      ['/terms', '.learner-app'],
+      ['/privacy', '.learner-app'],
+      ['/reminders/off', '.lp2.au'],
+      ['/missing-page', '.learner-app'],
+    ] as const) {
       await page.goto(route);
       await expect(async () => {
         await page.mouse.move(640, 300);
         await page.mouse.move(660, 300);
-        await expect(page.locator('.learner-app')).toHaveCSS('cursor', 'none', {
+        await expect(page.locator(root)).toHaveCSS('cursor', 'none', {
           timeout: 200,
         });
       }, route).toPass({ timeout: 10_000 });
