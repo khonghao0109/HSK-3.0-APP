@@ -41,7 +41,7 @@ Trạng thái: ✅ xong, 🟡 chờ review, 🔄 đang làm, ⬜ chưa làm. "Ph
 | 🟡 L-P5 | Bài từ vựng, ngữ pháp (tập trung) | `/vocabulary`, `/grammar`, `learner-lesson-units.css` | L-P4 | 600–1.000 |
 | 🟡 L-P6a | Ôn tập, phiên thẻ (lật thẻ) | `/learn/review`, `/learn/review/session` | L-P5 | 600–1.000 |
 | 🟡 L-P6b | Lỗi sai, phiên ôn lỗi | `/learn/review/mistakes`, `/mistakes/session` | L-F2c | 400–700 |
-| ⬜ L-P7 | Từ điển | `/learn/dictionary`, `/learn/dictionary/[id]` (menu Q519) | L-P6a | a = tìm kiếm, b = chi tiết |
+| 🔄 L-P7 | Từ điển | `/learn/dictionary`, `/learn/dictionary/[id]` (menu Q519) | L-P6a | a = tìm kiếm, b = chi tiết |
 | ⬜ L-P8 | Chữ Hán, Sổ từ | `/learn/dictionary/hanzi/[hanzi]`, `/learn/dictionary/saved`; xoá `welcome-illustration.svg` nếu không còn ai dùng | L-F2c | 400–700 |
 | ⬜ L-P9 | Danh sách thi, lịch sử thi | `/learn/exam`, `/learn/exam/history` | L-F2c | 500–900 |
 | ⬜ L-P10 | Giới thiệu đề, kết quả thi | `/learn/exam/[testId]`, `/attempts/[attemptId]/result` | L-P7 | 700–1.100 |
