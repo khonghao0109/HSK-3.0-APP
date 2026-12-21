@@ -36,7 +36,7 @@ Trạng thái: ✅ xong, 🟡 chờ review, 🔄 đang làm, ⬜ chưa làm. "Ph
 | 🟡 L-F2c | Khung công khai và khung tập trung | `w-pubnav` + `learner-web-public.css`, khung `.w-focus` (`learner-web.css` L2774–3165 và phần ở `learner-lesson-units.css`, `learner-mistakes.css`, `learner-web-onboarding.css`); bật con trỏ cho trang công khai theo §1.6 | L-F2b3 | 600–1.000 |
 | ⬜ L-P1 | Tổng quan `/learn` dạng lưới thẻ (Q545 Pha B) | `/learn` | L-F2c | 700–1.100 |
 | 🟡 L-P2 | Khoá học, lộ trình (giữ đường zigzag nút tròn) | `/learn/courses`, `/learn/courses/[code]`, `/learn/path` | L-P1 | 700–1.100 |
-| ⬜ L-P3 | Tổng quan bài, hoàn thành bài | `/learn/lessons/[id]`, `/complete` (done-burst) | L-P2 | 500–800 |
+| 🟡 L-P3 | Tổng quan bài, hoàn thành bài | `/learn/lessons/[id]`, `/complete` (done-burst) | L-P2 | 500–800 |
 | ⬜ L-P4 | Trình luyện tập (tập trung) | `/learn/lessons/[id]/practice`: lesson-player, nghe, ghép, nói, chính tả, bảng viết, record-sheet, pronunciation-check | L-P3 | a = player + nghe/ghép/chính tả, b = nói, bảng viết, chấm phát âm |
 | ⬜ L-P5 | Bài từ vựng, ngữ pháp (tập trung) | `/vocabulary`, `/grammar`, `learner-lesson-units.css` | L-P4 | 600–1.000 |
 | ⬜ L-P6a | Ôn tập, phiên thẻ (lật thẻ) | `/learn/review`, `/learn/review/session` | L-P5 | 600–1.000 |
