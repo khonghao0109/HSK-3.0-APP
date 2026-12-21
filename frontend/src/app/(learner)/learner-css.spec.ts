@@ -456,6 +456,39 @@ describe('L-P6b: mistakes book and its session', () => {
   });
 });
 
+describe('L-P7a: dictionary search', () => {
+  const search = [css, webCss].flatMap((source) =>
+    declarations(source).filter(({ selector }) =>
+      /\.dict[-_]|> \.dict|\.m03-menu/u.test(selector),
+    ),
+  );
+
+  it('points the m03 colours to the --lp-* tokens', () => {
+    const m03 = declarations(css).filter(
+      ({ decl, selector }) =>
+        /^--m03-(?!font|navy)/u.test(decl) &&
+        selector.includes('> .dict, > .word'),
+    );
+    expect(m03.length).toBe(10);
+    for (const { decl } of m03) expect(decl).toMatch(/: var\(--(lp|info)/u);
+  });
+
+  it('has no fixed colour, and its filled parts read 4.5:1', () => {
+    expect(
+      search
+        .filter(
+          ({ selector, decl }) =>
+            !/\.appbar/u.test(selector) &&
+            // Mint (jade-600) is fine for an edge, not behind small text.
+            /#[0-9a-f]{3,6}\b|var\(--white\)|^background:.*var\(--jade-600\)|rgb\(/iu.test(
+              decl,
+            ),
+        )
+        .map(({ selector, decl }) => `${selector} ${decl}`),
+    ).toEqual([]);
+  });
+});
+
 describe('UI-UP Pha 1 tokens', () => {
   it('Q428: primary buttons are jade-800 from the token, with no local overrides', () => {
     expect(tokens['--action-primary']).toBe('var(--jade-800)');

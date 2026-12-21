@@ -4675,16 +4675,16 @@ html:has(.learner-app) {
    `.word`; bỏ nút loa (Q66), nút tim chỉ toast (Q63). */
 .learner-app .app:has(> .dict, > .word) {
   --m03-navy: var(--surface-brand);
-  --m03-canvas: #fefefe;
-  --m03-line: #e9e7e4;
-  --m03-line-soft: #efedea;
-  --m03-ink: #101528;
-  --m03-jade: #0a8460;
-  --m03-jade-line: #a9dcc6;
-  --m03-sunken: #f6f5f2;
-  --m03-gray-btn: #b2b2b4;
-  --m03-blue-soft: #e4eaf8;
-  --m03-blue-ink: #1a4cae;
+  --m03-canvas: var(--lp-bg);
+  --m03-line: var(--lp-line);
+  --m03-line-soft: var(--lp-line);
+  --m03-ink: var(--lp-ink);
+  --m03-jade: var(--lp-accent);
+  --m03-jade-line: var(--lp-grid);
+  --m03-sunken: var(--lp-band);
+  --m03-gray-btn: var(--lp-control);
+  --m03-blue-soft: var(--info-bg);
+  --m03-blue-ink: var(--info);
   --m03-font-kai:
     var(--font-lxgw-wenkai), 'LXGW WenKai TC', 'Kaiti SC', 'STKaiti', 'KaiTi',
     var(--font-cn-serif);
@@ -4736,7 +4736,7 @@ html:has(.learner-app) {
   font-weight: 600;
 }
 .learner-app .app:has(> .dict, > .word) .appbar .icon-btn {
-  color: var(--white);
+  color: var(--text-on-brand);
   /* W-20: Q69 app-bar buttons are 44px. */
   height: 44px;
 }
@@ -4781,7 +4781,7 @@ html:has(.learner-app) {
   border: 1px solid var(--border-control);
   border-radius: 9px;
   background: var(--paper);
-  box-shadow: 0 1px 2px rgb(20 24 43 / 4%);
+  box-shadow: 0 1px 2px var(--lp-shadow);
 }
 .learner-app .dict-search__field {
   position: relative;
@@ -4980,8 +4980,8 @@ html:has(.learner-app) {
   line-height: 1.56;
   font-size: var(--fs-xs);
   font-weight: 500;
-  background: var(--jade-600);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
 }
 .learner-app .dict-more {
   position: relative;

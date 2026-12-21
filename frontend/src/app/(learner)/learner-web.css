@@ -1876,8 +1876,8 @@
     padding: 0 var(--sp-6);
     border: 0;
     border-radius: var(--r-md);
-    background: var(--jade-800);
-    color: var(--white);
+    background: var(--action-primary);
+    color: var(--action-primary-text);
     font: inherit;
     font-size: var(--fs-base);
     font-weight: 600;
