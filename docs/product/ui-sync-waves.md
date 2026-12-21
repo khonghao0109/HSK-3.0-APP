@@ -39,7 +39,7 @@ Trạng thái: ✅ xong, 🟡 chờ review, 🔄 đang làm, ⬜ chưa làm. "Ph
 | 🟡 L-P3 | Tổng quan bài, hoàn thành bài | `/learn/lessons/[id]`, `/complete` (done-burst) | L-P2 | 500–800 |
 | 🟡 L-P4 | Trình luyện tập (tập trung) | `/learn/lessons/[id]/practice`: lesson-player, nghe, ghép, nói, chính tả, bảng viết, record-sheet, pronunciation-check | L-P3 | a = player + nghe/ghép/chính tả, b = nói, bảng viết, chấm phát âm |
 | 🟡 L-P5 | Bài từ vựng, ngữ pháp (tập trung) | `/vocabulary`, `/grammar`, `learner-lesson-units.css` | L-P4 | 600–1.000 |
-| ⬜ L-P6a | Ôn tập, phiên thẻ (lật thẻ) | `/learn/review`, `/learn/review/session` | L-P5 | 600–1.000 |
+| 🟡 L-P6a | Ôn tập, phiên thẻ (lật thẻ) | `/learn/review`, `/learn/review/session` | L-P5 | 600–1.000 |
 | ⬜ L-P6b | Lỗi sai, phiên ôn lỗi | `/learn/review/mistakes`, `/mistakes/session` | L-F2c | 400–700 |
 | ⬜ L-P7 | Từ điển | `/learn/dictionary`, `/learn/dictionary/[id]` (menu Q519) | L-P6a | a = tìm kiếm, b = chi tiết |
 | ⬜ L-P8 | Chữ Hán, Sổ từ | `/learn/dictionary/hanzi/[hanzi]`, `/learn/dictionary/saved`; xoá `welcome-illustration.svg` nếu không còn ai dùng | L-F2c | 400–700 |
