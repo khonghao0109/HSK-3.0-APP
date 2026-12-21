@@ -769,6 +769,55 @@ test.describe('Learner exam taking (M4.2b / TL-141..143)', () => {
     await expectClean(page, 'case-16', consoleErrors, cspConsole);
   });
 
+  test('24. at 390 and 360 the clock and the saved note never overlap (L-P11)', async ({
+    page,
+    baseURL,
+  }) => {
+    await startAttempt(page, baseURL, fixtures);
+    // Hold the answer save so the longest label ("Đang lưu…") stays up.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/answers', async (route) => {
+      await held;
+      await route.continue();
+    });
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const saving of [false, true]) {
+        if (saving) await page.getByRole('radio').first().click();
+        const boxes = await page.evaluate(() =>
+          ['.ext-timer', '.ext-saved'].map((selector) => {
+            const box = document
+              .querySelector(selector)
+              ?.getBoundingClientRect();
+            return box
+              ? {
+                  left: box.left,
+                  right: box.right,
+                  top: box.top,
+                  bottom: box.bottom,
+                }
+              : null;
+          }),
+        );
+        const [timer, saved] = boxes;
+        expect(timer && saved, `${String(width)} boxes`).toBeTruthy();
+        if (!timer || !saved) continue;
+        const overlap =
+          timer.left < saved.right &&
+          saved.left < timer.right &&
+          timer.top < saved.bottom &&
+          saved.top < timer.bottom;
+        expect(
+          overlap,
+          `${String(width)} saving=${String(saving)} ${JSON.stringify(boxes)}`,
+        ).toBe(false);
+        expect(saved.right).toBeLessThanOrEqual(width);
+      }
+    }
+    release();
+  });
+
   test('9. the quit dialog keeps working: stay, then leave to the intro with a resume card', async ({
     page,
     baseURL,

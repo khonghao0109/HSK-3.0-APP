@@ -7754,6 +7754,20 @@ html:has(.learner-app) {
 
   .learner-app .ex.ext .ext-saved {
     gap: var(--sp-1);
+    /* L-P11: the side column may be narrower than the label; it wraps in its
+       own column instead of running under the clock. */
+    min-width: 0;
+    white-space: normal;
+    text-align: end;
+  }
+
+  /* L-P11: the clock never shrinks; the saved note's column gives way. */
+  .learner-app .ex.ext .ext-status {
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
+  }
+
+  .learner-app .ex.ext .ext-timer {
+    white-space: nowrap;
   }
 
   .learner-app .ex.ext .ext-saved .icon {
