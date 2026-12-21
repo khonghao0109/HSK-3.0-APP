@@ -1,11 +1,12 @@
 /** The parts of Chi tiết từ under the headword (mockup word-full.html order, as the web page; Q196, Q324). */
 import { Fragment } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { PressScale } from './press-scale';
 
 import type { WordSource } from '../api/dictionary-contract';
 import { hasHanziPage, NO_VIETNAMESE, rowLabel, sourceLine, wordFacts, type WordRow, type WordView } from '../dictionary/dictionary-model';
 import { openHanzi, openWord } from '../learn/navigation';
-import { color, font, fontSize, hanText, MIN_TOUCH, semantic, space } from '../theme/tokens';
+import { font, fontSize, hanText, MIN_TOUCH, semantic, space } from '../theme/tokens';
 import { Icon } from './icon';
 
 /** "Tên · attribution · giấy phép"; the licence opens its deed. */
@@ -31,13 +32,13 @@ const Heading = ({ children }: { children: string }) => (
 
 /** A word that opens its page: "Từ liên quan", and "Từ chứa chữ" of the Hán tự page. */
 export const WordLink = ({ word }: { word: WordRow }) => (
-  <Pressable accessibilityRole="link" accessibilityLabel={rowLabel({ ...word, level: null })} onPress={() => openWord(word.id)} style={styles.related}>
+  <PressScale accessibilityRole="link" accessibilityLabel={rowLabel({ ...word, level: null })} onPress={() => openWord(word.id)} style={styles.related}>
     <View style={styles.relatedText}>
       <Text style={styles.relatedHanzi}>{word.hanzi}</Text>
       <Text style={styles.relatedMeta}>{`${word.pinyin} · ${word.meaning ?? NO_VIETNAMESE}`}</Text>
     </View>
-    <Icon name="chevron-right" size={20} color={color.navy900} />
-  </Pressable>
+    <Icon name="chevron-right" size={20} color={semantic.textStrong} />
+  </PressScale>
 );
 
 /** Âm Hán Việt, Bộ thủ, Số nét and the way to the Hán tự page (mockup word-full.html .uxa-kv, M3.4d). */
@@ -63,10 +64,10 @@ function HanziFacts({ word }: { word: WordView }) {
         </View>
       ) : null}
       {pages.map(({ hanzi }) => (
-        <Pressable key={hanzi} accessibilityRole="link" onPress={() => openHanzi(hanzi)} style={styles.hanziLink}>
-          <Icon name="pen-line" size={18} color={color.jade800} />
+        <PressScale key={hanzi} accessibilityRole="link" onPress={() => openHanzi(hanzi)} style={styles.hanziLink}>
+          <Icon name="pen-line" size={18} color={semantic.textBrand} />
           <Text style={styles.hanziLinkText}>{`Xem chi tiết Hán tự${many ? ` ${hanzi}` : ''}`}</Text>
-        </Pressable>
+        </PressScale>
       ))}
     </View>
   );
@@ -138,12 +139,12 @@ export function WordSections({ word }: { word: WordView }) {
 const styles = StyleSheet.create({
   section: { gap: space[2], marginTop: space[4] },
   facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space[2] },
-  fact: { flexBasis: '48%', flexGrow: 0, gap: 2, paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: 8, backgroundColor: color.cream100 },
+  fact: { flexBasis: '48%', flexGrow: 0, gap: 2, paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: 8, backgroundColor: semantic.surfaceBand },
   factLabel: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
   factText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   hanziLink: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: MIN_TOUCH },
-  hanziLinkText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.jade800 },
-  heading: { fontFamily: font.sansBold, fontSize: 18, color: color.navy900, marginBottom: space[1] },
+  hanziLinkText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textBrand },
+  heading: { fontFamily: font.sansBold, fontSize: 18, color: semantic.textStrong, marginBottom: space[1] },
   sense: { flexDirection: 'row', gap: 10 },
   number: {
     alignSelf: 'flex-start',
@@ -151,15 +152,15 @@ const styles = StyleSheet.create({
     minHeight: 22,
     overflow: 'hidden',
     borderRadius: 11,
-    backgroundColor: color.jade100,
-    color: color.jade800,
+    backgroundColor: semantic.surfaceFaint,
+    color: semantic.textBrand,
     textAlign: 'center',
     lineHeight: 22,
     fontFamily: font.sansBold,
     fontSize: 12,
   },
   senseText: { flex: 1, fontFamily: font.sans, fontSize: 15, lineHeight: 22, color: semantic.textBody },
-  credit: { fontFamily: font.sans, fontSize: 11, lineHeight: 17, color: color.stone600, marginTop: space[2] },
+  credit: { fontFamily: font.sans, fontSize: 11, lineHeight: 17, color: semantic.textMuted, marginTop: space[2] },
   link: { textDecorationLine: 'underline' },
   related: {
     flexDirection: 'row',
@@ -174,12 +175,12 @@ const styles = StyleSheet.create({
     backgroundColor: semantic.surfaceCard,
   },
   relatedText: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space[2] },
-  relatedHanzi: { ...hanText, fontSize: 20, letterSpacing: 1, color: color.navy900 },
-  relatedMeta: { fontFamily: font.sans, fontSize: 12, color: color.stone600 },
+  relatedHanzi: { ...hanText, fontSize: 20, letterSpacing: 1, color: semantic.textStrong },
+  relatedMeta: { fontFamily: font.sans, fontSize: 12, color: semantic.textMuted },
   card: { gap: space[3], padding: space[4], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: 12, backgroundColor: semantic.surfaceCard },
   exampleText: { gap: 4 },
   // The rule above every example but the first, and above the source line.
   example: { paddingTop: space[3], borderTopWidth: 1, borderTopColor: semantic.borderDefault },
-  exampleHanzi: { fontSize: 16, lineHeight: 26, color: color.navy900 },
-  exampleVi: { fontFamily: font.sans, fontSize: fontSize.sm, color: color.stone600 },
+  exampleHanzi: { fontSize: 16, lineHeight: 26, color: semantic.textStrong },
+  exampleVi: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
 });

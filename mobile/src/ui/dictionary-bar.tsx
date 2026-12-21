@@ -1,7 +1,8 @@
 /** The app bar and colours of the module 03 mockups (dictionary.html, word.html). */
 import { StatusBar } from 'expo-status-bar';
 import type { ComponentRef, ReactNode, Ref } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { PressScale } from './press-scale';
 
 import { font, MIN_TOUCH, semantic } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
@@ -18,7 +19,7 @@ export function BarButton({ icon, label, onPress, size = 20, buttonRef, expanded
   expanded?: boolean;
 }) {
   return (
-    <Pressable
+    <PressScale
       ref={buttonRef}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -27,7 +28,7 @@ export function BarButton({ icon, label, onPress, size = 20, buttonRef, expanded
       style={styles.button}
     >
       <Icon name={icon} size={size} strokeWidth={2} />
-    </Pressable>
+    </PressScale>
   );
 }
 

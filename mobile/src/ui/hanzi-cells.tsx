@@ -50,5 +50,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   cell: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: semantic.borderStrong },
   joined: { marginLeft: -1 },
-  char: { fontFamily: font.cnSerif, includeFontPadding: false, textAlign: 'center', color: '#0b0d14' },
+  char: { fontFamily: font.cnSerif, includeFontPadding: false, textAlign: 'center', color: semantic.textStrong },
 });

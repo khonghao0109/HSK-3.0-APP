@@ -4,7 +4,8 @@
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressScale } from '../../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Path } from 'react-native-svg';
 
@@ -181,7 +182,7 @@ function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: re
           const n = index + 1;
           const on = n === current;
           return (
-            <Pressable
+            <PressScale
               key={n}
               accessibilityRole="button"
               accessibilityLabel={`Nét ${n}`}
@@ -200,7 +201,7 @@ function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: re
                   ))}
                 </G>
               </Svg>
-            </Pressable>
+            </PressScale>
           );
         })}
       </View>
@@ -211,13 +212,13 @@ function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: re
             <G transform={GLYPH_TRANSFORM}>
               {strokes.map((d, index) => {
                 const state = index + 1 < current ? 'done' : index + 1 === current ? 'now' : 'next';
-                return <Path key={index} testID={`hanzi-stroke-${state}`} d={d} fill={state === 'done' ? DONE : state === 'now' ? NOW : color.sand300} />;
+                return <Path key={index} testID={`hanzi-stroke-${state}`} d={d} fill={state === 'done' ? DONE : state === 'now' ? NOW : semantic.borderDefault} />;
               })}
             </G>
           </Svg>
         </View>
         <View style={[styles.actions, large && styles.actionsLarge]}>
-          <Pressable
+          <PressScale
             accessibilityRole="button"
             accessibilityLabel={playing ? 'Dừng hoạt hình' : 'Phát hoạt hình'}
             onPress={() => {
@@ -229,8 +230,8 @@ function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: re
           >
             <Icon name={playing ? 'pause' : 'play'} size={22} color={color.jade700} />
             <Text style={styles.actionText}>{playing ? 'Dừng hoạt hình' : 'Phát hoạt hình'}</Text>
-          </Pressable>
-          <Pressable
+          </PressScale>
+          <PressScale
             accessibilityRole="button"
             accessibilityLabel="Luyện tập viết"
             onPress={() => {
@@ -242,7 +243,7 @@ function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: re
           >
             <Icon name="pen-line" size={22} color={color.jade700} />
             <Text style={styles.actionText}>Luyện tập viết</Text>
-          </Pressable>
+          </PressScale>
         </View>
       </View>
     </>
@@ -262,16 +263,16 @@ const styles = StyleSheet.create({
   info: { flex: 1, gap: space[2] },
   infoLarge: { flex: 0, alignSelf: 'stretch' },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] },
-  pinyin: { fontFamily: font.sansBold, fontSize: 22, color: color.jade800 },
+  pinyin: { fontFamily: font.sansBold, fontSize: 22, color: semantic.textBrand },
   meaning: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
   vietnamese: { flex: 1, fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textStrong },
-  level: { overflow: 'hidden', paddingHorizontal: space[2], paddingVertical: 4, borderRadius: radius.sm, backgroundColor: color.jade100, color: color.jade800, fontFamily: font.sansSemiBold, fontSize: fontSize.xs },
+  level: { overflow: 'hidden', paddingHorizontal: space[2], paddingVertical: 4, borderRadius: radius.sm, backgroundColor: semantic.surfaceFaint, color: semantic.textBrand, fontFamily: font.sansSemiBold, fontSize: fontSize.xs },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   fact: { gap: 4 },
-  factLabel: { fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: color.navy900 },
-  factText: { overflow: 'hidden', paddingHorizontal: space[2], paddingVertical: 4, borderRadius: radius.sm, backgroundColor: color.cream100, fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textStrong },
+  factLabel: { fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: semantic.textStrong },
+  factText: { overflow: 'hidden', paddingHorizontal: space[2], paddingVertical: 4, borderRadius: radius.sm, backgroundColor: semantic.surfaceBand, fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textStrong },
   section: { gap: space[3], paddingHorizontal: space[4], paddingTop: space[4] },
-  heading: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.navy900 },
+  heading: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   thumb: { width: MIN_TOUCH, height: MIN_TOUCH, padding: 4, borderWidth: 1.5, borderColor: 'transparent', borderRadius: radius.sm },
   thumbOn: { borderColor: color.jade700 },
