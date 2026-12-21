@@ -24,7 +24,7 @@ export default async function AssistantLayout({
         <main className="ast ast--locked">
           <div className="ast-pagehead">
             <h1 className="ast-h1">
-              {AI_TEXT.title}
+              {AI_TEXT.title}{' '}
               <span className="ast-tag ast-beta">{AI_TEXT.beta}</span>
             </h1>
             <p className="ast-lead">{AI_TEXT.lead}</p>
