@@ -10,8 +10,8 @@ import { Icon } from './icon';
 const BADGE_TONE = {
   vocabulary: { bg: color.jade50, fg: color.jade800 },
   grammar: { bg: color.violet100, fg: color.violet700 },
-  key_text: { bg: color.amber100, fg: '#14182b' },
-  quiz: { bg: '#eef1f5', fg: color.slate700 },
+  key_text: { bg: color.amber100, fg: semantic.textStrong },
+  quiz: { bg: semantic.surfaceBand, fg: color.slate700 },
 } as const;
 
 /** Where a unit row leads: its unit screen, or Kiểm tra. */
