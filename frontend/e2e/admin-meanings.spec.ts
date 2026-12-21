@@ -195,12 +195,36 @@ test.describe('M1.2a — Duyệt nghĩa tiếng Việt theo lô (admin)', () => 
           (input) => getComputedStyle(input, '::file-selector-button').color,
         ),
     ).toBe('rgb(6, 122, 96)');
+    // A-P3: hàng lọc không dính vào đầu bảng.
+    await expect(page.locator('form.adm-filters')).toHaveCSS(
+      'margin-bottom',
+      '12px',
+    );
     await page.getByLabel('Tệp lô nghĩa (.json)').setInputFiles({
       name: `batch-${f.nn}.json`,
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify(batch, null, 2)),
     });
+    // A-P3: giữ yêu cầu lại để thấy nút chọn tệp mờ đi trong lúc tải lô.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/api/admin/meanings', async (route) => {
+      await held;
+      await route.continue();
+    });
     await page.getByRole('button', { name: 'Tải lô lên' }).click();
+    const fileInput = page.getByLabel('Tệp lô nghĩa (.json)');
+    await expect(fileInput).toBeDisabled();
+    expect(
+      await fileInput.evaluate((input) => {
+        const { opacity, cursor } = getComputedStyle(
+          input,
+          '::file-selector-button',
+        );
+        return { opacity, cursor };
+      }),
+    ).toEqual({ opacity: '0.55', cursor: 'default' });
+    release();
     const uploaded = page.getByRole('status').filter({
       hasText: `Đã tải lô hsk1-vi-${f.nn} lên, đang chờ duyệt.`,
     });

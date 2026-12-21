@@ -738,6 +738,10 @@
   gap: var(--adm-sp-3);
   align-items: center;
 }
+/* Hàng lọc nằm chung thẻ với bảng: không dính vào đầu bảng. */
+.admin-app .adm-panel > .adm-filters {
+  margin-bottom: var(--adm-sp-3);
+}
 .admin-app .adm-filters .adm-input {
   width: auto;
   min-width: 150px;

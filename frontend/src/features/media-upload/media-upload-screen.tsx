@@ -333,7 +333,7 @@ export function MediaUploadScreen({
               Nguồn dữ liệu *
             </label>
             <select
-              className="adm-import-select"
+              className="adm-input adm-import-select"
               id="media-source"
               ref={sourceRef}
               value={dataSourceId}
