@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { settled } from './support/settled';
 import { queryDisposableDb, sqlLiteral } from './support/disposable-db';
 import { registerReadyLearner } from './support/learner-fixtures';
 
@@ -33,6 +34,9 @@ function seedToken(email: string): string {
 
 async function expectAccessibleNoScroll(page: Page, state: string) {
   await page.mouse.move(0, 0);
+  // L-P16: the auth frame fades its card in; axe reads a fading colour as
+  // low contrast.
+  await settled(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(AXE_TAGS)
     .analyze();
