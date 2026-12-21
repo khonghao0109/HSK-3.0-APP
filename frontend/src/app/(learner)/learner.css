@@ -6695,7 +6695,8 @@ html:has(.learner-app) {
 }
 
 .learner-app .ext-timer.is-low {
-  color: var(--cinnabar-600);
+  /* On the 12% tint: --text-danger would be 4.49 light; this is 5.3+. */
+  color: var(--feedback-wrong-text);
   background: color-mix(in srgb, var(--cinnabar-600) 12%, var(--lp-bg));
 }
 
@@ -7264,7 +7265,8 @@ html:has(.learner-app) {
 }
 
 .learner-app .ex.ext .ext-timer.is-low {
-  color: var(--cinnabar-600);
+  /* --text-danger: AA in both themes (cinnabar-600 was 4.1 light, 3.6 dark). */
+  color: var(--text-danger);
   background: transparent;
 }
 

@@ -1525,9 +1525,10 @@ test.describe('Learner exam taking (M4.2b / TL-141..143)', () => {
     await expect(
       reviewAfter.getByRole('button', { name: 'Câu 5, đã trả lời' }),
     ).toBeVisible();
+    // --action-primary (#067a60): white on #028e6a was 4.13 (review pre-merge).
     await expect(
       reviewAfter.getByRole('button', { name: 'Câu 5, đã trả lời' }),
-    ).toHaveCSS('background-color', 'rgb(2, 142, 106)');
+    ).toHaveCSS('background-color', 'rgb(6, 122, 96)');
 
     // Nộp bài từ màn xem lại dùng đúng dialog sẵn có rồi sang màn kết quả.
     await reviewAfter.getByRole('button', { name: 'Nộp bài' }).click();

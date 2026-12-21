@@ -468,6 +468,15 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
     const EXEMPT = new Set([
       // A disabled option: WCAG 1.4.3 does not apply to inactive controls.
       ".learner-app .ex.ext .uxb-opt[aria-disabled='true']",
+      // The background is set by another rule (the key has no background):
+      // a decorative hanzi behind the hero of / (aria-hidden);
+      '&::before',
+      // the cursor ring over a primary button;
+      "&[data-on='primary']",
+      // the sent time inside the learner's --action-primary bubble;
+      '.learner-app .ast-msg__sent',
+      // the web override of the chip, whose fill is in the base rule.
+      "@media (min-width: 1024px) .learner-app .sw-chip[aria-current='true']",
     ]);
     const found: string[] = [];
     for (const { file, source } of allLearnerCss) {
@@ -499,7 +508,7 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
               ['light', text[0], back[0]],
               ['dark', text[1], back[1]],
             ]
-          : rule.background || !fixed
+          : rule.background
             ? []
             : [
                 ['dark card', text[1], card[1]],
