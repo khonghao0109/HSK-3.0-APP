@@ -10,7 +10,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--adm-sp-1);
-  color: var(--adm-jade-800);
+  color: var(--adm-accent);
   text-decoration: none;
   font-size: var(--adm-fs-sm);
   min-height: 2.75rem;
@@ -68,9 +68,9 @@
 
 .admin-app .tst-chip {
   border-radius: var(--adm-r-pill);
-  background: var(--adm-jade-50);
-  color: var(--adm-jade-800);
-  border: 1px solid var(--adm-jade-200);
+  background: var(--adm-band);
+  color: var(--adm-accent);
+  border: 1px solid var(--adm-grid);
   padding: 0 var(--adm-sp-2);
   font-size: var(--adm-fs-xs);
   line-height: 1.75rem;
@@ -169,11 +169,11 @@
 .admin-app .tst-bank__checkbox {
   width: 1.25rem;
   height: 1.25rem;
-  accent-color: var(--adm-jade-700);
+  accent-color: var(--adm-accent);
 }
 
 .admin-app .tst-bank__checkbox:focus-visible {
-  outline: 3px solid var(--adm-jade-700);
+  outline: 3px solid var(--adm-accent);
   outline-offset: 2px;
 }
 
@@ -275,7 +275,7 @@
 }
 
 .admin-app .tst-section__toggle:focus-visible {
-  outline: 3px solid var(--adm-jade-700);
+  outline: 3px solid var(--adm-accent);
   outline-offset: 2px;
   border-radius: var(--adm-r-sm);
 }
@@ -292,9 +292,9 @@
 
 .admin-app .tst-badge {
   border-radius: var(--adm-r-pill);
-  border: 1px solid var(--adm-jade-200);
-  background: var(--adm-jade-50);
-  color: var(--adm-jade-800);
+  border: 1px solid var(--adm-grid);
+  background: var(--adm-band);
+  color: var(--adm-accent);
   padding: 0 0.5rem;
   white-space: nowrap;
 }
@@ -412,7 +412,7 @@
   margin: 0;
   min-height: 0;
   font-size: var(--adm-fs-sm);
-  color: var(--adm-jade-800);
+  color: var(--adm-accent);
 }
 
 .admin-app .tst-live:empty {
@@ -582,7 +582,7 @@
 
 /* C3: dòng trạng thái nhận focus sau khi lưu. */
 .admin-app .tst-live:focus-visible {
-  outline: 3px solid var(--adm-jade-700);
+  outline: 3px solid var(--adm-accent);
   outline-offset: 2px;
   border-radius: var(--adm-r-sm);
 }

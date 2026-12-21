@@ -154,7 +154,7 @@ export default async function TestsPage({
         </Link>
       </form>
 
-      <div className="adm-card tst-list-card">
+      <div className="adm-card adm-card--clip">
         {tests.length === 0 ? (
           <div className="adm-empty" role="status">
             <AdminIcon name="search" />

@@ -22,12 +22,6 @@
 }
 
 /* ---------- Khung danh sách ---------- */
-.admin-app .tst-list-card {
-  /* Cùng vai trò `adm-card--clip` của M4.1a: bo góc card giữ bảng/card bên
-     trong, không phụ thuộc CSS của route khác. */
-  overflow: hidden;
-}
-
 /* ---------- Bảng đề thi (desktop) ---------- */
 /*
  * 9 cột, `table-layout: fixed`. 8 cột phụ đủ chỗ cho chữ đầy đủ ở 1440
@@ -228,8 +222,8 @@
   margin: 0;
   padding: var(--adm-sp-2) var(--adm-sp-3);
   border-radius: var(--adm-r-sm);
-  background: var(--adm-jade-50);
-  color: var(--adm-jade-800);
+  background: var(--adm-band);
+  color: var(--adm-accent);
   font-size: var(--adm-fs-sm);
 }
 .admin-app .tst-create-form__actions {
