@@ -258,7 +258,8 @@
   --dur-instant: 100ms;
   --dur-slow: 300ms;
   --dur-celebrate: 900ms;
-  --stagger-step: 20ms;
+  --enter-dur: 300ms;
+  --stagger-step: 40ms;
   --rise: 8px;
   /* Vào giảm tốc, ra tăng tốc; tên tránh trùng từ khoá ease-out/ease-in. */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -274,8 +275,7 @@
   --appbar-height: 3.5rem;
   --tabbar-height: 3.375rem;
   --learner-max: 480px;
-  --dialog-enter: var(--dur-slow) var(--ease-emphasized-decelerate);
-  --dialog-exit: var(--dur-fast) var(--ease-accelerate);
+  --dialog-scrim: light-dark(rgb(7 20 48 / 45%), rgb(0 0 0 / 60%));
   --feedback-enter: var(--dur) var(--ease-decelerate);
   /* Trạng thái rỗng/lỗi dùng chung (learner-states.css, mẫu state-*). */
   --state-icon-bg: var(--lp-faint);
@@ -733,6 +733,33 @@ html:has(.learner-app) {
   display: flex;
   gap: var(--sp-3);
   align-items: center;
+}
+
+/* ---------- Dialog (L-F2b1) ----------
+   Every learner `<dialog>`. A page only sets `--dialog-width`, or the size of
+   its own mockup. How it opens and closes: learner-motion.css. */
+.learner-app .mo-dialog {
+  width: min(calc(100% - 2 * var(--sp-4)), var(--dialog-width, 520px));
+  max-width: none;
+  padding: calc(var(--sp-6) - 1px);
+  border: 1px solid var(--lp-line);
+  border-radius: 24px;
+  background: var(--surface-card);
+  box-shadow:
+    0 32px 80px -24px var(--lp-shadow),
+    var(--shadow-float);
+  color: var(--text-body);
+}
+
+.learner-app .mo-dialog::backdrop {
+  background: var(--dialog-scrim);
+}
+
+/* Closed, on its way out: its buttons must not work twice. */
+.learner-app .mo-dialog:not([open]),
+.learner-app .mo-dialog:not([open])::backdrop,
+.learner-app .g-scrim.is-closing {
+  pointer-events: none;
 }
 
 /* ---------- App Shell ---------- */
@@ -7003,16 +7030,9 @@ html:has(.learner-app) {
 }
 
 .learner-app .ext-dialog {
+  width: fit-content;
   max-width: min(440px, calc(100vw - 32px));
   padding: var(--sp-4);
-  border: 1px solid var(--border-default);
-  border-radius: 16px;
-  background: var(--cream-50);
-  color: var(--ink-900);
-}
-
-.learner-app .ext-dialog::backdrop {
-  background: rgb(11 28 70 / 0.45);
 }
 
 .learner-app .ext-dialog h2 {
@@ -9150,21 +9170,6 @@ html:has(.learner-app) {
 }
 
 /* "Cài đặt ôn tập" (mẫu shared .modal + ux-b .uxb-modal) as a native dialog. */
-.learner-app .rv-settings {
-  width: min(calc(100% - 2 * var(--sp-4)), 520px);
-  max-width: none;
-  padding: var(--sp-6);
-  border: 0;
-  border-radius: var(--r-xl);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-float);
-  color: var(--text-body);
-}
-
-.learner-app .rv-settings::backdrop {
-  background: rgb(7 20 48 / 45%);
-}
-
 .learner-app .rv-settings__form {
   display: grid;
   gap: var(--sp-4);
@@ -9843,17 +9848,7 @@ html:has(.learner-app) {
 
 /* "Thoát bài kiểm tra?" (mẫu shared .modal) as a native dialog. */
 .learner-app .pt-dialog {
-  width: min(calc(100% - 2 * var(--sp-4)), 420px);
-  padding: var(--sp-6);
-  border: 0;
-  border-radius: var(--r-xl);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-float);
-  color: var(--text-body);
-}
-
-.learner-app .pt-dialog::backdrop {
-  background: rgb(7 20 48 / 45%);
+  --dialog-width: 420px;
 }
 
 .learner-app .pt-dialog h2 {

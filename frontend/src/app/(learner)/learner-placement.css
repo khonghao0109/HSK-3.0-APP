@@ -13,7 +13,6 @@
 .learner-app .lp2.obn.obn-calm {
   /* ---------- New colours ---------- */
   --pt-danger-text: light-dark(#ffffff, #3b1f20);
-  --pt-scrim: light-dark(rgb(11 28 70 / 45%), rgb(0 0 0 / 60%));
 
   /* ---------- Old tokens only this screen uses ---------- */
   --slate-100: var(--lp-band);
@@ -59,11 +58,6 @@
   }
 
   /* ---------- Quit ---------- */
-  .pt-dialog {
-    &::backdrop {
-      background: var(--pt-scrim);
-    }
-  }
   .pt-danger {
     background: var(--ob-danger);
     color: var(--pt-danger-text);
@@ -103,13 +97,6 @@
 }
 
 /* ---------- Motion: changes of state only ---------- */
-@keyframes obn-dialog {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .learner-app .lp2.obn.obn-calm:not([data-motion='paused']) {
     :is(.pt-opt, .pt-opt__mark, .pt-parts li, .pr-chip) {
@@ -124,19 +111,13 @@
     .pt-dialog__error {
       animation: obn-fade 160ms var(--lp-ease);
     }
-    .pt-dialog[open] {
-      animation: obn-dialog 160ms var(--lp-ease);
-
-      &::backdrop {
-        animation: obn-fade 160ms;
-      }
-    }
   }
 }
 
 /* Paused on an earlier step: this screen stays still as well. */
 .learner-app .lp2.obn.obn-calm[data-motion='paused'] {
-  :is(.pt-opt, .pr-chip, .progress > span) {
+  :is(.pt-opt, .pr-chip, .progress > span, .mo-dialog),
+  .mo-dialog::backdrop {
     transition: none;
   }
   .skeleton::after {

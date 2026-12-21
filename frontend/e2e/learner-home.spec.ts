@@ -104,9 +104,9 @@ test.describe('Learner Home (M2.4a)', () => {
     );
   });
 
-  // UI-UP 2a1 (Q423): the blocks of the home body rise in 20ms apart (one
+  // UI-UP 2a1 (Q423): the blocks of the home body rise in 40ms apart (one
   // rise each, no page-in on top); reduced motion attaches no animation.
-  test('home blocks rise in 20ms apart, and not at all with reduced motion', async ({
+  test('home blocks rise in 40ms apart, and not at all with reduced motion', async ({
     page,
     baseURL,
   }) => {
@@ -119,7 +119,7 @@ test.describe('Learner Home (M2.4a)', () => {
     );
     await expect(blocks.nth(0)).toHaveCSS('animation-name', 'mo-rise');
     await expect(blocks.nth(0)).toHaveCSS('animation-delay', '0s');
-    await expect(blocks.nth(1)).toHaveCSS('animation-delay', '0.02s');
+    await expect(blocks.nth(1)).toHaveCSS('animation-delay', '0.04s');
     // Each block rises once: nothing inside it is staggered again.
     await expect(page.locator('.home-explore > li').first()).toHaveCSS(
       'animation-name',

@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 
+import { DialogContent } from '@/components/ui/dialog-exit';
 import { useRadioGroup } from '@/features/onboarding/use-radio-group';
 import {
   ArrangeSentence,
@@ -1947,7 +1948,7 @@ export function ExamTake({ attempt }: { attempt: ExamAttemptView }) {
       )}
 
       <dialog
-        className="ext-dialog"
+        className="mo-dialog ext-dialog"
         ref={dialogRef}
         aria-labelledby={
           dialogKind === 'submit' ? 'submit-title' : 'quit-title'
@@ -1966,75 +1967,77 @@ export function ExamTake({ attempt }: { attempt: ExamAttemptView }) {
           closeQuit();
         }}
       >
-        {dialogKind === 'submit' ? (
-          <>
-            <h2 id="submit-title">{SUBMIT_TITLE}</h2>
-            {unansweredCount > 0 ? (
-              <p>{`Bạn còn ${String(unansweredCount)} câu chưa làm.`}</p>
-            ) : null}
-            {flaggedCount > 0 ? (
-              <p>{`${String(flaggedCount)} câu đã đánh dấu.`}</p>
-            ) : null}
-            <p>Sau khi nộp, bạn không thể sửa bài.</p>
-            {unsavedCount > 0 ? (
-              <p>{`Còn ${String(unsavedCount)} câu chưa lưu được.`}</p>
-            ) : null}
-            {submitError !== null ? <p role="alert">{submitError}</p> : null}
-            <p className="sr-only" aria-live="polite">
-              {submitting ? 'Đang nộp bài…' : ''}
-            </p>
-            <div className="ext-dialog__actions">
-              <button
-                type="button"
-                className="btn btn--outline"
-                ref={submitCancelRef}
-                disabled={submitting}
-                onClick={() => {
-                  closeSubmit();
-                }}
-              >
-                Tiếp tục làm
-              </button>
-              <button
-                type="button"
-                className="btn btn--primary"
-                disabled={submitting}
-                onClick={() => void submit()}
-              >
-                Nộp bài
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <h2 id="quit-title">{QUIT_TITLE}</h2>
-            <p>
-              {QUIT_BODY}
-              {pendingCount > 0
-                ? ` Còn ${String(pendingCount)} câu chưa lưu.`
-                : ''}
-            </p>
-            <div className="ext-dialog__actions">
-              <button
-                type="button"
-                className="btn btn--outline"
-                ref={quitButtonRef}
-                onClick={() => {
-                  closeQuit();
-                }}
-              >
-                Tiếp tục làm
-              </button>
-              <button
-                type="button"
-                className="btn btn--danger"
-                onClick={() => void quit()}
-              >
-                Thoát
-              </button>
-            </div>
-          </>
-        )}
+        <DialogContent live={dialogKind !== null}>
+          {dialogKind === 'submit' ? (
+            <>
+              <h2 id="submit-title">{SUBMIT_TITLE}</h2>
+              {unansweredCount > 0 ? (
+                <p>{`Bạn còn ${String(unansweredCount)} câu chưa làm.`}</p>
+              ) : null}
+              {flaggedCount > 0 ? (
+                <p>{`${String(flaggedCount)} câu đã đánh dấu.`}</p>
+              ) : null}
+              <p>Sau khi nộp, bạn không thể sửa bài.</p>
+              {unsavedCount > 0 ? (
+                <p>{`Còn ${String(unsavedCount)} câu chưa lưu được.`}</p>
+              ) : null}
+              {submitError !== null ? <p role="alert">{submitError}</p> : null}
+              <p className="sr-only" aria-live="polite">
+                {submitting ? 'Đang nộp bài…' : ''}
+              </p>
+              <div className="ext-dialog__actions">
+                <button
+                  type="button"
+                  className="btn btn--outline"
+                  ref={submitCancelRef}
+                  disabled={submitting}
+                  onClick={() => {
+                    closeSubmit();
+                  }}
+                >
+                  Tiếp tục làm
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  disabled={submitting}
+                  onClick={() => void submit()}
+                >
+                  Nộp bài
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 id="quit-title">{QUIT_TITLE}</h2>
+              <p>
+                {QUIT_BODY}
+                {pendingCount > 0
+                  ? ` Còn ${String(pendingCount)} câu chưa lưu.`
+                  : ''}
+              </p>
+              <div className="ext-dialog__actions">
+                <button
+                  type="button"
+                  className="btn btn--outline"
+                  ref={quitButtonRef}
+                  onClick={() => {
+                    closeQuit();
+                  }}
+                >
+                  Tiếp tục làm
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--danger"
+                  onClick={() => void quit()}
+                >
+                  Thoát
+                </button>
+              </div>
+            </>
+          )}
+        </DialogContent>
       </dialog>
     </div>
   );

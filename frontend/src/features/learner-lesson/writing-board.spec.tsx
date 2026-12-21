@@ -238,12 +238,25 @@ describe('WritingBoard (G2d)', () => {
     Reflect.deleteProperty(SVGElement.prototype, 'animate');
   });
 
-  it('Esc and the close button close it', async () => {
+  it.each([
+    [
+      'Esc in the dialog',
+      () => fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' }),
+    ],
+    [
+      // After drawing, focus is on the page body, outside the dialog.
+      'Esc on the page',
+      () => fireEvent.keyDown(document.body, { key: 'Escape' }),
+    ],
+    [
+      'the close button',
+      () =>
+        fireEvent.click(screen.getByRole('button', { name: 'Đóng bảng viết' })),
+    ],
+  ])('%s closes it, once', async (_, close) => {
     const onClose = await openBoard();
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    // After drawing, focus is on the page body, outside the dialog.
-    fireEvent.keyDown(document.body, { key: 'Escape' });
-    fireEvent.click(screen.getByRole('button', { name: 'Đóng bảng viết' }));
-    expect(onClose).toHaveBeenCalledTimes(3);
+    close();
+    close();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

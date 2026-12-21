@@ -31,20 +31,6 @@
   }
 }
 
-@keyframes mo-dialog-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-}
-
-@keyframes mo-dialog-out {
-  to {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-}
-
 /* Q430: medal 0,85 → 1; each dot from the centre to its own --burst-x/y. */
 @keyframes mo-medal {
   from {
@@ -99,12 +85,17 @@
   /* `backwards`: the from-frame holds through the delay; once done nothing
      stays applied, so long lists keep no composited layer (2a1 review). */
   .learner-app .mo-page-in {
-    animation: mo-rise var(--dur) var(--ease-decelerate) backwards;
+    animation: mo-rise var(--enter-dur) var(--lp-ease) backwards;
   }
 
-  /* Thẻ xuất hiện: 20ms apart, at most six steps (≤ 300ms in all). */
+  /* Focus screens (the players): nothing longer than 200ms. */
+  .learner-app .ex-body.mo-page-in {
+    animation-duration: var(--dur);
+  }
+
+  /* Thẻ xuất hiện: 40ms apart, at most six steps (≤ 500ms in all). */
   .learner-app .mo-stagger > * {
-    animation: mo-rise var(--dur) var(--ease-decelerate) backwards;
+    animation: mo-rise var(--enter-dur) var(--lp-ease) backwards;
   }
   .learner-app .mo-stagger > :nth-child(2) {
     animation-delay: var(--stagger-step);
@@ -167,18 +158,49 @@
     transition: transform var(--dur-slow) var(--ease-standard);
   }
 
-  /* Hộp thoại: in 300ms emphasized, out 150ms accelerate (closeDialog). */
-  .learner-app dialog.mo-dialog[open] {
-    animation: mo-dialog-in var(--dialog-enter) both;
+  /* Hộp thoại: in 200ms, out 150ms. `close()` ends the modal at once; display
+     and overlay keep the box painted, in its place, until it has faded. Only
+     where `overlay` is known: elsewhere the box would leave the top layer and
+     fade out where it stands in the page, so there it goes at once. */
+  .learner-app .mo-dialog,
+  .learner-app .mo-dialog::backdrop {
+    transition:
+      opacity var(--dur) var(--lp-ease),
+      transform var(--dur) var(--lp-ease);
   }
-  .learner-app dialog.mo-dialog[open]::backdrop {
-    animation: mo-fade-in var(--dialog-enter) both;
+  @starting-style {
+    .learner-app .mo-dialog[open],
+    .learner-app .mo-dialog[open]::backdrop {
+      opacity: 0;
+    }
+    .learner-app .mo-dialog[open] {
+      transform: translateY(12px) scale(0.98);
+    }
   }
-  .learner-app dialog.mo-dialog.is-closing {
-    animation: mo-dialog-out var(--dialog-exit) both;
+  @supports (overlay: auto) {
+    .learner-app .mo-dialog:not([open]),
+    .learner-app .mo-dialog:not([open])::backdrop {
+      opacity: 0;
+      transition:
+        opacity var(--dur-fast) var(--lp-ease),
+        transform var(--dur-fast) var(--lp-ease),
+        display var(--dur-fast) allow-discrete,
+        overlay var(--dur-fast) allow-discrete;
+    }
+    .learner-app .mo-dialog:not([open]) {
+      transform: translateY(12px) scale(0.98);
+    }
   }
-  .learner-app dialog.mo-dialog.is-closing::backdrop {
-    animation: mo-fade-out var(--dialog-exit) both;
+
+  /* The writing board is no <dialog>: its owner unmounts it after the exit. */
+  .learner-app .g-scrim {
+    animation: mo-fade-in var(--dur) var(--lp-ease) backwards;
+  }
+  .learner-app .g-scrim .g-dialog {
+    animation: mo-rise var(--dur) var(--lp-ease) backwards;
+  }
+  .learner-app .g-scrim.is-closing {
+    animation: mo-fade-out var(--dur-fast) var(--lp-ease) forwards;
   }
 
   /* Toast: in 300ms. It leaves at once: an exit timed here would not start

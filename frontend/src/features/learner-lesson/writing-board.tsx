@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
+import { afterExit } from '@/components/ui/dialog-exit';
 import { Icon } from '@/components/ui/icon';
 import type { WordStrokes } from './stroke-data';
 import { StrokeCredit } from './stroke-credit';
@@ -54,6 +55,7 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
   const [miss, setMiss] = useState(0);
   const [ink, setInk] = useState<Point[] | null>(null);
   const [say, setSay] = useState('');
+  const [closing, setClosing] = useState(false);
   const dialog = useRef<HTMLDivElement | null>(null);
   const closeButton = useRef<HTMLButtonElement | null>(null);
   const animPath = useRef<SVGPathElement | null>(null);
@@ -78,11 +80,17 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.stopPropagation();
-      onClose();
+      setClosing(true);
     };
     document.addEventListener('keydown', onEscape);
     return () => document.removeEventListener('keydown', onEscape);
-  }, [onClose]);
+  }, []);
+
+  // The owner unmounts the board: only once it has faded out.
+  useEffect(() => {
+    const scrim = dialog.current?.parentElement;
+    if (closing && scrim) afterExit(scrim, onClose);
+  }, [closing, onClose]);
 
   // Xem viết: one stroke after another; reduced motion shows them at once.
   useEffect(() => {
@@ -204,7 +212,7 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
   const animating = mode === 'play' && done < total;
 
   return (
-    <div className="g-scrim">
+    <div className={closing ? 'g-scrim is-closing' : 'g-scrim'}>
       <div
         className="g-dialog"
         role="dialog"
@@ -218,7 +226,7 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
           type="button"
           aria-label="Đóng bảng viết"
           ref={closeButton}
-          onClick={onClose}
+          onClick={() => setClosing(true)}
         >
           <Icon name="x" />
         </button>

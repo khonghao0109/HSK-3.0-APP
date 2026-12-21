@@ -1785,7 +1785,7 @@
   display: grid;
   place-items: center;
   padding: var(--sp-4);
-  background: rgb(20 24 43 / 55%);
+  background: var(--dialog-scrim);
 }
 
 .learner-app .lu-flow .g-dialog {
@@ -1796,7 +1796,8 @@
   align-items: center;
   width: min(420px, 100%);
   padding: var(--sp-5) var(--sp-5) var(--sp-4);
-  border-radius: var(--r-xl);
+  border: 1px solid var(--lp-line);
+  border-radius: 24px;
   background: var(--surface-card);
   box-shadow: var(--shadow-float);
 }

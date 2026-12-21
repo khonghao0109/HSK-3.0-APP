@@ -574,21 +574,6 @@
   min-height: 44px;
 }
 
-.learner-app .privacy-dialog {
-  width: min(calc(100% - 2 * var(--sp-4)), 520px);
-  max-width: none;
-  padding: var(--sp-6);
-  border: 0;
-  border-radius: var(--r-xl);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-float);
-  color: var(--text-body);
-}
-
-.learner-app .privacy-dialog::backdrop {
-  background: rgb(7 20 48 / 45%);
-}
-
 .learner-app .privacy-dialog__body {
   display: grid;
   gap: var(--sp-4);

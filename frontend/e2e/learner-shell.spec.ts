@@ -181,6 +181,59 @@ test.describe('Learner frame (Q545)', () => {
     }
   });
 
+  test('a dialog fades in and out; the page is usable again at once (L-F2b1)', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn/profile');
+    const opener = page.getByRole('button', { name: /Xuất dữ liệu/u });
+    const dialog = page.locator('.privacy-dialog', {
+      hasText: 'Yêu cầu xuất dữ liệu',
+    });
+    /** Closes it and looks before the next frame. */
+    const close = () =>
+      dialog.evaluate((item: HTMLDialogElement) => {
+        const button = [...item.querySelectorAll('button')].find(
+          (one) => one.textContent?.trim() === 'Huỷ',
+        );
+        button?.click();
+        return new Promise<Record<string, unknown>>((resolve) => {
+          requestAnimationFrame(() =>
+            resolve({
+              open: item.open,
+              painted: getComputedStyle(item).display !== 'none',
+              position: getComputedStyle(item).position,
+              text: item.textContent !== '',
+              focus: document.activeElement?.textContent,
+            }),
+          );
+        });
+      });
+    await opener.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveCSS('opacity', '1');
+    const before = (await dialog.boundingBox())!;
+    expect(before.width).toBeLessThanOrEqual(520);
+    expect(await close()).toMatchObject({
+      open: false,
+      painted: true,
+      position: 'fixed',
+      text: true,
+      focus: expect.stringContaining('Xuất dữ liệu'),
+    });
+    await expect(page.locator('.privacy-dialog:visible')).toHaveCount(0);
+    await expect(page.getByText('Yêu cầu xuất dữ liệu')).toHaveCount(0);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await opener.click();
+    await expect(dialog).toBeVisible();
+    expect(await dialog.evaluate((item) => item.getAnimations().length)).toBe(
+      0,
+    );
+    expect(await close()).toMatchObject({ open: false, painted: false });
+  });
+
   test('focus screens keep their own frame, in the colours of the home page', async ({
     page,
     baseURL,

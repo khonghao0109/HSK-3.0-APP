@@ -96,6 +96,18 @@ describe('ReportContentButton (Q519)', () => {
     expect(button).toHaveFocus();
   });
 
+  it('opened again while it fades out, the form is a new one (L-F2b1)', () => {
+    const button = open();
+    type('thanh 4');
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog');
+    dialog.getAnimations = () => [{ finished: new Promise(() => {}) }] as never;
+    fireEvent.click(screen.getByRole('button', { name: REPORT_COPY.cancel }));
+    expect(dialog.open).toBe(false);
+    expect(dialog.querySelector('textarea')).toHaveValue('thanh 4');
+    fireEvent.click(button);
+    expect(screen.getByRole('textbox')).toHaveValue('');
+  });
+
   it('says when the learner already reported it', async () => {
     answer(201, { success: true, data: { alreadyReported: true } });
     open();
