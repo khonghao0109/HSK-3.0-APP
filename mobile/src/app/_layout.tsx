@@ -61,6 +61,8 @@ export default function RootLayout() {
   }
   return (
     <ThemeProvider>
+    {/* The app's own ground under everything: between two screens the window would show white (review dark). */}
+    <View style={{ flex: 1, backgroundColor: ground }}>
     <SessionProvider session={getAppSession()}>
       {/* auto: dark icons on the light theme, light ones on the dark theme. */}
       <StatusBar style="auto" />
@@ -82,6 +84,7 @@ export default function RootLayout() {
       </Stack>
       </NavigationTheme>
     </SessionProvider>
+    </View>
     </ThemeProvider>
   );
 }
