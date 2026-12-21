@@ -190,6 +190,11 @@ test.describe('Admin người dùng (M5.3)', () => {
     await expect(row).toHaveCount(1);
     const cells = row.getByRole('cell');
     await expect(cells).toHaveCount(6);
+    // A-Z: bảng cuộn ngang ở 1024 nên vùng bọc phải nhận focus bàn phím.
+    await expect(page.locator('.uo-table').locator('..')).toHaveAttribute(
+      'tabindex',
+      '0',
+    );
 
     // R4: cột Người dùng chỉ có tên, không lặp email.
     await expect(cells.nth(0)).toHaveText(names.role);

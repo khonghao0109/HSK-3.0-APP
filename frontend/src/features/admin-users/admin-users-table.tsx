@@ -396,7 +396,13 @@ export function AdminUsersTable({
         {announcement ? announcement.text : null}
       </p>
 
-      <div className="adm-table-wrap adm-table-wrap--swap">
+      {/* Focusable: at 1024 the table scrolls sideways (axe scrollable-region-focusable). */}
+      <div
+        className="adm-table-wrap adm-table-wrap--swap"
+        tabIndex={0}
+        role="group"
+        aria-label="Bảng người dùng"
+      >
         <table className="adm-table uo-table">
           <caption className="sr-only">
             Danh sách người dùng, trang hiện tại
