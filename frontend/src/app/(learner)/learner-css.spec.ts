@@ -171,6 +171,62 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
     return (high + 0.05) / (low + 0.05);
   };
 
+  it.each([
+    ['light', 0],
+    ['dark', 1],
+  ] as const)(
+    'review L-P2…L-P8: the text of wrong answers, trial tags, calendar and volume tags keeps AA in the %s theme',
+    (_, side) => {
+      // The calendar steps are declared on the review page.
+      for (const { decl } of declarations(
+        readFileSync(
+          resolve(learnerDir, 'learn/review/review-overview.css'),
+          'utf8',
+        ),
+      ).filter(({ decl }) => decl.startsWith('--rvo-heat')))
+        all[decl.slice(0, decl.indexOf(':'))] = decl
+          .slice(decl.indexOf(':') + 1)
+          .trim();
+      const pairs: Array<[string, string]> = [
+        ['--ex-wrong-chip-text', '--feedback-wrong-bg'],
+        ['--ex-wrong-chip-text', '--lp-card'],
+        ['--action-primary-text', '--ex-wrong-text'],
+        ['--action-primary-text', '--ex-wrong-chip-text'],
+        ['--state-icon-warn-fg', '--state-icon-warn-bg'],
+        ['--lp-ink', '--rvo-heat-1'],
+        ['--lp-ink', '--rvo-heat-2'],
+        ['--lp-ink', '--rvo-heat-3'],
+        ['--rvo-heat-4-text', '--rvo-heat-4'],
+        ['--rvo-heat-5-text', '--rvo-heat-5'],
+      ];
+      for (const [text, back] of pairs)
+        expect(
+          contrast(text, back, side),
+          `${text} on ${back}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      // .crs-vol: its text on 12% of --action-danger over the card (color-mix in sRGB).
+      const mix = [1, 3, 5]
+        .map((at) =>
+          Math.round(
+            parseInt(hex('--action-danger', side).slice(at, at + 2), 16) *
+              0.12 +
+              parseInt(hex('--lp-card', side).slice(at, at + 2), 16) * 0.88,
+          )
+            .toString(16)
+            .padStart(2, '0'),
+        )
+        .join('');
+      const vol = [
+        luminance(hex('--action-danger-hover', side)),
+        luminance(`#${mix}`),
+      ].sort((x, y) => x - y);
+      expect(
+        ((vol[1] ?? 0) + 0.05) / ((vol[0] ?? 0) + 0.05),
+        '.crs-vol',
+      ).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
   it('has a light and a dark side for every colour of the old palette', () => {
     // Navy 700–950: only ever a dark surface, the same in both themes.
     const fixed = /^--navy-(?:700|8\d0|950)/u;

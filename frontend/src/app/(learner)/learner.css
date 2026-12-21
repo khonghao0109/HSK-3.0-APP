@@ -129,7 +129,7 @@
   --ex-chip-ok-text: var(--lp-accent);
   --ex-ok-text: var(--feedback-ok-text);
   --ex-wrong-text: var(--feedback-wrong-text);
-  --ex-wrong-chip-text: #9b2a22;
+  --ex-wrong-chip-text: light-dark(#9b2a22, #ffc7c1);
   --ex-wrong-border: var(--feedback-wrong-border);
   --ex-right-border: var(--feedback-ok-border);
   --ex-right-bg: var(--feedback-ok-bg);

@@ -1169,7 +1169,7 @@
   padding: 2px var(--sp-3);
   border-radius: var(--r-pill);
   background: var(--state-icon-warn-bg);
-  color: var(--text-on-amber);
+  color: var(--state-icon-warn-fg);
   font-size: var(--fs-sm);
   font-weight: 600;
 }

@@ -16,7 +16,11 @@
   --rvo-heat-2: light-dark(#d2ebde, #1d4a45);
   --rvo-heat-3: light-dark(#a7dcc4, #257063);
   --rvo-heat-4: light-dark(#5bc298, #3aa489);
-  --rvo-heat-5: light-dark(#079467, #62d3b6);
+  /* White on the light step 5 is 5,3:1 (#079467 was 3,86:1); the dark
+     steps 4 and 5 are bright, so their numbers turn dark (review L-P2…L-P8). */
+  --rvo-heat-5: light-dark(#067a60, #62d3b6);
+  --rvo-heat-4-text: light-dark(#0b1c46, #06211c);
+  --rvo-heat-5-text: light-dark(#ffffff, #06211c);
 }
 
 /* ---------- Thanh tiêu đề mobile (m03 .appbar) ---------- */
@@ -296,12 +300,12 @@
 
 .learner-app .rvo-cal__table td[data-l='4'] > span {
   background: var(--rvo-heat-4);
-  color: var(--m03-ink);
+  color: var(--rvo-heat-4-text);
 }
 
 .learner-app .rvo-cal__table td[data-l='5'] > span {
   background: var(--rvo-heat-5);
-  color: var(--text-on-brand);
+  color: var(--rvo-heat-5-text);
 }
 
 .learner-app .rvo-legend {

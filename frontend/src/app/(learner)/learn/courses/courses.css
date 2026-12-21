@@ -326,7 +326,7 @@
   padding: 0 6px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--action-danger) 12%, var(--lp-card));
-  color: var(--action-danger);
+  color: var(--action-danger-hover);
   font-size: 0.75rem;
   font-weight: 700;
 }
