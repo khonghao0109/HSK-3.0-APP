@@ -2,6 +2,7 @@
  * The player of a question clip in the exam room (Q123; web exam-take.tsx `.ext-audio`): the speed
  * choice first, then the position and one play button. No pause, seek or replay.
  */
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressScale } from './press-scale';
 
@@ -33,6 +34,12 @@ export function ExamQuestionAudio({ clip, locked }: { clip: QuestionAudio; locke
   // Q123: the speed is chosen before the listen, so not during it either (the web lets the press through but ignores it).
   const fixed = locked || clip.state !== 'ready';
   const stopped = locked || clip.loading || clip.state !== 'ready';
+  // The speed note is read when the learner changes the speed, not each time a question opens.
+  const [firstSpeed] = useState(clip.speed);
+  const [speedMoved, setSpeedMoved] = useState(false);
+  if (!speedMoved && clip.speed !== firstSpeed) setSpeedMoved(true);
+  useAnnounce(speedMoved ? EXAM_CLIP.speedNote(EXAM_CLIP.speeds[clip.speed]) : null);
+  useAnnounce(clip.unavailable || clip.failed ? EXAM_CLIP.error : null);
   const heardRatio = clip.duration > 0 ? Math.min(1, clip.position / clip.duration) : 0;
   return (
     <View style={styles.block}>
@@ -55,12 +62,12 @@ export function ExamQuestionAudio({ clip, locked }: { clip: QuestionAudio; locke
             );
           })}
         </View>
-        <Text accessibilityLiveRegion="polite" style={styles.note}>
+        <Text style={styles.note}>
           {EXAM_CLIP.speedNote(EXAM_CLIP.speeds[clip.speed])}
         </Text>
       </View>
       {clip.unavailable ? (
-        <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
+        <Text accessible accessibilityRole="alert" style={styles.error}>
           {EXAM_CLIP.error}
         </Text>
       ) : (
@@ -82,7 +89,7 @@ export function ExamQuestionAudio({ clip, locked }: { clip: QuestionAudio; locke
             </PressScale>
           </View>
           {clip.failed ? (
-            <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
+            <Text accessible accessibilityRole="alert" style={styles.error}>
               {EXAM_CLIP.error}
             </Text>
           ) : null}

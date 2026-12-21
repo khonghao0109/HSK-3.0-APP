@@ -13,7 +13,6 @@ import { Button } from './button';
 import { Dialog } from './dialog';
 import { Icon } from './icon';
 import { FocusHalo } from './text-field';
-import { useAnnounce } from './use-announce';
 
 type ReportProps = {
   target: ReportTarget;
@@ -99,7 +98,6 @@ export function useReportSend(onClose: () => void) {
   const stillOpen = () => mounted.current;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useAnnounce(error);
   const send = async (run: () => Promise<void>) => {
     if (sending.current) return;
     sending.current = true;

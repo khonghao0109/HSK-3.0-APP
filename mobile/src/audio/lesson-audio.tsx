@@ -17,6 +17,7 @@ import { useSession } from '../auth/session-context';
 import { getApiBaseUrl } from '../config';
 import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
 import { Icon } from '../ui/icon';
+import { useAnnounce } from '../ui/use-announce';
 import { pickChineseVoice, SPEECH_RATE, speechOptions } from './chinese-voice';
 import { PLAYBACK_MODE } from './recordings';
 
@@ -247,6 +248,7 @@ type AudioButtonProps = {
 export function AudioButton({ mediaId, label, text, variant = text ? 'pill' : 'circle', restart = false }: AudioButtonProps) {
   const { current, toggle, replay } = useLessonAudio();
   const mine = !restart && current?.mediaId === mediaId ? current.phase : null;
+  useAnnounce(mine === 'error' ? AUDIO_ERROR : null);
   return (
     <View style={styles.wrap}>
       <Pressable
@@ -260,7 +262,7 @@ export function AudioButton({ mediaId, label, text, variant = text ? 'pill' : 'c
         {text ? <Text style={styles.text}>{text}</Text> : null}
       </Pressable>
       {mine === 'error' ? (
-        <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.error}>
+        <Text accessibilityRole="alert" style={styles.error}>
           {AUDIO_ERROR}
         </Text>
       ) : null}

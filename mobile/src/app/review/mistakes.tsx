@@ -35,6 +35,7 @@ import { DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { ExamChip } from '../../ui/exam-chip';
 import { Icon } from '../../ui/icon';
 import { ScreenState, STATE_TEXT, StaleBanner, StateBlock } from '../../ui/screen-state';
+import { useAnnounce } from '../../ui/use-announce';
 
 type Wanted = { status: MistakeStatus; filter: MistakeFilter };
 const HAN = /\p{Script=Han}/u;
@@ -98,6 +99,9 @@ export default function MistakesScreen() {
   };
 
   const list = data ? (more?.base === data ? more.list : data.list) : null;
+  const count = data ? (data.status === 'open' ? T.count(data.summary.total) : T.fixedCount(data.summary.total)) : null;
+  // A filter or the switch changes the count: say the new one.
+  useAnnounce(count);
   const loadMore = async () => {
     if (!data || !list || moreState === 'busy') return;
     setMoreState('busy');
@@ -124,8 +128,8 @@ export default function MistakesScreen() {
               {data.status === 'open' && data.lessonOnly && canReview(data.lessonOnly, data.filter) ? (
                 <Button label={T.start} size="md" leading={<Icon name="rotate-cw" size={18} color={color.paper} />} onPress={() => router.navigate(sessionPath(data.filter))} />
               ) : null}
-              <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.count}>
-                {data.status === 'open' ? T.count(data.summary.total) : T.fixedCount(data.summary.total)}
+              <Text accessibilityRole="header" style={styles.count}>
+                {count}
               </Text>
               <View style={styles.toolbar}>
                 <View accessibilityRole="radiogroup" accessibilityLabel={T.chipsLabel} style={styles.chips}>

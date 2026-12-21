@@ -122,13 +122,14 @@ export function ListeningAudio({ mediaId, duration, playLabel = 'Phát âm thanh
         </View>
       </View>
       <View style={styles.tools}>
-        <View style={styles.speed}>
+        {/* A radio group: PressScale says the checked change on Android, VoiceOver reads the new state itself. */}
+        <View style={styles.speed} accessibilityRole="radiogroup">
           {RATES.map((item) => (
             <PressScale
               key={item.label}
-              accessibilityRole="button"
+              accessibilityRole="radio"
               accessibilityLabel={`Tốc độ phát ${item.label}`}
-              accessibilityState={{ selected: rate === item.rate }}
+              accessibilityState={{ checked: rate === item.rate }}
               onPress={() => setRate(item.rate)}
               style={[styles.tool, rate === item.rate && styles.toolOn]}
             >
@@ -138,7 +139,7 @@ export function ListeningAudio({ mediaId, duration, playLabel = 'Phát âm thanh
         </View>
         <AudioButton mediaId={mediaId} label="Nghe lại" text="Nghe lại" restart />
       </View>
-      <Text accessibilityLiveRegion="polite" style={styles.speedNote}>{`Tốc độ ${rate === 1 ? '1×' : '0,75×'}`}</Text>
+      <Text style={styles.speedNote}>{`Tốc độ ${rate === 1 ? '1×' : '0,75×'}`}</Text>
     </View>
   );
 }
@@ -290,7 +291,7 @@ export function Dictation({
 }) {
   const pinyin = exercise.inputMode === 'pinyin';
   const hanTyped = pinyin && HAN.test(value);
-  // iOS VoiceOver does not read the live region below (use-announce.ts).
+  // Said on change: the alert below is only seen, neither screen reader reads it as it appears.
   useAnnounce(hanTyped ? PINYIN_ONLY : null);
   return (
     <View style={styles.dictation}>
@@ -343,12 +344,15 @@ export function Matching({
   rightOrder,
   moves,
   locked,
+  finishNote,
   onMove,
 }: {
   pairs: MatchingPair[];
   rightOrder: string[];
   moves: MatchingMove[];
   locked: boolean;
+  /** Said after the last pair, in the same announcement, so a host's own verdict is not a second read. */
+  finishNote?: string | null;
   onMove: (move: MatchingMove) => void;
 }) {
   const [picked, setPicked] = useState<{ side: Side; id: string } | null>(null);
@@ -392,7 +396,7 @@ export function Matching({
       focusAfter.current = move.leftId;
       const left = pairs.length - done.size - 1;
       AccessibilityInfo.announceForAccessibility(
-        `Đúng: ${spoken} là ${meaning.right}. ${left > 0 ? `Còn ${left} cặp.` : `Đã ghép xong cả ${pairs.length} cặp.`}`,
+        `Đúng: ${spoken} là ${meaning.right}. ${left > 0 ? `Còn ${left} cặp.` : `Đã ghép xong cả ${pairs.length} cặp.${finishNote ? ` ${finishNote}` : ''}`}`,
       );
     } else {
       setWrong(move);

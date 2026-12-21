@@ -37,7 +37,6 @@ export function MyReports() {
   const [moreFailed, setMoreFailed] = useState(false);
   const loading = useRef(false);
   useAnnounce(notice);
-  useAnnounce(moreFailed ? MY_REPORTS.moreFailed : null);
   // The button that opened the appeal is gone once it is sent: the screen reader goes to that report.
   const [sentId, setSentId] = useState<number | null>(null);
   const sentTitle = useRef<ComponentRef<typeof Text>>(null);

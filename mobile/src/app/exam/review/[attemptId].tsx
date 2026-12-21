@@ -34,6 +34,7 @@ import { useResource } from '../../../learn/use-resource';
 import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../../theme/tokens';
 import { Button } from '../../../ui/button';
 import { DictionaryBar, useLargeText } from '../../../ui/dictionary-bar';
+import { useAnnounce } from '../../../ui/use-announce';
 import { ExamPanel } from '../../../ui/exam-card';
 import { ExamChip } from '../../../ui/exam-chip';
 import { ExamReviewCard } from '../../../ui/exam-review-card';
@@ -93,6 +94,7 @@ function Review({ review, attemptId, scrollTo, jumpTo }: { review: ExamReview; a
 
   const summary = reviewSummary(review.questions);
   const visible = filterQuestions(review.questions, filter);
+  useAnnounce(visible.length === 0 ? REVIEW_EMPTY_FILTER_TEXT[filter] : null);
   const open = (orderIndex: number) => {
     scrollTo(listY.current + (cardY.current.get(orderIndex) ?? 0));
     focusing.current?.();
@@ -155,7 +157,7 @@ function Review({ review, attemptId, scrollTo, jumpTo }: { review: ExamReview; a
       </ExamPanel>
 
       {visible.length === 0 ? (
-        <Text accessibilityLiveRegion="polite" style={styles.empty}>
+        <Text style={styles.empty}>
           {REVIEW_EMPTY_FILTER_TEXT[filter]}
         </Text>
       ) : (

@@ -1,7 +1,7 @@
 /** Hồ sơ (M7.7c Pha G): the web profile page below 1024px, block by block (frontend learn/profile/page.tsx). */
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { DeviceEventEmitter, ScrollView, StyleSheet } from 'react-native';
+import { AccessibilityInfo, DeviceEventEmitter, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import PrivacyScreen from '../app/privacy';
@@ -924,15 +924,24 @@ describe('Hồ sơ: accessibility', () => {
     }
   });
 
-  it('announces what happened: the export line is a live region and a refused deletion is an alert', async () => {
-    await showServer((call) => (call.path === DELETION ? fail(400, 'INVALID_PASSWORD') : undefined));
-    await press(EXPORT_ROW);
-    await press('Gửi yêu cầu');
-    expect(screen.getByText(REQUESTED).props.accessibilityLiveRegion).toBeUndefined();
-    await press(DELETE_ROW);
-    await type(PASSWORD);
-    await confirmDeletion();
-    expect(deleteDialog().getByRole('alert').props.accessibilityLiveRegion).toBe('polite');
-    expect(field().props.accessibilityLabel).toBe(PASSWORD_LABEL);
+  it('announces what happened: the export line and a refused deletion are read out, with no live region', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    try {
+      await showServer((call) => (call.path === DELETION ? fail(400, 'INVALID_PASSWORD') : undefined));
+      await press(EXPORT_ROW);
+      await press('Gửi yêu cầu');
+      expect(screen.getByText(REQUESTED).props.accessibilityLiveRegion).toBeUndefined();
+      expect(say).toHaveBeenCalledWith(REQUESTED);
+      await press(DELETE_ROW);
+      await type(PASSWORD);
+      await confirmDeletion();
+      const alert = deleteDialog().getByRole('alert');
+      expect(alert.props.accessibilityLiveRegion).toBeUndefined();
+      expect(say).toHaveBeenLastCalledWith(expect.any(String));
+      expect(alert).toHaveTextContent(say.mock.calls.at(-1)![0]);
+      expect(field().props.accessibilityLabel).toBe(PASSWORD_LABEL);
+    } finally {
+      say.mockRestore();
+    }
   });
 });

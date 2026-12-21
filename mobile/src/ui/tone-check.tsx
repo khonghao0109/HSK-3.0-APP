@@ -59,7 +59,8 @@ export function ToneCheck({ wordId, uri, onOutcome }: { wordId: number; uri: str
     if (done) answered.current = true;
     return answered.current ? focusForScreenReader(done ? outcome.current : button.current) : undefined;
   }, [done]);
-  useAnnounce(error ?? (unsupported ? TONE_CHECK.unsupported : result ? result.syllables.map(spokenSyllable).join('. ') : withdrawn ? TONE_CHECK.withdrawn : null));
+  // ErrorAlert reads the error itself.
+  useAnnounce(unsupported ? TONE_CHECK.unsupported : result ? result.syllables.map(spokenSyllable).join('. ') : withdrawn ? TONE_CHECK.withdrawn : null);
 
   const run = async (task: (signal: AbortSignal) => Promise<void>, failed: (failure: unknown) => void) => {
     const signal = leaving.current?.signal;

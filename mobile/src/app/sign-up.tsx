@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type TextInputInstance } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, Text, View, type TextInputInstance } from 'react-native';
 import { PressScale } from '../ui/press-scale';
 
 import type { CurrentLegalDocument } from '../api/auth-contract';
@@ -82,6 +82,11 @@ export default function SignUpScreen() {
   }
 
   const toggleAgreed = () => setAgreed((value) => !value);
+  // The sentence is no PressScale, so TalkBack hears the flip here, as the checkbox says it.
+  const agreeBySentence = () => {
+    setAgreed(!agreed);
+    if (Platform.OS === 'android') AccessibilityInfo.announceForAccessibility(agreed ? 'Đã bỏ chọn' : 'Đã chọn');
+  };
   const consent = consentRequired ? (
     // The links stay outside the checkbox: a screen reader cannot reach inside one element (MB-02).
     <View style={styles.consent}>
@@ -97,7 +102,7 @@ export default function SignUpScreen() {
         {agreed ? <Text style={styles.tick}>✓</Text> : null}
       </PressScale>
       <Text style={styles.consentText}>
-        <Text onPress={pending ? undefined : toggleAgreed}>Tôi đã đọc và đồng ý với </Text>
+        <Text onPress={pending ? undefined : agreeBySentence}>Tôi đã đọc và đồng ý với </Text>
         <LegalLinks />
       </Text>
     </View>

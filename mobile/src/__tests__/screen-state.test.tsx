@@ -4,7 +4,7 @@
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LegalLinks } from '../ui/auth-chrome';
@@ -23,6 +23,8 @@ const groupOf = (node: Node) => {
   return up;
 };
 const retry = () => screen.getByRole('button', { name: 'Thử lại' });
+const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+beforeEach(() => say.mockClear());
 
 describe('a state with a way out', () => {
   it.each([
@@ -33,6 +35,9 @@ describe('a state with a way out', () => {
     await render(<ScreenState status={status} onRetry={onRetry} />);
     expect(groupOf(retry())).toBeNull();
     expect(groupOf(screen.getByText(message))?.props.accessibilityRole).toBe('alert');
+    // Read out once, by the StateBlock inside: no live region.
+    expect(groupOf(screen.getByText(message))?.props.accessibilityLiveRegion).toBeUndefined();
+    expect(say.mock.calls).toEqual([[message]]);
     await fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
@@ -43,6 +48,7 @@ describe('a state with a way out', () => {
     const message = groupOf(screen.getByText(STATE_TEXT.offline));
     expect(message?.props.accessibilityRole).toBe('alert');
     expect(message?.props.accessibilityLiveRegion).toBeUndefined();
+    expect(say.mock.calls).toEqual([[STATE_TEXT.offline]]);
   });
 
   it('does the same for a warning block with its own action', async () => {
@@ -54,11 +60,14 @@ describe('a state with a way out', () => {
     expect(groupOf(retry())).toBeNull();
     expect(groupOf(screen.getByText('Không tải được'))?.props.accessibilityRole).toBe('alert');
     expect(groupOf(screen.getByText('Thử lại sau.'))?.props.accessibilityRole).toBe('alert');
+    expect(groupOf(screen.getByText('Thử lại sau.'))?.props.accessibilityLiveRegion).toBeUndefined();
+    expect(say.mock.calls).toEqual([['Không tải được. Thử lại sau.']]);
   });
 
   it('does not announce a calm block as an alert', async () => {
     await render(<StateBlock icon="info" text="Sắp có" />);
     expect(groupOf(screen.getByText('Sắp có'))).toBeNull();
+    expect(say).not.toHaveBeenCalled();
   });
 });
 

@@ -225,7 +225,7 @@ describe('Ô chat: asking', () => {
     expect(call.signal?.aborted).toBe(true);
   });
 
-  it('reads a finished answer out on iOS and marks it as a live region for Android', async () => {
+  it('reads a finished answer out, with no live region', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
     const platform = jest.replaceProperty(Platform, 'OS', 'ios');
     await show(aiServer());
@@ -1155,8 +1155,8 @@ describe('Ô chat: reopening a long conversation reads its newest page first (Ph
       await fireEvent.press(control);
       await waitFor(() => expect(announce).toHaveBeenCalledWith('Chưa tải được tin nhắn cũ hơn.'));
       expect(screen.getByRole('button', { name: 'Chưa tải được tin nhắn cũ hơn. Thử lại' })).toBe(control);
-      // Android has no announcement: the control is a live region, so its new name is read wherever the focus is.
-      expect(control.props.accessibilityLiveRegion).toBe('polite');
+      // One mechanism on both platforms: the announcement, no live region.
+      expect(control.props.accessibilityLiveRegion).toBeUndefined();
       // A second failure, after "Thử lại", is read out again.
       expect(announce).toHaveBeenCalledTimes(1);
       await fireEvent.press(control);

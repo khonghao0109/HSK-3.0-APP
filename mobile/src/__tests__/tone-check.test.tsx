@@ -194,7 +194,7 @@ describe('the result', () => {
     expect(tiles).toEqual(['#effaf6', '#e2e7ee']);
   });
 
-  it('is read out: a live region, announced on iOS, with the focus on its title', async () => {
+  it('is read out: announced, no live region, with the focus on its title', async () => {
     const platform = jest.replaceProperty(Platform, 'OS', 'ios');
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
     const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => undefined);

@@ -273,7 +273,7 @@ export default function OcrScreen() {
             Kết quả nhận diện
           </Text>
           {choices.length ? (
-            <View style={styles.results} accessibilityRole="radiogroup" accessibilityLabel="Chọn chữ đúng" accessibilityLiveRegion="polite">
+            <View style={styles.results} accessibilityRole="radiogroup" accessibilityLabel="Chọn chữ đúng">
               {choices.map((hanzi) => (
                 <PressScale
                   key={hanzi}

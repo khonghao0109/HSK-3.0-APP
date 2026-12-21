@@ -32,13 +32,13 @@ export default function DictionaryScreen() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const input = useRef<TextInputInstance>(null);
   const large = useLargeText();
-  useAnnounce(toast ? TOAST_COMING_SOON : null);
   const soon = () => show(TOAST_COMING_SOON);
   const { query, answered, problem } = search;
 
   const failed = problem === 'offline' || problem === 'error';
   const heading = query === null ? 'Nhập từ cần tra' : answered && !failed ? `Kết quả (${answered.rows.length})` : 'Kết quả';
-  useAnnounce(problem === 'slow' ? SLOW_DOWN : answered && query !== null ? heading : null);
+  // Not while failed: ScreenState's StateBlock says the problem, and the heading would cut it off.
+  useAnnounce(problem === 'slow' ? SLOW_DOWN : answered && query !== null && !failed ? heading : null);
 
   let body;
   if (query === null || (!answered && !problem)) {

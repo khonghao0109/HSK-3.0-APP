@@ -449,7 +449,7 @@ describe('listening_choice', () => {
     await show(api.request);
     expect(await screen.findByText('Câu hỏi 5')).toBeTruthy();
     expect(api.request.mock.calls.some(([path]) => String(path).startsWith('/media/'))).toBe(false);
-    expect(screen.getByLabelText('Tốc độ phát 1×').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByLabelText('Tốc độ phát 1×').props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.getByText('0:03')).toBeTruthy();
     await press('Tốc độ phát 0,75×');
     expect(mockPlayer.setPlaybackRate).toHaveBeenLastCalledWith(0.75);

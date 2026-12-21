@@ -8,6 +8,7 @@ import { color, font, fontSize, hanText, space, semantic } from '../theme/tokens
 import { ExamClipStatus, ExamQuestionAudio } from './exam-question-audio';
 import { ArrangeSentence, Choices, FillBlank } from './exercise-bodies';
 import { ReadyQuestionImage } from './question-image';
+import { useAnnounce } from './use-announce';
 
 const HAN = /\p{Script=Han}/u;
 
@@ -42,6 +43,7 @@ export function ExamQuestionBody({
   onImageRetry: () => void;
 }) {
   const { question } = entry;
+  useAnnounce(error);
   const fill = question.type === 'fill_blank';
   return (
     <View style={styles.body}>
@@ -78,7 +80,7 @@ export function ExamQuestionBody({
         />
       )}
       {error ? (
-        <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
+        <Text accessible accessibilityRole="alert" style={styles.error}>
           {error}
         </Text>
       ) : null}

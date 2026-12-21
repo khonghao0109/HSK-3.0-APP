@@ -21,6 +21,7 @@ import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { PressScale } from '../../ui/press-scale';
 import { Rise } from '../../ui/rise';
+import { useAnnounce } from '../../ui/use-announce';
 import { ScreenState, STATE_TEXT } from '../../ui/screen-state';
 
 const MINUTES = [
@@ -59,6 +60,9 @@ export default function OnboardingPlan() {
   const saved = data ?? null;
   const chosenMinutes =
     minutes ?? (saved && MINUTES.some((m) => m.value === saved.dailyMinutes) ? saved.dailyMinutes : 15);
+  const tip = MINUTES.find((m) => m.value === chosenMinutes)?.tip;
+  // Read out when the learner picks a pace, not on arrival.
+  useAnnounce(minutes !== null ? (tip ?? null) : null);
   const chosenTime = time ?? saved?.reminderTime ?? '19:00';
   const chosenReminder = reminder ?? saved?.reminderEnabled ?? true;
   const purpose = isPurpose(params.purpose) ? params.purpose : (saved?.learningPurpose ?? 'communication');
@@ -164,9 +168,9 @@ export default function OnboardingPlan() {
                 ios_backgroundColor={semantic.trackOff}
               />
             </View>
-            <View testID="plan-tip" style={styles.tip} accessibilityLiveRegion="polite">
+            <View testID="plan-tip" style={styles.tip}>
               <Icon name="sparkles" size={24} color={color.amber500} />
-              <Text style={styles.tipText}>{MINUTES.find((m) => m.value === chosenMinutes)?.tip}</Text>
+              <Text style={styles.tipText}>{tip}</Text>
             </View>
           </Rise>
           {message ? <ErrorAlert message={MESSAGES[message]} /> : null}

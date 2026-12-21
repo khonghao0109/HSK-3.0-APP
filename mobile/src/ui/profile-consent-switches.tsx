@@ -12,6 +12,7 @@ import { CONSENT_SWITCHES, switchError, SWITCHES_UNAVAILABLE } from '../profile/
 import { color, font, fontSize, MIN_TOUCH, motion, semantic, space } from '../theme/tokens';
 import { ErrorAlert } from './alert';
 import { STATE_TEXT } from './screen-state';
+import { useAnnounce } from './use-announce';
 import { between, usePulse } from './use-motion';
 
 /** One block of Hồ sơ still on its way: the web page has no loading text, so only the app's label for screen readers. */
@@ -35,6 +36,8 @@ export function ProfileConsentSwitches() {
   useRefocus(() => {
     if (!Object.values(saving.current).some(Boolean)) retry();
   });
+
+  useAnnounce(!data && status !== 'loading' ? SWITCHES_UNAVAILABLE : null);
 
   const show = (type: OptionalConsentType, granted: boolean) =>
     setData((before) => before && { ...before, optional: [...before.optional.filter((entry) => entry.type !== type), { type, granted }] });
@@ -67,7 +70,7 @@ export function ProfileConsentSwitches() {
           <BlockLoading />
         ) : (
           // No guessed switches (web SW:58-64).
-          <Text accessibilityLiveRegion="polite" style={styles.hint}>
+          <Text style={styles.hint}>
             {SWITCHES_UNAVAILABLE}
           </Text>
         )}

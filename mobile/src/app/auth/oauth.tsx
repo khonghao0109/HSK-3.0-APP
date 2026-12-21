@@ -9,6 +9,7 @@ import { useSession } from '../../auth/session-context';
 import { goAfterSignIn } from '../../learn/onboarding-api';
 import { Button } from '../../ui/button';
 import { Rise } from '../../ui/rise';
+import { useAnnounce } from '../../ui/use-announce';
 import { font, fontSize, semantic } from '../../theme/tokens';
 
 /**
@@ -23,6 +24,9 @@ export default function OAuthReturnScreen() {
   const started = useRef(false);
   const usable = typeof code === 'string' && /^[A-Za-z0-9_-]{43}$/.test(code) && !!session.completeOAuth;
 
+  const problem = failed || !usable ? (failed ? OAUTH_EXCHANGE_FAILED : oauthErrorMessage(typeof error === 'string' ? error : undefined)) : null;
+  useAnnounce(problem ?? 'Đang đăng nhập…');
+
   useEffect(() => {
     if (started.current || !usable || typeof code !== 'string') return;
     started.current = true;
@@ -35,10 +39,10 @@ export default function OAuthReturnScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.body}>
-        {failed || !usable ? (
+        {problem ? (
           <Rise style={styles.parts}>
             <Text accessibilityRole="alert" style={styles.text}>
-              {failed ? OAUTH_EXCHANGE_FAILED : oauthErrorMessage(typeof error === 'string' ? error : undefined)}
+              {problem}
             </Text>
             <Button label="Về trang đăng nhập" onPress={() => router.replace('/sign-in')} />
           </Rise>
@@ -47,7 +51,7 @@ export default function OAuthReturnScreen() {
             <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <ActivityIndicator testID="oauth-busy" color={semantic.actionPrimary} />
             </View>
-            <Text accessibilityLiveRegion="polite" style={styles.text}>
+            <Text style={styles.text}>
               Đang đăng nhập…
             </Text>
           </View>

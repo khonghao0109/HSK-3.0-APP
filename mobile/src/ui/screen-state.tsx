@@ -24,7 +24,6 @@ export function StateBlock({
   tone = 'jade',
   title,
   text,
-  live = true,
   children,
 }: {
   icon: IconName;
@@ -32,15 +31,15 @@ export function StateBlock({
   title?: string;
   text: string;
   children?: ReactNode;
-  /** False when the caller announces the text itself (useAnnounce), so it is not read twice. */
-  live?: boolean;
 }) {
   const t = TONE[tone];
   const alert = tone !== 'jade';
+  // A warning or a failure reads itself out (use-announce.ts): callers do not announce it again.
+  useAnnounce(alert ? (title ? `${title}. ${text}` : text) : null);
   return (
     <Rise style={styles.state}>
       {/* Only the message is one element: iOS VoiceOver cannot reach a button inside an `accessible` view. */}
-      <View style={styles.message} accessible={alert} accessibilityRole={alert ? 'alert' : undefined} accessibilityLiveRegion={alert && live ? 'polite' : undefined}>
+      <View style={styles.message} accessible={alert} accessibilityRole={alert ? 'alert' : undefined}>
         <View style={[styles.icon, { backgroundColor: t.bg, borderColor: t.line }]}>
           <Icon name={icon} size={28.8} color={t.fg} />
         </View>
@@ -80,7 +79,6 @@ function Skeleton() {
 export function ScreenState({ status, title, compact, onRetry }: { status: ResourceStatus; title?: string; /** Inside a card or above a keyboard: no centring. */ compact?: boolean; onRetry: () => void }) {
   const { height } = useWindowDimensions();
   const text = status === 'offline' ? STATE_TEXT.offline : STATE_TEXT.error;
-  useAnnounce(status === 'offline' || status === 'error' ? (title ? `${title}. ${text}` : text) : null);
   if (status === 'loading' || status === 'ready') {
     return <Skeleton />;
   }
@@ -92,7 +90,6 @@ export function ScreenState({ status, title, compact, onRetry }: { status: Resou
         tone={status === 'offline' ? 'danger' : 'warn'}
         title={title}
         text={text}
-        live={false}
       >
         {/* The mockup's `.btn`: icon beside the word. The large button pins a leading icon over the label here. */}
         <Button label="Thử lại" size="md" style={styles.retry} leading={<Icon name="refresh" color={color.paper} />} onPress={onRetry} />

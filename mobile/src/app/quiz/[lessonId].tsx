@@ -107,6 +107,7 @@ function Quiz({
   );
 }
 
+const SAVING = 'Đang lưu kết quả bài học…';
 const RESULT_FAILED = 'Chưa lưu được kết quả bài học. Vui lòng thử lại.';
 
 /** Saves the finished lesson, then says so. */
@@ -137,15 +138,16 @@ function LessonResult({ lessonId, title, ready }: { lessonId: number; title: str
     once.current = true;
     run();
   }, [run]);
-  useAnnounce(save === 'saved' ? 'Đã hoàn thành bài học' : save === 'failed' ? RESULT_FAILED : null);
+  // "Đã hoàn thành bài học" is not said here: LessonComplete moves focus onto it, which reads it.
+  useAnnounce(save === 'saving' ? SAVING : save === 'failed' ? RESULT_FAILED : null);
   if (save === 'saved') return <LessonComplete lessonId={lessonId} title={title} />;
   return (
-    <View style={styles.center} accessibilityLiveRegion="polite">
+    <View style={styles.center}>
       <Text accessibilityRole="header" style={styles.title}>
         Bạn đã làm xong phần luyện tập
       </Text>
       <Text style={styles.text}>{title}</Text>
-      {save === 'saving' ? <Text style={styles.text}>Đang lưu kết quả bài học…</Text> : null}
+      {save === 'saving' ? <Text style={styles.text}>{SAVING}</Text> : null}
       {save === 'failed' ? (
         <>
           <Text accessibilityRole="alert" style={styles.text}>
@@ -173,7 +175,8 @@ function LessonComplete({ lessonId, title }: { lessonId: number; title: string }
   });
   const score = data && data.score !== null ? Math.round(data.score) : null;
   const next = data?.next;
-  useAnnounce(status === 'error' || status === 'offline' ? SUMMARY_FAILED : null);
+  const scoreLabel = score === null ? 'Chưa có điểm' : `Điểm ${score}%`;
+  useAnnounce(data ? scoreLabel : status === 'error' || status === 'offline' ? SUMMARY_FAILED : null);
   // The pressed button and the saving view are gone: the screen reader goes to the status.
   const done = useRef<ComponentRef<typeof Text>>(null);
   useEffect(() => focusForScreenReader(done.current), []);
@@ -186,13 +189,13 @@ function LessonComplete({ lessonId, title }: { lessonId: number; title: string }
         <Text accessibilityRole="header" style={styles.doneTitle}>
           {title}
         </Text>
-        {/* Always mounted: Android only reads changes of a live region that is already there. */}
-        <View testID="done-summary" accessibilityLiveRegion="polite" style={styles.summary}>
+        {/* The score and its failure are said by useAnnounce above. */}
+        <View testID="done-summary" style={styles.summary}>
           {data ? (
             <>
               <View>
                 <Medal>
-                  <Text accessible accessibilityLabel={score === null ? 'Chưa có điểm' : `Điểm ${score}%`} style={styles.score}>
+                  <Text accessible accessibilityLabel={scoreLabel} style={styles.score}>
                     {score === null ? '—' : score}
                     {score === null ? null : <Text style={styles.percent}>%</Text>}
                   </Text>

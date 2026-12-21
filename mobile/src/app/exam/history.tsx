@@ -22,6 +22,7 @@ import { Button } from '../../ui/button';
 import { DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
 import { ExamChip } from '../../ui/exam-chip';
 import { ScreenState, StaleBanner, StateBlock } from '../../ui/screen-state';
+import { useAnnounce } from '../../ui/use-announce';
 
 const LIST = '/exam';
 /** `levelCode` null: every level, the web default. */
@@ -87,6 +88,8 @@ export default function ExamHistoryScreen() {
     retry();
   };
 
+  // Read when a level or page changes the count, not on every render.
+  useAnnounce(data ? `${data.pagination.total} lần thi` : null);
   const note = data ? examHistoryPassNote(data.items, data.pagination.total) : null;
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -105,7 +108,7 @@ export default function ExamHistoryScreen() {
                   <ExamChip key={code} label={levelLabel(code)} checked={code === data.levelCode} onPress={() => read({ levelCode: code, page: 1 })} />
                 ))}
               </View>
-              <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.count}>{`${data.pagination.total} lần thi`}</Text>
+              <Text accessibilityRole="header" style={styles.count}>{`${data.pagination.total} lần thi`}</Text>
 
               {data.items.length === 0 ? (
                 data.levelCode === null ? (

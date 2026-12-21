@@ -25,6 +25,7 @@ import { Icon } from '../ui/icon';
 import { PressScale } from '../ui/press-scale';
 import { Rise } from '../ui/rise';
 import { ScreenState } from '../ui/screen-state';
+import { useAnnounce } from '../ui/use-announce';
 
 export default function NotificationsScreen() {
   const session = useSession();
@@ -51,6 +52,8 @@ export default function NotificationsScreen() {
 
   const on = chosen?.on ?? goal?.reminderEnabled ?? false;
   const time = chosen?.time ?? goal?.reminderTime ?? '19:00';
+  const denied = on && refused && !asking;
+  useAnnounce(denied ? REMINDER_DENIED : null);
 
   /** Saves the switch and time even when notifications are refused: the email then goes on (Q485). */
   const save = async (nextOn: boolean, nextTime: string) => {
@@ -118,8 +121,8 @@ export default function NotificationsScreen() {
                   ))}
                 </View>
               ) : null}
-              {on && refused && !asking ? (
-                <View style={styles.denied} accessibilityLiveRegion="polite">
+              {denied ? (
+                <View style={styles.denied}>
                   <Text style={styles.deniedText}>{REMINDER_DENIED}</Text>
                   <Button label={REMINDER_COPY.openSettings} size="md" variant="outline" onPress={() => void Linking.openSettings().catch(() => undefined)} />
                 </View>

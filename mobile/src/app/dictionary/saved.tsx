@@ -21,6 +21,7 @@ import { DictionaryBar } from '../../ui/dictionary-bar';
 import { ExamChip } from '../../ui/exam-chip';
 import { Icon } from '../../ui/icon';
 import { ScreenState, STATE_TEXT, StaleBanner, StateBlock } from '../../ui/screen-state';
+import { useAnnounce } from '../../ui/use-announce';
 
 const LEVELS: SavedWordsLevel[] = ['HSK1', 'HSK2', 'HSK3', 'HSK4', 'HSK5', 'HSK6', 'HSK7_9'];
 type Filter = { levelCode: SavedWordsLevel | null; q: string | null };
@@ -134,6 +135,9 @@ function SavedWords() {
     void loadMore();
   });
 
+  const count = data ? `${data.total} từ` : null;
+  // A search or a level filter changes the count: say the new one.
+  useAnnounce(count);
   const filtered = data !== null && (data.levelCode !== null || data.q !== null);
   // A failed read is told by the banner instead.
   const waiting = data !== null && (data.levelCode !== asked.levelCode || data.q !== asked.q) && first.status === 'ready';
@@ -187,7 +191,7 @@ function SavedWords() {
             {data ? (
               <>
                 <View style={styles.head}>
-                  <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.count}>{`${data.total} từ`}</Text>
+                  <Text accessibilityRole="header" style={styles.count}>{count}</Text>
                   <Text style={styles.note}>Đã lưu gần đây</Text>
                 </View>
                 <View accessibilityRole="radiogroup" accessibilityLabel="Lọc sổ từ theo cấp HSK" style={styles.chips}>

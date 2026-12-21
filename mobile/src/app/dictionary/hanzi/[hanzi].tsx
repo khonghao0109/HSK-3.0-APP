@@ -21,7 +21,6 @@ import { BarButton, DictionaryBar, useLargeText } from '../../../ui/dictionary-b
 import { Icon } from '../../../ui/icon';
 import { ScreenState, StateBlock } from '../../../ui/screen-state';
 import { useToast } from '../../../ui/toast';
-import { useAnnounce } from '../../../ui/use-announce';
 import { WordLink } from '../../../ui/word-sections';
 import { useReducedMotion } from '../../../ui/use-reduced-motion';
 import { Credit } from '../../../ui/writing-board';
@@ -80,15 +79,7 @@ function Hanzi({ hanzi }: { hanzi: string }) {
 
 function Page({ character }: { character: CharacterView }) {
   const { show, toast } = useToast({ tabbed: false });
-  const [message, setMessage] = useState<string | null>(null);
-  const announce = useCallback(
-    (text: string) => {
-      setMessage(text);
-      show(text);
-    },
-    [show],
-  );
-  useAnnounce(toast ? message : null);
+  const announce = show; // show() says the text itself (toast.tsx)
   const large = useLargeText();
   const { hanzi, pinyin, vietnamese, level, facts, strokes, strokeSource, words } = character;
   return (

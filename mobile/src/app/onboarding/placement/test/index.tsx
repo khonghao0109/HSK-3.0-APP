@@ -41,8 +41,8 @@ function PlacementTest() {
     if (focusTick > 0) return focusForScreenReader(heading.current);
     return undefined;
   }, [focusTick]);
-  useAnnounce(problem?.message ?? (notice ? NOTICES[notice] : info));
-  useAnnounce(quit.error);
+  // ErrorAlert reads the problem, the notice and the quit error itself; the info yields to them as before.
+  useAnnounce(problem || notice ? null : info);
   // A complaint and its "Thử lại" end the scrolling area, below the fold with large text: go there once
   // when they are laid out, and again when it comes back. Later layouts only mean it moved while the
   // learner edits above it.

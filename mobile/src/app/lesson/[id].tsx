@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 import {
   Image,
   Pressable,
@@ -33,7 +33,6 @@ import { ReportButton } from "../../ui/report-dialog";
 import { ProgressBar } from "../../ui/progress";
 import { TabBar } from "../../ui/tab-bar";
 import { useToast } from "../../ui/toast";
-import { useAnnounce } from "../../ui/use-announce";
 
 // Row numbers come from the lesson activity; without it the rows show titles only (no made-up counts).
 const ROWS: {
@@ -67,16 +66,7 @@ export default function LessonScreen() {
     locked?: string;
   }>();
   const { show, toast } = useToast();
-  // iOS does not read the toast by itself; only what a report answers needs saying, the lock toasts are on their rows.
-  const [said, setSaid] = useState<string | null>(null);
-  const announce = useCallback(
-    (text: string) => {
-      setSaid(text);
-      show(text);
-    },
-    [show],
-  );
-  useAnnounce(toast ? said : null);
+  const announce = show; // show() says the text itself (toast.tsx)
   const locked = params.locked === "1";
   const lessonId = Number(params.id);
   const open = useResource((session) => (locked ? Promise.resolve(null) : loadLesson(session, lessonId)));

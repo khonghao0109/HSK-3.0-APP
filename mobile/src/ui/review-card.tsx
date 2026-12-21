@@ -15,6 +15,7 @@ import { m03 } from './dictionary-bar';
 import { HanziCells } from './hanzi-cells';
 import { Icon } from './icon';
 import { focusForScreenReader } from './screen-reader-focus';
+import { useAnnounce } from './use-announce';
 import { useFollow } from './use-motion';
 
 const CEDICT_URL = 'https://www.mdbg.net/chinese/dictionary?page=cc-cedict';
@@ -27,6 +28,7 @@ const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
 function SayButton({ mediaId, hanzi }: { mediaId: number; hanzi: string }) {
   const { current, toggle } = useLessonAudio();
   const mine = current?.mediaId === mediaId ? current.phase : null;
+  useAnnounce(mine === 'error' ? AUDIO_ERROR : null);
   return (
     <View style={styles.sayWrap}>
       <PressScale
@@ -39,7 +41,7 @@ function SayButton({ mediaId, hanzi }: { mediaId: number; hanzi: string }) {
         {mine === 'loading' ? <ActivityIndicator size="small" color={color.paper} /> : <Icon name="volume" size={25} strokeWidth={2.2} color={color.paper} />}
       </PressScale>
       {mine === 'error' ? (
-        <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.sayError}>
+        <Text accessibilityRole="alert" style={styles.sayError}>
           {AUDIO_ERROR}
         </Text>
       ) : null}
@@ -68,7 +70,7 @@ function Card({ item, flipped, onFlip }: Props) {
   const face = useRef<ComponentRef<typeof View>>(null);
   // The graded card is gone: the screen reader goes to the new one (web focus rule).
   useEffect(() => focusForScreenReader(face.current), []);
-  // Said on Android too: both faces stay mounted, so no live region sees the answer arrive.
+  // Both faces stay mounted, so nothing appears to be read: the answer is said when the card turns.
   useEffect(() => {
     if (flipped) AccessibilityInfo.announceForAccessibility(`${view.meaning}. ${view.hanzi}, ${view.pinyin}`);
   }, [flipped, view.meaning, view.hanzi, view.pinyin]);

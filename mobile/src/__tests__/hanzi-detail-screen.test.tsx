@@ -151,7 +151,7 @@ describe('Chi tiết Hán tự', () => {
     expect(screen.queryByText(/Đã phát xong/)).toBeNull();
   });
 
-  it('reads a toast out on iOS, where live regions are not read', async () => {
+  it('reads a toast out on iOS', async () => {
     const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
     await show();
     await press('Lưu chữ 好 vào yêu thích');

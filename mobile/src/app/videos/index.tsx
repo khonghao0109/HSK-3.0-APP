@@ -15,6 +15,7 @@ import { font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../.
 import { Button } from '../../ui/button';
 import { DictionaryBar } from '../../ui/dictionary-bar';
 import { ExamChip } from '../../ui/exam-chip';
+import { useAnnounce } from '../../ui/use-announce';
 import { ScreenState, StaleBanner, StateBlock } from '../../ui/screen-state';
 import { durationLabel, tileText, VideoTile } from '../../ui/video-tile';
 
@@ -31,6 +32,8 @@ export default function VideoListScreen() {
     return { levels: levels.current, levelId, ...page };
   });
   const insets = useSafeAreaInsets();
+  // The count changes with the level chosen: said each time it does.
+  useAnnounce(data ? `${data.total} video` : null);
   const choose = (levelId: number | null) => {
     wanted.current = levelId;
     retry();
@@ -53,7 +56,7 @@ export default function VideoListScreen() {
                 ))}
               </View>
               <View style={styles.head}>
-                <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.count}>{`${data.total} video`}</Text>
+                <Text accessibilityRole="header" style={styles.count}>{`${data.total} video`}</Text>
                 <Text style={styles.note}>Có phụ đề Hán · Pinyin · Việt</Text>
               </View>
               {data.items.length === 0 ? (

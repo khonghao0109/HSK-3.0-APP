@@ -1,6 +1,7 @@
 /** Sổ từ (Q481; mockup mobile/saved-words.html MB-07, without "Lọc nâng cao"). */
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ComponentType } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import SavedWordsScreen from '../app/dictionary/saved';
@@ -155,11 +156,14 @@ describe('Sổ từ', () => {
   });
 
   it('asks the server for one level when its chip is chosen, and for all again with "Tất cả"', async () => {
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
     await show();
     await press('HSK 7–9', 'radio');
     expect(paths().at(-1)).toBe(`${PATH}?page=1&limit=20&levelCode=HSK7_9`);
     expect(screen.getByRole('radio', { name: 'HSK 7–9' }).props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.getByText('1 từ')).toBeTruthy();
+    expect(said).toHaveBeenLastCalledWith('1 từ');
+    said.mockRestore();
     expect(shown()).toEqual([13]);
     await press('Tất cả', 'radio');
     expect(paths().at(-1)).toBe(`${PATH}?page=1&limit=20`);

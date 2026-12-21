@@ -21,6 +21,7 @@ import { Button } from '../ui/button';
 import { HandwritingPad } from '../ui/handwriting-pad';
 import { ProgressBar } from '../ui/progress';
 import { TextField } from '../ui/text-field';
+import { useAnnounce } from '../ui/use-announce';
 
 const MODES: Record<SampleMode, { label: string; hint: string }> = {
   normal: { label: 'Viết bình thường', hint: 'Viết như bạn vẫn viết hằng ngày.' },
@@ -45,6 +46,7 @@ function Collector() {
   const [mode, setMode] = useState<SampleMode>('normal');
   const [session, setSession] = useState<Session | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  useAnnounce(notice);
   const [error, setError] = useState<string | null>(null);
 
   const begin = () => {
@@ -97,7 +99,7 @@ function Collector() {
           <ErrorAlert message={error} />
           <Button label="Bắt đầu viết" onPress={begin} />
           {notice ? (
-            <Text style={styles.notice} accessibilityLiveRegion="polite">
+            <Text style={styles.notice}>
               {notice}
             </Text>
           ) : null}
@@ -169,6 +171,7 @@ function Writing({ session, onNext, onStop }: { session: Session; onNext: (saved
 function Saved() {
   const [samples] = useState(readAll);
   const [done, setDone] = useState<string | null>(null);
+  useAnnounce(done);
   const [error, setError] = useState<string | null>(samples ? null : 'Không đọc được các mẫu đã lưu. Tệp được giữ nguyên trên máy.');
   if (samples?.length === 0) return null;
 
@@ -216,7 +219,7 @@ function Saved() {
         </View>
       ) : null}
       {done ? (
-        <Text style={styles.notice} accessibilityLiveRegion="polite">
+        <Text style={styles.notice}>
           {done}
         </Text>
       ) : null}

@@ -78,7 +78,8 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
   const latest = chat.bubbles.findLast((bubble) => bubble.fresh);
   // Q406: one rating block, under the last answer of the conversation.
   const newest = chat.bubbles.findLast((bubble) => bubble.role === 'model');
-  useAnnounce(latest?.text ?? null);
+  // The answer with every note the learner can see on it, read out once it is finished.
+  useAnnounce(latest ? [latest.outOfCurriculum ? CHAT.outOfCurriculum : '', latest.text, latest.incomplete ? CHAT.incomplete : ''].filter(Boolean).join(' ') : null);
 
   const submit = () => {
     // A second tap of a double tap finds the input emptied by the first: not an empty question.
@@ -206,7 +207,7 @@ function Answer({ bubble, latest, newest, onRate, onSaid }: { bubble: Bubble; la
             ))}
           </View>
         ) : (
-          // Android reads a finished answer here; iOS is told by `useAnnounce`.
+          // Read out by `useAnnounce` in the screen, notes included.
           <View key="answer" testID={latest ? 'assistant-answer-latest' : undefined} style={styles.card}>
             {bubble.outOfCurriculum ? <Text style={styles.tag}>{CHAT.outOfCurriculum}</Text> : null}
             <Text style={styles.answerText}>{bubble.text}</Text>
@@ -224,11 +225,11 @@ function Answer({ bubble, latest, newest, onRate, onSaid }: { bubble: Bubble; la
  * states, of one height: it keeps the screen reader's focus, and nothing is added above the message being read.
  */
 function Older({ state, onRead }: { state: 'idle' | 'loading' | 'failed'; onRead: () => void }) {
-  // iOS is told; on Android the control is a live region: its new name is read wherever the focus is.
+  // Said on both platforms; the control keeps the focus, so its new name is there to re-read.
   useAnnounce(state === 'failed' ? CHAT.olderFailed : null);
   const label = state === 'loading' ? CHAT.olderLoading : state === 'failed' ? `${CHAT.olderFailed} ${CHAT.retry}` : CHAT.older;
   return (
-    <PressScale testID="assistant-older" accessibilityRole="button" accessibilityLabel={label} accessibilityLiveRegion="polite" accessibilityState={{ busy: state === 'loading' }} onPress={state === 'loading' ? undefined : onRead} style={styles.older}>
+    <PressScale testID="assistant-older" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: state === 'loading' }} onPress={state === 'loading' ? undefined : onRead} style={styles.older}>
       <Text style={[styles.olderText, state === 'loading' && styles.olderWaiting]}>{label}</Text>
     </PressScale>
   );
@@ -236,9 +237,10 @@ function Older({ state, onRead }: { state: 'idle' | 'loading' | 'failed'; onRead
 
 /** One sentence about a message that did not go through, with what the learner can do about it. */
 function Notice({ text, children }: { text: string; children?: ReactNode }) {
+  useAnnounce(text);
   return (
     <View style={styles.notice}>
-      <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.warn}>
+      <View accessible accessibilityRole="alert" style={styles.warn}>
         <Text style={styles.warnText}>{text}</Text>
       </View>
       {children ? <View style={styles.actions}>{children}</View> : null}
@@ -248,11 +250,12 @@ function Notice({ text, children }: { text: string; children?: ReactNode }) {
 
 /** `.uxa-state` of assistant-states.html: the assistant cannot be asked for now. */
 function Halt({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+  useAnnounce(`${title}. ${text}`);
   return (
     <View style={styles.notice}>
       <View style={styles.answer}>
         <Avatar />
-        <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.warn, styles.answerColumn]}>
+        <View accessible accessibilityRole="alert" style={[styles.warn, styles.answerColumn]}>
           <Text style={styles.warnTitle}>{title}</Text>
           <Text style={styles.warnText}>{text}</Text>
         </View>

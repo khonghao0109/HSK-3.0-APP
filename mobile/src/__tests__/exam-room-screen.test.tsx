@@ -494,7 +494,7 @@ describe('the clock', () => {
     expect(screen.getByText('Chưa tải được kết quả')).toBeTruthy();
     expect(screen.getByText('Vui lòng thử lại sau ít phút.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Xem kết quả' })).toBeNull();
-    expect(announce).toHaveBeenCalledWith('Chưa tải được kết quả');
+    expect(announce).toHaveBeenCalledWith('Chưa tải được kết quả. Vui lòng thử lại sau ít phút.');
     await pass(120_000);
     expect(server.reads()).toHaveLength(4);
 

@@ -74,11 +74,14 @@ describe('PressScale state announcement', () => {
   it('forgets a press that changed nothing, so a later change from code stays quiet (review M-P6)', async () => {
     Platform.OS = 'android';
     const now = jest.spyOn(Date, 'now').mockReturnValue(10_000);
-    const { rerender } = await render(<PressScale testID="c" accessibilityRole="checkbox" accessibilityState={{ checked: true }} onPress={() => undefined} />);
-    await fireEvent.press(screen.getByTestId('c'));
-    now.mockReturnValue(15_000);
-    await rerender(<PressScale testID="c" accessibilityRole="checkbox" accessibilityState={{ checked: false }} onPress={() => undefined} />);
-    expect(announce).not.toHaveBeenCalled();
-    now.mockRestore();
+    try {
+      const { rerender } = await render(<PressScale testID="c" accessibilityRole="checkbox" accessibilityState={{ checked: true }} onPress={() => undefined} />);
+      await fireEvent.press(screen.getByTestId('c'));
+      now.mockReturnValue(15_000);
+      await rerender(<PressScale testID="c" accessibilityRole="checkbox" accessibilityState={{ checked: false }} onPress={() => undefined} />);
+      expect(announce).not.toHaveBeenCalled();
+    } finally {
+      now.mockRestore();
+    }
   });
 });

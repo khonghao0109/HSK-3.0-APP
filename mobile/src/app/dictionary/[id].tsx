@@ -1,7 +1,7 @@
 /** Chi tiết từ — mockups word.html and word-full.html, merged as the web page does (M7.7c Pha C). */
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,7 +24,6 @@ import { ScreenState, StateBlock } from '../../ui/screen-state';
 import { focusForScreenReader } from '../../ui/screen-reader-focus';
 import { SpeechNote } from '../../ui/speech-buttons';
 import { useToast } from '../../ui/toast';
-import { useAnnounce } from '../../ui/use-announce';
 import { WordMenu } from '../../ui/word-menu';
 import { WordSections } from '../../ui/word-sections';
 
@@ -84,15 +83,7 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
   const recorder = usePracticeRecorder(RECORD_LIMIT_MS.word);
   const recording = recorder.state === 'recording';
   const { show, toast } = useToast({ tabbed: false });
-  const [message, setMessage] = useState<string | null>(null);
-  const announce = useCallback(
-    (text: string) => {
-      setMessage(text);
-      show(text);
-    },
-    [show],
-  );
-  useAnnounce(toast ? message : null);
+  const announce = show; // show() says the text itself (toast.tsx)
   const save = useSaveWord(word, initialSaved, announce);
   const [traditional, setTraditional] = useState(false);
   const [menu, setMenu] = useState(false);

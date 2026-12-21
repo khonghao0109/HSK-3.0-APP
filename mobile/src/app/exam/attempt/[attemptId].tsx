@@ -59,7 +59,9 @@ export default function ExamRoomScreen() {
   const locked = lock !== null;
 
   useAnnounce(room.lowNotice ? EXAM_LOW_NOTICE : null);
-  useAnnounce(lock ? LOCK_TEXT[lock] : null);
+  useAnnounce(lock ? [LOCK_TEXT[lock], ...(room.unsaved > 0 ? [lock === 'submitted' ? EXAM_UNSAVED_BEFORE_SUBMIT : EXAM_UNSAVED_BEFORE_EXPIRY] : [])].join(' ') : null);
+  useAnnounce(room.offline ? EXAM_ROOM.offline : null);
+  useAnnounce(submit.busy ? EXAM_ROOM.submitting : null);
   useEffect(() => {
     if (room.notice) show(room.notice.text);
   }, [room.notice, show]);
@@ -179,7 +181,7 @@ export default function ExamRoomScreen() {
             <>
               {room.offline ? (
                 <View style={styles.offline}>
-                  <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.offlineMessage}>
+                  <View accessible accessibilityRole="alert" style={styles.offlineMessage}>
                     <Icon name="wifi-off" size={18} color={color.alertErrorText} />
                     <Text style={styles.offlineText}>{EXAM_ROOM.offline}</Text>
                   </View>
@@ -260,7 +262,7 @@ export default function ExamRoomScreen() {
         {room.unsaved > 0 ? <Text style={styles.dialogText}>{roomCopy.unsavedCount(room.unsaved)}</Text> : null}
         <ErrorAlert message={submit.error} />
         {submit.busy ? (
-          <Text accessibilityLiveRegion="polite" style={styles.dialogText}>
+          <Text style={styles.dialogText}>
             {EXAM_ROOM.submitting}
           </Text>
         ) : null}
@@ -293,7 +295,7 @@ function IconButton({ icon, label, onPress }: { icon: 'x' | 'arrow-left'; label:
 
 /** Why the room is locked and, once the server has a result (Q164), the way to it. */
 function Locked({ room, lock, attemptId, testId }: { room: ExamRoom; lock: ExamLock; attemptId: number; testId: number }) {
-  useAnnounce(room.resultUnconfirmed ? EXAM_RESULT.unavailableTitle : null);
+  useAnnounce(room.resultUnconfirmed ? `${EXAM_RESULT.unavailableTitle}. ${EXAM_RESULT.unavailableText}` : null);
   return (
     <View style={styles.locked}>
       {/* The message alone is one element: VoiceOver cannot reach a button inside an `accessible` view. */}

@@ -33,6 +33,7 @@ import { ExamChip } from '../../ui/exam-chip';
 import { Icon } from '../../ui/icon';
 import { ScreenState, StaleBanner, StateBlock } from '../../ui/screen-state';
 import { useToast } from '../../ui/toast';
+import { useAnnounce } from '../../ui/use-announce';
 
 /** `levelCode` null: the learner's own level (C16). */
 type Filters = { levelCode: string | null; skill: ExamSkill | null; sort: ExamSort; page: number };
@@ -68,6 +69,8 @@ export default function ExamListScreen() {
   });
   const [sorting, setSorting] = useState(false);
   const { show, toast } = useToast({ tabbed: false });
+  // Read when the filters change the result count, not on every render.
+  useAnnounce(data ? `${data.list.pagination.total} đề phù hợp` : null);
   const large = useLargeText();
   const insets = useSafeAreaInsets();
   // An attempt started or handed in on top of this screen changes its cards.
@@ -148,7 +151,7 @@ export default function ExamListScreen() {
                   <ExamChip key={skill} label={EXAM_SKILL_LABELS[skill]} checked={skill === data.skill} onPress={() => change({ skill })} />
                 ))}
               </View>
-              <Text accessibilityLabel={`${data.list.pagination.total} đề phù hợp`} accessibilityLiveRegion="polite" style={styles.count}>
+              <Text accessibilityLabel={`${data.list.pagination.total} đề phù hợp`} style={styles.count}>
                 <Text style={styles.countNumber}>{data.list.pagination.total}</Text> đề phù hợp
               </Text>
 

@@ -34,7 +34,7 @@ export function ExamListeningBar({ title, phase, remainingSeconds, positionRatio
         <Text style={[styles.status, phase === 'error' && styles.error]}>
           {status}
         </Text>
-        {/* Outside the live region: a ticking clock is not read out every second. */}
+        {/* Not announced: only the status is; a ticking clock read out every second is noise. */}
         {remainingSeconds !== null && phase !== 'ended' ? <Text style={styles.time}>{`Còn lại ${formatTimer(remainingSeconds)}`}</Text> : null}
         {phase === 'error' ? <Button label="Thử lại" variant="outline" size="md" onPress={onRetry} /> : null}
       </View>

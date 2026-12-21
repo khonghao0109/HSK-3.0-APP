@@ -42,7 +42,7 @@ export function DrillView({
     return verdict ? focusForScreenReader(goOn.current) : undefined;
   }, [verdict]);
   const kicker = `Ôn tập ${place}/${count} · ${NAMES[step.kind]}`;
-  // Matching announces each pair itself.
+  // Matching announces each pair itself, and the match verdict with its last pair (finishNote).
   useAnnounce(verdict && step.kind !== 'match' ? `${verdict.title}. ${verdict.text ?? ''}` : null);
   const frame = (body: ReactNode, check?: ReactNode) => (
     <>
@@ -67,7 +67,10 @@ type FrameProps<K> = {
 
 function MatchDrill({ step, title, headingRef, frame, onDone }: FrameProps<'match'> & { title: string }) {
   const [moves, setMoves] = useState<MatchingMove[]>([]);
-  const done = matchingProgress(moves).locked.size === step.pairs.length;
+  const matched = matchingProgress(moves).locked.size;
+  const done = matched === step.pairs.length;
+  // Misses so far; the move that finishes is a right one, so this is the final count then.
+  const mistakes = moves.length - matched;
   return frame(
     <>
       <Text ref={headingRef} accessibilityRole="header" style={styles.matchTitle}>
@@ -78,16 +81,17 @@ function MatchDrill({ step, title, headingRef, frame, onDone }: FrameProps<'matc
         rightOrder={step.rightOrder}
         moves={moves}
         locked={done}
+        finishNote={mistakes === 0 ? null : `Hoàn thành · Sai ${mistakes} lần.`}
         onMove={(move) => {
           const next = [...moves, move];
           setMoves(next);
           const right = matchingProgress(next).locked.size;
           if (right < step.pairs.length) return;
-          const mistakes = next.length - right;
+          const missed = next.length - right;
           onDone(
-            mistakes === 0
+            missed === 0
               ? { tone: 'right', title: 'Chính xác', text: `Bạn đã ghép đúng cả ${step.pairs.length} cặp.` }
-              : { tone: 'neutral', title: `Hoàn thành · Sai ${mistakes} lần`, text: null },
+              : { tone: 'neutral', title: `Hoàn thành · Sai ${missed} lần`, text: null },
           );
         }}
       />

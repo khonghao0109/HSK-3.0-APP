@@ -5,6 +5,7 @@ import { SPEECH_RATE, SPEECH_RATE_SLOW } from '../audio/chinese-voice';
 import { useLessonAudio } from '../audio/lesson-audio';
 import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
 import { Icon } from './icon';
+import { useAnnounce } from './use-announce';
 
 export const NO_VOICE =
   'Máy chưa có giọng đọc tiếng Trung nên không nghe được bằng giọng máy. Hãy cài giọng tiếng Trung trong phần Chuyển văn bản thành giọng nói của Cài đặt rồi mở lại bài.';
@@ -14,8 +15,9 @@ export const SPEECH_FAILED = 'Không đọc được bằng giọng máy. Thử 
 export function SpeechNote({ missing }: { missing: boolean }) {
   const { speechFailed } = useLessonAudio();
   const text = missing ? NO_VOICE : speechFailed ? SPEECH_FAILED : null;
+  useAnnounce(text);
   return text ? (
-    <Text accessibilityLiveRegion="polite" style={styles.note}>
+    <Text style={styles.note}>
       {text}
     </Text>
   ) : null;

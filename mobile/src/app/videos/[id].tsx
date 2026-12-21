@@ -182,15 +182,7 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
   }, [pause]);
   const recorder = usePracticeRecorder(RECORD_LIMIT_MS.sentence);
   const { show, toast } = useToast({ tabbed: false });
-  const [message, setMessage] = useState<string | null>(null);
-  const announce = useCallback(
-    (text: string) => {
-      setMessage(text);
-      show(text);
-    },
-    [show],
-  );
-  useAnnounce(toast ? message : null);
+  const announce = show;
 
   const onMessage = (event: WebViewMessageEvent) => {
     if (!isPlayerMessage(event.nativeEvent.url, PLAYER_ORIGIN, Platform.OS)) return;
@@ -229,6 +221,8 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
     void recorder.start();
   };
   const recording = recorder.state === 'recording';
+  // Said when the recording starts, is refused or fails; the ticking clock is never read out.
+  useAnnounce(recording ? `Đang ghi âm, tự dừng sau ${RECORD_LIMIT_MS.sentence / 1000} giây.` : recorder.state === 'denied' ? MIC_DENIED : recorder.state === 'failed' ? MIC_FAILED : null);
 
   return (
     <>
@@ -355,7 +349,7 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
                 })}
               </View>
             </View>
-            <Text accessibilityLiveRegion="polite" style={styles.fine}>{`Tốc độ ${speedLabel(rate)}`}</Text>
+            <Text style={styles.fine}>{`Tốc độ ${speedLabel(rate)}`}</Text>
 
             <View style={styles.row}>
               <Tool icon="mic" label="Shadowing (ghi âm)" selected={recording} onPress={() => (recording ? void recorder.stop() : record())} />
@@ -367,7 +361,7 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
               ) : null}
             </View>
             {recording || recorder.state === 'denied' || recorder.state === 'failed' ? (
-              <Text accessibilityLiveRegion="polite" style={styles.status}>
+              <Text style={styles.status}>
                 {recording ? `Đang ghi âm ${recordingClock(recorder.elapsedMs)}, tự dừng sau ${RECORD_LIMIT_MS.sentence / 1000} giây.` : recorder.state === 'denied' ? MIC_DENIED : MIC_FAILED}
               </Text>
             ) : null}

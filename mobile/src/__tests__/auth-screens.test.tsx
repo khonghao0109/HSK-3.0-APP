@@ -95,6 +95,27 @@ describe('sign-up consent (Q188, like the web)', () => {
     }
   });
 
+  it('on Android says the flip made by the agreement sentence, once each time', async () => {
+    const os = Platform.OS;
+    Platform.OS = 'android';
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    try {
+      mockLegal([terms]);
+      await wrap(fakeSession(), <SignUpScreen />);
+      const sentence = await screen.findByText('Tôi đã đọc và đồng ý với ', { normalizer: (text) => text });
+      await fireEvent.press(sentence);
+      expect(screen.getByRole('checkbox')).toBeChecked();
+      expect(say.mock.calls.filter(([text]) => text === 'Đã chọn')).toHaveLength(1);
+      await fireEvent.press(sentence);
+      expect(screen.getByRole('checkbox')).not.toBeChecked();
+      expect(say).toHaveBeenLastCalledWith('Đã bỏ chọn');
+      expect(say.mock.calls.filter(([text]) => text === 'Đã bỏ chọn')).toHaveLength(1);
+    } finally {
+      Platform.OS = os;
+      say.mockRestore();
+    }
+  });
+
   it('announces a taken email', async () => {
     mockLegal([]);
     const session = fakeSession({

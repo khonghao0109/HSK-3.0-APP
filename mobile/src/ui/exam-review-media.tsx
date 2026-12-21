@@ -10,11 +10,13 @@ import { EXAM_REVIEW } from '../exam/exam-review-model';
 import type { ReviewMedia } from '../exam/use-review-media';
 import { font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
 import { Icon } from './icon';
+import { useAnnounce } from './use-announce';
 
 /** Loading, or the web line for a media that cannot be loaded. */
 function Note({ text }: { text: string }) {
+  useAnnounce(text);
   return (
-    <Text accessibilityLiveRegion="polite" style={styles.note}>
+    <Text style={styles.note}>
       {text}
     </Text>
   );
