@@ -5644,8 +5644,8 @@ html:has(.learner-app) {
   gap: var(--sp-3);
   min-width: 0;
   padding: var(--sp-4);
-  background: var(--cream-50);
-  color: var(--ink-900);
+  background: var(--lp-bg);
+  color: var(--lp-ink);
   border-radius: var(--r-lg);
 }
 
@@ -5664,7 +5664,7 @@ html:has(.learner-app) {
   font-size: var(--fs-xl);
   font-weight: 600;
   line-height: 1.25;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   overflow-wrap: break-word;
 }
 
@@ -5693,7 +5693,7 @@ html:has(.learner-app) {
   margin: 0;
   font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 /* M5: `.uxa-part` rows are direct grid children of the panel (gap --sp-3);
@@ -5712,7 +5712,7 @@ html:has(.learner-app) {
 
 .learner-app .exi-part + .exi-part {
   padding-top: var(--sp-3);
-  border-top: 1px solid var(--cream-200);
+  border-top: 1px solid var(--lp-line);
 }
 
 .learner-app .exi-part__no {
@@ -5721,7 +5721,7 @@ html:has(.learner-app) {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--jade-800);
+  background: var(--lp-accent);
   color: var(--white);
   font-size: var(--fs-sm);
   font-weight: 500;
@@ -5730,7 +5730,7 @@ html:has(.learner-app) {
 .learner-app .exi-part__name {
   font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   overflow-wrap: break-word;
 }
 
@@ -5742,7 +5742,7 @@ html:has(.learner-app) {
 .learner-app .exi-part__score {
   font-size: var(--fs-sm);
   font-weight: 600;
-  color: var(--jade-800);
+  color: var(--lp-accent);
   white-space: nowrap;
 }
 
@@ -5752,10 +5752,10 @@ html:has(.learner-app) {
   justify-content: space-between;
   gap: var(--sp-2);
   padding-top: var(--sp-3);
-  border-top: 1px solid var(--cream-200);
+  border-top: 1px solid var(--lp-line);
   font-size: var(--fs-sm);
   font-weight: 600;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exi-fine {
@@ -5784,7 +5784,7 @@ html:has(.learner-app) {
   width: 1.125rem;
   height: 1.125rem;
   margin-top: 1px;
-  color: var(--jade-800);
+  color: var(--lp-accent);
 }
 
 .learner-app .exi-resume {
@@ -5813,7 +5813,7 @@ html:has(.learner-app) {
 .learner-app .exi-resume__title {
   font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exi-resume__meta {
@@ -5825,8 +5825,8 @@ html:has(.learner-app) {
 .learner-app .exi-resume__cta {
   grid-column: 1 / -1;
   width: 100%;
-  background: var(--jade-800);
-  border-color: var(--jade-800);
+  background: var(--lp-accent);
+  border-color: var(--lp-accent);
   color: var(--white);
 }
 
@@ -5851,8 +5851,8 @@ html:has(.learner-app) {
   display: grid;
   place-items: center;
   padding: var(--sp-6) var(--sp-4);
-  background: var(--cream-50);
-  color: var(--ink-900);
+  background: var(--lp-bg);
+  color: var(--lp-ink);
 }
 
 .learner-app .exi-nf__body {
@@ -5866,7 +5866,7 @@ html:has(.learner-app) {
 .learner-app .exi-nf__title {
   font-size: var(--fs-xl);
   font-weight: 600;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exi-nf__text {
@@ -6004,7 +6004,7 @@ html:has(.learner-app) {
   background: var(--surface-card);
   border: 1px solid var(--exam-line-soft);
   border-radius: 10px;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exr-hero:not(.is-nobadge) {
@@ -6026,7 +6026,7 @@ html:has(.learner-app) {
   line-height: 1.2;
   text-align: center;
   overflow-wrap: break-word;
-  color: var(--jade-800);
+  color: var(--lp-accent);
 }
 
 .learner-app .exr-hero__badge.is-fail {
@@ -6057,7 +6057,7 @@ html:has(.learner-app) {
   margin: 0;
   font-size: var(--fs-base);
   line-height: 1;
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 .learner-app .exr-score b {
@@ -6117,14 +6117,14 @@ html:has(.learner-app) {
   border-top: 1px solid var(--exr-meta-line);
   font-size: var(--fs-xs);
   line-height: 1.2;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exr-passline {
   margin: 0;
   font-size: var(--fs-xs);
   line-height: 1.2;
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 .learner-app .exr-chip {
@@ -6135,7 +6135,7 @@ html:has(.learner-app) {
   padding: 2px var(--sp-2);
   border-radius: 6px;
   background: var(--navy-100);
-  color: var(--navy-900);
+  color: var(--lp-ink);
   font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.5;
@@ -6159,8 +6159,8 @@ html:has(.learner-app) {
 }
 
 .learner-app .exr-badge.is-pass {
-  background: var(--jade-100);
-  color: var(--jade-800);
+  background: var(--lp-faint);
+  color: var(--lp-accent);
 }
 
 .learner-app .exr-badge.is-fail {
@@ -6209,7 +6209,7 @@ html:has(.learner-app) {
   font-weight: 600;
   line-height: 1.5;
   letter-spacing: normal;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   padding-left: var(--sp-1);
 }
 
@@ -6273,7 +6273,7 @@ html:has(.learner-app) {
   font-size: var(--fs-xs);
   font-weight: 500;
   line-height: 1.5;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   white-space: nowrap;
 }
 
@@ -6286,7 +6286,7 @@ html:has(.learner-app) {
   font-size: var(--fs-xs);
   font-weight: 400;
   line-height: 1.5;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   text-align: right;
   white-space: nowrap;
 }
@@ -6297,14 +6297,14 @@ html:has(.learner-app) {
   height: 11px;
   border: 0;
   border-radius: var(--r-pill);
-  background: var(--sand-300);
+  background: var(--lp-line);
   overflow: hidden;
   appearance: none;
 }
 
 .learner-app .exr-progress::-webkit-progress-bar {
   border-radius: var(--r-pill);
-  background: var(--sand-300);
+  background: var(--lp-line);
 }
 
 .learner-app .exr-progress::-webkit-progress-value {
@@ -6334,7 +6334,7 @@ html:has(.learner-app) {
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exr-weak__name {
@@ -6390,7 +6390,7 @@ html:has(.learner-app) {
   gap: var(--sp-2);
   min-height: 44px;
   padding: 0 var(--sp-1);
-  color: var(--jade-800);
+  color: var(--lp-accent);
   font-size: var(--fs-md);
   font-weight: 600;
   text-decoration: none;
@@ -6421,7 +6421,7 @@ html:has(.learner-app) {
   margin-top: 12px;
   font-size: var(--fs-xs);
   line-height: 1.45;
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 .learner-app .exr-actions {
@@ -6446,7 +6446,7 @@ html:has(.learner-app) {
   gap: 8px;
   min-width: 0;
   padding: var(--sp-3) var(--sp-2) var(--sp-4) var(--sp-3);
-  background: var(--cream-50);
+  background: var(--lp-bg);
   border-radius: 10px;
 }
 
@@ -6465,7 +6465,7 @@ html:has(.learner-app) {
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: normal;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exr-explain__all {
@@ -6491,7 +6491,7 @@ html:has(.learner-app) {
   font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 600;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exr-explain__badge {
@@ -6518,7 +6518,7 @@ html:has(.learner-app) {
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   overflow-wrap: break-word;
 }
 
@@ -6526,7 +6526,7 @@ html:has(.learner-app) {
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--stone-700);
+  color: var(--lp-muted);
   overflow-wrap: break-word;
 }
 
@@ -6534,7 +6534,7 @@ html:has(.learner-app) {
   padding: 0 2px;
   font-size: var(--fs-xs);
   line-height: 1.45;
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 /* Tablet/mobile rộng: 2 cột như mẫu ở 768 (trái 1fr, phải 143px, gap 11).
