@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
+import { PressScale } from './press-scale';
 import { AudioButton, modelSound, useLessonAudio } from '../audio/lesson-audio';
 import { RECORD_LIMIT_MS, usePracticeRecorder } from '../audio/practice-recorder';
 import { useSession } from '../auth/session-context';
@@ -90,7 +91,7 @@ export function MeaningQuiz({
           const mark = picked === null ? null : index === step.answer ? 'right' : checked ? 'wrong' : null;
           const spoken = mark === 'wrong' ? ', sai' : mark === 'right' ? (checked ? ', đúng' : ', đáp án đúng') : '';
           return (
-            <Pressable
+            <PressScale
               key={option}
               accessibilityRole="radio"
               accessibilityLabel={`${option}${spoken}`}
@@ -101,7 +102,7 @@ export function MeaningQuiz({
             >
               <Text style={[styles.optionText, mark === 'right' && styles.textRight, mark === 'wrong' && styles.textWrong]}>{option}</Text>
               {mark ? <Icon name={mark === 'right' ? 'check-circle' : 'x-circle'} size={20} color={mark === 'right' ? color.jade700 : color.red800} /> : null}
-            </Pressable>
+            </PressScale>
           );
         })}
       </View>

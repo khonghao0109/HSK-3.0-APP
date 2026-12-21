@@ -3,7 +3,10 @@
  * mockups; behaviour of the web lesson player). Everything is done by tapping.
  */
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+
+import { PressScale } from './press-scale';
+import { FocusHalo } from './text-field';
 
 import { AudioButton, useLessonAudio, type PlaybackRate } from '../audio/lesson-audio';
 import {
@@ -62,7 +65,7 @@ export function Choices({
         const mark: Mark = isAnswer || (checked && result?.correct) ? 'right' : checked && result ? 'wrong' : null;
         const spoken = isAnswer ? ', đáp án đúng' : mark === 'right' ? ', đúng' : mark === 'wrong' ? ', sai' : '';
         return (
-          <Pressable
+          <PressScale
             key={option.id}
             accessibilityRole="radio"
             accessibilityLabel={`${option.text}${spoken}`}
@@ -73,7 +76,7 @@ export function Choices({
           >
             <Text style={[choiceFont(option.text), mark === 'wrong' && styles.wrongText]}>{option.text}</Text>
             <MarkIcon mark={mark} />
-          </Pressable>
+          </PressScale>
         );
       })}
     </View>
@@ -121,7 +124,7 @@ export function ListeningAudio({ mediaId, duration, playLabel = 'Phát âm thanh
       <View style={styles.tools}>
         <View style={styles.speed}>
           {RATES.map((item) => (
-            <Pressable
+            <PressScale
               key={item.label}
               accessibilityRole="button"
               accessibilityLabel={`Tốc độ phát ${item.label}`}
@@ -130,7 +133,7 @@ export function ListeningAudio({ mediaId, duration, playLabel = 'Phát âm thanh
               style={[styles.tool, rate === item.rate && styles.toolOn]}
             >
               <Text style={[styles.toolText, rate === item.rate && styles.toolTextOn]}>{item.label}</Text>
-            </Pressable>
+            </PressScale>
           ))}
         </View>
         <AudioButton mediaId={mediaId} label="Nghe lại" text="Nghe lại" restart />
@@ -161,7 +164,7 @@ export function ArrangeSentence({
         {tokens.map((token) => {
           const used = placed.includes(token.id);
           return (
-            <Pressable
+            <PressScale
               key={token.id}
               accessibilityRole="button"
               accessibilityLabel={used ? `${token.text}, đã dùng` : `Thêm ${token.text}`}
@@ -171,7 +174,7 @@ export function ArrangeSentence({
               style={[styles.chip, styles.bankChip, used && styles.chipUsed]}
             >
               <Text style={[choiceFont(token.text), used && styles.hidden]}>{token.text}</Text>
-            </Pressable>
+            </PressScale>
           );
         })}
       </View>
@@ -180,7 +183,7 @@ export function ArrangeSentence({
         {placed.map((id) => {
           const token = tokens.find((t) => t.id === id);
           return token ? (
-            <Pressable
+            <PressScale
               key={id}
               accessibilityRole="button"
               accessibilityLabel={`Bỏ ${token.text} khỏi câu`}
@@ -190,7 +193,7 @@ export function ArrangeSentence({
               style={[styles.chip, result && (result.correct ? styles.optRight : styles.optWrong)]}
             >
               <Text style={choiceFont(token.text)}>{token.text}</Text>
-            </Pressable>
+            </PressScale>
           ) : null;
         })}
       </View>
@@ -225,7 +228,7 @@ export function FillBlank({
         <Text style={styles.blank}>{value.trim() || '　　　'}</Text>
         {after}
       </Text>
-      <TextInput
+      <HaloInput
         accessibilityLabel="Câu trả lời của bạn"
         value={value}
         onChangeText={onChange}
@@ -237,6 +240,27 @@ export function FillBlank({
         returnKeyType="done"
         style={styles.input}
       />
+    </View>
+  );
+}
+
+/** An answer field with the focus halo of text-field.tsx. */
+function HaloInput(props: TextInputProps & { accessibilityLabel: string }) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <View>
+      <TextInput
+        {...props}
+        onFocus={(event) => {
+          setFocused(true);
+          props.onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          props.onBlur?.(event);
+        }}
+      />
+      {focused ? <FocusHalo label={props.accessibilityLabel} /> : null}
     </View>
   );
 }
@@ -278,7 +302,7 @@ export function Dictation({
       <Text style={styles.label} importantForAccessibility="no" accessibilityElementsHidden>
         Câu bạn nghe được
       </Text>
-      <TextInput
+      <HaloInput
         accessibilityLabel="Câu bạn nghe được"
         placeholder={DICTATION_PLACEHOLDER[exercise.inputMode]}
         placeholderTextColor={semantic.textMuted}
@@ -384,7 +408,7 @@ export function Matching({
     const selected = picked?.side === side && picked.id === pair.id;
     const miss = missed(side, pair);
     return (
-      <Pressable
+      <PressScale
         ref={
           side === 'left'
             ? (node) => {
@@ -402,7 +426,7 @@ export function Matching({
         {side === 'left' && pair.leftReading ? <Text style={styles.reading}>{pair.leftReading}</Text> : null}
         <Text style={[choiceFont(text), miss && styles.wrongText]}>{text}</Text>
         <MarkIcon mark={matched ? 'right' : miss ? 'wrong' : null} />
-      </Pressable>
+      </PressScale>
     );
   };
 
@@ -432,7 +456,7 @@ export function Matching({
 
 const box = {
   borderWidth: 1,
-  borderColor: '#efe9e2',
+  borderColor: semantic.borderControl,
   borderRadius: 10,
   backgroundColor: color.paper,
   alignItems: 'center',
@@ -440,13 +464,13 @@ const box = {
 } as const;
 
 const styles = StyleSheet.create({
-  cn: { ...hanText, fontSize: fontSize.lg, color: '#111111', textAlign: 'center' },
-  vi: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: '#111111', textAlign: 'center' },
+  cn: { ...hanText, fontSize: fontSize.lg, color: semantic.textStrong, textAlign: 'center' },
+  vi: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong, textAlign: 'center' },
   wrongText: { color: color.red800 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   opt: { ...box, flexBasis: '47%', flexGrow: 1, minHeight: 54, padding: space[3] },
   optPicked: { borderWidth: 1.5, borderColor: color.jade700 },
-  optRight: { borderWidth: 1.5, borderColor: '#2f9c7f', backgroundColor: '#eef8f3' },
+  optRight: { borderWidth: 1.5, borderColor: semantic.trackOn, backgroundColor: semantic.surfaceFaint },
   optWrong: { borderWidth: 1.5, borderColor: color.red600, backgroundColor: color.red100 },
   mark: { position: 'absolute', top: -4, right: -4, width: 19, height: 19, borderRadius: radius.pill, backgroundColor: color.jade600, alignItems: 'center', justifyContent: 'center' },
   markWrong: { backgroundColor: color.red600 },
@@ -456,7 +480,7 @@ const styles = StyleSheet.create({
   times: { flexDirection: 'row', justifyContent: 'space-between' },
   time: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted, fontVariant: ['tabular-nums'] },
   wave: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 24, overflow: 'hidden' },
-  waveBar: { width: 2, borderRadius: 2, backgroundColor: '#d9d8dd' },
+  waveBar: { width: 2, borderRadius: 2, backgroundColor: semantic.borderStrong },
   waveHeard: { backgroundColor: color.jade800 },
   tools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: space[2] },
   speed: { flexDirection: 'row', gap: space[2] },
@@ -470,7 +494,7 @@ const styles = StyleSheet.create({
   dictationWarn: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: fontSize.sm * 1.5, color: color.red700 },
   answerRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH },
   empty: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
-  bank: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: space[3], borderBottomWidth: 1, borderColor: '#efe9e2' },
+  bank: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: space[3], borderBottomWidth: 1, borderColor: semantic.borderDefault },
   chip: { ...box, minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, paddingHorizontal: space[3] },
   bankChip: { backgroundColor: color.jade50, borderColor: color.jade50 },
   chipUsed: { backgroundColor: color.sand300, borderColor: color.sand300, opacity: 0.6 },

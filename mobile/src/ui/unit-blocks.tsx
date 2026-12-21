@@ -72,7 +72,7 @@ export function WordList({ words }: { words: LessonWord[] }) {
 }
 
 const CHIP: Record<GrammarChipRole, { backgroundColor: string; borderColor: string }> = {
-  subj: { backgroundColor: '#e5eefc', borderColor: '#e5eefc' },
+  subj: { backgroundColor: color.blue100, borderColor: color.blue100 },
   verb: { backgroundColor: color.jade50, borderColor: color.jade50 },
   key: { backgroundColor: color.amber100, borderColor: color.amber100 },
   mw: { backgroundColor: color.violet100, borderColor: color.violet100 },

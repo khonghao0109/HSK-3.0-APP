@@ -1,7 +1,8 @@
 /** The review drills that end a Từ vựng unit (vu-matching, vu-fill, vu-arrange-vi), graded on the phone (Q-G8). */
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { PressScale } from './press-scale';
 import { matchingProgress, type MatchingMove } from '../learn/exercise-model';
 import { arrangedRight, type DrillChip, type DrillStep } from '../learn/vocabulary-drills';
 import { color, font, fontSize, hanText, radius, semantic, space } from '../theme/tokens';
@@ -132,7 +133,7 @@ function FillDrill({ step, kicker, headingRef, frame, onDone }: FrameProps<'fill
           const mark = picked === null ? null : index === step.answer ? 'right' : checked ? 'wrong' : null;
           const spoken = mark === 'wrong' ? ', sai' : mark === 'right' ? (checked ? ', đúng' : ', đáp án đúng') : '';
           return (
-            <Pressable
+            <PressScale
               key={option.hanzi}
               accessibilityRole="radio"
               accessibilityLabel={`${option.hanzi} ${option.pinyin}${spoken}`}
@@ -146,7 +147,7 @@ function FillDrill({ step, kicker, headingRef, frame, onDone }: FrameProps<'fill
             >
               <ChipFace chip={option} big />
               {mark ? <Icon name={mark === 'right' ? 'check-circle' : 'x-circle'} size={18} color={mark === 'right' ? color.jade700 : color.red600} /> : null}
-            </Pressable>
+            </PressScale>
           );
         })}
       </View>
@@ -170,7 +171,7 @@ function ArrangeDrill({ step, kicker, headingRef, frame, verdict, onDone }: Fram
           const chip = step.chips[chipIndex];
           if (!chip) return null;
           return (
-            <Pressable
+            <PressScale
               key={chipIndex}
               accessibilityRole="button"
               accessibilityLabel={checked ? chip.hanzi : `Bỏ ${chip.hanzi}`}
@@ -180,7 +181,7 @@ function ArrangeDrill({ step, kicker, headingRef, frame, verdict, onDone }: Fram
               style={styles.token}
             >
               <ChipFace chip={chip} />
-            </Pressable>
+            </PressScale>
           );
         })}
       </View>
@@ -190,7 +191,7 @@ function ArrangeDrill({ step, kicker, headingRef, frame, verdict, onDone }: Fram
           if (!chip) return null;
           const used = placed.includes(chipIndex);
           return (
-            <Pressable
+            <PressScale
               key={chipIndex}
               accessibilityRole="button"
               accessibilityLabel={`Thêm ${chip.hanzi}`}
@@ -203,7 +204,7 @@ function ArrangeDrill({ step, kicker, headingRef, frame, verdict, onDone }: Fram
               style={[styles.token, used && styles.used]}
             >
               <ChipFace chip={chip} />
-            </Pressable>
+            </PressScale>
           );
         })}
       </View>

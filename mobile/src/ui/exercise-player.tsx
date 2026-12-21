@@ -4,7 +4,7 @@
  * fill_blank and arrange_sentence wait for "Xác nhận". Nothing is written before the learner answers.
  */
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAiStatus } from '../ai/use-ai-status';
 import type { Attempt } from '../api/attempt-contract';
@@ -35,7 +35,6 @@ import { Icon } from './icon';
 import { StateBlock } from './screen-state';
 import { SPEAKING, SpeakingExercise, type SpeakingStatus } from './speaking-exercise';
 import { focusForScreenReader } from './screen-reader-focus';
-import { useAnnounce } from './use-announce';
 
 export const SUBMIT_FAILED = 'Không gửi được câu trả lời. Vui lòng thử lại.';
 const SENTENCE_END = /[.。!?！？]$/u;
@@ -241,7 +240,10 @@ export function Question({
   const onward = useRef<ComponentRef<typeof View>>(null);
   const spoke = speaking && result !== null;
   useEffect(() => (spoke ? focusForScreenReader(onward.current) : undefined), [spoke]);
-  useAnnounce(spoken);
+  // Spoken on both platforms: TalkBack read nothing from a live region here (M-P6), so there is none.
+  useEffect(() => {
+    if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
+  }, [spoken]);
 
   const choiceResult =
     result && result.isCorrect !== null && isChoice
@@ -321,7 +323,7 @@ export function Question({
         )}
       </ScrollView>
       <View style={styles.foot}>
-        <View testID="feedback-live" accessibilityLiveRegion="polite">
+        <View testID="feedback-live">
           {feedback ? (
             <FeedbackCard tone={tone} title={feedback.title} text={feedback.text} answer={feedback.answer} />
           ) : sending && isChoice ? (
@@ -352,13 +354,14 @@ export function Question({
           <Button ref={onward} label="Tiếp tục" size="md" onPress={onNext} />
         ) : speaking ? (
           input.speaking === 'blocked' ? null : (
-            <Button label={sending ? SPEAKING.saving : 'Tiếp tục'} size="md" disabled={!answer || sending} onPress={() => void submit(answer)} />
+            <Button label={sending ? SPEAKING.saving : 'Tiếp tục'} size="md" busy={sending} disabled={!answer} onPress={() => void submit(answer)} />
           )
         ) : !sendsItself ? (
           <Button
             label={sending ? 'Đang kiểm tra…' : 'Xác nhận'}
             size="md"
-            disabled={!answer || sending}
+            busy={sending}
+            disabled={!answer}
             onPress={() => void submit(answer)}
           />
         ) : failed ? (

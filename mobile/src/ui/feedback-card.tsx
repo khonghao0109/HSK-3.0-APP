@@ -46,11 +46,11 @@ export function FeedbackCard({ tone, title, text, answer, unit = false }: Props)
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderWidth: 1, borderColor: '#e3ead8', borderRadius: radius.md, backgroundColor: '#f2f6ea' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: semantic.surfaceFaint },
   wrong: { borderColor: color.alertErrorBorder, backgroundColor: color.red100 },
   neutral: { borderColor: semantic.borderDefault, backgroundColor: color.paper },
   body: { flex: 1 },
-  title: { fontFamily: font.sansBold, fontSize: fontSize.md, color: '#0f6b4c' },
+  title: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textBrand },
   titleWrong: { color: color.red800 },
   titleNeutral: { color: semantic.textStrong },
   text: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textStrong },

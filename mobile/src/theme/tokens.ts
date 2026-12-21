@@ -25,6 +25,7 @@ export const color = {
   jade200: '#bfe9dc',
   jade100: '#dff4ed',
   blue600: '#1e64e0',
+  blue100: '#e5eefc',
   jade50: '#effaf6',
   cream50: mint.bg,
   cream100: mint.band,

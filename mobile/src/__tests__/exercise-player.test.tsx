@@ -1,6 +1,6 @@
 /** Kiểm tra (quiz/[lessonId]) through the activity player: M7.7b Pha 2b. */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import QuizScreen from '../app/quiz/[lessonId]';
@@ -191,8 +191,33 @@ describe('multiple choice', () => {
     expect(screen.getByText('Câu của bạn hoàn toàn đúng.')).toBeTruthy();
     expect(screen.queryByText(/Đáp án đúng/)).toBeNull();
     expect(screen.queryByText('Giải thích đúng.')).toBeNull();
-    expect(screen.getByTestId('feedback-live').props.accessibilityLiveRegion).toBe('polite');
+    expect(screen.getByTestId('feedback-live').props.accessibilityLiveRegion).toBeUndefined();
     expect(announce).toHaveBeenCalledWith('Chính xác. Câu của bạn hoàn toàn đúng.');
+  });
+
+  it('turns "Xác nhận" into a spinner while the answer is checked (M-P6)', async () => {
+    const api = backend({ exercises: [fill], results: ['hold'] });
+    await show(api.request);
+    await act(async () => fireEvent.changeText(await screen.findByLabelText('Câu trả lời của bạn'), '是'));
+    expect(screen.queryByTestId('button-busy')).toBeNull();
+    await press('Xác nhận');
+    expect(screen.getByTestId('button-busy')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Đang kiểm tra…' }).props.accessibilityState).toMatchObject({ disabled: true, busy: true });
+  });
+
+  it('on Android also speaks the verdict: TalkBack read nothing from the live region (M-P6)', async () => {
+    const os = Platform.OS;
+    Platform.OS = 'android';
+    try {
+      const api = backend({ results: [{ isCorrect: true, explanation: null, correctAnswer: { optionId: 'b' } }] });
+      await show(api.request);
+      await screen.findByText('Câu hỏi 1');
+      await press('二');
+      expect(announce).toHaveBeenCalledTimes(1);
+      expect(announce).toHaveBeenCalledWith('Chính xác. Câu của bạn hoàn toàn đúng.');
+    } finally {
+      Platform.OS = os;
+    }
   });
 
   it('after a miss shows the explanation and the correct option, and announces both (G3)', async () => {

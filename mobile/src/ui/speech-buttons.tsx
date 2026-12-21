@@ -59,7 +59,7 @@ export function ListenPad({ sentence }: { sentence: string }) {
 const styles = StyleSheet.create({
   pad: { gap: space[2] },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space[3] },
-  pill: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingHorizontal: space[5], borderWidth: 1, borderColor: color.blue600, borderRadius: radius.pill, backgroundColor: '#e5eefc' },
+  pill: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingHorizontal: space[5], borderWidth: 1, borderColor: color.blue600, borderRadius: radius.pill, backgroundColor: color.blue100 },
   slow: { borderColor: semantic.borderStrong, backgroundColor: color.paper },
   pillText: { fontFamily: font.sansSemiBold, fontSize: fontSize.base, color: color.blue600 },
   slowText: { color: semantic.textBody },
