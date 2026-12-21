@@ -456,10 +456,12 @@ describe('L-P6b: mistakes book and its session', () => {
   });
 });
 
-describe('L-P7a: dictionary search', () => {
+describe('L-P7a, L-P7b: dictionary search and word detail', () => {
   const search = [css, webCss].flatMap((source) =>
     declarations(source).filter(({ selector }) =>
-      /\.dict[-_]|> \.dict|\.m03-menu/u.test(selector),
+      /\.dict[-_]|> \.dict|\.m03-menu|\.word[-_ .:[]|\.word$|\.badge--lv/u.test(
+        selector,
+      ),
     ),
   );
 
@@ -480,7 +482,7 @@ describe('L-P7a: dictionary search', () => {
           ({ selector, decl }) =>
             !/\.appbar/u.test(selector) &&
             // Mint (jade-600) is fine for an edge, not behind small text.
-            /#[0-9a-f]{3,6}\b|var\(--white\)|^background:.*var\(--jade-600\)|rgb\(/iu.test(
+            /#[0-9a-f]{3,6}\b|var\(--(white|slate|blue)-?|^background:.*var\(--jade-600\)|rgb\(/iu.test(
               decl,
             ),
         )

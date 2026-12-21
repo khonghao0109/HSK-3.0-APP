@@ -4795,7 +4795,7 @@ html:has(.learner-app) {
   left: 11px;
   width: 19px;
   height: 19px;
-  color: var(--slate-500);
+  color: var(--lp-control);
   stroke-width: 1.7;
   pointer-events: none;
 }
@@ -5008,7 +5008,7 @@ html:has(.learner-app) {
   margin-left: auto;
   width: 15px;
   height: 15px;
-  color: var(--slate-700);
+  color: var(--lp-muted);
 }
 .learner-app .dict-more:hover {
   background: var(--cream-100);
@@ -5103,8 +5103,8 @@ html:has(.learner-app) {
   padding: 0 var(--sp-2);
   line-height: 1.64;
   border-radius: 6px;
-  background: var(--jade-600);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
   font-size: var(--fs-xs);
   font-weight: 500;
 }
@@ -5224,7 +5224,7 @@ html:has(.learner-app) {
   padding-top: var(--sp-2);
   border-top: 1px solid var(--m03-line-soft);
   font-size: var(--fs-xs);
-  color: var(--slate-700);
+  color: var(--lp-muted);
 }
 /* M3.4c Q315: the example's Vietnamese line (mẫu word-full .uxa-ex__vi). */
 .learner-app .word-ex__vi {
@@ -5294,9 +5294,9 @@ html:has(.learner-app) {
   background: var(--jade-50);
 }
 .learner-app .word-save[aria-pressed='true'] {
-  background: var(--jade-600);
-  border-color: var(--jade-600);
-  color: var(--white);
+  background: var(--action-primary);
+  border-color: var(--action-primary);
+  color: var(--action-primary-text);
 }
 .learner-app .word-bar .icon-btn {
   width: 42px;
