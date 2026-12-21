@@ -507,9 +507,18 @@
 /* ---------- Màn hẹp: hai màn tách (Q411) ---------- */
 @media (max-width: 1023px) {
   .learner-app .ast-list.is-secondary,
-  .learner-app .ast-panel.is-idle,
-  .learner-app .ast:has(.ast-list.is-secondary) .ast-pagehead {
+  .learner-app .ast-panel.is-idle {
     display: none;
+  }
+  /* L-P14: in a chat the page head is hidden from sight only, so the page
+     keeps its h1 for screen readers (axe page-has-heading-one). */
+  .learner-app .ast:has(.ast-list.is-secondary) .ast-pagehead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
