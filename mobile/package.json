@@ -35,6 +35,7 @@
     "expo-speech": "58.0.4",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "58.0.5",
+    "expo-system-ui": "~58.0.7",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-safe-area-context": "5.11.1",

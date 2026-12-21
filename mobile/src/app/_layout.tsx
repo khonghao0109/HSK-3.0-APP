@@ -1,5 +1,6 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import { useFonts } from 'expo-font';
 import { useEffect, useState } from 'react';
 import { useColorScheme, View } from 'react-native';
@@ -50,6 +51,10 @@ export default function RootLayout() {
   // The navigator's own ground (#f2f2f2 by default) shows between two screens: give it the canvas.
   const base = dark ? DarkTheme : DefaultTheme;
   const navigation = { ...base, colors: { ...base.colors, background: ground, card: ground } };
+  // The native window under the navigator shows for a frame on a tab change: paint it the canvas too (Q559).
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(ground);
+  }, [ground]);
   useSweepLeftoverTakes();
   useEffect(() => {
     const timer = setTimeout(() => setTimedOut(true), FONT_WAIT_MS);
