@@ -15,7 +15,7 @@
   color: var(--lp-ink);
 }
 
-/* Thanh tiêu đề navy của mobile (m04.css .m04-bar sau Q2). */
+/* Thanh tiêu đề của mobile (m04.css .m04-bar sau Q2; sáng từ Q556). */
 .learner-app .exl-mbar {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -23,10 +23,6 @@
   gap: var(--sp-2);
   min-height: 44px;
   padding: var(--sp-3) var(--sp-2) var(--sp-2) 0;
-}
-
-.learner-app .exl-mbar .icon-btn,
-.learner-app .exl-mbar .icon-btn .icon {
 }
 
 .learner-app .exl-mbar .icon-btn {

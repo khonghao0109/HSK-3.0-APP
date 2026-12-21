@@ -372,6 +372,156 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
           `${name} on ${surface}`,
         ).toBeGreaterThanOrEqual(3);
   });
+
+  /**
+   * Review pre-merge: a colour that is the same in both themes, put on a
+   * background that changes (or the reverse), loses its contrast on one side.
+   * Every rule of the learner CSS that sets a text colour is checked on both
+   * sides: against its own background, else against the card and the page.
+   */
+  it('review pre-merge: print stays light over a dark choice; the video focus ring shows on navy', () => {
+    const shell = readFileSync(
+      resolve(learnerDir, 'learner-shell.css'),
+      'utf8',
+    );
+    const print = declarations(shell).filter(
+      ({ atRules, decl }) =>
+        atRules.includes('@media print') && decl === 'color-scheme: light',
+    );
+    expect(print.map(({ selector }) => selector)).toEqual([
+      'html:has(.learner-app:is([data-theme], :not([data-theme])))',
+    ]);
+    // Same weight as html:has(.learner-app[data-theme='dark']), and later: it wins.
+    expect(shell.indexOf('@media print')).toBeGreaterThan(
+      shell.indexOf("html:has(.learner-app[data-theme='dark'])"),
+    );
+    expect(hex('--on-navy-focus', 1)).toBe('#62d3b6');
+    const navy = luminance('#0b1c46');
+    expect(
+      (luminance('#62d3b6') + 0.05) / (navy + 0.05),
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  it('review pre-merge: no text colour of the learner CSS falls below AA in either theme', () => {
+    const named: Record<string, string> = {
+      white: '#ffffff',
+      black: '#000000',
+    };
+    const expand = (h: string) =>
+      h.length === 4 ? `#${[...h.slice(1)].map((c) => c + c).join('')}` : h;
+    /** [light, dark] hex of a colour value, or null when not one opaque colour. */
+    const sides = (raw: string): [string, string] | null => {
+      const value = raw
+        .replace(/\s*!important$/u, '')
+        .trim()
+        .toLowerCase();
+      if (named[value]) return [named[value], named[value]];
+      if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/u.test(value))
+        return [expand(value), expand(value)];
+      const rgb =
+        /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)(?:\s*[/,]\s*([\d.]+%?))?\)$/u.exec(
+          value,
+        );
+      if (rgb) {
+        const alpha = rgb[4]
+          ? rgb[4].endsWith('%')
+            ? parseFloat(rgb[4]) / 100
+            : parseFloat(rgb[4])
+          : 1;
+        if (alpha < 0.9) return null;
+        const h = `#${[rgb[1], rgb[2], rgb[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
+        return [h, h];
+      }
+      const ref = /^var\((--[\w-]+)(?:,\s*(.+))?\)$/u.exec(value);
+      if (ref) {
+        const name = ref[1] ?? '';
+        if (all[name] !== undefined) return sides(all[name] ?? '');
+        return ref[2] ? sides(ref[2]) : null;
+      }
+      const pair = /^light-dark\((.+)\)$/u.exec(value);
+      if (pair) {
+        let depth = 0;
+        let cut = -1;
+        const body = pair[1] ?? '';
+        for (let i = 0; i < body.length; i += 1) {
+          if (body[i] === '(') depth += 1;
+          else if (body[i] === ')') depth -= 1;
+          else if (body[i] === ',' && depth === 0) cut = i;
+        }
+        if (cut < 0) return null;
+        const light = sides(body.slice(0, cut));
+        const dark = sides(body.slice(cut + 1));
+        return light && dark ? [light[0], dark[1]] : null;
+      }
+      return null;
+    };
+    const ratio = (one: string, two: string) => {
+      const [low = 0, high = 0] = [luminance(one), luminance(two)].sort(
+        (a, b) => a - b,
+      );
+      return (high + 0.05) / (low + 0.05);
+    };
+    const card = sides('var(--lp-card)');
+    const page = sides('var(--lp-bg)');
+    if (!card || !page) throw new Error('no page tokens');
+    // Kept on purpose, with the reason.
+    const EXEMPT = new Set([
+      // A disabled option: WCAG 1.4.3 does not apply to inactive controls.
+      ".learner-app .ex.ext .uxb-opt[aria-disabled='true']",
+    ]);
+    const found: string[] = [];
+    for (const { file, source } of allLearnerCss) {
+      const rules = new Map<string, Record<string, string>>();
+      for (const { selector, decl, atRules } of declarations(source)) {
+        if (
+          atRules.some((at) => /print|forced-colors|prefers-contrast/u.test(at))
+        )
+          continue;
+        const colon = decl.indexOf(':');
+        const prop = decl.slice(0, colon).trim();
+        if (!['color', 'background', 'background-color'].includes(prop))
+          continue;
+        const key = `${atRules.join(' ')} ${selector.replace(/\s+/gu, ' ')}`;
+        const rule = rules.get(key) ?? {};
+        rule[prop === 'color' ? 'color' : 'background'] = decl
+          .slice(colon + 1)
+          .trim();
+        rules.set(key, rule);
+      }
+      for (const [key, rule] of rules) {
+        if (!rule.color) continue;
+        const text = sides(rule.color);
+        if (!text) continue;
+        const back = rule.background ? sides(rule.background) : null;
+        const fixed = text[0] === text[1];
+        const pairs: Array<[string, string, string]> = back
+          ? [
+              ['light', text[0], back[0]],
+              ['dark', text[1], back[1]],
+            ]
+          : rule.background || !fixed
+            ? []
+            : [
+                ['dark card', text[1], card[1]],
+                ['dark page', text[1], page[1]],
+              ];
+        // Icons, art and marks are graphics: 3:1 (WCAG 1.4.11).
+        const last = key.split(' ').at(-1) ?? '';
+        const need =
+          /__(art|img|icon|ico|dot|mark)\b|__rec|^\.icon$|play/u.test(last)
+            ? 3
+            : 4.5;
+        for (const [side, fg, bg] of pairs) {
+          const value = ratio(fg, bg);
+          if (value < need && !EXEMPT.has(key.trim()))
+            found.push(
+              `${file} | ${key.trim()} | ${side} ${fg} on ${bg} = ${value.toFixed(2)}`,
+            );
+        }
+      }
+    }
+    expect(found).toEqual([]);
+  });
 });
 
 describe('L-F2b3: shared parts are defined once', () => {
@@ -1103,7 +1253,8 @@ describe('UI-UP 2b2: mock exam and placement W-xx', () => {
   });
 
   it('W-07: exam-take error text is cinnabar-700 (5,18:1, Q79)', () => {
-    expect(tokens['--cinnabar-700']).toBe('#c2410c');
+    // L-Z: the light side stays #c2410c; dark as --action-danger.
+    expect(tokens['--cinnabar-700']).toBe('light-dark(#c2410c, #ff9a82)');
     expect(ruleDecls('.learner-app .ext-error')).toContain(
       'color: var(--cinnabar-700)',
     );

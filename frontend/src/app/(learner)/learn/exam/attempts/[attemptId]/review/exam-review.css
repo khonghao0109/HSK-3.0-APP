@@ -98,7 +98,7 @@
 }
 
 .learner-app .exv-sum__item--flag .exv-sum__icon {
-  color: var(--text-on-amber);
+  color: var(--state-icon-warn-fg);
 }
 
 .learner-app .exv-sum__item b {
@@ -469,8 +469,8 @@
 }
 
 .learner-app .exv-opt.is-correct .exv-opt__letter {
-  background: var(--lp-icon);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
 }
 
 .learner-app .exv-opt.is-chosen:not(.is-correct) {
@@ -480,7 +480,7 @@
 
 .learner-app .exv-opt.is-chosen:not(.is-correct) .exv-opt__letter {
   background: var(--ex-wrong-text);
-  color: var(--white);
+  color: var(--action-primary-text);
 }
 
 .learner-app .exv-opt__mark {

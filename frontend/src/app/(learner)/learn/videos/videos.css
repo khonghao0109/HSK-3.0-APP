@@ -152,7 +152,7 @@
   height: 44px;
   border-radius: 50%;
   background: rgb(255 255 255 / 92%);
-  color: var(--lp-ink);
+  color: var(--on-light-ink);
 }
 .learner-app .vid-thumb__time,
 .learner-app .vid-stage__time,
@@ -232,11 +232,12 @@
   border: 0;
   border-radius: 50%;
   background: rgb(255 255 255 / 94%);
-  color: var(--lp-ink);
+  color: var(--on-light-ink);
   cursor: pointer;
 }
 .learner-app .vid-stage__play:focus-visible {
-  outline: 3px solid var(--lp-grid);
+  /* The stage is navy in both themes: a fixed mint ring (9:1 on navy). */
+  outline: 3px solid var(--on-navy-focus);
   outline-offset: 3px;
 }
 .learner-app .vid-stage__error {

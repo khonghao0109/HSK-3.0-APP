@@ -651,7 +651,7 @@
   }
   .learner-app .rvo-cal__table td[data-l='3'] > span {
     background: var(--jade-800);
-    color: var(--text-on-brand);
+    color: var(--action-primary-text);
     font-weight: 600;
   }
   .learner-app .rvo-cal__table td[data-l='4'] > span,

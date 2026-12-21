@@ -29,8 +29,10 @@ html:has(.learner-app[data-theme='light']) {
 html:has(.learner-app[data-theme='dark']) {
   color-scheme: dark;
 }
+/* Paper is white: light even when the visitor chose dark. The :is() matches
+   the specificity of the [data-theme] rules above (as learner-onboarding.css). */
 @media print {
-  html:has(.learner-app) {
+  html:has(.learner-app:is([data-theme], :not([data-theme]))) {
     color-scheme: light;
   }
 }

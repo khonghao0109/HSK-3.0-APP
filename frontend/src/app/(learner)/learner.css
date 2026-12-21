@@ -27,6 +27,10 @@
   --cream-200: var(--lp-line);
   --paper: var(--lp-card);
   --white: #ffffff;
+  /* Ink for a surface light in both themes: amber flags, the white play disc (review pre-merge). */
+  --on-light-ink: #0b1c46;
+  /* Focus ring on a surface navy in both themes (the video stage). */
+  --on-navy-focus: #62d3b6;
 
   --sand-350: var(--lp-line);
   --sand-300: var(--lp-line);
@@ -37,18 +41,18 @@
   --stone-700: var(--lp-muted);
   --ink-900: var(--lp-ink);
 
-  --cinnabar-600: #d4502b;
-  --cinnabar-500: #e2553a;
+  --cinnabar-600: light-dark(#d4502b, #ff9a82);
+  --cinnabar-500: light-dark(#e2553a, #ff9a82);
   /* Q79: small text in cinnabar (5.18:1 on white; 500 and 600 fall short). */
-  --cinnabar-700: #c2410c;
+  --cinnabar-700: light-dark(#c2410c, #ff9a82);
   --red-700: #c0392b;
-  --red-600: #e0453a;
+  --red-600: light-dark(#e0453a, #ff8a7e);
   --red-100: light-dark(#fdeceb, #3b1f20);
   --amber-500: #f5b40a;
-  --amber-100: #fff4d6;
+  --amber-100: light-dark(#fff4d6, #33290f);
   --orange-500: #f08a24;
   --blue-600: #1e64e0;
-  --blue-100: #e5eefc;
+  --blue-100: light-dark(#e5eefc, #172a47);
   --violet-700: #5a43b8; /* lesson-units mockup text on violet-100, Q69 */
   --violet-600: #7b61d9;
 
@@ -66,9 +70,9 @@
   --navy-950-a40: rgb(7 20 48 / 40%);
 
   --text-body: var(--lp-text);
-  --alert-error-text: #9b2a22;
+  --alert-error-text: light-dark(#9b2a22, #ffb0a8);
   --alert-error-border: var(--red-200);
-  --alert-info-text: #1a4fae;
+  --alert-info-text: light-dark(#1a4fae, #8ab4ff);
 
   /* M4.2b 2b-3: exam-take palette, values measured from mockup m04/ux-b.
      (--text-strong đã có sẵn ở khối token chung = var(--navy-900).) */
@@ -87,8 +91,8 @@
   --exam-legend-todo-line: var(--sand-400);
   /* M4.5 B2c (Q225): hộp "Mẹo" của màn xem lại trước khi nộp, đo từ
      docs/ui_reference/mobile/exam-review.html (.rv-tip). */
-  --exam-tip-bg: #dbe8f6;
-  --exam-tip-border: #c9dcf0;
+  --exam-tip-bg: light-dark(#dbe8f6, #172a47);
+  --exam-tip-border: light-dark(#c9dcf0, #2a4470);
   /* M3: khe đáy vùng nội dung web để ô lưới cuối không chui dưới footer
      sticky giữa chừng cuộn (đo bằng check che khuất của measure4). */
   --exam-foot-clearance: 96px;
@@ -206,7 +210,7 @@
 
   /* Q154: chữ "Trung bình" trên --amber-100 (6,6:1, đạt AA); token chữ amber
      chưa có trong bảng gốc. */
-  --text-on-amber: #7a5300;
+  --text-on-amber: light-dark(#7a5300, #f3cf7a);
 
   /* UI-UP Pha 1: đúng/sai dùng chung cho luyện tập, ôn tập, thi. L-P4a: cả
      hai theme (chữ ≥ 4,5:1 trên nền của nó). */
@@ -1210,7 +1214,7 @@ html:has(.learner-app) {
   padding: 1px 8px;
   border-radius: var(--r-pill);
   background: var(--amber-100);
-  color: #7a5300;
+  color: var(--text-on-amber);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -1323,8 +1327,8 @@ html:has(.learner-app) {
 }
 
 .learner-app .levels button[aria-checked='true'] {
-  background: var(--jade-600);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
   font-weight: 500;
   box-shadow: 0 0 0 3px var(--jade-100);
 }
@@ -5620,10 +5624,6 @@ html:has(.learner-app) {
   padding: var(--sp-3) var(--sp-2) var(--sp-2) 0;
 }
 
-.learner-app .exi-mbar .icon-btn,
-.learner-app .exi-mbar .icon-btn .icon {
-}
-
 /* M6 (m04.css:70-72 `.ex .m04-bar > a` + `> a .icon`): 30px icon, 1.7
    stroke, -2px nudge. Scoped by class (repo precedent) instead of the
    positional selector; the `.icon-btn` box keeps its ≥44px target. */
@@ -5910,8 +5910,8 @@ html:has(.learner-app) {
    --------------------------------------------------------------------------- */
 .learner-app {
   /* Bảng màu riêng của trang kết quả (đo từ mockup + kiểm AA). */
-  --exr-jade-text: #1d7d3c;
-  --exr-jade-unit: #1f6b38;
+  --exr-jade-text: light-dark(#1d7d3c, #7fdcbf);
+  --exr-jade-unit: light-dark(#1f6b38, #7fdcbf);
   --exr-blue-fill: #1f6fd6;
   --exr-orange-fill: #b26a00;
   --exr-weak-low-bg: #fde4df;
@@ -6778,7 +6778,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .uxb-seg__btn.is-on {
-  background: var(--jade-700);
+  background: var(--action-primary);
   color: var(--action-primary-text);
 }
 
@@ -7152,7 +7152,7 @@ html:has(.learner-app) {
 
 .learner-app .ext .uxb-opt[aria-checked='true'] .uxb-opt__key {
   border-color: var(--lp-icon);
-  background: var(--lp-icon);
+  background: var(--action-primary);
   color: var(--action-primary-text);
 }
 
@@ -8065,7 +8065,7 @@ html:has(.learner-app) {
     background: var(--amber-500);
     border-color: var(--amber-500);
     box-shadow: none;
-    color: var(--lp-ink);
+    color: var(--on-light-ink);
   }
 
   .learner-app .ex.ext .uxb-qcell[aria-current='step'] {
@@ -8476,7 +8476,7 @@ html:has(.learner-app) {
 
 .learner-app .extr-legend__ico--flagged {
   background: var(--amber-500);
-  color: var(--lp-ink);
+  color: var(--on-light-ink);
 }
 
 .learner-app .extr-legend__ico .icon {
@@ -8557,7 +8557,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .extr-cell.is-done {
-  background: var(--lp-icon);
+  background: var(--action-primary);
   border-color: var(--lp-accent);
   border-style: solid;
   color: var(--action-primary-text);
@@ -8567,7 +8567,7 @@ html:has(.learner-app) {
   background: var(--amber-500);
   border-color: color-mix(in srgb, var(--amber-500) 70%, var(--lp-muted));
   border-style: solid;
-  color: var(--lp-ink);
+  color: var(--on-light-ink);
 }
 
 .learner-app .extr-cell__flag {
@@ -9843,7 +9843,7 @@ html:has(.learner-app) {
   height: 2.25rem;
   border-radius: 50%;
   background: var(--jade-800);
-  color: var(--white);
+  color: var(--action-primary-text);
   font-weight: 700;
 }
 
