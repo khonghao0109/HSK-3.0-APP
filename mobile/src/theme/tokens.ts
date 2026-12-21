@@ -146,6 +146,9 @@ export const m03 = {
   blueInk: '#1a4cae',
 } as const;
 
+/** The 米 grid of the writing board (ux-a.css `.uxa-board__grid--solid`, `--uxa-grid`). */
+export const hanziGrid = { solid: '#e7c3be', dashed: '#d9a8a2' } as const;
+
 /** m03.css heat 1–5 of the review calendar; the darkest carries white digits. */
 export const reviewHeat = ['transparent', '#e3f4eb', '#d2ebde', '#a7dcc4', '#5bc298', color.jade800] as const;
 

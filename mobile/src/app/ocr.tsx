@@ -9,7 +9,8 @@ import { CameraView } from 'expo-camera';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressScale } from '../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { askConsentIfRequired } from '../auth/app-session';
@@ -191,7 +192,7 @@ export default function OcrScreen() {
       {/* RN 0.88: on iOS only "tabbar" carries UIAccessibilityTraitTabBar, read "tab, 1 of 2"; Android reads "tablist". */}
       <View style={styles.tabs} accessibilityRole={Platform.OS === 'ios' ? 'tabbar' : 'tablist'} accessibilityLabel="Cách nhập chữ">
         {TABS.map((item) => (
-          <Pressable
+          <PressScale
             key={item.key}
             accessibilityRole="tab"
             accessibilityLabel={item.label}
@@ -200,7 +201,7 @@ export default function OcrScreen() {
             style={[styles.tab, tab === item.key && styles.tabOn]}
           >
             <Text style={[styles.tabText, tab === item.key && styles.tabTextOn]}>{item.label}</Text>
-          </Pressable>
+          </PressScale>
         ))}
       </View>
       {/* A stroke dragged the page along (iOS bounce), and a finger landing while it bounced back only stopped it: the
@@ -217,7 +218,7 @@ export default function OcrScreen() {
                 <SideButton icon="zap-fill" text={flash ? 'Bật' : 'Tắt'} label={`Đèn flash: ${flash ? 'bật' : 'tắt'}`} onPress={() => setFlash((on) => !on)} />
                 <SideButton icon="image" text="Thư viện" label="Thư viện" disabled={busy} onPress={() => void pick()} />
               </View>
-              <Pressable
+              <PressScale
                 accessibilityRole="button"
                 accessibilityLabel="Chụp ảnh"
                 accessibilityState={{ disabled: busy }}
@@ -225,9 +226,9 @@ export default function OcrScreen() {
                 onPress={() => void shoot()}
                 style={[styles.shoot, busy && styles.shootBusy]}
               >
-                <Icon name="camera" size={22} color="#ffffff" />
+                <Icon name="camera" size={22} color={color.paper} />
                 <Text style={styles.shootText}>Chụp ảnh</Text>
-              </Pressable>
+              </PressScale>
             </View>
           ) : access === 'checking' ? null : (
             <View style={styles.box}>
@@ -253,9 +254,9 @@ export default function OcrScreen() {
               />
             </View>
             {/* Q466: for whoever cannot draw. */}
-            <Pressable accessibilityRole="link" accessibilityLabel="Không vẽ được? Gõ chữ để tra." onPress={() => router.navigate('/dictionary')} style={styles.typeInstead}>
+            <PressScale accessibilityRole="link" accessibilityLabel="Không vẽ được? Gõ chữ để tra." onPress={() => router.navigate('/dictionary')} style={styles.typeInstead}>
               <Text style={styles.typeInsteadText}>Không vẽ được? Gõ chữ để tra.</Text>
-            </Pressable>
+            </PressScale>
             <Credit source={MEDIANS_SOURCE} />
           </View>
         ) : (
@@ -274,7 +275,7 @@ export default function OcrScreen() {
           {choices.length ? (
             <View style={styles.results} accessibilityRole="radiogroup" accessibilityLabel="Chọn chữ đúng" accessibilityLiveRegion="polite">
               {choices.map((hanzi) => (
-                <Pressable
+                <PressScale
                   key={hanzi}
                   accessibilityRole="radio"
                   accessibilityLabel={`Chữ ${hanzi}`}
@@ -283,7 +284,7 @@ export default function OcrScreen() {
                   style={[styles.res, picked === hanzi && styles.resOn]}
                 >
                   <Text style={styles.resHan}>{hanzi}</Text>
-                </Pressable>
+                </PressScale>
               ))}
             </View>
           ) : null}
@@ -336,7 +337,7 @@ type SideProps = { icon: 'zap-fill' | 'image'; text: string; label: string; disa
 /** The mockup's labels carry the state ("Đèn flash: bật"), so no selected state is added on top. */
 function SideButton({ icon, text, label, disabled, onPress }: SideProps) {
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
@@ -344,9 +345,9 @@ function SideButton({ icon, text, label, disabled, onPress }: SideProps) {
       onPress={onPress}
       style={styles.sideButton}
     >
-      <Icon name={icon} size={20} color="#ffffff" />
+      <Icon name={icon} size={20} color={color.paper} />
       <Text style={styles.sideText}>{text}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -355,9 +356,9 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   tabs: { flexDirection: 'row', gap: space[2], paddingHorizontal: space[4], paddingVertical: space[3], backgroundColor: semantic.surfaceCanvas },
   tab: { flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
-  tabOn: { backgroundColor: color.jade800, borderColor: color.jade800 },
+  tabOn: { backgroundColor: semantic.actionPrimary, borderColor: semantic.actionPrimary },
   tabText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
-  tabTextOn: { color: '#ffffff' },
+  tabTextOn: { color: color.paper },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { gap: space[4], padding: space[4], paddingBottom: space[8] },
   cam: { height: 320, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#111' },
@@ -368,10 +369,10 @@ const styles = StyleSheet.create({
   br: { bottom: 88, right: 72, borderBottomWidth: 4, borderRightWidth: 4 },
   side: { position: 'absolute', top: space[3], right: space[3], gap: space[2] },
   sideButton: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', gap: 2, padding: space[1], borderRadius: radius.md, backgroundColor: 'rgba(11, 28, 70, 0.7)' },
-  sideText: { fontFamily: font.sans, fontSize: fontSize.xs, color: '#ffffff' },
-  shoot: { position: 'absolute', bottom: space[4], alignSelf: 'center', minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[5], borderRadius: radius.pill, backgroundColor: color.jade800 },
+  sideText: { fontFamily: font.sans, fontSize: fontSize.xs, color: color.paper },
+  shoot: { position: 'absolute', bottom: space[4], alignSelf: 'center', minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[5], borderRadius: radius.pill, backgroundColor: semantic.actionPrimary },
   shootBusy: { opacity: 0.6 },
-  shootText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: '#ffffff' },
+  shootText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.paper },
   box: { alignItems: 'center', gap: space[3], padding: space[6], borderRadius: radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: semantic.borderStrong, backgroundColor: semantic.surfaceCard },
   boxText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, lineHeight: 22, textAlign: 'center', color: semantic.textStrong },
   small: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },

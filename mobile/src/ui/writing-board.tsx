@@ -8,13 +8,13 @@ import {
   Animated,
   Linking,
   PanResponder,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { PressScale } from './press-scale';
 import Svg, { G, Path } from 'react-native-svg';
 
 import type { StrokeSource, WordStrokes } from '../learn/stroke-data';
@@ -164,9 +164,9 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
     <FadeModal visible statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <View style={styles.scrim}>
         <Rise style={styles.dialog} accessibilityViewIsModal>
-          <Pressable style={styles.close} accessibilityRole="button" accessibilityLabel="Đóng bảng viết" onPress={onClose}>
+          <PressScale style={styles.close} accessibilityRole="button" accessibilityLabel="Đóng bảng viết" onPress={onClose}>
             <Icon name="x" />
-          </Pressable>
+          </PressScale>
           {/* Large system text scrolls the credits into view; off while drawing, so the finger draws.
               shortcut: at very large text on a small screen, "Tự viết" cannot be scrolled; closing resets it. */}
           <ScrollView testID="write-scroll" style={styles.scroll} contentContainerStyle={styles.content} scrollEnabled={mode !== 'write'}>
@@ -177,7 +177,7 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
             {characters.length > 1 ? (
               <View style={styles.chips} accessibilityLabel="Chọn chữ trong bài để luyện viết">
                 {characters.map((c, i) => (
-                  <Pressable
+                  <PressScale
                     key={`${c.hanzi}-${i}`}
                     accessibilityRole="button"
                     accessibilityLabel={c.hanzi}
@@ -186,7 +186,7 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
                     style={[styles.chip, i === charIndex && styles.chipOn]}
                   >
                     <Text style={[styles.chipText, i === charIndex && styles.chipTextOn]}>{c.hanzi}</Text>
-                  </Pressable>
+                  </PressScale>
                 ))}
               </View>
             ) : null}
@@ -217,7 +217,7 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
                         strokeDasharray={[18, 14]}
                       />
                       <G transform={GLYPH_TRANSFORM}>
-                        {!hidden && character.strokes.map((d, i) => <Path key={i} testID="ghost" d={d} fill={color.sand300} />)}
+                        {!hidden && character.strokes.map((d, i) => <Path key={i} testID="ghost" d={d} fill={semantic.borderDefault} />)}
                         {character.strokes.slice(0, shown).map((d, i) => (
                           <Path key={i} testID="done" d={d} fill={semantic.textStrong} />
                         ))}
@@ -281,9 +281,9 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
 }
 
 function Tool({ icon, label, selected, onPress }: { icon: IconName; label: string; selected: boolean; onPress: () => void }) {
-  const tint = selected ? color.jade800 : semantic.textStrong;
+  const tint = selected ? semantic.textBrand : semantic.textStrong;
   return (
-    <Pressable
+    <PressScale
       style={[styles.tool, selected && styles.toolSelected]}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -292,7 +292,7 @@ function Tool({ icon, label, selected, onPress }: { icon: IconName; label: strin
     >
       <Icon name={icon} size={26} color={tint} />
       <Text style={[styles.toolText, { color: tint }]}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -332,9 +332,9 @@ export function Credit({ source }: { source: StrokeSource }) {
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
   chip: { minWidth: 52, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
-  chipOn: { backgroundColor: color.jade800, borderColor: color.jade800 },
+  chipOn: { backgroundColor: semantic.actionPrimary, borderColor: semantic.actionPrimary },
   chipText: { ...hanText, fontSize: fontSize.lg, color: semantic.textStrong },
-  chipTextOn: { color: '#ffffff' },
+  chipTextOn: { color: color.paper },
   scrim: { flex: 1, backgroundColor: color.scrim, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[4], paddingVertical: space[12] },
   dialog: { width: '100%', maxWidth: 420, maxHeight: '100%', backgroundColor: semantic.surfaceCard, borderRadius: radius.xl, overflow: 'hidden' },
   scroll: { flexGrow: 0 },

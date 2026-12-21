@@ -1,7 +1,8 @@
 /** Sổ từ (Q481; mockup mobile/saved-words.html MB-07, without "Lọc nâng cao"): the learner's saved words, newest first. */
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { requestJson } from '../../api/client';
@@ -166,7 +167,7 @@ function SavedWords() {
               <TextInput
                 accessibilityLabel="Tìm trong sổ từ"
                 placeholder="Tìm chữ Hán, pinyin hoặc nghĩa"
-                placeholderTextColor={color.stone600}
+                placeholderTextColor={semantic.textMuted}
                 value={text}
                 onChangeText={setText}
                 onSubmitEditing={(event) => submit(event.nativeEvent.text)}
@@ -178,9 +179,9 @@ function SavedWords() {
                 style={styles.input}
               />
               {text !== '' || data?.q ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="Xoá nội dung tìm kiếm" onPress={clearSearch} style={styles.clear}>
+                <PressScale accessibilityRole="button" accessibilityLabel="Xoá nội dung tìm kiếm" onPress={clearSearch} style={styles.clear}>
                   <Icon name="m03-clear" size={16} color={semantic.textMuted} />
-                </Pressable>
+                </PressScale>
               ) : null}
             </View>
             {data ? (
@@ -195,7 +196,7 @@ function SavedWords() {
                     <ExamChip key={code} label={levelLabel(code)} checked={asked.levelCode === code} onPress={() => choose(code)} />
                   ))}
                 </View>
-                {waiting ? <ActivityIndicator accessibilityLabel={STATE_TEXT.loading} color={color.jade800} /> : null}
+                {waiting ? <ActivityIndicator accessibilityLabel={STATE_TEXT.loading} color={semantic.textBrand} /> : null}
               </>
             ) : null}
           </View>
@@ -217,7 +218,7 @@ function SavedWords() {
         ListFooterComponent={
           data ? (
             <View style={styles.footer}>
-              {more ? <ActivityIndicator accessibilityLabel={STATE_TEXT.loading} color={color.jade800} /> : null}
+              {more ? <ActivityIndicator accessibilityLabel={STATE_TEXT.loading} color={semantic.textBrand} /> : null}
               <StaleBanner status={moreStatus} onRetry={() => void loadMore()} />
               <Text style={styles.note}>Sổ từ lưu các từ bạn đã đánh dấu “Lưu để ôn”.</Text>
             </View>
@@ -233,7 +234,7 @@ function Row({ word }: { word: SavedWord }) {
   const level = word.levelCode ? levelLabel(word.levelCode) : null;
   return (
     <View style={styles.row}>
-      <Pressable
+      <PressScale
         accessibilityRole="link"
         accessibilityLabel={rowLabel({ id: word.wordId, hanzi: word.hanzi, pinyin: word.pinyin, meaning: word.meaningVi, level })}
         onPress={() => openWord(word.wordId)}
@@ -244,7 +245,7 @@ function Row({ word }: { word: SavedWord }) {
           <Text style={styles.pinyin}>{word.pinyin}</Text>
         </View>
         <Text style={[styles.meaning, word.meaningVi === null && styles.meaningNone]}>{word.meaningVi ?? NO_VIETNAMESE}</Text>
-      </Pressable>
+      </PressScale>
       {/* The row's label already says the level: read once (mockup `aria-hidden`). */}
       {level ? (
         <Text style={styles.badge} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -285,14 +286,14 @@ const styles = StyleSheet.create({
   rowTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space[2] },
   hanzi: { ...hanText, fontSize: fontSize.lg, color: semantic.textStrong },
   pinyin: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
-  meaning: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
-  meaningNone: { color: color.stone600 },
+  meaning: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand },
+  meaningNone: { color: semantic.textMuted },
   badge: {
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
     overflow: 'hidden',
-    backgroundColor: color.jade800,
+    backgroundColor: semantic.actionPrimary,
     fontFamily: font.sansSemiBold,
     fontSize: fontSize.xs,
     color: color.paper,

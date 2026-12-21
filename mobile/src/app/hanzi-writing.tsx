@@ -6,7 +6,8 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressScale } from '../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Path } from 'react-native-svg';
 
@@ -14,7 +15,7 @@ import { askConsentIfRequired } from '../auth/app-session';
 import { useSession } from '../auth/session-context';
 import { NO_STROKES, readWordStrokes, STROKES_FAILED, type WordStrokes } from '../learn/stroke-data';
 import { GLYPH_TRANSFORM } from '../learn/strokes';
-import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space , hanziGrid } from '../theme/tokens';
 import { Button } from '../ui/button';
 import { BarButton, DictionaryBar } from '../ui/dictionary-bar';
 import { Icon } from '../ui/icon';
@@ -91,7 +92,7 @@ export default function HanziWritingScreen() {
             {characters.length > 1 ? (
               <View style={styles.chips} accessibilityLabel="Chọn chữ trong bài để luyện viết">
                 {characters.map((c, i) => (
-                  <Pressable
+                  <PressScale
                     key={`${c.hanzi}-${i}`}
                     accessibilityRole="button"
                     accessibilityLabel={c.hanzi}
@@ -100,7 +101,7 @@ export default function HanziWritingScreen() {
                     style={[styles.chip, i === index && styles.chipOn]}
                   >
                     <Text style={[styles.chipText, i === index && styles.chipTextOn]}>{c.hanzi}</Text>
-                  </Pressable>
+                  </PressScale>
                 ))}
               </View>
             ) : null}
@@ -111,8 +112,8 @@ export default function HanziWritingScreen() {
             <View style={styles.boardFrame}>
               <View testID="practice-board" style={styles.board} accessible accessibilityRole="image" accessibilityLabel={`Ô lưới mễ và chữ ${character.hanzi}, đang ở nét ${current} trên ${total}`}>
                 <Svg viewBox="0 0 1024 1024" width="100%" height="100%">
-                  <Path d="M512 8V1016M8 512H1016" stroke={GRID_SOLID} strokeWidth={4} fill="none" />
-                  <Path d="M8 8 1016 1016M1016 8 8 1016" stroke={GRID} strokeWidth={4} strokeDasharray="20 20" fill="none" />
+                  <Path d="M512 8V1016M8 512H1016" stroke={hanziGrid.solid} strokeWidth={4} fill="none" />
+                  <Path d="M8 8 1016 1016M1016 8 8 1016" stroke={hanziGrid.dashed} strokeWidth={4} strokeDasharray="20 20" fill="none" />
                   <G transform={GLYPH_TRANSFORM}>
                     {character.strokes.map((d, i) => {
                       const state = stateOf(i + 1);
@@ -171,32 +172,30 @@ export default function HanziWritingScreen() {
   );
 }
 
-const GRID_SOLID = '#e7c3be'; // the mockup's 米 grid (ux-a.css .uxa-board__grid--solid)
-const GRID = '#d9a8a2'; // --uxa-grid
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { gap: space[3], padding: space[4], paddingTop: space[3], paddingBottom: space[8] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   chip: { minWidth: 52, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
-  chipOn: { backgroundColor: color.jade800, borderColor: color.jade800 },
+  chipOn: { backgroundColor: semantic.actionPrimary, borderColor: semantic.actionPrimary },
   chipText: { ...hanText, fontSize: fontSize.lg, color: semantic.textStrong },
-  chipTextOn: { color: '#ffffff' },
+  chipTextOn: { color: color.paper },
   h2: { fontFamily: font.sansBold, fontSize: fontSize.lg, lineHeight: 23, color: semantic.textStrong },
   boardFrame: { width: '100%', maxWidth: 300, alignSelf: 'center' },
   board: { width: '100%', aspectRatio: 1, padding: 6, borderWidth: 2, borderColor: semantic.borderStrong, borderRadius: radius.md, backgroundColor: semantic.surfaceCard },
-  now: { fontFamily: font.sansBold, fontSize: fontSize.md, color: color.jade800, textAlign: 'center' },
+  now: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textBrand, textAlign: 'center' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
   action: { flexGrow: 1, flexBasis: 140 },
   list: { gap: space[1] },
   item: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 40, paddingHorizontal: space[3], borderRadius: radius.sm },
   itemDone: { backgroundColor: color.jade50 },
-  itemNow: { backgroundColor: color.jade100 },
-  no: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: color.cream100 },
-  noOn: { backgroundColor: color.jade800 },
+  itemNow: { backgroundColor: semantic.surfaceFaint },
+  no: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: semantic.surfaceBand },
+  noOn: { backgroundColor: semantic.actionPrimary },
   noText: { fontFamily: font.sansBold, fontSize: fontSize.xs, color: semantic.textMuted },
-  noTextOn: { color: '#ffffff' },
+  noTextOn: { color: color.paper },
   itemText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textBody },
-  itemTextNow: { fontFamily: font.sansBold, color: color.jade800 },
+  itemTextNow: { fontFamily: font.sansBold, color: semantic.textBrand },
   state: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
 });

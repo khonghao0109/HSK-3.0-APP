@@ -9,7 +9,7 @@ import { type GestureResponderEvent, StyleSheet, Text, View } from 'react-native
 import Svg, { Polyline } from 'react-native-svg';
 
 import type { Point } from '../learn/strokes';
-import { color, font, fontSize, radius, semantic } from '../theme/tokens';
+import { font, fontSize, radius, semantic } from '../theme/tokens';
 
 export const PAD_LABEL = 'Khung viết tay: dùng ngón tay để viết chữ Hán';
 const PAD_HINT = 'Viết một chữ Hán vào đây';
@@ -95,7 +95,7 @@ export function HandwritingPad({ strokes, onStroke, onDrawing }: Props) {
   );
 }
 
-const INK = color.navy900;
+const INK = semantic.textStrong;
 const styles = StyleSheet.create({
   pad: {
     height: 300,
