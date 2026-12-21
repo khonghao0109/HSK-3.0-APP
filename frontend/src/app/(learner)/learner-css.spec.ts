@@ -202,6 +202,12 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
           contrast(name, surface, side),
           `${name} on ${surface}`,
         ).toBeGreaterThanOrEqual(4.5);
+    // L-P4a: right and wrong answers.
+    for (const tone of ['ok', 'wrong'])
+      expect(
+        contrast(`--feedback-${tone}-text`, `--feedback-${tone}-bg`, side),
+        `feedback ${tone}`,
+      ).toBeGreaterThanOrEqual(4.5);
     for (const tone of ['', '-danger', '-warn'])
       expect(
         contrast(`--state-icon${tone}-fg`, `--state-icon${tone}-bg`, side),
@@ -319,6 +325,46 @@ describe('L-P3: lesson page and lesson complete', () => {
       expect(ruleDecls(selector), selector).toContain(
         'color: var(--action-primary-text)',
       );
+    }
+  });
+});
+
+describe('L-P4a: the practice player', () => {
+  const motion = declarations(
+    readFileSync(resolve(learnerDir, 'learner-motion.css'), 'utf8'),
+  );
+
+  it('marks wrong answers with the feedback tokens, never a fixed red', () => {
+    for (const selector of [
+      '.learner-app .ls-opt.is-wrong',
+      '.learner-app .mt-cell.is-wrong',
+      '.learner-app .m02-feedback--wrong',
+    ])
+      expect(ruleDecls(selector).join(';'), selector).toMatch(
+        /var\(--feedback-wrong-bg\)/u,
+      );
+    expect(
+      declarations(css)
+        .filter(({ selector }) =>
+          /\.(ls-opt|mt-cell|pr-chip|m02-feedback|ex-check|ex-error)/u.test(
+            selector,
+          ),
+        )
+        .filter(({ decl }) => /var\(--(red|slate)-/u.test(decl))
+        .map(({ selector, decl }) => `${selector} ${decl}`),
+    ).toEqual([]);
+  });
+
+  it('changes state in 200ms at most, only when motion is allowed', () => {
+    const player = motion.filter(({ selector }) =>
+      /\.(ls-opt|mt-cell|pr-chip)\b/u.test(selector),
+    );
+    expect(player.length).toBeGreaterThan(0);
+    for (const { decl, atRules } of player) {
+      expect(atRules).toEqual([
+        '@media (prefers-reduced-motion: no-preference)',
+      ]);
+      expect(decl).not.toMatch(/\b(3|4|5|6|7|8|9)\d\dms\b|var\(--dur-slow\)/u);
     }
   });
 });

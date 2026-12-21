@@ -280,6 +280,15 @@
     }
   }
 
+  /* L-P4a: a focus screen. A chosen answer, a used chip and a matched cell
+     change colour in 150ms; nothing comes in one after the other. */
+  .learner-app :is(.ls-opt, .mt-cell, .pr-chip) {
+    transition:
+      border-color var(--dur-fast),
+      background-color var(--dur-fast),
+      color var(--dur-fast);
+  }
+
   /* Toast: in 300ms. It leaves at once: an exit timed here would not start
      again when a page reuses the box for a second message (sign-in). */
   .learner-app .toast {

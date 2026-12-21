@@ -2923,7 +2923,7 @@
 
   .learner-app .ls-opt.is-wrong {
     border-color: var(--ex-wrong-text);
-    background: var(--red-100);
+    background: var(--feedback-wrong-bg);
     color: var(--ex-wrong-text);
   }
 
@@ -3082,7 +3082,7 @@
   }
 
   .learner-app .ex-foot:has(.m02-feedback--wrong) {
-    background: var(--red-100);
+    background: var(--feedback-wrong-bg);
     border-top-color: var(--ex-wrong-border);
   }
 
@@ -3117,7 +3117,7 @@
     padding: 0 var(--sp-6);
     border-radius: var(--r-md);
     background: var(--jade-800);
-    color: var(--white);
+    color: var(--action-primary-text);
     font: inherit;
     font-size: var(--fs-base);
     font-weight: 600;
@@ -3135,7 +3135,7 @@
   }
 
   .learner-app .m02-feedback--wrong .m02-feedback__btn:hover {
-    background: rgb(179 38 30 / 8%);
+    background: color-mix(in srgb, var(--feedback-wrong-text) 8%, transparent);
   }
 
   .learner-app .m02-feedback__btn:focus-visible {
