@@ -912,6 +912,23 @@ describe('L-P15: profile and consent', () => {
     );
     expect(found).toEqual([]);
   });
+
+  it('colours "Báo lỗi của tôi" from tokens', () => {
+    const decls = declarations(
+      readFileSync(
+        resolve(
+          process.cwd(),
+          'src/features/content-report/content-report.css',
+        ),
+        'utf8',
+      ),
+    );
+    const old =
+      /var\(--(cream|sand|jade|stone|slate|ink|navy)-\d+\)|#[0-9a-f]{3,6}\b/u;
+    expect(
+      decls.filter(({ decl }) => old.test(decl)).map(({ decl }) => decl),
+    ).toEqual([]);
+  });
 });
 
 describe('UI-UP 2b2: mock exam and placement W-xx', () => {
