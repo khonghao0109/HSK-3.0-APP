@@ -124,8 +124,7 @@ describe('the "Khám phá" tiles', () => {
     expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
   });
 
-  // "Hội thoại": this account does not have the chat.
-  it.each(['Đọc hiểu', 'Tài liệu', 'Hội thoại'])('"%s" still says the feature is coming', async (label) => {
+  it.each(['Đọc hiểu', 'Tài liệu'])('"%s" still says the feature is coming', async (label) => {
     await open();
     await act(async () => void fireEvent.press(await screen.findByRole('button', { name: label })));
     expect(screen).toHavePathname('/home');
@@ -133,38 +132,33 @@ describe('the "Khám phá" tiles', () => {
   });
 });
 
-describe('the "Trợ lý AI" tile (chat-spec §1.3)', () => {
-  const OTHERS = ['Thi thử', 'Phát âm', 'Đọc hiểu', 'Tài liệu', 'Hội thoại', 'Nhận diện chữ', 'Hỗ trợ'];
-
-  it.each([
-    ['the status cannot be read', null],
+describe('the AI chat tiles, "Trợ lý AI" and "Hội thoại" (Q560)', () => {
+  const ALL = ['Thi thử', 'Video', 'Phát âm', 'Đọc hiểu', 'Tài liệu', 'Trợ lý AI', 'Hội thoại', 'Nhận diện chữ', 'Hỗ trợ'];
+  const STATUSES: [string, object | null][] = [
+    ['the account has the chat', { available: true, tutorEnabled: true, used: 0, limit: 10, remaining: 10, resetsAt: meta.timestamp }],
     ['the account does not have the chat', { available: false }],
     ['only history is left', { available: false, hasHistory: true }],
-  ])('is not on Home when %s; the other tiles are', async (_name, status) => {
-    aiStatus = status;
-    await open();
-    for (const label of OTHERS) expect(await screen.findByRole('button', { name: label })).toBeTruthy();
-    await act(async () => undefined);
-    expect(screen.queryByRole('button', { name: 'Trợ lý AI' })).toBeNull();
-    expect(screen.queryByText(/Trợ lý|\bAI\b/)).toBeNull();
-  });
+    ['the status cannot be read', null],
+  ];
 
-  // Q530: "Hội thoại" leads to the same screen, where "Nhập vai" is chosen.
-  it.each(['Trợ lý AI', 'Hội thoại'])('"%s" opens the conversation list for an account that has the chat; a double tap opens it once', async (label) => {
-    aiStatus = { available: true, tutorEnabled: true, used: 0, limit: 10, remaining: 10, resetsAt: meta.timestamp };
-    await open();
-    await screen.findByRole('button', { name: 'Trợ lý AI' });
-    const tile = screen.getByRole('button', { name: label });
-    await act(async () => {
-      void fireEvent.press(tile);
-      void fireEvent.press(tile);
-    });
-    expect(await screen.findByText('Danh sách hội thoại')).toBeTruthy();
-    expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
-    await act(async () => router.back());
-    expect(screen).toHavePathname('/home');
-    expect(router.canGoBack()).toBe(false);
-  });
+  it.each(STATUSES.flatMap(([name, status]) => ['Trợ lý AI', 'Hội thoại'].map((label) => [label, name, status] as const)))(
+    '"%s" is on Home when %s and opens the assistant (locked there without the chat); a double tap opens it once',
+    async (label, _name, status) => {
+      aiStatus = status;
+      await open();
+      for (const name of ALL) expect(await screen.findByRole('button', { name })).toBeTruthy();
+      const tile = screen.getByRole('button', { name: label });
+      await act(async () => {
+        void fireEvent.press(tile);
+        void fireEvent.press(tile);
+      });
+      expect(await screen.findByText('Danh sách hội thoại')).toBeTruthy();
+      expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
+      await act(async () => router.back());
+      expect(screen).toHavePathname('/home');
+      expect(router.canGoBack()).toBe(false);
+    },
+  );
 });
 
 describe('the course card with large text', () => {

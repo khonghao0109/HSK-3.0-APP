@@ -9,5 +9,5 @@ import { readStatus } from './ai-api';
  */
 export function useAiStatus() {
   const { data, status, retry } = useResource(readStatus, { consentGate: false });
-  return { ai: status === 'ready' ? data : null, loading: status === 'loading', reload: retry };
+  return { ai: status === 'ready' ? data : null, loading: status === 'loading', failed: status === 'offline' ? ('offline' as const) : ('error' as const), reload: retry };
 }

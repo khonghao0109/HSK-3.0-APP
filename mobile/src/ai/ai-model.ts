@@ -97,6 +97,12 @@ export const CHAT = {
   fine: 'Khi AI tạm tắt hoặc hết hạn mức, các phần khác của app (học bài, tra từ, ôn tập) vẫn hoạt động bình thường.', // S
 } as const;
 
+/** Q560 (PO 21/12/2026): `/assistant` for an account the chat is not open to. */
+export const LOCKED = {
+  badge: 'Đang thử nghiệm', // TL
+  notice: 'Trợ lý AI đang thử nghiệm, chưa mở cho tài khoản của bạn.', // PO Q560
+} as const;
+
 export const LIST = {
   title: 'Trợ lý AI', // L
   back: 'Quay lại Trang chủ', // L

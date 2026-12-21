@@ -15,6 +15,7 @@ import { makeStyles, useTheme } from '../../theme/theme';
 import { font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space } from '../../theme/tokens';
 import { ErrorAlert } from '../../ui/alert';
 import { AssistantGate } from '../../ui/assistant-gate';
+import { AssistantLocked } from '../../ui/assistant-locked';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { useLargeText } from '../../ui/dictionary-bar';
@@ -23,7 +24,7 @@ import { ScreenState } from '../../ui/screen-state';
 
 /** `/assistant`: mockup assistant-list.html, without its search box (no route behind it). */
 export default function AssistantListScreen() {
-  return <AssistantGate>{() => <Conversations />}</AssistantGate>;
+  return <AssistantGate locked={<AssistantLocked />}>{() => <Conversations />}</AssistantGate>;
 }
 
 function Conversations() {

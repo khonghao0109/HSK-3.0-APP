@@ -65,38 +65,60 @@ const ask = async (text = QUESTION) => {
 const chatOnly = (reply: (call: AiCall) => Response | Error | undefined) => (call: AiCall) => (call.path === CHAT ? reply(call) : undefined);
 const sent = (server: ReturnType<typeof aiServer>) => server.of('POST', CHAT).map((call) => call.body as { clientEventId: string; message: string; conversationId?: number });
 
-describe('Ô chat: hidden unless the account has it (§1.3)', () => {
+describe('Ô chat for an account the chat is not open to: the locked /assistant instead (Q560)', () => {
   it.each([
     ['`available: false`', () => ok({ available: false })],
     ['`available: false` with history left', () => ok({ available: false, hasHistory: true })],
-    ['a status that cannot be read', () => fail(500, 'INTERNAL_ERROR')],
-    ['no network', () => new NetworkError()],
-  ])('with %s the route shows the not-found screen and nothing of the chat', async (_name, reply) => {
+  ])('with %s the route goes to /assistant, drawing nothing of the chat and sending nothing', async (_name, reply) => {
     const server = aiServer((call) => (call.path === STATUS ? reply() : undefined));
     await show(server);
-    expect(screen.getByText('Không tìm thấy trang')).toBeTruthy();
+    expect((router.dismissTo as jest.Mock).mock.calls).toEqual([['/assistant']]);
     expect(screen.queryByLabelText('Câu hỏi cho trợ lý')).toBeNull();
     expect(screen.queryByText(/Trợ lý|AI/)).toBeNull();
+    expect(server.calls.map((call) => `${call.method} ${call.path}`)).toEqual([`GET ${STATUS}`]);
+  });
+
+  it.each([
+    ['a status that cannot be read', () => fail(500, 'INTERNAL_ERROR')],
+    ['no network', () => new NetworkError()],
+  ])('with %s: the error with "Thử lại", nothing of the chat, nothing sent', async (_name, reply) => {
+    const server = aiServer((call) => (call.path === STATUS ? reply() : undefined));
+    await show(server);
+    expect(screen.getByTestId('screen-state')).toBeTruthy();
+    expect(router.dismissTo).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Quay lại' }));
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText('Câu hỏi cho trợ lý')).toBeNull();
     expect(server.of('POST', CHAT)).toHaveLength(0);
   });
 });
 
 describe('Ô chat: the access went while the screen was open', () => {
-  it.each([
-    ['`available: false`', () => ok({ available: false })],
-    ['403 CONSENT_REQUIRED', () => fail(403, 'CONSENT_REQUIRED')],
-  ])('coming back to the screen reads the status again; with %s the chat is gone', async (_name, reply) => {
+  it('coming back to the screen reads the status again; with `available: false` it goes to the locked /assistant', async () => {
     let granted = true;
-    const server = aiServer((call) => (call.path === STATUS && !granted ? reply() : undefined));
+    const server = aiServer((call) => (call.path === STATUS && !granted ? ok({ available: false }) : undefined));
     await show(server);
     expect(input()).toBeTruthy();
     granted = false;
     await act(async () => mockFocusEffects.at(-1)?.());
     await flush();
-    expect(screen.getByText('Không tìm thấy trang')).toBeTruthy();
+    expect((router.dismissTo as jest.Mock).mock.calls).toEqual([['/assistant']]);
+    expect(screen.queryByLabelText('Câu hỏi cho trợ lý')).toBeNull();
+  });
+
+  it('with 403 CONSENT_REQUIRED the chat is gone, the error is there', async () => {
+    let granted = true;
+    const server = aiServer((call) => (call.path === STATUS && !granted ? fail(403, 'CONSENT_REQUIRED') : undefined));
+    await show(server);
+    expect(input()).toBeTruthy();
+    granted = false;
+    await act(async () => mockFocusEffects.at(-1)?.());
+    await flush();
+    expect(screen.getByTestId('screen-state')).toBeTruthy();
     expect(screen.queryByLabelText('Câu hỏi cho trợ lý')).toBeNull();
   });
 });
+
 
 describe('Ô chat: asking', () => {
   it('shows the mockup screen: title, labelled input and send button, the notice, the turns left', async () => {

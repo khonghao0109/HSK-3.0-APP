@@ -11,7 +11,7 @@ import { resetTo } from '../../auth/reset-stack';
 import { makeStyles, useTheme, type Theme } from '../../theme/theme';
 import { fixedFill, font, fontSize, hanText, MIN_TOUCH, radius, space } from '../../theme/tokens';
 import { AnswerExtras, AskingAbout, Starts } from '../../ui/assistant-extras';
-import { AssistantGate } from '../../ui/assistant-gate';
+import { AssistantGate, ToLocked } from '../../ui/assistant-gate';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { ScreenState } from '../../ui/screen-state';
@@ -33,7 +33,7 @@ export default function AssistantChatScreen() {
     return ID.test(attemptId ?? '') && /^q[1-9]\d{0,8}$/.test(questionKey ?? '') ? { text: CHAT.asking(Number(n)), context: { type: 'exam_question', attemptId: Number(attemptId), questionKey: questionKey as string } } : null;
   }, [asked, attemptId, questionKey, n, exerciseAttemptId]);
   if (conversationId === undefined || (asked && !about)) return <NotFoundScreen />;
-  return <AssistantGate>{(status, recheck) => <Chat conversationId={conversationId} about={about} status={status} recheck={recheck} />}</AssistantGate>;
+  return <AssistantGate locked={<ToLocked />}>{(status, recheck) => <Chat conversationId={conversationId} about={about} status={status} recheck={recheck} />}</AssistantGate>;
 }
 
 const ID = /^[1-9]\d{0,9}$/;
