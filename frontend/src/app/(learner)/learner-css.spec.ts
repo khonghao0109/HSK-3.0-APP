@@ -369,6 +369,29 @@ describe('L-P4a: the practice player', () => {
   });
 });
 
+describe('L-P4b: speaking, writing board, pronunciation check', () => {
+  const units = declarations(
+    readFileSync(resolve(learnerDir, 'learner-lesson-units.css'), 'utf8'),
+  ).filter(({ selector }) =>
+    /\.(g-(tool|recdot|meter|say|board)|pc__)/u.test(selector),
+  );
+
+  it('take every colour from a token with a light and a dark side', () => {
+    expect(units.length).toBeGreaterThan(10);
+    expect(
+      units
+        .filter(
+          ({ decl, atRules }) =>
+            !atRules.some((rule) => rule.includes('forced-colors')) &&
+            /#[0-9a-f]{3,6}\b|var\(--(red|blue|amber|white)-?/iu.test(decl),
+        )
+        .map(({ selector, decl }) => `${selector} ${decl}`),
+    ).toEqual([]);
+    for (const name of ['--rec', '--rec-bg', '--info', '--info-bg'])
+      expect(tokens[name], name).toMatch(/^light-dark\(/u);
+  });
+});
+
 describe('UI-UP Pha 1 tokens', () => {
   it('Q428: primary buttons are jade-800 from the token, with no local overrides', () => {
     expect(tokens['--action-primary']).toBe('var(--jade-800)');

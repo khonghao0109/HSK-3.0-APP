@@ -196,6 +196,11 @@
   --action-primary-text: light-dark(#ffffff, #06211c);
   /* L-F2b2: the one danger button (Xoá, Thoát, Bỏ theo dõi), text ≥ 4,5:1. */
   --action-danger: light-dark(#c2410c, #ff9a82);
+  /* L-P4b: the recording dot and meter; speaking and handwriting tools. */
+  --rec: light-dark(#d93a2f, #ff8a7e);
+  --rec-bg: light-dark(#fdeceb, #3b1f20);
+  --info: light-dark(#1e64e0, #8ab4ff);
+  --info-bg: light-dark(#e5eefc, #172a47);
   --action-danger-hover: light-dark(#9a3412, #ffb8a5);
   --action-danger-text: light-dark(#ffffff, #3b1f20);
   --action-info: var(--blue-600);
