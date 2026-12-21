@@ -227,6 +227,39 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
     },
   );
 
+  it.each([
+    ['light', 0],
+    ['dark', 1],
+  ] as const)(
+    'Q556: the light phone title bar keeps AA in the %s theme',
+    (_, side) => {
+      expect(contrast('--mbar-ink', '--mbar-bg', side)).toBeGreaterThanOrEqual(
+        4.5,
+      );
+      // The focus ring of its buttons (jade-700) on the bar: 3:1.
+      expect(contrast('--jade-700', '--mbar-bg', side)).toBeGreaterThanOrEqual(
+        3,
+      );
+    },
+  );
+
+  it('Q556: no phone title bar of the lesson, path, course, dictionary, review or legal pages is navy', () => {
+    const bars = allLearnerCss.flatMap(({ file, source }) =>
+      declarations(source)
+        .filter(({ selector }) =>
+          /\.(appbar|m02-head|m02-bar|path-head|w-mbar)\b/u.test(selector),
+        )
+        .filter(({ decl }) =>
+          /var\(--(surface-brand|navy-9\d0|m03-navy|text-on-brand|white)\)|rgb\(255 255 255/u.test(
+            decl,
+          ),
+        )
+        .map(({ selector, decl }) => `${file}: ${selector} ${decl}`),
+    );
+    expect(bars).toEqual([]);
+    expect(tokens['--mbar-bg']).toBe('var(--lp-card)');
+  });
+
   it('has a light and a dark side for every colour of the old palette', () => {
     // Navy 700–950: only ever a dark surface, the same in both themes.
     const fixed = /^--navy-(?:700|8\d0|950)/u;
