@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LearnerToastProvider } from '@/features/learner-shell/learner-toast';
@@ -142,7 +148,9 @@ describe('MyReports (Q519)', () => {
         body: JSON.stringify({ reason: 'Từ điển khác ghi khác' }),
       }),
     );
-    expect(screen.queryByRole('dialog')).toBeNull();
+    // The dialog closes in an effect after the notice shows; on a busy
+    // machine that effect may not have run yet, so wait for it.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByText('Đã nhận')).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByRole('list')).toHaveFocus();

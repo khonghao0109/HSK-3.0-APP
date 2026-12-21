@@ -41,9 +41,11 @@
 }
 
 .admin-app .qn-bank {
-  border: 1px solid var(--adm-border-default);
-  border-radius: var(--adm-r-md);
+  /* Thẻ như .adm-card: viền mint, góc lg, bóng nhẹ. */
+  border: 1px solid var(--adm-line);
+  border-radius: var(--adm-r-lg);
   background: var(--adm-surface-card);
+  box-shadow: var(--adm-elev-1);
   padding: var(--adm-sp-3);
 }
 .admin-app .qn-bank__title {
@@ -72,11 +74,13 @@
   font-size: var(--adm-fs-sm);
 }
 .admin-app .qn-bank__item:hover {
-  background: var(--adm-surface-canvas);
+  background: var(--adm-band);
+  color: var(--adm-accent);
 }
 .admin-app .qn-bank__item[aria-current='true'] {
-  background: var(--adm-jade-50);
-  color: var(--adm-jade-800);
+  /* Mục đang chọn như sidebar: vạch accent rồi nền nhạt. */
+  background: var(--adm-ind);
+  color: var(--adm-accent);
   font-weight: 600;
 }
 .admin-app .qn-bank__count {
@@ -84,7 +88,7 @@
   font-variant-numeric: tabular-nums;
 }
 .admin-app .qn-bank__item[aria-current='true'] .qn-bank__count {
-  color: var(--adm-jade-800);
+  color: var(--adm-accent);
 }
 
 /* ---------- Bảng câu hỏi ---------- */
@@ -159,8 +163,8 @@
 }
 .admin-app .qn-row--selected {
   /* F6: nền nổi bật + viền trái bằng biến sẵn có, AA với chữ navy-900. */
-  background: var(--adm-jade-50);
-  box-shadow: inset 3px 0 0 var(--adm-jade-800);
+  background: var(--adm-band);
+  box-shadow: inset 3px 0 0 var(--adm-accent);
 }
 .admin-app .qn-pending {
   /* F6: nhãn cảnh báo amber (không phải màu lỗi), một dòng dưới badge. */
@@ -252,10 +256,10 @@
   block-size: 1.1rem;
   flex: none;
   margin: 0;
-  accent-color: var(--adm-jade-700);
+  accent-color: var(--adm-accent);
 }
 .admin-app .qn-option__radio input:focus-visible {
-  outline: 3px solid var(--adm-jade-700);
+  outline: 3px solid var(--adm-accent);
   outline-offset: 2px;
 }
 .admin-app .qn-option .adm-input,
@@ -275,7 +279,7 @@
   width: 1.5rem;
   height: 1.5rem;
   border-radius: var(--adm-r-pill);
-  background: var(--adm-slate-100);
+  background: var(--adm-faint);
   color: var(--adm-text-body);
   font-size: var(--adm-fs-xs);
   flex: none;
@@ -347,8 +351,8 @@
   padding: 0;
 }
 .admin-app .qn-live--ok {
-  background: var(--adm-jade-50);
-  color: var(--adm-jade-800);
+  background: var(--adm-band);
+  color: var(--adm-accent);
 }
 .admin-app .qn-live--error {
   background: var(--adm-red-100);

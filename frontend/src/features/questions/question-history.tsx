@@ -44,7 +44,13 @@ export function QuestionHistory({
           Mở câu hỏi
         </Link>
       </div>
-      <div className="adm-table-wrap adm-table-wrap--swap">
+      {/* Focusable: the table can scroll sideways (axe scrollable-region-focusable). */}
+      <div
+        className="adm-table-wrap adm-table-wrap--swap"
+        tabIndex={0}
+        role="group"
+        aria-label={`Bảng lịch sử phiên bản câu hỏi ${question.id}`}
+      >
         <table className="adm-table qn-history__table">
           <caption className="sr-only">
             Lịch sử phiên bản của câu hỏi {question.id}

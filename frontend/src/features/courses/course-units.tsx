@@ -212,7 +212,7 @@ export function CourseUnits({
         </h2>
         {editable ? (
           <button
-            className="adm-btn adm-btn--outline adm-btn--sm"
+            className="adm-btn adm-btn--outline adm-btn--sm adm-course-units__add"
             type="button"
             disabled={pending}
             onClick={(event) =>

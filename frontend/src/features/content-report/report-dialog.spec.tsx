@@ -92,7 +92,9 @@ describe('ReportContentButton (Q519)', () => {
         }),
       }),
     );
-    expect(screen.queryByRole('dialog')).toBeNull();
+    // The dialog closes in an effect after the toast shows; on a busy
+    // machine that effect may not have run yet, so wait for it.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(button).toHaveFocus();
   });
 

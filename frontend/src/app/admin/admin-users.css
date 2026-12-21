@@ -56,7 +56,7 @@
   background: currentColor;
 }
 .admin-app .uo-status--active {
-  color: var(--adm-jade-800);
+  color: var(--adm-accent);
 }
 .admin-app .uo-status--suspended {
   color: var(--adm-red-text);
