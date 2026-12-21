@@ -201,12 +201,12 @@
 .learner-app .exv-filter[aria-current='page'] {
   background: var(--lp-accent);
   border-color: var(--lp-accent);
-  color: var(--white);
+  color: var(--action-primary-text);
 }
 
 .learner-app .exv-filter[aria-current='page'] .exv-filter__count {
-  background: rgb(0 0 0 / 22%);
-  color: var(--white);
+  background: color-mix(in srgb, var(--action-primary-text) 18%, transparent);
+  color: var(--action-primary-text);
 }
 
 .learner-app .exv-filter:hover {
@@ -250,7 +250,11 @@
 }
 
 .learner-app .exv-cell--wrong {
-  background: var(--red-100);
+  background: color-mix(
+    in srgb,
+    var(--feedback-wrong-text) 16%,
+    var(--lp-card)
+  );
   border-color: var(--ex-wrong-border);
   color: var(--ex-wrong-text);
 }
@@ -385,7 +389,11 @@
 }
 
 .learner-app .exv-status--wrong {
-  background: var(--red-100);
+  background: color-mix(
+    in srgb,
+    var(--feedback-wrong-text) 16%,
+    var(--lp-card)
+  );
   border: 1px solid var(--ex-wrong-border);
   color: var(--ex-wrong-text);
 }
@@ -474,7 +482,11 @@
 }
 
 .learner-app .exv-opt.is-chosen:not(.is-correct) {
-  background: var(--red-100);
+  background: color-mix(
+    in srgb,
+    var(--feedback-wrong-text) 16%,
+    var(--lp-card)
+  );
   border: 2px solid var(--ex-wrong-text);
 }
 

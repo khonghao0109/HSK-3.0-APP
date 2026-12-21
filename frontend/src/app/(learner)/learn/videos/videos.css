@@ -63,7 +63,7 @@
 .learner-app .vid-chip[aria-current='true'] {
   background: var(--lp-accent);
   border-color: var(--lp-accent);
-  color: var(--white);
+  color: var(--action-primary-text);
 }
 .learner-app .vid-count {
   font-size: var(--fs-sm);
@@ -372,7 +372,7 @@
 .learner-app button.vid-chip[aria-pressed='true'] {
   background: var(--lp-accent);
   border-color: var(--lp-accent);
-  color: var(--white);
+  color: var(--action-primary-text);
 }
 .learner-app .vid-shadow {
   display: grid;

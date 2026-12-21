@@ -5742,7 +5742,7 @@ html:has(.learner-app) {
   height: 34px;
   border-radius: 50%;
   background: var(--lp-accent);
-  color: var(--white);
+  color: var(--action-primary-text);
   font-size: var(--fs-sm);
   font-weight: 500;
 }
@@ -5847,7 +5847,7 @@ html:has(.learner-app) {
   width: 100%;
   background: var(--lp-accent);
   border-color: var(--lp-accent);
-  color: var(--white);
+  color: var(--action-primary-text);
 }
 
 .learner-app .exi-actions {
@@ -6180,7 +6180,11 @@ html:has(.learner-app) {
 }
 
 .learner-app .exr-badge.is-fail {
-  background: var(--red-100);
+  background: color-mix(
+    in srgb,
+    var(--feedback-wrong-text) 16%,
+    var(--lp-card)
+  );
   color: var(--ex-wrong-text);
 }
 
@@ -6516,7 +6520,11 @@ html:has(.learner-app) {
   gap: var(--sp-1);
   min-height: 21px;
   padding: 0 var(--sp-2);
-  background: var(--red-100);
+  background: color-mix(
+    in srgb,
+    var(--feedback-wrong-text) 16%,
+    var(--lp-card)
+  );
   border: 1px solid var(--alert-error-border);
   border-radius: var(--r-pill);
   color: var(--ex-wrong-text);
@@ -6978,7 +6986,7 @@ html:has(.learner-app) {
   padding: 0;
   list-style: none;
   font-size: 0.8125rem;
-  color: var(--ink-700);
+  color: var(--lp-muted);
 }
 
 .learner-app .uxb-legend__dot {
@@ -7055,7 +7063,7 @@ html:has(.learner-app) {
 
 .learner-app .uxb-fine {
   margin: 0;
-  color: var(--ink-700);
+  color: var(--lp-muted);
   font-size: 0.8125rem;
 }
 
@@ -7984,7 +7992,11 @@ html:has(.learner-app) {
   height: 28px;
   padding: var(--sp-3);
   border-radius: 50%;
-  background: var(--red-100);
+  background: color-mix(
+    in srgb,
+    var(--feedback-wrong-text) 16%,
+    var(--lp-card)
+  );
   color: var(--alert-error-text);
 }
 
@@ -8054,7 +8066,7 @@ html:has(.learner-app) {
   .learner-app .ex.ext .uxb-qcell.is-done {
     background: var(--lp-accent);
     border-color: var(--lp-accent);
-    color: var(--white);
+    color: var(--action-primary-text);
   }
 
   .learner-app .ex.ext .uxb-qcell.is-flag {
