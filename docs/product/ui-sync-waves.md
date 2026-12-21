@@ -69,7 +69,7 @@ Trạng thái: ✅ xong, 🟡 chờ review, 🔄 đang làm, ⬜ chưa làm. "Ph
 | ✅ M-P4 | Placement | `/onboarding/placement/**` | M-F2b, Q548B | 500–900 |
 | ⬜ M-P5 | Trang chủ, lộ trình, khoá, tổng quan bài | `/home`, `/learn`, `/courses`, `/courses/[code]`, `/lesson/[id]` | M-F2b, L-P1 | 700–1.100 |
 | 🟡 M-P6 | Học theo khối, quiz (tập trung) | `/unit/[topicId]`, `/quiz/[lessonId]` (exercise-player) | M-F2b | 500–900 |
-| 🔄 M-P7 | Từ điển, chữ Hán, Sổ từ, viết, OCR | `/dictionary/**`, `/hanzi-writing`, `/ocr` | M-F2b | a = từ điển + chi tiết + chữ Hán, b = Sổ từ + viết + OCR |
+| 🟡 M-P7 | Từ điển, chữ Hán, Sổ từ, viết, OCR | `/dictionary/**`, `/hanzi-writing`, `/ocr` | M-F2b | a = từ điển + chi tiết + chữ Hán, b = Sổ từ + viết + OCR |
 | ⬜ M-P8 | Ôn tập, lỗi sai | `/review/**` | M-P6 | 400–800 |
 | ⬜ M-P9 | Thi thử | `/exam/**` (exam-chip dùng chung với Sổ từ) | M-P7 | a = danh sách + giới thiệu + lịch sử, b = phòng thi + kết quả + xem lại |
 | ⬜ M-P10 | Video, trợ lý AI | `/videos/**`, `/assistant/**` | M-P7 | 600–1.000 |
