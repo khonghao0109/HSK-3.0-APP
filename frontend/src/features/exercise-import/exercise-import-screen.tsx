@@ -556,7 +556,7 @@ export function ExerciseImportScreen({
             {IMPORT_KIND_LABEL}
           </label>
           <select
-            className="adm-import-select"
+            className="adm-input adm-import-select"
             id="import-kind"
             value={kind}
             onChange={onKindChange}
@@ -574,7 +574,7 @@ export function ExerciseImportScreen({
             {`${IMPORT_TEXT.sourceLabel} *`}
           </label>
           <select
-            className="adm-import-select"
+            className="adm-input adm-import-select"
             id="import-source"
             value={dataSourceId}
             onChange={onSourceChange}
@@ -716,12 +716,12 @@ export function ExerciseImportScreen({
         >
           <h2 id="import-errors-heading">{IMPORT_TEXT.errorTable}</h2>
           <div
-            className="adm-import-scroll"
+            className="adm-table-wrap"
             tabIndex={0}
             role="region"
             aria-label={IMPORT_TEXT.errorScrollLabel}
           >
-            <table className="adm-import-table">
+            <table className="adm-table">
               <caption className="sr-only">{IMPORT_TEXT.errorTable}</caption>
               <thead>
                 <tr>

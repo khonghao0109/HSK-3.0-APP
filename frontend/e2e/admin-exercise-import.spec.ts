@@ -193,6 +193,11 @@ test.describe('M5.1b2 — nhập bài tập JSON', () => {
     await expect(page.getByText('Kết quả kiểm tra')).toBeVisible();
     const table = page.getByRole('table');
     await expect(table).toBeVisible();
+    // A-P3: bảng lỗi dùng kiểu bảng chung của admin.
+    await expect(table.getByRole('columnheader').first()).toHaveCSS(
+      'background-color',
+      'rgb(237, 247, 243)',
+    );
     // 2 lỗi DUPLICATE_SOURCE_KEY_IN_BATCH + 1 lỗi PARENT_LESSON_NOT_FOUND.
     await expect(
       table.getByRole('row', { name: /Mã nguồn bị trùng trong tệp\./u }),
@@ -247,6 +252,11 @@ test.describe('M5.1b2 — nhập bài tập JSON', () => {
 
     const status = page.getByRole('status');
     await expect(status).toHaveText('Đã nhập 2 bài tập ở trạng thái Bản nháp.');
+    // A-P3: thẻ kết quả có nền mint (trước đây luật thẻ chung đè mất).
+    await expect(page.locator('.adm-import-success')).toHaveCSS(
+      'background-color',
+      'rgb(237, 247, 243)',
+    );
     const links = page.getByRole('link', { name: /^Bài tập #\d+$/u });
     await expect(links).toHaveCount(2);
     const hrefs = await links.evaluateAll((items) =>
@@ -394,6 +404,15 @@ test.describe('M5.1b2 — nhập bài tập JSON', () => {
 
     const results = await new AxeBuilder({ page }).include('main').analyze();
     expect(results.violations).toEqual([]);
+    // A-P3: chữ trắng của số bước cần nền đủ đậm (axe bỏ qua vì aria-hidden),
+    // và ô chọn dùng mũi tên chung của admin.
+    await expect(
+      page.locator('[aria-current="step"] .adm-import-steps__num'),
+    ).toHaveCSS('background-color', 'rgb(6, 122, 96)');
+    await expect(page.locator('#import-source')).toHaveCSS(
+      'appearance',
+      'none',
+    );
 
     const metrics = await page.evaluate(() => ({
       html: document.documentElement.scrollWidth,

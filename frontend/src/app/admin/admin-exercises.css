@@ -12,7 +12,7 @@
    (tương đương .answer-block/.prose-block của V1). */
 .admin-app .adm-panel-section {
   margin-top: var(--adm-sp-4);
-  border-top: 1px solid var(--adm-slate-100);
+  border-top: 1px solid var(--adm-line);
   padding-top: var(--adm-sp-4);
 }
 .admin-app .adm-subhead {

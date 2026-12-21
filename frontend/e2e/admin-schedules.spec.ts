@@ -146,6 +146,11 @@ test.describe('M5.4 — Hẹn giờ xuất bản (admin)', () => {
     await expect(row).toBeVisible();
     await expect(row.getByText('Chờ', { exact: true })).toBeVisible();
     await expect(row.getByText(q95(first))).toBeVisible();
+    // A-P3: hàng lọc không dính vào đầu bảng.
+    await expect(page.locator('form.adm-filters')).toHaveCSS(
+      'margin-bottom',
+      '12px',
+    );
     await expectAccessibleWithoutHorizontalScroll(page);
 
     await row.getByRole('link', { name: `Truyện #${storyId}` }).click();

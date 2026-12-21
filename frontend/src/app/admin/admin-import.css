@@ -26,9 +26,9 @@
 }
 
 .adm-import-steps__item[aria-current='step'] {
-  border-color: var(--adm-jade-700);
-  background: var(--adm-jade-50);
-  color: var(--adm-jade-800);
+  border-color: var(--adm-accent);
+  background: var(--adm-band);
+  color: var(--adm-accent);
   font-weight: 600;
 }
 
@@ -39,14 +39,14 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--adm-slate-100);
+  background: var(--adm-faint);
   color: var(--adm-text-body);
   font-size: var(--adm-fs-xs);
 }
 
 .adm-import-steps__item[aria-current='step'] .adm-import-steps__num {
-  background: var(--adm-jade-700);
-  color: var(--adm-paper);
+  background: var(--adm-accent);
+  color: var(--adm-card);
 }
 
 .adm-import-field {
@@ -62,20 +62,14 @@
   color: var(--adm-text-body);
 }
 
-.adm-import-select {
+/* Đi cùng .adm-input: chỉ giữ chiều cao, bề rộng và dáng khi khoá. */
+.admin-app .adm-import-select {
   min-height: 44px;
-  width: 100%;
   max-inline-size: 40rem;
-  padding: 8px 12px;
-  border: 1px solid var(--adm-border-control);
-  border-radius: var(--adm-r-sm);
-  background: var(--adm-surface-card);
-  color: var(--adm-text-body);
-  font-size: var(--adm-fs-md);
 }
 
-.adm-import-select:disabled {
-  background: var(--adm-surface-canvas);
+.admin-app .adm-import-select:disabled {
+  background-color: var(--adm-surface-canvas);
   color: var(--adm-text-muted);
   cursor: not-allowed;
 }
@@ -91,8 +85,8 @@
 }
 
 .adm-import-drop.is-over {
-  border-color: var(--adm-jade-700);
-  background: var(--adm-jade-50);
+  border-color: var(--adm-accent);
+  background: var(--adm-band);
 }
 
 .adm-import-drop[aria-disabled='true'] {
@@ -173,38 +167,6 @@
   color: var(--adm-red-text);
 }
 
-.adm-import-scroll {
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.adm-import-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--adm-fs-sm);
-}
-
-.adm-import-table caption {
-  padding-bottom: 8px;
-  color: var(--adm-text-muted);
-  font-size: var(--adm-fs-xs);
-  text-align: left;
-}
-
-.adm-import-table th,
-.adm-import-table td {
-  padding: var(--adm-sp-2) var(--adm-sp-3);
-  border-bottom: 1px solid var(--adm-border-default);
-  text-align: left;
-  vertical-align: top;
-}
-
-.adm-import-table th {
-  color: var(--adm-text-muted);
-  font-size: var(--adm-fs-xs);
-  font-weight: 500;
-}
-
 .adm-import-footer {
   display: flex;
   flex-wrap: wrap;
@@ -213,9 +175,15 @@
   margin-top: var(--adm-sp-4, 16px);
 }
 
-.adm-import-success {
-  border-color: var(--adm-jade-200);
-  background: var(--adm-jade-50);
+/* Hai thẻ kết quả: .admin-app để thắng nền và viền chung của .adm-card. */
+.admin-app .adm-import-success {
+  border-color: var(--adm-grid);
+  background: var(--adm-band);
+}
+
+.admin-app .adm-card.adm-import-error {
+  border-color: var(--adm-alert-error-border);
+  background: var(--adm-red-100);
 }
 
 .adm-import-success ul {
@@ -224,12 +192,12 @@
 }
 
 .adm-import-success a {
-  color: var(--adm-jade-800);
+  color: var(--adm-accent);
 }
 
 /* Z6: viền focus quanh vùng thả khi nút/ô bên trong được focus (Q12). */
 .adm-import-drop:focus-within {
-  border-color: var(--adm-jade-700);
+  border-color: var(--adm-accent);
   box-shadow: var(--adm-focus-ring);
 }
 
@@ -243,6 +211,8 @@
 /* Z13: khoảng cách tiêu đề panel / nhãn dùng biến spacing sẵn có. */
 .adm-import-page .adm-card.adm-panel > h2 {
   margin: 0 0 var(--adm-sp-3);
+  color: var(--adm-text-strong);
+  font-size: var(--adm-fs-md);
 }
 
 .adm-import-page .adm-import-field {
@@ -254,9 +224,8 @@
 }
 
 @media (max-width: 900px) {
-  .adm-import-select {
+  .admin-app .adm-import-select {
     max-inline-size: 100%;
-    min-height: 44px;
   }
 
   .adm-import-steps {
