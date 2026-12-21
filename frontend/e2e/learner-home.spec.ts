@@ -225,10 +225,12 @@ test.describe('Learner Home (M2.4a)', () => {
     ).toHaveAttribute('href', '/learn/exam');
     // M2.5a: Home's lesson entry links to its lesson page instead of
     // toasting. C3b-UI2 (TL 24/11): that entry is the course block's
-    // "Học tiếp", which replaced the Tiếp tục học card.
-    await expect(
-      page.locator('.crs-home').getByRole('link', { name: /^Học tiếp/ }),
-    ).toHaveAttribute('href', /^\/learn\/lessons\/\d+$/u);
+    // "Học tiếp", which replaced the Tiếp tục học card (in "Bài tiếp theo"
+    // from 1024px, Q554; only the one on screen is a link).
+    await expect(page.getByRole('link', { name: /^Học tiếp/ })).toHaveAttribute(
+      'href',
+      /^\/learn\/lessons\/\d+$/u,
+    );
   });
 
   test('reaches the video list from the "Video" tile of Khám phá (M3.8b)', async ({
@@ -414,9 +416,10 @@ test.describe('Learner Home (M2.4a)', () => {
           { label: 'bell', control: page.locator('.home-hero__bell') },
           { label: 'avatar', control: page.locator('.home-hero__avatar') },
         ];
-    // C3b-UI2 (TL 24/11): the lesson entry is the course block's "Học tiếp".
+    // C3b-UI2 (TL 24/11): the lesson entry is the course block's "Học tiếp";
+    // from 1024px the one of "Bài tiếp theo" (Q554).
     const lesson = page
-      .locator('.crs-home')
+      .locator(isWeb(page) ? '.home-next' : '.crs-home')
       .getByRole('link', { name: /^Học tiếp/ });
     await expect(lesson).toHaveCount(1);
     targets.push({ label: 'lesson', control: lesson });

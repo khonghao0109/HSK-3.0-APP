@@ -510,13 +510,36 @@ describe('LearnerHomePage', () => {
       expect(
         screen.queryByRole('heading', { name: 'Tiếp tục học' }),
       ).toBeNull();
-      const ctas = screen.getAllByRole('link', { name: /^Học tiếp/ });
-      expect(ctas).toHaveLength(1);
-      // /learning/home decides the lesson; the unit comes from the course.
-      expect(ctas[0]).toHaveAttribute('href', '/learn/lessons/31');
-      const next = container.querySelector('a.crs-home__next');
-      expect(next).toHaveAttribute('href', '/learn/lessons/31');
-      expect(next).toHaveTextContent('Cấp 1 · Bài 4');
+      // Q554: one "Học tiếp" per layout: in the course card below 1024px, in
+      // "Bài tiếp theo" beside it from 1024px (CSS shows one of the two).
+      for (const scope of ['.crs-home', '.home-next']) {
+        const box = container.querySelector<HTMLElement>(scope)!;
+        const ctas = within(box).getAllByRole('link', { name: /^Học tiếp/ });
+        expect(ctas, scope).toHaveLength(1);
+        // /learning/home decides the lesson; the unit comes from the course.
+        expect(ctas[0]).toHaveAttribute('href', '/learn/lessons/31');
+        const next = box.querySelector('a.crs-home__next');
+        expect(next, scope).toHaveAttribute('href', '/learn/lessons/31');
+        expect(next).toHaveTextContent('Cấp 1 · Bài 4');
+      }
+      expect(container.querySelector('.home-next')).toHaveClass('w-only');
+      expect(
+        screen.getByRole('region', { name: 'Bài tiếp theo' }),
+      ).toBeInTheDocument();
+    });
+
+    it('Q554: the third stat card shows the lessons done of the course (web)', async () => {
+      vi.mocked(getCourses).mockResolvedValue([summary]);
+      vi.mocked(getCourse).mockResolvedValue(detail);
+      const { container } = await renderHome(readyHome);
+      const stat = screen.getByRole('region', { name: 'Tiến độ khoá' });
+      expect(stat).toHaveClass('home-stat', 'w-only');
+      expect(stat.closest('.home-stats')).not.toBeNull();
+      expect(
+        within(stat).getByRole('progressbar', { name: 'Tiến độ khoá' }),
+      ).toBeInTheDocument();
+      // The lantern art of the old navy header is gone (Q554).
+      expect(container.querySelector('.home-hero__art')).toBeNull();
     });
 
     it('lists a followed course in "Khoá đang theo" (web)', async () => {

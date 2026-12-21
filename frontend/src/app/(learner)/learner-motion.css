@@ -73,6 +73,19 @@
   }
 }
 
+/* Q554: the goal ring grows from 0. A registered number, not transform: the
+   one exception to "only transform and opacity" (TL 21/12/2026). */
+@keyframes home-gauge {
+  from {
+    --gauge: 0%;
+  }
+}
+@keyframes home-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* Recording dot and level meter of the speaking step (learner-lesson-units.css). */
   .learner-app .lu-flow .g-recdot {
@@ -288,6 +301,15 @@
       border-color var(--dur-fast),
       background-color var(--dur-fast),
       color var(--dur-fast);
+  }
+
+  /* Q554 (L-P1): on /learn the ring and the bars fill from 0, 400ms after
+     their card has started to rise; the streak counts up (count-up.tsx). */
+  .learner-app .home-gauge {
+    animation: home-gauge 400ms var(--lp-ease) 200ms backwards;
+  }
+  .learner-app .home-body .progress > span {
+    animation: home-bar 400ms var(--lp-ease) 200ms backwards;
   }
 
   /* Toast: in 300ms. It leaves at once: an exit timed here would not start

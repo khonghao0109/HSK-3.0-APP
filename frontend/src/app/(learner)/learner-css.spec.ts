@@ -1097,7 +1097,8 @@ describe('learner-motion.css (Q423)', () => {
     );
     expect(inKeyframes.length).toBeGreaterThan(0);
     for (const { decl } of inKeyframes)
-      expect(decl.split(':')[0]).toMatch(/^(transform|opacity)$/u);
+      // Q554: the /learn goal ring grows through its registered --gauge.
+      expect(decl.split(':')[0]).toMatch(/^(transform|opacity|--gauge)$/u);
   });
 
   it('is loaded by the learner layout', () => {

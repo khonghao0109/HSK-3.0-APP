@@ -109,7 +109,7 @@
   --logo-facebook-white: #ffffff;
 
   /* Home avatar ring (m02.css, 02-01). */
-  --avatar-ring: rgb(255 255 255 / 85%);
+  --avatar-ring: var(--lp-line);
 
   /* Lộ trình (m02.css, 02-02). */
   --path-hairline: var(--lp-line);
@@ -2159,19 +2159,13 @@ html:has(.learner-app) {
 /* ---------- 02-01 Trang chủ ---------- */
 .learner-app .home-hero {
   position: relative;
-  background: var(--surface-brand);
-  color: var(--white);
+  /* Q554: light mint, as the home page (Q551 on the app), no navy band. */
+  background:
+    radial-gradient(420px 260px at 90% -60px, var(--lp-glow), transparent),
+    var(--lp-band);
+  color: var(--text-strong);
   padding: var(--sp-1) var(--sp-5) 60px;
   overflow: hidden;
-}
-
-.learner-app .home-hero__art {
-  position: absolute;
-  top: 13px;
-  right: 7px;
-  width: 128px;
-  height: auto;
-  pointer-events: none;
 }
 
 .learner-app .home-hero__top {
@@ -2189,13 +2183,13 @@ html:has(.learner-app) {
   font-weight: 600;
   font-size: 1.5rem;
   line-height: 1.2;
-  color: var(--white);
+  color: var(--lp-ink);
   text-decoration: none;
 }
 
 .learner-app .home-hero__bell {
   position: relative;
-  color: var(--white);
+  color: var(--lp-ink);
   margin-right: -8px;
 }
 
@@ -2224,8 +2218,8 @@ html:has(.learner-app) {
   border-radius: 50%;
   overflow: hidden;
   flex: none;
-  background: var(--white);
-  color: var(--navy-900);
+  background: var(--lp-card);
+  color: var(--lp-accent);
   box-shadow: 0 0 0 3px var(--avatar-ring);
 }
 
@@ -2249,7 +2243,7 @@ html:has(.learner-app) {
 .learner-app .home-hero__greet p {
   font-size: 0.8125rem;
   line-height: 1.5;
-  color: var(--text-on-brand-muted);
+  color: var(--text-muted);
   margin-top: 2px;
 }
 
@@ -2293,6 +2287,12 @@ html:has(.learner-app) {
   color: var(--navy-900);
 }
 
+@property --gauge {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
 /* Jade share of today's goal, capped at 100% (Q21). */
 .learner-app .home-gauge {
   --size: 72px;
@@ -2300,10 +2300,12 @@ html:has(.learner-app) {
   height: var(--size);
   margin: var(--sp-1) auto 0;
   border-radius: 50%;
+  /* --gauge: the share, registered so the ring can grow from 0 (Q554). */
+  --gauge: var(--value, 0%);
   background: conic-gradient(
     from 225deg,
-    var(--jade-600) 0 var(--value, 0%),
-    var(--slate-200) var(--value, 0%) 100%
+    var(--jade-600) 0 var(--gauge),
+    var(--progress-track) var(--gauge) 100%
   );
   display: grid;
   place-items: center;
@@ -4506,10 +4508,6 @@ html:has(.learner-app) {
 }
 
 @media (forced-colors: active) {
-  .learner-app .home-hero__art {
-    display: none;
-  }
-
   .learner-app .home-gauge {
     forced-color-adjust: none;
     background: conic-gradient(

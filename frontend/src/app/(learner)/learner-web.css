@@ -536,7 +536,6 @@
   }
 
   /* Logo, bell and avatar live in the sidebar and top bar on the web. */
-  .learner-app .home-hero__art,
   .learner-app .home-hero__top,
   .learner-app .home-hero__avatar {
     display: none;
@@ -562,25 +561,62 @@
     color: var(--text-muted);
   }
 
+  /* Q554: a row of equal stat cards, then the course card (1.4fr) beside its
+     next lesson (1fr), then Khám phá. */
   .learner-app .home-body {
     margin-top: var(--sp-6);
     padding-bottom: var(--sp-12);
-    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
-    gap: 0 var(--sp-6);
+    gap: 0;
   }
 
   .learner-app .home-stats {
-    grid-column: 2;
-    grid-row: 1;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--sp-6);
+  }
+
+  .learner-app .home-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--sp-6);
+    margin-top: var(--sp-6);
+  }
+
+  .learner-app .home-aside {
+    display: grid;
     gap: var(--sp-4);
   }
 
-  /* No lesson to continue: the two cards share the row. */
-  .learner-app .home-body:not(:has(> .home-lesson, > .crs-home)) .home-stats {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* The next lesson has its own card here (HomeNextCard). */
+  .learner-app .home-pair .crs-home :is(.crs-home__next, .crs-home__cta .btn) {
+    display: none;
+  }
+
+  .learner-app .home-next {
+    display: grid;
+    gap: var(--sp-4);
+    padding: var(--sp-6);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-lg);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .learner-app .home-next .btn {
+    justify-self: start;
+  }
+
+  .learner-app .home-stat.home-progress {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--sp-3);
+  }
+
+  .learner-app .home-stat.home-progress h2 {
+    grid-column: 1;
   }
 
   .learner-app .home-stat {
@@ -666,10 +702,10 @@
   /* "Tiếp tục học": the heading is the card's tag (web/home.html). */
   .learner-app .home-body > .home-section:has(+ .home-lesson) {
     grid-column: 1;
-    grid-row: 1;
+    grid-row: 2;
     z-index: 1;
     justify-self: start;
-    margin: calc(var(--sp-6) + 1px) 0 0
+    margin: calc(var(--sp-6) * 2 + 1px) 0 0
       calc(var(--sp-6) + 220px + var(--sp-8) + 1px);
     padding: 2px var(--sp-3);
     border-radius: var(--r-pill);
@@ -686,7 +722,8 @@
 
   .learner-app .home-lesson {
     grid-column: 1;
-    grid-row: 1;
+    grid-row: 2;
+    margin-top: var(--sp-6);
     display: grid;
     grid-template-columns: 220px minmax(0, 1fr);
     align-items: start;
@@ -695,14 +732,6 @@
     border-radius: var(--r-lg);
     box-shadow: var(--shadow-card);
     line-height: 1.5;
-  }
-
-  /* C3b-UI2 (web/home-course.html): the course block takes the continue
-     card's place, the stat cards stack beside it. */
-  .learner-app .home-body > .crs-home {
-    grid-column: 1;
-    grid-row: 1;
-    margin-top: 0;
   }
 
   .learner-app .home-lesson:hover {
@@ -1305,26 +1334,8 @@
 }
 
 /* 1024–1279px (learn.css): the aside cards go above the lessons, side by
-   side; the lesson grid keeps four columns. Home: mẫu home.html keeps its two
-   columns here and its card text runs under the stat cards, so the stat
-   cards go under the "Tiếp tục học" card instead. */
+   side; the lesson grid keeps four columns. */
 @media (min-width: 1024px) and (max-width: 1279px) {
-  .learner-app .home-body,
-  .learner-app .home-body:not(:has(> .home-lesson, > .crs-home)) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .learner-app .home-stats,
-  .learner-app .home-body:not(:has(> .home-lesson, > .crs-home)) .home-stats {
-    grid-column: 1;
-    grid-row: auto;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .learner-app .home-body:has(> .home-lesson, > .crs-home) .home-stats {
-    margin-top: var(--sp-4);
-  }
-
   .learner-app .app:has(> .path-body) {
     grid-template-columns:
       var(--w-pad) minmax(0, 1fr) var(--sp-4)

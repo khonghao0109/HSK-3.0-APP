@@ -8,6 +8,8 @@ import { loadHomeCourse } from '@/features/learner-course/course-page-data';
 import {
   HomeCourseCard,
   HomeFollowingCard,
+  HomeNextCard,
+  HomeProgressStat,
 } from '@/features/learner-course/home-course-card';
 import {
   dailyGoalPercent,
@@ -29,6 +31,7 @@ import { getCurrentGoal } from '@/features/onboarding/onboarding-service';
 import { routeForOnboarding } from '@/features/onboarding/route-for-onboarding';
 import { isAuthFailure } from '@/lib/api/api-error';
 import { redirectIfConsentRequired } from '@/lib/api/learner-session-failure';
+import { CountUp } from '@/components/ui/count-up';
 import { Icon } from '@/components/ui/icon';
 
 import './courses/courses.css';
@@ -111,6 +114,10 @@ export default async function LearnerHomePage() {
     : EXPLORE.filter((item) => item.href !== '/learn/assistant');
 
   const { dailyGoal, continueLesson } = home;
+  const nextId =
+    courses && home.currentCourse?.code === courses.course.code
+      ? (home.currentCourse.nextLesson?.lessonId ?? null)
+      : null;
   const goalPercent = dailyGoalPercent(dailyGoal);
   const lessonPercent = wholePercent(continueLesson?.completionPercent ?? 0);
 
@@ -118,13 +125,6 @@ export default async function LearnerHomePage() {
     <>
       <LearnerWebTopbar streakDays={home.streakDays} />
       <header className="home-hero">
-        <img
-          className="home-hero__art"
-          src="/images/learner/home-header-art.png"
-          alt=""
-          width={134}
-          height={112}
-        />
         <div className="home-hero__top">
           <Link className="home-hero__logo" href="/learn">
             Hán Lộ
@@ -184,23 +184,26 @@ export default async function LearnerHomePage() {
             <div className="home-streak" aria-hidden="true">
               <Icon name="flame" className="streak-icon home-streak__icon" />
               <div>
-                <b>{home.streakDays}</b>
+                <b>
+                  <CountUp value={home.streakDays} />
+                </b>
                 <span>ngày</span>
               </div>
             </div>
           </section>
-          {courses && <HomeFollowingCard courses={courses.following} />}
+          {courses && <HomeProgressStat course={courses.course} />}
         </div>
 
+        {/* Q554: from 1024px the course card and, beside it, its next lesson
+            and the other followed course. */}
         {courses && (
-          <HomeCourseCard
-            course={courses.course}
-            nextLessonId={
-              home.currentCourse?.code === courses.course.code
-                ? (home.currentCourse.nextLesson?.lessonId ?? null)
-                : null
-            }
-          />
+          <div className="home-pair">
+            <HomeCourseCard course={courses.course} nextLessonId={nextId} />
+            <div className="home-aside w-only">
+              <HomeNextCard course={courses.course} nextLessonId={nextId} />
+              <HomeFollowingCard courses={courses.following} />
+            </div>
+          </div>
         )}
 
         {/* C3b-UI2: one "Học tiếp" entry. The course block replaces this card;

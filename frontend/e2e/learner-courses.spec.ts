@@ -264,10 +264,12 @@ test('Home "Học tiếp" opens lesson 1 of a picked textbook course (C3b-UI2)',
 
   await page.goto('/learn');
   const block = page.getByRole('region', { name: TEXTBOOK.title });
+  await expect(block).toBeVisible();
   // One "Học tiếp" entry on Home: the old continue card is gone.
   await expect(page.locator('.home-lesson')).toHaveCount(0);
   await expect(page.getByRole('link', { name: /^Học tiếp/ })).toHaveCount(1);
-  await block.getByRole('link', { name: /^Học tiếp/ }).click();
+  // In the course block, or in "Bài tiếp theo" from 1024px (Q554).
+  await page.getByRole('link', { name: /^Học tiếp/ }).click();
   await expect(page).toHaveURL(/\/learn\/lessons\/\d+$/u);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     TEXTBOOK_LESSONS[0],
