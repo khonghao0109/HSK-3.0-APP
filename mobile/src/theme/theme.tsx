@@ -125,9 +125,11 @@ export type Theme = {
   reviewHeat: readonly string[];
   cellGrid: string;
   player: typeof player;
+  /** Colours of the welcome drawing (welcome-art.ts) to swap for this side; the red sun stays. */
+  welcomeArt: Readonly<Record<string, string>>;
 };
 
-const light: Theme = { scheme: 'light', color, semantic, elevation, card, m03, exploreTile, hanziGrid, reviewHeat, cellGrid, player };
+const light: Theme = { scheme: 'light', color, semantic, elevation, card, m03, exploreTile, hanziGrid, reviewHeat, cellGrid, player, welcomeArt: { '#fefaf2': semantic.surfaceCanvas } };
 
 const dark: Theme = {
   scheme: 'dark',
@@ -155,6 +157,18 @@ const dark: Theme = {
   reviewHeat: ['transparent', '#123a33', '#17493f', '#1f5f51', '#2f8a72', mintDark.accent],
   cellGrid: 'rgba(60, 90, 85, 0.9)',
   player,
+  welcomeArt: {
+    '#fefaf2': mintDark.bg,
+    '#f8f2e6': mintDark.card,
+    '#e2e7ee': mintDark.line,
+    '#cfd6e0': mintDark.grid,
+    '#fde8e1': '#3a1d1d',
+    '#fff4d6': '#3a2f12',
+    '#8a93a1': mintDark.control,
+    '#6b7686': mintDark.muted,
+    '#3c4757': mintDark.text,
+    '#14182b': mintDark.ink,
+  },
 };
 
 export const THEMES: Record<Scheme, Theme> = { light, dark };

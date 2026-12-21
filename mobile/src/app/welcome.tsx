@@ -14,9 +14,9 @@ import { WELCOME_ART } from '../ui/welcome-art';
 /** docs/ui_reference/mobile/welcome.html; positions are the mockup's `cqw` values. */
 export default function WelcomeScreen() {
   const styles = useStyles();
-  const { semantic } = useTheme();
-  // The drawing brings its own cream sky; on the mint canvas it would show as a box.
-  const art = WELCOME_ART.replaceAll('#fefaf2', semantic.surfaceCanvas);
+  const { welcomeArt } = useTheme();
+  // The drawing brings its own cream sky (a box on the mint canvas) and light inks: swap them for this side.
+  const art = Object.entries(welcomeArt).reduce((svg, [from, to]) => svg.replaceAll(from, to), WELCOME_ART);
   const { width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const cqw = Math.min(windowWidth, LEARNER_MAX_WIDTH) / 100;
