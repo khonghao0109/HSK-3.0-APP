@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -28,6 +29,7 @@ import {
   seedExamReviewFixtures,
   type ExamReviewFixture,
 } from './support/learner-fixtures';
+import { settled } from './support/settled';
 
 // M7.4d2 A2: trợ lý AI web. "có quyền" cần stack bật chat + fake rag-api; hội thoại tạo qua backend.
 
@@ -216,38 +218,80 @@ async function answerWrong(page: Page, lessonId: number) {
 
 const askAi = (page: Page) => page.getByRole('link', { name: /Hỏi AI/u });
 
+/** Q560: trang khoá, ô nhập không nhận gì, axe sạch. */
+async function locked(page: Page) {
+  await expect(
+    page.getByRole('heading', { level: 1, name: /Trợ lý AI/u }),
+  ).toContainText('Đang thử nghiệm');
+  await expect(
+    page.getByText('Hỏi về từ vựng, ngữ pháp trong bài học.'),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Trợ lý AI đang thử nghiệm, chưa mở cho tài khoản của bạn.'),
+  ).toBeVisible();
+  const box = page.getByRole('textbox', { name: AI_CHAT.input });
+  await expect(box).toBeDisabled();
+  await expect(box).toHaveAttribute('aria-disabled', 'true');
+  await box.focus();
+  await expect(box).not.toBeFocused();
+  await expect(page.getByText('Hội thoại của bạn')).toHaveCount(0);
+  await expect(page.getByText(/tuổi|18\+/u)).toHaveCount(0);
+  await settled(page);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+}
+
 const narrow = (testInfo: TestInfo) =>
   ['mobile-390', 'tablet-768'].includes(testInfo.project.name);
 const log = (page: Page) =>
   page.getByRole('log', { name: 'Cuộc trò chuyện với trợ lý' });
 
 test.describe('Trợ lý AI web: không có quyền', () => {
-  test('không có mục, trang trả 404 "Không tìm thấy trang" và không lộ khung chat', async ({
+  // Q560: mọi lối vào vẫn hiện; trang trợ lý ở trạng thái khoá, không gọi API chat.
+  test('Q560: lối vào hiện, trang khoá không nhập được và không gọi chat', async ({
     page,
     baseURL,
   }, testInfo) => {
     await registerReadyLearner(page, baseURL);
+    const chatCalls: string[] = [];
+    page.on('request', (request) => {
+      if (
+        /\/api\/learner\/ai\/|\/ai\/(chat|conversations)/u.test(request.url())
+      )
+        chatCalls.push(`${request.method()} ${request.url()}`);
+    });
     await page.goto('/learn');
-    await expect(page.getByRole('heading', { name: 'Khám phá' })).toBeVisible();
-    await expect(page.getByText('Trợ lý AI')).toHaveCount(0);
-    for (const path of [
-      '/learn/assistant',
-      '/learn/assistant/1',
-      '/learn/assistant/new',
-      '/learn/khong-co',
-    ]) {
-      expect((await page.goto(path))?.status(), path).toBe(404);
-      await expect(page.getByText('Trợ lý Hán Lộ')).toHaveCount(0);
-      // B3: no Nhận xét / Nhập vai start cards either.
-      await expect(page.getByText(/Nhập vai|Nhận xét/u)).toHaveCount(0);
-      await expect(page.getByText('Hội thoại của bạn')).toHaveCount(0);
-      await shows(
-        page.locator('.lesson-nf'),
-        ['Không tìm thấy trang', 'Trang bạn mở không tồn tại hoặc đã bị gỡ.'],
-        new Map([['Về Trang chủ', '/learn']]),
-      );
+    const explore = page.getByRole('list', { name: 'Khám phá' });
+    await expect(
+      explore.getByRole('link', { name: 'Trợ lý AI' }),
+    ).toHaveAttribute('href', '/learn/assistant');
+    await expect(
+      explore.getByRole('link', { name: 'Hội thoại' }),
+    ).toHaveAttribute('href', '/learn/assistant');
+    if (!narrow(testInfo))
+      await expect(
+        page
+          .getByRole('navigation', { name: 'Luyện thêm' })
+          .getByRole('link', { name: 'Trợ lý AI' }),
+      ).toHaveAttribute('href', '/learn/assistant');
+    await explore.getByRole('link', { name: 'Trợ lý AI' }).click();
+    await expect(page).toHaveURL(/\/learn\/assistant$/u);
+    await locked(page);
+    await shot(page, testInfo, 'locked');
+    for (const path of ['/learn/assistant/1', '/learn/assistant/new']) {
+      await page.goto(path);
+      await expect(page, path).toHaveURL(/\/learn\/assistant$/u);
+      await locked(page);
     }
-    await shot(page, testInfo, 'not-found');
+    await page
+      .context()
+      .addCookies([{ name: 'hanlo_theme', value: 'dark', url: baseURL ?? '' }]);
+    await page.goto('/learn/assistant');
+    await locked(page);
+    await shot(page, testInfo, 'locked-dark');
+    expect(chatCalls).toEqual([]);
   });
 
   test('hồ sơ không có công tắc Giảng viên AI và dòng xoá lịch sử', async ({

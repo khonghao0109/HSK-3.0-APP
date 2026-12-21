@@ -1,11 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { readAiAvailable } from '@/features/learner-ai/ai-status-server';
+import {
+  readAiAvailable,
+  readAiStatus,
+} from '@/features/learner-ai/ai-status-server';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import { LearnerToastProvider } from '@/features/learner-shell/learner-toast';
 
-import AssistantLayout, { generateMetadata } from './layout';
+import AssistantLayout, { metadata } from './layout';
 import AssistantPage from './page';
 
 vi.mock('next/navigation', () => ({
@@ -23,6 +26,7 @@ vi.mock('@/features/learner-auth/server-learner-session', () => ({
 }));
 vi.mock('@/features/learner-ai/ai-status-server', () => ({
   readAiAvailable: vi.fn(),
+  readAiStatus: vi.fn(),
 }));
 
 const learner = {
@@ -31,9 +35,17 @@ const learner = {
   token: 'learner-token',
 } as const;
 
+/** The layout reads `readAiAvailable`, the pages `readAiStatus`. */
+function access(available: boolean | null) {
+  vi.mocked(readAiAvailable).mockResolvedValue(available === true);
+  vi.mocked(readAiStatus).mockResolvedValue(
+    available === null ? null : ({ available } as never),
+  );
+}
+
 beforeEach(() => {
   vi.mocked(getServerLearnerSession).mockResolvedValue(learner as never);
-  vi.mocked(readAiAvailable).mockResolvedValue(true);
+  access(true);
   vi.stubGlobal(
     'fetch',
     vi.fn(() => new Promise<Response>(() => undefined)),
@@ -47,11 +59,6 @@ describe('/learn/assistant', () => {
       token: null,
     });
     await expect(AssistantPage()).rejects.toThrow('NEXT_REDIRECT:/sign-in');
-  });
-
-  it('is not found when the chat is not available', async () => {
-    vi.mocked(readAiAvailable).mockResolvedValue(false);
-    await expect(AssistantPage()).rejects.toThrow('NEXT_NOT_FOUND');
   });
 
   it('shows the head, the list and the idle panel without a composer', async () => {
@@ -82,16 +89,40 @@ describe('/learn/assistant', () => {
     ).toBeNull();
     // Narrow (no matchMedia match): no hidden chat, so no status read.
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(await generateMetadata()).toEqual({ title: 'Trợ lý AI' });
+    expect(metadata).toEqual({ title: 'Trợ lý AI' });
   });
 
-  it('renders nothing of the chat when it is not available', async () => {
-    vi.mocked(readAiAvailable).mockResolvedValue(false);
-    const { container } = render(
-      await AssistantLayout({ children: <p>khác</p> }),
+  it('throws when the AI status cannot be read (Q560: error page, not 404)', async () => {
+    access(null);
+    await expect(AssistantPage()).rejects.toThrow('AI status unavailable');
+  });
+
+  it('shows the locked page without AI access (Q560)', async () => {
+    access(false);
+    const page = await AssistantPage();
+    render(
+      <LearnerToastProvider>
+        {await AssistantLayout({ children: page })}
+      </LearnerToastProvider>,
     );
-    expect(container).toHaveTextContent(/^khác$/u);
+    expect(
+      screen.getByRole('heading', { level: 1, name: /^Trợ lý AI/u }),
+    ).toHaveTextContent('Trợ lý AIĐang thử nghiệm');
+    expect(
+      screen.getByText('Hỏi về từ vựng, ngữ pháp trong bài học.'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'Trợ lý AI đang thử nghiệm, chưa mở cho tài khoản của bạn.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' }),
+    ).toBeDisabled();
+    expect(
+      screen.queryByRole('heading', { name: 'Hội thoại của bạn' }),
+    ).toBeNull();
+    // No list, no chat: nothing is read or created.
     expect(fetch).not.toHaveBeenCalled();
-    expect(await generateMetadata()).toEqual({});
   });
 });

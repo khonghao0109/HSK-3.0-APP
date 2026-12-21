@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { readAiAvailable } from '@/features/learner-ai/ai-status-server';
+import {
+  readAiAvailable,
+  readAiStatus,
+} from '@/features/learner-ai/ai-status-server';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 
 import ConversationPage from './page';
@@ -21,6 +24,7 @@ vi.mock('@/features/learner-auth/server-learner-session', () => ({
 }));
 vi.mock('@/features/learner-ai/ai-status-server', () => ({
   readAiAvailable: vi.fn(),
+  readAiStatus: vi.fn(),
 }));
 
 const open = (
@@ -32,13 +36,21 @@ const open = (
     searchParams: Promise.resolve(query),
   });
 
+/** The layout reads `readAiAvailable`, the pages `readAiStatus`. */
+function access(available: boolean | null) {
+  vi.mocked(readAiAvailable).mockResolvedValue(available === true);
+  vi.mocked(readAiStatus).mockResolvedValue(
+    available === null ? null : ({ available } as never),
+  );
+}
+
 beforeEach(() => {
   vi.mocked(getServerLearnerSession).mockResolvedValue({
     state: 'learner',
     user: { id: 1, email: 'a@b.c', role: 'user' },
     token: 'learner-token',
   } as never);
-  vi.mocked(readAiAvailable).mockResolvedValue(true);
+  access(true);
   vi.stubGlobal(
     'fetch',
     vi.fn(() => new Promise<Response>(() => undefined)),
@@ -60,10 +72,18 @@ describe('/learn/assistant/[id]', () => {
     await expect(open(id)).rejects.toThrow('NEXT_NOT_FOUND');
   });
 
-  it('is not found when the chat is not available', async () => {
-    vi.mocked(readAiAvailable).mockResolvedValue(false);
-    await expect(open('5')).rejects.toThrow('NEXT_NOT_FOUND');
+  it('throws when the AI status cannot be read (Q560: error page, not 404)', async () => {
+    access(null);
+    await expect(open('5')).rejects.toThrow('AI status unavailable');
   });
+
+  it.each(['5', 'new'])(
+    'sends chat %s to the locked page without AI access (Q560)',
+    async (id) => {
+      access(false);
+      await expect(open(id)).rejects.toThrow('NEXT_REDIRECT:/learn/assistant');
+    },
+  );
 
   it('sends a visitor without a session to sign-in', async () => {
     vi.mocked(getServerLearnerSession).mockResolvedValue({

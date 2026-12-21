@@ -488,6 +488,27 @@ test.describe('Learner Home (M2.4a)', () => {
     expect(toastBorder).toBeGreaterThan(0);
   });
 
+  // Q560 (PO 21/12): nine tiles, no short row at any width.
+  test('lays out Khám phá in full rows of equal tiles', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn');
+    const tiles = page.locator('.home-explore > li');
+    await expect(tiles).toHaveCount(9);
+    const boxes = await tiles.evaluateAll((items) =>
+      items.map((item) => {
+        const box = item.getBoundingClientRect();
+        return { top: Math.round(box.top), width: Math.round(box.width) };
+      }),
+    );
+    const rows = new Map<number, number>();
+    for (const box of boxes) rows.set(box.top, (rows.get(box.top) ?? 0) + 1);
+    expect([...rows.values()]).toEqual([3, 3, 3]);
+    expect(new Set(boxes.map((box) => box.width)).size).toBe(1);
+  });
+
   for (const [width, height] of [
     [195, 422],
     [299, 600],
@@ -517,14 +538,14 @@ test.describe('Learner Home (M2.4a)', () => {
       }));
       expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
       expect(layout.lessonRight).toBeLessThanOrEqual(width);
-      // chat-spec §1.3 (M7.4d2 A2): a new learner has no AI grant, so the
-      // "Trợ lý AI" tile is not rendered and the grid holds the other eight.
+      // Q560: the "Trợ lý AI" tile shows without an AI grant too (nine tiles).
       expect(layout.explore.map((tile) => tile.label)).toEqual([
         'Thi thử',
         'Video',
         'Phát âm',
         'Đọc hiểu',
         'Tài liệu',
+        'Trợ lý AI',
         'Hội thoại',
         'Nhận diện chữ',
         'Hỗ trợ',

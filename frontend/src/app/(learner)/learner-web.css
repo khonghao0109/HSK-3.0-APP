@@ -828,7 +828,7 @@
 
   .learner-app .home-explore {
     grid-column: 1 / -1;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--sp-6);
     padding: 0;
     background: none;

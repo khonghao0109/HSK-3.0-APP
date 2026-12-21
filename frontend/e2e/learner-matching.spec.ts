@@ -353,7 +353,8 @@ test.describe('Ghép cặp trong Kiểm tra (Pha E)', () => {
     );
     await expect(page.getByRole('link', { name: /Hỏi AI/u })).toHaveCount(0);
     // Đối chứng: learner này thật sự có trợ lý.
-    expect((await page.goto('/learn/assistant'))?.status()).toBe(200);
+    await page.goto('/learn/assistant');
+    await expect(page.locator('.ast-locked')).toHaveCount(0);
   });
 
   test('CMS: tạo ghép cặp bằng form, duyệt, xuất bản, rồi học viên thấy bài', async ({
