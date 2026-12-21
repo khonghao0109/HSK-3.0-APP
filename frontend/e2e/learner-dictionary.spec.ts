@@ -201,6 +201,31 @@ test.describe('Learner dictionary (M2.6b)', () => {
     expect(await readCspViolations(page)).toEqual([]);
   });
 
+  test('lines up the search, results and aside cards in two rows from 1280px (PO 21/12) @web', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn/dictionary');
+    const cards = page.locator('.dict-web__aside > section');
+    await expect(cards).toHaveCount(2);
+    const rows = [
+      [page.locator('.dict-search'), cards.nth(0)],
+      [page.locator('.dict-web__box'), cards.nth(1)],
+    ] as const;
+    const wide = (page.viewportSize()?.width ?? 0) >= 1280;
+    for (const [left, right] of rows) {
+      const a = (await left.boundingBox())!;
+      const b = (await right.boundingBox())!;
+      if (wide) {
+        expect(Math.abs(a.y - b.y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(a.height - b.height)).toBeLessThanOrEqual(1);
+      } else {
+        expect(b.y).toBeGreaterThan(a.y);
+      }
+    }
+  });
+
   test('searches by Vietnamese meaning without accents', async ({
     page,
     baseURL,

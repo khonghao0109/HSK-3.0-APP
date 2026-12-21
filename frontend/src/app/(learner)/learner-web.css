@@ -583,7 +583,8 @@
   .learner-app .home-pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    align-items: start;
+    /* PO 21/12: the two cards share their top and height. */
+    align-items: stretch;
     gap: var(--sp-6);
     margin-top: var(--sp-6);
   }
@@ -594,8 +595,15 @@
     }
   }
 
+  /* The course card keeps no margin of its own here (it had --sp-6 from
+     the course pages, 24px below the aside). */
+  .learner-app .home-pair > .crs-home {
+    margin-top: 0;
+  }
+
   .learner-app .home-aside {
     display: grid;
+    grid-auto-rows: 1fr;
     gap: var(--sp-4);
   }
 
@@ -604,8 +612,10 @@
     display: none;
   }
 
+  /* Tag and lesson at the top, "Học tiếp" on the bottom edge. */
   .learner-app .home-next {
     display: grid;
+    grid-template-rows: auto auto 1fr;
     gap: var(--sp-4);
     padding: var(--sp-6);
     border: 1px solid var(--border-default);
@@ -614,24 +624,26 @@
     box-shadow: var(--shadow-card);
   }
 
-  .learner-app .home-next :is(.btn, .w-tag) {
+  /* The tag is .crs-home__tag (5e0419f1 named .w-tag, which it is not). */
+  .learner-app .home-next :is(.btn, .crs-home__tag) {
     justify-self: start;
   }
 
-  .learner-app .home-stat.home-progress {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--sp-3);
+  .learner-app .home-next .btn {
+    align-self: end;
   }
 
-  .learner-app .home-stat.home-progress h2 {
-    grid-column: 1;
-  }
-
+  /* PO 21/12: one layout for the three stat cards. The label on top, the
+     value below it (same size), then the picture (ring, flame, bar) in a row
+     of the same height; centred alike, the cards as tall as each other. */
   .learner-app .home-stat {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 56px;
+    align-content: center;
     align-items: center;
-    column-gap: var(--sp-4);
+    justify-items: start;
+    row-gap: var(--sp-2);
     min-height: 0;
     padding: var(--sp-4) var(--sp-5);
     border-radius: var(--r-lg);
@@ -639,18 +651,50 @@
   }
 
   .learner-app .home-stat h2 {
-    grid-column: 2;
     grid-row: 1;
+    font-size: var(--fs-md);
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text-muted);
+  }
+
+  .learner-app .home-stat__value,
+  .learner-app .home-streak div,
+  .learner-app .home-progress .crs-prog__meta {
+    grid-row: 2;
+    margin: 0;
     font-size: var(--fs-lg);
     font-weight: 600;
     line-height: 1.35;
     color: var(--text-strong);
   }
 
+  /* 1024–1279px: a card is ~210px wide; the value stays on one line, so
+     the label sits at the same height in the three cards. */
+  @media (max-width: 1279px) {
+    .learner-app .home-stat__value,
+    .learner-app .home-streak div,
+    .learner-app .home-progress .crs-prog__meta {
+      font-size: var(--fs-md);
+      white-space: nowrap;
+    }
+  }
+
+  /* .w-only parts set their own display here (learner.css hides them). */
+  .learner-app .home-stat__value {
+    display: block;
+  }
+
+  .learner-app .home-stat__value small {
+    font-size: var(--fs-md);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  /* The ring is the picture here; its numbers are the value row. */
   .learner-app .home-gauge {
     --size: 56px;
-    grid-column: 1;
-    grid-row: 1;
+    grid-row: 3;
     margin: 0;
   }
 
@@ -658,34 +702,22 @@
     inset: 5px;
   }
 
-  .learner-app .home-gauge b {
-    font-size: var(--fs-md);
-    color: var(--text-strong);
-  }
-
-  .learner-app .home-gauge b small {
-    font-size: var(--fs-xs);
-    color: var(--text-muted);
-  }
-
-  .learner-app .home-gauge em {
+  .learner-app .home-gauge > span {
     display: none;
   }
 
-  /* Streak (mẫu: "12 ngày liên tiếp" over "Chuỗi ngày học"): the mobile
-     texts, laid out the same way, value first (Q83). */
+  /* Streak: value row ("12 ngày"), the flame in the picture row (Q83 texts). */
   .learner-app .home-streak {
     display: contents;
   }
 
   .learner-app .home-streak__icon {
+    grid-row: 3;
     width: 48px;
     height: 48px;
   }
 
   .learner-app .home-streak div {
-    grid-column: 2;
-    grid-row: 1;
     display: flex;
     gap: var(--sp-2);
     align-items: baseline;
@@ -693,18 +725,29 @@
 
   .learner-app .home-streak b,
   .learner-app .home-streak span {
-    font-size: var(--fs-lg);
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--text-strong);
+    font: inherit;
+    color: inherit;
   }
 
-  .learner-app .home-stat:has(.home-streak) h2 {
-    grid-row: 2;
-    font-size: var(--fs-md);
-    font-weight: 400;
-    line-height: 1.5;
-    color: var(--text-muted);
+  /* Progress: "x/y bài đã xong · n%" as the value, the bar in the picture row. */
+  .learner-app .home-progress .crs-prog {
+    display: contents;
+  }
+
+  .learner-app .home-progress .crs-prog__meta {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    justify-self: stretch;
+  }
+
+  .learner-app .home-progress .crs-prog__meta b {
+    font: inherit;
+  }
+
+  .learner-app .home-progress .crs-bar {
+    grid-row: 3;
+    justify-self: stretch;
   }
 
   /* "Tiếp tục học": the heading is the card's tag (web/home.html). */
@@ -2118,6 +2161,54 @@
   }
 
   /* The aside cards (mẫu .wdict-aside). */
+  /* PO 21/12, from 1280px: one grid of two rows (search | recent, results |
+     tips), so cards on a row share their top and height. The aside no longer
+     sticks: it would leave the row it is aligned to. */
+  @media (min-width: 1280px) {
+    .learner-app .dict-web {
+      align-items: stretch;
+    }
+
+    /* Child combinator: beats the later .dict-web__aside grid rule. */
+    .learner-app .dict-web > :is(.dict-web__main, .dict-web__aside) {
+      display: contents;
+    }
+
+    .learner-app .dict-web__main > * {
+      grid-column: 1;
+    }
+
+    .learner-app .dict-web__aside > * {
+      grid-column: 2;
+    }
+
+    .learner-app :is(.dict-search, .dict-web__aside > :first-child) {
+      grid-row: 1;
+    }
+
+    .learner-app :is(.dict-web__box, .dict-web__aside > :nth-child(2)) {
+      grid-row: 2;
+    }
+
+    /* A pronunciation hint goes above both columns. */
+    .learner-app .dict-web .dict__hint {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+
+    .learner-app
+      .dict-web:has(.dict__hint)
+      :is(.dict-search, .dict-web__aside > :first-child) {
+      grid-row: 2;
+    }
+
+    .learner-app
+      .dict-web:has(.dict__hint)
+      :is(.dict-web__box, .dict-web__aside > :nth-child(2)) {
+      grid-row: 3;
+    }
+  }
+
   .learner-app .dict-web__aside {
     position: sticky;
     top: calc(var(--w-top) + var(--sp-6));

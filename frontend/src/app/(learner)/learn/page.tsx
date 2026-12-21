@@ -163,6 +163,18 @@ export default async function LearnerHomePage() {
                 ? `${dailyGoal.minutesToday} trên ${dailyGoal.targetMinutes} phút`
                 : 'Chưa có mục tiêu'}
             </p>
+            {/* From 1024px the value row of the three stat cards (PO 21/12);
+                the ring keeps these numbers inside below 1024px. */}
+            <p className="home-stat__value w-only" aria-hidden="true">
+              {dailyGoal ? (
+                <>
+                  {dailyGoal.minutesToday}
+                  <small>/{dailyGoal.targetMinutes} phút</small>
+                </>
+              ) : (
+                '—'
+              )}
+            </p>
             <div
               className={`home-gauge ${percentClass(goalPercent)}`}
               aria-hidden="true"
