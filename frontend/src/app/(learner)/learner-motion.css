@@ -233,6 +233,14 @@
     transition: transform 250ms cubic-bezier(0.3, 1.4, 0.5, 1);
   }
 
+  /* L-F2b3: the pressed part of a segmented control slides its colour. */
+  .learner-app .seg button {
+    transition:
+      background-color var(--dur-fast),
+      color var(--dur-fast),
+      box-shadow var(--dur-fast);
+  }
+
   /* Toast: in 300ms. It leaves at once: an exit timed here would not start
      again when a page reuses the box for a second message (sign-in). */
   .learner-app .toast {

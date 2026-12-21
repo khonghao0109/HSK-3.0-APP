@@ -136,6 +136,15 @@
   box-shadow: none;
 }
 
+/* L-F2b3: "Trang trước · 2/5 · Trang sau" under a list (videos, Sổ từ). */
+.learner-app .pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+
 /* W-10: /learn/error.tsx fills the content area under the top bar. */
 .learner-app .learn-state {
   padding: var(--sp-8) var(--sp-4);

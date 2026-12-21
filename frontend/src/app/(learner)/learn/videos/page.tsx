@@ -201,7 +201,7 @@ export default async function LearnerVideosPage({
           </ul>
         )}
         {totalPages > 1 ? (
-          <nav className="vid-pager" aria-label="Phân trang video">
+          <nav className="pager vid-pager" aria-label="Phân trang video">
             {pageNumber > 1 ? (
               <Link
                 className="btn btn--outline"

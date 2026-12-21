@@ -114,13 +114,6 @@
   font-size: var(--fs-xs);
   color: var(--text-muted);
 }
-.learner-app .vid-pager {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-3);
-}
 
 /* Ô chữ Hán thay ảnh đại diện (Q473). */
 .learner-app .vid-thumb {

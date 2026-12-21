@@ -248,7 +248,7 @@ export default async function SavedWordsPage({
           </>
         )}
         {totalPages > 1 ? (
-          <nav className="sw-pager" aria-label="Phân trang sổ từ">
+          <nav className="pager sw-pager" aria-label="Phân trang sổ từ">
             {page > 1 ? (
               <Link
                 className="btn btn--outline"

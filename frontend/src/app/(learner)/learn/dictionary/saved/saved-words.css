@@ -186,13 +186,6 @@
   padding: var(--sp-1) var(--sp-2);
   font-size: var(--fs-xs);
 }
-.learner-app .sw-pager {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-3);
-}
 
 @media (min-width: 1024px) {
   /* Page CSS comes after learner-web.css: the mobile head's own display

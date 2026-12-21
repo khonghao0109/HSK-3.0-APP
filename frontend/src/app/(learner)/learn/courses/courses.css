@@ -68,8 +68,8 @@
 }
 
 .learner-app .crs-kind {
-  background: var(--navy-100);
-  color: var(--navy-900);
+  background: var(--lp-faint);
+  color: var(--lp-accent);
 }
 
 .learner-app .crs-kind .icon,
@@ -79,8 +79,8 @@
 }
 
 .learner-app .crs-ver {
-  border: 1px solid var(--border-strong);
-  color: var(--stone-700);
+  border: 1px solid var(--lp-line);
+  color: var(--lp-muted);
 }
 
 .learner-app .crs-status {

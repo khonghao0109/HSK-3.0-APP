@@ -232,6 +232,48 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
   });
 });
 
+describe('L-F2b3: shared parts are defined once', () => {
+  const where = (pattern: RegExp) =>
+    allLearnerCss.flatMap(({ file, source }) =>
+      declarations(source)
+        .filter(
+          ({ selector, atRules }) =>
+            pattern.test(selector.replace(/\s+/gu, ' ').trim()) &&
+            !atRules.some((rule) => rule.includes('forced-colors')),
+        )
+        .map(({ decl }) => `${file}: ${decl}`),
+    );
+
+  it('every progress bar is empty in --progress-track', () => {
+    expect(tokens['--progress-track']).toBe('var(--lp-faint)');
+    const tracks = where(/\.progress$/u).filter((one) =>
+      /: background:/u.test(one),
+    );
+    expect(tracks.length).toBeGreaterThan(0);
+    for (const one of tracks)
+      expect(one).toMatch(/: background: var\(--progress-track\)$/u);
+  });
+
+  it('one pager and one card frame', () => {
+    expect(where(/^\.learner-app \.(sw|vid)-pager$/u)).toEqual([]);
+    expect(where(/^\.learner-app \.pager$/u)).toContain(
+      'learner-states.css: display: flex',
+    );
+    expect(
+      where(/\.w-card$/u).filter((one) => /: (border|background):/u.test(one)),
+    ).toEqual([
+      'learner-web.css: background: var(--surface-card)',
+      'learner-web.css: border: 1px solid var(--border-default)',
+    ]);
+  });
+
+  it('icon buttons tint with their own colour, so they also work on navy', () => {
+    expect(tokens['--icon-btn-hover-bg']).toBe(
+      'color-mix(in srgb, currentcolor 10%, transparent)',
+    );
+  });
+});
+
 describe('UI-UP Pha 1 tokens', () => {
   it('Q428: primary buttons are jade-800 from the token, with no local overrides', () => {
     expect(tokens['--action-primary']).toBe('var(--jade-800)');

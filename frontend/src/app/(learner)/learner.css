@@ -153,7 +153,10 @@
   --shadow-float: var(--elev-3);
   --shadow-app-desktop:
     0 0 0 1px var(--cream-200), 0 20px 60px rgb(11 28 70 / 8%);
-  --icon-btn-hover-bg: rgb(127 127 127 / 10%);
+  /* Over its own colour: light on the navy bars, mint on the page. */
+  --icon-btn-hover-bg: color-mix(in srgb, currentcolor 10%, transparent);
+  /* L-F2b3: the empty part of every progress bar. */
+  --progress-track: var(--lp-faint);
   --shadow-switch-knob: 0 1px 3px rgb(0 0 0 / 25%);
 
   /* ---------- Semantic tokens ---------- */
@@ -1561,7 +1564,7 @@ html:has(.learner-app) {
   display: block;
   height: 6px;
   border-radius: 999px;
-  background: var(--slate-200);
+  background: var(--progress-track);
   overflow: hidden;
 }
 
@@ -5098,9 +5101,9 @@ html:has(.learner-app) {
   display: inline-flex;
   margin: 12px 0 0;
   padding: 2px;
-  border: 1px solid var(--m03-line-soft);
+  border: 1px solid var(--lp-line);
   border-radius: 8px;
-  background: var(--m03-sunken);
+  background: var(--lp-band);
 }
 .learner-app .seg button {
   position: relative;
@@ -5119,10 +5122,10 @@ html:has(.learner-app) {
   min-width: 80px;
 }
 .learner-app .seg button[aria-pressed='true'] {
-  background: var(--paper);
-  color: var(--jade-700);
+  background: var(--lp-card);
+  color: var(--lp-accent);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgb(20 24 43 / 10%);
+  box-shadow: 0 1px 3px var(--lp-shadow);
 }
 /* Q330 (C2): Nghĩa, Từ liên quan and Ví dụ as mẫu mobile/word-full.html
    .uxa-sec + .uxa-h2: the heading sits above the content, no jade mark. */
@@ -8679,7 +8682,7 @@ html:has(.learner-app) {
 .learner-app .fc-top .progress {
   flex: 1;
   height: 5px;
-  background: var(--slate-100);
+  background: var(--progress-track);
 }
 
 .learner-app .fc-top .progress > span {

@@ -76,10 +76,7 @@
   }
 
   .learner-app .w-public .w-card {
-    background: var(--surface-card);
-    border: 1px solid var(--border-default);
-    border-radius: var(--r-lg);
-    box-shadow: var(--shadow-card);
+    /* The rest of the card: learner-web.css. */
     padding: var(--sp-6);
   }
 
