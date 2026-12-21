@@ -638,6 +638,17 @@ test.describe('M5.1b1 — soạn bài tập bằng form từng loại', () => {
     // A-P3 review: ở 390 nhãn "Chữ Hán" lệch phải so với hai nhãn dưới.
     if ((page.viewportSize()?.width ?? 1440) <= 430)
       expect(new Set(lefts).size, JSON.stringify(lefts)).toBe(1);
+    // Nút Xoá cùng hàng với ô cuối của cặp, không chiếm một dòng riêng.
+    const row = page.locator('.adm-exercise-form__row').first();
+    const last = await row.locator('input').last().boundingBox();
+    const remove = await row
+      .getByRole('button', { name: 'Xoá cặp 1' })
+      .boundingBox();
+    expect(last && remove).toBeTruthy();
+    if (last && remove)
+      expect(
+        Math.abs(remove.y + remove.height - (last.y + last.height)),
+      ).toBeLessThanOrEqual(2);
   });
 
   test('(10) axe 0 vi phạm + đề 300 ký tự liền @390 không cuộn ngang', async ({

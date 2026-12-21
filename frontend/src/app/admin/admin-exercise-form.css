@@ -191,14 +191,17 @@
 @media (max-width: 430px) {
   .admin-app .adm-exercise-form__row--pair {
     display: grid;
-    grid-template-columns: 1.5rem minmax(0, 1fr);
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
     align-items: start;
   }
-  .admin-app .adm-exercise-form__row--pair > :not(.adm-exercise-form__index) {
+  .admin-app .adm-exercise-form__row--pair > .adm-exercise-form__control {
     grid-column: 2;
   }
+  /* Nút Xoá cùng dòng với ô cuối (Nghĩa), đáy thẳng ô nhập. */
   .admin-app .adm-exercise-form__row--pair > .adm-btn {
-    justify-self: start;
+    grid-column: 3;
+    grid-row: 3;
+    align-self: end;
   }
 }
 
