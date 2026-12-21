@@ -3,11 +3,12 @@
  * replays to compare. The take never leaves the phone and is deleted with the card; the player only learns there is one.
  */
 import { useEffect, useRef, type ComponentRef } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Text, View } from 'react-native';
 
 import { RECORD_LIMIT_MS, recordingClock, usePracticeRecorder } from '../audio/practice-recorder';
 import type { PlayerExercise } from '../learn/exercise-model';
-import { color, font, fontSize, hanText, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, hanText, space } from '../theme/tokens';
 import { Button } from './button';
 import { ListeningAudio } from './exercise-bodies';
 import { Icon } from './icon';
@@ -45,6 +46,8 @@ export function SpeakingExercise({
   locked: boolean;
   onStatus: (status: SpeakingStatus) => void;
 }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const recorder = usePracticeRecorder(RECORD_LIMIT_MS.sentence, { keepOnRetry: true });
   const { state, uri, finish } = recorder;
   const recording = state === 'recording';
@@ -96,12 +99,12 @@ export function SpeakingExercise({
             variant="outline"
             style={styles.button}
             disabled={locked}
-            leading={<Icon name={uri && !recording ? 'rotate-ccw' : 'mic'} size={18} color={color.navy900} />}
+            leading={<Icon name={uri && !recording ? 'rotate-ccw' : 'mic'} size={18} color={semantic.textStrong} />}
             onPress={() => void (recording ? recorder.stop() : recorder.start())}
           />
         )}
         {uri && !recording ? (
-          <Button label={SPEAKING.mine} size="md" variant="outline" style={styles.button} leading={<Icon name="play" size={18} color={color.navy900} />} onPress={recorder.play} />
+          <Button label={SPEAKING.mine} size="md" variant="outline" style={styles.button} leading={<Icon name="play" size={18} color={semantic.textStrong} />} onPress={recorder.play} />
         ) : null}
       </View>
       <Text ref={reason} testID="speaking-status" style={styles.status}>
@@ -118,7 +121,7 @@ export function SpeakingExercise({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   card: { gap: space[3] },
   reference: { ...hanText, fontSize: fontSize.xl, color: semantic.textStrong },
   // Wraps under large text: each button keeps its full label.
@@ -127,4 +130,4 @@ const styles = StyleSheet.create({
   status: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, fontVariant: ['tabular-nums'], color: semantic.textStrong },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
   noteText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
-});
+}));

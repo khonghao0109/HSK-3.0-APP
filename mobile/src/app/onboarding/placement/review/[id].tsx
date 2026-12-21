@@ -4,7 +4,7 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { PlacementReview } from '../../../../api/placement-result-contract';
@@ -12,7 +12,8 @@ import { resetTo } from '../../../../auth/reset-stack';
 import type { AuthSession } from '../../../../auth/session';
 import { useResource } from '../../../../learn/use-resource';
 import { placementFailure, placementReview } from '../../../../placement/placement-api';
-import { font, fontSize, semantic, space } from '../../../../theme/tokens';
+import { makeStyles } from '../../../../theme/theme';
+import { font, fontSize, space } from '../../../../theme/tokens';
 import { AppBar } from '../../../../ui/app-bar';
 import { Button } from '../../../../ui/button';
 import { PlacementReviewCard } from '../../../../ui/placement-review-card';
@@ -44,6 +45,7 @@ async function load(session: AuthSession, id: number | null): Promise<Loaded> {
 }
 
 export default function PlacementReviewScreen() {
+  const styles = useStyles();
   const params = useLocalSearchParams<{ id: string }>();
   const id = /^[1-9]\d{0,9}$/u.test(params.id ?? '') ? Number(params.id) : null;
   const { data, status, retry } = useResource((session) => load(session, id));
@@ -79,11 +81,11 @@ export default function PlacementReviewScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   content: { padding: space[4], paddingTop: space[3], gap: space[3], width: '100%', maxWidth: 480, alignSelf: 'center' },
   summary: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textMuted },
   // Q548: the edge of a control is 3:1.
   edge: { borderColor: semantic.borderControl },
   cards: { gap: space[3] },
-});
+}));

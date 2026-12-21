@@ -5,7 +5,8 @@
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { BackHandler, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { PressScale } from '../../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ExamResult, ExamReview } from '../../../api/exam-contract';
@@ -26,7 +27,8 @@ import {
 import { firstWrongQuestion, REVIEW_STATUS_LABELS } from '../../../exam/exam-review-model';
 import { openExamHistory, openExamReview } from '../../../learn/navigation';
 import { useResource } from '../../../learn/use-resource';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../../theme/tokens';
+import { makeStyles, useTheme } from '../../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space } from '../../../theme/tokens';
 import { Button } from '../../../ui/button';
 import { DictionaryBar, useLargeText } from '../../../ui/dictionary-bar';
 import { ExamPanel } from '../../../ui/exam-card';
@@ -49,6 +51,7 @@ type Loaded =
 
 /** A heading, a line and one button: the result screens that have no result. */
 function Notice({ title, text, action, alert, onPress }: { title: string; text: string; action: string; alert?: boolean; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <ExamPanel title={title}>
       <Text accessibilityRole={alert ? 'alert' : undefined} style={styles.text}>
@@ -60,11 +63,13 @@ function Notice({ title, text, action, alert, onPress }: { title: string; text: 
 }
 
 function Result({ result, review, large }: { result: ExamResult; review: ExamReview | null; large: boolean }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const badge = passBadgeLabel(result.passed);
   const byType = review ? questionTypeBreakdown(review.questions) : [];
   const wrong = review ? firstWrongQuestion(review.questions) : null;
   const toReview = () => openExamReview(result.attemptId);
-  const tint = result.passed === true ? color.jade800 : result.passed === false ? color.red700 : semantic.textStrong;
+  const tint = result.passed === true ? semantic.textBrand : result.passed === false ? color.red700 : semantic.textStrong;
   return (
     <>
       <ExamPanel>
@@ -100,7 +105,7 @@ function Result({ result, review, large }: { result: ExamResult; review: ExamRev
         {result.skills.map(({ skill, score, maxScore }) => (
           <View key={skill} style={styles.skill}>
             <View style={styles.row}>
-              {large ? null : <Icon name={EXAM_SKILL_ICONS[skill]} size={18} color={color.jade800} />}
+              {large ? null : <Icon name={EXAM_SKILL_ICONS[skill]} size={18} color={semantic.textBrand} />}
               <Text style={[styles.name, styles.grow]}>{EXAM_SKILL_LABELS[skill]}</Text>
               <Text style={styles.value}>{`${score}/${maxScore}`}</Text>
             </View>
@@ -147,10 +152,10 @@ function Result({ result, review, large }: { result: ExamResult; review: ExamRev
             <Text accessibilityRole="header" style={[styles.previewTitle, styles.grow]}>
               {EXAM_RESULT.explanations}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={EXAM_RESULT.viewAll} onPress={toReview} style={styles.link}>
+            <PressScale accessibilityRole="button" accessibilityLabel={EXAM_RESULT.viewAll} onPress={toReview} style={styles.link}>
               <Text style={styles.linkText}>{EXAM_RESULT.viewAll}</Text>
-              <Icon name="chevron-right" size={16} color={color.jade800} />
-            </Pressable>
+              <Icon name="chevron-right" size={16} color={semantic.textBrand} />
+            </PressScale>
           </View>
           <View style={[styles.row, styles.wrap]}>
             <Text style={styles.name}>{`Câu ${wrong.orderIndex}`}</Text>
@@ -164,14 +169,15 @@ function Result({ result, review, large }: { result: ExamResult; review: ExamRev
         </View>
       ) : null}
 
-      <Button label={EXAM_RESULT.review} variant="outline" leading={<Icon name="list" color={color.navy900} />} onPress={toReview} />
-      <Button label={EXAM_RESULT.retake} leading={<Icon name="rotate-cw" color="#ffffff" />} onPress={() => router.dismissTo(introOf(result.testId))} />
+      <Button label={EXAM_RESULT.review} variant="outline" leading={<Icon name="list" color={semantic.textStrong} />} onPress={toReview} />
+      <Button label={EXAM_RESULT.retake} leading={<Icon name="rotate-cw" color={semantic.onAction} />} onPress={() => router.dismissTo(introOf(result.testId))} />
       <Text style={[styles.fine, styles.center]}>{EXAM_RESULT.noXp}</Text>
     </>
   );
 }
 
 export default function ExamResultScreen() {
+  const styles = useStyles();
   const params = useLocalSearchParams<{ attemptId: string; from?: string }>();
   const attemptId = Number(params.attemptId);
   // Read once: the review pops back to this screen by its path, which replaces the params.
@@ -230,10 +236,10 @@ export default function ExamResultScreen() {
         onBack={leave}
         end={
           // Words at every text size, as the web bar; they wrap within half the bar and the title takes the rest.
-          <Pressable accessibilityRole="button" accessibilityLabel={EXAM_RESULT.history} onPress={openExamHistory} style={[styles.history, { maxWidth: width / 2 }]}>
+          <PressScale accessibilityRole="button" accessibilityLabel={EXAM_RESULT.history} onPress={openExamHistory} style={[styles.history, { maxWidth: width / 2 }]}>
             <Icon name="history" size={18} strokeWidth={2} />
             <Text style={styles.historyText}>{EXAM_RESULT.history}</Text>
-          </Pressable>
+          </PressScale>
         }
       />
       <ScrollView style={styles.body} contentContainerStyle={[styles.main, large && styles.mainLarge, { paddingBottom: space[6] + insets.bottom }]}>
@@ -258,7 +264,7 @@ export default function ExamResultScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, color }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: space[4] },
@@ -269,7 +275,7 @@ const styles = StyleSheet.create({
   preview: { gap: space[2], padding: space[4], borderRadius: radius.lg, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   previewTitle: { fontFamily: font.sansBold, fontSize: fontSize.base, color: semantic.textStrong },
   link: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: MIN_TOUCH, paddingLeft: space[2] },
-  linkText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
+  linkText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   badgeText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm },
   unit: { fontFamily: font.sansMedium, fontSize: fontSize.base, color: semantic.textMuted },
@@ -296,4 +302,4 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   name: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   value: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong, fontVariant: ['tabular-nums'] },
-});
+}));

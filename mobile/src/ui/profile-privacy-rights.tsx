@@ -1,6 +1,6 @@
 /** Data export and account deletion of Hồ sơ (web `privacy-rights-panel.tsx`, variant "profile"). */
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { requestJson } from '../api/client';
 import { parseDataExports } from '../api/privacy-contract';
@@ -10,7 +10,8 @@ import { useSession } from '../auth/session-context';
 import { useRefocus } from '../learn/use-refocus';
 import { useResource } from '../learn/use-resource';
 import { deletionError, exportError, exportState, exportTitle, RIGHTS } from '../profile/profile-model';
-import { color, font, fontSize, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, space } from '../theme/tokens';
 import { ErrorAlert } from './alert';
 import { Button } from './button';
 import { Dialog } from './dialog';
@@ -20,6 +21,8 @@ import { TextField } from './text-field';
 import { useAnnounce } from './use-announce';
 
 export function ProfilePrivacyRights({ divided = true }: { /** Rows stand above it in the same card. */ divided?: boolean }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const session = useSession();
   // One line for every outcome; a later one replaces an earlier one (web PRP:289-291).
   const [notice, setNotice] = useState<string | null>(null);
@@ -127,7 +130,7 @@ export function ProfilePrivacyRights({ divided = true }: { /** Rows stand above 
         </View>
       ))}
       {notice ? (
-        <Text accessibilityLiveRegion="polite" style={styles.notice}>
+        <Text style={styles.notice}>
           {notice}
         </Text>
       ) : null}
@@ -175,7 +178,7 @@ export function ProfilePrivacyRights({ divided = true }: { /** Rows stand above 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   item: { gap: 2, paddingVertical: space[2], paddingHorizontal: space[4] },
   itemTitle: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textStrong },
   itemState: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 18, color: semantic.textMuted },
@@ -187,4 +190,4 @@ const styles = StyleSheet.create({
   dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted },
   // Wraps under large text: each button keeps its full label.
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3], marginTop: space[2] },
-});
+}));

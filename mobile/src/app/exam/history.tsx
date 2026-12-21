@@ -5,7 +5,8 @@
  */
 import { router } from 'expo-router';
 import { useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { requestJson } from '../../api/client';
@@ -16,28 +17,31 @@ import { levelLabel } from '../../learn/format';
 import { openExamResult } from '../../learn/navigation';
 import { useRefocus } from '../../learn/use-refocus';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { makeStyles, useTheme, type Theme } from '../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
-import { DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
+import { DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { ExamChip } from '../../ui/exam-chip';
 import { ScreenState, StaleBanner, StateBlock } from '../../ui/screen-state';
+import { useAnnounceChange } from '../../ui/use-announce';
 
 const LIST = '/exam';
 /** `levelCode` null: every level, the web default. */
 type Wanted = { levelCode: string | null; page: number };
 
-const TONE: Record<ExamHistoryTone, { backgroundColor: string; color: string }> = {
-  success: { backgroundColor: color.jade100, color: color.jade800 },
+const tones = ({ color, semantic }: Theme): Record<ExamHistoryTone, { backgroundColor: string; color: string }> => ({
+  success: { backgroundColor: semantic.surfaceFaint, color: semantic.textBrand },
   danger: { backgroundColor: color.red100, color: color.red700 },
   neutral: { backgroundColor: color.slate200, color: semantic.textBody },
   pending: { backgroundColor: color.amber100, color: color.amberText },
-};
+});
 
 /** The whole card is one button to the result of that attempt (a row not graded yet is graded by that read). */
 function Row({ row }: { row: ExamHistoryRow }) {
-  const tone = TONE[row.tone];
+  const styles = useStyles();
+  const tone = tones(useTheme())[row.tone];
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={historyRowLabel(row)} onPress={() => openExamResult(row.attemptId, 'history')} style={styles.card}>
+    <PressScale accessibilityRole="button" accessibilityLabel={historyRowLabel(row)} onPress={() => openExamResult(row.attemptId, 'history')} style={styles.card}>
       <View style={styles.top}>
         <Text style={styles.title}>{row.title}</Text>
         <Text style={styles.date}>{row.date}</Text>
@@ -54,11 +58,12 @@ function Row({ row }: { row: ExamHistoryRow }) {
         <Text style={styles.total}>{row.total}</Text>
         <Text style={[styles.badge, tone]}>{row.status}</Text>
       </View>
-    </Pressable>
+    </PressScale>
   );
 }
 
 export default function ExamHistoryScreen() {
+  const styles = useStyles();
   const wanted = useRef<Wanted>({ levelCode: null, page: 1 });
   const levels = useRef<string[] | null>(null);
   const { data, status, retry } = useResource(async (session) => {
@@ -86,6 +91,8 @@ export default function ExamHistoryScreen() {
     retry();
   };
 
+  // Read when a level or page changes the count, not on every render.
+  useAnnounceChange(data ? `${data.pagination.total} lần thi` : null);
   const note = data ? examHistoryPassNote(data.items, data.pagination.total) : null;
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -104,7 +111,7 @@ export default function ExamHistoryScreen() {
                   <ExamChip key={code} label={levelLabel(code)} checked={code === data.levelCode} onPress={() => read({ levelCode: code, page: 1 })} />
                 ))}
               </View>
-              <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.count}>{`${data.pagination.total} lần thi`}</Text>
+              <Text accessibilityRole="header" style={styles.count}>{`${data.pagination.total} lần thi`}</Text>
 
               {data.items.length === 0 ? (
                 data.levelCode === null ? (
@@ -148,7 +155,7 @@ export default function ExamHistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, m03 }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: space[4] },
@@ -171,4 +178,4 @@ const styles = StyleSheet.create({
   pager: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
   page: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textMuted },
   note: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
-});
+}));

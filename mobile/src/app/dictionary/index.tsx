@@ -1,15 +1,17 @@
 /** Tra từ — mockup dictionary.html; behaviour of the web (M7.7c Pha C). */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
+import { ScrollView, Text, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NO_VIETNAMESE, rowLabel, SEARCH_QUERY_MAX_LENGTH, type WordRow } from '../../dictionary/dictionary-model';
 import { useSearch } from '../../dictionary/use-search';
 import { TOAST_COMING_SOON } from '../../learn/format';
 import { openHandwriting, openOcr, openWord } from '../../learn/navigation';
-import { color, font, fontSize, hanText, MIN_TOUCH, semantic, space } from '../../theme/tokens';
-import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, hanText, MIN_TOUCH, space } from '../../theme/tokens';
+import { BarButton, DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { Icon, type IconName } from '../../ui/icon';
 import { ScreenState, StateBlock } from '../../ui/screen-state';
 import { TabBar } from '../../ui/tab-bar';
@@ -25,19 +27,21 @@ const TOOLS: { icon: IconName; label: string; open?: () => void }[] = [
 ];
 
 export default function DictionaryScreen() {
+  const styles = useStyles();
+  const { color, semantic, m03 } = useTheme();
   const { show, toast } = useToast();
   const search = useSearch();
   // Q530: opened from "Phát âm" on Home.
   const { from } = useLocalSearchParams<{ from?: string }>();
   const input = useRef<TextInputInstance>(null);
   const large = useLargeText();
-  useAnnounce(toast ? TOAST_COMING_SOON : null);
   const soon = () => show(TOAST_COMING_SOON);
   const { query, answered, problem } = search;
 
   const failed = problem === 'offline' || problem === 'error';
   const heading = query === null ? 'Nhập từ cần tra' : answered && !failed ? `Kết quả (${answered.rows.length})` : 'Kết quả';
-  useAnnounce(problem === 'slow' ? SLOW_DOWN : answered && query !== null ? heading : null);
+  // Not while failed: ScreenState's StateBlock says the problem, and the heading would cut it off.
+  useAnnounce(problem === 'slow' ? SLOW_DOWN : answered && query !== null && !failed ? heading : null);
 
   let body;
   if (query === null || (!answered && !problem)) {
@@ -69,13 +73,13 @@ export default function DictionaryScreen() {
         <View testID="search-box" style={[styles.box, large && styles.boxLarge]}>
           <View style={[styles.field, large && styles.fieldLarge]}>
             <View style={styles.lead} pointerEvents="none">
-              <Icon name="search" size={19} strokeWidth={1.7} color="#7b7e86" />
+              <Icon name="search" size={19} strokeWidth={1.7} color={semantic.textSubtle} />
             </View>
             <TextInput
               ref={input}
               accessibilityLabel="Tra từ: chữ Hán, pinyin hoặc nghĩa tiếng Việt"
               placeholder="Nhập chữ Hán, pinyin, nghĩa"
-              placeholderTextColor={color.stone600}
+              placeholderTextColor={semantic.textMuted}
               value={search.text}
               onChangeText={search.type}
               onSubmitEditing={(event) => {
@@ -92,7 +96,7 @@ export default function DictionaryScreen() {
               style={[styles.input, search.text === '' && styles.inputEmpty]}
             />
             {search.text !== '' ? (
-              <Pressable
+              <PressScale
                 accessibilityRole="button"
                 accessibilityLabel="Xoá nội dung tìm kiếm"
                 onPress={() => {
@@ -102,36 +106,36 @@ export default function DictionaryScreen() {
                 style={styles.clear}
               >
                 <Icon name="m03-clear" size={16} color={m03.grayButton} />
-              </Pressable>
+              </PressScale>
             ) : null}
           </View>
           <View testID="search-tools" style={[styles.tools, large && styles.toolsLarge]}>
             {TOOLS.map((tool) => (
-              <Pressable key={tool.label} accessibilityRole="button" accessibilityLabel={tool.label} onPress={tool.open ?? soon} style={styles.tool}>
+              <PressScale key={tool.label} accessibilityRole="button" accessibilityLabel={tool.label} onPress={tool.open ?? soon} style={styles.tool}>
                 <Icon name={tool.icon} size={21} strokeWidth={1.9} color={color.jade700} />
-              </Pressable>
+              </PressScale>
             ))}
           </View>
         </View>
-        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.count}>
+        <Text accessibilityRole="header" style={styles.count}>
           {heading}
         </Text>
         {problem === 'slow' ? (
           <View style={styles.slow}>
-            <Text accessibilityLiveRegion="polite" style={styles.slowText}>
+            <Text style={styles.slowText}>
               {SLOW_DOWN}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Thử lại" onPress={search.retry} style={styles.slowRetry}>
+            <PressScale accessibilityRole="button" accessibilityLabel="Thử lại" onPress={search.retry} style={styles.slowRetry}>
               <Text style={styles.slowRetryText}>Thử lại</Text>
-            </Pressable>
+            </PressScale>
           </View>
         ) : null}
         {body}
-        <Pressable accessibilityRole="button" accessibilityLabel="Xem thêm trong Từ điển Hán Lộ" onPress={soon} style={styles.more}>
+        <PressScale accessibilityRole="button" accessibilityLabel="Xem thêm trong Từ điển Hán Lộ" onPress={soon} style={styles.more}>
           <Icon name="m03-read" size={20} strokeWidth={1.6} color={m03.ink} />
           <Text style={styles.moreText}>Xem thêm trong Từ điển Hán Lộ</Text>
-          <Icon name="chevron-right" size={15} color="#4b4f5a" />
-        </Pressable>
+          <Icon name="chevron-right" size={15} color={semantic.textMuted} />
+        </PressScale>
       </ScrollView>
       <TabBar current="dictionary" />
       {toast}
@@ -141,11 +145,12 @@ export default function DictionaryScreen() {
 
 /** `.dict-item`; the first one is the large `.dict-item--top`. */
 function ResultRow({ row, top }: { row: WordRow; top: boolean }) {
+  const styles = useStyles();
   const narrow = useWindowDimensions().width <= 360;
   const large = useLargeText();
   const level = row.level ? <Text style={[styles.badge, top && styles.badgeTop]}>{row.level}</Text> : null;
   return (
-    <Pressable
+    <PressScale
       testID={`result-${row.id}`}
       accessibilityRole="link"
       accessibilityLabel={rowLabel(row)}
@@ -165,11 +170,11 @@ function ResultRow({ row, top }: { row: WordRow; top: boolean }) {
         {top ? level : null}
       </View>
       {top ? null : level}
-    </Pressable>
+    </PressScale>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic, m03 }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingTop: 14, paddingHorizontal: 18, paddingBottom: space[6] },
@@ -212,7 +217,7 @@ const styles = StyleSheet.create({
   pinyinTop: { fontFamily: font.sansSemiBold, fontSize: 13 },
   meaning: { fontFamily: font.sansSemiBold, fontSize: 11, color: m03.jade },
   meaningTop: { fontFamily: font.sansMedium, fontSize: 13, marginTop: 3 },
-  meaningNone: { fontFamily: font.sansMedium, color: color.stone600 },
+  meaningNone: { fontFamily: font.sansMedium, color: semantic.textMuted },
   badge: {
     overflow: 'hidden',
     paddingVertical: 2,
@@ -223,7 +228,7 @@ const styles = StyleSheet.create({
     fontFamily: font.sansMedium,
     fontSize: 11,
   },
-  badgeTop: { marginTop: 5, paddingVertical: 0, paddingHorizontal: 5, lineHeight: 14, fontFamily: font.sansBold, fontSize: 11, color: color.paper, backgroundColor: color.jade800 },
+  badgeTop: { marginTop: 5, paddingVertical: 0, paddingHorizontal: 5, lineHeight: 14, fontFamily: font.sansBold, fontSize: 11, color: semantic.onAction, backgroundColor: semantic.actionPrimary },
   slow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2], marginBottom: 9, paddingHorizontal: space[3], borderRadius: 10, backgroundColor: color.amber100 },
   slowText: { flexGrow: 1, flexShrink: 1, paddingVertical: 10, fontFamily: font.sans, fontSize: fontSize.sm, color: color.amberText },
   slowRetry: { minHeight: MIN_TOUCH, justifyContent: 'center' },
@@ -242,4 +247,4 @@ const styles = StyleSheet.create({
     backgroundColor: m03.sunken,
   },
   moreText: { flex: 1, fontFamily: font.sans, fontSize: 12, color: m03.ink },
-});
+}));

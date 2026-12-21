@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import Svg, { Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { GLYPH_TRANSFORM } from '../learn/strokes';
-import { color, motion, semantic } from '../theme/tokens';
+import { useTheme } from '../theme/theme';
+import { motion } from '../theme/tokens';
 import { HAN_LO } from './han-lo-strokes';
 import { PlayingStroke } from './playing-stroke';
 import { useReducedMotion } from './use-reduced-motion';
@@ -14,6 +15,7 @@ const INK = 'url(#han-lo-ink)';
 
 /** 汉 over 路, written once in stroke order over a pale copy of themselves (Q551); all there at once with "reduce motion". */
 export function HanLoInk({ size, lineHeight }: { size: number; lineHeight: number }) {
+  const { color, semantic } = useTheme();
   const still = useReducedMotion();
   const [written, setWritten] = useState(0);
   const next = useCallback(() => setWritten((n) => n + 1), []);

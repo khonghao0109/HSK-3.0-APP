@@ -104,7 +104,7 @@ describe('lesson completion', () => {
   it('keeps the status bar icons dark over the mint result (Q551)', async () => {
     await show(backend().request);
     await screen.findByLabelText('Chưa có điểm');
-    expect(mockStatusBar.at(-1)).toBe('dark');
+    expect(mockStatusBar.at(-1)).toBe('auto');
   });
 
   it('shows a dash when no attempt was scored', async () => {
@@ -160,7 +160,7 @@ describe('lesson completion', () => {
 });
 
 describe('lesson completion for screen readers', () => {
-  it('moves to "Đã hoàn thành bài học": the pressed button and its live region are gone', async () => {
+  it('moves to "Đã hoàn thành bài học": the pressed button and the saving view are gone', async () => {
     const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => undefined);
     await show(backend({ score: 80 }).request);
     await screen.findByLabelText('Điểm 80%');
@@ -168,14 +168,19 @@ describe('lesson completion for screen readers', () => {
     focus.mockRestore();
   });
 
-  it('keeps one live region around the score and its failure, so Android reads both', async () => {
+  it('says the score and its failure, which share one place on screen', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
     await show(backend({ score: 80, pathFails: 1 }).request);
     expect(await screen.findByText('Chưa tải được điểm và bài tiếp theo.')).toBeTruthy();
     const region = () => screen.getByTestId('done-summary');
-    expect(region().props.accessibilityLiveRegion).toBe('polite');
+    expect(region().props.accessibilityLiveRegion).toBeUndefined();
     expect(within(region()).getByText('Chưa tải được điểm và bài tiếp theo.')).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith('Chưa tải được điểm và bài tiếp theo.');
     await press('Thử lại');
     await screen.findByLabelText('Điểm 80%');
     expect(within(region()).getByLabelText('Điểm 80%')).toBeTruthy();
+    expect(announce).toHaveBeenLastCalledWith('Điểm 80%');
+    expect(announce).not.toHaveBeenCalledWith('Đã hoàn thành bài học');
+    announce.mockRestore();
   });
 });

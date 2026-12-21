@@ -1,7 +1,8 @@
 /** Sổ từ (Q481; mockup mobile/saved-words.html MB-07, without "Lọc nâng cao"): the learner's saved words, newest first. */
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Text, TextInput, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { requestJson } from '../../api/client';
@@ -14,12 +15,14 @@ import { levelLabel } from '../../learn/format';
 import { openWord } from '../../learn/navigation';
 import { useRefocus } from '../../learn/use-refocus';
 import { useResource, type ResourceStatus } from '../../learn/use-resource';
-import { color, font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { DictionaryBar } from '../../ui/dictionary-bar';
 import { ExamChip } from '../../ui/exam-chip';
 import { Icon } from '../../ui/icon';
 import { ScreenState, STATE_TEXT, StaleBanner, StateBlock } from '../../ui/screen-state';
+import { useAnnounceChange } from '../../ui/use-announce';
 
 const LEVELS: SavedWordsLevel[] = ['HSK1', 'HSK2', 'HSK3', 'HSK4', 'HSK5', 'HSK6', 'HSK7_9'];
 type Filter = { levelCode: SavedWordsLevel | null; q: string | null };
@@ -34,6 +37,8 @@ export default function SavedWordsScreen() {
 }
 
 function SavedWords() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const session = useSession();
   const { bottom } = useSafeAreaInsets();
   const filter = useRef(EVERYTHING);
@@ -133,6 +138,9 @@ function SavedWords() {
     void loadMore();
   });
 
+  const count = data ? `${data.total} từ` : null;
+  // A search or a level filter changes the count: say the new one.
+  useAnnounceChange(count);
   const filtered = data !== null && (data.levelCode !== null || data.q !== null);
   // A failed read is told by the banner instead.
   const waiting = data !== null && (data.levelCode !== asked.levelCode || data.q !== asked.q) && first.status === 'ready';
@@ -166,7 +174,7 @@ function SavedWords() {
               <TextInput
                 accessibilityLabel="Tìm trong sổ từ"
                 placeholder="Tìm chữ Hán, pinyin hoặc nghĩa"
-                placeholderTextColor={color.stone600}
+                placeholderTextColor={semantic.textMuted}
                 value={text}
                 onChangeText={setText}
                 onSubmitEditing={(event) => submit(event.nativeEvent.text)}
@@ -178,15 +186,15 @@ function SavedWords() {
                 style={styles.input}
               />
               {text !== '' || data?.q ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="Xoá nội dung tìm kiếm" onPress={clearSearch} style={styles.clear}>
+                <PressScale accessibilityRole="button" accessibilityLabel="Xoá nội dung tìm kiếm" onPress={clearSearch} style={styles.clear}>
                   <Icon name="m03-clear" size={16} color={semantic.textMuted} />
-                </Pressable>
+                </PressScale>
               ) : null}
             </View>
             {data ? (
               <>
                 <View style={styles.head}>
-                  <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.count}>{`${data.total} từ`}</Text>
+                  <Text accessibilityRole="header" style={styles.count}>{count}</Text>
                   <Text style={styles.note}>Đã lưu gần đây</Text>
                 </View>
                 <View accessibilityRole="radiogroup" accessibilityLabel="Lọc sổ từ theo cấp HSK" style={styles.chips}>
@@ -195,7 +203,7 @@ function SavedWords() {
                     <ExamChip key={code} label={levelLabel(code)} checked={asked.levelCode === code} onPress={() => choose(code)} />
                   ))}
                 </View>
-                {waiting ? <ActivityIndicator accessibilityLabel={STATE_TEXT.loading} color={color.jade800} /> : null}
+                {waiting ? <ActivityIndicator accessibilityLabel={STATE_TEXT.loading} color={semantic.textBrand} /> : null}
               </>
             ) : null}
           </View>
@@ -217,7 +225,7 @@ function SavedWords() {
         ListFooterComponent={
           data ? (
             <View style={styles.footer}>
-              {more ? <ActivityIndicator accessibilityLabel={STATE_TEXT.loading} color={color.jade800} /> : null}
+              {more ? <ActivityIndicator accessibilityLabel={STATE_TEXT.loading} color={semantic.textBrand} /> : null}
               <StaleBanner status={moreStatus} onRetry={() => void loadMore()} />
               <Text style={styles.note}>Sổ từ lưu các từ bạn đã đánh dấu “Lưu để ôn”.</Text>
             </View>
@@ -230,10 +238,11 @@ function SavedWords() {
 
 /** `.uxa-wordrow`: the row opens the word; the speaker beside it is its own button. */
 function Row({ word }: { word: SavedWord }) {
+  const styles = useStyles();
   const level = word.levelCode ? levelLabel(word.levelCode) : null;
   return (
     <View style={styles.row}>
-      <Pressable
+      <PressScale
         accessibilityRole="link"
         accessibilityLabel={rowLabel({ id: word.wordId, hanzi: word.hanzi, pinyin: word.pinyin, meaning: word.meaningVi, level })}
         onPress={() => openWord(word.wordId)}
@@ -244,7 +253,7 @@ function Row({ word }: { word: SavedWord }) {
           <Text style={styles.pinyin}>{word.pinyin}</Text>
         </View>
         <Text style={[styles.meaning, word.meaningVi === null && styles.meaningNone]}>{word.meaningVi ?? NO_VIETNAMESE}</Text>
-      </Pressable>
+      </PressScale>
       {/* The row's label already says the level: read once (mockup `aria-hidden`). */}
       {level ? (
         <Text style={styles.badge} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -257,7 +266,7 @@ function Row({ word }: { word: SavedWord }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   banner: { backgroundColor: semantic.surfaceCanvas },
@@ -285,18 +294,18 @@ const styles = StyleSheet.create({
   rowTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space[2] },
   hanzi: { ...hanText, fontSize: fontSize.lg, color: semantic.textStrong },
   pinyin: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
-  meaning: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
-  meaningNone: { color: color.stone600 },
+  meaning: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand },
+  meaningNone: { color: semantic.textMuted },
   badge: {
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
     overflow: 'hidden',
-    backgroundColor: color.jade800,
+    backgroundColor: semantic.actionPrimary,
     fontFamily: font.sansSemiBold,
     fontSize: fontSize.xs,
-    color: color.paper,
+    color: semantic.onAction,
   },
   noSay: { width: 44, height: 44 },
   footer: { alignItems: 'center', gap: space[3], paddingTop: space[3] },
-});
+}));

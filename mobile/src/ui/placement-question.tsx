@@ -1,12 +1,13 @@
 /** The pending question of the placement test (mockup placement-test.html; behaviour of the web). */
 import { useEffect, type ComponentRef, type Ref } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { PlacementQuestion } from '../api/placement-contract';
 import { AudioButton, useLessonAudio } from '../audio/lesson-audio';
 import { RadioCard } from '../onboarding/option';
 import { FILL_MAX_CODE_POINTS, optionLabel, placementOptions, placementPrompt, SKILL_LABELS, type PlacementDraft } from '../placement/placement-model';
-import { color, font, fontSize, hanText, semantic, space } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, fontSize, hanText, space } from '../theme/tokens';
 import { ArrangeSentence, FillBlank } from './exercise-bodies';
 import { QuestionImage } from './question-image';
 
@@ -28,6 +29,7 @@ export function PlacementQuestionBody({
   /** Return in the blank, with what the field holds. */
   onSubmit: (typed: string) => void;
 }) {
+  const styles = useStyles();
   const { stop } = useLessonAudio();
   // This question's sound goes with it (the screen gives each question its own body).
   useEffect(() => stop, [stop]);
@@ -116,7 +118,7 @@ function QuestionMedia({ question }: { question: PlacementQuestion }) {
   return null;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   body: { gap: space[3] },
   kicker: { fontFamily: font.sansBold, fontSize: fontSize.xs, color: semantic.textBrand },
   heading: { fontFamily: font.sansSemiBold, fontSize: 19, lineHeight: 26, color: semantic.textStrong },
@@ -137,7 +139,7 @@ const styles = StyleSheet.create({
   },
   // Grows with the letter when text is large.
   mark: { minWidth: 36, minHeight: 36, paddingHorizontal: 4, borderRadius: 999, backgroundColor: semantic.actionPrimary, alignItems: 'center', justifyContent: 'center' },
-  markText: { fontFamily: font.sansBold, fontSize: 16, color: color.paper },
+  markText: { fontFamily: font.sansBold, fontSize: 16, color: semantic.onAction },
   optionHan: { ...hanText, flex: 1, fontSize: 22, color: semantic.textStrong },
   optionText: { flex: 1, fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong },
-});
+}));

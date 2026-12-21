@@ -5,7 +5,8 @@
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
@@ -18,7 +19,8 @@ import { useSession } from '../../auth/session-context';
 import { sendWordSaved } from '../../dictionary/use-save-word';
 import { levelLabel } from '../../learn/format';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space, player } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { Dialog } from '../../ui/dialog';
 import { DictionaryBar } from '../../ui/dictionary-bar';
@@ -70,6 +72,7 @@ const openOnYouTube = (url: string) => {
 type SaveWrapper = (send: () => Promise<boolean>) => Promise<boolean>;
 
 export default function VideoScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, status, retry, discard } = useResource((session) => requestJson(session, `/learning/videos/${encodeURIComponent(id)}`, parseVideoDetail));
   // Back on the screen: the detail again, once, for `saved` of its words (a word may have changed on another screen).
@@ -113,6 +116,7 @@ export default function VideoScreen() {
 }
 
 function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveWrapper }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   // `WebView<object>`: its declared default `P = undefined` makes the props `never` (react-native-webview 14.0.1 index.d.ts).
   const web = useRef<WebView<object>>(null);
@@ -181,15 +185,7 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
   }, [pause]);
   const recorder = usePracticeRecorder(RECORD_LIMIT_MS.sentence);
   const { show, toast } = useToast({ tabbed: false });
-  const [message, setMessage] = useState<string | null>(null);
-  const announce = useCallback(
-    (text: string) => {
-      setMessage(text);
-      show(text);
-    },
-    [show],
-  );
-  useAnnounce(toast ? message : null);
+  const announce = show;
 
   const onMessage = (event: WebViewMessageEvent) => {
     if (!isPlayerMessage(event.nativeEvent.url, PLAYER_ORIGIN, Platform.OS)) return;
@@ -228,6 +224,8 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
     void recorder.start();
   };
   const recording = recorder.state === 'recording';
+  // Said when the recording starts, is refused or fails; the ticking clock is never read out.
+  useAnnounce(recording ? `Đang ghi âm, tự dừng sau ${RECORD_LIMIT_MS.sentence / 1000} giây.` : recorder.state === 'denied' ? MIC_DENIED : recorder.state === 'failed' ? MIC_FAILED : null);
 
   return (
     <>
@@ -287,9 +285,9 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
             </View>
           ) : (
             <VideoTile id={video.id} text={tileText(video.title, video.words[0]?.hanzi)} durationMs={video.subtitleDurationMs} large>
-              <Pressable accessibilityRole="button" accessibilityLabel="Phát video" onPress={() => setStarted(1)} style={styles.play}>
-                <Icon name="play" size={32} color={color.navy900} />
-              </Pressable>
+              <PressScale accessibilityRole="button" accessibilityLabel="Phát video" onPress={() => setStarted(1)} style={styles.play}>
+                <Icon name="play" size={32} color={player.icon} />
+              </PressScale>
             </VideoTile>
           )}
 
@@ -339,7 +337,7 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
                 {SPEEDS.map((speed) => {
                   const off = !live || !rates.includes(speed);
                   return (
-                    <Pressable
+                    <PressScale
                       key={speed}
                       accessibilityRole="radio"
                       accessibilityLabel={speedLabel(speed)}
@@ -349,12 +347,12 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
                       style={[styles.speed, rate === speed && styles.speedOn, off && styles.off]}
                     >
                       <Text style={[styles.toolText, rate === speed && styles.speedTextOn]}>{speedLabel(speed)}</Text>
-                    </Pressable>
+                    </PressScale>
                   );
                 })}
               </View>
             </View>
-            <Text accessibilityLiveRegion="polite" style={styles.fine}>{`Tốc độ ${speedLabel(rate)}`}</Text>
+            <Text style={styles.fine}>{`Tốc độ ${speedLabel(rate)}`}</Text>
 
             <View style={styles.row}>
               <Tool icon="mic" label="Shadowing (ghi âm)" selected={recording} onPress={() => (recording ? void recorder.stop() : record())} />
@@ -366,7 +364,7 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
               ) : null}
             </View>
             {recording || recorder.state === 'denied' || recorder.state === 'failed' ? (
-              <Text accessibilityLiveRegion="polite" style={styles.status}>
+              <Text style={styles.status}>
                 {recording ? `Đang ghi âm ${recordingClock(recorder.elapsedMs)}, tự dừng sau ${RECORD_LIMIT_MS.sentence / 1000} giây.` : recorder.state === 'denied' ? MIC_DENIED : MIC_FAILED}
               </Text>
             ) : null}
@@ -386,7 +384,7 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
                   Các câu trong video
                 </Text>
                 {lines.map((item, index) => (
-                  <Pressable
+                  <PressScale
                     key={`${item.startMs}-${index}`}
                     accessibilityRole="button"
                     accessibilityLabel={`Phát từ câu ${index + 1}: ${item.hanzi}`}
@@ -397,7 +395,7 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
                   >
                     <Text style={styles.muted}>{durationLabel(item.startMs)}</Text>
                     <Text style={styles.lineHan}>{item.hanzi}</Text>
-                  </Pressable>
+                  </PressScale>
                 ))}
               </>
             ) : null}
@@ -413,8 +411,10 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
 }
 
 function Tool({ icon, label, selected, disabled, onPress }: { icon: IconName; label: string; selected?: boolean; disabled?: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: !!selected, disabled: !!disabled }}
@@ -422,14 +422,15 @@ function Tool({ icon, label, selected, disabled, onPress }: { icon: IconName; la
       onPress={onPress}
       style={[styles.tool, selected && styles.toolOn, disabled && styles.off]}
     >
-      <Icon name={icon} size={18} color={selected ? color.jade800 : semantic.textStrong} />
+      <Icon name={icon} size={18} color={selected ? semantic.textBrand : semantic.textStrong} />
       <Text style={[styles.toolText, selected && styles.toolTextOn]}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
 /** "Từ vựng trong video": chips of the levels present (mockup); a word without `wordId` shows its hanzi only (Q467). */
 function Words({ words, announce, whileSaving }: { words: VideoWord[]; announce: (text: string) => void; whileSaving: SaveWrapper }) {
+  const styles = useStyles();
   const session = useSession();
   const [level, setLevel] = useState<string | null>(null);
   // By wordId and here, not in a row: two rows can be one Word, and a row unmounts while the level filter hides it.
@@ -503,31 +504,33 @@ function SaveButton({
   busy: boolean;
   onToggle: (word: { id: number; hanzi: string }, was: boolean) => Promise<void>;
 }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel={saved ? `Đã lưu ${word.hanzi}` : `Lưu ${word.hanzi} để ôn`}
       accessibilityState={{ selected: saved, busy }}
       onPress={() => void onToggle(word, saved)}
       style={[styles.save, saved && styles.saveOn]}
     >
-      <Icon name={saved ? 'check' : 'heart'} size={16} color={saved ? '#ffffff' : color.jade800} />
+      <Icon name={saved ? 'check' : 'heart'} size={16} color={saved ? semantic.onAction : semantic.textBrand} />
       <Text style={[styles.saveText, saved && styles.saveTextOn]}>{saved ? 'Đã lưu' : 'Lưu để ôn'}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   column: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center' },
-  stage: { aspectRatio: 16 / 9, backgroundColor: '#000000' },
-  web: { flex: 1, backgroundColor: '#000000' },
-  play: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.92)' },
+  stage: { aspectRatio: 16 / 9, backgroundColor: player.frame },
+  web: { flex: 1, backgroundColor: player.frame },
+  play: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: player.button },
   // `.uxa-sub`: three lines on navy; the chosen one is full white, the others dimmed.
-  subtitle: { minHeight: 64, gap: 4, paddingVertical: space[3], paddingHorizontal: space[4], backgroundColor: '#071430' },
-  subHan: { ...hanText, fontSize: 20, lineHeight: 30, color: '#ffffff' },
-  subText: { fontFamily: font.sans, fontSize: fontSize.sm, color: color.cream100 },
+  subtitle: { minHeight: 64, gap: 4, paddingVertical: space[3], paddingHorizontal: space[4], backgroundColor: player.band },
+  subHan: { ...hanText, fontSize: 20, lineHeight: 30, color: color.paper },
+  subText: { fontFamily: font.sans, fontSize: fontSize.sm, color: player.textSoft },
   subDim: { opacity: 0.55 },
   content: { gap: space[3], padding: space[4] },
   h1: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
@@ -535,7 +538,7 @@ const styles = StyleSheet.create({
   h3: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textStrong },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: space[2] },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  badge: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: color.jade100, fontFamily: font.sansSemiBold, fontSize: 11, color: color.jade800 },
+  badge: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: semantic.surfaceFaint, fontFamily: font.sansSemiBold, fontSize: 11, color: semantic.textBrand },
   muted: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
   fine: { fontFamily: font.sans, fontSize: fontSize.xs, lineHeight: 18, color: semantic.textMuted },
   status: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textStrong },
@@ -552,13 +555,13 @@ const styles = StyleSheet.create({
     borderColor: semantic.borderDefault,
     backgroundColor: semantic.surfaceCard,
   },
-  toolOn: { borderColor: color.jade200, backgroundColor: color.jade100 },
+  toolOn: { borderColor: color.jade200, backgroundColor: semantic.surfaceFaint },
   toolText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textStrong },
-  toolTextOn: { color: color.jade800 },
+  toolTextOn: { color: semantic.textBrand },
   off: { opacity: 0.45 },
   speed: { minWidth: MIN_TOUCH + 4, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
-  speedOn: { borderColor: color.navy900, backgroundColor: color.navy900 },
-  speedTextOn: { color: '#ffffff' },
+  speedOn: { borderColor: semantic.actionPrimary, backgroundColor: semantic.actionPrimary },
+  speedTextOn: { color: semantic.onAction },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: MIN_TOUCH, paddingHorizontal: space[3], borderRadius: radius.sm },
   lineOn: { backgroundColor: color.jade50 },
   lineHan: { ...hanText, flex: 1, fontSize: fontSize.base, color: semantic.textStrong },
@@ -575,9 +578,9 @@ const styles = StyleSheet.create({
     backgroundColor: semantic.surfaceCard,
   },
   wordHan: { ...hanText, fontSize: 19, color: semantic.textStrong },
-  wordVi: { fontFamily: font.sansSemiBold, color: color.jade800 },
-  save: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: MIN_TOUCH, paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: color.jade800 },
-  saveOn: { backgroundColor: color.jade800 },
-  saveText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
-  saveTextOn: { color: '#ffffff' },
-});
+  wordVi: { fontFamily: font.sansSemiBold, color: semantic.textBrand },
+  save: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: MIN_TOUCH, paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.actionPrimary },
+  saveOn: { backgroundColor: semantic.actionPrimary },
+  saveText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand },
+  saveTextOn: { color: semantic.onAction },
+}));

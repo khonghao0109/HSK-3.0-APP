@@ -1,7 +1,8 @@
 import { forwardRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
+import { Animated, Pressable, Text, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
-import { color, CONTROL_HEIGHT, font, fontSize, MIN_TOUCH, motion, radius, semantic } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { CONTROL_HEIGHT, font, fontSize, MIN_TOUCH, motion, radius } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
 import { useEntrance } from './use-motion';
 
@@ -9,6 +10,7 @@ type Props = TextInputProps & { label: string; icon: IconName; invalid?: boolean
 
 /** Around a field that has the focus. Drawn over it, so focus does not move its text (MB-19); its parent is as large as the field. */
 export function FocusHalo({ label, invalid, corner = radius.md }: { label: string; invalid?: boolean; corner?: number }) {
+  const styles = useStyles();
   const shown = useEntrance({ duration: motion.fast });
   return (
     <Animated.View testID={`${label}-focus`} pointerEvents="none" style={[styles.halo, invalid && styles.haloInvalid, { borderRadius: corner + 3, opacity: shown }]}>
@@ -22,6 +24,8 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
   { label, icon, invalid, secure, style, ...rest },
   ref,
 ) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   return (
@@ -75,7 +79,7 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   field: { gap: 13 },
   label: { fontSize: fontSize.base, lineHeight: 22, fontFamily: font.sansSemiBold, color: semantic.textStrong },
   wrap: { justifyContent: 'center' },
@@ -106,4 +110,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

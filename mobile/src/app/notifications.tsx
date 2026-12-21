@@ -6,10 +6,11 @@
  */
 import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { AppState, Linking, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { requestJson } from '../api/client';
+import { makeStyles, useTheme } from '../theme/theme';
 import { parseCurrentGoal } from '../api/onboarding-contract';
 import { useSession } from '../auth/session-context';
 import { useResource } from '../learn/use-resource';
@@ -17,7 +18,7 @@ import { LEGAL, switchError } from '../profile/profile-model';
 import { REMINDER_COPY, REMINDER_DENIED, REMINDER_TIMES } from '../reminders/reminder-plan';
 import { syncReminders } from '../reminders/reminders';
 import { useNotificationAccess } from '../reminders/use-notification-access';
-import { card, color, font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../theme/tokens';
+import { font, fontSize, LEARNER_MAX_WIDTH, radius, space } from '../theme/tokens';
 import { ErrorAlert } from '../ui/alert';
 import { AppBar } from '../ui/app-bar';
 import { Button } from '../ui/button';
@@ -25,8 +26,11 @@ import { Icon } from '../ui/icon';
 import { PressScale } from '../ui/press-scale';
 import { Rise } from '../ui/rise';
 import { ScreenState } from '../ui/screen-state';
+import { useAnnounce } from '../ui/use-announce';
 
 export default function NotificationsScreen() {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const session = useSession();
   const { data: goal, status, retry } = useResource((s) => requestJson(s, '/onboarding/goals/current', parseCurrentGoal));
   const { ask, explanation } = useNotificationAccess();
@@ -51,6 +55,9 @@ export default function NotificationsScreen() {
 
   const on = chosen?.on ?? goal?.reminderEnabled ?? false;
   const time = chosen?.time ?? goal?.reminderTime ?? '19:00';
+  const denied = on && refused && !asking;
+  // Read when the learner's own switch meets a refusal, not when the screen opens on one.
+  useAnnounce(denied && chosen ? REMINDER_DENIED : null);
 
   /** Saves the switch and time even when notifications are refused: the email then goes on (Q485). */
   const save = async (nextOn: boolean, nextTime: string) => {
@@ -118,8 +125,8 @@ export default function NotificationsScreen() {
                   ))}
                 </View>
               ) : null}
-              {on && refused && !asking ? (
-                <View style={styles.denied} accessibilityLiveRegion="polite">
+              {denied ? (
+                <View style={styles.denied}>
                   <Text style={styles.deniedText}>{REMINDER_DENIED}</Text>
                   <Button label={REMINDER_COPY.openSettings} size="md" variant="outline" onPress={() => void Linking.openSettings().catch(() => undefined)} />
                 </View>
@@ -134,7 +141,7 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, card }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   content: { padding: space[4], alignItems: 'center' },
@@ -149,7 +156,7 @@ const styles = StyleSheet.create({
   time: { minHeight: 44, minWidth: 72, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   timeOn: { backgroundColor: semantic.actionPrimary, borderColor: semantic.actionPrimary },
   timeText: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong },
-  timeTextOn: { color: color.paper },
+  timeTextOn: { color: semantic.onAction },
   denied: { gap: space[2] },
   deniedText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
-});
+}));

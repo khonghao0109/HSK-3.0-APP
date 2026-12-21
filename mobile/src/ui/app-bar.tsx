@@ -1,16 +1,18 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { font, fontSize, MIN_TOUCH, semantic } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, fontSize, MIN_TOUCH } from '../theme/tokens';
 import { Icon } from './icon';
 
 /** `.m02-bar` on the canvas (Q551): back and a centred title; no back on a tab or a gate, whose title then has the whole width and may wrap. The screen colours the strip above it: `surfaceCanvas`. */
 export function AppBar({ title, backLabel, fallback = '/' }: { title: string; backLabel?: string; fallback?: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.bar}>
       {/* Asked for here: a screen that stays mounted underneath may have light icons. */}
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       {backLabel ? (
         <Pressable
           accessibilityRole="button"
@@ -29,8 +31,8 @@ export function AppBar({ title, backLabel, fallback = '/' }: { title: string; ba
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: semantic.borderDefault, backgroundColor: semantic.surfaceCanvas },
   btn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, textAlign: 'center', fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: semantic.textStrong },
-});
+}));

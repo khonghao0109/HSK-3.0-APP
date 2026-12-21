@@ -1,15 +1,17 @@
 /** The shell and buttons of unit-complete.html and lesson-complete.html. */
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, font, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, space } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
 import { PressScale } from './press-scale';
 
 export function DoneScreen({ children }: { children: ReactNode }) {
   // Scrolls under the safe areas too.
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
@@ -17,7 +19,7 @@ export function DoneScreen({ children }: { children: ReactNode }) {
       style={[styles.screen, { marginTop: -insets.top, marginBottom: -insets.bottom }]}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + space[5], paddingBottom: insets.bottom + space[5] }]}
     >
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       {children}
     </ScrollView>
   );
@@ -43,7 +45,9 @@ export function DoneButton({
   grow?: number;
   onPress: () => void;
 }) {
-  const ink = light ? semantic.textStrong : color.paper;
+  const styles = useStyles();
+  const { semantic } = useTheme();
+  const ink = light ? semantic.textStrong : semantic.onAction;
   return (
     <PressScale
       accessibilityRole="button"
@@ -60,7 +64,7 @@ export function DoneButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   screen: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: space[3], gap: space[3] },
   button: { minHeight: 48, borderWidth: 1, borderColor: 'transparent', borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[3], paddingHorizontal: space[3] },
@@ -68,4 +72,4 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: semantic.actionPrimary },
   disabled: { opacity: 0.5 },
   label: { fontFamily: font.sansMedium, fontSize: 16, textAlign: 'center', flexShrink: 1 },
-});
+}));

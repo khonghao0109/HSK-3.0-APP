@@ -1,11 +1,9 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 import {
   Image,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -27,13 +25,13 @@ import { openQuiz } from "../../learn/navigation";
 import { useResource } from "../../learn/use-resource";
 import { continueUnit, LessonUnitsList, openUnit } from "../../ui/lesson-units-list";
 import { ScreenState, StaleBanner } from "../../ui/screen-state";
-import { color, font, fontSize, MIN_TOUCH, semantic, elevation } from "../../theme/tokens";
+import { makeStyles, useTheme } from "../../theme/theme";
+import { font, fontSize, MIN_TOUCH } from "../../theme/tokens";
 import { Icon } from "../../ui/icon";
 import { ReportButton } from "../../ui/report-dialog";
 import { ProgressBar } from "../../ui/progress";
 import { TabBar } from "../../ui/tab-bar";
 import { useToast } from "../../ui/toast";
-import { useAnnounce } from "../../ui/use-announce";
 
 // Row numbers come from the lesson activity; without it the rows show titles only (no made-up counts).
 const ROWS: {
@@ -60,6 +58,8 @@ const ROWS: {
 
 /** Lesson route. Locked → lesson-locked.html; open → lesson-units.html (M7.7b Pha 2a). */
 export default function LessonScreen() {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const params = useLocalSearchParams<{
     id: string;
     title?: string;
@@ -67,16 +67,7 @@ export default function LessonScreen() {
     locked?: string;
   }>();
   const { show, toast } = useToast();
-  // iOS does not read the toast by itself; only what a report answers needs saying, the lock toasts are on their rows.
-  const [said, setSaid] = useState<string | null>(null);
-  const announce = useCallback(
-    (text: string) => {
-      setSaid(text);
-      show(text);
-    },
-    [show],
-  );
-  useAnnounce(toast ? said : null);
+  const announce = show; // show() says the text itself (toast.tsx)
   const locked = params.locked === "1";
   const lessonId = Number(params.id);
   const open = useResource((session) => (locked ? Promise.resolve(null) : loadLesson(session, lessonId)));
@@ -107,8 +98,6 @@ export default function LessonScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      {/* Light icons on the navy app bar (the root layout's default is dark). */}
-      <StatusBar style="light" />
       <View style={styles.bar}>
         <Pressable
           accessibilityRole="button"
@@ -118,7 +107,7 @@ export default function LessonScreen() {
           }
           style={styles.iconBtn}
         >
-          <Icon name="arrow-left" size={22} strokeWidth={2} color={color.paper} />
+          <Icon name="arrow-left" size={22} strokeWidth={2} color={semantic.textStrong} />
         </Pressable>
         <Text style={styles.barTitle} numberOfLines={1}>
           {title}
@@ -131,7 +120,7 @@ export default function LessonScreen() {
           onPress={() => show(TOAST_COMING_SOON)}
           style={styles.iconBtn}
         >
-          <Icon name="heart" size={22} color={color.paper} />
+          <Icon name="heart" size={22} color={semantic.textStrong} />
         </Pressable>
         ) : (
           <View style={styles.iconBtn} />
@@ -204,7 +193,7 @@ export default function LessonScreen() {
                 name="arrow-right"
                 size={18}
                 strokeWidth={2}
-                color={SLATE_700}
+                color={color.slate700}
               />
             </View>
           </Pressable>
@@ -218,8 +207,6 @@ export default function LessonScreen() {
   );
 }
 
-const SLATE_700 = color.slate700;
-
 function OpenLesson({
   lessonId,
   state,
@@ -231,6 +218,8 @@ function OpenLesson({
   onLocked: (text: string) => void;
   onReported: (text: string) => void;
 }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const { data, status, retry } = state;
   if (status !== "ready" && !data) {
     return (
@@ -245,7 +234,7 @@ function OpenLesson({
       <View style={styles.placeholder}>
         <View style={styles.nf}>
           <View style={styles.nfArt}>
-            <Icon name="book-open" size={34} color={color.stone600} />
+            <Icon name="book-open" size={34} color={semantic.textMuted} />
           </View>
           <Text accessibilityRole="header" style={styles.nfTitle}>Không tìm thấy bài học</Text>
           <Text style={styles.nfText}>Bài học này không tồn tại hoặc chưa mở.</Text>
@@ -296,7 +285,7 @@ function OpenLesson({
       >
         <Text style={[styles.ctaText, enabled && styles.ctaTextOpen]}>Tiếp tục học</Text>
         <View style={styles.ctaIcon}>
-          <Icon name="arrow-right" size={18} strokeWidth={2} color={enabled ? "#ffffff" : SLATE_700} />
+          <Icon name="arrow-right" size={18} strokeWidth={2} color={enabled ? semantic.onAction : color.slate700} />
         </View>
       </Pressable>
       <ReportButton target={{ targetType: "lesson", targetId: lessonId }} label={activity.lesson.title} onDone={onReported} />
@@ -305,8 +294,8 @@ function OpenLesson({
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+const useStyles = makeStyles(({ color, semantic, elevation }) => ({
+  safe: { flex: 1, backgroundColor: semantic.surfaceHeader },
   bar: {
     flexDirection: "row",
     alignItems: "center",
@@ -324,7 +313,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontFamily: font.sansSemiBold,
     fontSize: fontSize.lg,
-    color: "#ffffff",
+    color: semantic.textStrong,
   },
   // m02.css `.m02-sheet` + `.lesson`.
   // The rounded sheet is the ScrollView itself, so content is not clipped under the bar.
@@ -351,7 +340,7 @@ const styles = StyleSheet.create({
     fontFamily: font.sansBold,
     fontSize: 18,
     lineHeight: 21.6,
-    color: color.navy900,
+    color: semantic.textStrong,
   },
   badge: {
     alignSelf: "flex-start",
@@ -362,9 +351,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: semantic.borderDefault,
     borderRadius: 6,
-    backgroundColor: color.paper,
+    backgroundColor: semantic.surfaceCard,
   },
-  badgeText: { fontFamily: font.sansMedium, fontSize: 11.5, color: "#1f4f9c" },
+  badgeText: { fontFamily: font.sansMedium, fontSize: 11.5, color: color.blue800 },
   desc: {
     marginTop: 14,
     fontFamily: font.sans,
@@ -379,14 +368,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: color.stone700,
   },
-  pctStrong: { fontFamily: font.sansSemiBold, color: color.jade800 },
+  pctStrong: { fontFamily: font.sansSemiBold, color: semantic.textBrand },
   section: {
     marginTop: 16,
     marginBottom: 5,
     fontFamily: font.sansBold,
     fontSize: 15.5,
     lineHeight: 20,
-    color: color.navy900,
+    color: semantic.textStrong,
   },
   // `.lrow`: 49pt row, 36pt art, title over its count, lock at the end.
   row: {
@@ -399,8 +388,8 @@ const styles = StyleSheet.create({
     paddingRight: 16.5,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#efe9e2",
-    backgroundColor: color.paper,
+    borderColor: semantic.borderDefault,
+    backgroundColor: semantic.surfaceCard,
     ...elevation.e1,
   },
   rowArt: { width: 36, height: 32, resizeMode: "contain" },
@@ -409,13 +398,13 @@ const styles = StyleSheet.create({
     fontFamily: font.sansMedium,
     fontSize: 11.5,
     lineHeight: 14,
-    color: color.navy900,
+    color: semantic.textStrong,
   },
   rowMeta: {
     fontFamily: font.sans,
     fontSize: 11.5,
     lineHeight: 14,
-    color: color.stone600,
+    color: semantic.textMuted,
   },
   // `.lesson-cta[aria-disabled]`: slate until the lesson opens.
   cta: {
@@ -429,15 +418,15 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: color.slate200,
   },
-  ctaText: { fontFamily: font.sansSemiBold, fontSize: 14, color: SLATE_700 },
+  ctaText: { fontFamily: font.sansSemiBold, fontSize: 14, color: color.slate700 },
   ctaIcon: { position: "absolute", right: 18 },
   heroArtSquare: { width: 116, height: 116 },
-  ctaOpen: { backgroundColor: color.jade800 },
-  ctaTextOpen: { color: "#ffffff" },
+  ctaOpen: { backgroundColor: semantic.actionPrimary },
+  ctaTextOpen: { color: semantic.onAction },
   ctaGap: { marginTop: 16 },
   nf: { alignItems: "center", gap: 10, maxWidth: 340, alignSelf: "center", width: "100%" },
-  nfArt: { width: 72, height: 72, borderRadius: 18, backgroundColor: color.cream100, alignItems: "center", justifyContent: "center" },
-  nfTitle: { fontFamily: font.sansBold, fontSize: 20, color: "#14182b" },
+  nfArt: { width: 72, height: 72, borderRadius: 18, backgroundColor: semantic.surfaceBand, alignItems: "center", justifyContent: "center" },
+  nfTitle: { fontFamily: font.sansBold, fontSize: 20, color: semantic.textStrong },
   nfText: { fontFamily: font.sans, fontSize: 14, color: color.stone700, textAlign: "center" },
   nfCta: { alignSelf: "stretch", marginTop: 10 },
   placeholder: {
@@ -446,4 +435,4 @@ const styles = StyleSheet.create({
     padding: 20,
     backgroundColor: semantic.surfaceCanvas,
   },
-});
+}));

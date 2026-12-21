@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Animated, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Animated, View, type ViewStyle } from 'react-native';
 
-import { card, MIN_TOUCH, motion, semantic } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { MIN_TOUCH, motion } from '../theme/tokens';
 import { PressScale } from '../ui/press-scale';
 import { useFollow } from '../ui/use-motion';
 
@@ -21,6 +22,7 @@ export function RadioCard({
   children: ReactNode;
   style?: ViewStyle;
 }) {
+  const styles = useStyles();
   const chosen = selected ? 1 : 0;
   const shown = useFollow(chosen, { duration: motion.fast });
   return (
@@ -40,12 +42,13 @@ export function RadioCard({
 }
 
 export function Radio({ selected }: { selected: boolean }) {
+  const styles = useStyles();
   return <View style={[styles.radio, selected && styles.radioOn]} />;
 }
 
 const CORNER = 14;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ card, semantic }) => ({
   // Q548: the edge of a control is 3:1.
   card: { ...card, minHeight: MIN_TOUCH, borderRadius: CORNER, borderColor: semantic.borderControl, padding: 14 },
   mark: { position: 'absolute', top: -1, right: -1, bottom: -1, left: -1, borderWidth: 2, borderColor: semantic.textBrand, backgroundColor: semantic.surfaceFaint },
@@ -53,4 +56,4 @@ const styles = StyleSheet.create({
   // `.mc-option__radio`: a 2px ring, a 6px jade ring when picked.
   radio: { width: 22, height: 22, marginTop: 2, borderRadius: 11, borderWidth: 2, borderColor: semantic.borderControl, backgroundColor: semantic.surfaceCard },
   radioOn: { borderWidth: 6, borderColor: semantic.textBrand },
-});
+}));

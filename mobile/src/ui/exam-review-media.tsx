@@ -3,24 +3,28 @@
  * hands a clip to the browser's own player; here it is one button that plays from the start and
  * stops, named by the web label of the clip: no seek, time or speed.
  */
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Image, Pressable, Text } from 'react-native';
 
 import type { ExamMedia } from '../api/exam-contract';
 import { EXAM_REVIEW } from '../exam/exam-review-model';
 import type { ReviewMedia } from '../exam/use-review-media';
-import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, MIN_TOUCH, radius, space } from '../theme/tokens';
 import { Icon } from './icon';
 
-/** Loading, or the web line for a media that cannot be loaded. */
+/** Loading, or the web line for a media that cannot be loaded; not announced: a review holds one per clip. */
 function Note({ text }: { text: string }) {
+  const styles = useStyles();
   return (
-    <Text accessibilityLiveRegion="polite" style={styles.note}>
+    <Text style={styles.note}>
       {text}
     </Text>
   );
 }
 
 export function ReviewAudio({ item, label, media }: { item: ExamMedia; label: string; media: ReviewMedia }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const ref = { mediaId: item.mediaId, kind: 'audio' as const };
   const state = media.stateOf(ref);
   if (state.phase !== 'ready') return <Note text={state.phase === 'loading' ? EXAM_REVIEW.audioLoading : EXAM_REVIEW.audioUnavailable} />;
@@ -33,7 +37,7 @@ export function ReviewAudio({ item, label, media }: { item: ExamMedia; label: st
       onPress={() => media.toggle(ref)}
       style={({ pressed }) => [styles.clip, pressed && styles.pressed]}
     >
-      {clip === 'loading' ? <ActivityIndicator size="small" color={color.navy900} /> : <Icon name={clip === 'playing' ? 'pause' : 'play'} size={20} color={color.navy900} />}
+      {clip === 'loading' ? <ActivityIndicator size="small" color={semantic.textStrong} /> : <Icon name={clip === 'playing' ? 'pause' : 'play'} size={20} color={semantic.textStrong} />}
       <Text style={styles.clipText}>{label}</Text>
     </Pressable>
   );
@@ -41,6 +45,7 @@ export function ReviewAudio({ item, label, media }: { item: ExamMedia; label: st
 
 /** Named by the web label of its place, then by its own words when the snapshot has some. */
 export function ReviewImage({ item, label, media }: { item: ExamMedia; label: string; media: ReviewMedia }) {
+  const styles = useStyles();
   const ref = { mediaId: item.mediaId, kind: 'image' as const };
   const state = media.stateOf(ref);
   if (state.phase !== 'ready') return <Note text={state.phase === 'loading' ? EXAM_REVIEW.imageLoading : EXAM_REVIEW.imageUnavailable} />;
@@ -59,7 +64,7 @@ export function ReviewImage({ item, label, media }: { item: ExamMedia; label: st
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   note: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
   clip: {
     flexDirection: 'row',
@@ -74,7 +79,7 @@ const styles = StyleSheet.create({
     borderColor: semantic.borderDefault,
     backgroundColor: semantic.surfaceCard,
   },
-  pressed: { backgroundColor: color.navy100 },
+  pressed: { backgroundColor: semantic.surfaceFaint },
   clipText: { flexShrink: 1, fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textStrong },
   image: { width: '100%', height: 180, borderRadius: radius.md },
-});
+}));

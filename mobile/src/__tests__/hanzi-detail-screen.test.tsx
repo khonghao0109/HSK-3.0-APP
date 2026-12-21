@@ -120,9 +120,11 @@ describe('Chi tiết Hán tự', () => {
   });
 
   it('stops stepping when reduced motion is turned on while the strokes play', async () => {
-    let turnOn: (on: boolean) => void = () => undefined;
+    // Every listener hears the change: the screen is not the only one asking (its PressScale buttons do too).
+    const handlers: ((on: boolean) => void)[] = [];
+    const turnOn = (on: boolean) => handlers.forEach((handler) => handler(on));
     jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation((name, handler) => {
-      if (name === 'reduceMotionChanged') turnOn = handler as typeof turnOn;
+      if (name === 'reduceMotionChanged') handlers.push(handler as (on: boolean) => void);
       return { remove: () => undefined } as ReturnType<typeof AccessibilityInfo.addEventListener>;
     });
     await show();
@@ -151,7 +153,7 @@ describe('Chi tiết Hán tự', () => {
     expect(screen.queryByText(/Đã phát xong/)).toBeNull();
   });
 
-  it('reads a toast out on iOS, where live regions are not read', async () => {
+  it('reads a toast out on iOS', async () => {
     const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
     await show();
     await press('Lưu chữ 好 vào yêu thích');

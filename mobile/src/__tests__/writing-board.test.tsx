@@ -144,8 +144,8 @@ describe('WritingBoard (G2d)', () => {
     await tick(500);
     expect(status()).toBe('Xong 2/2 nét');
     expect([count('done'), count('anim')]).toEqual([2, 0]);
-    expect(screen.getByTestId('write-status').props.accessibilityLiveRegion).toBe('polite');
-    expect(screen.getByTestId('write-message').props.accessibilityLiveRegion).toBe('polite');
+    expect(screen.getByTestId('write-status').props.accessibilityLiveRegion).toBeUndefined();
+    expect(screen.getByTestId('write-message').props.accessibilityLiveRegion).toBeUndefined();
     await press('Xem viết');
     expect(status()).toBe('Nét 1/2');
   });

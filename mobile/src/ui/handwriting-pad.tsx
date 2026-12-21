@@ -9,7 +9,8 @@ import { type GestureResponderEvent, StyleSheet, Text, View } from 'react-native
 import Svg, { Polyline } from 'react-native-svg';
 
 import type { Point } from '../learn/strokes';
-import { color, font, fontSize, radius, semantic } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, radius } from '../theme/tokens';
 
 export const PAD_LABEL = 'Khung viết tay: dùng ngón tay để viết chữ Hán';
 const PAD_HINT = 'Viết một chữ Hán vào đây';
@@ -21,6 +22,8 @@ const PAD_HINT = 'Viết một chữ Hán vào đây';
 type Props = { strokes: readonly (readonly Point[])[]; onStroke: (stroke: Point[], times: number[]) => void; onDrawing?: (drawing: boolean) => void };
 
 export function HandwritingPad({ strokes, onStroke, onDrawing }: Props) {
+  const styles = useStyles();
+  const INK = useTheme().semantic.textStrong;
   const [ink, setInk] = useState<Point[] | null>(null);
   // Start plus page travel: locationX is not reliable once the finger leaves the view (as the writing board).
   const start = useRef({ x: 0, y: 0, pageX: 0, pageY: 0 });
@@ -95,8 +98,7 @@ export function HandwritingPad({ strokes, onStroke, onDrawing }: Props) {
   );
 }
 
-const INK = color.navy900;
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   pad: {
     height: 300,
     alignItems: 'center',
@@ -109,4 +111,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   hint: { fontFamily: font.sans, fontSize: fontSize.base, color: semantic.textMuted },
-});
+}));

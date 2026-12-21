@@ -1,21 +1,24 @@
 /** The verdict under an answered question (practice mockups `.ex-fb`, vocabulary drills `.g-fb`). */
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, Text, View } from 'react-native';
 
-import { color, font, fontSize, motion, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, motion, radius, space } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
 import { between, useEntrance, useShake } from './use-motion';
 
 export type FeedbackTone = 'right' | 'wrong' | 'neutral';
 
 const ICON: Record<FeedbackTone, IconName> = { right: 'check-circle', wrong: 'x', neutral: 'check-circle-line' };
-const INK: Record<FeedbackTone, string> = { right: color.jade600, wrong: color.red600, neutral: semantic.textStrong };
 // Web vocabulary unit `.g-fb` (learner-lesson-units.css): one ink per tone, the wrong icon circled.
 const UNIT_ICON: Record<FeedbackTone, IconName> = { ...ICON, wrong: 'x-circle' };
-const UNIT_INK: Record<FeedbackTone, string> = { right: color.jade800, wrong: color.alertErrorText, neutral: semantic.textStrong };
 
 type Props = { tone: FeedbackTone; title: string; text?: string | null; answer?: string | null; unit?: boolean };
 
 export function FeedbackCard({ tone, title, text, answer, unit = false }: Props) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
+  const INK: Record<FeedbackTone, string> = { right: color.jade600, wrong: color.red600, neutral: semantic.textStrong };
+  const UNIT_INK: Record<FeedbackTone, string> = { right: color.jade800, wrong: color.alertErrorText, neutral: semantic.textStrong };
   // Rises in; a right verdict's icon pops, a wrong card shakes (web `mo-feedback`, `mt-shake`).
   const rise = useEntrance({ duration: motion.base });
   const pop = useEntrance({ duration: motion.fast, delay: motion.iconDelay });
@@ -45,12 +48,12 @@ export function FeedbackCard({ tone, title, text, answer, unit = false }: Props)
   );
 }
 
-const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderWidth: 1, borderColor: '#e3ead8', borderRadius: radius.md, backgroundColor: '#f2f6ea' },
+const useStyles = makeStyles(({ color, semantic }) => ({
+  card: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: semantic.surfaceFaint },
   wrong: { borderColor: color.alertErrorBorder, backgroundColor: color.red100 },
-  neutral: { borderColor: semantic.borderDefault, backgroundColor: color.paper },
+  neutral: { borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   body: { flex: 1 },
-  title: { fontFamily: font.sansBold, fontSize: fontSize.md, color: '#0f6b4c' },
+  title: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textBrand },
   titleWrong: { color: color.red800 },
   titleNeutral: { color: semantic.textStrong },
   text: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textStrong },
@@ -59,4 +62,4 @@ const styles = StyleSheet.create({
   unitRight: { borderColor: color.jade200, backgroundColor: color.jade50 },
   unitTitle: { fontSize: fontSize.lg },
   unitText: { marginTop: 2, color: semantic.textBody },
-});
+}));

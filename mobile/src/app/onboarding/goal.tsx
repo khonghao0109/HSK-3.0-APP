@@ -1,14 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { requestJson } from '../../api/client';
 import { parseCurrentGoal, parseLevels } from '../../api/onboarding-contract';
 import { useResource } from '../../learn/use-resource';
-import { OnboardingFrame, obStyles } from '../../onboarding/frame';
+import { OnboardingFrame, useObStyles } from '../../onboarding/frame';
 import { BANDS, isPurpose, levelForBand, offeredBand, PURPOSES } from '../../onboarding/goal-model';
 import { RadioCard } from '../../onboarding/option';
-import { font, fontSize, semantic } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { Rise } from '../../ui/rise';
@@ -16,6 +17,9 @@ import { ScreenState } from '../../ui/screen-state';
 
 /** onboarding-goal.html (step 2/5): purpose + target band; saved together on the plan step. */
 export default function OnboardingGoal() {
+  const obStyles = useObStyles();
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const params = useLocalSearchParams<{ purpose?: string; band?: string; notice?: string }>();
   const { data, status, retry } = useResource(async (s) => ({
     // Q503: only levels with lessons.
@@ -105,7 +109,7 @@ export default function OnboardingGoal() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   grid: { marginTop: 22, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   purpose: { width: '47%', alignItems: 'center' },
   purposeText: { fontFamily: font.sansSemiBold, fontSize: fontSize.base, color: semantic.textStrong },
@@ -114,4 +118,4 @@ const styles = StyleSheet.create({
   bandRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   bandLabel: { fontFamily: font.sansBold, fontSize: fontSize.base, color: semantic.textStrong },
   bandWords: { flexShrink: 1, textAlign: 'right', fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
-});
+}));

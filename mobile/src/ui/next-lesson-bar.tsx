@@ -1,11 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, font, MIN_TOUCH, semantic, elevation } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, MIN_TOUCH } from '../theme/tokens';
 import { Icon } from './icon';
-
-// m02.css `--m02-hairline`, `--m02-bar-bg`.
-const HAIRLINE = '#efe9e2';
 
 /**
  * `.path-next` of path.html and course-detail.html: fixed above the tab bar (its 56pt row
@@ -23,6 +21,8 @@ export function NextLessonBar({
   actionLabel: string;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.bar, { bottom: 66 + insets.bottom }]} accessibilityLabel="Bài tiếp theo">
@@ -35,13 +35,13 @@ export function NextLessonBar({
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={actionLabel} onPress={onPress} style={styles.btn}>
         <Text style={styles.btnText}>{action}</Text>
-        <Icon name="arrow-right" size={15} strokeWidth={2.2} color={color.paper} />
+        <Icon name="arrow-right" size={15} strokeWidth={2.2} color={semantic.onAction} />
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, elevation }) => ({
   bar: {
     position: 'absolute',
     left: 16,
@@ -54,8 +54,9 @@ const styles = StyleSheet.create({
     paddingRight: 8,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: HAIRLINE,
-    backgroundColor: '#f3f5ec',
+    // m02.css `--m02-hairline`, `--m02-bar-bg`.
+    borderColor: semantic.borderDefault,
+    backgroundColor: semantic.surfaceBand,
     ...elevation.e1,
   },
   grow: { flex: 1, minWidth: 0 },
@@ -69,7 +70,7 @@ const styles = StyleSheet.create({
     width: 105,
     minHeight: MIN_TOUCH,
     borderRadius: 8,
-    backgroundColor: color.jade800,
+    backgroundColor: semantic.actionPrimary,
   },
-  btnText: { fontFamily: font.sansBold, fontSize: 12, color: color.paper },
-});
+  btnText: { fontFamily: font.sansBold, fontSize: 12, color: semantic.onAction },
+}));

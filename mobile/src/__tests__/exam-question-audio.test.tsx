@@ -81,11 +81,12 @@ async function open(server: Server) {
   return view;
 }
 async function press(name: string) {
-  await act(async () => void fireEvent.press(screen.getByRole('button', { name })));
+  await act(async () => void fireEvent.press(button(name)));
   await pass();
 }
-const button = (name: string) => screen.getByRole('button', { name });
-const state = (name: string) => button(name).props.accessibilityState as { disabled?: boolean; selected?: boolean; busy?: boolean };
+// The speeds are radios (a press says the new state on TalkBack); the other controls are buttons.
+const button = (name: string) => screen.queryByRole('radio', { name }) ?? screen.getByRole('button', { name });
+const state = (name: string) => button(name).props.accessibilityState as { disabled?: boolean; checked?: boolean; busy?: boolean };
 /** The clip is loaded and runs: `seconds` of a 4 s file have been heard. */
 const hear = (seconds = 1) => clip({ isLoaded: true, playing: true, currentTime: seconds, duration: 4 });
 const finish = () => clip({ playing: false, didJustFinish: true, currentTime: 4 });
@@ -113,8 +114,8 @@ describe('which questions have a player', () => {
     const server = clips();
     await open(server);
     expect(screen.getByLabelText('Tốc độ phát phần nghe')).toBeTruthy();
-    expect(state('1×')).toEqual({ selected: true, disabled: false });
-    expect(state('0,75×')).toEqual({ selected: false, disabled: false });
+    expect(state('1×')).toEqual({ checked: true, disabled: false });
+    expect(state('0,75×')).toEqual({ checked: false, disabled: false });
     expect(screen.getByText('Tốc độ 1×')).toBeTruthy();
     expect(screen.getByText('00:00 / 00:00')).toBeTruthy();
     expect(state('Phát')).toEqual({ disabled: false, busy: false });
@@ -198,8 +199,8 @@ describe('the speed', () => {
   it('chosen before the press is the rate the clip starts with, and stays the choice for the next question', async () => {
     await open(clips());
     await press('0,75×');
-    expect(state('0,75×')).toEqual({ selected: true, disabled: false });
-    expect(state('1×')).toEqual({ selected: false, disabled: false });
+    expect(state('0,75×')).toEqual({ checked: true, disabled: false });
+    expect(state('1×')).toEqual({ checked: false, disabled: false });
     expect(screen.getByText('Tốc độ 0,75×')).toBeTruthy();
     expect(media.clip.setPlaybackRate).not.toHaveBeenCalled();
 
@@ -211,7 +212,7 @@ describe('the speed', () => {
     await finish();
 
     await press('Câu sau');
-    expect(state('0,75×')).toEqual({ selected: true, disabled: false });
+    expect(state('0,75×')).toEqual({ checked: true, disabled: false });
     await press('1×');
     await press('Phát');
     expect(media.clip.setPlaybackRate.mock.calls).toEqual([[0.75], [1]]);
@@ -235,10 +236,10 @@ describe('the speed', () => {
     expect(media.clip.setPlaybackRate.mock.calls).toEqual([[1]]);
 
     await finish();
-    expect(state('0,75×')).toEqual({ selected: false, disabled: true });
-    expect(state('1×')).toEqual({ selected: true, disabled: true });
+    expect(state('0,75×')).toEqual({ checked: false, disabled: true });
+    expect(state('1×')).toEqual({ checked: true, disabled: true });
     await press('Câu sau');
-    expect(state('0,75×')).toEqual({ selected: false, disabled: false });
+    expect(state('0,75×')).toEqual({ checked: false, disabled: false });
   });
 });
 
@@ -705,7 +706,7 @@ describe('entering the room again', () => {
 
     await open(server);
     expect(state('Phát')).toEqual({ disabled: false, busy: false });
-    expect(state('1×')).toEqual({ selected: true, disabled: false });
+    expect(state('1×')).toEqual({ checked: true, disabled: false });
     await press('Phát');
     expect(media.clip.play).toHaveBeenCalledTimes(2);
   });

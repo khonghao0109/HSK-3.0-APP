@@ -7,7 +7,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRef, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LessonAudioProvider } from '../../audio/lesson-audio';
@@ -19,7 +19,8 @@ import { lessonUnits, nextUnit, type LessonUnit } from '../../learn/lesson-units
 import { backToLesson } from '../../learn/navigation';
 import { topicBlocks, unitBlocks } from '../../learn/topic-blocks';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, semantic, space } from '../../theme/tokens';
+import { makeStyles } from '../../theme/theme';
+import { font, fontSize, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { ExercisePlayer } from '../../ui/exercise-player';
 import { FlowHeader } from '../../ui/flow-header';
@@ -32,6 +33,7 @@ import { VocabularyFlow } from '../../ui/vocabulary-flow';
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadLesson>>>;
 
 export default function UnitScreen() {
+  const styles = useStyles();
   const params = useLocalSearchParams<{ topicId: string; lessonId: string }>();
   const topicId = Number(params.topicId);
   const lessonId = Number(params.lessonId);
@@ -52,13 +54,14 @@ export default function UnitScreen() {
   }
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <LessonAudioProvider>{content}</LessonAudioProvider>
     </SafeAreaView>
   );
 }
 
 function UnitFlow({ data, unit, lessonId }: { data: Loaded; unit: LessonUnit; lessonId: number }) {
+  const styles = useStyles();
   const session = useSession();
   const topic = data.activity.topics.find((t) => t.id === unit.topicId);
   const [index, setIndex] = useState(0);
@@ -177,6 +180,7 @@ const MARK_FAILED = 'Chưa lưu được. Bạn thử lại nhé.';
 
 /** A unit with neither content nor questions (web legacy page, "Đánh dấu đã học"). */
 function EmptyUnit({ lessonId, topicId, done }: { lessonId: number; topicId: number; done: boolean }) {
+  const styles = useStyles();
   const session = useSession();
   const [save, setSave] = useState<'idle' | 'saving' | 'saved' | 'failed'>(done ? 'saved' : 'idle');
   const sending = useRef(false);
@@ -197,7 +201,7 @@ function EmptyUnit({ lessonId, topicId, done }: { lessonId: number; topicId: num
   return (
     <View style={styles.empty}>
       <StateBlock icon="book-open" title="Đơn vị này chưa có nội dung" text="Bạn có thể quay lại bài học.">
-        <View accessibilityLiveRegion="polite" style={styles.emptySave}>
+        <View style={styles.emptySave}>
           {save === 'saved' ? <Text style={styles.savedText}>Đã học xong</Text> : null}
           {save === 'failed' ? (
             <Text accessibilityRole="alert" style={styles.failedText}>
@@ -212,7 +216,7 @@ function EmptyUnit({ lessonId, topicId, done }: { lessonId: number; topicId: num
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   flex: { flex: 1 },
   main: { padding: space[4], paddingBottom: space[6], gap: space[4] },
@@ -221,4 +225,4 @@ const styles = StyleSheet.create({
   emptySave: { alignSelf: 'center', alignItems: 'center' },
   savedText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.jade800 },
   failedText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.alertErrorText },
-});
+}));

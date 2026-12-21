@@ -1,7 +1,7 @@
 /** Hồ sơ, its settings, the consent gate and the legal texts on the mint canvas (M-P2; Q549, Q551): what rises, what gives under the finger, what waits. */
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import ConsentScreen from '../app/consent';
@@ -121,6 +121,22 @@ describe('the consent gate', () => {
     expect(screen.getByText('Tick ô xác nhận để đồng ý.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('checkbox'));
     expect(agree().props.accessibilityState).toMatchObject({ disabled: false });
+  });
+
+  it('on Android says the box turned on and off, which TalkBack does not read by itself (review M-P6)', async () => {
+    const os = Platform.OS;
+    Platform.OS = 'android';
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    try {
+      await show(<ConsentScreen />, true, consent);
+      await fireEvent.press(screen.getByRole('checkbox'));
+      expect(say).toHaveBeenLastCalledWith('Đã chọn');
+      await fireEvent.press(screen.getByRole('checkbox'));
+      expect(say).toHaveBeenLastCalledWith('Đã bỏ chọn');
+    } finally {
+      Platform.OS = os;
+      say.mockRestore();
+    }
   });
 
   it('says it is saving, with a spinner, and takes no second press', async () => {

@@ -107,7 +107,7 @@ describe('theme in the source (UI-UP 4a)', () => {
   });
 
   it('MB-13: shadows come from `elevation`', () => {
-    expect(found(/shadowColor|shadowOpacity|boxShadow: ?['"`](?!0 0 0 )/, /theme\/tokens/)).toEqual([]);
+    expect(found(/shadowColor|shadowOpacity|boxShadow: ?['"`](?!0 0 0 )/, /theme\/(tokens|theme)/)).toEqual([]);
   });
 
   it('MB-07: every switch uses the 3:1 off track', () => {

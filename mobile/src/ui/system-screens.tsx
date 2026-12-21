@@ -2,13 +2,13 @@
 import { router, useCanGoBack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { resetTo } from '../auth/reset-stack';
 import { useSessionStatus } from '../auth/session-context';
 import { STATE_TEXT } from '../learn/load-text';
-import { semantic } from '../theme/tokens';
+import { makeStyles, ThemeProvider } from '../theme/theme';
 import { Button } from './button';
 import { StateBlock } from './screen-state';
 
@@ -18,9 +18,10 @@ const HOME = 'Về Trang chủ';
 const useHome = () => (useSessionStatus() === 'signed-in' ? '/home' : '/');
 
 function SystemScreen({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
     </SafeAreaView>
   );
@@ -60,10 +61,15 @@ export function ScreenCrash({ retry }: ErrorBoundaryProps) {
 
 /** In the place of the root layout: no session to ask, and `retry` starts the navigator afresh. */
 export function RootCrash({ retry }: ErrorBoundaryProps) {
-  return <Crash onHome={() => void retry().then(() => resetTo('/'))} onRetry={() => void retry()} />;
+  // In the place of RootLayout, so outside its ThemeProvider: it brings its own.
+  return (
+    <ThemeProvider>
+      <Crash onHome={() => void retry().then(() => resetTo('/'))} onRetry={() => void retry()} />
+    </ThemeProvider>
+  );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   screen: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   content: { flexGrow: 1, justifyContent: 'center', padding: 16 },
-});
+}));

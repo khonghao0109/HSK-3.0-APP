@@ -1,8 +1,9 @@
 /** Chi tiết từ — mockups word.html and word-full.html, merged as the web page does (M7.7c Pha C). */
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AudioButton, LessonAudioProvider, modelSound, useLessonAudio } from '../../audio/lesson-audio';
@@ -12,9 +13,10 @@ import { NO_VIETNAMESE, parseWordId, wordView, type WordView } from '../../dicti
 import { useSaveWord } from '../../dictionary/use-save-word';
 import { TOAST_COMING_SOON } from '../../learn/format';
 import { useResource } from '../../learn/use-resource';
-import { color, font, hanText, MIN_TOUCH, radius, semantic, space, elevation } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, hanText, MIN_TOUCH, radius, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
-import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
+import { BarButton, DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { Icon } from '../../ui/icon';
 import { MicWhyDialog, RecorderSheet } from '../../ui/practice-sheet';
 import { ReportDialog } from '../../ui/report-dialog';
@@ -22,7 +24,6 @@ import { ScreenState, StateBlock } from '../../ui/screen-state';
 import { focusForScreenReader } from '../../ui/screen-reader-focus';
 import { SpeechNote } from '../../ui/speech-buttons';
 import { useToast } from '../../ui/toast';
-import { useAnnounce } from '../../ui/use-announce';
 import { WordMenu } from '../../ui/word-menu';
 import { WordSections } from '../../ui/word-sections';
 
@@ -42,6 +43,7 @@ export default function WordRoute() {
 }
 
 function Frame({ title, backLabel, end, children }: { title?: string; backLabel?: string; end?: ReactNode; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <DictionaryBar title={title} backLabel={backLabel} onBack={back} end={end} />
@@ -53,6 +55,7 @@ function Frame({ title, backLabel, end, children }: { title?: string; backLabel?
 }
 
 function Missing() {
+  const styles = useStyles();
   return (
     <Frame title="Từ điển" backLabel="Quay lại Tra từ">
       <ScrollView contentContainerStyle={styles.state}>
@@ -65,6 +68,7 @@ function Missing() {
 }
 
 function Word({ id }: { id: number }) {
+  const styles = useStyles();
   const { data, status, retry } = useResource((session) => loadWord(session, id));
   if (data) return <Page word={wordView(data.word)} initialSaved={data.saved} />;
   if (status === 'ready') return <Missing />;
@@ -78,19 +82,13 @@ function Word({ id }: { id: number }) {
 }
 
 function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const audio = useLessonAudio();
   const recorder = usePracticeRecorder(RECORD_LIMIT_MS.word);
   const recording = recorder.state === 'recording';
   const { show, toast } = useToast({ tabbed: false });
-  const [message, setMessage] = useState<string | null>(null);
-  const announce = useCallback(
-    (text: string) => {
-      setMessage(text);
-      show(text);
-    },
-    [show],
-  );
-  useAnnounce(toast ? message : null);
+  const announce = show; // show() says the text itself (toast.tsx)
   const save = useSaveWord(word, initialSaved, announce);
   const [traditional, setTraditional] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -152,22 +150,22 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
             onPress={() => void (recording ? recorder.stop() : recorder.start())}
             style={({ pressed }) => [styles.mic, recording && styles.micOn, pressed && styles.micPressed]}
           >
-            <Icon name="mic" size={20} color={recording ? color.red600 : color.navy900} />
+            <Icon name="mic" size={20} color={recording ? color.red600 : semantic.textStrong} />
           </Pressable>
           {word.traditional ? (
             // Q68: switches the headword only.
-            <View style={styles.segment} accessibilityLabel="Kiểu chữ">
+            <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel="Kiểu chữ">
               {[false, true].map((value) => (
-                <Pressable
+                <PressScale
                   key={String(value)}
-                  accessibilityRole="button"
+                  accessibilityRole="radio"
                   accessibilityLabel={value ? 'Phồn thể' : 'Giản thể'}
-                  accessibilityState={{ selected: traditional === value }}
+                  accessibilityState={{ checked: traditional === value }}
                   onPress={() => setTraditional(value)}
                   style={[styles.choice, traditional === value && styles.choiceOn]}
                 >
                   <Text style={[styles.choiceText, traditional === value && styles.choiceTextOn]}>{value ? 'Phồn thể' : 'Giản thể'}</Text>
-                </Pressable>
+                </PressScale>
               ))}
             </View>
           ) : null}
@@ -181,16 +179,16 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
         <Text style={[styles.vietnamese, word.vietnamese === null && styles.vietnameseNone]}>{word.vietnamese ?? NO_VIETNAMESE}</Text>
         {word.level ? <Text style={styles.level}>{word.level}</Text> : null}
         <WordSections word={word} />
-        <Pressable
+        <PressScale
           accessibilityRole="button"
           accessibilityLabel={save.saved ? 'Đã lưu' : 'Lưu để ôn'}
           accessibilityState={{ selected: save.saved, busy: save.busy }}
           onPress={() => void save.toggle()}
           style={[styles.save, save.saved && styles.saveOn]}
         >
-          <Icon name={save.saved ? 'check' : 'heart'} size={19} color={save.saved ? color.paper : color.jade800} />
+          <Icon name={save.saved ? 'check' : 'heart'} size={19} color={save.saved ? semantic.onAction : semantic.textBrand} />
           <Text style={[styles.saveText, save.saved && styles.saveTextOn]}>{save.saved ? 'Đã lưu' : 'Lưu để ôn'}</Text>
-        </Pressable>
+        </PressScale>
       </ScrollView>
       <WordMenu
         open={menu}
@@ -230,7 +228,7 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, color, m03, elevation }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   // The canvas, as the rest of the app (Q551).
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
@@ -241,19 +239,19 @@ const styles = StyleSheet.create({
   mid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[3], marginTop: space[3] },
   // One column when the text is large, or the pinyin is squeezed to a letter a line.
   midLarge: { flexDirection: 'column', alignItems: 'flex-start' },
-  pinyin: { flexGrow: 1, flexShrink: 1, fontFamily: font.sans, fontSize: 20.8, color: m03.ink, textDecorationLine: 'underline', textDecorationStyle: 'dashed', textDecorationColor: '#8a8c94' },
+  pinyin: { flexGrow: 1, flexShrink: 1, fontFamily: font.sans, fontSize: 20.8, color: m03.ink, textDecorationLine: 'underline', textDecorationStyle: 'dashed', textDecorationColor: semantic.borderControl },
   // As the speaker beside it (`AudioButton`).
   mic: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard, alignItems: 'center', justifyContent: 'center' },
   micOn: { borderColor: color.red600, backgroundColor: color.red100 },
-  micPressed: { backgroundColor: color.navy100 },
+  micPressed: { backgroundColor: semantic.surfaceFaint },
   recorder: { gap: space[3], marginTop: space[3] },
   segment: { flexDirection: 'row', padding: 2, borderWidth: 1, borderColor: m03.lineSoft, borderRadius: 8, backgroundColor: m03.sunken },
   choice: { minHeight: MIN_TOUCH, minWidth: 69, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2], borderRadius: 6 },
   choiceOn: { backgroundColor: semantic.surfaceCard, ...elevation.e1 },
-  choiceText: { fontFamily: font.sansMedium, fontSize: 12, color: '#2a2e3a' },
-  choiceTextOn: { fontFamily: font.sansSemiBold, color: color.jade800 },
+  choiceText: { fontFamily: font.sansMedium, fontSize: 12, color: semantic.textBody },
+  choiceTextOn: { fontFamily: font.sansSemiBold, color: semantic.textBrand },
   vietnamese: { fontFamily: font.sansSemiBold, fontSize: 17, color: m03.jade, marginTop: space[2] },
-  vietnameseNone: { fontFamily: font.sansMedium, color: color.stone600 },
+  vietnameseNone: { fontFamily: font.sansMedium, color: semantic.textMuted },
   level: {
     alignSelf: 'flex-start',
     overflow: 'hidden',
@@ -261,8 +259,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     lineHeight: 18,
     borderRadius: 6,
-    backgroundColor: color.jade800,
-    color: color.paper,
+    backgroundColor: semantic.actionPrimary,
+    color: semantic.onAction,
     fontFamily: font.sansBold,
     fontSize: 11,
   },
@@ -278,7 +276,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     backgroundColor: semantic.surfaceCard,
   },
-  saveOn: { borderColor: color.jade800, backgroundColor: color.jade800 },
-  saveText: { fontFamily: font.sansSemiBold, fontSize: 14.7, color: color.jade800 },
-  saveTextOn: { color: color.paper },
-});
+  saveOn: { borderColor: semantic.actionPrimary, backgroundColor: semantic.actionPrimary },
+  saveText: { fontFamily: font.sansSemiBold, fontSize: 14.7, color: semantic.textBrand },
+  saveTextOn: { color: semantic.onAction },
+}));

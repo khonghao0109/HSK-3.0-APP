@@ -4,15 +4,17 @@
  */
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LessonAudioProvider, useLessonAudio } from '../../audio/lesson-audio';
 import { intervalLabel, progressCounter, REVIEW_GRADES } from '../../review/review-model';
 import { useReviewSession } from '../../review/use-review-session';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic, space } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
-import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
+import { BarButton, DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { FadeModal } from '../../ui/fade-modal';
 import { Icon } from '../../ui/icon';
 import { ProgressBar } from '../../ui/progress';
@@ -32,9 +34,10 @@ const toOverview = () => router.dismissTo('/review');
 
 /** The states without a card: web `.rv-state`. */
 function State({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
+  const styles = useStyles();
   useAnnounce(text ? `${title}. ${text}` : title);
   return (
-    <View style={styles.state} accessibilityLiveRegion="polite">
+    <View style={styles.state}>
       <Text accessibilityRole="header" style={styles.stateTitle}>
         {title}
       </Text>
@@ -45,6 +48,8 @@ function State({ title, text, children }: { title: string; text?: string; childr
 }
 
 function Session() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const audio = useLessonAudio();
   const review = useReviewSession(audio.stop);
   const { phase, item, state, flipped, pending, unsent } = review;
@@ -151,7 +156,7 @@ function Session() {
                 <ReviewCard item={item} flipped={flipped} onFlip={review.flip} />
                 {unsent ? (
                   <View style={styles.failed}>
-                    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.failedText}>
+                    <Text accessibilityRole="alert" style={styles.failedText}>
                       {GRADE_FAILED}
                     </Text>
                     {/* Q266: nothing is graded from the front, so neither is it resent from there. */}
@@ -160,12 +165,12 @@ function Session() {
                 ) : null}
                 {large ? grades : null}
                 <View style={styles.tip}>
-                  <Icon name="lightbulb" size={17} color={color.stone600} />
+                  <Icon name="lightbulb" size={17} color={semantic.textMuted} />
                   <Text style={styles.tipText}>Mẹo: ôn đều mỗi ngày giúp nhớ lâu hơn</Text>
                 </View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Kết thúc phiên" accessibilityState={{ disabled: pending }} disabled={pending} onPress={() => setEnding(true)} style={styles.end}>
+                <PressScale accessibilityRole="button" accessibilityLabel="Kết thúc phiên" accessibilityState={{ disabled: pending }} disabled={pending} onPress={() => setEnding(true)} style={styles.end}>
                   <Text style={styles.endText}>Kết thúc phiên</Text>
-                </Pressable>
+                </PressScale>
               </>
             ) : null}
           </View>
@@ -215,7 +220,7 @@ export default function ReviewSessionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic, m03 }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingHorizontal: space[5], paddingBottom: space[6] },
@@ -234,10 +239,10 @@ const styles = StyleSheet.create({
   // PO 07/12 (web Q344): neutral buttons; only "Chưa nhớ" is red and "Tốt" has the brand border.
   rateButton: { flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center', paddingVertical: space[1], paddingHorizontal: space[1], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: 12, backgroundColor: semantic.surfaceCard },
   rateHalf: { flexBasis: '45%' },
-  good: { borderColor: color.navy900 },
+  good: { borderColor: semantic.textStrong },
   disabled: { opacity: 0.55 },
   pressed: { transform: [{ translateY: 1 }] },
-  rateLabel: { fontFamily: font.sansSemiBold, fontSize: 13, color: color.navy900, textAlign: 'center' },
+  rateLabel: { fontFamily: font.sansSemiBold, fontSize: 13, color: semantic.textStrong, textAlign: 'center' },
   again: { color: color.red700 },
   rateWhen: { fontFamily: font.sans, fontSize: 12, color: semantic.textMuted, textAlign: 'center' },
   tip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[1], marginTop: space[4] },
@@ -248,4 +253,4 @@ const styles = StyleSheet.create({
   dialog: { gap: space[4], padding: space[6], borderRadius: 20, backgroundColor: semantic.surfaceCard },
   dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textStrong },
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3] },
-});
+}));

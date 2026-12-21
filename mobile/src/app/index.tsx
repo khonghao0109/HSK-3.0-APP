@@ -1,16 +1,19 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { AUTH_MESSAGES } from '../auth/auth-messages';
 import { useSession } from '../auth/session-context';
 import { goAfterSignIn } from '../learn/onboarding-api';
-import { font, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, space } from '../theme/tokens';
 import { Button } from '../ui/button';
 import { Rise } from '../ui/rise';
 
 /** Start-up: stored refresh token → refresh → home; none or refused → welcome. */
 export default function StartScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const session = useSession();
   const [unavailable, setUnavailable] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -52,8 +55,8 @@ export default function StartScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   screen: { flex: 1, justifyContent: 'center', padding: space[6], backgroundColor: semantic.surfaceCanvas },
   parts: { gap: space[4] },
   text: { color: semantic.textStrong, fontFamily: font.sans, fontSize: 16, textAlign: 'center' },
-});
+}));

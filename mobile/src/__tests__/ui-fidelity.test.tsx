@@ -201,7 +201,7 @@ describe('learning path matches the mockup (M7.7b-UI)', () => {
     expect(flat(off)).toMatchObject({ paddingHorizontal: 6, minHeight: 44 });
     expect(flat(screen.getByText('HSK 2')).fontSize).toBe(11);
     const bar = flat(screen.getByLabelText('Bài tiếp theo'));
-    expect(bar).toMatchObject({ backgroundColor: '#f3f5ec', borderColor: '#efe9e2', minHeight: 52 });
+    expect(bar).toMatchObject({ backgroundColor: '#edf7f3', borderColor: '#d5e8e0', minHeight: 52 });
     expect(flat(screen.getByText('Bài tiếp theo')).fontSize).toBe(11);
     expect(flat(screen.getByRole('button', { name: 'Bắt đầu bài Bài HSK1' }))).toMatchObject({ width: 105, minHeight: 44, gap: 16 });
   });
@@ -218,7 +218,7 @@ describe('courses match the mockup (M7.7b-UI)', () => {
     await show(CoursesScreen, () => ({ courses: list }));
     await screen.findByText('Chọn khoá để học');
     expect(flat(screen.getByTestId('courses-note'))).toMatchObject({ backgroundColor: '#edf7f3', borderWidth: 1, borderRadius: 12 });
-    expect(flat(screen.getAllByTestId('course-kind')[0])).toMatchObject({ backgroundColor: '#e7ebf5', borderRadius: 999, minHeight: 24 });
+    expect(flat(screen.getAllByTestId('course-kind')[0])).toMatchObject({ backgroundColor: '#e3f2ec', borderRadius: 999, minHeight: 24 });
     expect(flat(screen.getAllByTestId('course-ver')[0])).toMatchObject({ borderWidth: 1, borderColor: '#cfe5dc', borderRadius: 999 });
     expect(flat(screen.getByTestId('status-current'))).toMatchObject({ backgroundColor: '#067a60', marginLeft: 'auto' });
     expect(flat(screen.getByTestId('status-following'))).toMatchObject({ borderColor: '#028e6a', backgroundColor: '#effaf6' });

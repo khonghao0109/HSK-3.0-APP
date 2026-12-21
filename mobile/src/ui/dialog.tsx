@@ -1,9 +1,10 @@
 /** The app's dialog (C2, M7.5b Pha A: moved from `profile-privacy-rights.tsx`, unchanged). */
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, elevation, font, fontSize, semantic, space } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, fontSize, space } from '../theme/tokens';
 import { FadeModal } from './fade-modal';
 import { Rise } from './rise';
 
@@ -22,6 +23,7 @@ type DialogProps = {
 
 /** The app's dialog (exam room, courses): a modal the screen reader stays inside, title as its heading, Back closes it. */
 export function Dialog({ open, title, testID, onClose, icon, typesAtEnd = false, onGone, children }: DialogProps) {
+  const styles = useStyles();
   const scroll = useRef<ScrollViewInstance>(null);
   const followTyping = () => {
     if (typesAtEnd && TextInput.State.currentlyFocusedInput()) scroll.current?.scrollToEnd({ animated: false });
@@ -63,11 +65,11 @@ export function Dialog({ open, title, testID, onClose, icon, typesAtEnd = false,
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic, elevation }) => ({
   avoiding: { flex: 1 },
   scrim: { flex: 1, justifyContent: 'center', padding: space[4], backgroundColor: color.scrim },
   dialog: { maxHeight: '100%', borderRadius: 20, backgroundColor: semantic.surfaceCard, ...elevation.e3 },
   dialogScroll: { flexGrow: 0 },
   dialogBody: { gap: space[3], padding: space[6] },
   dialogTitle: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
-});
+}));

@@ -1,18 +1,20 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { requestJson } from '../../api/client';
 import { parseCourseList, parseEnrollment, type CourseSummary } from '../../api/learning-contract';
 import { useSession } from '../../auth/session-context';
 import { useResource } from '../../learn/use-resource';
-import { OnboardingFrame, obStyles } from '../../onboarding/frame';
+import { OnboardingFrame, useObStyles } from '../../onboarding/frame';
 import { Radio, RadioCard } from '../../onboarding/option';
-import { color, font, fontSize, semantic } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize } from '../../theme/tokens';
 import { ErrorAlert } from '../../ui/alert';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { Rise } from '../../ui/rise';
+import { useAnnounce } from '../../ui/use-announce';
 import { ScreenState, StateBlock } from '../../ui/screen-state';
 
 const RECOMMENDED = 'HSK3_TOPIC';
@@ -28,6 +30,9 @@ function defaultCourse(courses: CourseSummary[]): string | null {
 
 /** onboarding-course.html (step 1/5). */
 export default function OnboardingCourse() {
+  const styles = useStyles();
+  const obStyles = useObStyles();
+  const { semantic } = useTheme();
   const session = useSession();
   const { data, status, retry } = useResource((s) => requestJson(s, '/learning/courses', parseCourseList));
   const [picked, setPicked] = useState<string | null>(null);
@@ -39,6 +44,14 @@ export default function OnboardingCourse() {
   const selectedCourse = courses.find((c) => c.code === selected);
   // F6 (Q362, ADR-009 §4), like the web: every course but a topic course skips the goal screen.
   const skipsGoal = selectedCourse !== undefined && selectedCourse.kind !== 'topic';
+  const nextStep =
+    selectedCourse?.kind === 'textbook'
+      ? 'Bước tiếp theo: chọn thời gian học mỗi ngày (khoá giáo trình không hỏi cấp HSK 3.0).'
+      : skipsGoal
+        ? 'Bước tiếp theo: chọn thời gian học mỗi ngày (khoá chuyên ngành không hỏi cấp HSK 3.0).'
+        : 'Bước tiếp theo: chọn cấp HSK mục tiêu.';
+  // Read out when the learner's pick changes the next step, not on arrival.
+  useAnnounce(picked ? nextStep : null);
 
   const next = async () => {
     if (!selectedCourse) return;
@@ -105,14 +118,10 @@ export default function OnboardingCourse() {
             </View>
           </Rise>
           <Rise index={2}>
-            <View testID="ob-note" style={obStyles.note} accessibilityLiveRegion="polite">
+            <View testID="ob-note" style={obStyles.note}>
               <Icon name="info" size={18} color={semantic.textBrand} />
               <Text style={obStyles.noteText}>
-                {selectedCourse?.kind === 'textbook'
-                  ? 'Bước tiếp theo: chọn thời gian học mỗi ngày (khoá giáo trình không hỏi cấp HSK 3.0).'
-                  : skipsGoal
-                    ? 'Bước tiếp theo: chọn thời gian học mỗi ngày (khoá chuyên ngành không hỏi cấp HSK 3.0).'
-                    : 'Bước tiếp theo: chọn cấp HSK mục tiêu.'}
+                {nextStep}
               </Text>
             </View>
           </Rise>
@@ -123,7 +132,7 @@ export default function OnboardingCourse() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   list: { marginTop: 20, gap: 12 },
   row: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   icon: { width: 44, height: 44, borderRadius: 12, backgroundColor: semantic.surfaceFaint, alignItems: 'center', justifyContent: 'center' },
@@ -134,4 +143,4 @@ const styles = StyleSheet.create({
   recText: { fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: color.amberText },
   name: { fontFamily: font.sansBold, fontSize: fontSize.base, color: semantic.textStrong },
   desc: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
-});
+}));

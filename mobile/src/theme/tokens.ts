@@ -25,6 +25,8 @@ export const color = {
   jade200: '#bfe9dc',
   jade100: '#dff4ed',
   blue600: '#1e64e0',
+  blue100: '#e5eefc',
+  blue800: '#1f4f9c',
   jade50: '#effaf6',
   cream50: mint.bg,
   cream100: mint.band,
@@ -38,6 +40,12 @@ export const color = {
   gold500: '#c9964a',
   slate200: '#e2e7ee',
   paper: '#ffffff',
+  /** Behind a video picture. */
+  black: '#000000',
+  /** The subtitle band under a video. */
+  navy950: '#071430',
+  violet300: '#b7a3fb',
+  orange700: '#b4561a',
   sand300: mint.line,
   sand400: mint.grid,
   stone500: mint.control,
@@ -61,6 +69,8 @@ export const color = {
   alertErrorText: '#9b2a22',
   alertErrorBorder: '#f6c9c4',
   scrim: 'rgba(11, 28, 70, 0.45)',
+  /** Soft navy under white words laid on a picture (camera buttons, video length). */
+  scrimStrong: 'rgba(11, 28, 70, 0.7)',
 } as const;
 
 export const semantic = {
@@ -89,7 +99,40 @@ export const semantic = {
   /** Deletes something: its words, its icon, its button. */
   danger: color.red700,
   focus: color.jade700,
+  /** Page headers and app bars (Q551: navy is a text colour only). */
+  surfaceHeader: mint.band,
+  /** Words and icons on actionPrimary. */
+  onAction: color.paper,
+  /** Ring of a sound button while it plays. */
+  ringSpeaking: 'rgba(30, 100, 224, 0.18)',
 } as const;
+
+/** The video player and its subtitle band: dark in both themes, like any player. */
+export const player = {
+  frame: color.black,
+  camera: '#111111',
+  band: color.navy950,
+  text: color.paper,
+  textSoft: color.navy100,
+  /** The round play button over the picture. */
+  button: 'rgba(255, 255, 255, 0.92)',
+  /** The play icon on that button. */
+  icon: color.navy900,
+} as const;
+
+/** Fills that keep their colour in both themes because white words or icons sit on them. */
+export const fixedFill = {
+  /** Round sound buttons (review card, listen pad). */
+  sound: color.blue600,
+  /** "Bỏ theo dõi" and other destructive confirms. */
+  danger: color.red800,
+  /** The assistant's question bubble and send button. */
+  question: color.violet600,
+  onFill: color.paper,
+} as const;
+
+/** Lines of the 田字格 under a character (web --sand-300 at 90%). */
+export const cellGrid = 'rgba(232, 228, 222, 0.9)';
 
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48 } as const;
 export const radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;
@@ -144,6 +187,16 @@ export const m03 = {
   blueSoft: '#e4eaf8',
   blueInk: '#1a4cae',
 } as const;
+
+/** Tiles of the home screen's "Khám phá" (Q1): a soft ground and the icon's ink. */
+export const exploreTile = {
+  amber: { bg: '#fdf0d5', fg: '#b26a00' },
+  red: { bg: '#fde4df', fg: '#c8283a' },
+  blue: { bg: color.blue100, fg: color.blue600 },
+} as const;
+
+/** The 米 grid of the writing board (ux-a.css `.uxa-board__grid--solid`, `--uxa-grid`). */
+export const hanziGrid = { solid: '#e7c3be', dashed: '#d9a8a2' } as const;
 
 /** m03.css heat 1–5 of the review calendar; the darkest carries white digits. */
 export const reviewHeat = ['transparent', '#e3f4eb', '#d2ebde', '#a7dcc4', '#5bc298', color.jade800] as const;

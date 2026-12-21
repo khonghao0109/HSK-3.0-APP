@@ -1,6 +1,6 @@
 /** Hồ sơ: the AI tutor switch and "Xoá lịch sử chat AI" (chat-spec §1.2, §1.3, §8). Nothing here unless the status says so. */
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, Switch, Text, View } from 'react-native';
 
 import { deleteAllConversations, saveTutor } from '../ai/ai-api';
 import { PROFILE_AI } from '../ai/ai-model';
@@ -9,7 +9,8 @@ import { ApiError } from '../auth/session';
 import { useSession } from '../auth/session-context';
 import { useRefocus } from '../learn/use-refocus';
 import { switchError } from '../profile/profile-model';
-import { color, font, fontSize, MIN_TOUCH, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, MIN_TOUCH, space } from '../theme/tokens';
 import { ErrorAlert } from './alert';
 import { Button } from './button';
 import { Row } from './placement-profile-section';
@@ -17,6 +18,8 @@ import { Dialog } from './dialog';
 import { useAnnounce } from './use-announce';
 
 export function ProfileAi() {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const session = useSession();
   const { ai, reload } = useAiStatus();
   // What the learner sees while a write is on its way, and the server's answer after it; else the status decides.
@@ -101,7 +104,7 @@ export function ProfileAi() {
         <View style={styles.block}>
           {ai?.available || ai?.hasHistory ? <Row icon="trash" title={PROFILE_AI.clearRow} detail={PROFILE_AI.clearHelper} onPress={() => setAsking(true)} /> : null}
           {notice ? (
-            <Text accessibilityLiveRegion="polite" style={styles.notice}>
+            <Text style={styles.notice}>
               {notice}
             </Text>
           ) : null}
@@ -118,7 +121,7 @@ export function ProfileAi() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   // The consent switches' row (profile-consent-switches.tsx).
   row: { minHeight: 64, justifyContent: 'center', paddingVertical: space[3], paddingHorizontal: space[4], borderBottomWidth: 1, borderBottomColor: semantic.borderDefault },
   block: { borderBottomWidth: 1, borderBottomColor: semantic.borderDefault },
@@ -130,4 +133,4 @@ const styles = StyleSheet.create({
   dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted },
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3], marginTop: space[2] },
   danger: { backgroundColor: semantic.danger },
-});
+}));

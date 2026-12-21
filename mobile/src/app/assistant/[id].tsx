@@ -1,14 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CHAT, limitOf, timeOf } from '../../ai/ai-model';
 import { useChat, type Bubble } from '../../ai/use-chat';
 import type { AiChatContext, AiStatus } from '../../api/ai-contract';
 import { resetTo } from '../../auth/reset-stack';
-import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { makeStyles, useTheme, type Theme } from '../../theme/theme';
+import { fixedFill, font, fontSize, hanText, MIN_TOUCH, radius, space } from '../../theme/tokens';
 import { AnswerExtras, AskingAbout, Starts } from '../../ui/assistant-extras';
 import { AssistantGate } from '../../ui/assistant-gate';
 import { Button } from '../../ui/button';
@@ -41,6 +42,9 @@ type About = { text: string; context: AiChatContext };
 const toList = () => (router.canGoBack() ? router.back() : router.replace('/assistant'));
 
 function Chat({ conversationId, about, status, recheck }: { conversationId: number | null; about: About | null; status: AiStatus; recheck: () => void }) {
+  const styles = useStyles();
+  const theme = useTheme();
+  const { color, semantic } = theme;
   const [text, setText] = useState('');
   const { show, toast } = useToast({ tabbed: false });
   const chat = useChat(conversationId, status, { leave: () => resetTo('/home'), missing: () => router.dismissTo({ pathname: '/assistant', params: { gone: '1' } }), restore: setText }, about?.context);
@@ -77,7 +81,8 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
   const latest = chat.bubbles.findLast((bubble) => bubble.fresh);
   // Q406: one rating block, under the last answer of the conversation.
   const newest = chat.bubbles.findLast((bubble) => bubble.role === 'model');
-  useAnnounce(latest?.text ?? null);
+  // The answer with every note the learner can see on it, read out once it is finished.
+  useAnnounce(latest ? [latest.outOfCurriculum ? CHAT.outOfCurriculum : '', latest.text, latest.incomplete ? CHAT.incomplete : ''].filter(Boolean).join(' ') : null);
 
   const submit = () => {
     // A second tap of a double tap finds the input emptied by the first: not an empty question.
@@ -88,17 +93,16 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <View style={styles.bar}>
-        <Pressable accessibilityRole="button" accessibilityLabel={toQuestion ? CHAT.backToQuestion : CHAT.back} onPress={toList} style={styles.barBtn}>
-          <Icon name="arrow-left" size={22} strokeWidth={2} color={color.paper} />
-        </Pressable>
+        <PressScale accessibilityRole="button" accessibilityLabel={toQuestion ? CHAT.backToQuestion : CHAT.back} onPress={toList} style={styles.barBtn}>
+          <Icon name="arrow-left" size={22} strokeWidth={2} color={semantic.textStrong} />
+        </PressScale>
         <Text accessibilityRole="header" style={styles.title} numberOfLines={1} maxFontSizeMultiplier={2}>
           {CHAT.title}
         </Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={CHAT.about} onPress={() => show(CHAT.aboutText)} style={styles.barBtn}>
-          <Icon name="sparkles" size={26} color={VIOLET.spark} />
-        </Pressable>
+        <PressScale accessibilityRole="button" accessibilityLabel={CHAT.about} onPress={() => show(CHAT.aboutText)} style={styles.barBtn}>
+          <Icon name="sparkles" size={26} color={violet(theme).spark} />
+        </PressScale>
       </View>
       <KeyboardAvoidingView style={styles.body} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={-bottom}>
         <ScrollView
@@ -166,9 +170,9 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
                 returnKeyType="send"
               />
               {/* Busy, not `disabled`: it keeps the screen reader's focus; the hook lets one request through. */}
-              <Pressable accessibilityRole="button" accessibilityLabel={CHAT.send} accessibilityState={{ busy: chat.busy }} onPress={submit} style={[styles.send, chat.busy && styles.waiting]}>
+              <PressScale accessibilityRole="button" accessibilityLabel={CHAT.send} accessibilityState={{ busy: chat.busy }} onPress={submit} style={[styles.send, chat.busy && styles.waiting]}>
                 <Icon name="send-fill" size={20} color={color.paper} />
-              </Pressable>
+              </PressScale>
             </View>
             <Text style={styles.note}>{CHAT.note}</Text>
           </View>
@@ -180,6 +184,7 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
 }
 
 function Question({ bubble }: { bubble: Bubble }) {
+  const styles = useStyles();
   return (
     <View style={styles.question}>
       <Text style={styles.questionText}>{bubble.text}</Text>
@@ -188,11 +193,15 @@ function Question({ bubble }: { bubble: Bubble }) {
   );
 }
 
-const Avatar = () => <Image source={require('../../../assets/assistant-avatar.png')} style={styles.avatar} accessibilityIgnoresInvertColors />;
+const Avatar = () => {
+  const styles = useStyles();
+  return <Image source={require('../../../assets/assistant-avatar.png')} style={styles.avatar} accessibilityIgnoresInvertColors />;
+};
 
 type Extras = Pick<Parameters<typeof AnswerExtras>[0], 'onRate' | 'onSaid'>;
 
 function Answer({ bubble, latest, newest, onRate, onSaid }: { bubble: Bubble; latest: boolean; newest: boolean } & Extras) {
+  const styles = useStyles();
   return (
     <View style={styles.answer}>
       <Avatar />
@@ -205,8 +214,8 @@ function Answer({ bubble, latest, newest, onRate, onSaid }: { bubble: Bubble; la
             ))}
           </View>
         ) : (
-          // Android reads a finished answer here; iOS is told by `useAnnounce`.
-          <View key="answer" testID={latest ? 'assistant-answer-latest' : undefined} accessibilityLiveRegion={latest ? 'polite' : 'none'} style={styles.card}>
+          // Read out by `useAnnounce` in the screen, notes included.
+          <View key="answer" testID={latest ? 'assistant-answer-latest' : undefined} style={styles.card}>
             {bubble.outOfCurriculum ? <Text style={styles.tag}>{CHAT.outOfCurriculum}</Text> : null}
             <Text style={styles.answerText}>{bubble.text}</Text>
             {bubble.incomplete ? <Text style={styles.incomplete}>{CHAT.incomplete}</Text> : null}
@@ -223,21 +232,24 @@ function Answer({ bubble, latest, newest, onRate, onSaid }: { bubble: Bubble; la
  * states, of one height: it keeps the screen reader's focus, and nothing is added above the message being read.
  */
 function Older({ state, onRead }: { state: 'idle' | 'loading' | 'failed'; onRead: () => void }) {
-  // iOS is told; on Android the control is a live region: its new name is read wherever the focus is.
+  const styles = useStyles();
+  // Said on both platforms; the control keeps the focus, so its new name is there to re-read.
   useAnnounce(state === 'failed' ? CHAT.olderFailed : null);
   const label = state === 'loading' ? CHAT.olderLoading : state === 'failed' ? `${CHAT.olderFailed} ${CHAT.retry}` : CHAT.older;
   return (
-    <Pressable testID="assistant-older" accessibilityRole="button" accessibilityLabel={label} accessibilityLiveRegion="polite" accessibilityState={{ busy: state === 'loading' }} onPress={state === 'loading' ? undefined : onRead} style={styles.older}>
+    <PressScale testID="assistant-older" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: state === 'loading' }} onPress={state === 'loading' ? undefined : onRead} style={styles.older}>
       <Text style={[styles.olderText, state === 'loading' && styles.olderWaiting]}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
 /** One sentence about a message that did not go through, with what the learner can do about it. */
 function Notice({ text, children }: { text: string; children?: ReactNode }) {
+  const styles = useStyles();
+  useAnnounce(text);
   return (
     <View style={styles.notice}>
-      <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.warn}>
+      <View accessible accessibilityRole="alert" style={styles.warn}>
         <Text style={styles.warnText}>{text}</Text>
       </View>
       {children ? <View style={styles.actions}>{children}</View> : null}
@@ -247,11 +259,13 @@ function Notice({ text, children }: { text: string; children?: ReactNode }) {
 
 /** `.uxa-state` of assistant-states.html: the assistant cannot be asked for now. */
 function Halt({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+  const styles = useStyles();
+  useAnnounce(`${title}. ${text}`);
   return (
     <View style={styles.notice}>
       <View style={styles.answer}>
         <Avatar />
-        <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.warn, styles.answerColumn]}>
+        <View accessible accessibilityRole="alert" style={[styles.warn, styles.answerColumn]}>
           <Text style={styles.warnTitle}>{title}</Text>
           <Text style={styles.warnText}>{text}</Text>
         </View>
@@ -263,13 +277,17 @@ function Halt({ title, text, children }: { title: string; text: string; children
 }
 
 // `--m05-*` of docs/ui_reference/mobile/css/m05.css.
-const VIOLET = { bubble: color.violet600, strong: color.violet600, soft: color.violet100, spark: '#b7a3fb', line: '#efebe6' };
+const violet = ({ color, semantic }: Theme) => ({ bubble: fixedFill.question, strong: fixedFill.question, soft: color.violet100, spark: color.violet300, line: semantic.borderDefault });
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
-  bar: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 2, backgroundColor: color.navy900 },
+// The question bubble and send button keep their violet in both themes: their white words need it.
+const useStyles = makeStyles((theme) => {
+  const { color, semantic } = theme;
+  const VIOLET = violet(theme);
+  return {
+  safe: { flex: 1, backgroundColor: semantic.surfaceHeader },
+  bar: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 2, backgroundColor: semantic.surfaceHeader },
   barBtn: { width: 52, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontFamily: font.sansBold, fontSize: 17, color: color.paper },
+  title: { flex: 1, textAlign: 'center', fontFamily: font.sansBold, fontSize: 17, color: semantic.textStrong },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   log: { flex: 1 },
   logContent: { flexGrow: 1, padding: space[3], gap: space[3] },
@@ -292,7 +310,7 @@ const styles = StyleSheet.create({
   olderWaiting: { fontFamily: font.sans, color: semantic.textMuted },
   notice: { gap: space[3] },
   // `.uxa-bubble--warn`.
-  warn: { paddingVertical: space[3], paddingHorizontal: space[4], borderRadius: radius.md, borderWidth: 1, borderColor: '#f0d9a4', backgroundColor: color.amber100, gap: 2 },
+  warn: { paddingVertical: space[3], paddingHorizontal: space[4], borderRadius: radius.md, borderWidth: 1, borderColor: color.amberLine, backgroundColor: color.amber100, gap: 2 },
   warnTitle: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textStrong },
   warnText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: color.amberText },
   // Wraps under large text: each button keeps its full label.
@@ -306,4 +324,5 @@ const styles = StyleSheet.create({
   send: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: VIOLET.strong },
   waiting: { opacity: 0.5 },
   note: { paddingBottom: space[2], textAlign: 'center', fontFamily: font.sans, fontSize: 11, color: semantic.textMuted },
+  };
 });

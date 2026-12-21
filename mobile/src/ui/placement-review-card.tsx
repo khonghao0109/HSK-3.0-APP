@@ -1,19 +1,20 @@
 /** One answered question of the placement review (Q378; web placement-review-list). */
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { PlacementReviewItem } from '../api/placement-result-contract';
 import { optionLabel, SKILL_LABELS } from '../placement/placement-model';
 import { reviewAnswerText, reviewOptions, type PlacementOptionState } from '../placement/placement-result-model';
-import { card, color, font, fontSize, hanText, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, hanText, radius, space } from '../theme/tokens';
 import { Icon } from './icon';
 import { QuestionImage } from './question-image';
 
 const HAN = /\p{Script=Han}/u;
 const NO_ANSWER = 'Không đọc được đáp án.';
-const GREEN = { borderColor: semantic.textBrand, backgroundColor: semantic.surfaceFaint };
-const RED = { borderColor: color.red600, backgroundColor: color.red100 };
 
 export function PlacementReviewCard({ item }: { item: PlacementReviewItem }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const options = reviewOptions(item);
   const verdict = item.isCorrect ? 'Đúng' : 'Sai';
   return (
@@ -51,11 +52,12 @@ export function PlacementReviewCard({ item }: { item: PlacementReviewItem }) {
 }
 
 function Option({ option, position }: { option: PlacementOptionState; position: number }) {
+  const styles = useStyles();
   const { letter, text } = optionLabel(option.text, position);
   const marks = [option.chosen && 'Bạn chọn', option.correct && 'Đáp án đúng'].filter((mark): mark is string => mark !== false);
   const label = [letter, text, ...marks].filter((part) => part !== null).join('. ');
   return (
-    <View style={[styles.box, option.correct ? GREEN : option.chosen ? RED : null]} accessible accessibilityLabel={label}>
+    <View style={[styles.box, option.correct ? styles.green : option.chosen ? styles.red : null]} accessible accessibilityLabel={label}>
       <View style={styles.optionRow}>
         <Text style={styles.letter}>{letter}</Text>
         {text === null ? null : <Text style={HAN.test(text) ? styles.answerHan : styles.answer}>{text}</Text>}
@@ -71,6 +73,8 @@ function Option({ option, position }: { option: PlacementOptionState; position: 
 }
 
 function Mark({ icon, text }: { icon: 'check' | 'x' | 'check-circle'; text: string }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.mark}>
       <Icon name={icon} size={14} color={semantic.textStrong} />
@@ -80,16 +84,19 @@ function Mark({ icon, text }: { icon: 'check' | 'x' | 'check-circle'; text: stri
 }
 
 function Answer({ term, text, right }: { term: string; text: string | null; right: boolean }) {
+  const styles = useStyles();
   const shown = text ?? NO_ANSWER;
   return (
-    <View style={[styles.box, right ? GREEN : RED]} accessible accessibilityLabel={`${term}: ${shown}`}>
+    <View style={[styles.box, right ? styles.green : styles.red]} accessible accessibilityLabel={`${term}: ${shown}`}>
       <Text style={styles.markText}>{term}</Text>
       <Text style={HAN.test(shown) ? styles.answerHan : styles.answer}>{shown}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ card, color, semantic }) => ({
+  green: { borderColor: semantic.textBrand, backgroundColor: semantic.surfaceFaint },
+  red: { borderColor: color.red600, backgroundColor: color.red100 },
   card: { ...card, gap: space[3], padding: space[4], borderRadius: radius.lg },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
   title: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textStrong },
@@ -109,4 +116,4 @@ const styles = StyleSheet.create({
   markText: { fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: semantic.textStrong },
   explanation: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 20, color: semantic.textMuted },
   explanationLead: { fontFamily: font.sansBold, color: semantic.textStrong },
-});
+}));

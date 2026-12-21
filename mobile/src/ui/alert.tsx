@@ -1,19 +1,23 @@
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 
-import { color, font, fontSize, radius, space } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, fontSize, radius, space } from '../theme/tokens';
 import { Rise } from './rise';
+import { useAnnounce } from './use-announce';
 
-/** `.alert--error`; announced by screen readers when it appears. */
+/** `.alert--error`; reads its message out when it appears or changes (use-announce.ts): callers do not announce it again. */
 export function ErrorAlert({ message }: { message: string | null }) {
+  const styles = useStyles();
+  useAnnounce(message);
   if (!message) return null;
   return (
-    <Rise accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.alert}>
+    <Rise accessible accessibilityRole="alert" style={styles.alert}>
       <Text style={styles.text}>{message}</Text>
     </Rise>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color }) => ({
   alert: {
     marginTop: 18,
     paddingVertical: space[3],
@@ -24,4 +28,4 @@ const styles = StyleSheet.create({
     backgroundColor: color.red100,
   },
   text: { color: color.alertErrorText, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19 },
-});
+}));

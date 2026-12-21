@@ -1,14 +1,16 @@
 /** The month and the latest sessions (review-calendar.html; content as the web: Q268, Q270, Q276). */
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { ReviewOverview } from '../api/review-contract';
 import { calendarLevel, calendarWeeks, dayLabel, monthLabel, sessionDate } from '../review/review-model';
-import { color, font, reviewHeat, semantic, space } from '../theme/tokens';
-import { m03 } from './dictionary-bar';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, space } from '../theme/tokens';
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 export function ReviewCalendar({ overview }: { overview: ReviewOverview }) {
+  const styles = useStyles();
+  const { reviewHeat } = useTheme();
   const first = overview.calendar[0]?.date ?? '';
   const month = Number(first.slice(5, 7));
   return (
@@ -61,6 +63,7 @@ export function ReviewCalendar({ overview }: { overview: ReviewOverview }) {
 }
 
 export function ReviewHistory({ overview }: { overview: ReviewOverview }) {
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.h2}>
@@ -95,7 +98,7 @@ export function ReviewHistory({ overview }: { overview: ReviewOverview }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ m03, semantic }) => ({
   card: { gap: space[1], padding: space[3], borderWidth: 1, borderColor: m03.lineSoft, borderRadius: 10, backgroundColor: semantic.surfaceCard },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
   h2: { fontFamily: font.sansSemiBold, fontSize: 13, color: m03.ink },
@@ -106,8 +109,8 @@ const styles = StyleSheet.create({
   day: { minWidth: 24, minHeight: 24, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   dayText: { fontFamily: font.sansMedium, fontSize: 11, color: m03.ink },
   // Q93: the mockup's #b9bbc2 is under 4.5:1.
-  out: { color: color.stone600 },
-  onDark: { color: color.paper },
+  out: { color: semantic.textMuted },
+  onDark: { color: semantic.onAction },
   legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingTop: space[1] },
   legendText: { fontFamily: font.sans, fontSize: 11, color: semantic.textMuted },
   swatch: { width: 11, height: 11, borderRadius: 6 },
@@ -116,4 +119,4 @@ const styles = StyleSheet.create({
   column: { flex: 1, fontFamily: font.sans, fontSize: 13, color: m03.ink },
   columnTitle: { fontFamily: font.sansSemiBold, color: semantic.textMuted },
   fine: { fontFamily: font.sans, fontSize: 12, color: semantic.textMuted },
-});
+}));

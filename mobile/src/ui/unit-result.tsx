@@ -4,14 +4,15 @@
  */
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { askConsentIfRequired } from '../auth/app-session';
 import { useSession } from '../auth/session-context';
 import { completeTopic, isExercisesRequired } from '../learn/lesson-progress';
 import type { LessonUnit } from '../learn/lesson-units';
 import { backToLesson } from '../learn/navigation';
-import { color, font, fontSize, radius, semantic, space } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, fontSize, radius, space } from '../theme/tokens';
 import { Button } from './button';
 import { CelebrationDots } from './celebration';
 import { DoneButton, DoneScreen } from './done-screen';
@@ -43,6 +44,7 @@ export function UnitResult({
   summary?: ReactNode;
   footer?: ReactNode;
 }) {
+  const styles = useStyles();
   const session = useSession();
   const [save, setSave] = useState<Save>('saving');
   const [attempt, setAttempt] = useState(0);
@@ -86,11 +88,11 @@ export function UnitResult({
       {/* A question published while the unit was open: the backend wants it answered first. */}
       {save === 'exercises' ? (
         <View style={styles.failed}>
-          <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.failedText}>
+          <Text accessible accessibilityRole="alert" style={styles.failedText}>
             {QUESTIONS_LEFT}
           </Text>
           {reading === 'failed' ? (
-            <Text accessibilityLiveRegion="polite" style={styles.failedText}>
+            <Text style={styles.failedText}>
               {READ_FAILED}
             </Text>
           ) : null}
@@ -129,7 +131,7 @@ export function UnitResult({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   // Above the score card below it, or the card would cover the dots.
   head: { zIndex: 1 },
   kicker: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand, textAlign: 'center' },
@@ -137,4 +139,4 @@ const styles = StyleSheet.create({
   failed: { gap: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: color.red100 },
   failedText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.alertErrorText },
   actions: { flexDirection: 'row', gap: space[3], marginTop: space[4] },
-});
+}));

@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, font, LEARNER_MAX_WIDTH, MIN_TOUCH, motion, semantic } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, LEARNER_MAX_WIDTH, MIN_TOUCH, motion } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
 import { useFollow } from './use-motion';
 
@@ -37,6 +38,8 @@ export const usePressedTab = () => useSyncExternalStore(subscribe, () => pressed
 export function TabBar({ current }: { current: TabKey }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const tabWidth = Math.min(width, LEARNER_MAX_WIDTH) / TABS.length;
   const index = TABS.findIndex((tab) => tab.key === current);
   const [arrival] = useState(pressed);
@@ -86,7 +89,7 @@ export function TabBar({ current }: { current: TabKey }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   bar: { backgroundColor: semantic.surfaceCard, borderTopWidth: 1, borderTopColor: semantic.borderDefault },
   row: { flexDirection: 'row', width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center' },
   tab: { flex: 1, minHeight: Math.max(56, MIN_TOUCH), alignItems: 'center', justifyContent: 'center', gap: 2 },
@@ -96,4 +99,4 @@ const styles = StyleSheet.create({
   line: { width: 24, height: 3, borderRadius: 2, backgroundColor: semantic.textBrand },
   // Behind the icon, above the label.
   tint: { width: 56, height: 26, marginTop: 4, borderRadius: 13, backgroundColor: semantic.surfaceFaint },
-});
+}));

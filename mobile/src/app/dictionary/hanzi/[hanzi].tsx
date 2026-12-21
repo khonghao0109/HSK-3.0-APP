@@ -4,7 +4,8 @@
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { PressScale } from '../../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G, Path } from 'react-native-svg';
 
@@ -14,13 +15,13 @@ import { characterView, parseHanzi, type CharacterView } from '../../../dictiona
 import { TOAST_COMING_SOON } from '../../../learn/format';
 import { GLYPH_TRANSFORM } from '../../../learn/strokes';
 import { useResource } from '../../../learn/use-resource';
-import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } from '../../../theme/tokens';
+import { makeStyles, useTheme } from '../../../theme/theme';
+import { font, fontSize, hanText, MIN_TOUCH, radius, space } from '../../../theme/tokens';
 import { Button } from '../../../ui/button';
 import { BarButton, DictionaryBar, useLargeText } from '../../../ui/dictionary-bar';
 import { Icon } from '../../../ui/icon';
 import { ScreenState, StateBlock } from '../../../ui/screen-state';
 import { useToast } from '../../../ui/toast';
-import { useAnnounce } from '../../../ui/use-announce';
 import { WordLink } from '../../../ui/word-sections';
 import { useReducedMotion } from '../../../ui/use-reduced-motion';
 import { Credit } from '../../../ui/writing-board';
@@ -42,6 +43,7 @@ export default function HanziRoute() {
 }
 
 function Frame({ end, children }: { end?: ReactNode; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <DictionaryBar title={TITLE} onBack={back} end={end} />
@@ -53,6 +55,7 @@ function Frame({ end, children }: { end?: ReactNode; children: ReactNode }) {
 }
 
 function Missing() {
+  const styles = useStyles();
   return (
     <Frame>
       <ScrollView contentContainerStyle={styles.state}>
@@ -65,6 +68,7 @@ function Missing() {
 }
 
 function Hanzi({ hanzi }: { hanzi: string }) {
+  const styles = useStyles();
   const { data, status, retry } = useResource((session) => loadCharacter(session, hanzi));
   if (data) return <Page character={characterView(data)} />;
   if (status === 'ready') return <Missing />;
@@ -78,16 +82,9 @@ function Hanzi({ hanzi }: { hanzi: string }) {
 }
 
 function Page({ character }: { character: CharacterView }) {
+  const styles = useStyles();
   const { show, toast } = useToast({ tabbed: false });
-  const [message, setMessage] = useState<string | null>(null);
-  const announce = useCallback(
-    (text: string) => {
-      setMessage(text);
-      show(text);
-    },
-    [show],
-  );
-  useAnnounce(toast ? message : null);
+  const announce = show; // show() says the text itself (toast.tsx)
   const large = useLargeText();
   const { hanzi, pinyin, vietnamese, level, facts, strokes, strokeSource, words } = character;
   return (
@@ -149,6 +146,10 @@ function Page({ character }: { character: CharacterView }) {
 
 /** Choose a stroke, or play them in order (all at once with reduced motion); strokes have no names (Q465). "Luyện tập viết" opens the practice screen. */
 function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: readonly string[]; onDone: (message: string) => void; large: boolean }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
+  const DONE = semantic.textStrong;
+  const NOW = color.cinnabar600;
   const { stop } = useLessonAudio();
   const total = strokes.length;
   const [current, setCurrent] = useState(1);
@@ -181,7 +182,7 @@ function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: re
           const n = index + 1;
           const on = n === current;
           return (
-            <Pressable
+            <PressScale
               key={n}
               accessibilityRole="button"
               accessibilityLabel={`Nét ${n}`}
@@ -200,7 +201,7 @@ function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: re
                   ))}
                 </G>
               </Svg>
-            </Pressable>
+            </PressScale>
           );
         })}
       </View>
@@ -211,13 +212,13 @@ function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: re
             <G transform={GLYPH_TRANSFORM}>
               {strokes.map((d, index) => {
                 const state = index + 1 < current ? 'done' : index + 1 === current ? 'now' : 'next';
-                return <Path key={index} testID={`hanzi-stroke-${state}`} d={d} fill={state === 'done' ? DONE : state === 'now' ? NOW : color.sand300} />;
+                return <Path key={index} testID={`hanzi-stroke-${state}`} d={d} fill={state === 'done' ? DONE : state === 'now' ? NOW : semantic.borderDefault} />;
               })}
             </G>
           </Svg>
         </View>
         <View style={[styles.actions, large && styles.actionsLarge]}>
-          <Pressable
+          <PressScale
             accessibilityRole="button"
             accessibilityLabel={playing ? 'Dừng hoạt hình' : 'Phát hoạt hình'}
             onPress={() => {
@@ -229,8 +230,8 @@ function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: re
           >
             <Icon name={playing ? 'pause' : 'play'} size={22} color={color.jade700} />
             <Text style={styles.actionText}>{playing ? 'Dừng hoạt hình' : 'Phát hoạt hình'}</Text>
-          </Pressable>
-          <Pressable
+          </PressScale>
+          <PressScale
             accessibilityRole="button"
             accessibilityLabel="Luyện tập viết"
             onPress={() => {
@@ -242,16 +243,14 @@ function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: re
           >
             <Icon name="pen-line" size={22} color={color.jade700} />
             <Text style={styles.actionText}>Luyện tập viết</Text>
-          </Pressable>
+          </PressScale>
         </View>
       </View>
     </>
   );
 }
 
-const DONE = semantic.textStrong;
-const NOW = color.cinnabar600;
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, color }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCard },
   state: { flexGrow: 1, justifyContent: 'center', padding: space[4] },
@@ -262,22 +261,22 @@ const styles = StyleSheet.create({
   info: { flex: 1, gap: space[2] },
   infoLarge: { flex: 0, alignSelf: 'stretch' },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] },
-  pinyin: { fontFamily: font.sansBold, fontSize: 22, color: color.jade800 },
+  pinyin: { fontFamily: font.sansBold, fontSize: 22, color: semantic.textBrand },
   meaning: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
   vietnamese: { flex: 1, fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textStrong },
-  level: { overflow: 'hidden', paddingHorizontal: space[2], paddingVertical: 4, borderRadius: radius.sm, backgroundColor: color.jade100, color: color.jade800, fontFamily: font.sansSemiBold, fontSize: fontSize.xs },
+  level: { overflow: 'hidden', paddingHorizontal: space[2], paddingVertical: 4, borderRadius: radius.sm, backgroundColor: semantic.surfaceFaint, color: semantic.textBrand, fontFamily: font.sansSemiBold, fontSize: fontSize.xs },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   fact: { gap: 4 },
-  factLabel: { fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: color.navy900 },
-  factText: { overflow: 'hidden', paddingHorizontal: space[2], paddingVertical: 4, borderRadius: radius.sm, backgroundColor: color.cream100, fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textStrong },
+  factLabel: { fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: semantic.textStrong },
+  factText: { overflow: 'hidden', paddingHorizontal: space[2], paddingVertical: 4, borderRadius: radius.sm, backgroundColor: semantic.surfaceBand, fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textStrong },
   section: { gap: space[3], paddingHorizontal: space[4], paddingTop: space[4] },
-  heading: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.navy900 },
+  heading: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   thumb: { width: MIN_TOUCH, height: MIN_TOUCH, padding: 4, borderWidth: 1.5, borderColor: 'transparent', borderRadius: radius.sm },
   thumbOn: { borderColor: color.jade700 },
   thumbNumber: { position: 'absolute', top: 1, left: 3, fontFamily: font.sans, fontSize: 11, color: semantic.textMuted },
   stage: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3] },
-  board: { flexGrow: 1, flexBasis: 200, aspectRatio: 238 / 144, overflow: 'hidden', borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: color.paper },
+  board: { flexGrow: 1, flexBasis: 200, aspectRatio: 238 / 144, overflow: 'hidden', borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: semantic.surfaceCard },
   // One column, each as wide as the screen.
   stageLarge: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
   boardLarge: { flexGrow: 0, flexBasis: 'auto' },
@@ -285,4 +284,4 @@ const styles = StyleSheet.create({
   actions: { flexGrow: 1, flexBasis: 112, gap: space[3] },
   action: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 48, paddingHorizontal: space[2], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.md, backgroundColor: semantic.surfaceCard },
   actionText: { flex: 1, fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: semantic.textStrong },
-});
+}));

@@ -6,14 +6,16 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { PressScale } from '../../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EXAM_CLOSED_MESSAGE, EXAM_EXPIRED_MESSAGE, EXAM_LOW_NOTICE, EXAM_SUBMITTED_MESSAGE, EXAM_UNSAVED_BEFORE_EXPIRY, EXAM_UNSAVED_BEFORE_SUBMIT, formatTimer, timerLabel } from '../../../exam/exam-clock';
 import { EXAM_ROOM, roomCopy } from '../../../exam/exam-model';
 import { EXAM_RESULT } from '../../../exam/exam-result-model';
 import { useExamAttempt, type ExamLock, type ExamRoom } from '../../../exam/use-exam-attempt';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../../theme/tokens';
+import { makeStyles, useTheme } from '../../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space } from '../../../theme/tokens';
 import { ErrorAlert } from '../../../ui/alert';
 import { Button } from '../../../ui/button';
 import { ExamListeningBar } from '../../../ui/exam-listening-bar';
@@ -32,6 +34,8 @@ const LOCK_TEXT: Record<ExamLock, string> = { expired: EXAM_EXPIRED_MESSAGE, clo
 const SAVE_TEXT = { saved: EXAM_ROOM.saved, saving: EXAM_ROOM.saving, unsaved: EXAM_ROOM.unsaved } as const;
 
 export default function ExamRoomScreen() {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const attemptId = Number(useLocalSearchParams<{ attemptId: string }>().attemptId);
   // A native stack keeps the room mounted under a pushed screen (the consent screen): its sound must not go on there.
   const [covered, setCovered] = useState(false);
@@ -58,7 +62,9 @@ export default function ExamRoomScreen() {
   const locked = lock !== null;
 
   useAnnounce(room.lowNotice ? EXAM_LOW_NOTICE : null);
-  useAnnounce(lock ? LOCK_TEXT[lock] : null);
+  useAnnounce(lock ? [LOCK_TEXT[lock], ...(room.unsaved > 0 ? [lock === 'submitted' ? EXAM_UNSAVED_BEFORE_SUBMIT : EXAM_UNSAVED_BEFORE_EXPIRY] : [])].join(' ') : null);
+  useAnnounce(room.offline ? EXAM_ROOM.offline : null);
+  useAnnounce(submit.busy ? EXAM_ROOM.submitting : null);
   useEffect(() => {
     if (room.notice) show(room.notice.text);
   }, [room.notice, show]);
@@ -115,7 +121,7 @@ export default function ExamRoomScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.top}>
           {review ? (
@@ -133,29 +139,29 @@ export default function ExamRoomScreen() {
               {/* Q140: a submitted attempt has no clock; an expired one keeps 00:00 without the warning. */}
               {lock === 'submitted' ? null : (
                 <View style={styles.pill}>
-                  <Icon name="clock" size={18} color={room.low ? color.red700 : color.navy900} />
+                  <Icon name="clock" size={18} color={room.low ? color.red700 : semantic.textStrong} />
                   <Text accessibilityRole="timer" accessibilityLabel={timerLabel(room.remainingSeconds)} style={[styles.timer, room.low && styles.timerLow]}>
                     {formatTimer(room.remainingSeconds)}
                   </Text>
                 </View>
               )}
               {review ? null : (
-                <Pressable accessibilityRole="button" accessibilityLabel={roomCopy.openList(number, counts.total)} onPress={() => setPanel(true)} style={styles.count}>
+                <PressScale accessibilityRole="button" accessibilityLabel={roomCopy.openList(number, counts.total)} onPress={() => setPanel(true)} style={styles.count}>
                   <Text style={styles.countText}>{roomCopy.count(number, counts.total)}</Text>
-                  <Icon name="chevron-down" size={18} color={color.navy900} />
-                </Pressable>
+                  <Icon name="chevron-down" size={18} color={semantic.textStrong} />
+                </PressScale>
               )}
               {room.saveStatus ? (
                 <View style={styles.saved}>
                   {room.saveStatus === 'saving' ? null : (
-                    <Icon name={room.saveStatus === 'saved' ? 'check-circle-line' : 'x-circle'} size={16} color={room.saveStatus === 'saved' ? color.jade800 : color.red700} />
+                    <Icon name={room.saveStatus === 'saved' ? 'check-circle-line' : 'x-circle'} size={16} color={room.saveStatus === 'saved' ? semantic.textBrand : color.red700} />
                   )}
                   <Text style={[styles.savedText, room.saveStatus === 'unsaved' && styles.unsavedText]}>{SAVE_TEXT[room.saveStatus]}</Text>
                 </View>
               ) : null}
             </View>
             {room.low ? (
-              <Text accessibilityLiveRegion="polite" style={styles.low}>
+              <Text style={styles.low}>
                 {EXAM_LOW_NOTICE}
               </Text>
             ) : null}
@@ -178,7 +184,7 @@ export default function ExamRoomScreen() {
             <>
               {room.offline ? (
                 <View style={styles.offline}>
-                  <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.offlineMessage}>
+                  <View accessible accessibilityRole="alert" style={styles.offlineMessage}>
                     <Icon name="wifi-off" size={18} color={color.alertErrorText} />
                     <Text style={styles.offlineText}>{EXAM_ROOM.offline}</Text>
                   </View>
@@ -221,7 +227,7 @@ export default function ExamRoomScreen() {
               disabled={locked}
               accessibilityState={{ selected: room.flagged, disabled: locked }}
               // Keyed: react-native-svg keeps the fill of the path it reuses, so the outline would stay filled.
-              leading={<Icon key={room.flagged ? 'on' : 'off'} name={room.flagged ? 'bookmark-fill' : 'bookmark'} size={18} color={color.navy900} />}
+              leading={<Icon key={room.flagged ? 'on' : 'off'} name={room.flagged ? 'bookmark-fill' : 'bookmark'} size={18} color={semantic.textStrong} />}
               style={navButton}
               onPress={room.toggleFlag}
             />
@@ -259,7 +265,7 @@ export default function ExamRoomScreen() {
         {room.unsaved > 0 ? <Text style={styles.dialogText}>{roomCopy.unsavedCount(room.unsaved)}</Text> : null}
         <ErrorAlert message={submit.error} />
         {submit.busy ? (
-          <Text accessibilityLiveRegion="polite" style={styles.dialogText}>
+          <Text style={styles.dialogText}>
             {EXAM_ROOM.submitting}
           </Text>
         ) : null}
@@ -283,20 +289,23 @@ export default function ExamRoomScreen() {
 }
 
 function IconButton({ icon, label, onPress }: { icon: 'x' | 'arrow-left'; label: string; onPress: () => void }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.close}>
-      <Icon name={icon} size={25.6} strokeWidth={2} color={color.navy900} />
-    </Pressable>
+    <PressScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.close}>
+      <Icon name={icon} size={25.6} strokeWidth={2} color={semantic.textStrong} />
+    </PressScale>
   );
 }
 
 /** Why the room is locked and, once the server has a result (Q164), the way to it. */
 function Locked({ room, lock, attemptId, testId }: { room: ExamRoom; lock: ExamLock; attemptId: number; testId: number }) {
-  useAnnounce(room.resultUnconfirmed ? EXAM_RESULT.unavailableTitle : null);
+  const styles = useStyles();
+  useAnnounce(room.resultUnconfirmed ? `${EXAM_RESULT.unavailableTitle}. ${EXAM_RESULT.unavailableText}` : null);
   return (
     <View style={styles.locked}>
       {/* The message alone is one element: VoiceOver cannot reach a button inside an `accessible` view. */}
-      <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite">
+      <View accessible accessibilityRole="alert">
         <Text style={styles.lockedText}>{LOCK_TEXT[lock]}</Text>
         {room.unsaved > 0 ? <Text style={styles.lockedText}>{lock === 'submitted' ? EXAM_UNSAVED_BEFORE_SUBMIT : EXAM_UNSAVED_BEFORE_EXPIRY}</Text> : null}
       </View>
@@ -307,7 +316,7 @@ function Locked({ room, lock, attemptId, testId }: { room: ExamRoom; lock: ExamL
         </View>
       ) : room.resultUnconfirmed ? (
         <View style={styles.lockedActions}>
-          <View accessible accessibilityLiveRegion="polite">
+          <View accessible>
             <Text style={styles.lockedText}>{EXAM_RESULT.unavailableTitle}</Text>
             <Text style={styles.lockedNote}>{EXAM_RESULT.unavailableText}</Text>
           </View>
@@ -319,6 +328,7 @@ function Locked({ room, lock, attemptId, testId }: { room: ExamRoom; lock: ExamL
 }
 
 function Dialog({ open, title, testID, onClose, children }: { open: boolean; title: string; testID?: string; onClose: () => void; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <FadeModal visible={open} onRequestClose={onClose}>
       <View style={styles.scrim}>
@@ -338,19 +348,19 @@ function Dialog({ open, title, testID, onClose, children }: { open: boolean; tit
 
 const column = { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingHorizontal: space[4] } as const;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, color }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   flex: { flex: 1 },
   top: { ...column, flexDirection: 'row', alignItems: 'center', paddingTop: space[2], paddingLeft: space[1] },
   close: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, paddingLeft: space[2], fontFamily: font.sansSemiBold, fontSize: fontSize.base, color: color.navy900 },
+  title: { flex: 1, paddingLeft: space[2], fontFamily: font.sansSemiBold, fontSize: fontSize.base, color: semantic.textStrong },
   // Wraps under large text: the clock, the count and the save line each keep their full width.
   status: { ...column, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginTop: space[2] },
   pill: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: 32, paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
-  timer: { fontFamily: font.sansBold, fontSize: fontSize.md, color: color.navy900, fontVariant: ['tabular-nums'] },
+  timer: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textStrong, fontVariant: ['tabular-nums'] },
   timerLow: { color: color.red700 },
   count: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: MIN_TOUCH, paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
-  countText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.navy900, fontVariant: ['tabular-nums'] },
+  countText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong, fontVariant: ['tabular-nums'] },
   saved: { flexDirection: 'row', alignItems: 'center', gap: space[1], marginLeft: 'auto' },
   savedText: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textMuted },
   unsavedText: { color: color.red700 },
@@ -379,4 +389,4 @@ const styles = StyleSheet.create({
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3], marginTop: space[2] },
   // `.btn--danger` of the learner app (Q93).
   danger: { backgroundColor: color.red700 },
-});
+}));

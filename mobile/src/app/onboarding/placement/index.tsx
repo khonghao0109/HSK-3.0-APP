@@ -5,15 +5,16 @@
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { requestJson } from '../../../api/client';
+import { makeStyles, useTheme } from '../../../theme/theme';
 import { parseCurrentGoal, parseOnboardingStatus } from '../../../api/onboarding-contract';
 import { OnboardingFrame } from '../../../onboarding/frame';
 import { RadioCard } from '../../../onboarding/option';
 import { useResource } from '../../../learn/use-resource';
-import { card, color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../../../theme/tokens';
+import { font, fontSize, MIN_TOUCH, radius, space } from '../../../theme/tokens';
 import { Button } from '../../../ui/button';
 import { Icon, type IconName } from '../../../ui/icon';
 import { Rise } from '../../../ui/rise';
@@ -27,6 +28,8 @@ const planTitle = (band: number) => `Lộ trình HSK ${band}`;
 type Choice = 'placement' | 'plan';
 
 export default function OnboardingPlacement() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const { data, status, retry } = useResource(async (session) => {
     const [state, goal] = await Promise.all([
       requestJson(session, '/onboarding/status', parseOnboardingStatus),
@@ -72,7 +75,7 @@ export default function OnboardingPlacement() {
     if (data) return null;
     return (
       <SafeAreaView style={styles.waiting}>
-        <StatusBar style="dark" />
+        <StatusBar style="auto" />
         <ScreenState status={status} onRetry={retry} />
         <TextLink label="Làm sau" accent onPress={later} />
       </SafeAreaView>
@@ -188,6 +191,8 @@ function ChoiceCard({
   selected: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <RadioCard label={`${title}. ${description} ${meta}`} selected={selected} onPress={onPress} style={styles.card}>
       <View testID="choice-icon" style={[styles.cardIcon, selected && styles.cardIconOn]}>
@@ -209,6 +214,8 @@ function ChoiceCard({
 
 /** `.tip`. */
 function Tip({ icon, text }: { icon: IconName; text: string }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <View style={styles.tip} accessible>
       <Icon name={icon} size={24} color={color.amber500} />
@@ -218,6 +225,7 @@ function Tip({ icon, text }: { icon: IconName; text: string }) {
 }
 
 function TextLink({ label, accent = false, onPress }: { label: string; accent?: boolean; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.link}>
       <Text style={[styles.linkText, accent && styles.linkAccent]}>{label}</Text>
@@ -225,7 +233,7 @@ function TextLink({ label, accent = false, onPress }: { label: string; accent?: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, card }) => ({
   flex: { flex: 1 },
   waiting: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   footer: { gap: space[2] },
@@ -277,4 +285,4 @@ const styles = StyleSheet.create({
   link: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2] },
   linkText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong, textAlign: 'center' },
   linkAccent: { color: semantic.textBrand },
-});
+}));

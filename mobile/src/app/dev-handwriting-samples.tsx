@@ -7,20 +7,22 @@ import * as Clipboard from 'expo-clipboard';
 import { Directory } from 'expo-file-system';
 import { Redirect, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isDevelopmentVariant } from '../config';
 import { SAMPLE_CHARACTERS } from '../handwriting/sample-characters';
 import { type DrawnStroke, type HandwritingSample, makeSample, type SampleMode, WRITER } from '../handwriting/sample-format';
 import { allSamples, loadSamples, saveSample } from '../handwriting/sample-store';
-import { color, font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space } from '../theme/tokens';
 import { ErrorAlert } from '../ui/alert';
 import { AppBar } from '../ui/app-bar';
 import { Button } from '../ui/button';
 import { HandwritingPad } from '../ui/handwriting-pad';
 import { ProgressBar } from '../ui/progress';
 import { TextField } from '../ui/text-field';
+import { useAnnounce } from '../ui/use-announce';
 
 const MODES: Record<SampleMode, { label: string; hint: string }> = {
   normal: { label: 'Viết bình thường', hint: 'Viết như bạn vẫn viết hằng ngày.' },
@@ -41,10 +43,12 @@ function readAll(): HandwritingSample[] | null {
 }
 
 function Collector() {
+  const styles = useStyles();
   const [writer, setWriter] = useState('');
   const [mode, setMode] = useState<SampleMode>('normal');
   const [session, setSession] = useState<Session | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  useAnnounce(notice);
   const [error, setError] = useState<string | null>(null);
 
   const begin = () => {
@@ -97,7 +101,7 @@ function Collector() {
           <ErrorAlert message={error} />
           <Button label="Bắt đầu viết" onPress={begin} />
           {notice ? (
-            <Text style={styles.notice} accessibilityLiveRegion="polite">
+            <Text style={styles.notice}>
               {notice}
             </Text>
           ) : null}
@@ -110,6 +114,7 @@ function Collector() {
 
 /** One character; mounted again for the next, so it starts with an empty pad. */
 function Writing({ session, onNext, onStop }: { session: Session; onNext: (saved: ReadonlySet<string>) => void; onStop: () => void }) {
+  const styles = useStyles();
   const { writer, mode, saved, index } = session;
   const { hanzi, pinyin } = SAMPLE_CHARACTERS[index];
   const [strokes, setStrokes] = useState<DrawnStroke[]>([]);
@@ -167,8 +172,10 @@ function Writing({ session, onNext, onStop }: { session: Session; onNext: (saved
 
 /** What is on the phone, and the ways to take it out. */
 function Saved() {
+  const styles = useStyles();
   const [samples] = useState(readAll);
   const [done, setDone] = useState<string | null>(null);
+  useAnnounce(done);
   const [error, setError] = useState<string | null>(samples ? null : 'Không đọc được các mẫu đã lưu. Tệp được giữ nguyên trên máy.');
   if (samples?.length === 0) return null;
 
@@ -216,7 +223,7 @@ function Saved() {
         </View>
       ) : null}
       {done ? (
-        <Text style={styles.notice} accessibilityLiveRegion="polite">
+        <Text style={styles.notice}>
           {done}
         </Text>
       ) : null}
@@ -230,7 +237,7 @@ export default function DevHandwritingSamples() {
   return <Collector />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, color }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   content: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', gap: space[4], padding: space[4], paddingBottom: space[10] },
@@ -251,4 +258,4 @@ const styles = StyleSheet.create({
   tools: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
   tool: { flex: 1 },
   saved: { gap: space[2], paddingTop: space[4], borderTopWidth: 1, borderTopColor: semantic.borderStrong },
-});
+}));

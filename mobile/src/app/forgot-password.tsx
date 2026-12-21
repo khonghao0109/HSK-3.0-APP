@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { requestPasswordReset } from '../api/password-reset';
 import { AUTH_MESSAGES, isValidEmail, requestErrorMessage } from '../auth/auth-messages';
 import { normalizeEmail } from '../auth/session';
 import { getApiBaseUrl } from '../config';
-import { font, semantic } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font } from '../theme/tokens';
 import { ErrorAlert } from '../ui/alert';
-import { AuthFrame, authStyles } from '../ui/auth-chrome';
+import { AuthFrame, useAuthStyles } from '../ui/auth-chrome';
 import { Button } from '../ui/button';
 import { Icon } from '../ui/icon';
 import { focusForScreenReader } from '../ui/screen-reader-focus';
@@ -17,6 +18,9 @@ import { TextField } from '../ui/text-field';
 
 /** docs/ui_reference/mobile/forgot-password.html; the link in the email opens the web's /reset-password (Q530). */
 export default function ForgotPasswordScreen() {
+  const styles = useStyles();
+  const authStyles = useAuthStyles();
+  const { semantic } = useTheme();
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -106,9 +110,9 @@ export default function ForgotPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   // `.auth-result__icon`, `.auth__actions` of m01.css.
   icon: { width: 64, height: 64, marginTop: 24, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: semantic.surfaceFaint },
   strong: { fontFamily: font.sansSemiBold, color: semantic.textStrong },
   actions: { marginTop: 32 },
-});
+}));

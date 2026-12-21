@@ -114,6 +114,7 @@ describe('Sổ lỗi', () => {
     expect(screen.getByRole('switch', { name: 'Đã sửa' }).props.accessibilityState).toMatchObject({ checked: false });
     await press('Đã sửa');
     expect(await screen.findByText('1 câu đã sửa')).toBeTruthy();
+    expect(announce).toHaveBeenLastCalledWith('1 câu đã sửa');
     expect(paths(request).at(-1)).toBe('/learning/mistakes?page=1&limit=20&status=fixed');
     expect(screen.queryByLabelText('Ôn lại câu sai')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Ôn câu sai/ })).toBeNull();

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { deleteConversation, listConversations } from '../../ai/ai-api';
@@ -11,7 +11,8 @@ import { useSession } from '../../auth/session-context';
 import { openConversation } from '../../learn/navigation';
 import { useRefocus } from '../../learn/use-refocus';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space } from '../../theme/tokens';
 import { ErrorAlert } from '../../ui/alert';
 import { AssistantGate } from '../../ui/assistant-gate';
 import { Button } from '../../ui/button';
@@ -26,6 +27,8 @@ export default function AssistantListScreen() {
 }
 
 function Conversations() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const session = useSession();
   // Set by the chat when its conversation turned out to be deleted elsewhere.
   const { gone } = useLocalSearchParams<{ gone?: string }>();
@@ -101,7 +104,7 @@ function Conversations() {
     const title = item.conversation.title ?? LIST.fresh;
     return (
       <View testID={`assistant-row-${id}`} style={styles.conv}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${item.when}`} onPress={() => open(id)} style={styles.convText}>
+        <PressScale accessibilityRole="button" accessibilityLabel={`${title}. ${item.when}`} onPress={() => open(id)} style={styles.convText}>
           <View testID={`assistant-row-top-${id}`} style={[styles.convTop, stacked && styles.convTopStacked]}>
             <Text style={[styles.convTitle, stacked && styles.convTitleStacked]} numberOfLines={stacked ? 2 : 1}>
               {title}
@@ -114,27 +117,26 @@ function Conversations() {
               {preview}
             </Text>
           ) : null}
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={LIST.remove} accessibilityHint={title} onPress={() => setDoomed(id)} style={styles.trash}>
+        </PressScale>
+        <PressScale accessibilityRole="button" accessibilityLabel={LIST.remove} accessibilityHint={title} onPress={() => setDoomed(id)} style={styles.trash}>
           <Icon name="trash" size={20} color={semantic.textMuted} />
-        </Pressable>
+        </PressScale>
       </View>
     );
   };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <View style={styles.bar}>
-        <Pressable accessibilityRole="button" accessibilityLabel={LIST.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.barBtn}>
-          <Icon name="arrow-left" size={22} strokeWidth={2} color={color.paper} />
-        </Pressable>
+        <PressScale accessibilityRole="button" accessibilityLabel={LIST.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.barBtn}>
+          <Icon name="arrow-left" size={22} strokeWidth={2} color={semantic.textStrong} />
+        </PressScale>
         <Text accessibilityRole="header" style={styles.title} numberOfLines={1} maxFontSizeMultiplier={2}>
           {LIST.title}
         </Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={LIST.fresh} onPress={openNew} style={styles.barBtn}>
-          <Icon name="plus" size={22} strokeWidth={2} color={color.paper} />
-        </Pressable>
+        <PressScale accessibilityRole="button" accessibilityLabel={LIST.fresh} onPress={openNew} style={styles.barBtn}>
+          <Icon name="plus" size={22} strokeWidth={2} color={semantic.textStrong} />
+        </PressScale>
       </View>
       <FlatList
         testID="assistant-list"
@@ -147,7 +149,7 @@ function Conversations() {
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Button label={LIST.fresh} size="md" leading={<Icon name="message-square" color={color.paper} />} onPress={openNew} />
+            <Button label={LIST.fresh} size="md" leading={<Icon name="message-square" color={semantic.onAction} />} onPress={openNew} />
             <ErrorAlert message={failed ? LIST.removeFailed : gone ? LIST.gone : null} />
           </View>
         }
@@ -175,11 +177,11 @@ function Conversations() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
-  bar: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 6, backgroundColor: color.navy900 },
+const useStyles = makeStyles(({ semantic, color }) => ({
+  safe: { flex: 1, backgroundColor: semantic.surfaceHeader },
+  bar: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 6, backgroundColor: semantic.surfaceHeader },
   barBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: color.paper },
+  title: { flex: 1, textAlign: 'center', fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: semantic.textStrong },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   content: { flexGrow: 1, width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', padding: space[4], gap: space[2] },
   header: { marginBottom: space[2] },
@@ -203,4 +205,4 @@ const styles = StyleSheet.create({
   dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted },
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3], marginTop: space[2] },
   danger: { backgroundColor: color.red700 },
-});
+}));

@@ -1,13 +1,15 @@
 /** Q524: one bar per skill asked, with the right answers (never a mark out of 100, Q383). */
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { PlacementResult } from '../api/placement-result-contract';
 import { SKILL_LABELS } from '../placement/placement-model';
 import { skillPercent, skillSummary } from '../placement/placement-result-model';
-import { font, fontSize, semantic, space } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, fontSize, space } from '../theme/tokens';
 import { ProgressBar } from './progress';
 
 export function PlacementSkills({ skills }: { skills: PlacementResult['skills'] }) {
+  const styles = useStyles();
   return (
     <View accessible accessibilityLabel={`Tỉ lệ đúng theo kỹ năng. ${skillSummary(skills)}`}>
       {/* The label above says it all; the bars are not read piece by piece. */}
@@ -26,10 +28,10 @@ export function PlacementSkills({ skills }: { skills: PlacementResult['skills'] 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   list: { gap: space[4], marginVertical: space[4] },
   skill: { gap: space[2] },
   line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space[3] },
   name: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   score: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textStrong },
-});
+}));

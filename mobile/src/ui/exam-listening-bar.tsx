@@ -1,9 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatTimer } from '../exam/exam-clock';
 import type { SectionAudio, SectionAudioPhase } from '../exam/use-section-audio';
-import { color, font, fontSize, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, space } from '../theme/tokens';
 import { Button } from './button';
 import { Icon } from './icon';
 import { ProgressBar } from './progress';
@@ -23,6 +24,8 @@ const STATUS: Record<Exclude<SectionAudioPhase, 'idle'>, string> = {
  * "Thử lại" exists only when the sound could not be loaded.
  */
 export function ExamListeningBar({ title, phase, remainingSeconds, positionRatio, onRetry }: Omit<SectionAudio, 'retry'> & { title: string; onRetry: () => void }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const insets = useSafeAreaInsets();
   const status = phase === 'idle' ? null : STATUS[phase];
   useAnnounce(status);
@@ -30,11 +33,11 @@ export function ExamListeningBar({ title, phase, remainingSeconds, positionRatio
   return (
     <View accessibilityLabel={`Âm thanh ${title}`} style={[styles.bar, { paddingBottom: space[2] + insets.bottom }]}>
       <View style={styles.row}>
-        <Icon name="volume" size={20} color={color.navy900} />
-        <Text accessibilityLiveRegion="polite" style={[styles.status, phase === 'error' && styles.error]}>
+        <Icon name="volume" size={20} color={semantic.textStrong} />
+        <Text style={[styles.status, phase === 'error' && styles.error]}>
           {status}
         </Text>
-        {/* Outside the live region: a ticking clock is not read out every second. */}
+        {/* Not announced: only the status is; a ticking clock read out every second is noise. */}
         {remainingSeconds !== null && phase !== 'ended' ? <Text style={styles.time}>{`Còn lại ${formatTimer(remainingSeconds)}`}</Text> : null}
         {phase === 'error' ? <Button label="Thử lại" variant="outline" size="md" onPress={onRetry} /> : null}
       </View>
@@ -43,7 +46,7 @@ export function ExamListeningBar({ title, phase, remainingSeconds, positionRatio
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   bar: {
     gap: space[2],
     paddingTop: space[2],
@@ -57,4 +60,4 @@ const styles = StyleSheet.create({
   status: { flexGrow: 1, flexShrink: 1, fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textStrong },
   error: { color: color.alertErrorText },
   time: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textBody, fontVariant: ['tabular-nums'] },
-});
+}));

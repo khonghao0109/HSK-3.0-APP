@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { requestJson } from '../../api/client';
@@ -17,7 +18,8 @@ import {
 } from '../../learn/course-model';
 import { openLesson } from '../../learn/navigation';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, semantic, hanText } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, hanText } from '../../theme/tokens';
 import { AppBar } from '../../ui/app-bar';
 import { Button } from '../../ui/button';
 import { CourseMeta, CourseProgress } from '../../ui/course-parts';
@@ -33,6 +35,7 @@ const unitMeta = (unit: CourseDetail['units'][number]) =>
 
 /** course-detail.html: course progress, next lesson, unlock rule and units on the lesson trail. */
 export default function CourseDetailScreen() {
+  const styles = useStyles();
   const { code } = useLocalSearchParams<{ code: string }>();
   const session = useSession();
   const { show, toast } = useToast();
@@ -98,6 +101,8 @@ function CourseBody({
   busy: boolean;
   onMakeCurrent: () => void;
 }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const next = nextCourseLesson(course);
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(next ? [next.unitIndex] : []));
   const toggle = (index: number) =>
@@ -132,7 +137,7 @@ function CourseBody({
         const volume = unit.volume ? VOLUME_LABEL[unit.volume] : null;
         return (
           <View key={`${unit.orderIndex}-${index}`} style={styles.unit}>
-            <Pressable
+            <PressScale
               accessibilityRole="button"
               accessibilityState={{ expanded }}
               accessibilityLabel={`${unit.title}${volume ? ` ${volume[1]}` : ''}, ${unit.lessons.length} bài, ${done} đã xong, ${state.label}`}
@@ -156,9 +161,9 @@ function CourseBody({
                 <Text style={[styles.unitStateText, state.label === 'Đang học' && styles.unitCurrent]}>{state.label}</Text>
               </View>
               <View style={expanded && styles.chevOpen}>
-                <Icon name="chevron-down" size={20} color={color.stone600} />
+                <Icon name="chevron-down" size={20} color={semantic.textMuted} />
               </View>
-            </Pressable>
+            </PressScale>
             {expanded ? (
               <LessonTrail
                 availableLabel="Đã mở"
@@ -174,15 +179,15 @@ function CourseBody({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   // Bottom room for the fixed "Bài tiếp theo" bar (52) and its 10pt gap.
   content: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingTop: 18, paddingHorizontal: 16, paddingBottom: 76, gap: 14 },
   // course.css `.mc-summary`, `.mc-h1`, `.mc-rule`.
   summary: { gap: 8, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
-  h1: { fontFamily: font.serifBold, fontSize: 22, lineHeight: 28.6, color: color.navy900 },
-  h2: { marginTop: 4, fontFamily: font.sansBold, fontSize: 15, color: color.navy900 },
+  h1: { fontFamily: font.serifBold, fontSize: 22, lineHeight: 28.6, color: semantic.textStrong },
+  h2: { marginTop: 4, fontFamily: font.sansBold, fontSize: 15, color: semantic.textStrong },
   rule: { fontFamily: font.sans, fontSize: 13, lineHeight: 19, color: color.stone700 },
   grow: { flex: 1, gap: 2 },
   unit: { borderRadius: 14, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard, overflow: 'hidden' },
@@ -190,11 +195,11 @@ const styles = StyleSheet.create({
   unitHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 60, paddingVertical: 10, paddingHorizontal: 14 },
   chevOpen: { transform: [{ rotate: '180deg' }] },
   // A line height on the root: Android would pad the nested Han volume label to its font box.
-  unitName: { fontFamily: font.sansBold, fontSize: fontSize.base, lineHeight: 24, color: color.navy900 },
+  unitName: { fontFamily: font.sansBold, fontSize: fontSize.base, lineHeight: 24, color: semantic.textStrong },
   vol: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textMuted },
   cn: { ...hanText },
-  unitSub: { fontFamily: font.sans, fontSize: 12, color: color.stone600 },
+  unitSub: { fontFamily: font.sans, fontSize: 12, color: semantic.textMuted },
   unitState: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  unitStateText: { fontFamily: font.sansSemiBold, fontSize: 12, color: color.stone600 },
-  unitCurrent: { color: color.jade800 },
-});
+  unitStateText: { fontFamily: font.sansSemiBold, fontSize: 12, color: semantic.textMuted },
+  unitCurrent: { color: semantic.textBrand },
+}));

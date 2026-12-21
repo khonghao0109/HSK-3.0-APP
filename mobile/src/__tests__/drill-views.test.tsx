@@ -1,6 +1,6 @@
 /** One drill on its own: the fill-blank grading and the room its labels need (M7.7b Pha 2c review). */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import type { DrillStep } from '../learn/vocabulary-drills';
 import { DrillView } from '../ui/drill-steps';
@@ -73,5 +73,37 @@ describe('fill-blank drill', () => {
     const style = StyleSheet.flatten(screen.getByText('Ôn tập 2/3 · Điền chỗ trống').props.style);
     expect(style.textTransform).toBeUndefined();
     expect(style.lineHeight / style.fontSize).toBeGreaterThanOrEqual(1.6);
+  });
+});
+
+describe('match drill', () => {
+  const MATCH: DrillStep = {
+    kind: 'match',
+    pairs: [
+      { id: 'a', left: '家', right: 'nhà' },
+      { id: 'b', left: '爸爸', right: 'bố' },
+    ],
+    rightOrder: ['b', 'a'],
+  };
+
+  it('says the verdict with the last pair, once', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    try {
+      await render(<DrillView step={MATCH} place={1} count={3} headingRef={() => undefined} onNext={jest.fn()} />);
+      await press('家');
+      await press('bố');
+      await act(async () => void jest.advanceTimersByTime(700));
+      for (const [left, right] of [['家', 'nhà'], ['爸爸', 'bố']]) {
+        await press(left);
+        await press(right);
+      }
+      expect(screen.getByText('Hoàn thành · Sai 1 lần')).toBeTruthy();
+      expect(said).toHaveBeenLastCalledWith('Đúng: 爸爸 là bố. Đã ghép xong cả 2 cặp. Hoàn thành · Sai 1 lần.');
+      expect(said.mock.calls.filter(([text]) => text.includes('Hoàn thành'))).toHaveLength(1);
+    } finally {
+      said.mockRestore();
+      jest.useRealTimers();
+    }
   });
 });

@@ -1,5 +1,5 @@
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
-import { semantic } from '../theme/tokens';
+import { useTheme } from '../theme/theme';
 import { ICONS, LOGOS, type IconElement } from './icon-paths';
 
 export type IconName = keyof typeof ICONS;
@@ -20,7 +20,9 @@ function renderElements(elements: readonly IconElement[], tint: string) {
 type IconProps = { name: IconName; size?: number; color?: string; strokeWidth?: number };
 
 /** Decorative icon: hidden from screen readers; label the control that contains it. */
-export function Icon({ name, size = 20, color = semantic.textStrong, strokeWidth = 1.8 }: IconProps) {
+export function Icon({ name, size = 20, color, strokeWidth = 1.8 }: IconProps) {
+  const { semantic } = useTheme();
+  color ??= semantic.textStrong;
   return (
     <Svg
       width={size}
@@ -41,6 +43,7 @@ export function Icon({ name, size = 20, color = semantic.textStrong, strokeWidth
 }
 
 export function Logo({ name, size = 20 }: { name: LogoName; size?: number }) {
+  const { semantic } = useTheme();
   return (
     <Svg
       width={size}

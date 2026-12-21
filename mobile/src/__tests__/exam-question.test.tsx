@@ -159,7 +159,8 @@ describe('ExamQuestionBody', () => {
     const setSpeed = jest.fn();
     await show(1, { audio: { ...READY, play, setSpeed }, locked: true });
     for (const name of ['0,75×', '1×', 'Phát']) {
-      const control = screen.getByRole('button', { name });
+      // The speeds are radios (they say their state on TalkBack), Phát a button.
+      const control = screen.queryByRole('radio', { name }) ?? screen.getByRole('button', { name });
       expect(control.props.accessibilityState.disabled).toBe(true);
       const { minWidth, minHeight } = StyleSheet.flatten(control.props.style) as { minWidth: number; minHeight: number };
       expect(minWidth).toBeGreaterThanOrEqual(44);

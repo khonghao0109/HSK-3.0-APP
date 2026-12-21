@@ -7,7 +7,10 @@ import RootLayout from '../app/_layout';
 jest.mock('expo-router', () => {
   const Stack = ({ children }: { children: unknown }) => children;
   Stack.Screen = jest.fn(() => null);
-  return { Stack, router: { replace: jest.fn(), canDismiss: () => false } };
+  const nav = { dark: false, colors: { background: '', card: '' } };
+  // The root layout gives the navigator the theme canvas (review dark).
+  const ThemeProvider = ({ children }: { children: unknown }) => children;
+  return { Stack, ThemeProvider, DefaultTheme: nav, DarkTheme: { ...nav, dark: true }, router: { replace: jest.fn(), canDismiss: () => false } };
 });
 jest.mock('expo-file-system', () => jest.requireActual<typeof import('../../test-support/fake-media')>('../../test-support/fake-media').expoFileSystem);
 jest.mock('expo-audio', () => jest.requireActual<typeof import('../../test-support/fake-media')>('../../test-support/fake-media').expoAudio);

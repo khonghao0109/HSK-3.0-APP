@@ -53,10 +53,10 @@ describe('the bar of a screen', () => {
   });
 
   it.each([...bars, ['AuthFrame', <AuthFrame key="f" fallback="/welcome"><Text>x</Text></AuthFrame>] as [string, ReactElement]])(
-    '%s asks for dark status bar icons itself',
+    '%s asks for status bar icons that follow the theme itself',
     async (_name, bar) => {
       await show(bar);
-      expect(asked).toEqual(['dark']);
+      expect(asked).toEqual(['auto']);
     },
   );
 });

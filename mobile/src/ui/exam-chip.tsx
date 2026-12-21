@@ -1,19 +1,23 @@
 /** A filter chip of the exam screens: one of a `radiogroup`, checked with a tick, never by colour alone. */
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
+import { PressScale } from './press-scale';
 
-import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, MIN_TOUCH, radius, space } from '../theme/tokens';
 import { Icon } from './icon';
 
 export function ExamChip({ label, checked, onPress }: { label: string; checked: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
-    <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked }} onPress={onPress} style={[styles.chip, checked && styles.chipOn]}>
-      {checked ? <Icon name="check" size={14} strokeWidth={2.4} color="#ffffff" /> : null}
+    <PressScale accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked }} onPress={onPress} style={[styles.chip, checked && styles.chipOn]}>
+      {checked ? <Icon name="check" size={14} strokeWidth={2.4} color={semantic.onAction} /> : null}
       <Text style={[styles.chipText, checked && styles.chipTextOn]}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -27,7 +31,7 @@ const styles = StyleSheet.create({
     borderColor: semantic.borderStrong,
     backgroundColor: semantic.surfaceCard,
   },
-  chipOn: { borderColor: color.jade800, backgroundColor: color.jade800 },
+  chipOn: { borderColor: semantic.actionPrimary, backgroundColor: semantic.actionPrimary },
   chipText: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong },
-  chipTextOn: { color: '#ffffff' },
-});
+  chipTextOn: { color: semantic.onAction },
+}));

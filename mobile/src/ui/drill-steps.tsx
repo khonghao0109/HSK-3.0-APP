@@ -1,10 +1,12 @@
 /** The review drills that end a Từ vựng unit (vu-matching, vu-fill, vu-arrange-vi), graded on the phone (Q-G8). */
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
+import { PressScale } from './press-scale';
 import { matchingProgress, type MatchingMove } from '../learn/exercise-model';
 import { arrangedRight, type DrillChip, type DrillStep } from '../learn/vocabulary-drills';
-import { color, font, fontSize, hanText, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, hanText, radius, space } from '../theme/tokens';
 import { Button } from './button';
 import { Matching } from './exercise-bodies';
 import { FeedbackCard, type FeedbackTone } from './feedback-card';
@@ -34,6 +36,7 @@ export function DrillView({
   headingRef: Ref<ComponentRef<typeof Text>>;
   onNext: () => void;
 }) {
+  const styles = useStyles();
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   // The control just used is gone or disabled: the screen reader goes to "Tiếp tục" (web).
   const goOn = useRef<ComponentRef<typeof View>>(null);
@@ -41,13 +44,13 @@ export function DrillView({
     return verdict ? focusForScreenReader(goOn.current) : undefined;
   }, [verdict]);
   const kicker = `Ôn tập ${place}/${count} · ${NAMES[step.kind]}`;
-  // Matching announces each pair itself.
+  // Matching announces each pair itself, and the match verdict with its last pair (finishNote).
   useAnnounce(verdict && step.kind !== 'match' ? `${verdict.title}. ${verdict.text ?? ''}` : null);
   const frame = (body: ReactNode, check?: ReactNode) => (
     <>
       <ScrollView contentContainerStyle={styles.main}>{body}</ScrollView>
       <View style={styles.foot}>
-        <View accessibilityLiveRegion="polite">{verdict ? <FeedbackCard unit tone={verdict.tone} title={verdict.title} text={verdict.text} /> : null}</View>
+        <View>{verdict ? <FeedbackCard unit tone={verdict.tone} title={verdict.title} text={verdict.text} /> : null}</View>
         {verdict ? <Button ref={goOn} label="Tiếp tục" size="md" onPress={onNext} /> : check}
       </View>
     </>
@@ -65,8 +68,12 @@ type FrameProps<K> = {
 };
 
 function MatchDrill({ step, title, headingRef, frame, onDone }: FrameProps<'match'> & { title: string }) {
+  const styles = useStyles();
   const [moves, setMoves] = useState<MatchingMove[]>([]);
-  const done = matchingProgress(moves).locked.size === step.pairs.length;
+  const matched = matchingProgress(moves).locked.size;
+  const done = matched === step.pairs.length;
+  // Misses so far; the move that finishes is a right one, so this is the final count then.
+  const mistakes = moves.length - matched;
   return frame(
     <>
       <Text ref={headingRef} accessibilityRole="header" style={styles.matchTitle}>
@@ -77,16 +84,17 @@ function MatchDrill({ step, title, headingRef, frame, onDone }: FrameProps<'matc
         rightOrder={step.rightOrder}
         moves={moves}
         locked={done}
+        finishNote={mistakes === 0 ? null : `Hoàn thành · Sai ${mistakes} lần.`}
         onMove={(move) => {
           const next = [...moves, move];
           setMoves(next);
           const right = matchingProgress(next).locked.size;
           if (right < step.pairs.length) return;
-          const mistakes = next.length - right;
+          const missed = next.length - right;
           onDone(
-            mistakes === 0
+            missed === 0
               ? { tone: 'right', title: 'Chính xác', text: `Bạn đã ghép đúng cả ${step.pairs.length} cặp.` }
-              : { tone: 'neutral', title: `Hoàn thành · Sai ${mistakes} lần`, text: null },
+              : { tone: 'neutral', title: `Hoàn thành · Sai ${missed} lần`, text: null },
           );
         }}
       />
@@ -95,6 +103,7 @@ function MatchDrill({ step, title, headingRef, frame, onDone }: FrameProps<'matc
 }
 
 function ChipFace({ chip, big }: { chip: DrillChip; big?: boolean }) {
+  const styles = useStyles();
   return (
     <>
       <Text style={styles.chipPinyin}>{chip.pinyin}</Text>
@@ -104,6 +113,7 @@ function ChipFace({ chip, big }: { chip: DrillChip; big?: boolean }) {
 }
 
 function Prompt({ kicker, title, headingRef }: { kicker: string; title: string; headingRef: Ref<ComponentRef<typeof Text>> }) {
+  const styles = useStyles();
   return (
     <>
       <Text style={styles.kicker}>{kicker}</Text>
@@ -115,6 +125,8 @@ function Prompt({ kicker, title, headingRef }: { kicker: string; title: string; 
 }
 
 function FillDrill({ step, kicker, headingRef, frame, onDone }: FrameProps<'fill'> & { kicker: string }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [picked, setPicked] = useState<number | null>(null);
   const chosen = picked === null ? null : step.options[picked];
   return frame(
@@ -132,7 +144,7 @@ function FillDrill({ step, kicker, headingRef, frame, onDone }: FrameProps<'fill
           const mark = picked === null ? null : index === step.answer ? 'right' : checked ? 'wrong' : null;
           const spoken = mark === 'wrong' ? ', sai' : mark === 'right' ? (checked ? ', đúng' : ', đáp án đúng') : '';
           return (
-            <Pressable
+            <PressScale
               key={option.hanzi}
               accessibilityRole="radio"
               accessibilityLabel={`${option.hanzi} ${option.pinyin}${spoken}`}
@@ -146,7 +158,7 @@ function FillDrill({ step, kicker, headingRef, frame, onDone }: FrameProps<'fill
             >
               <ChipFace chip={option} big />
               {mark ? <Icon name={mark === 'right' ? 'check-circle' : 'x-circle'} size={18} color={mark === 'right' ? color.jade700 : color.red600} /> : null}
-            </Pressable>
+            </PressScale>
           );
         })}
       </View>
@@ -156,6 +168,7 @@ function FillDrill({ step, kicker, headingRef, frame, onDone }: FrameProps<'fill
 
 /** "Xếp thành câu tiếng Trung" from its meaning, or "Nghe rồi xếp lại câu" from the phone's voice. */
 function ArrangeDrill({ step, kicker, headingRef, frame, verdict, onDone }: FrameProps<'arrange' | 'listen'> & { kicker: string; verdict: Verdict | null }) {
+  const styles = useStyles();
   // Chip indexes in the order the learner placed them.
   const [placed, setPlaced] = useState<number[]>([]);
   const left = step.chips.length - placed.length;
@@ -170,7 +183,7 @@ function ArrangeDrill({ step, kicker, headingRef, frame, verdict, onDone }: Fram
           const chip = step.chips[chipIndex];
           if (!chip) return null;
           return (
-            <Pressable
+            <PressScale
               key={chipIndex}
               accessibilityRole="button"
               accessibilityLabel={checked ? chip.hanzi : `Bỏ ${chip.hanzi}`}
@@ -180,7 +193,7 @@ function ArrangeDrill({ step, kicker, headingRef, frame, verdict, onDone }: Fram
               style={styles.token}
             >
               <ChipFace chip={chip} />
-            </Pressable>
+            </PressScale>
           );
         })}
       </View>
@@ -190,7 +203,7 @@ function ArrangeDrill({ step, kicker, headingRef, frame, verdict, onDone }: Fram
           if (!chip) return null;
           const used = placed.includes(chipIndex);
           return (
-            <Pressable
+            <PressScale
               key={chipIndex}
               accessibilityRole="button"
               accessibilityLabel={`Thêm ${chip.hanzi}`}
@@ -203,7 +216,7 @@ function ArrangeDrill({ step, kicker, headingRef, frame, verdict, onDone }: Fram
               style={[styles.token, used && styles.used]}
             >
               <ChipFace chip={chip} />
-            </Pressable>
+            </PressScale>
           );
         })}
       </View>
@@ -222,7 +235,7 @@ function ArrangeDrill({ step, kicker, headingRef, frame, verdict, onDone }: Fram
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   main: { padding: space[4], paddingBottom: space[6], gap: space[3] },
   foot: { paddingHorizontal: space[4], paddingVertical: space[3], gap: space[2] },
   matchTitle: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
@@ -233,21 +246,21 @@ const styles = StyleSheet.create({
   blankWrong: { color: color.red700 },
   sub: { fontFamily: font.sans, fontSize: fontSize.base, color: semantic.textMuted, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
-  option: { flexBasis: '47%', flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 72, padding: space[3], borderWidth: 2, borderColor: semantic.borderDefault, borderRadius: radius.lg, backgroundColor: color.paper },
+  option: { flexBasis: '47%', flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 72, padding: space[3], borderWidth: 2, borderColor: semantic.borderDefault, borderRadius: radius.lg, backgroundColor: semantic.surfaceCard },
   right: { borderColor: color.jade600, backgroundColor: color.jade50 },
   wrong: { borderColor: color.red600, backgroundColor: color.red100 },
   chipPinyin: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
   chipHanzi: { ...hanText, fontSize: 22, lineHeight: 28, color: semantic.textStrong },
   chipBig: { fontSize: fontSize.xxl, lineHeight: 36 },
-  prompt: { padding: space[4], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.lg, backgroundColor: color.paper, fontFamily: font.sans, fontSize: fontSize.lg, color: semantic.textStrong },
+  prompt: { padding: space[4], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.lg, backgroundColor: semantic.surfaceCard, fontFamily: font.sans, fontSize: fontSize.lg, color: semantic.textStrong },
   answer: { minHeight: 72, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], padding: space[3], borderBottomWidth: 2, borderBottomColor: color.sand400 },
   answerRight: { borderBottomColor: color.jade600 },
   answerWrong: { borderBottomColor: color.red600 },
   empty: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textMuted },
   bank: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2], marginTop: space[6] },
-  token: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[4], paddingVertical: space[1], borderWidth: 1, borderBottomWidth: 3, borderColor: color.sand400, borderRadius: radius.md, backgroundColor: color.paper },
+  token: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[4], paddingVertical: space[1], borderWidth: 1, borderBottomWidth: 3, borderColor: color.sand400, borderRadius: radius.md, backgroundColor: semantic.surfaceCard },
   used: { opacity: 0 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   note: { flex: 2, fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
   confirm: { flex: 1 },
-});
+}));

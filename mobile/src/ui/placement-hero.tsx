@@ -1,10 +1,12 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
-import { color, font, semantic } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import type { Theme } from '../theme/theme';
+import { font } from '../theme/tokens';
 
 /** Where the paper falls: centre, turn and colour, measured on the mockup. */
-const PAPER = [
+const paper = ({ color, semantic }: Theme) => [
   [111, 8, 48, color.cinnabar600],
   [92, 30.5, 48, semantic.textMuted],
   [70, 48, 40, color.gold300],
@@ -20,6 +22,9 @@ const PAPER = [
  * background and "HSK 3" in the shield (Q548). Decorative, the heading says the level.
  */
 export function PlacementHero({ rung }: { rung: number | null }) {
+  const styles = useStyles();
+  const theme = useTheme();
+  const { color, semantic } = theme;
   return (
     <View testID="placement-hero" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.box}>
       <Svg viewBox="0 0 316 136" width="100%" height="100%">
@@ -35,7 +40,7 @@ export function PlacementHero({ rung }: { rung: number | null }) {
           <Path d="M62 126 84 114Q92 110 100 115L130 136H50Z" />
           <Path d="M214 136 284 100Q300 90 316 95V136Z" />
         </G>
-        {PAPER.map(([x, y, turn, fill]) => (
+        {paper(theme).map(([x, y, turn, fill]) => (
           <Rect key={x} x={x - 3.5} y={y - 1.75} width={7} height={3.5} rx={1} fill={fill} transform={`rotate(${turn} ${x} ${y})`} />
         ))}
         <Path fill={color.gold300} d="M100 101 118 92 131 106 107 118 109.5 107ZM211 101 193 92 180 106 204 118 201.5 107Z" />
@@ -45,10 +50,10 @@ export function PlacementHero({ rung }: { rung: number | null }) {
           d="M151 19.6Q155.6 17.6 160.2 19.6L194 35Q198.6 37.4 198.6 43V77C198.6 97 182 108.5 155.6 118.6 129.2 108.5 112.6 97 112.6 77V43Q112.6 37.4 117.2 35Z"
         />
         <Path fill={semantic.actionPrimary} d="M155.6 25.8 192.4 44.2V78C191.5 93 178 101.5 155.6 111.3 133.5 101.5 119.8 93 119 78V44.2Z" />
-        <SvgText x={155.6} y={56} textAnchor="middle" fontFamily={font.sansBold} fontSize={16} fill={color.paper}>
+        <SvgText x={155.6} y={56} textAnchor="middle" fontFamily={font.sansBold} fontSize={16} fill={semantic.onAction}>
           HSK
         </SvgText>
-        <SvgText testID="placement-hero-rung" x={155.6} y={97} textAnchor="middle" fontFamily={font.sansBold} fontSize={45} fill={color.paper}>
+        <SvgText testID="placement-hero-rung" x={155.6} y={97} textAnchor="middle" fontFamily={font.sansBold} fontSize={45} fill={semantic.onAction}>
           {rung === null ? '' : String(rung)}
         </SvgText>
       </Svg>
@@ -56,4 +61,4 @@ export function PlacementHero({ rung }: { rung: number | null }) {
   );
 }
 
-const styles = StyleSheet.create({ box: { width: '100%', aspectRatio: 316 / 136 } });
+const useStyles = makeStyles(() => ({ box: { width: '100%', aspectRatio: 316 / 136 } }));

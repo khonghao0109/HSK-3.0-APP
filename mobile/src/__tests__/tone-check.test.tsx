@@ -194,13 +194,13 @@ describe('the result', () => {
     expect(tiles).toEqual(['#effaf6', '#e2e7ee']);
   });
 
-  it('is read out: a live region, announced on iOS, with the focus on its title', async () => {
+  it('is read out: announced, no live region, with the focus on its title', async () => {
     const platform = jest.replaceProperty(Platform, 'OS', 'ios');
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
     const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => undefined);
     await open();
     await press(CHECK);
-    expect(screen.getByTestId('tone-result').props.accessibilityLiveRegion).toBe('polite');
+    expect(screen.getByTestId('tone-result').props.accessibilityLiveRegion).toBeUndefined();
     expect(announce).toHaveBeenLastCalledWith('Âm tiết 你, cần thanh 2, nghe gần giống thanh 3. Âm tiết 好, cần thanh 3, đúng thanh');
     expect(focus.mock.lastCall?.[0]).toMatchObject({ props: { children: TITLE } });
     platform.restore();
@@ -223,7 +223,7 @@ describe('the result', () => {
     await press(CHECK);
     expect(shown('Đã rút đồng ý.')).toBe(false);
     await press(WITHDRAW);
-    expect(screen.getByText('Đã rút đồng ý.').props.accessibilityLiveRegion).toBe('polite');
+    expect(screen.getByText('Đã rút đồng ý.').props.accessibilityLiveRegion).toBeUndefined();
     expect(announce).toHaveBeenLastCalledWith('Đã rút đồng ý.');
     await press(CHECK);
     expect(shown('Đã rút đồng ý.')).toBe(false);

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
+import { AccessibilityInfo, Platform } from 'react-native';
 
 import SignInScreen from '../app/sign-in';
 import SignUpScreen from '../app/sign-up';
@@ -77,6 +78,42 @@ describe('sign-up consent (Q188, like the web)', () => {
     expect(screen.getByRole('checkbox')).not.toBeChecked();
     await fireEvent.press(screen.getByText('Tôi đã đọc và đồng ý với ', { normalizer: (text) => text }));
     expect(screen.getByRole('checkbox')).toBeChecked();
+  });
+
+  it('on Android says the agreement box turned on, which TalkBack does not read by itself (review M-P6)', async () => {
+    const os = Platform.OS;
+    Platform.OS = 'android';
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    try {
+      mockLegal([terms]);
+      await wrap(fakeSession(), <SignUpScreen />);
+      await fireEvent.press(await screen.findByRole('checkbox'));
+      expect(say).toHaveBeenLastCalledWith('Đã chọn');
+    } finally {
+      Platform.OS = os;
+      say.mockRestore();
+    }
+  });
+
+  it('on Android says the flip made by the agreement sentence, once each time', async () => {
+    const os = Platform.OS;
+    Platform.OS = 'android';
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    try {
+      mockLegal([terms]);
+      await wrap(fakeSession(), <SignUpScreen />);
+      const sentence = await screen.findByText('Tôi đã đọc và đồng ý với ', { normalizer: (text) => text });
+      await fireEvent.press(sentence);
+      expect(screen.getByRole('checkbox')).toBeChecked();
+      expect(say.mock.calls.filter(([text]) => text === 'Đã chọn')).toHaveLength(1);
+      await fireEvent.press(sentence);
+      expect(screen.getByRole('checkbox')).not.toBeChecked();
+      expect(say).toHaveBeenLastCalledWith('Đã bỏ chọn');
+      expect(say.mock.calls.filter(([text]) => text === 'Đã bỏ chọn')).toHaveLength(1);
+    } finally {
+      Platform.OS = os;
+      say.mockRestore();
+    }
   });
 
   it('announces a taken email', async () => {

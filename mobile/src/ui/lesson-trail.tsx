@@ -4,7 +4,8 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { LessonState } from '../api/learning-contract';
 import { spotOf, trailNode, type Spot } from '../learn/trail';
-import { color, font, fontSize, semantic } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize } from '../theme/tokens';
 import { Icon } from './icon';
 
 export type TrailLesson = { id: number; state: LessonState; position: number; title: string; completionPercent: number };
@@ -28,6 +29,8 @@ export function LessonTrail({
   onLocked: (lesson: TrailLesson) => void;
   availableLabel?: string;
 }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const [heights, setHeights] = useState<Record<number, number>>({});
   const [width, setWidth] = useState(0);
   return (
@@ -98,7 +101,7 @@ export function LessonTrail({
                 >
                   {node.ring ? (
                     <Svg style={StyleSheet.absoluteFill} viewBox="0 0 36 36">
-                      <Circle cx={18} cy={18} r={16} fill="none" stroke="#e2e6ec" strokeWidth={3} />
+                      <Circle cx={18} cy={18} r={16} fill="none" stroke={semantic.borderDefault} strokeWidth={3} />
                       {node.percent > 0 ? (
                         <Circle
                           cx={18}
@@ -125,12 +128,12 @@ export function LessonTrail({
                     {lesson.position}
                   </Text>
                   {node.badge ? (
-                    <View style={[styles.badge, { borderColor: node.badge === 'check' ? color.jade800 : color.stone600 }]}>
+                    <View style={[styles.badge, { borderColor: node.badge === 'check' ? semantic.textBrand : semantic.textMuted }]}>
                       <Icon
                         name={node.badge === 'check' ? 'check' : 'lock'}
                         size={12}
                         strokeWidth={2.4}
-                        color={node.badge === 'check' ? color.jade800 : color.stone600}
+                        color={node.badge === 'check' ? semantic.textBrand : semantic.textMuted}
                       />
                     </View>
                   ) : null}
@@ -154,7 +157,7 @@ export function LessonTrail({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   trail: { marginTop: 16, paddingBottom: 8, gap: GAP },
   step: { position: 'relative' },
   cell: { width: '33.333%' },
@@ -164,15 +167,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 2,
     borderColor: color.jade700,
-    backgroundColor: color.paper,
+    backgroundColor: semantic.surfaceCard,
   },
-  discDone: { borderColor: color.jade800, backgroundColor: color.jade800 },
-  discCurrent: { backgroundColor: color.jade50, boxShadow: `0 0 0 4px #d5f2e8` },
-  discLocked: { borderStyle: 'dashed', borderColor: color.stone500, backgroundColor: '#f8f1e4' },
+  discDone: { borderColor: semantic.actionPrimary, backgroundColor: semantic.actionPrimary },
+  discCurrent: { backgroundColor: color.jade50, boxShadow: `0 0 0 4px ${color.jade100}` },
+  discLocked: { borderStyle: 'dashed', borderColor: color.stone500, backgroundColor: semantic.surfaceBand },
   discRing: { borderColor: 'transparent' },
   no: { fontFamily: font.sansBold, fontSize: fontSize.base, color: semantic.textStrong },
-  noDone: { color: '#ffffff' },
-  noCurrent: { fontSize: fontSize.lg, color: color.jade800 },
+  noDone: { color: semantic.onAction },
+  noCurrent: { fontSize: fontSize.lg, color: semantic.textBrand },
   noLocked: { color: color.stone700 },
   badge: {
     position: 'absolute',
@@ -182,13 +185,13 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 11,
     borderWidth: 2,
-    backgroundColor: color.paper,
+    backgroundColor: semantic.surfaceCard,
     alignItems: 'center',
     justifyContent: 'center',
   },
   name: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, lineHeight: 17, textAlign: 'center', color: semantic.textStrong },
   nameLocked: { color: color.stone700 },
   label: { fontFamily: font.sans, fontSize: fontSize.xs, lineHeight: 16, textAlign: 'center', color: semantic.textMuted },
-  labelOn: { color: color.jade800 },
+  labelOn: { color: semantic.textBrand },
   labelCurrent: { fontFamily: font.sansBold },
-});
+}));

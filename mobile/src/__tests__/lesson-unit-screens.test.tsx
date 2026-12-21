@@ -305,7 +305,7 @@ describe('unit screens', () => {
     await show(UnitScreen, request);
     fireEvent.press(await screen.findByLabelText('Đã hiểu'));
     expect(await screen.findByText('Đơn vị này còn bài tập chưa làm.')).toBeTruthy();
-    expect(screen.getByRole('alert').props.accessibilityLiveRegion).toBe('polite');
+    expect(screen.getByRole('alert').props.accessibilityLiveRegion).toBeUndefined();
     expect(screen.queryByText(/must be attempted/)).toBeNull();
     expect(screen.queryByLabelText('Đơn vị tiếp')).toBeNull();
     await act(async () => fireEvent.press(screen.getByLabelText('Làm bài tập còn thiếu')));

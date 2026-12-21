@@ -1,26 +1,28 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 
 import { requestJson } from '../../api/client';
+import { makeStyles, useTheme, type Theme } from '../../theme/theme';
 import { parseCurrentGoal } from '../../api/onboarding-contract';
 import { useSession } from '../../auth/session-context';
 import { NetworkError } from '../../auth/session';
 import { routeAfterPlan } from '../../learn/onboarding-api';
 import { useResource } from '../../learn/use-resource';
-import { OnboardingFrame, obStyles } from '../../onboarding/frame';
+import { OnboardingFrame, useObStyles } from '../../onboarding/frame';
 import { isPurpose } from '../../onboarding/goal-model';
 import { RadioCard } from '../../onboarding/option';
 import { savePlan, todayInVietnam } from '../../onboarding/plan-api';
 import { REMINDER_COPY, REMINDER_TIMES } from '../../reminders/reminder-plan';
 import { syncReminders } from '../../reminders/reminders';
 import { useNotificationAccess } from '../../reminders/use-notification-access';
-import { card, color, font, fontSize, MIN_TOUCH, semantic } from '../../theme/tokens';
+import { font, fontSize, MIN_TOUCH } from '../../theme/tokens';
 import { ErrorAlert } from '../../ui/alert';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { PressScale } from '../../ui/press-scale';
 import { Rise } from '../../ui/rise';
+import { useAnnounce } from '../../ui/use-announce';
 import { ScreenState, STATE_TEXT } from '../../ui/screen-state';
 
 const MINUTES = [
@@ -38,7 +40,7 @@ const MESSAGES = {
 } as const;
 
 /** `.minute`: jade when picked; "Tăng tốc" (30) keeps its red; the rest navy. */
-function minuteColor(value: number, chosen: number): string {
+function minuteColor({ color, semantic }: Theme, value: number, chosen: number): string {
   if (value === chosen) return semantic.textBrand;
   if (value === 30) return color.cinnabar700;
   return semantic.textStrong;
@@ -46,6 +48,10 @@ function minuteColor(value: number, chosen: number): string {
 
 /** onboarding-plan.html (step 3/5): minutes per day, time, reminder; saves goal + plan. */
 export default function OnboardingPlan() {
+  const obStyles = useObStyles();
+  const styles = useStyles();
+  const theme = useTheme();
+  const { color, semantic } = theme;
   const session = useSession();
   const params = useLocalSearchParams<{ purpose?: string; band?: string; course?: string }>();
   const { data, status, retry } = useResource((s) => requestJson(s, '/onboarding/goals/current', parseCurrentGoal));
@@ -59,6 +65,9 @@ export default function OnboardingPlan() {
   const saved = data ?? null;
   const chosenMinutes =
     minutes ?? (saved && MINUTES.some((m) => m.value === saved.dailyMinutes) ? saved.dailyMinutes : 15);
+  const tip = MINUTES.find((m) => m.value === chosenMinutes)?.tip;
+  // Read out when the learner picks a pace, not on arrival.
+  useAnnounce(minutes !== null ? (tip ?? null) : null);
   const chosenTime = time ?? saved?.reminderTime ?? '19:00';
   const chosenReminder = reminder ?? saved?.reminderEnabled ?? true;
   const purpose = isPurpose(params.purpose) ? params.purpose : (saved?.learningPurpose ?? 'communication');
@@ -116,10 +125,10 @@ export default function OnboardingPlan() {
                   onPress={() => setMinutes(m.value)}
                   style={styles.minute}
                 >
-                  <Text testID="minute-value" style={[styles.minuteValue, { color: minuteColor(m.value, chosenMinutes) }]}>
+                  <Text testID="minute-value" style={[styles.minuteValue, { color: minuteColor(theme, m.value, chosenMinutes) }]}>
                     {m.value}
                   </Text>
-                  <Text style={[styles.minuteUnit, { color: minuteColor(m.value, chosenMinutes) }]}>phút</Text>
+                  <Text style={[styles.minuteUnit, { color: minuteColor(theme, m.value, chosenMinutes) }]}>phút</Text>
                   <Text testID="minute-label" style={styles.minuteLabel}>
                     {m.label}
                   </Text>
@@ -164,9 +173,9 @@ export default function OnboardingPlan() {
                 ios_backgroundColor={semantic.trackOff}
               />
             </View>
-            <View testID="plan-tip" style={styles.tip} accessibilityLiveRegion="polite">
+            <View testID="plan-tip" style={styles.tip}>
               <Icon name="sparkles" size={24} color={color.amber500} />
-              <Text style={styles.tipText}>{MINUTES.find((m) => m.value === chosenMinutes)?.tip}</Text>
+              <Text style={styles.tipText}>{tip}</Text>
             </View>
           </Rise>
           {message ? <ErrorAlert message={MESSAGES[message]} /> : null}
@@ -186,7 +195,7 @@ export default function OnboardingPlan() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, card }) => ({
   minutes: { marginTop: 30, flexDirection: 'row', gap: 10 },
   minute: { flex: 1, alignItems: 'center', gap: 2, paddingTop: 22, paddingBottom: 20, paddingHorizontal: 4 },
   minuteValue: { fontFamily: font.sansBold, fontSize: 45.6, lineHeight: 46, letterSpacing: -0.9 },
@@ -232,4 +241,4 @@ const styles = StyleSheet.create({
     backgroundColor: semantic.surfaceBand,
   },
   tipText: { flex: 1, fontFamily: font.sans, fontSize: 13, lineHeight: 20, color: semantic.textMuted },
-});
+}));
