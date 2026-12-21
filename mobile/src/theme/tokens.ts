@@ -39,6 +39,12 @@ export const color = {
   gold500: '#c9964a',
   slate200: '#e2e7ee',
   paper: '#ffffff',
+  /** Behind a video picture. */
+  black: '#000000',
+  /** The subtitle band under a video. */
+  navy950: '#071430',
+  violet300: '#b7a3fb',
+  orange700: '#b4561a',
   sand300: mint.line,
   sand400: mint.grid,
   stone500: mint.control,

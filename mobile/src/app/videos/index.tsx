@@ -1,7 +1,8 @@
 /** "Video học tiếng Trung" (mockup mobile/videos.html, M3.8b C4): chips for every public level (Q473), no search, no view count. */
 import { router } from 'expo-router';
 import { useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { requestJson } from '../../api/client';
@@ -10,7 +11,7 @@ import { parseVideoPage, type LearnerVideo } from '../../api/video-contract';
 import { levelLabel } from '../../learn/format';
 import { openVideo } from '../../learn/navigation';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../../theme/tokens';
+import { font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { DictionaryBar } from '../../ui/dictionary-bar';
 import { ExamChip } from '../../ui/exam-chip';
@@ -80,7 +81,7 @@ function VideoCard({ video }: { video: LearnerVideo }) {
     .filter(Boolean)
     .join(', ');
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => openVideo(video.id)} style={styles.card}>
+    <PressScale accessibilityRole="button" accessibilityLabel={label} onPress={() => openVideo(video.id)} style={styles.card}>
       <VideoTile id={video.id} text={tileText(video.title)} durationMs={video.subtitleDurationMs} />
       <Text numberOfLines={2} style={styles.title}>
         {video.title}
@@ -89,7 +90,7 @@ function VideoCard({ video }: { video: LearnerVideo }) {
         <Text style={styles.badge}>{level}</Text>
         {video.channel ? <Text style={styles.channel}>{video.channel}</Text> : null}
       </View>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -111,10 +112,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: radius.pill,
-    backgroundColor: color.jade100,
+    backgroundColor: semantic.surfaceFaint,
     fontFamily: font.sansSemiBold,
     fontSize: 11,
-    color: color.jade800,
+    color: semantic.textBrand,
   },
   channel: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
 });
