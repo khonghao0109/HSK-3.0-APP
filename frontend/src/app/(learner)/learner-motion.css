@@ -261,6 +261,25 @@
     }
   }
 
+  /* L-P3: a unit row of the lesson page nudges right under a mouse; the
+     start button lifts as the other primary buttons do (L-F2b2). */
+  .learner-app a.lu-row,
+  .learner-app .lesson-cta {
+    transition:
+      transform var(--dur-fast) var(--lp-ease),
+      border-color var(--dur-fast),
+      background-color var(--dur-fast);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .learner-app a.lu-row:not(.is-locked):hover {
+      transform: translateX(3px);
+      border-color: var(--lp-accent);
+    }
+    .learner-app .lesson-cta:not([aria-disabled='true']):hover {
+      transform: translateY(-1px);
+    }
+  }
+
   /* Toast: in 300ms. It leaves at once: an exit timed here would not start
      again when a page reuses the box for a second message (sign-in). */
   .learner-app .toast {

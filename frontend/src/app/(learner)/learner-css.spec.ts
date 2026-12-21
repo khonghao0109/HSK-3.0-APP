@@ -307,6 +307,22 @@ describe('L-P2: courses and the path', () => {
   });
 });
 
+describe('L-P3: lesson page and lesson complete', () => {
+  it('paint their calls to action with the primary colours', () => {
+    for (const selector of [
+      '.learner-app .lesson-cta',
+      '.learner-app .done-btn--primary',
+    ]) {
+      expect(ruleDecls(selector), selector).toContain(
+        'background: var(--action-primary)',
+      );
+      expect(ruleDecls(selector), selector).toContain(
+        'color: var(--action-primary-text)',
+      );
+    }
+  });
+});
+
 describe('UI-UP Pha 1 tokens', () => {
   it('Q428: primary buttons are jade-800 from the token, with no local overrides', () => {
     expect(tokens['--action-primary']).toBe('var(--jade-800)');

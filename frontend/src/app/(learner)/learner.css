@@ -3196,8 +3196,8 @@ html:has(.learner-app) {
   padding: 0 28px 0 0;
   border: 0;
   border-radius: 10px;
-  background: var(--jade-800);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
@@ -3215,8 +3215,8 @@ html:has(.learner-app) {
    focuses and shows the lock toast); slate-700 on slate-200 is 7.59:1. */
 .learner-app .lesson-cta[aria-disabled='true'],
 .learner-app .lesson-cta[aria-disabled='true']:hover {
-  background: var(--slate-200);
-  color: var(--slate-700);
+  background: var(--lp-band);
+  color: var(--lp-muted);
   cursor: not-allowed;
 }
 
@@ -4312,8 +4312,8 @@ html:has(.learner-app) {
 .learner-app .done-btn--primary {
   gap: var(--sp-8);
   padding-left: var(--sp-4);
-  background: var(--jade-800);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
   font-size: var(--fs-base);
 }
 
