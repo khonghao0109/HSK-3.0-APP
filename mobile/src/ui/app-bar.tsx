@@ -10,7 +10,7 @@ export function AppBar({ title, backLabel, fallback = '/' }: { title: string; ba
   return (
     <View style={styles.bar}>
       {/* Asked for here: a screen that stays mounted underneath may have light icons. */}
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       {backLabel ? (
         <Pressable
           accessibilityRole="button"

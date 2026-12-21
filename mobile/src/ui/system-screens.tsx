@@ -20,7 +20,7 @@ const useHome = () => (useSessionStatus() === 'signed-in' ? '/home' : '/');
 function SystemScreen({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
     </SafeAreaView>
   );

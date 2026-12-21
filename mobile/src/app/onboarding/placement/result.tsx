@@ -52,7 +52,7 @@ export default function PlacementResultScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       {view.shown ? (
         <ResultBody {...view} shown={view.shown} />
       ) : (

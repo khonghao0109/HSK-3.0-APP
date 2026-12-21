@@ -79,7 +79,7 @@ function PlacementTest() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.top}>
           <Pressable accessibilityRole="button" accessibilityLabel="Thoát bài kiểm tra" onPress={test.openQuit} style={styles.close}>

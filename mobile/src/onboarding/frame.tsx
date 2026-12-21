@@ -33,7 +33,7 @@ export function OnboardingFrame({
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       {/* Light: Home may stay mounted underneath with light icons. */}
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <ScrollView contentContainerStyle={styles.main}>
         <View style={styles.top}>
           {back ? (

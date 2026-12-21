@@ -82,11 +82,11 @@ describe('status bar icons over the former navy bars (K4, Q551)', () => {
 describe('status bar icons over the light Kiểm tra screen (F2)', () => {
   it('are dark while it loads', async () => {
     await show(QuizScreen);
-    expect(styles.at(-1)).toBe('dark');
+    expect(styles.at(-1)).toBe('auto');
   });
 });
 
-// A light screen opened above another one asks for dark icons itself.
+// A light screen opened above another one follows the theme (auto) itself.
 describe('status bar icons over the light screens', () => {
   const bright: [string, ComponentType][] = [
     ['onboarding frame', () => <OnboardingFrame step={4} title="Bạn muốn bắt đầu thế nào?" back={null} footer={null}><Text>x</Text></OnboardingFrame>],
@@ -98,8 +98,8 @@ describe('status bar icons over the light screens', () => {
     ['consent', ConsentScreen],
     ['profile', ProfileTab],
   ];
-  it.each(bright)('%s asks for dark icons', async (_name, Screen) => {
+  it.each(bright)('%s follows the theme (auto)', async (_name, Screen) => {
     await show(Screen);
-    expect(styles.at(-1)).toBe('dark');
+    expect(styles.at(-1)).toBe('auto');
   });
 });

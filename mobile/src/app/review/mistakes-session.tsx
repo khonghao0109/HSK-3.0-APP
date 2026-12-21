@@ -32,7 +32,7 @@ export default function MistakesSessionScreen() {
   const { data, status, retry } = useResource((session) => loadSession(session, params));
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <LessonAudioProvider>{data ? <Run items={data} /> : <ScreenState status={status} onRetry={retry} />}</LessonAudioProvider>
     </SafeAreaView>
   );

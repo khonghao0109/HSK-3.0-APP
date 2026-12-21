@@ -17,7 +17,7 @@ export function DoneScreen({ children }: { children: ReactNode }) {
       style={[styles.screen, { marginTop: -insets.top, marginBottom: -insets.bottom }]}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + space[5], paddingBottom: insets.bottom + space[5] }]}
     >
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       {children}
     </ScrollView>
   );

@@ -72,7 +72,7 @@ export default function OnboardingPlacement() {
     if (data) return null;
     return (
       <SafeAreaView style={styles.waiting}>
-        <StatusBar style="dark" />
+        <StatusBar style="auto" />
         <ScreenState status={status} onRetry={retry} />
         <TextLink label="Làm sau" accent onPress={later} />
       </SafeAreaView>

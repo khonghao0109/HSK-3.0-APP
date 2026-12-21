@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 
 import { useSweepLeftoverTakes } from '../audio/practice-recorder';
 import { getAppSession } from '../auth/app-session';
@@ -10,7 +10,7 @@ import { resetTo } from '../auth/reset-stack';
 import { SessionProvider, useSessionStatus } from '../auth/session-context';
 import { ReminderSync } from '../reminders/reminder-sync';
 import { FONT_ASSETS } from '../theme/fonts';
-import { semantic } from '../theme/tokens';
+import { THEMES, ThemeProvider } from '../theme/theme';
 import { ScreenCrash } from '../ui/system-screens';
 import { usePressedTab } from '../ui/tab-bar';
 import { useReducedMotion } from '../ui/use-reduced-motion';
@@ -44,6 +44,8 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
   const [timedOut, setTimedOut] = useState(false);
   const pressedTab = usePressedTab();
+  // The same side ThemeProvider picks, for the grounds drawn before and around the screens.
+  const ground = THEMES[useColorScheme() === 'dark' ? 'dark' : 'light'].semantic.surfaceCanvas;
   useSweepLeftoverTakes();
   useEffect(() => {
     const timer = setTimeout(() => setTimedOut(true), FONT_WAIT_MS);
@@ -51,18 +53,20 @@ export default function RootLayout() {
   }, []);
   // Plain canvas while fonts load (the native splash stays until the first frame).
   if (!fontsLoaded && !fontError && !timedOut) {
-    return <View style={{ flex: 1, backgroundColor: semantic.surfaceCanvas }} />;
+    return <View style={{ flex: 1, backgroundColor: ground }} />;
   }
   return (
+    <ThemeProvider>
     <SessionProvider session={getAppSession()}>
-      <StatusBar style="dark" />
+      {/* auto: dark icons on the light theme, light ones on the dark theme. */}
+      <StatusBar style="auto" />
       <ExpiredSessionRedirect />
       <ReminderSync />
       <MotionSetting />
       <Stack
         screenOptions={({ route }) => ({
           headerShown: false,
-          contentStyle: { backgroundColor: semantic.surfaceCanvas },
+          contentStyle: { backgroundColor: ground },
           // Q551: a transition of the whole screen would hide the mark sliding in the tab bar.
           animation: route.name.replace(/\/index$/, '') === pressedTab ? 'none' : 'default',
         })}
@@ -72,5 +76,6 @@ export default function RootLayout() {
         <Stack.Screen name="exam/attempt/[attemptId]" options={{ gestureEnabled: false }} />
       </Stack>
     </SessionProvider>
+    </ThemeProvider>
   );
 }

@@ -48,7 +48,7 @@ export function DictionaryBar({
 }) {
   return (
     <View style={styles.bar}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <BarButton icon={backIcon} size={22} label={backLabel} onPress={onBack} />
       {title ? (
         <Text accessibilityRole="header" style={styles.title}>

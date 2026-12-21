@@ -52,7 +52,7 @@ export default function UnitScreen() {
   }
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <LessonAudioProvider>{content}</LessonAudioProvider>
     </SafeAreaView>
   );
