@@ -895,6 +895,25 @@ describe('L-P14: assistant', () => {
   });
 });
 
+describe('L-P15: profile and consent', () => {
+  it('name colours by their --lp-* tokens', () => {
+    const scope =
+      /\.(profile|privacy-rights|privacy-switches|consent)([_ :.,[-]|$)/u;
+    const old =
+      /var\(--(cream|sand|jade|stone|slate|ink|navy)-\d+\)|var\(--paper\)|var\(--white\)|#[0-9a-f]{3,6}\b/u;
+    const found = [
+      'learner.css',
+      'learner-web.css',
+      'learner-web-legal.css',
+    ].flatMap((file) =>
+      declarations(readFileSync(resolve(learnerDir, file), 'utf8'))
+        .filter(({ selector, decl }) => scope.test(selector) && old.test(decl))
+        .map(({ selector, decl }) => `${file}: ${selector} ${decl}`),
+    );
+    expect(found).toEqual([]);
+  });
+});
+
 describe('UI-UP 2b2: mock exam and placement W-xx', () => {
   const files = [
     'learner.css',

@@ -1247,10 +1247,10 @@
     height: 96px;
     margin: var(--sp-6) var(--sp-6) var(--sp-6) var(--sp-8);
     border-radius: 50%;
-    background: var(--jade-100);
+    background: var(--lp-faint);
     border: 3px solid var(--surface-card);
-    box-shadow: 0 0 0 2px var(--jade-200);
-    color: var(--navy-900);
+    box-shadow: 0 0 0 2px var(--lp-grid);
+    color: var(--lp-ink);
   }
 
   .learner-app .profile__avatar .icon {
