@@ -628,13 +628,6 @@
   min-height: 44px;
 }
 
-.learner-app .privacy-dialog .btn--danger {
-  border: 0;
-  /* AA contrast with white text (Q42), as .ext-dialog. */
-  background: var(--cinnabar-700);
-  color: var(--white);
-}
-
 .learner-app .privacy-rights__chev {
   flex: none;
   color: var(--text-muted);

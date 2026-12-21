@@ -203,6 +203,36 @@
     animation: mo-fade-out var(--dur-fast) var(--lp-ease) forwards;
   }
 
+  /* L-F2b2: buttons and fields. Colours change in 150ms; a button lifts 1px
+     under a mouse and sinks on press. The focus ring shows at once (W-25). */
+  .learner-app :is(.btn, .icon-btn) {
+    transition:
+      background-color var(--dur-fast),
+      border-color var(--dur-fast),
+      color var(--dur-fast),
+      transform var(--dur-fast) var(--lp-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .learner-app .btn:is(.btn--primary, .btn--danger, .btn--outline):hover {
+      transform: translateY(-1px);
+    }
+  }
+  .learner-app :is(.btn, .icon-btn):active {
+    transform: scale(0.97);
+  }
+  .learner-app .input {
+    transition:
+      border-color var(--dur-fast),
+      background-color var(--dur-fast);
+  }
+  /* The knob springs a little past its place. */
+  .learner-app .switch span {
+    transition: background-color var(--dur);
+  }
+  .learner-app .switch span::before {
+    transition: transform 250ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+
   /* Toast: in 300ms. It leaves at once: an exit timed here would not start
      again when a page reuses the box for a second message (sign-in). */
   .learner-app .toast {

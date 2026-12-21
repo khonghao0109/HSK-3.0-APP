@@ -212,6 +212,11 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
         contrast(name, '--surface-brand', side),
         name,
       ).toBeGreaterThanOrEqual(4.5);
+    for (const name of ['--action-danger', '--action-danger-hover'])
+      expect(
+        contrast('--action-danger-text', name, side),
+        name,
+      ).toBeGreaterThanOrEqual(4.5);
     for (const name of ['--action-primary', '--action-primary-hover'])
       expect(
         contrast('--action-primary-text', name, side),
@@ -747,6 +752,59 @@ describe('learner-motion.css (Q423)', () => {
       expect(atRules).toEqual([
         '@media (prefers-reduced-motion: no-preference)',
       ]);
+  });
+
+  it('L-F2b2: buttons, fields and switches move only when motion is allowed', () => {
+    const moving = decls.filter(
+      ({ selector, decl }) =>
+        /\.(btn|icon-btn|input|switch)\b/u.test(selector) &&
+        /^(transition|transform)/u.test(decl),
+    );
+    expect(moving.length).toBeGreaterThanOrEqual(6);
+    for (const { selector, atRules } of moving)
+      expect(atRules[0], selector).toBe(
+        '@media (prefers-reduced-motion: no-preference)',
+      );
+    const lift = moving.find(
+      ({ decl }) => decl === 'transform: translateY(-1px)',
+    );
+    expect(lift?.atRules).toContain(
+      '@media (hover: hover) and (pointer: fine)',
+    );
+    // Nothing outside this sheet moves them.
+    expect(
+      allLearnerCss
+        .filter(({ file }) => file !== 'learner-motion.css')
+        .flatMap(({ file, source }) =>
+          declarations(source)
+            .filter(
+              ({ selector, decl }) =>
+                /\.learner-app \.(btn|icon-btn|input|switch span)(::before)?$/u.test(
+                  selector.trim(),
+                ) && decl.startsWith('transition'),
+            )
+            .map(({ selector }) => `${file}: ${selector}`),
+        ),
+    ).toEqual([]);
+  });
+
+  it('L-F2b2: one danger button, from the token', () => {
+    expect(ruleDecls('.learner-app .btn--danger')).toContain(
+      'background: var(--action-danger)',
+    );
+    const local = allLearnerCss.flatMap(({ file, source }) =>
+      declarations(source)
+        .filter(
+          ({ selector, decl }) =>
+            /danger/u.test(selector) &&
+            /^background(-color)?:/u.test(decl) &&
+            !/var\(--(action-danger|ob-danger|au-danger|feedback|red|state)/u.test(
+              decl,
+            ),
+        )
+        .map(({ selector, decl }) => `${file}: ${selector} ${decl}`),
+    );
+    expect(local).toEqual([]);
   });
 
   it('moves only transform and opacity', () => {

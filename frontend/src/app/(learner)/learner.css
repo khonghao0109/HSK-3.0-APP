@@ -191,6 +191,10 @@
   --action-primary: var(--jade-800);
   --action-primary-hover: var(--jade-900);
   --action-primary-text: light-dark(#ffffff, #06211c);
+  /* L-F2b2: the one danger button (Xoá, Thoát, Bỏ theo dõi), text ≥ 4,5:1. */
+  --action-danger: light-dark(#c2410c, #ff9a82);
+  --action-danger-hover: light-dark(#9a3412, #ffb8a5);
+  --action-danger-text: light-dark(#ffffff, #3b1f20);
   --action-info: var(--blue-600);
 
   --status-success: var(--jade-600);
@@ -516,15 +520,7 @@ html:has(.learner-app) {
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
-  transition:
-    background var(--dur-fast),
-    border-color var(--dur-fast),
-    transform var(--dur-fast);
   -webkit-tap-highlight-color: transparent;
-}
-
-.learner-app .btn:active {
-  transform: translateY(1px);
 }
 
 .learner-app .btn--block {
@@ -564,11 +560,21 @@ html:has(.learner-app) {
 }
 
 .learner-app .btn--outline:hover {
-  border-color: var(--border-strong);
+  border-color: var(--lp-accent);
+  background: var(--lp-faint);
 }
 
-.learner-app .btn[disabled],
-.learner-app .btn[aria-disabled='true'] {
+.learner-app .btn--danger {
+  border: 0;
+  background: var(--action-danger);
+  color: var(--action-danger-text);
+}
+
+.learner-app .btn--danger:hover {
+  background: var(--action-danger-hover);
+}
+
+.learner-app .btn:is([disabled], [aria-disabled='true']) {
   opacity: 0.5;
   pointer-events: none;
 }
@@ -628,8 +634,15 @@ html:has(.learner-app) {
   background: var(--surface-card);
   color: var(--text-strong);
   font-size: var(--fs-md);
-  /* W-25: the Q12 focus ring shows at once, so no box-shadow transition. */
-  transition: border-color var(--dur-fast);
+}
+
+.learner-app .input:hover:not(:focus, :disabled) {
+  border-color: var(--lp-muted);
+}
+
+.learner-app .input:disabled {
+  background: var(--lp-band);
+  color: var(--text-muted);
 }
 
 .learner-app .input::placeholder {
@@ -638,7 +651,7 @@ html:has(.learner-app) {
 
 .learner-app .input:focus {
   outline: none;
-  border-color: var(--jade-600);
+  border-color: var(--lp-accent);
   box-shadow: var(--focus-ring);
 }
 
@@ -664,7 +677,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .input[aria-invalid='true'] {
-  border-color: var(--red-600);
+  border-color: var(--action-danger);
 }
 
 .learner-app .alert {
@@ -1403,8 +1416,8 @@ html:has(.learner-app) {
 .learner-app select.input {
   appearance: none;
   padding-right: 2.5rem;
-  /* %236b625c in the data URI is --stone-600 (var() cannot be used inside url()). */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b625c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  /* %2351606a in the data URI is the light --lp-muted (no var() inside url()). */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2351606a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.9rem center;
 }
@@ -1517,7 +1530,6 @@ html:has(.learner-app) {
   background: var(--control-track-off);
   position: relative;
   pointer-events: none;
-  transition: background var(--dur);
 }
 
 .learner-app .switch span::before {
@@ -1530,11 +1542,10 @@ html:has(.learner-app) {
   border-radius: 50%;
   background: var(--white);
   box-shadow: var(--shadow-switch-knob);
-  transition: transform var(--dur);
 }
 
 .learner-app .switch input:checked + span {
-  background: var(--jade-600);
+  background: var(--lp-accent);
 }
 
 .learner-app .switch input:checked + span::before {
@@ -7049,11 +7060,7 @@ html:has(.learner-app) {
 
 .learner-app .ext-dialog .btn--danger {
   min-height: 44px;
-  border: 0;
   border-radius: 10px;
-  /* AA contrast with white text (Q42): cinnabar-700, not 600. */
-  background: var(--cinnabar-700);
-  color: var(--white);
   font: inherit;
   font-weight: 500;
 }
@@ -9877,8 +9884,8 @@ html:has(.learner-app) {
 
 /* Q93: the mockup red-600 is below 4.5:1 with white; the darker red passes. */
 .learner-app .pt-danger {
-  background: var(--ex-wrong-text);
-  color: var(--white);
+  background: var(--action-danger);
+  color: var(--action-danger-text);
 }
 
 @media (forced-colors: active) {

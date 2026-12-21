@@ -236,7 +236,6 @@
 /* Hộp thoại bỏ theo dõi: đỏ #b3261e cho chữ trắng ≥ 4,5:1 (PO 24/11). */
 .learner-app .crs-dialog .crs-danger {
   padding: 0 var(--sp-5);
-  background: #b3261e;
 }
 
 .learner-app .crs-dialog .btn--outline {
