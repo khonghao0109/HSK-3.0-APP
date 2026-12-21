@@ -5954,7 +5954,7 @@ html:has(.learner-app) {
   gap: var(--sp-1);
   height: 1.5625rem;
   padding: 0 var(--sp-2) 0 var(--sp-3);
-  border: 1px solid var(--slate-300);
+  border: 1px solid var(--lp-line);
   border-radius: 0.625rem;
   color: var(--white);
   font-size: 0.75rem;
@@ -6134,7 +6134,7 @@ html:has(.learner-app) {
   gap: 4px;
   padding: 2px var(--sp-2);
   border-radius: 6px;
-  background: var(--navy-100);
+  background: var(--lp-faint);
   color: var(--lp-ink);
   font-size: var(--fs-xs);
   font-weight: 600;

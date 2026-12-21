@@ -626,6 +626,18 @@ describe('UI-UP 2b2: mock exam and placement W-xx', () => {
     );
   });
 
+  it('L-P10: exam intro and result rules use --lp-* names', () => {
+    const old =
+      /var\(--(cream|sand|jade|stone|slate|ink|navy)-\d+\)|var\(--paper\)/u;
+    expect(
+      all
+        .filter(
+          ({ selector, decl }) => /\.ex[ir]-/u.test(selector) && old.test(decl),
+        )
+        .map(({ selector, decl }) => `${selector}: ${decl}`),
+    ).toEqual([]);
+  });
+
   it('W-21: the exam list chips and the sort pill have a 44px touch target', () => {
     const list = 'learn/exam/exam-list.css';
     const px = (decl: string) => {
