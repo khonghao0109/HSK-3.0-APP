@@ -197,6 +197,11 @@ test.describe('Admin người dùng (M5.3)', () => {
     await expect(cells.nth(1)).toHaveText('Người học');
     await expect(cells.nth(2)).toHaveText(emails.role);
     await expect(cells.nth(3)).toHaveText('Hoạt động');
+    // A-P6: trạng thái hoạt động theo màu accent (Q550).
+    await expect(cells.nth(3).locator('.uo-status')).toHaveCSS(
+      'color',
+      'rgb(6, 122, 96)',
+    );
     await expect(cells.nth(4)).toHaveText(ROLE_LAST_LOGIN_LABEL);
     await expect(
       cells.nth(5).getByRole('button', { name: 'Đổi vai trò' }),
