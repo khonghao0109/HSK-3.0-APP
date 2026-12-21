@@ -8,10 +8,10 @@ import { useMedia } from '@/features/motion/use-media';
 import { cursorOnRoute } from './cursor-route';
 
 /** Q545: the calls to action the ring gives way to. */
-const MERGE = '.btn--primary, .w-btn--primary, .lesson-cta';
+export const MERGE = '.btn--primary, .w-btn--primary, .lesson-cta';
 
 /** A mouse, and motion allowed; else the cursor code is not even loaded. */
-const WANTED =
+export const WANTED =
   '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
 
 /**

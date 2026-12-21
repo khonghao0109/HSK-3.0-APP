@@ -14,6 +14,7 @@ import {
 } from '@/features/legal/consent-values';
 import { getUserConsents } from '@/features/legal/legal-documents-service';
 import { safeReturnTo } from '@/lib/api/learner-session-failure';
+import { PublicCursor } from '@/features/learner-shell/public-cursor';
 
 export const metadata: Metadata = {
   title: 'Điều khoản & quyền riêng tư',
@@ -70,6 +71,7 @@ export default async function ConsentPage({
 
   return (
     <div className="w-public consent-page">
+      <PublicCursor />
       <header className="w-pubnav w-only">
         <LearnerBrand href="/" />
       </header>

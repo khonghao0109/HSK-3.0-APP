@@ -2791,8 +2791,9 @@
     gap: var(--sp-6);
     height: 72px;
     padding: 0 var(--w-pad);
-    background: var(--surface-card);
-    border-bottom: 1px solid var(--border-default);
+    background: color-mix(in srgb, var(--lp-card) 88%, transparent);
+    backdrop-filter: blur(12px) saturate(1.2);
+    border-bottom: 1px solid var(--lp-line);
     color: var(--text-strong);
   }
 

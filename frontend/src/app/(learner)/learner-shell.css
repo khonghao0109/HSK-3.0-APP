@@ -41,6 +41,8 @@
 
 /* Custom cursor (Q543, features/motion/cursor.ts). The system cursor hides
    only while this one shows. No colour transitions: a new theme applies at once. */
+.learner-app[data-cursor],
+.learner-app[data-cursor] *,
 .learner-app [data-cursor],
 .learner-app [data-cursor] * {
   /* Controls set their own cursor, some with longer selectors. */
@@ -127,8 +129,10 @@
     color: var(--action-primary-text);
   }
 }
-/* Only the footer of `/` is navy; learner pages have light <footer>s. */
-.learner-app .lp2 .lp2-cursor[data-on='footer'] {
+/* Navy footers: `/` and the public pages (PublicCursor runs on the root);
+   the <footer>s inside `/learn` are light. */
+.learner-app .lp2 .lp2-cursor[data-on='footer'],
+.learner-app[data-cursor] > .lp2-cursor[data-on='footer'] {
   color: var(--white);
 }
 /* A filled button or chip must not swallow the dot (no calls to action there). */

@@ -276,6 +276,42 @@ test.describe('Learner cursor (Q543, Q545) @web', () => {
     await expect(frame(page)).not.toHaveCSS('cursor', 'none');
   };
 
+  test('runs on the public pages as well (L-F2c)', async ({ page }) => {
+    for (const route of [
+      '/terms',
+      '/privacy',
+      '/reminders/off',
+      '/missing-page',
+    ]) {
+      await page.goto(route);
+      await expect(async () => {
+        await page.mouse.move(640, 300);
+        await page.mouse.move(660, 300);
+        await expect(page.locator('.learner-app')).toHaveCSS('cursor', 'none', {
+          timeout: 200,
+        });
+      }, route).toPass({ timeout: 10_000 });
+      await expect(page.locator('.lp2-cursor'), route).toHaveClass(/is-on/u);
+      // Over the navy footer the ring turns white.
+      const footer = page.locator('footer.w-footer');
+      if (await footer.isVisible()) {
+        await footer.hover();
+        await expect(page.locator('.lp2-cursor')).toHaveAttribute(
+          'data-on',
+          'footer',
+        );
+        await expect(page.locator('.lp2-cursor')).toHaveCSS(
+          'color',
+          'rgb(255, 255, 255)',
+        );
+      }
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/terms');
+    await page.mouse.move(640, 300);
+    await expect(page.locator('.lp2-cursor')).toHaveCount(0);
+  });
+
   test('frames a menu item, melts on a call to action, gives fields back', async ({
     page,
     baseURL,
