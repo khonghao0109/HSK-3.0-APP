@@ -387,7 +387,7 @@
 
   /* Q79: số lớn giữ màu mẫu, chữ "phút" cinnabar-700 (5,18:1). */
   .learner-app .w-public .obw-minute--fast b {
-    color: var(--cinnabar-500);
+    color: var(--cinnabar-700);
   }
 
   .learner-app .w-public .obw-minute--fast > span {
