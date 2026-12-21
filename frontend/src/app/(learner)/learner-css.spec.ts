@@ -886,6 +886,14 @@ describe('L-P14: assistant', () => {
   const decls = declarations(
     readFileSync(resolve(learnerDir, 'learn/assistant/assistant.css'), 'utf8'),
   );
+  it('keeps the h1 in a chat on narrow screens, hidden from sight only', () => {
+    const head = decls.filter(({ selector }) =>
+      selector.includes('.ast-list.is-secondary) .ast-pagehead'),
+    );
+    expect(head.map(({ decl }) => decl)).not.toContain('display: none');
+    expect(head.map(({ decl }) => decl)).toContain('clip-path: inset(50%)');
+  });
+
   it('has no navy bubble, hex colour or old palette name', () => {
     const bad =
       /surface-brand|var\(--white\)|#[0-9a-f]{3,6}\b|var\(--(cream|sand|jade|stone|slate|ink)-\d+\)|999px/u;
