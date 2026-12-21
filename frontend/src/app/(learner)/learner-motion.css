@@ -261,9 +261,10 @@
     }
   }
 
-  /* L-P3: a unit row of the lesson page nudges right under a mouse; the
+  /* L-P3, L-P6b: a unit row of the lesson page and a row of the mistakes
+     book nudge right under a mouse; the
      start button lifts as the other primary buttons do (L-F2b2). */
-  .learner-app a.lu-row,
+  .learner-app :is(a.lu-row, a.mk-row),
   .learner-app .lesson-cta {
     transition:
       transform var(--dur-fast) var(--lp-ease),
@@ -271,7 +272,7 @@
       background-color var(--dur-fast);
   }
   @media (hover: hover) and (pointer: fine) {
-    .learner-app a.lu-row:not(.is-locked):hover {
+    .learner-app :is(a.lu-row:not(.is-locked), a.mk-row):hover {
       transform: translateX(3px);
       border-color: var(--lp-accent);
     }

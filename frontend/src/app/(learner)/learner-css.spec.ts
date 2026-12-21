@@ -430,6 +430,32 @@ describe('L-P6a: review and the card session', () => {
   });
 });
 
+describe('L-P6b: mistakes book and its session', () => {
+  it('take every colour from a token with a light and a dark side', () => {
+    const mistakes = declarations(
+      readFileSync(
+        resolve(
+          process.cwd(),
+          'src/features/learner-mistakes/learner-mistakes.css',
+        ),
+        'utf8',
+      ),
+    );
+    expect(mistakes.length).toBeGreaterThan(50);
+    expect(
+      mistakes
+        .filter(
+          ({ decl, atRules }) =>
+            !atRules.some((rule) => rule.includes('forced-colors')) &&
+            /#[0-9a-f]{3,6}\b|var\(--(white|red|slate|blue)-?|rgb\(/iu.test(
+              decl,
+            ),
+        )
+        .map(({ selector, decl }) => `${selector} ${decl}`),
+    ).toEqual([]);
+  });
+});
+
 describe('UI-UP Pha 1 tokens', () => {
   it('Q428: primary buttons are jade-800 from the token, with no local overrides', () => {
     expect(tokens['--action-primary']).toBe('var(--jade-800)');
