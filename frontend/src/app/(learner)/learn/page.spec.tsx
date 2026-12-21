@@ -305,21 +305,27 @@ describe('LearnerHomePage', () => {
     expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
   });
 
-  it('lists the explore shortcuts in order, without "Trợ lý AI" when the chat is unavailable', async () => {
+  it('lists the explore shortcuts in order, with the AI tiles for every learner (Q560)', async () => {
     await renderHome(readyHome);
     const list = screen.getByRole('list', { name: 'Khám phá' });
-    // M4.5 B1: "Thi thử" is a real link; §1.3: no AI tile when unavailable.
+    // M4.5 B1: "Thi thử" is a real link; Q560: the AI tiles open the assistant.
     expect(
       within(list)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Thi thử', 'Video', 'Phát âm', 'Hỗ trợ']);
+    ).toEqual([
+      'Thi thử',
+      'Video',
+      'Phát âm',
+      'Trợ lý AI',
+      'Hội thoại',
+      'Hỗ trợ',
+    ]);
     expect(
       within(list)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['Đọc hiểu', 'Tài liệu', 'Hội thoại', 'Nhận diện chữ']);
-    expect(within(list).queryByText('Trợ lý AI')).toBeNull();
+    ).toEqual(['Đọc hiểu', 'Tài liệu', 'Nhận diện chữ']);
     expect(within(list).getByRole('link', { name: 'Thi thử' })).toHaveAttribute(
       'href',
       '/learn/exam',
@@ -341,15 +347,12 @@ describe('LearnerHomePage', () => {
     );
   });
 
-  it.each(['Đọc hiểu', 'Tài liệu', 'Hội thoại'])(
-    'toasts from "%s" when the chat is unavailable',
-    async (name) => {
-      await renderHome(readyHome);
-      const list = screen.getByRole('list', { name: 'Khám phá' });
-      fireEvent.click(within(list).getByRole('button', { name }));
-      expect(screen.getByText('Tính năng sắp ra mắt.')).toHaveClass('toast');
-    },
-  );
+  it.each(['Đọc hiểu', 'Tài liệu'])('toasts from "%s"', async (name) => {
+    await renderHome(readyHome);
+    const list = screen.getByRole('list', { name: 'Khám phá' });
+    fireEvent.click(within(list).getByRole('button', { name }));
+    expect(screen.getByText('Tính năng sắp ra mắt.')).toHaveClass('toast');
+  });
 
   it('Q457: "Nhận diện chữ" is an app-only entry and says so', async () => {
     await renderHome(readyHome);
@@ -363,8 +366,7 @@ describe('LearnerHomePage', () => {
     expect(screen.queryByText('Tính năng sắp ra mắt.')).toBeNull();
   });
 
-  it('links the "Trợ lý AI" tile in place when the chat is available', async () => {
-    vi.mocked(readAiAvailable).mockResolvedValue(true);
+  it('links the "Trợ lý AI" tile in place', async () => {
     await renderHome(readyHome);
     const list = screen.getByRole('list', { name: 'Khám phá' });
     expect(

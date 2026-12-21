@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { readAiAvailable } from '@/features/learner-ai/ai-status-server';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 import { loadHomeCourse } from '@/features/learner-course/course-page-data';
 import {
@@ -48,7 +47,7 @@ const EXPLORE: ReadonlyArray<{
   label: string;
   icon: string;
   href?: string;
-  /** Q530: a link only while the chat is available; otherwise it toasts. */
+  /** Q530, Q560: the assistant, open or locked. */
   aiHref?: string;
   /** Q457: only in the app, so its toast says so. */
   appOnly?: true;
@@ -108,10 +107,11 @@ export default async function LearnerHomePage() {
   // C3b-UI: /learning/home is unchanged; the course block reads A.7c itself.
   const courses = await loadHomeCourse(session.token);
   if (courses === 'auth') redirect('/sign-in');
-  // chat-spec §1.3: the AI tile exists only while the server says available.
-  const explore = (await readAiAvailable())
-    ? EXPLORE.map((item) => ({ ...item, href: item.href ?? item.aiHref }))
-    : EXPLORE.filter((item) => item.href !== '/learn/assistant');
+  // Q560: the AI tiles always open the assistant; it is locked without access.
+  const explore = EXPLORE.map((item) => ({
+    ...item,
+    href: item.href ?? item.aiHref,
+  }));
 
   const { dailyGoal, continueLesson } = home;
   const nextId =

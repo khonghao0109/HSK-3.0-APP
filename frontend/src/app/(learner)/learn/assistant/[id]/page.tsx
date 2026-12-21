@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 
 import { parseAsk } from '@/features/learner-ai/ai-ask';
-import { readAiAvailable } from '@/features/learner-ai/ai-status-server';
+import { readAiStatus } from '@/features/learner-ai/ai-status-server';
 import { AssistantPanel } from '@/features/learner-ai/assistant-panel';
 import { getServerLearnerSession } from '@/features/learner-auth/server-learner-session';
 
@@ -19,7 +19,10 @@ export default async function AssistantConversationPage({
   if (ask === null) notFound();
   const session = await getServerLearnerSession();
   if (session.state !== 'learner' || !session.token) redirect('/sign-in');
-  if (!(await readAiAvailable())) notFound();
+  // Q560: without AI access every chat address shows the locked page.
+  const status = await readAiStatus();
+  if (!status) throw new Error('AI status unavailable');
+  if (!status.available) redirect('/learn/assistant');
   return (
     <AssistantPanel conversationId={id === 'new' ? id : Number(id)} ask={ask} />
   );

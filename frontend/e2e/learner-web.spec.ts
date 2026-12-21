@@ -118,7 +118,8 @@ function toast(page: Page): Locator {
 // `.learn-grid` both resolve `repeat(4, minmax(0, 1fr))` to four tracks at
 // 1280 and 1440.
 const SAMPLE_CONTENT_MAX = 1200;
-const SAMPLE_HOME_COLUMNS = 4;
+// Q560 (TL 21/12): the nine tiles (with Trợ lý AI) sit in 3 full rows of 3.
+const SAMPLE_HOME_COLUMNS = 3;
 const MAIN_ROUTES = ['/learn', '/learn/path', '/learn/profile'];
 
 type MainMeasure = {
@@ -427,8 +428,10 @@ test.describe('Learner web frame (M2.10a) @web', () => {
       await expect(link).toHaveAttribute('href', href);
       await expect(link.locator('.w-tag')).toHaveCount(0);
     }
-    // chat-spec §1.3: the e2e learner has no AI access, so no item at all.
-    await expect(side.getByText('Trợ lý AI')).toHaveCount(0);
+    // Q560: shown without AI access too; the assistant page is locked.
+    await expect(
+      side.getByRole('link', { name: 'Trợ lý AI', exact: true }),
+    ).toHaveAttribute('href', '/learn/assistant');
     const soon = side.getByRole('button', { name: 'Đọc hiểu Sắp có' });
     await expect(soon.locator('.w-tag')).toHaveText('Sắp có');
     await soon.click();
@@ -747,7 +750,7 @@ test.describe('Learner web frame (M2.10a) @web', () => {
     console.log(`M2.10a 1a :: ${measured.join(' | ')}`);
   });
 
-  test('grids: Khám phá 4 columns; the path trail a centred column ≤ 640px', async ({
+  test('grids: Khám phá 3 columns; the path trail a centred column ≤ 640px', async ({
     page,
     baseURL,
   }) => {
@@ -764,7 +767,7 @@ test.describe('Learner web frame (M2.10a) @web', () => {
       expect
         .soft(
           explore.length,
-          `Khám phá columns at ${width} (web/home.html ${SAMPLE_HOME_COLUMNS})`,
+          `Khám phá columns at ${width} (Q560: ${SAMPLE_HOME_COLUMNS})`,
         )
         .toBe(SAMPLE_HOME_COLUMNS);
     }

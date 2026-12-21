@@ -54,13 +54,13 @@ export function LearnerSidebarSection({
   return null;
 }
 
-type SidebarProps = { ai: boolean; learner: ShellLearner | null };
+type SidebarProps = { learner: ShellLearner | null };
 
 /**
  * Web sidebar of the `.w-app` frame from 1024px (Q81): a floating card since
  * Q545. Hidden below 1024px, where the tab bar stays. No sign-out here (Q82).
  * The learner block opens "Hồ sơ"; there is no avatar API, so it shows the
- * first letter of the name. `ai` and `learner` are the layout's server reads.
+ * first letter of the name. `learner` is the layout's server read.
  *
  * M2.10d F5: it is rendered on every `/learn` page, the player screens
  * included (their `.w-focus` frame hides it with CSS). Deciding from the URL
@@ -76,7 +76,7 @@ export function LearnerSidebar(props: SidebarProps) {
   );
 }
 
-function SidebarCard({ ai, learner }: SidebarProps) {
+function SidebarCard({ learner }: SidebarProps) {
   const pathname = usePathname();
   const override = useSyncExternalStore(
     subscribeSection,
@@ -198,17 +198,15 @@ function SidebarCard({ ai, learner }: SidebarProps) {
           <NavPending />
         </Link>
         <SoonButton icon="book-marked" label="Đọc hiểu" />
-        {/* chat-spec §1.3: no entry at all unless the server says available. */}
-        {ai && (
-          <Link
-            href="/learn/assistant"
-            aria-current={onAssistant ? 'page' : undefined}
-          >
-            <Icon name="sparkles" />
-            Trợ lý AI
-            <NavPending />
-          </Link>
-        )}
+        {/* Q560: always shown; /learn/assistant is locked without access. */}
+        <Link
+          href="/learn/assistant"
+          aria-current={onAssistant ? 'page' : undefined}
+        >
+          <Icon name="sparkles" />
+          Trợ lý AI
+          <NavPending />
+        </Link>
       </nav>
       <div className="w-side__spacer" />
       <nav className="w-nav" aria-label="Khác">

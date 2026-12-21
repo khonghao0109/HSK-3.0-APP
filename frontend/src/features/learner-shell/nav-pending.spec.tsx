@@ -18,7 +18,7 @@ vi.mock('next/link', async (importOriginal) => ({
 function renderNav() {
   render(
     <LearnerToastProvider>
-      <LearnerSidebar ai={false} learner={null} />
+      <LearnerSidebar learner={null} />
       <LearnerTabBar />
     </LearnerToastProvider>,
   );

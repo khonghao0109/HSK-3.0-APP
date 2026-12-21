@@ -598,3 +598,25 @@
   align-items: center;
   gap: var(--sp-2);
 }
+
+/* ---------- Q560: khoá khi tài khoản chưa có quyền AI ---------- */
+.learner-app .ast-beta {
+  display: inline-block;
+  margin-left: var(--sp-2);
+  font-family: var(--font-sans);
+  vertical-align: middle;
+}
+
+.learner-app .ast-locked__note {
+  padding: var(--sp-5);
+  font-size: var(--fs-md);
+  color: var(--text-body);
+}
+
+.learner-app .ast-locked__compose {
+  opacity: 0.55;
+}
+
+.learner-app .ast-locked .ast-input {
+  text-overflow: ellipsis;
+}

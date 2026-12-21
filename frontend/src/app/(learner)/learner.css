@@ -2481,21 +2481,15 @@ html:has(.learner-app) {
 }
 
 /* "Khám phá" shortcuts: not in the 02-01 image (README, PO decisions). */
+/* Q560: nine tiles (with "Trợ lý AI"), three full rows of three. */
 .learner-app .home-explore {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 8px 4px;
   background: var(--surface-card);
   border: 1px solid var(--border-default);
   border-radius: 14px;
-}
-
-/* Below 300px four tiles are narrower than a 44px target; use three. */
-@media (max-width: 299px) {
-  .learner-app .home-explore {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 .learner-app .home-explore button,

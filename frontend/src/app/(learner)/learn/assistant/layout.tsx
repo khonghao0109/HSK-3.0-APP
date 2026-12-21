@@ -8,10 +8,7 @@ import { LearnerWebTopbar } from '@/features/learner-shell/learner-web-topbar';
 
 import './assistant.css';
 
-// chat-spec §1.3: when the chat is off nothing here may mention it.
-export async function generateMetadata(): Promise<Metadata> {
-  return (await readAiAvailable()) ? { title: AI_TEXT.title } : {};
-}
+export const metadata: Metadata = { title: AI_TEXT.title };
 
 /** M7.4d2 A2 (web/assistant.html, Q411): page head, list and the chat panel. */
 export default async function AssistantLayout({
@@ -19,7 +16,23 @@ export default async function AssistantLayout({
 }: {
   children: ReactNode;
 }) {
-  if (!(await readAiAvailable())) return children;
+  // Q560: without AI access the page is locked (no list, no chat).
+  if (!(await readAiAvailable()))
+    return (
+      <>
+        <LearnerWebTopbar />
+        <main className="ast ast--locked">
+          <div className="ast-pagehead">
+            <h1 className="ast-h1">
+              {AI_TEXT.title}
+              <span className="ast-tag ast-beta">{AI_TEXT.beta}</span>
+            </h1>
+            <p className="ast-lead">{AI_TEXT.lead}</p>
+          </div>
+          {children}
+        </main>
+      </>
+    );
   return (
     <>
       <LearnerWebTopbar />

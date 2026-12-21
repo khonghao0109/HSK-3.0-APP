@@ -26,6 +26,9 @@ export const AI_TEXT = {
   copy: 'Sao chép',
   copied: 'Đã sao chép',
   copyFailed: 'Không sao chép được',
+  // Q560: a learner without AI access sees the entry, locked.
+  beta: 'Đang thử nghiệm',
+  lockedNote: 'Trợ lý AI đang thử nghiệm, chưa mở cho tài khoản của bạn.',
 } as const;
 
 const KINDS = ['assistant', 'roleplay', 'explain', 'coach'] as const;
