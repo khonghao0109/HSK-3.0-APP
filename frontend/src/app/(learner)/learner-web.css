@@ -512,7 +512,7 @@
   /* `.w-content`: 1200px of content plus the 40px gutters. */
   .learner-app
     :where(.app:has(> .w-top))
-    > :where(header, main, aside):not(.w-top) {
+    > :where(header, main, aside, .home-hero):not(.w-top) {
     width: 100%;
     max-width: calc(var(--w-max) + 2 * var(--w-pad));
     margin-inline: auto;

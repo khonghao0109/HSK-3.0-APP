@@ -43,7 +43,7 @@
   --cinnabar-700: #c2410c;
   --red-700: #c0392b;
   --red-600: #e0453a;
-  --red-100: #fdeceb;
+  --red-100: light-dark(#fdeceb, #3b1f20);
   --amber-500: #f5b40a;
   --amber-100: #fff4d6;
   --orange-500: #f08a24;
@@ -164,7 +164,10 @@
   --text-on-brand-accent: #bfe9dc; /* Jade text on navy, in both themes. */
   --text-brand: var(--jade-700);
   --text-accent-cn: var(--cinnabar-600);
-  --text-danger: var(--red-700); /* 5,4:1 trên trắng; red-600 chỉ 4,1:1 */
+  /* Light = --red-700 (5,4:1 on white; red-600 only 4,1:1), dark as --feedback-wrong-text (L-Z). */
+  --text-danger: light-dark(#c0392b, #ffb0a8);
+  /* styles.css has only the light side (admin). */
+  --ink-700: light-dark(#2a5878, #9fb6b1);
 
   --border-default: var(--sand-300);
   --border-strong: var(--sand-400);

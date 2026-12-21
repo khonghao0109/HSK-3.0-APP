@@ -124,7 +124,9 @@ export default async function LearnerHomePage() {
   return (
     <>
       <LearnerWebTopbar streakDays={home.streakDays} />
-      <header className="home-hero">
+      {/* A named section, not a header: from 1024px the web top bar is the
+          banner, and two would repeat the landmark (axe). */}
+      <section className="home-hero" aria-labelledby="home-hero-title">
         <div className="home-hero__top">
           <Link className="home-hero__logo" href="/learn">
             Hán Lộ
@@ -146,11 +148,11 @@ export default async function LearnerHomePage() {
             <Icon name="user" />
           </Link>
           <div>
-            <h1>Hôm nay</h1>
+            <h1 id="home-hero-title">Hôm nay</h1>
             <p>{homeDateLabel(new Date())}</p>
           </div>
         </div>
-      </header>
+      </section>
 
       <main className="home-body mo-stagger">
         <div className="home-stats">

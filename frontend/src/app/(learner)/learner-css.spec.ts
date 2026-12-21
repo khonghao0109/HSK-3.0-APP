@@ -243,6 +243,24 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
     },
   );
 
+  it.each([
+    ['light', 0],
+    ['dark', 1],
+  ] as const)(
+    'L-Z: the shared danger text and ink-700 keep AA on the card in the %s theme',
+    (_, side) => {
+      expect(
+        contrast('--text-danger', '--lp-card', side),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast('--text-danger', '--red-100', side),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(contrast('--ink-700', '--lp-card', side)).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    },
+  );
+
   it('Q556: no phone title bar of the lesson, path, course, dictionary, review or legal pages is navy', () => {
     const bars = allLearnerCss.flatMap(({ file, source }) =>
       declarations(source)
