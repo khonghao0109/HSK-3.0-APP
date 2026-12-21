@@ -91,9 +91,9 @@
   text-decoration: none;
 }
 .learner-app .sw-chip[aria-current='true'] {
-  background: var(--jade-800);
-  border-color: var(--jade-800);
-  color: var(--white);
+  background: var(--action-primary);
+  border-color: var(--action-primary);
+  color: var(--action-primary-text);
   font-weight: 600;
 }
 
@@ -160,8 +160,8 @@
 }
 /* Mockup mobile badge--hsk inside .uxa-app. */
 .learner-app .sw-row__badge {
-  background: var(--jade-800);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
 }
 /* The speaker and its failure text (WordAudioButton's role=status) become
    row items: the text takes a full-width line under the row instead of
@@ -173,10 +173,10 @@
   grid-area: say;
   position: relative;
   z-index: 2;
-  color: var(--blue-600);
+  color: var(--info);
 }
 .learner-app .sw-row__say .icon-btn:hover {
-  background: var(--blue-100);
+  background: var(--info-bg);
 }
 .learner-app .sw-row__say [role='status'] {
   grid-column: 1 / -1;
@@ -251,7 +251,7 @@
     color: var(--text-strong);
   }
   .learner-app .sw-chip[aria-current='true'] {
-    color: var(--white);
+    color: var(--action-primary-text);
   }
 
   /* Bảng từ (mẫu .uxb-table--words): một lưới chung cho đầu cột và dòng. */

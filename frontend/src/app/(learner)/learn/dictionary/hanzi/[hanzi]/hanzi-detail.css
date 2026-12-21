@@ -139,7 +139,7 @@
   fill: var(--ink-900);
 }
 .learner-app .hz-page .is-now {
-  fill: var(--cinnabar-600);
+  fill: var(--action-danger);
 }
 .learner-app .hz-page .is-next {
   fill: var(--sand-300);

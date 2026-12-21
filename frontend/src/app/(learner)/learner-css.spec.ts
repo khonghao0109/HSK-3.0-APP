@@ -491,6 +491,31 @@ describe('L-P7a, L-P7b: dictionary search and word detail', () => {
   });
 });
 
+describe('L-P8: hanzi detail and Sổ từ', () => {
+  it('take every colour from a token with a light and a dark side', () => {
+    const pages = [
+      'learn/dictionary/hanzi/[hanzi]/hanzi-detail.css',
+      'learn/dictionary/saved/saved-words.css',
+    ].flatMap((file) =>
+      declarations(readFileSync(resolve(learnerDir, file), 'utf8')).map(
+        (one) => ({ ...one, file }),
+      ),
+    );
+    expect(pages.length).toBeGreaterThan(50);
+    expect(
+      pages
+        .filter(
+          ({ decl, atRules }) =>
+            !atRules.some((rule) => rule.includes('forced-colors')) &&
+            /#[0-9a-f]{3,6}\b|var\(--(white|slate|blue|cinnabar)-?|rgb\(/iu.test(
+              decl,
+            ),
+        )
+        .map(({ file, selector, decl }) => `${file}: ${selector} ${decl}`),
+    ).toEqual([]);
+  });
+});
+
 describe('UI-UP Pha 1 tokens', () => {
   it('Q428: primary buttons are jade-800 from the token, with no local overrides', () => {
     expect(tokens['--action-primary']).toBe('var(--jade-800)');
