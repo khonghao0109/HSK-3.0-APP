@@ -185,7 +185,7 @@ export default async function LearnerLayout({
             <circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" />
             <path
               d="m9 9 6 6M15 9l-6 6"
-              stroke="var(--white)"
+              stroke="var(--lp-card)"
               strokeWidth="2.2"
             />
           </symbol>
@@ -193,7 +193,7 @@ export default async function LearnerLayout({
             <circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" />
             <path
               d="m8 12.5 2.8 2.8L16.5 9.5"
-              stroke="var(--white)"
+              stroke="var(--lp-card)"
               strokeWidth="2.2"
             />
           </symbol>
@@ -283,7 +283,7 @@ export default async function LearnerLayout({
               stroke="none"
               d="M2 4.2c0-.66.54-1.2 1.2-1.2H8a4.2 4.2 0 0 1 3.2 1.48V21a3.6 3.6 0 0 0-2.7-1.2H3.2A1.2 1.2 0 0 1 2 18.6Zm20 0c0-.66-.54-1.2-1.2-1.2H16a4.2 4.2 0 0 0-3.2 1.48V21a3.6 3.6 0 0 1 2.7-1.2h5.3a1.2 1.2 0 0 0 1.2-1.2Z"
             />
-            <path d="M12 9.5v4" stroke="var(--white)" strokeWidth="2" />
+            <path d="M12 9.5v4" stroke="var(--lp-card)" strokeWidth="2" />
           </symbol>
           <symbol id="i-book-open-text" viewBox="0 0 24 24">
             <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2Z" />
@@ -358,7 +358,7 @@ export default async function LearnerLayout({
             <circle cx="12" cy="12" r="11" fill="currentColor" stroke="none" />
             <path
               d="m8.2 8.2 7.6 7.6M15.8 8.2l-7.6 7.6"
-              stroke="var(--white)"
+              stroke="var(--lp-card)"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth="2.6"

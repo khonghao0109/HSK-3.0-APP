@@ -267,6 +267,20 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
     },
   );
 
+  it('L-Z: a dark page under the frame, and icon marks that follow the theme', () => {
+    const shell = readFileSync(
+      resolve(learnerDir, 'learner-shell.css'),
+      'utf8',
+    );
+    expect(shell).toMatch(
+      /html:has\(\.learner-app\) \{[^}]*background: light-dark\(#f6f8fa, #0a1a1c\)/u,
+    );
+    // A filled icon draws its mark in the card colour: white on a near-white
+    // dark-theme circle would vanish.
+    const layout = readFileSync(resolve(learnerDir, 'layout.tsx'), 'utf8');
+    expect(layout).not.toContain('stroke="var(--white)"');
+  });
+
   it('Q556: no phone title bar of the lesson, path, course, dictionary, review or legal pages is navy', () => {
     const bars = allLearnerCss.flatMap(({ file, source }) =>
       declarations(source)

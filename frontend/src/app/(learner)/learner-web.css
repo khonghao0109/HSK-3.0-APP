@@ -578,16 +578,20 @@
     gap: var(--sp-6);
   }
 
+  /* One column up to 1279px: beside the next-lesson card the course card
+     keeps ~100px for its text at 1024 (review L-Z). */
   .learner-app .home-pair {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
     gap: var(--sp-6);
     margin-top: var(--sp-6);
   }
 
-  .learner-app .home-pair:not(:has(> .home-aside)) {
-    grid-template-columns: minmax(0, 1fr);
+  @media (min-width: 1280px) {
+    .learner-app .home-pair:has(> .home-aside) {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    }
   }
 
   .learner-app .home-aside {
@@ -610,7 +614,7 @@
     box-shadow: var(--shadow-card);
   }
 
-  .learner-app .home-next .btn {
+  .learner-app .home-next :is(.btn, .w-tag) {
     justify-self: start;
   }
 

@@ -15,6 +15,13 @@
    again later (learner-landing.css), so their own button wins at once. */
 html:has(.learner-app) {
   color-scheme: light dark;
+  /* styles.css paints html and body light; the frame may be shorter than the
+     page or the viewport. Literal values: html cannot read the tokens of
+     .learner-app (light = --surface-canvas, dark = --lp-bg). */
+  background: light-dark(#f6f8fa, #0a1a1c);
+}
+html:has(.learner-app) body {
+  background: transparent;
 }
 html:has(.learner-app[data-theme='light']) {
   color-scheme: light;
