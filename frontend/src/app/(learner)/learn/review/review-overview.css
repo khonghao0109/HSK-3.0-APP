@@ -2,20 +2,21 @@
    Mobile đo từ `docs/ui_reference/mobile/css/m03.css` (.rc-*), web từ
    `docs/ui_reference/web/css/ux-b.css` (.uxb-stat/.uxb-cal/.uxb-hist/
    .uxb-table) + web.css (.w-pagehead). Q269: ô chuỗi ngày thay bằng ô
-   "Sắp đến hạn" (3/7/14 ngày). Màu dùng token của learner.css. */
+   "Sắp đến hạn" (3/7/14 ngày). Màu dùng token của learner.css; L-P6a: các màu m03 và bậc lịch
+   ôn có cả hai theme. */
 
 .learner-app .app:has(> .rvo) {
   --m03-navy: var(--surface-brand);
-  --m03-canvas: #fefefe;
-  --m03-line-soft: #efedea;
-  --m03-ink: #101528;
-  --m03-jade: #0a8460;
+  --m03-canvas: var(--lp-bg);
+  --m03-line-soft: var(--lp-line);
+  --m03-ink: var(--lp-ink);
+  --m03-jade: var(--lp-accent);
   background: var(--m03-canvas);
-  --rvo-heat-1: #e3f4eb;
-  --rvo-heat-2: #d2ebde;
-  --rvo-heat-3: #a7dcc4;
-  --rvo-heat-4: #5bc298;
-  --rvo-heat-5: #079467;
+  --rvo-heat-1: light-dark(#e3f4eb, #17353a);
+  --rvo-heat-2: light-dark(#d2ebde, #1d4a45);
+  --rvo-heat-3: light-dark(#a7dcc4, #257063);
+  --rvo-heat-4: light-dark(#5bc298, #3aa489);
+  --rvo-heat-5: light-dark(#079467, #62d3b6);
 }
 
 /* ---------- Thanh tiêu đề mobile (m03 .appbar) ---------- */
@@ -74,7 +75,7 @@
   border: 1px solid var(--m03-line-soft);
   border-radius: var(--r-sm);
   background: var(--surface-card);
-  box-shadow: 0 1px 4px rgb(20 24 43 / 6%);
+  box-shadow: 0 1px 4px var(--lp-shadow);
   color: inherit;
   text-decoration: none;
   overflow: hidden;
@@ -110,7 +111,7 @@
   font-size: var(--fs-xs);
   font-weight: 400;
   line-height: 1.3;
-  color: var(--slate-700);
+  color: var(--lp-muted);
 }
 
 .learner-app .rvo-stat__val {
@@ -127,7 +128,7 @@
 .learner-app .rvo-stat__val small {
   font-size: var(--fs-xs);
   font-weight: 500;
-  color: var(--slate-700);
+  color: var(--lp-muted);
 }
 
 .learner-app .rvo-stat--rate .rvo-stat__val {
@@ -143,7 +144,7 @@
   display: block;
   font-size: var(--fs-xs);
   line-height: 1.3;
-  color: var(--slate-700);
+  color: var(--lp-muted);
 }
 
 /* M3.6 Pha 2c: lối vào Sổ lỗi (mobile/src/app/review/index.tsx). */
@@ -188,7 +189,7 @@
 }
 
 .learner-app .rvo-soon dt {
-  color: var(--slate-700);
+  color: var(--lp-muted);
 }
 
 .learner-app .rvo-soon dd {
@@ -210,7 +211,7 @@
   border: 1px solid var(--m03-line-soft);
   border-radius: var(--r-md);
   background: var(--surface-card);
-  box-shadow: 0 2px 6px rgb(20 24 43 / 5%);
+  box-shadow: 0 2px 6px var(--lp-shadow);
 }
 
 .learner-app .rvo-cal {
@@ -362,7 +363,7 @@
   padding: var(--sp-1) var(--sp-3);
   font-size: var(--fs-xs);
   font-weight: 500;
-  color: var(--slate-700);
+  color: var(--lp-muted);
   text-align: left;
 }
 

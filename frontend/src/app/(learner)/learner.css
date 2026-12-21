@@ -8648,11 +8648,11 @@ html:has(.learner-app) {
    .uxa-again). Khung `.ex` của trình luyện tập; web ở learner-web.css.
    Không đặt `display` cho phần `.w-only` ở đây (rule `.w-only` phía trên). */
 .learner-app .ex.rv {
-  --rv-ink: #101528;
-  --rv-hz-ink: #0b0d14;
-  --rv-jade: #0a8460;
-  --rv-sunken: #f6f5f2;
-  --rv-line-soft: #efedea;
+  --rv-ink: var(--lp-ink);
+  --rv-hz-ink: var(--lp-ink);
+  --rv-jade: var(--lp-accent);
+  --rv-sunken: var(--lp-band);
+  --rv-line-soft: var(--lp-line);
   background: var(--surface-card);
   color: var(--rv-ink);
 }
@@ -8740,7 +8740,7 @@ html:has(.learner-app) {
   border: 1px solid var(--rv-line-soft);
   border-radius: var(--r-md);
   background: var(--paper);
-  box-shadow: 0 2px 10px rgb(20 24 43 / 9%);
+  box-shadow: 0 2px 10px var(--lp-shadow);
   text-align: center;
   grid-area: 1 / 1;
   /* Safari before 15.4 reads only the prefixed form; the build adds none. */
@@ -8811,9 +8811,9 @@ html:has(.learner-app) {
   margin-left: -23.5px;
   border: 0;
   border-radius: 50%;
-  background: var(--blue-600);
-  color: var(--white);
-  box-shadow: 0 3px 10px rgb(30 100 224 / 25%);
+  background: var(--info);
+  color: var(--info-text);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--info) 25%, transparent);
   cursor: pointer;
   transition:
     opacity var(--dur),
@@ -8947,7 +8947,7 @@ html:has(.learner-app) {
   width: 17px;
   height: 17px;
   fill: none;
-  stroke: var(--slate-700);
+  stroke: var(--lp-muted);
   stroke-width: 1.4;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -9134,7 +9134,7 @@ html:has(.learner-app) {
   margin: 0 0 var(--sp-2);
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--white);
+  color: var(--text-on-brand);
 }
 
 .learner-app .rv-again ul {
@@ -9281,7 +9281,7 @@ html:has(.learner-app) {
   text-align: center;
   font-size: var(--fs-sm);
   line-height: 1.45;
-  color: rgb(255 255 255 / 80%);
+  color: var(--text-on-brand-muted);
 }
 
 /* Unslop T2: every score, percent, count and timer uses tabular figures. */

@@ -399,6 +399,37 @@ describe('L-P4b, L-P5: lesson unit pages, speaking, writing board, pronunciation
   });
 });
 
+describe('L-P6a: review and the card session', () => {
+  const overview = declarations(
+    readFileSync(
+      resolve(learnerDir, 'learn/review/review-overview.css'),
+      'utf8',
+    ),
+  );
+  const session = declarations(css).filter(({ selector }) =>
+    /\.(rv|fc)[-_]|\.ex\.rv/u.test(selector),
+  );
+
+  it('take every colour from a token with a light and a dark side', () => {
+    const fixed = [...overview, ...session].filter(
+      ({ decl, atRules }) =>
+        !atRules.some((rule) => rule.includes('forced-colors')) &&
+        /#[0-9a-f]{3,6}\b|var\(--(white|blue|slate)-?|rgb\((?!255 255 255 \/ 70%)/iu.test(
+          decl.replace(/light-dark\([^)]*\)/gu, ''),
+        ),
+    );
+    expect(fixed.map(({ selector, decl }) => `${selector} ${decl}`)).toEqual(
+      [],
+    );
+  });
+
+  it('keep five steps of the calendar, each with a dark side', () => {
+    const heat = overview.filter(({ decl }) => /^--rvo-heat-\d:/u.test(decl));
+    expect(heat).toHaveLength(5);
+    for (const { decl } of heat) expect(decl).toMatch(/light-dark\(/u);
+  });
+});
+
 describe('UI-UP Pha 1 tokens', () => {
   it('Q428: primary buttons are jade-800 from the token, with no local overrides', () => {
     expect(tokens['--action-primary']).toBe('var(--jade-800)');
