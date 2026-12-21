@@ -86,9 +86,9 @@ Trạng thái: ✅ xong, 🟡 chờ review, 🔄 đang làm, ⬜ chưa làm. "Ph
 | ✅ A-P1 | Tổng quan, AI Ops, phản hồi AI | `/admin`, `/admin/ai`, `/admin/ai-feedback` | A-F2b | 400–700 |
 | ✅ A-P2 | CMS nội dung | `/admin/content/**`, `/admin/words/**`, `/admin/levels`, `/admin/schedules`, `/admin/meanings/**` | A-F2b | a = bài/topic/truyện (✅), b = từ/cấp/lịch/nghĩa (✅) |
 | ✅ A-P3 | Khoá, bài tập, import | `/admin/courses/**`, `/admin/exercises/**`, `/admin/import` | A-F2b | 500–900 |
-| ⬜ A-P4 | Ngân hàng câu hỏi, đề thi | `/admin/questions/**`, `/admin/tests/**` | A-F2b | a = câu hỏi, b = đề + builder |
-| ⬜ A-P5 | Media, video | `/admin/media/**`, `/admin/videos/**` | A-F2b | 500–900 |
-| ⬜ A-P6 | Người dùng, báo lỗi nội dung | `/admin/users`, `/admin/content-reports/**` | A-F2b | 400–700 |
+| 🟡 A-P4 | Ngân hàng câu hỏi, đề thi | `/admin/questions/**`, `/admin/tests/**` | A-F2b | a = câu hỏi (🟡), b = đề + builder (🟡) |
+| 🟡 A-P5 | Media, video | `/admin/media/**`, `/admin/videos/**` | A-F2b | 500–900 |
+| 🟡 A-P6 | Người dùng, báo lỗi nội dung | `/admin/users`, `/admin/content-reports/**` | A-F2b | 400–700 |
 | ⬜ A-Z | Đóng admin: e2e admin, axe, giảm chuyển động | toàn bộ | A-P1–A-P6 | không thêm code nếu xanh |
 
 Admin: hiệu ứng tiết chế (hover/focus ≤ 200ms, mở/đóng hộp thoại, một lần hiện dần ở trang tổng quan), không con trỏ tuỳ biến, không hạt, không hiện dần khi cuộn ở bảng/form/builder.

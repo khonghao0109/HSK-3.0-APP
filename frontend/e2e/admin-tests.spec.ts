@@ -415,6 +415,11 @@ test.describe('Trình xây dựng đề thi (M4.1b)', () => {
       duration: 35,
     });
     await openList(page);
+    // A-P4b: thẻ danh sách cắt góc bằng class chung, không luật riêng.
+    await expect(page.locator('main .adm-card--clip')).toHaveCSS(
+      'overflow',
+      'hidden',
+    );
 
     const visible = page.locator(
       `a[href="/admin/tests/${String(t1DraftId)}"]:visible`,
@@ -495,6 +500,11 @@ test.describe('Trình xây dựng đề thi (M4.1b)', () => {
       }),
     ).toBeVisible();
     await expect(page.getByText('Bản nháp')).toBeVisible();
+    // A-P4b: link quay lại theo màu accent (Q550), không còn tên màu cũ.
+    await expect(page.locator('.tst-back')).toHaveCSS(
+      'color',
+      'rgb(6, 122, 96)',
+    );
 
     const row = queryDisposableDb(
       `SELECT "status"::text, "title" FROM "Test" WHERE id = ${String(testId)}`,

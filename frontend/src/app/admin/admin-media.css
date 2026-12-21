@@ -37,7 +37,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--adm-sp-3);
-  border-top: 1px solid var(--adm-slate-100);
+  border-top: 1px solid var(--adm-line);
   padding: var(--adm-sp-3) 0;
 }
 .admin-app .adm-media-usage li > div {
@@ -77,7 +77,7 @@
   display: grid;
   gap: var(--adm-sp-3);
   justify-items: start;
-  border-top: 1px solid var(--adm-slate-100);
+  border-top: 1px solid var(--adm-line);
   padding: var(--adm-sp-4) 0;
 }
 .admin-app .adm-ingestion > dl {

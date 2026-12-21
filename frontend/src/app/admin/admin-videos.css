@@ -43,7 +43,7 @@
 }
 .admin-app .adm-video-edit:hover,
 .admin-app .adm-video-edit:focus-visible {
-  background: var(--adm-slate-100);
+  background: var(--adm-faint);
 }
 
 .admin-app .adm-record-list__head > div {
@@ -85,7 +85,7 @@
   color: var(--adm-text-muted);
 }
 .admin-app .adm-video-notice {
-  color: var(--adm-jade-800);
+  color: var(--adm-accent);
 }
 .admin-app .adm-video-head {
   display: flex;
@@ -120,8 +120,11 @@
   color: var(--adm-text-body);
   cursor: pointer;
 }
+.admin-app .adm-video-tab:hover {
+  color: var(--adm-accent);
+}
 .admin-app .adm-video-tab[aria-selected='true'] {
-  border-bottom-color: var(--adm-jade-800);
+  border-bottom-color: var(--adm-accent);
   color: var(--adm-text-strong);
   font-weight: 600;
 }
@@ -186,7 +189,7 @@
 .admin-app .adm-video-check::before {
   content: '✓' / '';
   margin-right: var(--adm-sp-2);
-  color: var(--adm-jade-800);
+  color: var(--adm-accent);
 }
 .admin-app .adm-video-check.is-warn::before {
   content: '!' / '';

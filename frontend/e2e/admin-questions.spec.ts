@@ -308,6 +308,10 @@ async function selectedQuestionLinkCount(
   page: Page,
   id: number,
 ): Promise<number> {
+  // A-P4a: sau khi lọc, trang hiện khung chờ (loading.tsx) trước khi có bảng;
+  // đếm lúc đó luôn ra 0. Chờ khung chờ biến mất và thanh phân trang hiện.
+  await expect(page.locator('.adm-skeleton')).toHaveCount(0);
+  await expect(page.locator('.adm-pagination__info')).toBeVisible();
   return page.locator(`a[href*="selected=${id}"]`).count();
 }
 
@@ -833,7 +837,14 @@ test.describe('Ngân hàng câu hỏi (M4.1a)', () => {
     await loginAsAdmin(page);
     await page.goto(`/admin/questions/${createdMcqId}`);
     // Q3 đã publish bản sửa 2; tạo bản sửa 3 không có giải thích.
-    await page.locator('#qn-explanation').fill('');
+    // A-P4a: xoá ô trước khi trang hydrate thì React đặt lại giá trị cũ,
+    // nên chờ mạng yên rồi xoá lại tới khi ô thật sự trống.
+    await page.waitForLoadState('networkidle');
+    const explanation = page.locator('#qn-explanation');
+    await expect(async () => {
+      await explanation.fill('');
+      await expect(explanation).toHaveValue('', { timeout: 1000 });
+    }).toPass();
     await page.getByRole('button', { name: 'Lưu bản sửa' }).click();
     await expect(page.getByText(/Bản sửa 3 ·/u)).toBeVisible();
     await page.getByRole('radio', { name: 'Duyệt', exact: true }).check();
@@ -871,6 +882,11 @@ test.describe('Ngân hàng câu hỏi (M4.1a)', () => {
     // Khối lịch sử + hàng đang chọn cũng phải axe-clean.
     await page.goto(`/admin/questions?selected=${ids.pending}`);
     await expect(page.locator('.qn-history')).toBeVisible();
+    // A-P4a: vùng cuộn ngang của bảng lịch sử nhận focus bàn phím.
+    await expect(page.locator('.qn-history .adm-table-wrap')).toHaveAttribute(
+      'tabindex',
+      '0',
+    );
     const historyAxe = await new AxeBuilder({ page }).analyze();
     expect(historyAxe.violations.map((violation) => violation.id)).toEqual([]);
 
