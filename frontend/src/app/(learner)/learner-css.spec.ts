@@ -247,7 +247,9 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
     const bars = allLearnerCss.flatMap(({ file, source }) =>
       declarations(source)
         .filter(({ selector }) =>
-          /\.(appbar|m02-head|m02-bar|path-head|w-mbar)\b/u.test(selector),
+          /\.(appbar|m02-head|m02-bar|path-head|w-mbar|exl-mbar|exl-trophy|exi-mbar|exr-mbar|vid-mbar|vidp-bar|ext-bar__row)\b/u.test(
+            selector,
+          ),
         )
         .filter(({ decl }) =>
           /var\(--(surface-brand|navy-9\d0|m03-navy|text-on-brand|white)\)|rgb\(255 255 255/u.test(

@@ -13,12 +13,6 @@
   gap: var(--sp-2);
   min-height: 56px;
   padding: var(--sp-2) var(--sp-3) var(--sp-2) 0;
-  background: var(--surface-brand);
-  color: var(--white);
-}
-.learner-app .vid-mbar .icon-btn,
-.learner-app .vidp-bar .icon-btn {
-  color: var(--white);
 }
 .learner-app .vid-mbar__title,
 .learner-app .vidp-bar__title {

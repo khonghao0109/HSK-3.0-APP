@@ -23,13 +23,10 @@
   gap: var(--sp-2);
   min-height: 44px;
   padding: var(--sp-3) var(--sp-2) var(--sp-2) 0;
-  background: var(--surface-brand);
-  color: var(--white);
 }
 
 .learner-app .exl-mbar .icon-btn,
 .learner-app .exl-mbar .icon-btn .icon {
-  color: var(--white);
 }
 
 .learner-app .exl-mbar .icon-btn {
@@ -51,7 +48,6 @@
   line-height: 1.2;
   letter-spacing: normal;
   text-align: center;
-  color: var(--white);
   overflow-wrap: anywhere;
 }
 
@@ -65,7 +61,6 @@
   border: 0;
   border-radius: var(--r-pill);
   background: none;
-  color: var(--white);
   cursor: pointer;
 }
 
@@ -75,7 +70,7 @@
 }
 
 .learner-app .exl-trophy:focus-visible {
-  box-shadow: 0 0 0 3px rgb(255 255 255 / 70%);
+  box-shadow: var(--focus-ring);
 }
 
 /* ---------- Panel ---------- */

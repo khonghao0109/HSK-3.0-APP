@@ -76,7 +76,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <LearnerWebTopbar />
-      <header className="vid-mbar m-only">
+      <header className="vid-mbar w-mbar m-only">
         <Link
           className="icon-btn"
           href="/learn"

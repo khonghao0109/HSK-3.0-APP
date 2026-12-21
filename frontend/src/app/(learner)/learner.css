@@ -5625,13 +5625,10 @@ html:has(.learner-app) {
   min-height: 60px;
   /* Mockup .m04-bar: 10px 6px 6px 0 (đo tại 390×844). */
   padding: var(--sp-3) var(--sp-2) var(--sp-2) 0;
-  background: var(--surface-brand);
-  color: var(--white);
 }
 
 .learner-app .exi-mbar .icon-btn,
 .learner-app .exi-mbar .icon-btn .icon {
-  color: var(--white);
 }
 
 /* M6 (m04.css:70-72 `.ex .m04-bar > a` + `> a .icon`): 30px icon, 1.7
@@ -5656,7 +5653,6 @@ html:has(.learner-app) {
   line-height: 1.3;
   letter-spacing: normal;
   text-align: center;
-  color: var(--white);
   overflow-wrap: break-word;
 }
 
@@ -5951,13 +5947,10 @@ html:has(.learner-app) {
   gap: var(--sp-2);
   min-height: 60px;
   padding: var(--sp-3) var(--sp-2) var(--sp-2) 0;
-  background: var(--surface-brand);
-  color: var(--white);
 }
 
 .learner-app .exr-mbar .icon-btn,
 .learner-app .exr-mbar .icon-btn .icon {
-  color: var(--white);
 }
 
 .learner-app .exr-mbar .icon-btn {
@@ -5978,7 +5971,6 @@ html:has(.learner-app) {
   line-height: 1.3;
   letter-spacing: normal;
   text-align: center;
-  color: var(--white);
   overflow-wrap: break-word;
 }
 
@@ -8138,8 +8130,9 @@ html:has(.learner-app) {
     align-items: center;
     height: 58px;
     padding: 0 var(--sp-2);
-    background: var(--surface-brand);
-    color: var(--white);
+    background: var(--mbar-bg);
+    box-shadow: inset 0 -1px 0 var(--mbar-line);
+    color: var(--mbar-ink);
   }
 
   .learner-app .ex.ext .ext-bar__row > .icon-btn {

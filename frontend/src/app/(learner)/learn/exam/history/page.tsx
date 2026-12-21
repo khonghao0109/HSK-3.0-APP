@@ -233,7 +233,7 @@ function HistoryShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <LearnerWebTopbar />
-      <header className="exl-mbar m-only">
+      <header className="exl-mbar w-mbar m-only">
         <Link
           className="icon-btn"
           href="/learn/exam"
