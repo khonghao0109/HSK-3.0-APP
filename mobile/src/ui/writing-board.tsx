@@ -9,7 +9,6 @@ import {
   Linking,
   PanResponder,
   ScrollView,
-  StyleSheet,
   Text,
   View,
   useWindowDimensions,
@@ -19,7 +18,8 @@ import Svg, { G, Path } from 'react-native-svg';
 
 import type { StrokeSource, WordStrokes } from '../learn/stroke-data';
 import { GLYPH_TRANSFORM, matchStroke, medianPath, type Point, toDataPoint } from '../learn/strokes';
-import { color, font, fontSize, hanText, MIN_TOUCH, motion, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, hanText, MIN_TOUCH, motion, radius, space } from '../theme/tokens';
 import { FadeModal } from './fade-modal';
 import { Icon, type IconName } from './icon';
 import { PlayingStroke } from './playing-stroke';
@@ -36,8 +36,6 @@ type Props = {
 };
 
 const NEXT_CHAR_MS = 700;
-// Mockup --blue-600: the learner's ink must not look like the jade hint.
-const INK = color.blue600;
 
 /**
  * The drawing finger. One PanResponder for the life of the board (a new one would lose the gesture's
@@ -91,6 +89,8 @@ function createPen(setInk: (ink: Point[] | null) => void) {
 }
 
 export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const { characters } = data;
   const reduced = useReducedMotion();
   const { height } = useWindowDimensions();
@@ -246,7 +246,7 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
                             testID="ink"
                             d={medianPath(ink)}
                             fill="none"
-                            stroke={INK}
+                            stroke={color.blue600 /* Mockup --blue-600: the learner's ink must not look like the jade hint. */}
                             strokeOpacity={0.8}
                             strokeWidth={36}
                             strokeLinecap="round"
@@ -281,6 +281,8 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
 }
 
 function Tool({ icon, label, selected, onPress }: { icon: IconName; label: string; selected: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const tint = selected ? semantic.textBrand : semantic.textStrong;
   return (
     <PressScale
@@ -303,6 +305,7 @@ const ARPHIC_LICENSE_URL =
   'https://github.com/skishore/makemeahanzi/blob/bddc96d41bef78427ed0e034e9f7e31d71fd1b92/APL/english/ARPHICPL.TXT';
 
 function Link({ url, children }: { url: string; children: string }) {
+  const styles = useStyles();
   return (
     <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(url).catch(() => undefined)}>
       {children}
@@ -312,6 +315,7 @@ function Link({ url, children }: { url: string; children: string }) {
 
 /** Also on Luyện viết Hán tự (M7.5a). */
 export function Credit({ source }: { source: StrokeSource }) {
+  const styles = useStyles();
   const arphic = source.code === 'MAKEMEAHANZI_GRAPHICS' && source.license === 'Arphic Public License';
   return (
     <Text testID="write-credit" style={styles.credit}>
@@ -329,12 +333,12 @@ export function Credit({ source }: { source: StrokeSource }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
   chip: { minWidth: 52, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   chipOn: { backgroundColor: semantic.actionPrimary, borderColor: semantic.actionPrimary },
   chipText: { ...hanText, fontSize: fontSize.lg, color: semantic.textStrong },
-  chipTextOn: { color: color.paper },
+  chipTextOn: { color: semantic.onAction },
   scrim: { flex: 1, backgroundColor: color.scrim, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[4], paddingVertical: space[12] },
   dialog: { width: '100%', maxWidth: 420, maxHeight: '100%', backgroundColor: semantic.surfaceCard, borderRadius: radius.xl, overflow: 'hidden' },
   scroll: { flexGrow: 0 },
@@ -343,7 +347,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.sansSemiBold, fontSize: fontSize.lg, lineHeight: 28, color: semantic.textMuted, textAlign: 'center', paddingHorizontal: space[8] },
   hanzi: hanText,
   boardCap: { width: '100%' },
-  board: { width: '100%', aspectRatio: 1, borderWidth: 1, borderColor: semantic.borderStrong, backgroundColor: color.paper },
+  board: { width: '100%', aspectRatio: 1, borderWidth: 1, borderColor: semantic.borderStrong, backgroundColor: semantic.surfaceCard },
   surface: { flex: 1 },
   status: { fontFamily: font.sansSemiBold, fontSize: fontSize.base, color: semantic.textStrong },
   message: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted, textAlign: 'center', minHeight: 18 },
@@ -353,4 +357,4 @@ const styles = StyleSheet.create({
   toolText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, lineHeight: 22 },
   credit: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted, textAlign: 'center' },
   link: { color: semantic.textBrand, textDecorationLine: 'underline' },
-});
+}));

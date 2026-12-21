@@ -1,19 +1,22 @@
 /** The Từ vựng part of unit-complete.html: score, word count, "Từ vừa học" and "Lưu để ôn" (web). */
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { askConsentIfRequired } from '../auth/app-session';
 import { useSession } from '../auth/session-context';
 import { freshKey } from '../learn/lesson-progress';
 import { readAllSaved, saveWords } from '../learn/vocabulary-data';
 import { answerMark, type UnitWord } from '../learn/vocabulary-unit';
-import { card, color, font, fontSize, hanText, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, hanText, radius, space } from '../theme/tokens';
 import { Medal } from './celebration';
 import { DoneButton } from './done-screen';
 import { Icon } from './icon';
 import { useAnnounce } from './use-announce';
 
 export function VocabularySummary({ score, words, results }: { score: number | null; words: UnitWord[]; results: Record<number, number> }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <View style={styles.summary}>
       <View>
@@ -52,7 +55,7 @@ export function VocabularySummary({ score, words, results }: { score: number | n
               <Text style={styles.meaning}>{word.firstMeaning ?? ''}</Text>
               {mark ? (
                 <View style={styles.mark}>
-                  <Icon name={mark.right ? 'check-circle' : 'x-circle'} size={16} color={mark.right ? color.jade800 : WRONG_INK} />
+                  <Icon name={mark.right ? 'check-circle' : 'x-circle'} size={16} color={mark.right ? color.jade800 : color.red800} />
                   <Text style={[styles.markText, !mark.right && styles.markWrong]}>{mark.text}</Text>
                 </View>
               ) : null}
@@ -68,6 +71,7 @@ const SAVE_FAILED = 'Chưa lưu được. Bạn thử lại nhé.';
 
 /** Saves every word of the unit for review; words already saved are shown as saved. */
 export function SaveForReview({ wordIds }: { wordIds: number[] }) {
+  const styles = useStyles();
   const session = useSession();
   // 'already': saved before this screen, so there is nothing to read out.
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'already' | 'failed'>('idle');
@@ -124,9 +128,7 @@ export function SaveForReview({ wordIds }: { wordIds: number[] }) {
   );
 }
 
-const WRONG_INK = color.red800;
-
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ card, color, semantic }) => ({
   summary: { gap: space[2] },
   // No elevation: on Android it would lie over the dots flying from the title, whatever their zIndex.
   stat: { borderRadius: 10, minHeight: 62, alignItems: 'center', paddingTop: space[3], paddingBottom: space[2], ...card, elevation: 0 },
@@ -141,7 +143,7 @@ const styles = StyleSheet.create({
   meaning: { flex: 1, textAlign: 'right', fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textStrong },
   mark: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
   markText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
-  markWrong: { color: WRONG_INK },
+  markWrong: { color: color.red800 },
   save: { gap: space[2] },
   saveFailed: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.alertErrorText, textAlign: 'center' },
-});
+}));

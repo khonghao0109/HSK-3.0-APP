@@ -10,8 +10,8 @@ import type { ReviewItem } from '../api/review-contract';
 import { AUDIO_ERROR, useLessonAudio } from '../audio/lesson-audio';
 import { openWord } from '../learn/navigation';
 import { reviewCardView } from '../review/review-model';
-import { color, font, fontSize, MIN_TOUCH, motion, semantic, space, elevation } from '../theme/tokens';
-import { m03 } from './dictionary-bar';
+import { makeStyles, useTheme } from '../theme/theme';
+import { color as light, font, fontSize, MIN_TOUCH, motion, space } from '../theme/tokens';
 import { HanziCells } from './hanzi-cells';
 import { Icon } from './icon';
 import { focusForScreenReader } from './screen-reader-focus';
@@ -26,6 +26,8 @@ const HALVES = [0, 0.5, 0.501, 1];
 const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
 
 function SayButton({ mediaId, hanzi }: { mediaId: number; hanzi: string }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const { current, toggle } = useLessonAudio();
   const mine = current?.mediaId === mediaId ? current.phase : null;
   useAnnounce(mine === 'error' ? AUDIO_ERROR : null);
@@ -57,6 +59,8 @@ export function ReviewCard(props: Props) {
 }
 
 function Card({ item, flipped, onFlip }: Props) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const view = reviewCardView(item.word);
   const { width } = useWindowDimensions();
   // The screen padding and the card's own on both sides.
@@ -149,7 +153,10 @@ function Card({ item, flipped, onFlip }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+// A solid blue sound button with a white icon in both themes (the dark blue600 is too light for white).
+const fixedBlue = light.blue600;
+
+const useStyles = makeStyles(({ color, elevation, m03, semantic }) => ({
   hold: { gap: space[1] },
   card: {
     minHeight: 224,
@@ -173,11 +180,11 @@ const styles = StyleSheet.create({
   example: { alignSelf: 'stretch', marginTop: space[2], padding: space[3], borderRadius: 10, backgroundColor: m03.sunken },
   exampleText: { fontSize: fontSize.md, color: m03.ink, textAlign: 'center' },
   sayWrap: { alignItems: 'center', gap: space[1], marginTop: space[1] },
-  say: { width: 47, height: 47, borderRadius: 23.5, alignItems: 'center', justifyContent: 'center', backgroundColor: color.blue600 },
+  say: { width: 47, height: 47, borderRadius: 23.5, alignItems: 'center', justifyContent: 'center', backgroundColor: fixedBlue },
   saying: { boxShadow: `0 0 0 6px ${semantic.ringSpeaking}` },
   sayError: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: color.alertErrorText, textAlign: 'center' },
   hint: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   hintText: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted, textAlign: 'center' },
   more: { minHeight: MIN_TOUCH, flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: space[1], paddingHorizontal: space[3] },
   moreText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand },
-});
+}));

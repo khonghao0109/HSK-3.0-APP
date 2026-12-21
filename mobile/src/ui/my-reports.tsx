@@ -1,6 +1,6 @@
 /** "Yêu cầu hỗ trợ của bạn" in Hồ sơ (Q519; mobile/support.html .sp-req). */
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
 import { requestJson } from '../api/client';
 import { parseReport, parseReportsPage, type MyReport, type ReportStatus } from '../api/content-report-contract';
@@ -10,7 +10,8 @@ import { ApiError, type AuthSession } from '../auth/session';
 import { useRefocus } from '../learn/use-refocus';
 import { useResource } from '../learn/use-resource';
 import { CATEGORY_LABEL, MY_REPORTS, REPORT, REPORTS_LIMIT, reportWhen, STATUS_LABEL } from '../reports/report-model';
-import { color, font, fontSize, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme, type Theme } from '../theme/theme';
+import { font, fontSize, space } from '../theme/tokens';
 import { ErrorAlert } from './alert';
 import { Button } from './button';
 import { Dialog } from './dialog';
@@ -28,6 +29,7 @@ async function load(session: AuthSession, page: number): Promise<Page> {
 }
 
 export function MyReports() {
+  const styles = useStyles();
   const session = useSession();
   const { data, status, retry, discard, setData } = useResource<Page>((s) => load(s, 1));
   // A report sent from another screen shows when the tab comes back.
@@ -127,21 +129,23 @@ export function MyReports() {
   );
 }
 
-const CHIP: Record<ReportStatus, { backgroundColor: string; color: string }> = {
+const chip = ({ color, semantic }: Theme): Record<ReportStatus, { backgroundColor: string; color: string }> => ({
   new: { backgroundColor: color.slate200, color: semantic.textMuted },
   in_progress: { backgroundColor: color.amber100, color: color.amberText },
   resolved: { backgroundColor: color.jade100, color: semantic.textBrand },
   rejected: { backgroundColor: color.slate200, color: semantic.textMuted },
-};
+});
 
 function Ticket({ report, titleRef, divided, onAppeal }: { report: MyReport; titleRef?: Ref<ComponentRef<typeof Text>>; divided: boolean; onAppeal: () => void }) {
+  const styles = useStyles();
+  const theme = useTheme();
   const { appeal } = report;
   const status = appeal?.status ?? report.status;
   return (
     <View testID={`report-${report.id}`} style={[styles.ticket, divided && styles.divided]}>
       <View style={styles.head}>
         <Text ref={titleRef} style={styles.title}>{`${REPORT.button} - ${report.targetLabel}`}</Text>
-        <Text accessibilityLabel={`Trạng thái: ${STATUS_LABEL[status]}`} style={[styles.chip, CHIP[status]]}>
+        <Text accessibilityLabel={`Trạng thái: ${STATUS_LABEL[status]}`} style={[styles.chip, chip(theme)[status]]}>
           {STATUS_LABEL[status]}
         </Text>
       </View>
@@ -167,6 +171,7 @@ function Ticket({ report, titleRef, divided, onAppeal }: { report: MyReport; tit
 }
 
 function Line({ term, text, answer }: { term: string; text: string | null; answer?: boolean }) {
+  const styles = useStyles();
   if (!text) return null;
   return (
     <Text style={[styles.text, answer && styles.answer]}>
@@ -205,7 +210,7 @@ function AppealForm({ report, onClose, onAlreadySent, onSent }: { report: MyRepo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   pad: { paddingVertical: space[3], paddingHorizontal: space[4] },
   ticket: { gap: space[1], paddingVertical: space[3], paddingHorizontal: space[4] },
   divided: { borderTopWidth: 1, borderTopColor: semantic.borderDefault },
@@ -218,4 +223,4 @@ const styles = StyleSheet.create({
   answer: { overflow: 'hidden', padding: space[3], borderRadius: 10, backgroundColor: semantic.surfaceBand },
   term: { fontFamily: font.sansSemiBold },
   appeal: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3], marginTop: space[2] },
-});
+}));

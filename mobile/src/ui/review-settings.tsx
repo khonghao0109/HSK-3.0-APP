@@ -3,7 +3,7 @@
  * 10, 20 or 30 cards a day, every level or one. A failed save goes back to what the server has.
  */
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { PressScale } from './press-scale';
 
 import type { ReviewPreferences } from '../api/review-contract';
@@ -11,7 +11,8 @@ import { isConsentRequired } from '../api/client';
 import { askConsentIfRequired } from '../auth/app-session';
 import { useSession } from '../auth/session-context';
 import { readPreferences, savePreferences } from '../review/review-api';
-import { color, font, fontSize, MIN_TOUCH, semantic, space } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, fontSize, MIN_TOUCH, space } from '../theme/tokens';
 import { Button } from './button';
 import { FadeModal } from './fade-modal';
 import { Rise } from './rise';
@@ -33,6 +34,7 @@ const choiceOf = (value: ReviewPreferences): Choice => ({
 });
 
 function Radio({ label, checked, disabled, onPress }: { label: string; checked: boolean; disabled: boolean; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <PressScale accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked, disabled }} disabled={disabled} onPress={onPress} style={styles.radio}>
       <View style={[styles.dot, checked && styles.dotOn]} />
@@ -43,6 +45,7 @@ function Radio({ label, checked, disabled, onPress }: { label: string; checked: 
 
 /** Mounted per opening, so every opening reads the saved values again. */
 export function ReviewSettings({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const styles = useStyles();
   const session = useSession();
   const [status, setStatus] = useState<Status>('loading');
   const [levels, setLevels] = useState<ReviewPreferences['levels']>([]);
@@ -146,7 +149,7 @@ export function ReviewSettings({ onClose, onSaved }: { onClose: () => void; onSa
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   scrim: { flex: 1, justifyContent: 'center', padding: space[4], backgroundColor: color.scrim },
   dialog: { maxHeight: '100%', width: '100%', maxWidth: 420, alignSelf: 'center', borderRadius: 20, backgroundColor: semantic.surfaceCard },
   scroll: { flexGrow: 0 },
@@ -162,4 +165,4 @@ const styles = StyleSheet.create({
   message: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textBrand },
   error: { color: color.alertErrorText },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3] },
-});
+}));

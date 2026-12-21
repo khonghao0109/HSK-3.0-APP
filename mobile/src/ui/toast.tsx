@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Text, type StyleProp, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { elevation, font, fontSize, motion, semantic } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, fontSize, motion } from '../theme/tokens';
 import { Rise } from './rise';
 import { between, useEntrance } from './use-motion';
 
@@ -28,6 +29,7 @@ export function ToastText({ style, children }: { style: StyleProp<TextStyle>; ch
  * so callers do not announce it again.
  */
 export function useToast({ tabbed = true }: { tabbed?: boolean } = {}) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [message, setMessage] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -52,7 +54,7 @@ export function useToast({ tabbed = true }: { tabbed?: boolean } = {}) {
   return { show, toast };
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, elevation }) => ({
   toast: {
     position: 'absolute',
     left: 16,
@@ -67,4 +69,4 @@ const styles = StyleSheet.create({
     ...elevation.e3,
   },
   text: { textAlign: 'center', fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong },
-});
+}));

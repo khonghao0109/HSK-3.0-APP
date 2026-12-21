@@ -1,11 +1,12 @@
 /** The end of a session (review-complete.html; copy and extras as the web, PO 07/12/2026; Q263, Q278). */
 import { useEffect, useRef, type ComponentRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, Text, View } from 'react-native';
 
 import type { ReviewSummary } from '../api/review-contract';
 import { formatDuration, retentionText } from '../review/review-model';
 import type { ForgottenCard } from '../review/use-review-session';
-import { card, font, hanText, motion, semantic, space } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { font, hanText, motion, space } from '../theme/tokens';
 import { DoneButton, DoneScreen } from './done-screen';
 import { useLargeText } from './dictionary-bar';
 import { focusForScreenReader } from './screen-reader-focus';
@@ -23,6 +24,7 @@ export function ReviewSummaryScreen({
   /** null when no card was graded `again` (Q278). */
   onRetry: (() => void) | null;
 }) {
+  const styles = useStyles();
   const large = useLargeText();
   // Q394, Q430: it only fades in, no celebration. Not from 0: iOS hides that from VoiceOver, and the title takes its focus at once.
   const shown = useEntrance({ duration: motion.slow });
@@ -77,7 +79,7 @@ export function ReviewSummaryScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ card, semantic }) => ({
   all: { gap: space[3] },
   kicker: { fontFamily: font.sansSemiBold, fontSize: 13, color: semantic.textBrand, textAlign: 'center' },
   title: { fontFamily: font.sansBold, fontSize: 19.5, color: semantic.textStrong, textAlign: 'center' },
@@ -96,4 +98,4 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 12.4, marginTop: space[3] },
   actionsLarge: { flexDirection: 'column' },
   note: { fontFamily: font.sans, fontSize: 12, color: semantic.textMuted, textAlign: 'center' },
-});
+}));

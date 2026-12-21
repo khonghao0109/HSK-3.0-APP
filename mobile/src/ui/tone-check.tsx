@@ -3,7 +3,7 @@
  * press and with the `pronunciation` consent. Nothing of it is kept here or on the server (Q528).
  */
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { requestJson } from '../api/client';
 import { parseUserConsents } from '../api/consent-contract';
@@ -13,7 +13,8 @@ import { useSession } from '../auth/session-context';
 import { switchError } from '../profile/profile-model';
 import { assessPronunciation, savePronunciationConsent } from '../pronunciation/pronunciation-api';
 import { isToneConsentMissing, isWordUnsupported, spokenSyllable, TONE_CHECK, toneCheckError, toneName, verdictText } from '../pronunciation/pronunciation-model';
-import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme, type Theme } from '../theme/theme';
+import { font, fontSize, hanText, MIN_TOUCH, radius, space } from '../theme/tokens';
 import { ErrorAlert } from './alert';
 import { Button } from './button';
 import { Dialog } from './dialog';
@@ -21,19 +22,21 @@ import { Icon, type IconName } from './icon';
 import { focusForScreenReader } from './screen-reader-focus';
 import { useAnnounce } from './use-announce';
 
-const LOOK: Record<PronunciationSyllable['verdict'], { icon: IconName; fg: string; bg: string }> = {
+const lookOf = ({ color }: Theme): Record<PronunciationSyllable['verdict'], { icon: IconName; fg: string; bg: string }> => ({
   correct: { icon: 'check-circle', fg: color.jade800, bg: color.jade50 },
   close: { icon: 'alert-triangle', fg: color.amberText, bg: color.amber100 },
   wrong: { icon: 'x-circle', fg: color.red800, bg: color.red100 },
   uncertain: { icon: 'help-circle', fg: color.slate700, bg: color.slate200 },
-};
+});
 
 /**
  * For one take of one word: a new take mounts a new one. `onOutcome`: a result or an error is laid out at this height of
  * the sheet, which a scroll view of limited height may not be showing.
  */
 export function ToneCheck({ wordId, uri, onOutcome }: { wordId: number; uri: string; onOutcome?: (y: number) => void }) {
+  const styles = useStyles();
   const session = useSession();
+  const { semantic } = useTheme();
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -176,7 +179,7 @@ export function ToneCheck({ wordId, uri, onOutcome }: { wordId: number; uri: str
           style={styles.check}
           disabled={busy}
           accessibilityState={{ busy, disabled: busy }}
-          leading={busy ? <ActivityIndicator size="small" color={color.paper} /> : undefined}
+          leading={busy ? <ActivityIndicator size="small" color={semantic.onAction} /> : undefined}
           onPress={() => void check()}
         />
       )}
@@ -198,7 +201,8 @@ export function ToneCheck({ wordId, uri, onOutcome }: { wordId: number; uri: str
 }
 
 function Syllable({ syllable, index }: { syllable: PronunciationSyllable; index: number }) {
-  const look = LOOK[syllable.verdict];
+  const styles = useStyles();
+  const look = lookOf(useTheme())[syllable.verdict];
   return (
     <View testID={`tone-${index}`} accessible accessibilityLabel={spokenSyllable(syllable)} style={[styles.syllable, { backgroundColor: look.bg }]}>
       <Text style={styles.hanzi}>{syllable.hanzi}</Text>
@@ -212,7 +216,7 @@ function Syllable({ syllable, index }: { syllable: PronunciationSyllable; index:
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   stack: { gap: space[2] },
   check: { minHeight: 48 },
   result: { gap: space[2] },
@@ -232,4 +236,4 @@ const styles = StyleSheet.create({
   link: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand, textDecorationLine: 'underline' },
   ask: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
   askButtons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[2], marginTop: space[2] },
-});
+}));

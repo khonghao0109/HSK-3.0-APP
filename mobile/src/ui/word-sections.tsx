@@ -1,16 +1,18 @@
 /** The parts of Chi tiết từ under the headword (mockup word-full.html order, as the web page; Q196, Q324). */
 import { Fragment } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 import { PressScale } from './press-scale';
 
 import type { WordSource } from '../api/dictionary-contract';
 import { hasHanziPage, NO_VIETNAMESE, rowLabel, sourceLine, wordFacts, type WordRow, type WordView } from '../dictionary/dictionary-model';
 import { openHanzi, openWord } from '../learn/navigation';
-import { font, fontSize, hanText, MIN_TOUCH, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, hanText, MIN_TOUCH, space } from '../theme/tokens';
 import { Icon } from './icon';
 
 /** "Tên · attribution · giấy phép"; the licence opens its deed. */
 function Credit({ source }: { source: WordSource }) {
+  const styles = useStyles();
   const { text, license } = sourceLine(source);
   if (!license) return <>{text}</>;
   return (
@@ -24,14 +26,20 @@ function Credit({ source }: { source: WordSource }) {
   );
 }
 
-const Heading = ({ children }: { children: string }) => (
+function Heading({ children }: { children: string }) {
+  const styles = useStyles();
+  return (
   <Text accessibilityRole="header" style={styles.heading}>
     {children}
   </Text>
-);
+  );
+}
 
 /** A word that opens its page: "Từ liên quan", and "Từ chứa chữ" of the Hán tự page. */
-export const WordLink = ({ word }: { word: WordRow }) => (
+export function WordLink({ word }: { word: WordRow }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
+  return (
   <PressScale accessibilityRole="link" accessibilityLabel={rowLabel({ ...word, level: null })} onPress={() => openWord(word.id)} style={styles.related}>
     <View style={styles.relatedText}>
       <Text style={styles.relatedHanzi}>{word.hanzi}</Text>
@@ -39,10 +47,13 @@ export const WordLink = ({ word }: { word: WordRow }) => (
     </View>
     <Icon name="chevron-right" size={20} color={semantic.textStrong} />
   </PressScale>
-);
+  );
+}
 
 /** Âm Hán Việt, Bộ thủ, Số nét and the way to the Hán tự page (mockup word-full.html .uxa-kv, M3.4d). */
 function HanziFacts({ word }: { word: WordView }) {
+  const { semantic } = useTheme();
+  const styles = useStyles();
   const facts = wordFacts(word.hanViet, word.characters);
   const many = word.characters.length > 1;
   const pages = word.characters.filter(hasHanziPage);
@@ -74,6 +85,7 @@ function HanziFacts({ word }: { word: WordView }) {
 }
 
 export function WordSections({ word }: { word: WordView }) {
+  const styles = useStyles();
   const only = word.exampleSources.length === 1 ? word.exampleSources[0] : undefined;
   return (
     <>
@@ -136,7 +148,7 @@ export function WordSections({ word }: { word: WordView }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   section: { gap: space[2], marginTop: space[4] },
   facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space[2] },
   fact: { flexBasis: '48%', flexGrow: 0, gap: 2, paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: 8, backgroundColor: semantic.surfaceBand },
@@ -183,4 +195,4 @@ const styles = StyleSheet.create({
   example: { paddingTop: space[3], borderTopWidth: 1, borderTopColor: semantic.borderDefault },
   exampleHanzi: { fontSize: 16, lineHeight: 26, color: semantic.textStrong },
   exampleVi: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
-});
+}));

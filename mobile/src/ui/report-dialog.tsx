@@ -1,13 +1,14 @@
 /** "Báo lỗi nội dung" (Q519; mobile/support.html #bug). A failed send keeps the dialog and the text. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { isConsentRequired, requestJson } from '../api/client';
 import { parseCreatedReport, type ReportCategory } from '../api/content-report-contract';
 import { askConsentIfRequired } from '../auth/app-session';
 import { useSession } from '../auth/session-context';
 import { CATEGORIES_BY_TARGET, CATEGORY_LABEL, REPORT, REPORT_TEXT_MAX, reportError, type ReportTarget } from '../reports/report-model';
-import { font, fontSize, MIN_TOUCH, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, MIN_TOUCH, space } from '../theme/tokens';
 import { ErrorAlert } from './alert';
 import { Button } from './button';
 import { Dialog } from './dialog';
@@ -32,6 +33,7 @@ export function ReportDialog({ open, onClose, ...props }: ReportProps & { open: 
 }
 
 function ReportForm({ target, label, onDone, onClose }: ReportProps & { onClose: () => void }) {
+  const styles = useStyles();
   const session = useSession();
   const categories = CATEGORIES_BY_TARGET[target.targetType];
   const [category, setCategory] = useState<ReportCategory>(categories[0] ?? 'other');
@@ -118,6 +120,7 @@ export function useReportSend(onClose: () => void) {
 }
 
 export function ReportTargetText({ label }: { label: string }) {
+  const styles = useStyles();
   return (
     <View accessible>
       <Text style={styles.label}>{REPORT.target}</Text>
@@ -127,6 +130,8 @@ export function ReportTargetText({ label }: { label: string }) {
 }
 
 export function ReportText({ label, placeholder, value, onChange }: { label: string; placeholder?: string; value: string; onChange: (text: string) => void }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
@@ -152,6 +157,7 @@ export function ReportText({ label, placeholder, value, onChange }: { label: str
 }
 
 export function ReportActions({ submit, busy, onCancel, onSubmit }: { submit: string; busy: boolean; onCancel: () => void; onSubmit: () => void }): ReactNode {
+  const styles = useStyles();
   return (
     <View style={styles.actions}>
       <Button label={REPORT.cancel} size="md" variant="outline" onPress={onCancel} />
@@ -163,6 +169,8 @@ export function ReportActions({ submit, busy, onCancel, onSubmit }: { submit: st
 
 /** The quiet button of the lesson and video screens, with its dialog. */
 export function ReportButton(props: ReportProps) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -175,7 +183,7 @@ export function ReportButton(props: ReportProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   label: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   text: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
   radio: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[3] },
@@ -200,4 +208,4 @@ const styles = StyleSheet.create({
   waiting: { opacity: 0.5 },
   button: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: MIN_TOUCH, marginTop: space[3], paddingHorizontal: space[1] },
   buttonText: { flexShrink: 1, fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textMuted },
-});
+}));

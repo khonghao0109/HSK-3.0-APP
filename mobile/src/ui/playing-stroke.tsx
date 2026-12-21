@@ -3,14 +3,16 @@ import { Animated, Easing } from 'react-native';
 import { ClipPath, Defs, G, Path } from 'react-native-svg';
 
 import { medianLength, medianPath, type Point } from '../learn/strokes';
-import { motion, semantic } from '../theme/tokens';
+import { useTheme } from '../theme/theme';
+import { motion } from '../theme/tokens';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 type Props = { id: string; stroke: string; median: Point[]; paint?: string; duration?: number; onDone: () => void };
 
 /** One stroke being written: a fat line along the median, revealed by its dash, clipped to the glyph. */
-export function PlayingStroke({ id, stroke, median, paint = semantic.textStrong, duration = motion.stroke, onDone }: Props) {
+export function PlayingStroke({ id, stroke, median, paint, duration = motion.stroke, onDone }: Props) {
+  const { semantic } = useTheme();
   const length = medianLength(median) + 160;
   const [offset] = useState(() => new Animated.Value(length));
   useEffect(() => {
@@ -39,7 +41,7 @@ export function PlayingStroke({ id, stroke, median, paint = semantic.textStrong,
           testID="anim"
           d={medianPath(median)}
           fill="none"
-          stroke={paint}
+          stroke={paint ?? semantic.textStrong}
           strokeWidth={160}
           strokeLinecap="round"
           strokeLinejoin="round"

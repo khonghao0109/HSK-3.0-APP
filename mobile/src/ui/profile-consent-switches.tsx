@@ -1,6 +1,6 @@
 /** The optional consents of Hồ sơ (web `optional-consent-switches.tsx`, Q190/Q361): the choice is only recorded (Q200). */
 import { useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Animated, Pressable, Switch, Text, View } from 'react-native';
 
 import { requestJson } from '../api/client';
 import { parseUserConsents } from '../api/consent-contract';
@@ -9,7 +9,8 @@ import { useSession } from '../auth/session-context';
 import { useRefocus } from '../learn/use-refocus';
 import { useResource } from '../learn/use-resource';
 import { CONSENT_SWITCHES, switchError, SWITCHES_UNAVAILABLE } from '../profile/profile-model';
-import { color, font, fontSize, MIN_TOUCH, motion, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, MIN_TOUCH, motion, space } from '../theme/tokens';
 import { ErrorAlert } from './alert';
 import { STATE_TEXT } from './screen-state';
 import { useAnnounce } from './use-announce';
@@ -17,6 +18,7 @@ import { between, usePulse } from './use-motion';
 
 /** One block of Hồ sơ still on its way: the web page has no loading text, so only the app's label for screen readers. */
 export function BlockLoading() {
+  const styles = useStyles();
   const breath = usePulse(motion.skeleton);
   return (
     <Animated.View accessible accessibilityRole="progressbar" accessibilityLabel={STATE_TEXT.loading} accessibilityState={{ busy: true }} style={[styles.loading, { opacity: between(breath, 1, 0.5) }]}>
@@ -26,6 +28,8 @@ export function BlockLoading() {
 }
 
 export function ProfileConsentSwitches() {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const session = useSession();
   const { data, status, retry, discard, setData } = useResource((s) => requestJson(s, '/users/me/consents', parseUserConsents));
   // A ref: two taps in one frame both see the same state, and only one may write.
@@ -110,7 +114,7 @@ export function ProfileConsentSwitches() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   loading: { minHeight: 24, justifyContent: 'center' },
   skeleton: { height: 14, width: '60%', borderRadius: 6, backgroundColor: semantic.borderDefault },
   row: { minHeight: 64, justifyContent: 'center', paddingVertical: space[3], paddingHorizontal: space[4], borderBottomWidth: 1, borderBottomColor: semantic.borderDefault },
@@ -119,4 +123,4 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 2 },
   name: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   hint: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 18, color: semantic.textMuted },
-});
+}));

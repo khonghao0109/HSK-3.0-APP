@@ -4,7 +4,7 @@
  */
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { isConsentRequired, requestJson } from '../api/client';
 import { parseOnboardingStatus } from '../api/onboarding-contract';
@@ -15,7 +15,8 @@ import { useRefocus } from '../learn/use-refocus';
 import { useResource } from '../learn/use-resource';
 import { currentPlacement, latestPlacementResult } from '../placement/placement-api';
 import { resultSummary } from '../placement/placement-result-model';
-import { card, font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, radius, space } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
 import { PressScale } from './press-scale';
 import { Rise } from './rise';
@@ -45,6 +46,7 @@ async function load(session: AuthSession, before: Rows): Promise<Rows | null> {
 
 /** `index`: its place among the parts of the page that rise in. */
 export function PlacementProfileSection({ index }: { index: number }) {
+  const styles = useStyles();
   // The rows on screen, for the read that has to keep one of them.
   const last = useRef(NOTHING);
   const { data, retry } = useResource((session) => load(session, last.current));
@@ -76,6 +78,8 @@ export function PlacementProfileSection({ index }: { index: number }) {
 
 /** A settings row of Hồ sơ; `danger` is the web's red row (Xoá tài khoản). */
 export function Row({ icon, title, detail, onPress, divided, danger }: { icon: IconName; title: string; detail: string; onPress: () => void; divided?: boolean; danger?: boolean }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <PressScale accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} onPress={onPress} style={[styles.row, divided && styles.divided]}>
       <Icon name={icon} size={22} color={danger ? semantic.danger : semantic.textBrand} />
@@ -88,7 +92,7 @@ export function Row({ icon, title, detail, onPress, divided, danger }: { icon: I
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ card, semantic }) => ({
   section: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', gap: space[2] },
   heading: { fontFamily: font.sansBold, fontSize: fontSize.base, color: semantic.textStrong },
   card: { ...card, borderRadius: radius.lg },
@@ -98,4 +102,4 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   danger: { color: semantic.danger },
   detail: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 18, color: semantic.textMuted },
-});
+}));

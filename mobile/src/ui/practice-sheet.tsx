@@ -1,10 +1,11 @@
 /** The sheet above the practice bar (vu-card / vu-example, `.g-sheet`): recording, recorded, no mic. */
 import { useEffect, useRef, type ComponentRef, type Ref } from 'react';
-import { Animated, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Linking, Pressable, Text, View } from 'react-native';
 
 import { MIC_WHY, recordingClock, type PracticeRecorder, type RecorderState } from '../audio/practice-recorder';
 import { mayCheckTones } from '../pronunciation/pronunciation-model';
-import { color, font, fontSize, hanText, motion, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, hanText, motion, radius, space } from '../theme/tokens';
 import { Button } from './button';
 import { Dialog } from './dialog';
 import { Icon, type IconName } from './icon';
@@ -19,6 +20,8 @@ const BARS = [0.35, 0.7, 0.5, 0.9, 0.6, 0.8, 0.45, 1, 0.55, 0.75];
 type ButtonProps = { label: string; icon?: IconName; solid?: boolean; hint?: string; buttonRef?: Ref<ComponentRef<typeof View>>; onPress: () => void };
 
 function SheetButton({ label, icon, solid, hint, buttonRef, onPress }: ButtonProps) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   return (
     <Pressable
       ref={buttonRef}
@@ -28,13 +31,14 @@ function SheetButton({ label, icon, solid, hint, buttonRef, onPress }: ButtonPro
       onPress={onPress}
       style={({ pressed }) => [styles.button, solid ? styles.solid : styles.ghost, pressed && styles.pressed]}
     >
-      {icon ? <Icon name={icon} size={18} strokeWidth={2} color={solid ? color.paper : color.navy900} /> : null}
+      {icon ? <Icon name={icon} size={18} strokeWidth={2} color={solid ? semantic.onAction : color.navy900} /> : null}
       <Text style={[styles.buttonText, solid && styles.solidText]}>{label}</Text>
     </Pressable>
   );
 }
 
 function Recording({ elapsedMs, seconds, hanzi, pinyin, onStop }: Pick<Props, 'elapsedMs' | 'seconds' | 'hanzi' | 'pinyin' | 'onStop'>) {
+  const styles = useStyles();
   const pulse = usePulse(motion.pulse);
   const limit = Number.isInteger(seconds) ? seconds : `khoảng ${Math.floor(seconds)}`;
   // "Ghi lại" and "Thử lại" are gone by now: the screen reader goes to what ends the recording.
@@ -86,6 +90,7 @@ type Props = {
 
 /** Q412: Android says nothing of its own; the app says why before the system asks. */
 export function MicWhyDialog({ recorder }: { recorder: PracticeRecorder }) {
+  const styles = useStyles();
   return (
     <Dialog open={recorder.explaining} testID="mic-why-dialog" title="Cho phép dùng micro" onClose={() => recorder.explained(false)}>
       <Text style={styles.why}>{MIC_WHY}</Text>
@@ -115,6 +120,8 @@ export function RecorderSheet({ recorder, limitMs, ...rest }: { recorder: Practi
 }
 
 export function PracticeSheet(props: Props) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const { state, onAgain, wordId, takeUri } = props;
   const title = useRef<ComponentRef<typeof Text>>(null);
   // The control just used is gone: the screen reader goes to what replaced it.
@@ -160,11 +167,11 @@ export function PracticeSheet(props: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   why: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
   // Wraps under large text: each button keeps its full label.
   whyButtons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[2], marginTop: space[2] },
-  sheet: { gap: space[3], padding: space[5], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.xl, backgroundColor: color.paper },
+  sheet: { gap: space[3], padding: space[5], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.xl, backgroundColor: semantic.surfaceCard },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   title: { flexShrink: 1, fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
   clock: { fontFamily: font.sansBold, fontSize: fontSize.base, fontVariant: ['tabular-nums'], color: semantic.textStrong },
@@ -177,11 +184,11 @@ const styles = StyleSheet.create({
   // Wraps at large text sizes, or "Bạn đọc" would leave the sheet.
   compare: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
   button: { flexGrow: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], paddingHorizontal: space[3], borderRadius: radius.md },
-  solid: { backgroundColor: color.jade800 },
-  ghost: { borderWidth: 1, borderColor: semantic.borderStrong, backgroundColor: color.paper },
+  solid: { backgroundColor: semantic.actionPrimary },
+  ghost: { borderWidth: 1, borderColor: semantic.borderStrong, backgroundColor: semantic.surfaceCard },
   pressed: { transform: [{ translateY: 1 }] },
   buttonText: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textStrong },
-  solidText: { color: color.paper },
+  solidText: { color: semantic.onAction },
   noteRow: { flexDirection: 'row', gap: space[2] },
   note: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
-});
+}));

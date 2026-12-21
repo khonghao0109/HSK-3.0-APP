@@ -1,6 +1,6 @@
 /** What a unit step shows: vu-card, grammar-point and key-text of the mockup (M7.7b Pha 2a). */
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, type ImageStyle } from 'react-native';
+import { Image, Pressable, Text, View, type ImageStyle } from 'react-native';
 
 import { requestJson } from '../api/client';
 import { parseMediaGrant, type LessonWord } from '../api/lesson-content-contract';
@@ -18,18 +18,12 @@ import {
   type GrammarPointBlock,
   type KeyTextBlock,
 } from '../learn/topic-blocks';
-import { color, font, fontSize, radius, semantic, space, hanText } from '../theme/tokens';
-
-const card = {
-  padding: space[5],
-  borderWidth: 1,
-  borderColor: semantic.borderDefault,
-  borderRadius: radius.xl,
-  backgroundColor: color.paper,
-} as const;
+import { makeStyles, useTheme, type Theme } from '../theme/theme';
+import { font, fontSize, radius, space, hanText } from '../theme/tokens';
 
 /** A lesson image through a fresh media grant; nothing shows while it loads or when it fails. */
 export function MediaImage({ mediaId, alt, style }: { mediaId: number; alt: string; style?: ImageStyle }) {
+  const styles = useStyles();
   const session = useSession();
   const [uri, setUri] = useState<string | null>(null);
   useEffect(() => {
@@ -46,6 +40,7 @@ export function MediaImage({ mediaId, alt, style }: { mediaId: number; alt: stri
 
 /** The lesson's words of an old grammar topic with a `vocabulary_list` block; each opens its page (web WordList, Q175, Q355). */
 export function WordList({ words }: { words: LessonWord[] }) {
+  const styles = useStyles();
   return (
     <View accessibilityRole="list" accessibilityLabel={`${words.length} từ trong bài`} style={styles.wordList}>
       {words.map((word) => {
@@ -71,15 +66,16 @@ export function WordList({ words }: { words: LessonWord[] }) {
   );
 }
 
-const CHIP: Record<GrammarChipRole, { backgroundColor: string; borderColor: string }> = {
+const chipTone = ({ color, semantic }: Theme): Record<GrammarChipRole, { backgroundColor: string; borderColor: string }> => ({
   subj: { backgroundColor: color.blue100, borderColor: color.blue100 },
   verb: { backgroundColor: color.jade50, borderColor: color.jade50 },
   key: { backgroundColor: color.amber100, borderColor: color.amber100 },
   mw: { backgroundColor: color.violet100, borderColor: color.violet100 },
-  other: { backgroundColor: color.paper, borderColor: semantic.borderDefault },
-};
+  other: { backgroundColor: semantic.surfaceCard, borderColor: semantic.borderDefault },
+});
 
 function Highlighted({ text, mark }: { text: string; mark: string | null }) {
+  const styles = useStyles();
   if (!mark) return <Text style={styles.exCn}>{text}</Text>;
   const parts = text.split(mark);
   return (
@@ -96,15 +92,17 @@ function Highlighted({ text, mark }: { text: string; mark: string | null }) {
 
 /** grammar-point.html: "Điểm i trên n", formula chips, explanation, examples. */
 export function GrammarCard({ point, index, total }: { point: GrammarPointBlock; index: number; total: number }) {
+  const styles = useStyles();
+  const tone = chipTone(useTheme());
   return (
-    <View style={card}>
+    <View style={styles.card}>
       <Text style={styles.sub}>{`Điểm ${index + 1} trên ${total}`}</Text>
       <Text accessibilityRole="header" style={styles.h2}>
         {point.title}
       </Text>
       <View style={styles.chips}>
         {point.formula.map((chip, i) => (
-          <View key={i} style={[styles.chip, CHIP[chip.role]]}>
+          <View key={i} style={[styles.chip, tone[chip.role]]}>
             <Text style={styles.chipZh}>{chip.zh}</Text>
             <Text style={styles.chipVi}>{chip.vi}</Text>
           </View>
@@ -124,6 +122,7 @@ export function GrammarCard({ point, index, total }: { point: GrammarPointBlock;
 
 /** key-text.html: paragraphs with whole-text audio (Q366) and dialogue lines with speaker initials. */
 export function KeyText({ blocks }: { blocks: KeyTextBlock[] }) {
+  const styles = useStyles();
   const numbers = audioParagraphs(blocks);
   const dialogueAt = blocks.flatMap((block, i) => (block.kind === 'dialogue' ? [i] : []));
   return (
@@ -170,7 +169,10 @@ export function KeyText({ blocks }: { blocks: KeyTextBlock[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => {
+  const card = { padding: space[5], borderWidth: 1, borderColor: semantic.borderDefault, borderRadius: radius.xl, backgroundColor: semantic.surfaceCard } as const;
+  return {
+    card,
   media: { width: '100%', aspectRatio: 1.6, borderRadius: radius.xl, backgroundColor: color.jade50 },
   sub: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textMuted, marginBottom: space[4] },
   h2: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
@@ -199,7 +201,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: semantic.borderDefault,
     borderRadius: radius.lg,
-    backgroundColor: color.paper,
+    backgroundColor: semantic.surfaceCard,
   },
   speaker: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: color.jade50, alignItems: 'center', justifyContent: 'center' },
   speakerB: { backgroundColor: color.violet100 },
@@ -208,4 +210,5 @@ const styles = StyleSheet.create({
   lineBody: { flex: 1, minWidth: 0 },
   lineCn: { ...hanText, fontSize: fontSize.lg, color: semantic.textStrong },
   lineVi: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textBody, marginTop: space[1] },
+  };
 });

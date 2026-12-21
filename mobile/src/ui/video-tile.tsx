@@ -1,10 +1,12 @@
 /** `.uxa-vthumb`: a coloured 16:9 tile with Chinese characters instead of a YouTube image (Q473: never i.ytimg.com). */
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { makeStyles } from '../theme/theme';
 import { color, font, hanText, radius } from '../theme/tokens';
 
 // Solid stand-ins for the mockup's `--v1`…`--v6` gradients (no gradient library); white on each is ≥ 4:1.
+// Like the player, the tiles keep their colours in both themes: they are pictures, not grounds.
 const TILES = [color.jade700, color.violet700, color.blue600, color.orange700, color.cinnabar600, color.navy900];
 
 /** "06:42" from the last subtitle line (Q424: no real length before the player says it). */
@@ -20,6 +22,7 @@ export function tileText(title: string, firstWord?: string): string {
 }
 
 export function VideoTile({ id, text, durationMs, large, children }: { id: number; text: string; durationMs: number | null; large?: boolean; children?: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={[styles.tile, large && styles.large, { backgroundColor: TILES[id % TILES.length] }]}>
       <Text style={[styles.han, large && styles.hanLarge]}>{text}</Text>
@@ -29,7 +32,7 @@ export function VideoTile({ id, text, durationMs, large, children }: { id: numbe
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color }) => ({
   tile: { aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radius.md },
   large: { borderRadius: 0 },
   han: { ...hanText, fontSize: 30, color: color.paper },
@@ -46,4 +49,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: color.paper,
   },
-});
+}));
