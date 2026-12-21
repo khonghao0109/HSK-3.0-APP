@@ -95,8 +95,8 @@
 .learner-app .crs-status.is-current {
   padding: 3px 8px;
   border-radius: var(--r-pill);
-  background: var(--jade-800);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
 }
 
 .learner-app .crs-status.is-following {
@@ -215,7 +215,7 @@
 }
 
 .learner-app .crs-ghost:hover {
-  color: #b3261e;
+  color: var(--action-danger);
   text-decoration: underline;
 }
 
@@ -325,8 +325,8 @@
   gap: 3px;
   padding: 0 6px;
   border-radius: 6px;
-  background: var(--cinnabar-100);
-  color: #9a3412;
+  background: color-mix(in srgb, var(--action-danger) 12%, var(--lp-card));
+  color: var(--action-danger);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -383,8 +383,8 @@
 }
 
 .learner-app .crs-home__next .crs-lesson__no {
-  background: var(--jade-800);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
 }
 
 .learner-app .crs-layout {

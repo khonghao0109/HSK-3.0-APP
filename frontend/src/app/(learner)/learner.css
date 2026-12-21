@@ -2623,7 +2623,7 @@ html:has(.learner-app) {
   font-weight: 600;
   font-size: 1.5rem;
   line-height: 1.2;
-  color: var(--white);
+  color: var(--text-on-brand);
   text-decoration: none;
 }
 
@@ -2654,7 +2654,7 @@ html:has(.learner-app) {
   padding: var(--sp-2) var(--sp-2) 0;
   border: 0;
   background: none;
-  color: var(--slate-700);
+  color: var(--lp-muted);
   font-size: var(--fs-xs);
   font-weight: 500;
   line-height: 1.5;
@@ -2843,7 +2843,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .trail__track {
-  stroke: var(--slate-200);
+  stroke: var(--lp-grid);
 }
 
 .learner-app .trail__arc {
@@ -2888,9 +2888,9 @@ html:has(.learner-app) {
 }
 
 .learner-app .trail__node.is-done .trail__disc {
-  border-color: var(--jade-800);
-  background: var(--jade-800);
-  color: var(--white);
+  border-color: var(--action-primary);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
 }
 
 .learner-app .trail__node.is-done .trail__badge {
@@ -3005,8 +3005,8 @@ html:has(.learner-app) {
   padding: 0;
   border: 0;
   border-radius: 8px;
-  background: var(--jade-800);
-  color: var(--white);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.5;

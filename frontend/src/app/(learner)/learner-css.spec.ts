@@ -274,6 +274,39 @@ describe('L-F2b3: shared parts are defined once', () => {
   });
 });
 
+describe('L-P2: courses and the path', () => {
+  const sheets = allLearnerCss.filter(({ file }) =>
+    ['learner.css', 'learner-web.css', 'learn/courses/courses.css'].includes(
+      file,
+    ),
+  );
+  const decls = sheets.flatMap(({ file, source }) =>
+    declarations(source)
+      .filter(({ selector }) => /\.(crs|path|trail)[\w-]*/u.test(selector))
+      .map((one) => ({ ...one, file })),
+  );
+
+  it('keep the zigzag path and paint it from the tokens: no fixed colour, slate or white', () => {
+    expect(decls.length).toBeGreaterThan(50);
+    expect(
+      decls
+        .filter(
+          ({ decl, atRules }) =>
+            !atRules.some((rule) => rule.includes('forced-colors')) &&
+            /#[0-9a-f]{3,6}\b|var\(--(slate|white|cinnabar)-?/iu.test(decl),
+        )
+        .map(({ file, selector, decl }) => `${file}: ${selector} ${decl}`),
+    ).toEqual([]);
+  });
+
+  it('fill the chosen level, done lessons and their buttons with the primary colours', () => {
+    const filled = decls.filter(({ decl }) =>
+      decl.startsWith('background: var(--action-primary)'),
+    );
+    expect(filled.length).toBeGreaterThanOrEqual(5);
+  });
+});
+
 describe('UI-UP Pha 1 tokens', () => {
   it('Q428: primary buttons are jade-800 from the token, with no local overrides', () => {
     expect(tokens['--action-primary']).toBe('var(--jade-800)');

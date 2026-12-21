@@ -241,6 +241,26 @@
       box-shadow var(--dur-fast);
   }
 
+  /* L-P2: cards of the courses lift under a mouse; a lesson disc of the
+     path grows a little. */
+  .learner-app :is(.crs-card, a.trail__node .trail__disc) {
+    transition:
+      transform 400ms var(--lp-ease),
+      box-shadow 400ms var(--lp-ease),
+      border-color var(--dur-fast),
+      background-color var(--dur-fast);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .learner-app .crs-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--lp-accent);
+      box-shadow: 0 24px 48px -20px var(--lp-shadow);
+    }
+    .learner-app a.trail__node:hover .trail__disc {
+      transform: scale(1.06);
+    }
+  }
+
   /* Toast: in 300ms. It leaves at once: an exit timed here would not start
      again when a page reuses the box for a second message (sign-in). */
   .learner-app .toast {

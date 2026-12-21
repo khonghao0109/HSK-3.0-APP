@@ -917,9 +917,9 @@
   }
 
   .learner-app .path-tab[aria-selected='true'] {
-    background: var(--surface-brand);
-    border-color: var(--navy-900);
-    color: var(--white);
+    background: var(--action-primary);
+    border-color: var(--action-primary);
+    color: var(--action-primary-text);
   }
 
   .learner-app .path-tab[aria-selected='true']::after {
@@ -1128,7 +1128,7 @@
     display: block;
     height: 8px;
     border-radius: var(--r-pill);
-    background: var(--slate-200);
+    background: var(--progress-track);
     overflow: hidden;
   }
 
@@ -1459,8 +1459,8 @@
     padding: 0 var(--sp-6);
     border: 0;
     border-radius: var(--r-md);
-    background: var(--jade-800);
-    color: var(--white);
+    background: var(--action-primary);
+    color: var(--action-primary-text);
     font-size: var(--fs-base);
     font-weight: 600;
     line-height: 1.2;
