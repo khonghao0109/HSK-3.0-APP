@@ -9859,6 +9859,11 @@ html:has(.learner-app) {
 /* "Thoát bài kiểm tra?" (mẫu shared .modal) as a native dialog. */
 .learner-app .pt-dialog {
   --dialog-width: 420px;
+
+  /* Its --shadow-float already draws the edge (learner-placement.css). */
+  border: 0;
+  padding: var(--sp-6);
+  box-shadow: var(--shadow-float);
 }
 
 .learner-app .pt-dialog h2 {

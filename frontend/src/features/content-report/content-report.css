@@ -1,6 +1,6 @@
 /*
  * M5.6, M5.7 (Q519): "Báo lỗi nội dung" and "Yêu cầu hỗ trợ của bạn". The
- * dialog is .privacy-dialog of learner-web-legal.css; the ticket rows follow
+ * dialog is .mo-dialog of learner.css; the ticket rows follow
  * .sp-ticket of mobile/support.html at the app's own type scale.
  */
 .learner-app .report-btn {

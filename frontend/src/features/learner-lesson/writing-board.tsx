@@ -86,11 +86,16 @@ export function WritingBoard({ hanzi, pinyin, data, onClose }: Props) {
     return () => document.removeEventListener('keydown', onEscape);
   }, []);
 
-  // The owner unmounts the board: only once it has faded out.
+  // The owner unmounts the board: only once it has faded out, and once. Its
+  // onClose may be a new function on every render of the owner.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
   useEffect(() => {
     const scrim = dialog.current?.parentElement;
-    if (closing && scrim) afterExit(scrim, onClose);
-  }, [closing, onClose]);
+    if (closing && scrim) afterExit(scrim, () => close.current());
+  }, [closing]);
 
   // Xem viết: one stroke after another; reduced motion shows them at once.
   useEffect(() => {

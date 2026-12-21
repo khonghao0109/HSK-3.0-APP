@@ -24,6 +24,7 @@ import {
   watchCsp,
   type ExamTakeFixture,
 } from './support/learner-fixtures';
+import { settled } from './support/settled';
 
 /**
  * M4.3 Pha B (TL-172/TL-174, FIX B1): the learner result page on the real
@@ -65,6 +66,7 @@ async function shot(
 
 async function audit(page: Page, state: string): Promise<void> {
   await page.waitForLoadState('networkidle');
+  await settled(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(AXE_TAGS)
     .analyze();

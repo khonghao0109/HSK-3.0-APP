@@ -14,6 +14,7 @@ import {
   seedExamReviewFixtures,
   watchCsp,
 } from './support/learner-fixtures';
+import { settled } from './support/settled';
 
 /**
  * M5.6, M5.7 (Q519) on the real backend: a learner reports a word, an admin
@@ -39,6 +40,8 @@ async function shot(page: Page, testInfo: TestInfo, name: string) {
 }
 
 async function audit(page: Page, scope: string) {
+  // A dialog fades in (L-F2b1): axe reads a colour mid fade as low contrast.
+  await settled(page);
   const { violations } = await new AxeBuilder({ page })
     .include(scope)
     .analyze();
