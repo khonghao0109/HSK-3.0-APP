@@ -154,7 +154,8 @@ async function show() {
   await settle();
 }
 const press = async (name: string | RegExp) => {
-  await act(async () => void fireEvent.press(screen.getByRole('button', { name })));
+  // Giản thể / Phồn thể are radios (M-P5 review): the rest are buttons.
+  await act(async () => void fireEvent.press(screen.queryByRole('radio', { name }) ?? screen.getByRole('button', { name })));
   await settle();
 };
 const sent = () => calls.filter((call) => call.method !== 'GET');
@@ -269,7 +270,7 @@ describe('what the page shows', () => {
     word = { ...page, traditional: null, meanings: [{ ...page.meanings[0]!, vi: null }], examples: [], example: null, related: [] };
     await show();
     expect(screen.getByText('Chưa có nghĩa tiếng Việt')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Phồn thể' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Phồn thể' })).toBeNull();
     for (const name of ['Nghĩa', 'Từ liên quan', 'Ví dụ']) expect(screen.queryByRole('header', { name })).toBeNull();
     expect(screen.queryByTestId('example-source')).toBeNull();
   });

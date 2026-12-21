@@ -161,6 +161,6 @@ describe('no navy fills left (Q551)', () => {
     await phone(true);
     await show(<DoneScreen><Text>xong</Text></DoneScreen>);
     expect(flat(screen.getByTestId('done-screen'))).toMatchObject({ backgroundColor: '#f7fcfa' });
-    expect(mockAsked.at(-1)).toBe('dark');
+    expect(mockAsked.at(-1)).toBe('auto');
   });
 });

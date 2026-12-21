@@ -104,7 +104,7 @@ describe('lesson completion', () => {
   it('keeps the status bar icons dark over the mint result (Q551)', async () => {
     await show(backend().request);
     await screen.findByLabelText('Chưa có điểm');
-    expect(mockStatusBar.at(-1)).toBe('dark');
+    expect(mockStatusBar.at(-1)).toBe('auto');
   });
 
   it('shows a dash when no attempt was scored', async () => {

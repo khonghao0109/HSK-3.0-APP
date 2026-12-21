@@ -510,7 +510,8 @@ describe('saving the lesson', () => {
     await screen.unmount();
     await show(backend({ exercises: answered, completeStatus: [409], progressAfter: 'done' }).request);
     expect(await screen.findByText('Đã hoàn thành bài học')).toBeTruthy();
-    expect(announce).toHaveBeenCalledWith('Đã hoàn thành bài học');
+    // Focus moves to it (review announce): announcing it too read it twice.
+    expect(announce).not.toHaveBeenCalledWith('Đã hoàn thành bài học');
   });
 
   it('still closes a topic added to a done lesson, without completing the lesson again', async () => {
