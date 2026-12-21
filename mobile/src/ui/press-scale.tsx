@@ -4,6 +4,9 @@ import { AccessibilityInfo, Animated, Platform, Pressable, type PressableProps, 
 import { motion } from '../theme/tokens';
 import { useFollow } from './use-motion';
 
+/** How long after a press a change of `checked` still counts as its result. */
+const PRESS_WINDOW = 1000;
+
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
@@ -15,13 +18,15 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 export function PressScale({ style, onPressIn, onPressOut, onPress, ...rest }: Omit<PressableProps, 'style'> & { ref?: Ref<ComponentRef<typeof View>>; style?: StyleProp<ViewStyle> }) {
   const [held, setHeld] = useState(false);
   const scale = useFollow(held ? 0.97 : 1, { duration: motion.fast });
-  const pressed = useRef(false);
+  // When the last press happened: a change of `checked` long after it came from code, not from the press.
+  const pressedAt = useRef(0);
   const checked = rest.accessibilityState?.checked;
   const locked = rest.accessibilityState?.disabled;
   const radio = rest.accessibilityRole === 'radio';
   useEffect(() => {
-    if (!pressed.current) return;
-    pressed.current = false;
+    const fromPress = Date.now() - pressedAt.current < PRESS_WINDOW;
+    pressedAt.current = 0;
+    if (!fromPress) return;
     if (Platform.OS !== 'android' || locked || typeof checked !== 'boolean' || (radio && !checked)) return;
     AccessibilityInfo.announceForAccessibility(checked ? 'Đã chọn' : 'Đã bỏ chọn');
   }, [checked, locked, radio]);
@@ -29,7 +34,7 @@ export function PressScale({ style, onPressIn, onPressOut, onPress, ...rest }: O
     <AnimatedPressable
       {...rest}
       onPress={(event) => {
-        pressed.current = true;
+        pressedAt.current = Date.now();
         onPress?.(event);
       }}
       onPressIn={(event) => {
