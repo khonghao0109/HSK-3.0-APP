@@ -369,12 +369,10 @@ describe('L-P4a: the practice player', () => {
   });
 });
 
-describe('L-P4b: speaking, writing board, pronunciation check', () => {
+describe('L-P4b, L-P5: lesson unit pages, speaking, writing board, pronunciation check', () => {
   const units = declarations(
     readFileSync(resolve(learnerDir, 'learner-lesson-units.css'), 'utf8'),
-  ).filter(({ selector }) =>
-    /\.(g-(tool|recdot|meter|say|board)|pc__)/u.test(selector),
-  );
+  ).filter(({ selector }) => /\.(g-|pc__|lu-|word__rec)/u.test(selector));
 
   it('take every colour from a token with a light and a dark side', () => {
     expect(units.length).toBeGreaterThan(10);
@@ -387,7 +385,16 @@ describe('L-P4b: speaking, writing board, pronunciation check', () => {
         )
         .map(({ selector, decl }) => `${selector} ${decl}`),
     ).toEqual([]);
-    for (const name of ['--rec', '--rec-bg', '--info', '--info-bg'])
+    for (const name of [
+      '--rec',
+      '--rec-bg',
+      '--info',
+      '--info-bg',
+      '--info-text',
+      '--tint-violet',
+      '--tint-violet-bg',
+      '--tint-amber-bg',
+    ])
       expect(tokens[name], name).toMatch(/^light-dark\(/u);
   });
 });

@@ -201,6 +201,11 @@
   --rec-bg: light-dark(#fdeceb, #3b1f20);
   --info: light-dark(#1e64e0, #8ab4ff);
   --info-bg: light-dark(#e5eefc, #172a47);
+  --info-text: light-dark(#ffffff, #0b1730);
+  /* L-P5: tags of the unit pages (subject, key word, measure word, speaker B). */
+  --tint-violet: light-dark(#5a43b8, #c9bcff);
+  --tint-violet-bg: light-dark(#efebfd, #2a2346);
+  --tint-amber-bg: light-dark(#fff4d6, #3a2f12);
   --action-danger-hover: light-dark(#9a3412, #ffb8a5);
   --action-danger-text: light-dark(#ffffff, #3b1f20);
   --action-info: var(--blue-600);
