@@ -134,25 +134,55 @@ test.describe('Learner frame (Q545)', () => {
     expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
   });
 
-  test('stays light, whatever the system and the home page chose', async ({
+  test('follows the system until the cookie chose, on every width (L-Z)', async ({
     page,
     baseURL,
     context,
   }) => {
+    const root = page.locator('.learner-app');
+    const light = 'rgb(247, 252, 250)';
+    const dark = 'rgb(10, 26, 28)';
     await registerReadyLearner(page, baseURL);
+    await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/learn');
-    const light = await background(page);
-    expect(light).toBe('rgb(247, 252, 250)');
+    expect(await background(page)).toBe(light);
+    await expect(root).not.toHaveAttribute('data-theme', /.*/u);
+    // No choice: the system decides.
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(() => background(page)).toBe(dark);
+    // A choice from / (the same hanlo_theme cookie) wins over the system.
+    await context.addCookies([
+      { name: 'hanlo_theme', value: 'light', url: baseURL! },
+    ]);
+    await page.reload();
+    await expect(root).toHaveAttribute('data-theme', 'light');
+    expect(await background(page)).toBe(light);
     await context.addCookies([
       { name: 'hanlo_theme', value: 'dark', url: baseURL! },
     ]);
-    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.emulateMedia({ colorScheme: 'light' });
     await page.reload();
-    expect(await background(page)).toBe(light);
-    await expect(frame(page)).not.toHaveAttribute('data-theme', /.*/u);
-    await expect(
-      page.getByRole('button', { name: /Chế độ tối|Giao diện/u }),
-    ).toHaveCount(0);
+    await expect(root).toHaveAttribute('data-theme', 'dark');
+    expect(await background(page)).toBe(dark);
+  });
+
+  test('the top-bar button chooses the theme, and it lasts (Q558) @web', async ({
+    page,
+    baseURL,
+  }) => {
+    const root = page.locator('.learner-app');
+    const button = page.getByRole('button', { name: 'Chế độ tối' });
+    await registerReadyLearner(page, baseURL);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/learn');
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).toHaveAttribute('data-theme', 'light');
+    await expect.poll(() => background(page)).toBe('rgb(247, 252, 250)');
+    await page.reload();
+    await expect(root).toHaveAttribute('data-theme', 'light');
+    expect(await background(page)).toBe('rgb(247, 252, 250)');
   });
 
   test('the first Tab offers a way past the menu, to the content (L-F2a)', async ({
@@ -328,7 +358,7 @@ test.describe('Learner cursor (Q543, Q545) @web', () => {
     await expect
       .poll(async () => Math.round((await ring.boundingBox())!.width))
       .toBe(Math.round(width) + 12);
-    await page.locator('main .btn--primary').first().hover();
+    await page.locator('main .btn--primary:visible').first().hover();
     await expect(cursor).toHaveAttribute('data-mode', 'merge');
     await expect(ring).toHaveCSS('opacity', '0');
     // A control with a cursor of its own does not show both.

@@ -106,8 +106,9 @@ test.describe('Paragraph key text audio (M2.13g, Q366)', () => {
     await expect(say).toHaveCount(1);
     await expect(say).toBeVisible();
     const box = await say.boundingBox();
-    expect(box?.width).toBeGreaterThanOrEqual(44);
-    expect(box?.height).toBeGreaterThanOrEqual(44);
+    // 43.9: measured while mo-rise runs, as in learner-grammar-unit.
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(43.9);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(43.9);
     const paragraphs = page.locator('p.lu-text');
     await expect(paragraphs).toHaveCount(2);
     // The button sits above the paragraph's first line.

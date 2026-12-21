@@ -408,7 +408,10 @@ test.describe('Learner Home (M2.4a)', () => {
     const targets: Array<{ label: string; control: Locator }> = isWeb(page)
       ? [
           { label: 'logo', control: page.locator('.w-brand') },
-          { label: 'bell', control: page.locator('.w-top .icon-btn') },
+          {
+            label: 'bell',
+            control: page.locator('.w-top .icon-btn[aria-label="Thông báo"]'),
+          },
           { label: 'avatar', control: page.locator('.w-top__me') },
         ]
       : [

@@ -192,12 +192,17 @@ test.describe('Landing page (Q540)', () => {
     expect(html).toContain('data-theme="light"');
     expect(isDark(await background(page))).toBe(false);
 
-    // Q546: the sign-in pages share the choice; the legal pages have no theme.
+    // Q546: the sign-in pages share the choice. L-Z: the legal pages follow it
+    // too, through the learner root; they have no landing frame of their own.
     await themeButton(page).click();
     await page.goto('/sign-in');
     await expect(page.locator('.lp2')).toHaveAttribute('data-theme', 'dark');
     await page.goto('/terms');
-    await expect(page.locator('[data-theme]')).toHaveCount(0);
+    await expect(page.locator('.lp2')).toHaveCount(0);
+    await expect(page.locator('.learner-app')).toHaveAttribute(
+      'data-theme',
+      'dark',
+    );
   });
 
   test('back from another page keeps the theme chosen before leaving', async ({

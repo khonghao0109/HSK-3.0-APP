@@ -17,6 +17,7 @@ import {
   sharedExamMedia,
   watchCsp,
 } from './support/learner-fixtures';
+import { queryDisposableDb } from './support/disposable-db';
 
 // Q531/Q533: speaking_repeat between two graded exercises, published through
 // the CMS API in the HSK 7–9 seed lesson and archived afterwards. Chromium's
@@ -47,6 +48,7 @@ type Activity = {
 type Published = { first: number; speaking: number; last: number };
 
 let lessonId = 0;
+let foreignIds = '';
 let published: Published;
 
 async function adminApi() {
@@ -159,9 +161,25 @@ test.describe('Nói lặp lại trong Luyện tập (Q531, Q533)', () => {
     lessonId = (await readyLessonId('HSK7_9')) ?? 0;
     if (!lessonId) throw new Error('seed has no ready HSK7_9 lesson');
     published = await publishThree();
+    // learner-lesson seeds a quiz exercise on the same HSK 7–9 lesson: it
+    // would come first and count in the score. Drafted for this file only.
+    const own = Object.values(published).join(',');
+    foreignIds = queryDisposableDb(`
+      UPDATE "LessonExercise" SET status = 'draft'::"ContentStatus"
+      WHERE "lessonId" = ${lessonId} AND status = 'published'::"ContentStatus"
+        AND id NOT IN (${own})
+      RETURNING id`)
+      .split('\n')
+      .filter((id) => /^\d+$/u.test(id.trim()))
+      .join(',');
   });
 
   test.afterAll(async () => {
+    if (foreignIds !== '') {
+      queryDisposableDb(
+        `UPDATE "LessonExercise" SET status = 'published'::"ContentStatus" WHERE id IN (${foreignIds})`,
+      );
+    }
     const { api, token } = await adminApi();
     for (const id of Object.values(published)) {
       const response = await api.post(
