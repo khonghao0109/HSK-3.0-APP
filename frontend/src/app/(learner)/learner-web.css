@@ -4072,21 +4072,21 @@
     border: 0;
     border-radius: 999px;
     overflow: hidden;
-    background: var(--slate-200);
+    background: var(--lp-line);
   }
 
   .learner-app .ex.ext .ext-progress::-webkit-progress-bar {
-    background: var(--slate-200);
+    background: var(--lp-line);
     border-radius: 999px;
   }
 
   .learner-app .ex.ext .ext-progress::-webkit-progress-value {
-    background: var(--jade-600);
+    background: var(--lp-mint);
     border-radius: 999px;
   }
 
   .learner-app .ex.ext .ext-progress::-moz-progress-bar {
-    background: var(--jade-600);
+    background: var(--lp-mint);
     border-radius: 999px;
   }
 
@@ -4104,7 +4104,7 @@
   .learner-app .ex.ext .ext-timer {
     min-height: 36px;
     padding: 0 12px;
-    border: 1px solid var(--sand-300);
+    border: 1px solid var(--lp-line);
     border-radius: 999px;
     background: var(--white);
     color: var(--text-strong);
@@ -4129,7 +4129,7 @@
   }
 
   .learner-app .ex.ext .ext-saved {
-    color: var(--jade-800);
+    color: var(--lp-accent);
     font-size: 0.8125rem;
     font-weight: 600;
   }
@@ -4151,7 +4151,7 @@
   .learner-app .ex.ext .ext-question {
     min-width: 0;
     padding: 24px;
-    border: 1px solid var(--sand-300);
+    border: 1px solid var(--lp-line);
     border-radius: 16px;
     background: var(--white);
   }
@@ -4167,7 +4167,7 @@
   .learner-app .ex.ext .uxb-part,
   .learner-app .ex.ext .tk-part {
     padding: 12px 16px;
-    border: 1px solid var(--sand-300);
+    border: 1px solid var(--lp-line);
     border-radius: 12px;
     background: var(--white);
     color: var(--text-muted);
@@ -4198,7 +4198,7 @@
     margin: 0;
     overflow: visible;
     clip-path: none;
-    color: var(--jade-800);
+    color: var(--lp-accent);
     font-size: 0.875rem;
     font-weight: 500;
   }
@@ -4237,25 +4237,25 @@
 
   .learner-app .ex.ext .ext-audio .uxb-seg {
     padding: 4px;
-    border-color: var(--sand-300);
-    background: var(--cream-100);
+    border-color: var(--lp-line);
+    background: var(--lp-band);
   }
 
   .learner-app .ex.ext .ext-audio .uxb-note {
-    color: var(--stone-600);
+    color: var(--lp-muted);
     font-size: 0.9375rem;
   }
 
   .learner-app .ex.ext .uxb-seg__btn {
     min-width: 66px;
     min-height: 44px;
-    color: var(--stone-700);
+    color: var(--lp-muted);
     font-size: 0.9375rem;
   }
 
   .learner-app .ex.ext .uxb-seg__btn.is-on {
-    background: var(--jade-800);
-    border-color: var(--jade-800);
+    background: var(--lp-accent);
+    border-color: var(--lp-accent);
     color: var(--white);
   }
 
@@ -4265,7 +4265,7 @@
     width: 64px;
     height: 64px;
     border-radius: 50%;
-    background: var(--jade-800);
+    background: var(--lp-accent);
   }
 
   .learner-app .ex.ext .uxb-play .icon {
@@ -4285,7 +4285,7 @@
     width: 4px;
     height: 20px;
     border-radius: 2px;
-    background: var(--sand-400);
+    background: var(--border-strong);
   }
 
   .learner-app .ex.ext .pq-wave > i:nth-child(odd) {
@@ -4293,14 +4293,14 @@
   }
 
   .learner-app .ex.ext .pq-wave > i.is-played {
-    background: var(--jade-600);
+    background: var(--lp-mint);
   }
 
   .learner-app .ex.ext .ext-audioclock {
     grid-area: clock;
     display: flex;
     justify-content: space-between;
-    color: var(--stone-600);
+    color: var(--lp-muted);
     font-size: 0.875rem;
   }
 
@@ -4323,7 +4323,7 @@
     gap: 16px;
     min-height: 64px;
     padding: 12px 20px;
-    border: 1px solid var(--sand-300);
+    border: 1px solid var(--lp-line);
     border-radius: 16px;
     background: var(--white);
     color: var(--text-body);
@@ -4341,7 +4341,7 @@
     justify-content: center;
     width: 36px;
     height: 36px;
-    border: 1px solid var(--sand-400);
+    border: 1px solid var(--border-strong);
     border-radius: 50%;
     background: var(--white);
     color: var(--text-body);
@@ -4354,14 +4354,14 @@
   }
 
   .learner-app .ex.ext .uxb-opt[aria-checked='true'] {
-    border-color: var(--jade-700);
-    background: var(--jade-50);
-    color: var(--jade-800);
+    border-color: var(--lp-icon);
+    background: var(--lp-band);
+    color: var(--lp-accent);
   }
 
   .learner-app .ex.ext .uxb-opt[aria-checked='true'] .uxb-opt__key {
-    border-color: var(--jade-800);
-    background: var(--jade-800);
+    border-color: var(--lp-accent);
+    background: var(--lp-accent);
     color: var(--white);
   }
 
@@ -4373,7 +4373,7 @@
     gap: 12px;
     margin-top: 20px;
     padding-top: 16px;
-    border-top: 1px solid var(--sand-300);
+    border-top: 1px solid var(--lp-line);
   }
 
   .learner-app .ex.ext .ext-qnav .btn {
@@ -4410,7 +4410,7 @@
     top: 96px;
     margin-top: 0;
     padding: 24px;
-    border-color: var(--sand-300);
+    border-color: var(--lp-line);
     border-radius: 16px;
   }
 
@@ -4425,8 +4425,8 @@
   .learner-app .ex.ext .uxb-countbadge {
     padding: 2px var(--sp-3);
     border-radius: 999px;
-    background: var(--jade-50);
-    color: var(--jade-800);
+    background: var(--lp-band);
+    color: var(--lp-accent);
     font-size: 0.9375rem;
     font-weight: 600;
   }
@@ -4440,7 +4440,7 @@
     border-bottom: 0;
     font-size: 0.8125rem;
     font-weight: 400;
-    color: var(--stone-600);
+    color: var(--lp-muted);
   }
 
   .learner-app .ex.ext .uxb-legend__dot {
@@ -4478,7 +4478,7 @@
     margin: 0;
     padding: 16px 40px;
     background: var(--white);
-    border-top: 1px solid var(--sand-300);
+    border-top: 1px solid var(--lp-line);
   }
 
   .learner-app .ex.ext .ext-foot__row {
@@ -4493,7 +4493,7 @@
     flex: 1 1 auto;
     max-width: none;
     margin: 0 auto 0 0;
-    color: var(--stone-600);
+    color: var(--lp-muted);
     font-size: 0.8125rem;
   }
 
@@ -4568,7 +4568,7 @@
     min-width: 64px;
     min-height: 64px;
     border-radius: 50%;
-    background: var(--jade-800);
+    background: var(--lp-accent);
   }
 
   .learner-app .ex.ext .ext-player .uxb-play .icon {

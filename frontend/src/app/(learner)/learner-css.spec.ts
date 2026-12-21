@@ -971,6 +971,23 @@ describe('UI-UP 2b2: mock exam and placement W-xx', () => {
     ).toEqual([]);
   });
 
+  it('L-P11: the exam room uses --lp-* names and the shared dialog scrim', () => {
+    const old =
+      /var\(--(cream|sand|jade|stone|slate|ink|navy)-(?!7\d\d\b)\d+\)|var\(--paper\)|var\(--ink-700\)/u;
+    const room = all.filter(({ selector }) =>
+      /\.ext\b|\.ext-|\.extr-/u.test(selector),
+    );
+    expect(room.length).toBeGreaterThan(50);
+    expect(
+      room
+        .filter(({ decl }) => old.test(decl))
+        .map(({ selector, decl }) => `${selector}: ${decl}`),
+    ).toEqual([]);
+    expect(
+      room.filter(({ selector }) => selector.includes('::backdrop')),
+    ).toEqual([]);
+  });
+
   it('W-21: the exam list chips and the sort pill have a 44px touch target', () => {
     const list = 'learn/exam/exam-list.css';
     const px = (decl: string) => {
