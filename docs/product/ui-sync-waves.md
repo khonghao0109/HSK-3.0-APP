@@ -30,29 +30,29 @@ Trạng thái: ✅ xong, 🟡 chờ review, 🔄 đang làm, ⬜ chưa làm. "Ph
 | ✅ Q548B | Placement | `/onboarding/placement`, `/test`, `/result`, `/review/[id]`; radar | Q548A | B1 = chọn + làm bài (✅), B2 = kết quả + xem lại (✅) |
 | ✅ L-F1 | Cầu token: bảng màu cũ (cream, sand, stone, navy, jade) trỏ sang `--lp-*`; mở `--lp-*` cho toàn gốc học viên. Vẫn luôn sáng trong `/learn` | `learner.css` L4–296, alias trong `learner-web.css`, phạm vi `--lp-*` ở `learner-shell.css` | Q548B | 400–700 |
 | ✅ L-F2a | Trạng thái và lối thoát | `state.tsx`, `learner-states.css`, lỗi tải mục, `learn-error`, `LearnerNotFound`, lỗi video, lỗi Sổ từ, `LearnerToast` (kể cả đẩy lên ở phòng thi V11), `ConsentPendingBanner`, `LearnerBackButton`, `nav-pending`, `app/not-found.tsx`, `global-error.tsx` (sửa `root-states.spec.tsx`); thêm skip link cho khung học viên | L-F1 | 600–900 |
-| 🟡 L-F2b1 | Hộp thoại + tiện ích hiện dần | Class hộp thoại chung có mở/đóng trong `learner-motion.css` cho `PrivacyDialog` (`.privacy-dialog`, dùng ở report, my-reports, profile-ai, ai-feedback, assistant-list, pronunciation-check, privacy panel) và các `<dialog>` của course-list, review-settings, exam-take, writing-board, privacy-rights-panel, report-dialog, placement-test | L-F2a | ≤ 1.200 |
-| 🟡 L-F2b2 | Nút, ô nhập, switch, select | `learner.css` §Buttons, §Forms, §Switch; ghim Q428/Q429/W-04/W-25 | L-F2b1 | ≤ 1.000 |
-| 🟡 L-F2b3 | Thanh tiến độ, thẻ, tab, phân trang, huy hiệu, nút icon | §Progress, thẻ L393–450 (dọn các `.w-card` định nghĩa lại ở 14 file), tab lộ trình + `.seg`, class phân trang chung, `course-badges`, `.icon-btn` (định nghĩa lại ở ~11 file) + `WordAudioButton`, `hanzi-cells` (田字格), các `<details>` sắp xếp/lọc | L-F2b2 | ≤ 1.200 |
-| 🟡 L-F2c | Khung công khai và khung tập trung | `w-pubnav` + `learner-web-public.css`, khung `.w-focus` (`learner-web.css` L2774–3165 và phần ở `learner-lesson-units.css`, `learner-mistakes.css`, `learner-web-onboarding.css`); bật con trỏ cho trang công khai theo §1.6 | L-F2b3 | 600–1.000 |
-| 🟡 L-P1 | Tổng quan `/learn` dạng lưới thẻ (Q545 Pha B) | `/learn` | L-F2c | 700–1.100 |
-| 🟡 L-P2 | Khoá học, lộ trình (giữ đường zigzag nút tròn) | `/learn/courses`, `/learn/courses/[code]`, `/learn/path` | L-P1 | 700–1.100 |
-| 🟡 L-P3 | Tổng quan bài, hoàn thành bài | `/learn/lessons/[id]`, `/complete` (done-burst) | L-P2 | 500–800 |
-| 🟡 L-P4 | Trình luyện tập (tập trung) | `/learn/lessons/[id]/practice`: lesson-player, nghe, ghép, nói, chính tả, bảng viết, record-sheet, pronunciation-check | L-P3 | a = player + nghe/ghép/chính tả, b = nói, bảng viết, chấm phát âm |
-| 🟡 L-P5 | Bài từ vựng, ngữ pháp (tập trung) | `/vocabulary`, `/grammar`, `learner-lesson-units.css` | L-P4 | 600–1.000 |
-| 🟡 L-P6a | Ôn tập, phiên thẻ (lật thẻ) | `/learn/review`, `/learn/review/session` | L-P5 | 600–1.000 |
-| 🟡 L-P6b | Lỗi sai, phiên ôn lỗi | `/learn/review/mistakes`, `/mistakes/session` | L-F2c | 400–700 |
-| 🟡 L-P7 | Từ điển | `/learn/dictionary`, `/learn/dictionary/[id]` (menu Q519) | L-P6a | a = tìm kiếm, b = chi tiết |
-| 🟡 L-P8 | Chữ Hán, Sổ từ | `/learn/dictionary/hanzi/[hanzi]`, `/learn/dictionary/saved`; xoá `welcome-illustration.svg` nếu không còn ai dùng | L-F2c | 400–700 |
-| 🟡 L-P9 | Danh sách thi, lịch sử thi | `/learn/exam`, `/learn/exam/history` | L-F2c | 500–900 |
-| 🟡 L-P10 | Giới thiệu đề, kết quả thi | `/learn/exam/[testId]`, `/attempts/[attemptId]/result` | L-P7 | 700–1.100 |
-| 🟡 L-P11 | Phòng thi (tập trung, chỉ đổi màu) | `/learn/exam/attempts/[attemptId]` (audio phần thi, hộp thoại nộp/hết giờ, banner offline) | L-P10 | 700–1.200 |
-| 🟡 L-P12 | Xem lại bài thi | `/attempts/[attemptId]/review` | L-F2c | 400–700 |
-| 🟡 L-P13 | Video | `/learn/videos`, `/learn/videos/[id]` | L-F2c | 500–900 |
-| 🟡 L-P14 | Trợ lý AI | `/learn/assistant`, `/learn/assistant/[id]` (kể cả `ai-feedback`) | L-F2c | 500–900 |
-| 🟡 L-P15 | Hồ sơ, consent | `/learn/profile`, `/consent`; PrivacyRightsPanel, OptionalConsentSwitches, my-reports, `placement-profile-section` | L-P11 | a = các mục hồ sơ, b = trang consent |
-| 🟡 L-P16 | Pháp lý, nhắc học, phần sót của luồng đăng nhập | `/privacy`, `/terms`, `/reminders/off`; thân 3 trạng thái `/verify-email`; 2 trang HTML trả về sau OAuth (`oauth-route-handlers.ts`, dùng stylesheet tĩnh hoặc nonce, không inline) | L-P15 | 500–900 |
-| 🟡 L-P17 | Favicon, manifest, `theme-color`, ảnh OG/Twitter (Q552) | `app/layout.tsx`, `(learner)/layout.tsx`, `public/` | L-F1 | 200–500 |
-| 🟡 L-Z | Bật chế độ tối cho toàn bộ web học viên một lần (cookie `hanlo_theme`), axe hai theme, bỏ token cũ không còn dùng, ma trận e2e học viên | toàn bộ | mọi đợt làn 1 | 300–700 |
+| ✅ L-F2b1 | Hộp thoại + tiện ích hiện dần | Class hộp thoại chung có mở/đóng trong `learner-motion.css` cho `PrivacyDialog` (`.privacy-dialog`, dùng ở report, my-reports, profile-ai, ai-feedback, assistant-list, pronunciation-check, privacy panel) và các `<dialog>` của course-list, review-settings, exam-take, writing-board, privacy-rights-panel, report-dialog, placement-test | L-F2a | ≤ 1.200 |
+| ✅ L-F2b2 | Nút, ô nhập, switch, select | `learner.css` §Buttons, §Forms, §Switch; ghim Q428/Q429/W-04/W-25 | L-F2b1 | ≤ 1.000 |
+| ✅ L-F2b3 | Thanh tiến độ, thẻ, tab, phân trang, huy hiệu, nút icon | §Progress, thẻ L393–450 (dọn các `.w-card` định nghĩa lại ở 14 file), tab lộ trình + `.seg`, class phân trang chung, `course-badges`, `.icon-btn` (định nghĩa lại ở ~11 file) + `WordAudioButton`, `hanzi-cells` (田字格), các `<details>` sắp xếp/lọc | L-F2b2 | ≤ 1.200 |
+| ✅ L-F2c | Khung công khai và khung tập trung | `w-pubnav` + `learner-web-public.css`, khung `.w-focus` (`learner-web.css` L2774–3165 và phần ở `learner-lesson-units.css`, `learner-mistakes.css`, `learner-web-onboarding.css`); bật con trỏ cho trang công khai theo §1.6 | L-F2b3 | 600–1.000 |
+| ✅ L-P1 | Tổng quan `/learn` dạng lưới thẻ (Q545 Pha B) | `/learn` | L-F2c | 700–1.100 |
+| ✅ L-P2 | Khoá học, lộ trình (giữ đường zigzag nút tròn) | `/learn/courses`, `/learn/courses/[code]`, `/learn/path` | L-P1 | 700–1.100 |
+| ✅ L-P3 | Tổng quan bài, hoàn thành bài | `/learn/lessons/[id]`, `/complete` (done-burst) | L-P2 | 500–800 |
+| ✅ L-P4 | Trình luyện tập (tập trung) | `/learn/lessons/[id]/practice`: lesson-player, nghe, ghép, nói, chính tả, bảng viết, record-sheet, pronunciation-check | L-P3 | a = player + nghe/ghép/chính tả, b = nói, bảng viết, chấm phát âm |
+| ✅ L-P5 | Bài từ vựng, ngữ pháp (tập trung) | `/vocabulary`, `/grammar`, `learner-lesson-units.css` | L-P4 | 600–1.000 |
+| ✅ L-P6a | Ôn tập, phiên thẻ (lật thẻ) | `/learn/review`, `/learn/review/session` | L-P5 | 600–1.000 |
+| ✅ L-P6b | Lỗi sai, phiên ôn lỗi | `/learn/review/mistakes`, `/mistakes/session` | L-F2c | 400–700 |
+| ✅ L-P7 | Từ điển | `/learn/dictionary`, `/learn/dictionary/[id]` (menu Q519) | L-P6a | a = tìm kiếm, b = chi tiết |
+| ✅ L-P8 | Chữ Hán, Sổ từ | `/learn/dictionary/hanzi/[hanzi]`, `/learn/dictionary/saved`; xoá `welcome-illustration.svg` nếu không còn ai dùng | L-F2c | 400–700 |
+| ✅ L-P9 | Danh sách thi, lịch sử thi | `/learn/exam`, `/learn/exam/history` | L-F2c | 500–900 |
+| ✅ L-P10 | Giới thiệu đề, kết quả thi | `/learn/exam/[testId]`, `/attempts/[attemptId]/result` | L-P7 | 700–1.100 |
+| ✅ L-P11 | Phòng thi (tập trung, chỉ đổi màu) | `/learn/exam/attempts/[attemptId]` (audio phần thi, hộp thoại nộp/hết giờ, banner offline) | L-P10 | 700–1.200 |
+| ✅ L-P12 | Xem lại bài thi | `/attempts/[attemptId]/review` | L-F2c | 400–700 |
+| ✅ L-P13 | Video | `/learn/videos`, `/learn/videos/[id]` | L-F2c | 500–900 |
+| ✅ L-P14 | Trợ lý AI | `/learn/assistant`, `/learn/assistant/[id]` (kể cả `ai-feedback`) | L-F2c | 500–900 |
+| ✅ L-P15 | Hồ sơ, consent | `/learn/profile`, `/consent`; PrivacyRightsPanel, OptionalConsentSwitches, my-reports, `placement-profile-section` | L-P11 | a = các mục hồ sơ, b = trang consent |
+| ✅ L-P16 | Pháp lý, nhắc học, phần sót của luồng đăng nhập | `/privacy`, `/terms`, `/reminders/off`; thân 3 trạng thái `/verify-email`; 2 trang HTML trả về sau OAuth (`oauth-route-handlers.ts`, dùng stylesheet tĩnh hoặc nonce, không inline) | L-P15 | 500–900 |
+| ✅ L-P17 | Favicon, manifest, `theme-color`, ảnh OG/Twitter (Q552) | `app/layout.tsx`, `(learner)/layout.tsx`, `public/` | L-F1 | 200–500 |
+| ✅ L-Z | Bật chế độ tối cho toàn bộ web học viên một lần (cookie `hanlo_theme`), axe hai theme, bỏ token cũ không còn dùng, ma trận e2e học viên | toàn bộ | mọi đợt làn 1 | 300–700 |
 
 Đợt có file CSS riêng (L-P6b, L-P8, L-P9, L-P12, L-P13, L-P14) được chạy song song với một đợt làn 1 khác chỉ khi làn 2 đang trống và hai đợt không chạm chung file (kiểm `content-report.css`, `learner-web-legal.css` trước khi giao).
 
