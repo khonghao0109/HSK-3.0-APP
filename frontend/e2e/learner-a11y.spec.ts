@@ -10,6 +10,10 @@ import {
 
 import { queryDisposableDb, sqlLiteral } from './support/disposable-db';
 import {
+  hidePlacementPool,
+  restorePlacementPool,
+} from './support/placement-pool';
+import {
   BACKEND,
   backendLogin,
   call,
@@ -727,11 +731,18 @@ test.describe('Learner accessibility (M2.7e)', () => {
     await expectBusy(page, 'verify');
 
     await registerNewLearner(page, baseURL);
-    await page.goto('/onboarding/plan?purpose=hsk_exam&band=1');
-    await slow(page, '**/api/learner/onboarding/complete');
-    await page.getByRole('button', { name: 'Tiếp tục' }).click();
-    await expectBusy(page, 'plan');
-    await expect(page).toHaveURL(/\/learn$/u);
+    // The plan ends on /learn only without a placement bank (other specs
+    // publish questions): see support/placement-pool.
+    const hidden = hidePlacementPool();
+    try {
+      await page.goto('/onboarding/plan?purpose=hsk_exam&band=1');
+      await slow(page, '**/api/learner/onboarding/complete');
+      await page.getByRole('button', { name: 'Tiếp tục' }).click();
+      await expectBusy(page, 'plan');
+      await expect(page).toHaveURL(/\/learn$/u);
+    } finally {
+      restorePlacementPool(hidden);
+    }
 
     await page.goto(`/learn/lessons/${hsk1Lesson}/practice`);
     await expect(page.getByRole('radio', { name: 'Hello' })).toBeVisible();

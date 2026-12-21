@@ -5,6 +5,10 @@ import {
   queryDisposableDb,
   sqlLiteral,
 } from './support/disposable-db';
+import {
+  hidePlacementPool,
+  restorePlacementPool,
+} from './support/placement-pool';
 
 test.use({
   viewport: { width: 390, height: 844 },
@@ -63,6 +67,16 @@ const VIEWPORTS_8 = [
 ];
 
 test.describe('Learner Onboarding Flow', () => {
+  // These tests end on /learn: no placement step, whatever other specs left
+  // in the bank (the placement step has its own spec).
+  let hidden = '';
+  test.beforeAll(() => {
+    hidden = hidePlacementPool();
+  });
+  test.afterAll(() => {
+    restorePlacementPool(hidden);
+  });
+
   test('1. completes onboarding from goal to plan to learn with persistence across reload and browser back', async ({
     page,
   }) => {

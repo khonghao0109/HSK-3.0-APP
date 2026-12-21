@@ -13,6 +13,10 @@ import {
 import { PLACEMENT_FORBIDDEN_KEYS } from '../src/features/learner-placement/placement-forbidden-keys';
 import { queryDisposableDb, sqlLiteral } from './support/disposable-db';
 import {
+  hidePlacementPool,
+  restorePlacementPool,
+} from './support/placement-pool';
+import {
   PASSWORD,
   backendLogin,
   call,
@@ -135,23 +139,6 @@ function deleteQuestions(): void {
 // with other answer keys and types that the picker would draw: drafted for
 // this file, published again after it.
 let strayIds = '';
-function hideStrayQuestions(): void {
-  strayIds = queryDisposableDb(`
-    UPDATE "Question" SET status = 'draft'::"ContentStatus"
-    WHERE status = 'published'::"ContentStatus"
-      AND content NOT LIKE ${sqlLiteral(`${MARK} %`)}
-      AND "levelId" IN (SELECT id FROM "Level" WHERE code IN ('HSK1', 'HSK2', 'HSK3'))
-    RETURNING id`)
-    .split('\n')
-    .filter((id) => /^\d+$/u.test(id.trim()))
-    .join(',');
-}
-function restoreStrayQuestions(): void {
-  if (strayIds === '') return;
-  queryDisposableDb(
-    `UPDATE "Question" SET status = 'published'::"ContentStatus" WHERE id IN (${strayIds})`,
-  );
-}
 
 test.beforeAll(async () => {
   const api = await playwrightRequest.newContext();
@@ -159,7 +146,7 @@ test.beforeAll(async () => {
     const admin = await backendLogin(api, ADMIN_EMAIL, ADMIN_PASSWORD);
     const { imageId } = await sharedExamMedia(api, admin);
     deleteQuestions();
-    hideStrayQuestions();
+    strayIds = hidePlacementPool(MARK);
     queryDisposableDb(`
       INSERT INTO "Question" (content, type, skill, "levelId", "imageId", answers,
         "correctAnswer", explanation, status, "publishedAt", "updatedAt")
@@ -191,7 +178,7 @@ test.beforeAll(async () => {
 
 test.afterAll(() => {
   deleteQuestions();
-  restoreStrayQuestions();
+  restorePlacementPool(strayIds);
 });
 
 /** Sign-up → topic course → goal → plan; ends on the placement step. */
