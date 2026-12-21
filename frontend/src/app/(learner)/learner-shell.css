@@ -7,11 +7,27 @@
 
 /* ---------- Colour ----------
    For every learner page (L-F1); the old palette of learner.css points here.
-   `light-dark()` picks the side from `color-scheme`. Only the pages inside
-   `.lp2` follow the visitor: the rest has both sides ready but stays light
-   until L-Z. The build turns `light-dark()` into variables that resolve here,
-   on `.learner-app`: a theme must set `color-scheme` on html (as
-   learner-landing.css does with `:has()`), not only on an element inside. */
+   `light-dark()` picks the side from `color-scheme`. L-Z: every learner page
+   follows the visitor: the cookie `hanlo_theme` (data-theme on the root, set
+   by the server, kept by saveLandingTheme), else the system. The build turns
+   `light-dark()` into variables that resolve here, on `.learner-app`: the
+   scheme is set on html, not only on an element inside. `.lp2` pages say it
+   again later (learner-landing.css), so their own button wins at once. */
+html:has(.learner-app) {
+  color-scheme: light dark;
+}
+html:has(.learner-app[data-theme='light']) {
+  color-scheme: light;
+}
+html:has(.learner-app[data-theme='dark']) {
+  color-scheme: dark;
+}
+@media print {
+  html:has(.learner-app) {
+    color-scheme: light;
+  }
+}
+
 .learner-app {
   --lp-bg: light-dark(#f7fcfa, #0a1a1c);
   --lp-band: light-dark(#edf7f3, #0e2225);
@@ -31,12 +47,19 @@
   --lp-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 .learner-app .w-app {
-  color-scheme: light;
-
   /* Highlight of the current item: a short bar, then a tint. */
   --lp-ind:
     linear-gradient(var(--lp-accent) 0 0) 0 50% / 3px 24px no-repeat,
     linear-gradient(90deg, var(--lp-faint), var(--lp-band));
+}
+
+/* L-Z: the light/dark mark of the top bar button, as on `/`. */
+.learner-app .w-theme .lp2-theme {
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
 }
 
 /* Custom cursor (Q543, features/motion/cursor.ts). The system cursor hides

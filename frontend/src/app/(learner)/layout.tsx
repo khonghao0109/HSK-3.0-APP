@@ -8,6 +8,8 @@ import {
 } from 'next/font/google';
 import type { ReactNode } from 'react';
 
+import { serverLandingTheme } from '@/features/learner-landing/server-landing-theme';
+
 import './learner.css';
 import './learner-web.css';
 import './learner-lesson-units.css';
@@ -63,9 +65,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function LearnerLayout({ children }: { children: ReactNode }) {
+export default async function LearnerLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  // L-Z: the theme of the cookie, so the first paint has it; none = system.
+  const theme = await serverLandingTheme();
   return (
     <div
+      data-theme={theme ?? undefined}
       className={`learner-app ${inter.variable} ${notoSerif.variable} ${notoSerifSC.variable} ${notoSansSC.variable} ${lxgwWenKai.variable}`}
       lang="vi"
     >

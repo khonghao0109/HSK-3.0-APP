@@ -7,7 +7,6 @@
      Navy 700, 800 and 950 are only ever a dark surface: one value. */
   --navy-950: #071430;
   --navy-900: var(--lp-ink);
-  --navy-850: #0a224a;
   --navy-800: #13285a;
   --navy-700: #24396e;
   --navy-100: var(--lp-faint);
@@ -42,19 +41,16 @@
   --cinnabar-500: #e2553a;
   /* Q79: small text in cinnabar (5.18:1 on white; 500 and 600 fall short). */
   --cinnabar-700: #c2410c;
-  --cinnabar-100: #fde8e1;
   --red-700: #c0392b;
   --red-600: #e0453a;
   --red-100: #fdeceb;
   --amber-500: #f5b40a;
   --amber-100: #fff4d6;
   --orange-500: #f08a24;
-  --orange-100: #ffeedd;
   --blue-600: #1e64e0;
   --blue-100: #e5eefc;
   --violet-700: #5a43b8; /* lesson-units mockup text on violet-100, Q69 */
   --violet-600: #7b61d9;
-  --violet-100: #efebfd;
 
   --slate-50: #f6f7f9;
   --slate-100: #eef1f5;
@@ -65,9 +61,6 @@
 
   /* UI-UP Pha 1: màu đúng/sai và lớp phủ lên lớp primitive; --ex-*,
      --alert-error-border thành bí danh của --feedback-* (W-30), xoá dần. */
-  --green-50: #eef8f3;
-  --green-600: #2f9c7f;
-  --green-800: #0f6b4c;
   --red-200: #f6c9c4;
   --red-800: #b3261e;
   --navy-950-a40: rgb(7 20 48 / 40%);
@@ -118,9 +111,7 @@
   --path-bar-shadow: rgb(20 24 43 / 5%);
 
   /* Bài học (m02.css, 02-03). */
-  --lesson-violet: #8a6fe0;
-  --lesson-blue: #4a80e0;
-  --lesson-badge-text: #1f4f9c;
+  --lesson-badge-text: light-dark(#1f4f9c, #8ab4ff);
 
   /* Bài luyện tập (m02.css, 02-04/02-05). */
   --ex-feedback-bg: var(--lp-band);
@@ -145,9 +136,7 @@
   --focus-ring: 0 0 0 3px var(--jade-700);
   /* UI-UP Pha 1: thang elevation; --shadow-card và --shadow-float giữ tên cũ
      làm bí danh tới khi CSS đổi hết sang --elev-*. */
-  --elev-0: none;
   --elev-1: 0 1px 2px rgb(20 24 43 / 4%), 0 4px 14px rgb(20 24 43 / 5%);
-  --elev-2: 0 2px 4px rgb(20 24 43 / 6%), 0 8px 24px rgb(20 24 43 / 8%);
   --elev-3: 0 10px 30px rgb(11 28 70 / 16%);
   --shadow-card: var(--elev-1);
   --shadow-float: var(--elev-3);
@@ -164,10 +153,7 @@
   --surface-card: var(--paper);
   --surface-sunken: var(--cream-100);
   --surface-brand: light-dark(#0b1c46, #061214);
-  --surface-brand-strong: var(--navy-950);
   --surface-success: var(--jade-50);
-  --surface-raised: var(--paper);
-  --surface-overlay: var(--navy-950-a40);
   /* Mẫu state-loading: skeleton đứng yên trên nền này khi giảm chuyển động. */
   --surface-skeleton: var(--cream-200);
 
@@ -213,16 +199,10 @@
   --tint-amber-bg: light-dark(#fff4d6, #3a2f12);
   --action-danger-hover: light-dark(#9a3412, #ffb8a5);
   --action-danger-text: light-dark(#ffffff, #3b1f20);
-  --action-info: var(--blue-600);
 
-  --status-success: var(--jade-600);
-  --status-warning: var(--orange-500);
   /* Q154: chữ "Trung bình" trên --amber-100 (6,6:1, đạt AA); token chữ amber
      chưa có trong bảng gốc. */
   --text-on-amber: #7a5300;
-  --status-danger: var(--red-600);
-  --status-info: var(--blue-600);
-  --status-xp: var(--amber-500);
 
   /* UI-UP Pha 1: đúng/sai dùng chung cho luyện tập, ôn tập, thi. L-P4a: cả
      hai theme (chữ ≥ 4,5:1 trên nền của nó). */
@@ -232,9 +212,6 @@
   --feedback-wrong-bg: light-dark(#fdeceb, #3b1f20);
   --feedback-wrong-border: light-dark(#f6c9c4, #7d4441);
   --feedback-wrong-text: light-dark(#b3261e, #ffb0a8);
-  --radius-control: var(--r-md);
-  --radius-card: var(--r-lg);
-  --radius-sheet: var(--r-xl);
 
   /* ---------- Typography tokens ---------- */
   --font-sans:
@@ -1454,10 +1431,18 @@ html:has(.learner-app) {
 .learner-app select.input {
   appearance: none;
   padding-right: 2.5rem;
-  /* %2351606a in the data URI is the light --lp-muted (no var() inside url()). */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2351606a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  /* L-Z: a chevron of two gradients, so it takes the muted colour of either
+     theme (an SVG in url() cannot use a variable). */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--lp-muted) 50%),
+    linear-gradient(135deg, var(--lp-muted) 50%, transparent 50%);
   background-repeat: no-repeat;
-  background-position: right 0.9rem center;
+  background-position:
+    right 1.2rem center,
+    right 0.9rem center;
+  background-size:
+    5px 5px,
+    5px 5px;
 }
 
 .learner-app .time-select {
@@ -1481,8 +1466,12 @@ html:has(.learner-app) {
   min-height: 64px;
   padding-left: 60px;
   font-size: 1.3125rem;
-  background-size: 20px;
-  background-position: right 1.2rem center;
+  background-size:
+    7px 7px,
+    7px 7px;
+  background-position:
+    right 1.6rem center,
+    right calc(1.6rem - 7px) center;
   font-weight: 500;
   border-radius: 12px;
 }

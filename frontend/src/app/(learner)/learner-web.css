@@ -1666,7 +1666,7 @@
     right: var(--sp-4);
     border: 1px solid var(--border-default);
     background: var(--surface-card);
-    color: var(--cinnabar-600);
+    color: var(--action-danger);
     box-shadow: var(--shadow-card);
   }
 

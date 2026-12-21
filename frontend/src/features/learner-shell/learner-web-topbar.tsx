@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import { SEARCH_QUERY_MAX_LENGTH } from '@/features/learner-dictionary/dictionary-display';
 
+import { LearnerThemeButton } from './learner-theme-button';
 import { ToastButton } from './learner-toast';
 import { TOAST_NOTIFICATIONS } from './learner-toast-messages';
 import { Icon } from '@/components/ui/icon';
@@ -43,6 +44,7 @@ export function LearnerWebTopbar({
             <span className="sr-only"> ngày</span>
           </span>
         )}
+        <LearnerThemeButton />
         <ToastButton
           className="icon-btn"
           aria-label="Thông báo"

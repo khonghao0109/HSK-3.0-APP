@@ -1,4 +1,4 @@
-/** Theme of the landing page only (Q540). Zod-free: server and client import it. */
+/** Theme of `/` (Q540) and, since L-Z, of every learner page. Zod-free: server and client import it. */
 export type LandingTheme = 'light' | 'dark';
 
 export const LANDING_THEME_COOKIE = 'hanlo_theme';
@@ -19,4 +19,7 @@ export function readLandingTheme(): LandingTheme | null {
 export function saveLandingTheme(theme: LandingTheme): void {
   const secure = window.location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `${LANDING_THEME_COOKIE}=${theme}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  // L-Z: the learner root keeps the choice too; the layout that set it from
+  // the cookie does not render again on a client navigation.
+  document.querySelector('.learner-app')?.setAttribute('data-theme', theme);
 }
