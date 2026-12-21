@@ -19,7 +19,7 @@ import { useSession } from '../../auth/session-context';
 import { sendWordSaved } from '../../dictionary/use-save-word';
 import { levelLabel } from '../../learn/format';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { color, font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space, player } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { Dialog } from '../../ui/dialog';
 import { DictionaryBar } from '../../ui/dictionary-bar';
@@ -516,13 +516,13 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   column: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center' },
-  stage: { aspectRatio: 16 / 9, backgroundColor: color.black },
-  web: { flex: 1, backgroundColor: color.black },
-  play: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.92)' },
+  stage: { aspectRatio: 16 / 9, backgroundColor: player.frame },
+  web: { flex: 1, backgroundColor: player.frame },
+  play: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: player.button },
   // `.uxa-sub`: three lines on navy; the chosen one is full white, the others dimmed.
-  subtitle: { minHeight: 64, gap: 4, paddingVertical: space[3], paddingHorizontal: space[4], backgroundColor: color.navy950 },
+  subtitle: { minHeight: 64, gap: 4, paddingVertical: space[3], paddingHorizontal: space[4], backgroundColor: player.band },
   subHan: { ...hanText, fontSize: 20, lineHeight: 30, color: color.paper },
-  subText: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.surfaceBand },
+  subText: { fontFamily: font.sans, fontSize: fontSize.sm, color: player.textSoft },
   subDim: { opacity: 0.55 },
   content: { gap: space[3], padding: space[4] },
   h1: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
   toolTextOn: { color: semantic.textBrand },
   off: { opacity: 0.45 },
   speed: { minWidth: MIN_TOUCH + 4, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
-  speedOn: { borderColor: semantic.textStrong, backgroundColor: semantic.textStrong },
+  speedOn: { borderColor: semantic.actionPrimary, backgroundColor: semantic.actionPrimary },
   speedTextOn: { color: color.paper },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: MIN_TOUCH, paddingHorizontal: space[3], borderRadius: radius.sm },
   lineOn: { backgroundColor: color.jade50 },

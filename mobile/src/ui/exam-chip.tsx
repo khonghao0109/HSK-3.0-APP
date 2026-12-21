@@ -2,13 +2,13 @@
 import { StyleSheet, Text } from 'react-native';
 import { PressScale } from './press-scale';
 
-import { font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { font, fontSize, MIN_TOUCH, radius, semantic, space, color } from '../theme/tokens';
 import { Icon } from './icon';
 
 export function ExamChip({ label, checked, onPress }: { label: string; checked: boolean; onPress: () => void }) {
   return (
     <PressScale accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked }} onPress={onPress} style={[styles.chip, checked && styles.chipOn]}>
-      {checked ? <Icon name="check" size={14} strokeWidth={2.4} color="#ffffff" /> : null}
+      {checked ? <Icon name="check" size={14} strokeWidth={2.4} color={color.paper} /> : null}
       <Text style={[styles.chipText, checked && styles.chipTextOn]}>{label}</Text>
     </PressScale>
   );
@@ -30,5 +30,5 @@ const styles = StyleSheet.create({
   },
   chipOn: { borderColor: semantic.actionPrimary, backgroundColor: semantic.actionPrimary },
   chipText: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong },
-  chipTextOn: { color: '#ffffff' },
+  chipTextOn: { color: color.paper },
 });

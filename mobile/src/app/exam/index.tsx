@@ -127,7 +127,7 @@ export default function ExamListScreen() {
                       key={sort}
                       accessibilityRole="menuitem"
                       accessibilityLabel={EXAM_SORT_LABELS[sort]}
-                      accessibilityState={{ selected: sort === data.sort }}
+                      accessibilityState={{ checked: sort === data.sort }}
                       onPress={() => change({ sort })}
                       style={styles.option}
                     >

@@ -24,7 +24,7 @@ import { handwritingRecognizer } from '../handwriting/recognize';
 import { OcrError, recognizeHanzi } from '../ocr/hanzi-ocr';
 import { CAMERA_WHY, deleteOcrPhoto, HANDWRITING_PAUSE_MS, MAX_PHOTO_BYTES, OCR_TEXT, ocrChoices, ocrMessage, sweepOcrPhotos } from '../ocr/ocr-model';
 import { useCameraAccess } from '../ocr/use-camera-access';
-import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space, player } from '../theme/tokens';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { HandwritingPad } from '../ui/handwriting-pad';
@@ -361,14 +361,14 @@ const styles = StyleSheet.create({
   tabTextOn: { color: color.paper },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { gap: space[4], padding: space[4], paddingBottom: space[8] },
-  cam: { height: 320, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#111' },
+  cam: { height: 320, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: player.camera },
   corner: { position: 'absolute', width: CORNER, height: CORNER, borderColor: color.jade600 },
   tl: { top: 40, left: 40, borderTopWidth: 4, borderLeftWidth: 4 },
   tr: { top: 40, right: 72, borderTopWidth: 4, borderRightWidth: 4 },
   bl: { bottom: 88, left: 40, borderBottomWidth: 4, borderLeftWidth: 4 },
   br: { bottom: 88, right: 72, borderBottomWidth: 4, borderRightWidth: 4 },
   side: { position: 'absolute', top: space[3], right: space[3], gap: space[2] },
-  sideButton: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', gap: 2, padding: space[1], borderRadius: radius.md, backgroundColor: 'rgba(11, 28, 70, 0.7)' },
+  sideButton: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', gap: 2, padding: space[1], borderRadius: radius.md, backgroundColor: color.scrimStrong },
   sideText: { fontFamily: font.sans, fontSize: fontSize.xs, color: color.paper },
   shoot: { position: 'absolute', bottom: space[4], alignSelf: 'center', minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[5], borderRadius: radius.pill, backgroundColor: semantic.actionPrimary },
   shootBusy: { opacity: 0.6 },

@@ -5,7 +5,7 @@
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
-import { font, semantic } from '../theme/tokens';
+import { font, semantic, cellGrid } from '../theme/tokens';
 
 const HAN = /\p{Script=Han}/u;
 /** Web: cells of 1.25em; from four characters the type steps down so the word stays on one line. */
@@ -43,8 +43,7 @@ export function HanziCells({ text, room }: { text: string; room: number }) {
   );
 }
 
-// Web: --sand-300 at 50% under the character.
-const GRID = 'rgba(232, 228, 222, 0.9)';
+const GRID = cellGrid;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },

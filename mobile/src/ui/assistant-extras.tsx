@@ -84,7 +84,7 @@ function openSource(source: NamedSource): (() => void) | null {
 }
 
 const RATINGS: { rating: AiFeedbackRating; icon: IconName; tint: string }[] = [
-  { rating: 'helpful', icon: 'thumbs-up-fill', tint: semantic.trackOn },
+  { rating: 'helpful', icon: 'thumbs-up-fill', tint: semantic.textBrand },
   { rating: 'unclear', icon: 'thumbs-down', tint: semantic.textStrong },
   { rating: 'report', icon: 'flag', tint: color.cinnabar600 },
 ];

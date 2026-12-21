@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PressScale } from '../ui/press-scale';
@@ -52,8 +51,6 @@ export default function LearnPathScreen() {
   const next = data?.path.nextLesson ?? null;
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {/* Light icons on the navy app bar (the root layout's default is dark). */}
-      <StatusBar style="light" />
       <View style={styles.head}>
         <Text style={styles.logo}>Hán Lộ</Text>
       </View>
@@ -145,9 +142,9 @@ function PathLevels({ path }: { path: LearningPath }) {
 const HAIRLINE = semantic.borderDefault;
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: semantic.textStrong },
+  safe: { flex: 1, backgroundColor: semantic.surfaceHeader },
   head: { height: 59, justifyContent: 'center', paddingHorizontal: 16, paddingBottom: 12 },
-  logo: { fontFamily: font.serifBold, fontSize: 24, color: color.paper },
+  logo: { fontFamily: font.serifBold, fontSize: 24, color: semantic.textStrong },
   sheet: { flex: 1, marginTop: -12, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: semantic.surfaceCanvas },
   sheetContent: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingBottom: 72 },
   courseLink: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', minHeight: MIN_TOUCH, paddingHorizontal: 16 },

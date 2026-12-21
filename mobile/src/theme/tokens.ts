@@ -69,6 +69,8 @@ export const color = {
   alertErrorText: '#9b2a22',
   alertErrorBorder: '#f6c9c4',
   scrim: 'rgba(11, 28, 70, 0.45)',
+  /** Soft navy under white words laid on a picture (camera buttons, video length). */
+  scrimStrong: 'rgba(11, 28, 70, 0.7)',
 } as const;
 
 export const semantic = {
@@ -97,7 +99,27 @@ export const semantic = {
   /** Deletes something: its words, its icon, its button. */
   danger: color.red700,
   focus: color.jade700,
+  /** Page headers and app bars (Q551: navy is a text colour only). */
+  surfaceHeader: mint.band,
+  /** Words and icons on actionPrimary. */
+  onAction: color.paper,
+  /** Ring of a sound button while it plays. */
+  ringSpeaking: 'rgba(30, 100, 224, 0.18)',
 } as const;
+
+/** The video player and its subtitle band: dark in both themes, like any player. */
+export const player = {
+  frame: color.black,
+  camera: '#111111',
+  band: color.navy950,
+  text: color.paper,
+  textSoft: color.navy100,
+  /** The round play button over the picture. */
+  button: 'rgba(255, 255, 255, 0.92)',
+} as const;
+
+/** Lines of the 田字格 under a character (web --sand-300 at 90%). */
+export const cellGrid = 'rgba(232, 228, 222, 0.9)';
 
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48 } as const;
 export const radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;

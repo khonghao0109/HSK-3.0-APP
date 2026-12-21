@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
@@ -125,16 +124,15 @@ function Conversations() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <View style={styles.bar}>
         <PressScale accessibilityRole="button" accessibilityLabel={LIST.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.barBtn}>
-          <Icon name="arrow-left" size={22} strokeWidth={2} color={color.paper} />
+          <Icon name="arrow-left" size={22} strokeWidth={2} color={semantic.textStrong} />
         </PressScale>
         <Text accessibilityRole="header" style={styles.title} numberOfLines={1} maxFontSizeMultiplier={2}>
           {LIST.title}
         </Text>
         <PressScale accessibilityRole="button" accessibilityLabel={LIST.fresh} onPress={openNew} style={styles.barBtn}>
-          <Icon name="plus" size={22} strokeWidth={2} color={color.paper} />
+          <Icon name="plus" size={22} strokeWidth={2} color={semantic.textStrong} />
         </PressScale>
       </View>
       <FlatList
@@ -177,10 +175,10 @@ function Conversations() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: semantic.textStrong },
-  bar: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 6, backgroundColor: semantic.textStrong },
+  safe: { flex: 1, backgroundColor: semantic.surfaceHeader },
+  bar: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 6, backgroundColor: semantic.surfaceHeader },
   barBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: color.paper },
+  title: { flex: 1, textAlign: 'center', fontFamily: font.sansSemiBold, fontSize: fontSize.lg, color: semantic.textStrong },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   content: { flexGrow: 1, width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', padding: space[4], gap: space[2] },
   header: { marginBottom: space[2] },

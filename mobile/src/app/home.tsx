@@ -1,5 +1,4 @@
 import { router, useFocusEffect } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef } from 'react';
 import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { PressScale } from '../ui/press-scale';
@@ -90,11 +89,8 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {/* Light icons on the navy app bar (the root layout's default is dark). */}
-      <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
-          <Image source={require('../../assets/home-header-art.png')} style={styles.heroArt} accessibilityIgnoresInvertColors />
           <View style={styles.heroTop}>
             <Text style={styles.logo}>Hán Lộ</Text>
             <PressScale
@@ -103,7 +99,7 @@ export default function HomeScreen() {
               onPress={() => show(TOAST_NOTIFICATIONS)}
               style={styles.iconBtn}
             >
-              <Icon name="bell" size={25.6} color={color.paper} />
+              <Icon name="bell" size={25.6} color={semantic.textStrong} />
             </PressScale>
           </View>
           <View style={styles.greet}>
@@ -323,12 +319,11 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: semantic.textStrong },
+  safe: { flex: 1, backgroundColor: semantic.surfaceHeader },
   scroll: { flexGrow: 1, backgroundColor: semantic.surfaceCanvas },
-  hero: { backgroundColor: semantic.textStrong, paddingTop: 4, paddingHorizontal: 18, paddingBottom: 58, overflow: 'hidden' },
-  heroArt: { position: 'absolute', top: 13, right: 7, width: 128, height: 107 },
+  hero: { backgroundColor: semantic.surfaceHeader, paddingTop: 4, paddingHorizontal: 18, paddingBottom: 58, overflow: 'hidden' },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  logo: { minHeight: MIN_TOUCH, textAlignVertical: 'center', paddingTop: 8, fontFamily: font.serifBold, fontSize: 24, color: color.paper },
+  logo: { minHeight: MIN_TOUCH, textAlignVertical: 'center', paddingTop: 8, fontFamily: font.serifBold, fontSize: 24, color: semantic.textStrong },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
   greet: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 2 },
   avatar: {
@@ -336,13 +331,13 @@ const styles = StyleSheet.create({
     height: 68,
     borderRadius: 34,
     borderWidth: 3,
-    borderColor: 'rgba(255,255,255,0.85)',
-    backgroundColor: color.cream50,
+    borderColor: semantic.borderDefault,
+    backgroundColor: semantic.surfaceCard,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  h1: { fontFamily: font.sansSemiBold, fontSize: 20, lineHeight: 25, color: color.paper },
-  date: { marginTop: 2, fontFamily: font.sans, fontSize: 13, color: semantic.surfaceFaint },
+  h1: { fontFamily: font.sansSemiBold, fontSize: 20, lineHeight: 25, color: semantic.textStrong },
+  date: { marginTop: 2, fontFamily: font.sans, fontSize: 13, color: semantic.textMuted },
   body: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', marginTop: -49, paddingHorizontal: 15, paddingBottom: 20, gap: 8 },
   stats: { flexDirection: 'row', gap: 8 },
   stat: {

@@ -2,7 +2,6 @@
  * The player of a question clip in the exam room (Q123; web exam-take.tsx `.ext-audio`): the speed
  * choice first, then the position and one play button. No pause, seek or replay.
  */
-import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressScale } from './press-scale';
 
@@ -34,25 +33,21 @@ export function ExamQuestionAudio({ clip, locked }: { clip: QuestionAudio; locke
   // Q123: the speed is chosen before the listen, so not during it either (the web lets the press through but ignores it).
   const fixed = locked || clip.state !== 'ready';
   const stopped = locked || clip.loading || clip.state !== 'ready';
-  // The speed note is read when the learner changes the speed, not each time a question opens.
-  const [firstSpeed] = useState(clip.speed);
-  const [speedMoved, setSpeedMoved] = useState(false);
-  if (!speedMoved && clip.speed !== firstSpeed) setSpeedMoved(true);
-  useAnnounce(speedMoved ? EXAM_CLIP.speedNote(EXAM_CLIP.speeds[clip.speed]) : null);
+  // A speed is a radio: the press says its new state (press-scale.tsx), so the note is not read too.
   useAnnounce(clip.unavailable || clip.failed ? EXAM_CLIP.error : null);
   const heardRatio = clip.duration > 0 ? Math.min(1, clip.position / clip.duration) : 0;
   return (
     <View style={styles.block}>
       <View style={styles.speedRow}>
-        <View accessibilityLabel={EXAM_CLIP.speedGroup} style={styles.speeds}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={EXAM_CLIP.speedGroup} style={styles.speeds}>
           {SPEEDS.map((speed) => {
             const on = clip.speed === speed;
             return (
               <PressScale
                 key={speed}
-                accessibilityRole="button"
+                accessibilityRole="radio"
                 accessibilityLabel={EXAM_CLIP.speeds[speed]}
-                accessibilityState={{ selected: on, disabled: fixed }}
+                accessibilityState={{ checked: on, disabled: fixed }}
                 disabled={fixed}
                 onPress={() => clip.setSpeed(speed)}
                 style={[styles.speed, on && styles.speedOn, fixed && styles.off]}

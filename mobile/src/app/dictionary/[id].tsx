@@ -18,7 +18,6 @@ import { Button } from '../../ui/button';
 import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
 import { Icon } from '../../ui/icon';
 import { MicWhyDialog, RecorderSheet } from '../../ui/practice-sheet';
-import { Rise } from '../../ui/rise';
 import { ReportDialog } from '../../ui/report-dialog';
 import { ScreenState, StateBlock } from '../../ui/screen-state';
 import { focusForScreenReader } from '../../ui/screen-reader-focus';
@@ -149,13 +148,13 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
           </Pressable>
           {word.traditional ? (
             // Q68: switches the headword only.
-            <View style={styles.segment} accessibilityLabel="Kiểu chữ">
+            <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel="Kiểu chữ">
               {[false, true].map((value) => (
                 <PressScale
                   key={String(value)}
-                  accessibilityRole="button"
+                  accessibilityRole="radio"
                   accessibilityLabel={value ? 'Phồn thể' : 'Giản thể'}
-                  accessibilityState={{ selected: traditional === value }}
+                  accessibilityState={{ checked: traditional === value }}
                   onPress={() => setTraditional(value)}
                   style={[styles.choice, traditional === value && styles.choiceOn]}
                 >
@@ -173,9 +172,7 @@ function Page({ word, initialSaved }: { word: WordView; initialSaved: boolean })
         )}
         <Text style={[styles.vietnamese, word.vietnamese === null && styles.vietnameseNone]}>{word.vietnamese ?? NO_VIETNAMESE}</Text>
         {word.level ? <Text style={styles.level}>{word.level}</Text> : null}
-        <Rise index={1}>
-          <WordSections word={word} />
-        </Rise>
+        <WordSections word={word} />
         <PressScale
           accessibilityRole="button"
           accessibilityLabel={save.saved ? 'Đã lưu' : 'Lưu để ôn'}

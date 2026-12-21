@@ -40,7 +40,7 @@ jest.mock('expo-audio', () => ({
 }));
 jest.mock('expo-speech', () => ({ speak: jest.fn(), stop: jest.fn(async () => undefined), getAvailableVoicesAsync: jest.fn(async () => []) }));
 
-// Requests never settle: the bar must already be light while the screen is loading.
+// Requests never settle: the bar must already be right while the screen is loading.
 const session: AuthSession = {
   getStatus: () => 'signed-in',
   subscribe: () => () => undefined,
@@ -64,21 +64,17 @@ beforeEach(() => {
   styles.length = 0;
 });
 
-// K4 Android: the root layout's dark status bar left dark icons on the navy bars. Only the screens with a navy bar of
-// their own are left; each turns light in its own wave (docs/product/ui-sync-waves.md).
-describe('status bar icons over a navy bar (K4)', () => {
-  const navy: [string, ComponentType][] = [
+// Q551: navy is a text colour only. Home, the learning path and the lesson overview have light mint bars now,
+// so they keep the root layout's dark icons like every other screen.
+describe('status bar icons over the former navy bars (K4, Q551)', () => {
+  const mint: [string, ComponentType][] = [
     ['home', HomeScreen],
     ['learning path', LearnPathScreen],
     ['lesson', LessonScreen],
+    ['onboarding course', OnboardingCourseScreen],
   ];
-  it.each(navy)('%s asks for light icons', async (_name, Screen) => {
+  it.each(mint)('%s does not ask for light icons', async (_name, Screen) => {
     await show(Screen);
-    expect(styles).toContain('light');
-  });
-
-  it('light screens keep the root dark icons', async () => {
-    await show(OnboardingCourseScreen);
     expect(styles).not.toContain('light');
   });
 });
@@ -90,7 +86,7 @@ describe('status bar icons over the light Kiểm tra screen (F2)', () => {
   });
 });
 
-// Home keeps its light icons mounted underneath: a light screen opened above it must ask for dark ones.
+// A light screen opened above another one asks for dark icons itself.
 describe('status bar icons over the light screens', () => {
   const bright: [string, ComponentType][] = [
     ['onboarding frame', () => <OnboardingFrame step={4} title="Bạn muốn bắt đầu thế nào?" back={null} footer={null}><Text>x</Text></OnboardingFrame>],

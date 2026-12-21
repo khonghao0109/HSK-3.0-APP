@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
@@ -90,10 +89,9 @@ function Chat({ conversationId, about, status, recheck }: { conversationId: numb
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="light" />
       <View style={styles.bar}>
         <PressScale accessibilityRole="button" accessibilityLabel={toQuestion ? CHAT.backToQuestion : CHAT.back} onPress={toList} style={styles.barBtn}>
-          <Icon name="arrow-left" size={22} strokeWidth={2} color={color.paper} />
+          <Icon name="arrow-left" size={22} strokeWidth={2} color={semantic.textStrong} />
         </PressScale>
         <Text accessibilityRole="header" style={styles.title} numberOfLines={1} maxFontSizeMultiplier={2}>
           {CHAT.title}
@@ -270,10 +268,10 @@ function Halt({ title, text, children }: { title: string; text: string; children
 const VIOLET = { bubble: color.violet600, strong: color.violet600, soft: color.violet100, spark: color.violet300, line: semantic.borderDefault };
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: semantic.textStrong },
-  bar: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 2, backgroundColor: semantic.textStrong },
+  safe: { flex: 1, backgroundColor: semantic.surfaceHeader },
+  bar: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 2, backgroundColor: semantic.surfaceHeader },
   barBtn: { width: 52, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontFamily: font.sansBold, fontSize: 17, color: color.paper },
+  title: { flex: 1, textAlign: 'center', fontFamily: font.sansBold, fontSize: 17, color: semantic.textStrong },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   log: { flex: 1 },
   logContent: { flexGrow: 1, padding: space[3], gap: space[3] },

@@ -218,7 +218,7 @@ describe('courses match the mockup (M7.7b-UI)', () => {
     await show(CoursesScreen, () => ({ courses: list }));
     await screen.findByText('Chọn khoá để học');
     expect(flat(screen.getByTestId('courses-note'))).toMatchObject({ backgroundColor: '#edf7f3', borderWidth: 1, borderRadius: 12 });
-    expect(flat(screen.getAllByTestId('course-kind')[0])).toMatchObject({ backgroundColor: '#e7ebf5', borderRadius: 999, minHeight: 24 });
+    expect(flat(screen.getAllByTestId('course-kind')[0])).toMatchObject({ backgroundColor: '#e3f2ec', borderRadius: 999, minHeight: 24 });
     expect(flat(screen.getAllByTestId('course-ver')[0])).toMatchObject({ borderWidth: 1, borderColor: '#cfe5dc', borderRadius: 999 });
     expect(flat(screen.getByTestId('status-current'))).toMatchObject({ backgroundColor: '#067a60', marginLeft: 'auto' });
     expect(flat(screen.getByTestId('status-following'))).toMatchObject({ borderColor: '#028e6a', backgroundColor: '#effaf6' });

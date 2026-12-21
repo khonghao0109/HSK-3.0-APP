@@ -2,10 +2,10 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { color, font, hanText, radius, semantic } from '../theme/tokens';
+import { color, font, hanText, radius } from '../theme/tokens';
 
 // Solid stand-ins for the mockup's `--v1`…`--v6` gradients (no gradient library); white on each is ≥ 4:1.
-const TILES = [color.jade700, color.violet700, color.blue600, color.orange700, color.cinnabar600, semantic.textStrong];
+const TILES = [color.jade700, color.violet700, color.blue600, color.orange700, color.cinnabar600, color.navy900];
 
 /** "06:42" from the last subtitle line (Q424: no real length before the player says it). */
 export function durationLabel(ms: number): string {
@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 4,
-    backgroundColor: 'rgba(7, 20, 48, 0.88)',
+    backgroundColor: color.scrimStrong,
     fontFamily: font.sansSemiBold,
     fontSize: 11,
     color: color.paper,

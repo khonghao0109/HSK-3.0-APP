@@ -1,5 +1,4 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useCallback, useRef } from "react";
 import {
   Image,
@@ -97,8 +96,6 @@ export default function LessonScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      {/* Light icons on the navy app bar (the root layout's default is dark). */}
-      <StatusBar style="light" />
       <View style={styles.bar}>
         <Pressable
           accessibilityRole="button"
@@ -108,7 +105,7 @@ export default function LessonScreen() {
           }
           style={styles.iconBtn}
         >
-          <Icon name="arrow-left" size={22} strokeWidth={2} color={color.paper} />
+          <Icon name="arrow-left" size={22} strokeWidth={2} color={semantic.textStrong} />
         </Pressable>
         <Text style={styles.barTitle} numberOfLines={1}>
           {title}
@@ -121,7 +118,7 @@ export default function LessonScreen() {
           onPress={() => show(TOAST_COMING_SOON)}
           style={styles.iconBtn}
         >
-          <Icon name="heart" size={22} color={color.paper} />
+          <Icon name="heart" size={22} color={semantic.textStrong} />
         </Pressable>
         ) : (
           <View style={styles.iconBtn} />
@@ -296,7 +293,7 @@ function OpenLesson({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: semantic.textStrong },
+  safe: { flex: 1, backgroundColor: semantic.surfaceHeader },
   bar: {
     flexDirection: "row",
     alignItems: "center",
@@ -314,7 +311,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontFamily: font.sansSemiBold,
     fontSize: fontSize.lg,
-    color: color.paper,
+    color: semantic.textStrong,
   },
   // m02.css `.m02-sheet` + `.lesson`.
   // The rounded sheet is the ScrollView itself, so content is not clipped under the bar.

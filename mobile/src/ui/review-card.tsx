@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   exampleText: { fontSize: fontSize.md, color: m03.ink, textAlign: 'center' },
   sayWrap: { alignItems: 'center', gap: space[1], marginTop: space[1] },
   say: { width: 47, height: 47, borderRadius: 23.5, alignItems: 'center', justifyContent: 'center', backgroundColor: color.blue600 },
-  saying: { boxShadow: '0 0 0 6px rgba(30, 100, 224, 0.18)' },
+  saying: { boxShadow: `0 0 0 6px ${semantic.ringSpeaking}` },
   sayError: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: color.alertErrorText, textAlign: 'center' },
   hint: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   hintText: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted, textAlign: 'center' },
