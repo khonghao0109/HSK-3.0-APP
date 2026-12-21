@@ -9,13 +9,14 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, type AudioStat
 import { useFocusEffect } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, Pressable, Text, View } from 'react-native';
 
 import { requestJson } from '../api/client';
 import { parseMediaGrant } from '../api/lesson-content-contract';
 import { useSession } from '../auth/session-context';
 import { getApiBaseUrl } from '../config';
-import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, MIN_TOUCH, radius, space } from '../theme/tokens';
 import { Icon } from '../ui/icon';
 import { useAnnounce } from '../ui/use-announce';
 import { pickChineseVoice, SPEECH_RATE, speechOptions } from './chinese-voice';
@@ -246,6 +247,8 @@ type AudioButtonProps = {
 
 /** lesson-units `.lu-say` (pill, with text) or vu-card `.uxa-say` (44 px circle). */
 export function AudioButton({ mediaId, label, text, variant = text ? 'pill' : 'circle', restart = false }: AudioButtonProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const { current, toggle, replay } = useLessonAudio();
   const mine = !restart && current?.mediaId === mediaId ? current.phase : null;
   useAnnounce(mine === 'error' ? AUDIO_ERROR : null);
@@ -270,7 +273,7 @@ export function AudioButton({ mediaId, label, text, variant = text ? 'pill' : 'c
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   wrap: { alignItems: 'flex-start', gap: space[1] },
   circle: {
     width: MIN_TOUCH,
@@ -296,4 +299,4 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: color.navy100 },
   text: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textStrong },
   error: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: color.alertErrorText },
-});
+}));

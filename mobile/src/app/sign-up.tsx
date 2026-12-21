@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, Text, View, type TextInputInstance } from 'react-native';
+import { AccessibilityInfo, Platform, Text, View, type TextInputInstance } from 'react-native';
 import { PressScale } from '../ui/press-scale';
+import { makeStyles } from '../theme/theme';
 
 import type { CurrentLegalDocument } from '../api/auth-contract';
 import { fetchCurrentLegalDocuments } from '../api/legal';
@@ -10,9 +11,9 @@ import { resetTo } from '../auth/reset-stack';
 import { useSession } from '../auth/session-context';
 import { goAfterSignIn } from '../learn/onboarding-api';
 import { getApiBaseUrl } from '../config';
-import { color, fontSize, MIN_TOUCH, semantic, font } from '../theme/tokens';
+import { fontSize, MIN_TOUCH, font } from '../theme/tokens';
 import { ErrorAlert } from '../ui/alert';
-import { AuthScreen, authStyles, LegalLinks } from '../ui/auth-chrome';
+import { AuthScreen, LegalLinks, useAuthStyles } from '../ui/auth-chrome';
 import { Button } from '../ui/button';
 import { TextField } from '../ui/text-field';
 
@@ -20,6 +21,8 @@ const NEW_PASSWORD_MIN_LENGTH = 8; // Q360, docs/api/api.md A.2
 
 /** docs/ui_reference/mobile/sign-up.html; consent checkbox as on the web (Q188). */
 export default function SignUpScreen() {
+  const styles = useStyles();
+  const authStyles = useAuthStyles();
   const session = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -164,7 +167,7 @@ export default function SignUpScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   consent: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 34, minHeight: MIN_TOUCH },
   box: {
     width: 22,
@@ -177,6 +180,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxChecked: { backgroundColor: semantic.actionPrimary, borderColor: semantic.actionPrimary },
-  tick: { color: color.paper, fontSize: 14, fontFamily: font.sansBold },
+  tick: { color: semantic.onAction, fontSize: 14, fontFamily: font.sansBold },
   consentText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 20, color: semantic.textMuted },
-});
+}));

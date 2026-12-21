@@ -1,13 +1,16 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { color, elevation, fontSize, radius, semantic, space, font } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { fontSize, radius, space, font } from '../theme/tokens';
 import { Button } from '../ui/button';
 import { Icon } from '../ui/icon';
 import { Rise } from '../ui/rise';
 
 /** "Hết phiên đăng nhập" of docs/ui_reference/mobile/state-session.html (dialog on a scrim). */
 export default function SessionExpiredScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.scrim}>
       <Rise
@@ -32,7 +35,7 @@ export default function SessionExpiredScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic, elevation }) => ({
   scrim: {
     flex: 1,
     backgroundColor: color.scrim,
@@ -60,4 +63,4 @@ const styles = StyleSheet.create({
   title: { marginTop: space[4], fontSize: fontSize.lg, fontFamily: font.sansBold, color: semantic.textStrong, textAlign: 'center' },
   text: { marginTop: space[2], fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textMuted, textAlign: 'center' },
   actions: { marginTop: space[5], alignSelf: 'stretch' },
-});
+}));

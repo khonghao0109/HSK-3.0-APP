@@ -5,7 +5,7 @@
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
@@ -19,7 +19,8 @@ import { useSession } from '../../auth/session-context';
 import { sendWordSaved } from '../../dictionary/use-save-word';
 import { levelLabel } from '../../learn/format';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space, player } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space, player } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { Dialog } from '../../ui/dialog';
 import { DictionaryBar } from '../../ui/dictionary-bar';
@@ -71,6 +72,7 @@ const openOnYouTube = (url: string) => {
 type SaveWrapper = (send: () => Promise<boolean>) => Promise<boolean>;
 
 export default function VideoScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, status, retry, discard } = useResource((session) => requestJson(session, `/learning/videos/${encodeURIComponent(id)}`, parseVideoDetail));
   // Back on the screen: the detail again, once, for `saved` of its words (a word may have changed on another screen).
@@ -114,6 +116,8 @@ export default function VideoScreen() {
 }
 
 function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveWrapper }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const insets = useSafeAreaInsets();
   // `WebView<object>`: its declared default `P = undefined` makes the props `never` (react-native-webview 14.0.1 index.d.ts).
   const web = useRef<WebView<object>>(null);
@@ -408,6 +412,8 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
 }
 
 function Tool({ icon, label, selected, disabled, onPress }: { icon: IconName; label: string; selected?: boolean; disabled?: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <PressScale
       accessibilityRole="button"
@@ -425,6 +431,7 @@ function Tool({ icon, label, selected, disabled, onPress }: { icon: IconName; la
 
 /** "Từ vựng trong video": chips of the levels present (mockup); a word without `wordId` shows its hanzi only (Q467). */
 function Words({ words, announce, whileSaving }: { words: VideoWord[]; announce: (text: string) => void; whileSaving: SaveWrapper }) {
+  const styles = useStyles();
   const session = useSession();
   const [level, setLevel] = useState<string | null>(null);
   // By wordId and here, not in a row: two rows can be one Word, and a row unmounts while the level filter hides it.
@@ -498,6 +505,8 @@ function SaveButton({
   busy: boolean;
   onToggle: (word: { id: number; hanzi: string }, was: boolean) => Promise<void>;
 }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <PressScale
       accessibilityRole="button"
@@ -506,13 +515,13 @@ function SaveButton({
       onPress={() => void onToggle(word, saved)}
       style={[styles.save, saved && styles.saveOn]}
     >
-      <Icon name={saved ? 'check' : 'heart'} size={16} color={saved ? color.paper : semantic.textBrand} />
+      <Icon name={saved ? 'check' : 'heart'} size={16} color={saved ? semantic.onAction : semantic.textBrand} />
       <Text style={[styles.saveText, saved && styles.saveTextOn]}>{saved ? 'Đã lưu' : 'Lưu để ôn'}</Text>
     </PressScale>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   column: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center' },
@@ -553,7 +562,7 @@ const styles = StyleSheet.create({
   off: { opacity: 0.45 },
   speed: { minWidth: MIN_TOUCH + 4, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   speedOn: { borderColor: semantic.actionPrimary, backgroundColor: semantic.actionPrimary },
-  speedTextOn: { color: color.paper },
+  speedTextOn: { color: semantic.onAction },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: MIN_TOUCH, paddingHorizontal: space[3], borderRadius: radius.sm },
   lineOn: { backgroundColor: color.jade50 },
   lineHan: { ...hanText, flex: 1, fontSize: fontSize.base, color: semantic.textStrong },
@@ -574,5 +583,5 @@ const styles = StyleSheet.create({
   save: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: MIN_TOUCH, paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.actionPrimary },
   saveOn: { backgroundColor: semantic.actionPrimary },
   saveText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand },
-  saveTextOn: { color: color.paper },
-});
+  saveTextOn: { color: semantic.onAction },
+}));

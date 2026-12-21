@@ -4,7 +4,6 @@ import {
   Image,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -26,7 +25,8 @@ import { openQuiz } from "../../learn/navigation";
 import { useResource } from "../../learn/use-resource";
 import { continueUnit, LessonUnitsList, openUnit } from "../../ui/lesson-units-list";
 import { ScreenState, StaleBanner } from "../../ui/screen-state";
-import { color, font, fontSize, MIN_TOUCH, semantic, elevation } from "../../theme/tokens";
+import { makeStyles, useTheme } from "../../theme/theme";
+import { font, fontSize, MIN_TOUCH } from "../../theme/tokens";
 import { Icon } from "../../ui/icon";
 import { ReportButton } from "../../ui/report-dialog";
 import { ProgressBar } from "../../ui/progress";
@@ -58,6 +58,8 @@ const ROWS: {
 
 /** Lesson route. Locked → lesson-locked.html; open → lesson-units.html (M7.7b Pha 2a). */
 export default function LessonScreen() {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const params = useLocalSearchParams<{
     id: string;
     title?: string;
@@ -191,7 +193,7 @@ export default function LessonScreen() {
                 name="arrow-right"
                 size={18}
                 strokeWidth={2}
-                color={SLATE_700}
+                color={color.slate700}
               />
             </View>
           </Pressable>
@@ -205,8 +207,6 @@ export default function LessonScreen() {
   );
 }
 
-const SLATE_700 = color.slate700;
-
 function OpenLesson({
   lessonId,
   state,
@@ -218,6 +218,8 @@ function OpenLesson({
   onLocked: (text: string) => void;
   onReported: (text: string) => void;
 }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const { data, status, retry } = state;
   if (status !== "ready" && !data) {
     return (
@@ -283,7 +285,7 @@ function OpenLesson({
       >
         <Text style={[styles.ctaText, enabled && styles.ctaTextOpen]}>Tiếp tục học</Text>
         <View style={styles.ctaIcon}>
-          <Icon name="arrow-right" size={18} strokeWidth={2} color={enabled ? color.paper : SLATE_700} />
+          <Icon name="arrow-right" size={18} strokeWidth={2} color={enabled ? semantic.onAction : color.slate700} />
         </View>
       </Pressable>
       <ReportButton target={{ targetType: "lesson", targetId: lessonId }} label={activity.lesson.title} onDone={onReported} />
@@ -292,7 +294,7 @@ function OpenLesson({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic, elevation }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceHeader },
   bar: {
     flexDirection: "row",
@@ -349,7 +351,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: semantic.borderDefault,
     borderRadius: 6,
-    backgroundColor: color.paper,
+    backgroundColor: semantic.surfaceCard,
   },
   badgeText: { fontFamily: font.sansMedium, fontSize: 11.5, color: color.blue800 },
   desc: {
@@ -387,7 +389,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: semantic.borderDefault,
-    backgroundColor: color.paper,
+    backgroundColor: semantic.surfaceCard,
     ...elevation.e1,
   },
   rowArt: { width: 36, height: 32, resizeMode: "contain" },
@@ -416,11 +418,11 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: color.slate200,
   },
-  ctaText: { fontFamily: font.sansSemiBold, fontSize: 14, color: SLATE_700 },
+  ctaText: { fontFamily: font.sansSemiBold, fontSize: 14, color: color.slate700 },
   ctaIcon: { position: "absolute", right: 18 },
   heroArtSquare: { width: 116, height: 116 },
   ctaOpen: { backgroundColor: semantic.actionPrimary },
-  ctaTextOpen: { color: color.paper },
+  ctaTextOpen: { color: semantic.onAction },
   ctaGap: { marginTop: 16 },
   nf: { alignItems: "center", gap: 10, maxWidth: 340, alignSelf: "center", width: "100%" },
   nfArt: { width: 72, height: 72, borderRadius: 18, backgroundColor: semantic.surfaceBand, alignItems: "center", justifyContent: "center" },
@@ -433,4 +435,4 @@ const styles = StyleSheet.create({
     padding: 20,
     backgroundColor: semantic.surfaceCanvas,
   },
-});
+}));

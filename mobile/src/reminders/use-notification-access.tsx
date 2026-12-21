@@ -6,15 +6,17 @@
  */
 import * as Notifications from 'expo-notifications';
 import { useCallback, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { font, fontSize, semantic, space } from '../theme/tokens';
+import { font, fontSize, space } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { REMINDER_COPY, REMINDER_WHY } from './reminder-plan';
 import { ensureReminderChannel } from './reminders';
 
 export function useNotificationAccess() {
+  const styles = useStyles();
   const [why, setWhy] = useState<string | null>(null);
   const answer = useRef<(go: boolean) => void>(() => undefined);
   const asking = useRef<Promise<boolean> | null>(null);
@@ -52,8 +54,8 @@ export function useNotificationAccess() {
   return { ask, explanation };
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   // As the camera's dialog of Nhận diện chữ (ocr.tsx).
   text: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textBody },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[2], marginTop: space[2] },
-});
+}));

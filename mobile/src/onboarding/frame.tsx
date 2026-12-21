@@ -4,7 +4,8 @@ import type { ComponentRef, ReactNode, Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
+import { makeStyles, type Theme, useTheme } from '../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH } from '../theme/tokens';
 import { Icon } from '../ui/icon';
 import { Rise } from '../ui/rise';
 
@@ -30,6 +31,8 @@ export function OnboardingFrame({
   footer: ReactNode;
   children: ReactNode;
 }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       {/* Light: Home may stay mounted underneath with light icons. */}
@@ -70,7 +73,8 @@ export function OnboardingFrame({
   );
 }
 
-export const obStyles = StyleSheet.create({
+const obFactory = ({ semantic }: Theme) =>
+  StyleSheet.create({
   h2: { marginTop: 30, fontFamily: font.sansSemiBold, fontSize: 19, color: semantic.textStrong },
   // `.mc-note`: mint box with a jade info icon.
   note: {
@@ -86,9 +90,11 @@ export const obStyles = StyleSheet.create({
     backgroundColor: semantic.surfaceBand,
   },
   noteText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: semantic.textMuted },
-});
+  });
+export const useObStyles = makeStyles(obFactory);
+/** Light only: kept for goal.tsx and plan.tsx until they move to `useObStyles`. */
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingTop: 24, paddingHorizontal: 21, paddingBottom: 24 },
   top: { flexDirection: 'row', alignItems: 'center', marginLeft: -11 },
@@ -101,4 +107,4 @@ const styles = StyleSheet.create({
   title: { marginTop: 26, paddingBottom: 4, fontFamily: font.serifBold, fontSize: 21.4, lineHeight: 28, color: semantic.textStrong },
   sub: { marginTop: 2, fontFamily: font.sans, fontSize: 15, lineHeight: 22, color: semantic.textMuted },
   footer: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingHorizontal: 21, paddingTop: 12, paddingBottom: 24 },
-});
+}));

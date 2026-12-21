@@ -5,7 +5,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { resetTo } from '../../../auth/reset-stack';
@@ -18,7 +18,8 @@ import {
   recommendedRung,
 } from '../../../placement/placement-result-model';
 import { usePlacementApply, type ShownResult } from '../../../placement/use-placement-apply';
-import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../../../theme/tokens';
+import { makeStyles, useTheme } from '../../../theme/theme';
+import { font, fontSize, MIN_TOUCH, radius, space } from '../../../theme/tokens';
 import { Button } from '../../../ui/button';
 import { Icon, type IconName } from '../../../ui/icon';
 import { PlacementHero } from '../../../ui/placement-hero';
@@ -38,6 +39,7 @@ function leave() {
 }
 
 export default function PlacementResultScreen() {
+  const styles = useStyles();
   const view = usePlacementApply();
   useFocusEffect(
     useCallback(() => {
@@ -76,6 +78,8 @@ function ResultBody({
   apply,
   tryAgain,
 }: ReturnType<typeof usePlacementApply> & { shown: ShownResult }) {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const { result, textbook, goalRung } = shown;
   const label = recommendedLabel(result);
   const rung = recommendedRung(result);
@@ -204,6 +208,7 @@ function ResultBody({
 }
 
 function MainButton({ ref, label, busy, onPress }: { ref: React.Ref<ComponentRef<typeof View>>; label: string; busy?: boolean; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Button
       ref={ref}
@@ -219,6 +224,8 @@ function MainButton({ ref, label, busy, onPress }: { ref: React.Ref<ComponentRef
 }
 
 function Note({ icon, text }: { icon: IconName; text: string }): ReactNode {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   return (
     <View style={styles.note} accessible>
       <Icon name={icon} size={18} color={semantic.textBrand} />
@@ -228,6 +235,7 @@ function Note({ icon, text }: { icon: IconName; text: string }): ReactNode {
 }
 
 function TextLink({ ref, label, onPress }: { ref?: React.Ref<ComponentRef<typeof View>>; label: string; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.link}>
       <Text style={styles.linkText}>{label}</Text>
@@ -235,7 +243,7 @@ function TextLink({ ref, label, onPress }: { ref?: React.Ref<ComponentRef<typeof
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   content: { paddingBottom: space[6], width: '100%', maxWidth: 480, alignSelf: 'center' },
   // `.pr__hero`, `.pr__back`.
@@ -288,4 +296,4 @@ const styles = StyleSheet.create({
   alertText: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.alertErrorText },
   link: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2] },
   linkText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textBrand },
-});
+}));

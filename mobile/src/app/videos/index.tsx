@@ -1,7 +1,7 @@
 /** "Video học tiếng Trung" (mockup mobile/videos.html, M3.8b C4): chips for every public level (Q473), no search, no view count. */
 import { router } from 'expo-router';
 import { useRef } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,7 +11,8 @@ import { parseVideoPage, type LearnerVideo } from '../../api/video-contract';
 import { levelLabel } from '../../learn/format';
 import { openVideo } from '../../learn/navigation';
 import { useResource } from '../../learn/use-resource';
-import { font, fontSize, LEARNER_MAX_WIDTH, radius, semantic, space } from '../../theme/tokens';
+import { makeStyles } from '../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, radius, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { DictionaryBar } from '../../ui/dictionary-bar';
 import { ExamChip } from '../../ui/exam-chip';
@@ -23,6 +24,7 @@ import { durationLabel, tileText, VideoTile } from '../../ui/video-tile';
 const PAGE = '/learning/videos?page=1&limit=100';
 
 export default function VideoListScreen() {
+  const styles = useStyles();
   const wanted = useRef<number | null>(null);
   const levels = useRef<{ id: number; code: string }[] | null>(null);
   const { data, status, retry } = useResource(async (session) => {
@@ -79,6 +81,7 @@ export default function VideoListScreen() {
 }
 
 function VideoCard({ video }: { video: LearnerVideo }) {
+  const styles = useStyles();
   const level = levelLabel(video.level.code);
   const label = [video.title, level, video.subtitleDurationMs !== null ? `thời lượng ${durationLabel(video.subtitleDurationMs)}` : null, video.channel]
     .filter(Boolean)
@@ -97,7 +100,7 @@ function VideoCard({ video }: { video: LearnerVideo }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: space[4] },
@@ -121,4 +124,4 @@ const styles = StyleSheet.create({
     color: semantic.textBrand,
   },
   channel: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
-});
+}));

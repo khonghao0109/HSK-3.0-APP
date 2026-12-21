@@ -4,16 +4,17 @@
  */
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LessonAudioProvider, useLessonAudio } from '../../audio/lesson-audio';
 import { intervalLabel, progressCounter, REVIEW_GRADES } from '../../review/review-model';
 import { useReviewSession } from '../../review/use-review-session';
-import { color, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic, space } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
-import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
+import { BarButton, DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { FadeModal } from '../../ui/fade-modal';
 import { Icon } from '../../ui/icon';
 import { ProgressBar } from '../../ui/progress';
@@ -33,6 +34,7 @@ const toOverview = () => router.dismissTo('/review');
 
 /** The states without a card: web `.rv-state`. */
 function State({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
+  const styles = useStyles();
   useAnnounce(text ? `${title}. ${text}` : title);
   return (
     <View style={styles.state}>
@@ -46,6 +48,8 @@ function State({ title, text, children }: { title: string; text?: string; childr
 }
 
 function Session() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const audio = useLessonAudio();
   const review = useReviewSession(audio.stop);
   const { phase, item, state, flipped, pending, unsent } = review;
@@ -216,7 +220,7 @@ export default function ReviewSessionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic, m03 }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingHorizontal: space[5], paddingBottom: space[6] },
@@ -249,4 +253,4 @@ const styles = StyleSheet.create({
   dialog: { gap: space[4], padding: space[6], borderRadius: 20, backgroundColor: semantic.surfaceCard },
   dialogText: { fontFamily: font.sans, fontSize: fontSize.md, lineHeight: 22, color: semantic.textStrong },
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3] },
-});
+}));

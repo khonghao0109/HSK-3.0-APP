@@ -6,7 +6,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { requestJson } from '../../api/client';
@@ -23,7 +23,8 @@ import { completeTopic, finishLesson, readActivity } from '../../learn/lesson-pr
 import { lessonUnits, QUIZ_LOCKED_META } from '../../learn/lesson-units';
 import { backToLesson, replaceWithLesson } from '../../learn/navigation';
 import { useResource } from '../../learn/use-resource';
-import { color, font, fontSize, MIN_TOUCH, semantic, space } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, MIN_TOUCH, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { CelebrationDots, Medal } from '../../ui/celebration';
 import { DoneButton, DoneScreen } from '../../ui/done-screen';
@@ -33,6 +34,7 @@ import { ScreenState, StateBlock } from '../../ui/screen-state';
 import { useAnnounce } from '../../ui/use-announce';
 
 export default function QuizScreen() {
+  const styles = useStyles();
   const lessonId = Number(useLocalSearchParams<{ lessonId: string }>().lessonId);
   const { data, status, retry } = useResource((session) =>
     readActivity(session, lessonId).catch((error: unknown) => {
@@ -112,6 +114,7 @@ const RESULT_FAILED = 'Chưa lưu được kết quả bài học. Vui lòng th�
 
 /** Saves the finished lesson, then says so. */
 function LessonResult({ lessonId, title, ready }: { lessonId: number; title: string; ready: () => Promise<unknown> }) {
+  const styles = useStyles();
   const session = useSession();
   const [save, setSave] = useState<'saving' | 'saved' | 'failed'>('saving');
   const sending = useRef(false);
@@ -165,6 +168,8 @@ const SUMMARY_FAILED = 'Chưa tải được điểm và bài tiếp theo.';
 
 /** lesson-complete.html as the web renders it: the score once, then "Ôn từ mới" and "Bài tiếp theo". */
 function LessonComplete({ lessonId, title }: { lessonId: number; title: string }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   // Read after the save: the score is written when the lesson completes (A.7).
   const { data, status, retry } = useResource(async (session) => {
     const [activity, path] = await Promise.all([
@@ -236,7 +241,7 @@ function LessonComplete({ lessonId, title }: { lessonId: number; title: string }
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   flex: { flex: 1 },
   kicker: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand, textAlign: 'center' },
   doneTitle: { fontFamily: font.sansSemiBold, fontSize: 20, color: semantic.textStrong, textAlign: 'center' },
@@ -252,4 +257,4 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', padding: space[5], gap: space[3] },
   title: { fontFamily: font.sansBold, fontSize: fontSize.xl, color: semantic.textStrong, textAlign: 'center' },
   text: { fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textMuted, textAlign: 'center' },
-});
+}));

@@ -24,7 +24,8 @@ import { handwritingRecognizer } from '../handwriting/recognize';
 import { OcrError, recognizeHanzi } from '../ocr/hanzi-ocr';
 import { CAMERA_WHY, deleteOcrPhoto, HANDWRITING_PAUSE_MS, MAX_PHOTO_BYTES, OCR_TEXT, ocrChoices, ocrMessage, sweepOcrPhotos } from '../ocr/ocr-model';
 import { useCameraAccess } from '../ocr/use-camera-access';
-import { color, font, fontSize, hanText, MIN_TOUCH, radius, semantic, space, player } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { font, fontSize, hanText, MIN_TOUCH, radius, space, player } from '../theme/tokens';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { HandwritingPad } from '../ui/handwriting-pad';
@@ -53,6 +54,8 @@ const TIPS = [
 ];
 
 export default function OcrScreen() {
+  const styles = useStyles();
+  const { color, semantic } = useTheme();
   const session = useSession();
   const camera = useRef<CameraView>(null);
   // "Tra bằng chữ viết tay" of Tra từ opens here with ?tab=viet-tay (the mockup's hash).
@@ -226,7 +229,7 @@ export default function OcrScreen() {
                 onPress={() => void shoot()}
                 style={[styles.shoot, busy && styles.shootBusy]}
               >
-                <Icon name="camera" size={22} color={color.paper} />
+                <Icon name="camera" size={22} color={semantic.onAction} />
                 <Text style={styles.shootText}>Chụp ảnh</Text>
               </PressScale>
             </View>
@@ -336,6 +339,8 @@ type SideProps = { icon: 'zap-fill' | 'image'; text: string; label: string; disa
 
 /** The mockup's labels carry the state ("Đèn flash: bật"), so no selected state is added on top. */
 function SideButton({ icon, text, label, disabled, onPress }: SideProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <PressScale
       accessibilityRole="button"
@@ -352,13 +357,13 @@ function SideButton({ icon, text, label, disabled, onPress }: SideProps) {
 }
 
 const CORNER = 28;
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   tabs: { flexDirection: 'row', gap: space[2], paddingHorizontal: space[4], paddingVertical: space[3], backgroundColor: semantic.surfaceCanvas },
   tab: { flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   tabOn: { backgroundColor: semantic.actionPrimary, borderColor: semantic.actionPrimary },
   tabText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
-  tabTextOn: { color: color.paper },
+  tabTextOn: { color: semantic.onAction },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { gap: space[4], padding: space[4], paddingBottom: space[8] },
   cam: { height: 320, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: player.camera },
@@ -372,7 +377,7 @@ const styles = StyleSheet.create({
   sideText: { fontFamily: font.sans, fontSize: fontSize.xs, color: color.paper },
   shoot: { position: 'absolute', bottom: space[4], alignSelf: 'center', minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[5], borderRadius: radius.pill, backgroundColor: semantic.actionPrimary },
   shootBusy: { opacity: 0.6 },
-  shootText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.paper },
+  shootText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.onAction },
   box: { alignItems: 'center', gap: space[3], padding: space[6], borderRadius: radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: semantic.borderStrong, backgroundColor: semantic.surfaceCard },
   boxText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, lineHeight: 22, textAlign: 'center', color: semantic.textStrong },
   small: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted },
@@ -393,4 +398,4 @@ const styles = StyleSheet.create({
   tip: { flexDirection: 'row', gap: space[2] },
   tipText: { flex: 1 },
   dialogButtons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[2], marginTop: space[2] },
-});
+}));

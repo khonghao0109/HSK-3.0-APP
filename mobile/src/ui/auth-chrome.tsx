@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { makeStyles, THEMES, useTheme, type Theme } from '../theme/theme';
+import { makeStyles, useTheme, type Theme } from '../theme/theme';
 import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH } from '../theme/tokens';
 import { Button } from './button';
 import { Icon, Logo } from './icon';
@@ -158,8 +158,6 @@ const authStyleFactory = ({ semantic }: Theme) => ({
 
 /** The shared `.auth` styles for the current side. */
 export const useAuthStyles = makeStyles(authStyleFactory);
-/** Light only: callers outside this file should move to `useAuthStyles()`. */
-export const authStyles = StyleSheet.create(authStyleFactory(THEMES.light));
 
 const useStyles = makeStyles(({ color, semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },

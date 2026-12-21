@@ -7,13 +7,14 @@
 import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, type ComponentRef } from 'react';
-import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LessonAudioProvider } from '../../../../audio/lesson-audio';
 import { placementProgress } from '../../../../placement/placement-model';
 import { NOTICES, usePlacementTest } from '../../../../placement/use-placement-test';
-import { color, elevation, font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic, space } from '../../../../theme/tokens';
+import { makeStyles, useTheme } from '../../../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, MIN_TOUCH, space } from '../../../../theme/tokens';
 import { ErrorAlert } from '../../../../ui/alert';
 import { Button } from '../../../../ui/button';
 import { FadeModal } from '../../../../ui/fade-modal';
@@ -34,6 +35,8 @@ export default function PlacementTestRoute() {
 }
 
 function PlacementTest() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const test = usePlacementTest();
   const { attempt, notice, problem, info, sending, quit, focusTick } = test;
   const heading = useRef<ComponentRef<typeof Text>>(null);
@@ -187,7 +190,7 @@ function PlacementTest() {
 
 const column = { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingHorizontal: 21 } as const;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic, elevation }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   flex: { flex: 1 },
   // `.pt__top`, `.pt__progress`.
@@ -219,4 +222,4 @@ const styles = StyleSheet.create({
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space[3] },
   // `.btn--danger` of the learner app (Q93).
   danger: { backgroundColor: semantic.danger },
-});
+}));

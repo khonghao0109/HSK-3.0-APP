@@ -1,7 +1,7 @@
 /** Tab "Ôn tập" (review-calendar.html; content of web review-overview.tsx, Q268–Q282), M7.7c Pha D. */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,9 +10,10 @@ import { openReviewSession } from '../../learn/navigation';
 import { useRefocus } from '../../learn/use-refocus';
 import { useResource } from '../../learn/use-resource';
 import { loadOverview } from '../../review/review-api';
-import { font, fontSize, LEARNER_MAX_WIDTH, semantic, space, elevation } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, LEARNER_MAX_WIDTH, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
-import { BarButton, DictionaryBar, m03, useLargeText } from '../../ui/dictionary-bar';
+import { BarButton, DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { Icon } from '../../ui/icon';
 import { ReviewCalendar, ReviewHistory } from '../../ui/review-calendar';
 import { ReviewSettings } from '../../ui/review-settings';
@@ -20,6 +21,8 @@ import { ScreenState, StaleBanner } from '../../ui/screen-state';
 import { TabBar } from '../../ui/tab-bar';
 
 function Stats({ overview, large }: { overview: ReviewOverview; large: boolean }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const due = overview.dueToday;
   const retention = overview.retention7d;
   const dueText = (
@@ -81,6 +84,8 @@ function Stats({ overview, large }: { overview: ReviewOverview; large: boolean }
 }
 
 export default function ReviewScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const { data, status, retry } = useResource(loadOverview);
   const [settings, setSettings] = useState(false);
   const large = useLargeText();
@@ -138,7 +143,7 @@ export default function ReviewScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic, elevation, m03 }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: 10, paddingHorizontal: 17, paddingBottom: space[6] },
@@ -163,4 +168,4 @@ const styles = StyleSheet.create({
   notice: { alignItems: 'center', gap: space[2], padding: space[4], borderWidth: 1, borderColor: m03.lineSoft, borderRadius: 10, backgroundColor: semantic.surfaceCard },
   noticeTitle: { fontFamily: font.sansBold, fontSize: fontSize.base, color: m03.ink, textAlign: 'center' },
   noticeText: { fontFamily: font.sans, fontSize: fontSize.sm, color: semantic.textMuted, textAlign: 'center' },
-});
+}));

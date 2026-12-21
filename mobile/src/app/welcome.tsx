@@ -1,20 +1,22 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
-import { color, LEARNER_MAX_WIDTH, semantic, font } from '../theme/tokens';
+import { LEARNER_MAX_WIDTH, font } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
 import { Button } from '../ui/button';
 import { HanLoInk } from '../ui/han-lo-ink';
 import { Rise } from '../ui/rise';
 import { WELCOME_ART } from '../ui/welcome-art';
 
-/** The drawing brings its own cream sky; on the mint canvas it would show as a box. */
-const ART = WELCOME_ART.replaceAll('#fefaf2', semantic.surfaceCanvas);
-
 /** docs/ui_reference/mobile/welcome.html; positions are the mockup's `cqw` values. */
 export default function WelcomeScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
+  // The drawing brings its own cream sky; on the mint canvas it would show as a box.
+  const art = WELCOME_ART.replaceAll('#fefaf2', semantic.surfaceCanvas);
   const { width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const cqw = Math.min(windowWidth, LEARNER_MAX_WIDTH) / 100;
@@ -35,7 +37,7 @@ export default function WelcomeScreen() {
             importantForAccessibility="no-hide-descendants"
             accessibilityIgnoresInvertColors
           >
-            <SvgXml xml={ART} width={100 * cqw} height={(100 * cqw * 492) / 310} />
+            <SvgXml xml={art} width={100 * cqw} height={(100 * cqw * 492) / 310} />
           </View>
           <Rise
             accessible
@@ -98,11 +100,14 @@ export default function WelcomeScreen() {
 }
 
 function BrandText({ size, children }: { size: number; children: string }) {
+  const styles = useStyles();
   return <Text style={[styles.brand, { fontSize: size }]}>{children}</Text>;
 }
 
 /** welcome.html `.acute`: the "á" is jade, its body is overdrawn in navy below 33.5% of its box. */
 function AccentA({ size }: { size: number }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   // Mockup box is 1em (line-height 1); RN uses the natural line box, so cut from its em top.
   const [boxHeight, setBoxHeight] = useState(0);
   const cut = (boxHeight - size) / 2 + size * 0.335;
@@ -123,7 +128,7 @@ function AccentA({ size }: { size: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   screen: { flexGrow: 1, width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center' },
   placed: { position: 'absolute' },
@@ -132,4 +137,4 @@ const styles = StyleSheet.create({
   acuteBody: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
   tagline: { color: semantic.textMuted, fontFamily: font.sans },
   actions: { marginTop: 'auto', paddingTop: 10, paddingBottom: 24 },
-});
+}));

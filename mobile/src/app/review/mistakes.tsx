@@ -5,7 +5,7 @@
  */
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,7 +29,8 @@ import {
   type MistakeItem,
   type MistakeStatus,
 } from '../../mistakes/mistakes-model';
-import { color, font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, semantic, space } from '../../theme/tokens';
+import { makeStyles, useTheme } from '../../theme/theme';
+import { font, fontSize, hanText, LEARNER_MAX_WIDTH, MIN_TOUCH, radius, space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { DictionaryBar, useLargeText } from '../../ui/dictionary-bar';
 import { ExamChip } from '../../ui/exam-chip';
@@ -42,6 +43,8 @@ const HAN = /\p{Script=Han}/u;
 const back = () => (router.canGoBack() ? router.back() : router.replace('/review'));
 
 function Row({ item }: { item: MistakeItem }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const date = formatExamDate(item.lastWrongAt);
   const target = mistakeTarget(item);
   const body = (
@@ -78,6 +81,8 @@ function Row({ item }: { item: MistakeItem }) {
 }
 
 export default function MistakesScreen() {
+  const styles = useStyles();
+  const { semantic } = useTheme();
   const session = useSession();
   const wanted = useRef<Wanted>({ status: 'open', filter: { kind: 'all' } });
   const { data, status, retry } = useResource(async (s) => {
@@ -126,7 +131,7 @@ export default function MistakesScreen() {
             <>
               <StaleBanner status={status} onRetry={retry} />
               {data.status === 'open' && data.lessonOnly && canReview(data.lessonOnly, data.filter) ? (
-                <Button label={T.start} size="md" leading={<Icon name="rotate-cw" size={18} color={color.paper} />} onPress={() => router.navigate(sessionPath(data.filter))} />
+                <Button label={T.start} size="md" leading={<Icon name="rotate-cw" size={18} color={semantic.onAction} />} onPress={() => router.navigate(sessionPath(data.filter))} />
               ) : null}
               <Text accessibilityRole="header" style={styles.count}>
                 {count}
@@ -144,7 +149,7 @@ export default function MistakesScreen() {
                   onPress={() => choose({ status: data.status === 'open' ? 'fixed' : 'open', filter: { kind: 'all' } })}
                   style={[styles.toggle, data.status === 'fixed' && styles.toggleOn]}
                 >
-                  <Icon name="check-circle-line" size={16} color={data.status === 'fixed' ? color.paper : semantic.textStrong} />
+                  <Icon name="check-circle-line" size={16} color={data.status === 'fixed' ? semantic.onAction : semantic.textStrong} />
                   <Text style={[styles.toggleText, data.status === 'fixed' && styles.toggleTextOn]}>{T.fixed}</Text>
                 </PressScale>
               </View>
@@ -183,7 +188,7 @@ export default function MistakesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ color, semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, paddingTop: space[4], paddingHorizontal: space[4] },
@@ -207,7 +212,7 @@ const styles = StyleSheet.create({
   },
   toggleOn: { borderColor: semantic.actionPrimary, backgroundColor: semantic.actionPrimary },
   toggleText: { fontFamily: font.sansMedium, fontSize: fontSize.md, color: semantic.textStrong },
-  toggleTextOn: { color: color.paper },
+  toggleTextOn: { color: semantic.onAction },
   rows: { gap: space[2] },
   row: { gap: space[1], minHeight: MIN_TOUCH, padding: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   link: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
@@ -222,4 +227,4 @@ const styles = StyleSheet.create({
   neutral: { backgroundColor: color.slate200, color: semantic.textBody },
   error: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.alertErrorText, textAlign: 'center' },
   note: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
-});
+}));

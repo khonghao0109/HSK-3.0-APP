@@ -8,7 +8,6 @@ import { makeStyles } from '../theme/theme';
 import { font, MIN_TOUCH } from '../theme/tokens';
 import { Icon, type IconName } from './icon';
 
-export { m03 } from '../theme/tokens';
 
 export function BarButton({ icon, label, onPress, size = 20, buttonRef, expanded }: {
   icon: IconName;

@@ -6,10 +6,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAiStatus } from '../../ai/use-ai-status';
+import { makeStyles } from '../../theme/theme';
 import { LessonAudioProvider, useLessonAudio } from '../../audio/lesson-audio';
 import { useSession } from '../../auth/session-context';
 import { ApiError } from '../../auth/session';
@@ -18,7 +19,7 @@ import { useRefocus } from '../../learn/use-refocus';
 import { useResource } from '../../learn/use-resource';
 import { loadSession, type SessionItem } from '../../mistakes/mistakes-api';
 import { parseSessionParams, SESSION_TEXT as T, sessionTally } from '../../mistakes/mistakes-model';
-import { semantic, space } from '../../theme/tokens';
+import { space } from '../../theme/tokens';
 import { Button } from '../../ui/button';
 import { Question, type Sent } from '../../ui/exercise-player';
 import { FlowHeader } from '../../ui/flow-header';
@@ -28,6 +29,7 @@ import { useAnnounce } from '../../ui/use-announce';
 const toList = () => (router.canGoBack() ? router.back() : router.replace('/review/mistakes'));
 
 export default function MistakesSessionScreen() {
+  const styles = useStyles();
   const params = parseSessionParams(useLocalSearchParams());
   const { data, status, retry } = useResource((session) => loadSession(session, params));
   return (
@@ -102,6 +104,7 @@ function Run({ items }: { items: SessionItem[] }) {
 }
 
 function Skipped({ onNext }: { onNext: () => void }) {
+  const styles = useStyles();
   useAnnounce(T.skipped);
   return (
     <>
@@ -116,6 +119,7 @@ function Skipped({ onNext }: { onNext: () => void }) {
 }
 
 function Done({ total, answers }: { total: number; answers: ReadonlyMap<number, boolean> }) {
+  const styles = useStyles();
   const title = total === 0 ? T.empty : T.doneTitle(total);
   const text = total === 0 ? null : T.doneText(sessionTally(total, answers));
   useAnnounce(text ? `${title}. ${text}` : title);
@@ -128,9 +132,9 @@ function Done({ total, answers }: { total: number; answers: ReadonlyMap<number, 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ semantic }) => ({
   safe: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   main: { flexGrow: 1, justifyContent: 'center', padding: space[4] },
   foot: { paddingHorizontal: space[4], paddingVertical: space[3] },
   center: { flex: 1, justifyContent: 'center', padding: space[5] },
-});
+}));
