@@ -566,13 +566,16 @@
   .learner-app .rvo-layout {
     grid-template-columns: minmax(0, 1fr) 360px;
     gap: var(--sp-6);
-    align-items: start;
+    /* PO 21/12: calendar and history share their top and bottom. */
+    align-items: stretch;
     margin-top: var(--sp-6);
   }
 
   .learner-app .rvo-card {
     display: grid;
     gap: var(--sp-4);
+    /* Stretched to its row: the content stays at the top. */
+    align-content: start;
     margin: 0;
     padding: var(--sp-6);
     border: 1px solid var(--border-default);

@@ -489,6 +489,69 @@ test.describe('Learner Home (M2.4a)', () => {
   });
 
   // Q560 (PO 21/12): nine tiles, no short row at any width.
+  test('balances the stat cards and the course | next lesson row (PO 21/12) @web', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn');
+    const box = async (selector: string) => {
+      const found = await page.locator(selector).first().boundingBox();
+      expect(found, selector).not.toBeNull();
+      return found!;
+    };
+    // Three stat cards: one height, the label at one height in each.
+    const stats = await page.locator('.home-stat').evaluateAll((cards) =>
+      cards.map((card) => {
+        const r = card.getBoundingClientRect();
+        const label = card.querySelector('h2')!.getBoundingClientRect();
+        return { h: r.height, top: r.top, label: label.top - r.top };
+      }),
+    );
+    expect(stats).toHaveLength(3);
+    for (const stat of stats) {
+      expect(Math.abs(stat.h - stats[0]!.h)).toBeLessThanOrEqual(1);
+      expect(Math.abs(stat.top - stats[0]!.top)).toBeLessThanOrEqual(1);
+      expect(Math.abs(stat.label - stats[0]!.label)).toBeLessThanOrEqual(1);
+    }
+    // The tag of "Bài tiếp theo" is as wide as its words, like the left one.
+    const tag = page.locator('.home-next .crs-home__tag');
+    const fit = await tag.evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const style = window.getComputedStyle(node);
+      return (
+        node.getBoundingClientRect().width -
+        range.getBoundingClientRect().width -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight)
+      );
+    });
+    expect(fit).toBeLessThanOrEqual(2);
+    // From 1280px the course card and the aside share their top and height.
+    const course = await box('.home-pair > .crs-home');
+    const aside = await box('.home-pair > .home-aside');
+    if ((page.viewportSize()?.width ?? 0) >= 1280) {
+      expect(Math.abs(course.y - aside.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(course.height - aside.height)).toBeLessThanOrEqual(1);
+      // "Học tiếp" sits on the bottom edge of its card (its padding + border).
+      const card = await box('.home-next');
+      const next = await box('.home-next .btn');
+      const inset = await page
+        .locator('.home-next')
+        .evaluate(
+          (node) =>
+            parseFloat(window.getComputedStyle(node).paddingBottom) +
+            parseFloat(window.getComputedStyle(node).borderBottomWidth),
+        );
+      expect(
+        Math.abs(card.y + card.height - (next.y + next.height) - inset),
+      ).toBeLessThanOrEqual(1);
+    } else {
+      expect(aside.y).toBeGreaterThan(course.y + course.height);
+    }
+  });
+
   test('lays out Khám phá in full rows of equal tiles', async ({
     page,
     baseURL,
