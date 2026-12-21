@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type TextInputInstance } from 'react-native';
+import { StyleSheet, Text, View, type TextInputInstance } from 'react-native';
+import { PressScale } from '../ui/press-scale';
 
 import type { CurrentLegalDocument } from '../api/auth-contract';
 import { fetchCurrentLegalDocuments } from '../api/legal';
@@ -84,7 +85,7 @@ export default function SignUpScreen() {
   const consent = consentRequired ? (
     // The links stay outside the checkbox: a screen reader cannot reach inside one element (MB-02).
     <View style={styles.consent}>
-      <Pressable
+      <PressScale
         accessibilityRole="checkbox"
         accessibilityState={{ checked: agreed, disabled: pending }}
         accessibilityLabel="Tôi đã đọc và đồng ý với Điều khoản sử dụng và Chính sách bảo mật"
@@ -94,7 +95,7 @@ export default function SignUpScreen() {
         style={[styles.box, agreed && styles.boxChecked]}
       >
         {agreed ? <Text style={styles.tick}>✓</Text> : null}
-      </Pressable>
+      </PressScale>
       <Text style={styles.consentText}>
         <Text onPress={pending ? undefined : toggleAgreed}>Tôi đã đọc và đồng ý với </Text>
         <LegalLinks />

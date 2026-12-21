@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressScale } from '../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { requestJson } from '../api/client';
@@ -164,7 +165,7 @@ function ConsentForm({ docs }: { docs: DueDocument[] }) {
           <Text accessibilityRole="header" style={styles.h3}>
             Đồng ý để tiếp tục sử dụng
           </Text>
-          <Pressable
+          <PressScale
             accessibilityRole="checkbox"
             accessibilityState={{ checked }}
             accessibilityLabel={agreementSentence(docs)}
@@ -178,7 +179,7 @@ function ConsentForm({ docs }: { docs: DueDocument[] }) {
               {checked ? <Icon name="check" size={16} strokeWidth={3} color={color.paper} /> : null}
             </View>
             <Text style={styles.checkText}>{agreementSentence(docs)}</Text>
-          </Pressable>
+          </PressScale>
         </View>
       </Rise>
       {message ? <ErrorAlert message={message} /> : null}
