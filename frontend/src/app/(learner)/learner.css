@@ -75,7 +75,8 @@
   --exam-sel-bg: #e2efda;
   --exam-sel-border: #93c69c;
   --exam-radio: #2e9a50;
-  --exam-green-text: #1d7d3c;
+  /* Dark side as --feedback-ok-text (L-Z). */
+  --exam-green-text: light-dark(#1d7d3c, #7fdcbf);
   --exam-ink: var(--lp-ink);
   --exam-line: var(--lp-line);
   --exam-radio-border: var(--lp-control);

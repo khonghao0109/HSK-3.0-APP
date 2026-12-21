@@ -258,6 +258,12 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
       expect(contrast('--ink-700', '--lp-card', side)).toBeGreaterThanOrEqual(
         4.5,
       );
+      expect(
+        contrast('--exam-green-text', '--lp-card', side),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast('--exam-green-text', '--lp-bg', side),
+      ).toBeGreaterThanOrEqual(4.5);
     },
   );
 
