@@ -10,7 +10,8 @@ import { Icon } from '@/components/ui/icon';
 /**
  * Top bar of the `.w-app` frame from 1024px (Q81), first in the page so Tab
  * runs sidebar → top bar → main. `search={false}` on Tra từ, which has its
- * own box (Q85). `streakDays` only from the API the page already calls
+ * own box (Q85). A header, so the chip and the buttons sit in a landmark
+ * (axe region). `streakDays` only from the API the page already calls
  * (Q83); without it there is no chip.
  */
 export function LearnerWebTopbar({
@@ -21,7 +22,7 @@ export function LearnerWebTopbar({
   streakDays?: number | null;
 }) {
   return (
-    <div className="w-top w-only">
+    <header className="w-top w-only">
       {search && (
         <form className="w-search" role="search" action="/learn/dictionary">
           <Icon name="search" />
@@ -56,6 +57,6 @@ export function LearnerWebTopbar({
           <Icon name="user" />
         </Link>
       </div>
-    </div>
+    </header>
   );
 }
