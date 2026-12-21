@@ -5,7 +5,8 @@
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { PressScale } from '../../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ExamResult, ExamReview } from '../../../api/exam-contract';
@@ -64,7 +65,7 @@ function Result({ result, review, large }: { result: ExamResult; review: ExamRev
   const byType = review ? questionTypeBreakdown(review.questions) : [];
   const wrong = review ? firstWrongQuestion(review.questions) : null;
   const toReview = () => openExamReview(result.attemptId);
-  const tint = result.passed === true ? color.jade800 : result.passed === false ? color.red700 : semantic.textStrong;
+  const tint = result.passed === true ? semantic.textBrand : result.passed === false ? color.red700 : semantic.textStrong;
   return (
     <>
       <ExamPanel>
@@ -100,7 +101,7 @@ function Result({ result, review, large }: { result: ExamResult; review: ExamRev
         {result.skills.map(({ skill, score, maxScore }) => (
           <View key={skill} style={styles.skill}>
             <View style={styles.row}>
-              {large ? null : <Icon name={EXAM_SKILL_ICONS[skill]} size={18} color={color.jade800} />}
+              {large ? null : <Icon name={EXAM_SKILL_ICONS[skill]} size={18} color={semantic.textBrand} />}
               <Text style={[styles.name, styles.grow]}>{EXAM_SKILL_LABELS[skill]}</Text>
               <Text style={styles.value}>{`${score}/${maxScore}`}</Text>
             </View>
@@ -147,10 +148,10 @@ function Result({ result, review, large }: { result: ExamResult; review: ExamRev
             <Text accessibilityRole="header" style={[styles.previewTitle, styles.grow]}>
               {EXAM_RESULT.explanations}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={EXAM_RESULT.viewAll} onPress={toReview} style={styles.link}>
+            <PressScale accessibilityRole="button" accessibilityLabel={EXAM_RESULT.viewAll} onPress={toReview} style={styles.link}>
               <Text style={styles.linkText}>{EXAM_RESULT.viewAll}</Text>
-              <Icon name="chevron-right" size={16} color={color.jade800} />
-            </Pressable>
+              <Icon name="chevron-right" size={16} color={semantic.textBrand} />
+            </PressScale>
           </View>
           <View style={[styles.row, styles.wrap]}>
             <Text style={styles.name}>{`Câu ${wrong.orderIndex}`}</Text>
@@ -164,8 +165,8 @@ function Result({ result, review, large }: { result: ExamResult; review: ExamRev
         </View>
       ) : null}
 
-      <Button label={EXAM_RESULT.review} variant="outline" leading={<Icon name="list" color={color.navy900} />} onPress={toReview} />
-      <Button label={EXAM_RESULT.retake} leading={<Icon name="rotate-cw" color="#ffffff" />} onPress={() => router.dismissTo(introOf(result.testId))} />
+      <Button label={EXAM_RESULT.review} variant="outline" leading={<Icon name="list" color={semantic.textStrong} />} onPress={toReview} />
+      <Button label={EXAM_RESULT.retake} leading={<Icon name="rotate-cw" color={color.paper} />} onPress={() => router.dismissTo(introOf(result.testId))} />
       <Text style={[styles.fine, styles.center]}>{EXAM_RESULT.noXp}</Text>
     </>
   );
@@ -230,10 +231,10 @@ export default function ExamResultScreen() {
         onBack={leave}
         end={
           // Words at every text size, as the web bar; they wrap within half the bar and the title takes the rest.
-          <Pressable accessibilityRole="button" accessibilityLabel={EXAM_RESULT.history} onPress={openExamHistory} style={[styles.history, { maxWidth: width / 2 }]}>
+          <PressScale accessibilityRole="button" accessibilityLabel={EXAM_RESULT.history} onPress={openExamHistory} style={[styles.history, { maxWidth: width / 2 }]}>
             <Icon name="history" size={18} strokeWidth={2} />
             <Text style={styles.historyText}>{EXAM_RESULT.history}</Text>
-          </Pressable>
+          </PressScale>
         }
       />
       <ScrollView style={styles.body} contentContainerStyle={[styles.main, large && styles.mainLarge, { paddingBottom: space[6] + insets.bottom }]}>
@@ -269,7 +270,7 @@ const styles = StyleSheet.create({
   preview: { gap: space[2], padding: space[4], borderRadius: radius.lg, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   previewTitle: { fontFamily: font.sansBold, fontSize: fontSize.base, color: semantic.textStrong },
   link: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: MIN_TOUCH, paddingLeft: space[2] },
-  linkText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
+  linkText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   badgeText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm },
   unit: { fontFamily: font.sansMedium, fontSize: fontSize.base, color: semantic.textMuted },

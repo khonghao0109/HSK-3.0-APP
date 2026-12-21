@@ -30,7 +30,7 @@ export function ExamListeningBar({ title, phase, remainingSeconds, positionRatio
   return (
     <View accessibilityLabel={`Âm thanh ${title}`} style={[styles.bar, { paddingBottom: space[2] + insets.bottom }]}>
       <View style={styles.row}>
-        <Icon name="volume" size={20} color={color.navy900} />
+        <Icon name="volume" size={20} color={semantic.textStrong} />
         <Text style={[styles.status, phase === 'error' && styles.error]}>
           {status}
         </Text>

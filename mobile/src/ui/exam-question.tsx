@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { EXAM_FILL_BLANK_MAX_CODE_POINTS, EXAM_UNSUPPORTED_TYPE, examOptions, imageAlt, isSupportedType, questionKicker, questionPrompt, type ExamDraft, type FlatQuestion } from '../exam/exam-model';
 import type { QuestionAudio } from '../exam/use-question-audio';
-import { color, font, fontSize, hanText, space } from '../theme/tokens';
+import { color, font, fontSize, hanText, space, semantic } from '../theme/tokens';
 import { ExamClipStatus, ExamQuestionAudio } from './exam-question-audio';
 import { ArrangeSentence, Choices, FillBlank } from './exercise-bodies';
 import { ReadyQuestionImage } from './question-image';
@@ -88,10 +88,10 @@ export function ExamQuestionBody({
 
 const styles = StyleSheet.create({
   body: { gap: space[3] },
-  kicker: { fontFamily: font.sansBold, fontSize: fontSize.xs, color: color.jade800 },
-  prompt: { fontFamily: font.sansSemiBold, fontSize: 19, lineHeight: 26, color: color.navy900 },
+  kicker: { fontFamily: font.sansBold, fontSize: fontSize.xs, color: semantic.textBrand },
+  prompt: { fontFamily: font.sansSemiBold, fontSize: 19, lineHeight: 26, color: semantic.textStrong },
   content: { fontFamily: font.sans, fontSize: 14, lineHeight: 21, color: color.stone700 },
-  contentHan: { ...hanText, fontSize: 22, lineHeight: 34, color: color.navy900 },
+  contentHan: { ...hanText, fontSize: 22, lineHeight: 34, color: semantic.textStrong },
   note: { fontFamily: font.sans, fontSize: fontSize.sm, color: color.stone700 },
   error: { fontFamily: font.sans, fontSize: fontSize.sm, color: color.alertErrorText },
 });

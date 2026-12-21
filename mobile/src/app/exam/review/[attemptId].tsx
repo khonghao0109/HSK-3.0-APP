@@ -5,7 +5,8 @@
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Fragment, useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressScale } from '../../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ExamReview } from '../../../api/exam-contract';
@@ -62,7 +63,7 @@ const SUMMARY: readonly { key: keyof typeof REVIEW_SUMMARY_LABELS; icon: IconNam
   { key: 'wrong', icon: 'x' },
 ];
 const CELL: Record<ReviewStatus, { borderColor: string; backgroundColor: string; tint: string }> = {
-  correct: { borderColor: color.jade600, backgroundColor: color.jade50, tint: color.jade800 },
+  correct: { borderColor: color.jade600, backgroundColor: color.jade50, tint: semantic.textBrand },
   wrong: { borderColor: color.red600, backgroundColor: color.red100, tint: color.red700 },
   blank: { borderColor: semantic.borderStrong, backgroundColor: semantic.surfaceCard, tint: semantic.textStrong },
 };
@@ -115,7 +116,7 @@ function Review({ review, attemptId, scrollTo, jumpTo }: { review: ExamReview; a
       <View accessibilityLabel={EXAM_REVIEW.summary} style={styles.summary}>
         {SUMMARY.map(({ key, icon }) => (
           <View key={key} accessible accessibilityLabel={`${summary[key]} ${REVIEW_SUMMARY_LABELS[key]}`} style={styles.stat}>
-            <Icon name={icon} size={16} color={color.jade800} />
+            <Icon name={icon} size={16} color={semantic.textBrand} />
             <Text style={styles.statNumber}>{summary[key]}</Text>
             <Text style={styles.statLabel}>{REVIEW_SUMMARY_LABELS[key]}</Text>
           </View>
@@ -133,7 +134,7 @@ function Review({ review, attemptId, scrollTo, jumpTo }: { review: ExamReview; a
             const status = questionStatus(question);
             const look = CELL[status];
             return (
-              <Pressable
+              <PressScale
                 key={question.key}
                 accessibilityRole="button"
                 accessibilityLabel={gridCellLabel(question)}
@@ -143,7 +144,7 @@ function Review({ review, attemptId, scrollTo, jumpTo }: { review: ExamReview; a
                 <Text style={[styles.cellText, { color: look.tint }]}>{question.orderIndex}</Text>
                 {/* A tick or a cross beside the colour; a blank cell has neither. */}
                 {status === 'blank' ? null : <Icon name={REVIEW_STATUS_ICONS[status]} size={12} strokeWidth={2.6} color={look.tint} />}
-              </Pressable>
+              </PressScale>
             );
           })}
         </View>

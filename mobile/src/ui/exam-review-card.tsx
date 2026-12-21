@@ -20,7 +20,7 @@ import { ReviewAudio, ReviewImage } from './exam-review-media';
 import { Icon, type IconName } from './icon';
 
 const HAN = /\p{Script=Han}/u;
-const TINT: Record<ReviewStatus, string> = { correct: color.jade800, wrong: color.red700, blank: semantic.textMuted };
+const TINT: Record<ReviewStatus, string> = { correct: semantic.textBrand, wrong: color.red700, blank: semantic.textMuted };
 const GREEN = { borderColor: color.jade600, backgroundColor: color.jade50 };
 const RED = { borderColor: color.red600, backgroundColor: color.red100 };
 
@@ -82,7 +82,7 @@ export function ExamReviewCard({
                   <Text style={styles.letter}>{option.letter}</Text>
                   {option.letterOnly ? null : <Text style={HAN.test(option.text) ? styles.optionHan : styles.optionText}>{option.text}</Text>}
                 </View>
-                {mark ? <Mark icon={option.isCorrect ? 'check' : 'x'} text={mark} tint={option.isCorrect ? color.jade800 : color.red700} /> : null}
+                {mark ? <Mark icon={option.isCorrect ? 'check' : 'x'} text={mark} tint={option.isCorrect ? semantic.textBrand : color.red700} /> : null}
               </View>
             );
           })}
@@ -101,7 +101,7 @@ export function ExamReviewCard({
       ) : null}
       {onAsk ? (
         // Q388: every graded question; filled where the learner needs it most (wrong or left blank).
-        <Button label={EXAM_REVIEW.askAi} accessibilityLabel={`${EXAM_REVIEW.askAi} về Câu ${n}`} size="md" variant={status === 'correct' ? 'outline' : 'primary'} leading={<Icon name="sparkles" size={18} color={status === 'correct' ? color.navy900 : '#ffffff'} />} style={styles.ask} onPress={onAsk} />
+        <Button label={EXAM_REVIEW.askAi} accessibilityLabel={`${EXAM_REVIEW.askAi} về Câu ${n}`} size="md" variant={status === 'correct' ? 'outline' : 'primary'} leading={<Icon name="sparkles" size={18} color={status === 'correct' ? semantic.textStrong : color.paper} />} style={styles.ask} onPress={onAsk} />
       ) : null}
     </View>
   );

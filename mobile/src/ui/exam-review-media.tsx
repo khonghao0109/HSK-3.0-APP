@@ -8,7 +8,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text } from 'react-nat
 import type { ExamMedia } from '../api/exam-contract';
 import { EXAM_REVIEW } from '../exam/exam-review-model';
 import type { ReviewMedia } from '../exam/use-review-media';
-import { color, font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
+import { font, fontSize, MIN_TOUCH, radius, semantic, space } from '../theme/tokens';
 import { Icon } from './icon';
 
 /** Loading, or the web line for a media that cannot be loaded. */
@@ -33,7 +33,7 @@ export function ReviewAudio({ item, label, media }: { item: ExamMedia; label: st
       onPress={() => media.toggle(ref)}
       style={({ pressed }) => [styles.clip, pressed && styles.pressed]}
     >
-      {clip === 'loading' ? <ActivityIndicator size="small" color={color.navy900} /> : <Icon name={clip === 'playing' ? 'pause' : 'play'} size={20} color={color.navy900} />}
+      {clip === 'loading' ? <ActivityIndicator size="small" color={semantic.textStrong} /> : <Icon name={clip === 'playing' ? 'pause' : 'play'} size={20} color={semantic.textStrong} />}
       <Text style={styles.clipText}>{label}</Text>
     </Pressable>
   );
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     borderColor: semantic.borderDefault,
     backgroundColor: semantic.surfaceCard,
   },
-  pressed: { backgroundColor: color.navy100 },
+  pressed: { backgroundColor: semantic.surfaceFaint },
   clipText: { flexShrink: 1, fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textStrong },
   image: { width: '100%', height: 180, borderRadius: radius.md },
 });

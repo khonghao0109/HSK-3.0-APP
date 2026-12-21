@@ -2,7 +2,8 @@
  * The player of a question clip in the exam room (Q123; web exam-take.tsx `.ext-audio`): the speed
  * choice first, then the position and one play button. No pause, seek or replay.
  */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { PressScale } from './press-scale';
 
 import { formatTimer } from '../exam/exam-clock';
 import { EXAM_CLIP } from '../exam/exam-model';
@@ -20,7 +21,7 @@ export function ExamClipStatus({ state }: { state: QuestionAudio['state'] }) {
   useAnnounce(text);
   return (
     <View style={styles.live}>
-      {text ? <Icon name="volume" size={16} color={color.jade800} /> : null}
+      {text ? <Icon name="volume" size={16} color={semantic.textBrand} /> : null}
       <Text style={styles.liveText}>
         {text ?? ''}
       </Text>
@@ -40,7 +41,7 @@ export function ExamQuestionAudio({ clip, locked }: { clip: QuestionAudio; locke
           {SPEEDS.map((speed) => {
             const on = clip.speed === speed;
             return (
-              <Pressable
+              <PressScale
                 key={speed}
                 accessibilityRole="button"
                 accessibilityLabel={EXAM_CLIP.speeds[speed]}
@@ -50,7 +51,7 @@ export function ExamQuestionAudio({ clip, locked }: { clip: QuestionAudio; locke
                 style={[styles.speed, on && styles.speedOn, fixed && styles.off]}
               >
                 <Text style={[styles.speedText, on && styles.speedTextOn]}>{EXAM_CLIP.speeds[speed]}</Text>
-              </Pressable>
+              </PressScale>
             );
           })}
         </View>
@@ -69,7 +70,7 @@ export function ExamQuestionAudio({ clip, locked }: { clip: QuestionAudio; locke
               <View style={[styles.trackHeard, { width: `${heardRatio * 100}%` }]} />
             </View>
             <Text style={styles.clock}>{`${formatTimer(clip.position)} / ${formatTimer(clip.duration)}`}</Text>
-            <Pressable
+            <PressScale
               accessibilityRole="button"
               accessibilityLabel={PLAY_LABEL[clip.state]}
               accessibilityState={{ disabled: stopped, busy: clip.loading || clip.state === 'playing' }}
@@ -77,8 +78,8 @@ export function ExamQuestionAudio({ clip, locked }: { clip: QuestionAudio; locke
               onPress={clip.play}
               style={[styles.play, stopped && styles.off]}
             >
-              <Icon name="play" size={20} color="#ffffff" />
-            </Pressable>
+              <Icon name="play" size={20} color={color.paper} />
+            </PressScale>
           </View>
           {clip.failed ? (
             <Text accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
@@ -93,7 +94,7 @@ export function ExamQuestionAudio({ clip, locked }: { clip: QuestionAudio; locke
 
 const styles = StyleSheet.create({
   live: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
-  liveText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: color.jade800 },
+  liveText: { fontFamily: font.sansSemiBold, fontSize: fontSize.sm, color: semantic.textBrand },
   block: { gap: space[2], padding: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   // Wraps under large text: the note goes under the two buttons.
   speedRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] },
@@ -101,11 +102,11 @@ const styles = StyleSheet.create({
   speed: { minWidth: 56, minHeight: MIN_TOUCH, paddingHorizontal: space[3], alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   speedOn: { borderColor: color.jade700, backgroundColor: color.jade50 },
   speedText: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textStrong },
-  speedTextOn: { fontFamily: font.sansBold, color: color.jade800 },
+  speedTextOn: { fontFamily: font.sansBold, color: semantic.textBrand },
   note: { fontFamily: font.sans, fontSize: fontSize.xs, color: semantic.textMuted },
   player: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3] },
   track: { flexGrow: 1, flexBasis: 80, height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: semantic.borderStrong },
-  trackHeard: { height: 6, backgroundColor: color.jade800 },
+  trackHeard: { height: 6, backgroundColor: semantic.actionPrimary },
   clock: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textBody, fontVariant: ['tabular-nums'] },
   play: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: semantic.actionPrimary },
   off: { opacity: 0.5 },

@@ -6,7 +6,8 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { PressScale } from '../../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EXAM_CLOSED_MESSAGE, EXAM_EXPIRED_MESSAGE, EXAM_LOW_NOTICE, EXAM_SUBMITTED_MESSAGE, EXAM_UNSAVED_BEFORE_EXPIRY, EXAM_UNSAVED_BEFORE_SUBMIT, formatTimer, timerLabel } from '../../../exam/exam-clock';
@@ -133,22 +134,22 @@ export default function ExamRoomScreen() {
               {/* Q140: a submitted attempt has no clock; an expired one keeps 00:00 without the warning. */}
               {lock === 'submitted' ? null : (
                 <View style={styles.pill}>
-                  <Icon name="clock" size={18} color={room.low ? color.red700 : color.navy900} />
+                  <Icon name="clock" size={18} color={room.low ? color.red700 : semantic.textStrong} />
                   <Text accessibilityRole="timer" accessibilityLabel={timerLabel(room.remainingSeconds)} style={[styles.timer, room.low && styles.timerLow]}>
                     {formatTimer(room.remainingSeconds)}
                   </Text>
                 </View>
               )}
               {review ? null : (
-                <Pressable accessibilityRole="button" accessibilityLabel={roomCopy.openList(number, counts.total)} onPress={() => setPanel(true)} style={styles.count}>
+                <PressScale accessibilityRole="button" accessibilityLabel={roomCopy.openList(number, counts.total)} onPress={() => setPanel(true)} style={styles.count}>
                   <Text style={styles.countText}>{roomCopy.count(number, counts.total)}</Text>
-                  <Icon name="chevron-down" size={18} color={color.navy900} />
-                </Pressable>
+                  <Icon name="chevron-down" size={18} color={semantic.textStrong} />
+                </PressScale>
               )}
               {room.saveStatus ? (
                 <View style={styles.saved}>
                   {room.saveStatus === 'saving' ? null : (
-                    <Icon name={room.saveStatus === 'saved' ? 'check-circle-line' : 'x-circle'} size={16} color={room.saveStatus === 'saved' ? color.jade800 : color.red700} />
+                    <Icon name={room.saveStatus === 'saved' ? 'check-circle-line' : 'x-circle'} size={16} color={room.saveStatus === 'saved' ? semantic.textBrand : color.red700} />
                   )}
                   <Text style={[styles.savedText, room.saveStatus === 'unsaved' && styles.unsavedText]}>{SAVE_TEXT[room.saveStatus]}</Text>
                 </View>
@@ -221,7 +222,7 @@ export default function ExamRoomScreen() {
               disabled={locked}
               accessibilityState={{ selected: room.flagged, disabled: locked }}
               // Keyed: react-native-svg keeps the fill of the path it reuses, so the outline would stay filled.
-              leading={<Icon key={room.flagged ? 'on' : 'off'} name={room.flagged ? 'bookmark-fill' : 'bookmark'} size={18} color={color.navy900} />}
+              leading={<Icon key={room.flagged ? 'on' : 'off'} name={room.flagged ? 'bookmark-fill' : 'bookmark'} size={18} color={semantic.textStrong} />}
               style={navButton}
               onPress={room.toggleFlag}
             />
@@ -284,9 +285,9 @@ export default function ExamRoomScreen() {
 
 function IconButton({ icon, label, onPress }: { icon: 'x' | 'arrow-left'; label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.close}>
-      <Icon name={icon} size={25.6} strokeWidth={2} color={color.navy900} />
-    </Pressable>
+    <PressScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.close}>
+      <Icon name={icon} size={25.6} strokeWidth={2} color={semantic.textStrong} />
+    </PressScale>
   );
 }
 
@@ -343,14 +344,14 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   top: { ...column, flexDirection: 'row', alignItems: 'center', paddingTop: space[2], paddingLeft: space[1] },
   close: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, paddingLeft: space[2], fontFamily: font.sansSemiBold, fontSize: fontSize.base, color: color.navy900 },
+  title: { flex: 1, paddingLeft: space[2], fontFamily: font.sansSemiBold, fontSize: fontSize.base, color: semantic.textStrong },
   // Wraps under large text: the clock, the count and the save line each keep their full width.
   status: { ...column, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginTop: space[2] },
   pill: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: 32, paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
-  timer: { fontFamily: font.sansBold, fontSize: fontSize.md, color: color.navy900, fontVariant: ['tabular-nums'] },
+  timer: { fontFamily: font.sansBold, fontSize: fontSize.md, color: semantic.textStrong, fontVariant: ['tabular-nums'] },
   timerLow: { color: color.red700 },
   count: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: MIN_TOUCH, paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
-  countText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: color.navy900, fontVariant: ['tabular-nums'] },
+  countText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong, fontVariant: ['tabular-nums'] },
   saved: { flexDirection: 'row', alignItems: 'center', gap: space[1], marginLeft: 'auto' },
   savedText: { fontFamily: font.sansMedium, fontSize: fontSize.sm, color: semantic.textMuted },
   unsavedText: { color: color.red700 },
