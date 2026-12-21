@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    rect { fill: #067a60; }
+    text { fill: #ffffff; }
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #62d3b6; }
+      text { fill: #06211c; }
+    }
+  </style>
+  <rect width="64" height="64" rx="14" />
+  <text x="32" y="45" text-anchor="middle" font-size="38" font-weight="600" font-family="'Noto Serif SC','Songti SC','SimSun',serif">汉</text>
+</svg>
