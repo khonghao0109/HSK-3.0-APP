@@ -174,6 +174,17 @@ describe('home matches the mockup (M7.7b-UI)', () => {
       paddingHorizontal: 4,
     });
   });
+
+  it('lays the 9 Khám phá tiles out 3 by 3, in their order, with no tile alone on a row (PO 21/12)', async () => {
+    await show(HomeScreen, homeApi(0, 0));
+    const tiles = within(await screen.findByTestId('home-explore')).getAllByRole('button');
+    expect(tiles.map((tile) => tile.props.accessibilityLabel)).toEqual(['Thi thử', 'Video', 'Phát âm', 'Đọc hiểu', 'Tài liệu', 'Trợ lý AI', 'Hội thoại', 'Nhận diện chữ', 'Hỗ trợ']);
+    const widths = tiles.map((tile) => flat(tile).width);
+    expect(new Set(widths)).toEqual(new Set(['33.333333%']));
+    const perRow = Math.floor(100 / parseFloat(widths[0] as string));
+    expect(perRow).toBe(3);
+    expect(tiles.length % perRow).toBe(0);
+  });
 });
 
 const pathData = {

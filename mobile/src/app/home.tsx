@@ -409,7 +409,7 @@ const useStyles = makeStyles(({ semantic, color }) => ({
   reviewTitle: { fontFamily: font.sansBold, fontSize: 16, color: semantic.textStrong },
   reviewText: { fontFamily: font.sans, fontSize: 13, color: semantic.textStrong },
   reviewArt: { width: 56, height: 48, alignItems: 'center', justifyContent: 'center' },
-  // `.home-explore`: the shortcuts sit in one card, 4 per row.
+  // `.home-explore`: the shortcuts sit in one card, 3 per row: 9 tiles make three full rows (PO 21/12/2026).
   explore: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -421,7 +421,7 @@ const useStyles = makeStyles(({ semantic, color }) => ({
     borderColor: semantic.borderDefault,
     backgroundColor: semantic.surfaceCard,
   },
-  exploreItem: { width: '25%', alignItems: 'center', gap: 6, minHeight: 76, paddingVertical: 6, paddingHorizontal: 2, borderRadius: 10 },
+  exploreItem: { width: '33.333333%', alignItems: 'center', gap: 6, minHeight: 76, paddingVertical: 6, paddingHorizontal: 2, borderRadius: 10 },
   exploreIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   exploreLabel: { fontFamily: font.sansSemiBold, fontSize: 12, lineHeight: 15, color: semantic.textStrong, textAlign: 'center' },
 }));
