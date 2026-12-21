@@ -988,6 +988,20 @@ describe('UI-UP 2b2: mock exam and placement W-xx', () => {
     ).toEqual([]);
   });
 
+  it('L-P12: the exam review uses --lp-* names and card surfaces', () => {
+    const review =
+      files.find(({ file }) => file.includes('review/exam-review.css'))
+        ?.decls ?? [];
+    const old =
+      /var\(--(cream|sand|jade|stone|slate|ink|navy)-\d+\)|var\(--paper\)/u;
+    expect(
+      review.filter(({ decl }) => old.test(decl)).map(({ decl }) => decl),
+    ).toEqual([]);
+    expect(
+      review.filter(({ decl }) => decl === 'background: var(--white)'),
+    ).toEqual([]);
+  });
+
   it('W-21: the exam list chips and the sort pill have a 44px touch target', () => {
     const list = 'learn/exam/exam-list.css';
     const px = (decl: string) => {
