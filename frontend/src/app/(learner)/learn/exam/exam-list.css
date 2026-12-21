@@ -407,7 +407,7 @@
 .learner-app .exl-item__meta span + span::before {
   content: '•';
   margin: 0 var(--sp-2);
-  color: var(--lp-control);
+  color: var(--lp-muted);
 }
 
 .learner-app .exl-item__end {

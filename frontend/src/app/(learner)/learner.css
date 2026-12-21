@@ -168,7 +168,7 @@
   --text-on-brand: var(--white);
   --text-on-brand-accent: #bfe9dc; /* Jade text on navy, in both themes. */
   --text-brand: var(--jade-700);
-  --text-accent-cn: var(--cinnabar-600);
+  --text-accent-cn: var(--cinnabar-700); /* 5,0:1 light (600 was 4,1) */
   /* Light = --red-700 (5,4:1 on white; red-600 only 4,1:1), dark as --feedback-wrong-text (L-Z). */
   --text-danger: light-dark(#c0392b, #ffb0a8);
   /* styles.css has only the light side (admin). */
@@ -454,11 +454,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .subtle {
-  color: var(--text-subtle);
-}
-
-.learner-app .brand {
-  color: var(--text-brand);
+  color: var(--lp-muted); /* 6,5:1 light; --lp-control was 4,25 */
 }
 
 /* ---------- Icons ---------- */
@@ -712,7 +708,7 @@ html:has(.learner-app) {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  color: var(--text-subtle);
+  color: var(--lp-muted);
   font-size: var(--fs-sm);
 }
 
@@ -1419,11 +1415,11 @@ html:has(.learner-app) {
 }
 
 .learner-app .minute[aria-checked='true'] b {
-  color: var(--jade-600);
+  color: var(--jade-800);
 }
 
 .learner-app .minute--fast b {
-  color: var(--cinnabar-500);
+  color: var(--cinnabar-700);
 }
 
 /* Q79: the 16px "phút" needs 4.5:1; the large number keeps the mockup colour. */

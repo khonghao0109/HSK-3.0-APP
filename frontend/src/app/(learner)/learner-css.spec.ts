@@ -477,6 +477,12 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
       '.learner-app .ast-msg__sent',
       // the web override of the chip, whose fill is in the base rule.
       "@media (min-width: 1024px) .learner-app .sw-chip[aria-current='true']",
+      // Large text without its own size: the accent word inherits the serif
+      // title (1.8125rem and --fs-2xl, 28–29px), 3:1 applies and is met (4,0).
+      '.learner-app .auth__title span',
+      '@media (min-width: 1024px) .learner-app .w-public .auth__title span',
+      // The hero hanzi of / is 96px and more (WCAG large text, 3,7:1).
+      '.lp2-stage__hanzi',
     ]);
     const found: string[] = [];
     for (const { file, source } of allLearnerCss) {
@@ -488,11 +494,19 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
           continue;
         const colon = decl.indexOf(':');
         const prop = decl.slice(0, colon).trim();
-        if (!['color', 'background', 'background-color'].includes(prop))
+        if (
+          ![
+            'color',
+            'background',
+            'background-color',
+            'font-size',
+            'font-weight',
+          ].includes(prop)
+        )
           continue;
         const key = `${atRules.join(' ')} ${selector.replace(/\s+/gu, ' ')}`;
         const rule = rules.get(key) ?? {};
-        rule[prop === 'color' ? 'color' : 'background'] = decl
+        rule[prop.startsWith('background') ? 'background' : prop] = decl
           .slice(colon + 1)
           .trim();
         rules.set(key, rule);
@@ -511,13 +525,34 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
           : rule.background
             ? []
             : [
+                // A light text colour sits on a dark surface its parent draws
+                // (navy heroes, footers): not checked against the light card.
+                ...(luminance(text[0]) > 0.5
+                  ? []
+                  : ([
+                      ['light card', text[0], card[0]],
+                      ['light page', text[0], page[0]],
+                    ] as Array<[string, string, string]>)),
                 ['dark card', text[1], card[1]],
                 ['dark page', text[1], page[1]],
               ];
         // Icons, art and marks are graphics: 3:1 (WCAG 1.4.11).
         const last = key.split(' ').at(-1) ?? '';
+        // Large text (24px, or 18.66px bold) needs 3:1 (WCAG 1.4.3).
+        const px = (size?: string): number => {
+          const ref = /^var\((--[\w-]+)\)$/u.exec(size ?? '')?.[1];
+          if (ref) return px(all[ref]);
+          const m = /^([\d.]+)(px|rem)$/u.exec(size ?? '');
+          return m ? Number(m[1]) * (m[2] === 'rem' ? 16 : 1) : 0;
+        };
+        const bold = /^(bold|[7-9]00)$/u.test(rule['font-weight'] ?? '');
+        const large =
+          px(rule['font-size']) >= 24 ||
+          (bold && px(rule['font-size']) >= 18.66);
         const need =
-          /__(art|img|icon|ico|dot|mark)\b|__rec|^\.icon$|play/u.test(last)
+          /__(art|img|icon|ico|dot|mark|check|ok)\b|__rec|^\.icon$|play/u.test(
+            last,
+          ) || large
             ? 3
             : 4.5;
         for (const [side, fg, bg] of pairs) {
