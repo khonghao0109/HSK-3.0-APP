@@ -6,9 +6,11 @@ import { AssistantLocked } from './assistant-locked';
 describe('AssistantLocked (Q560)', () => {
   it('says the assistant is not open yet, without an age reason', () => {
     render(<AssistantLocked />);
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Trợ lý AI đang thử nghiệm, chưa mở cho tài khoản của bạn.',
-    );
+    expect(
+      screen.getByText(
+        'Trợ lý AI đang thử nghiệm, chưa mở cho tài khoản của bạn.',
+      ),
+    ).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/tuổi|18/u);
   });
 

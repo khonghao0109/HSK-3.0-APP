@@ -107,7 +107,7 @@ describe('/learn/assistant', () => {
     );
     expect(
       screen.getByRole('heading', { level: 1, name: /^Trợ lý AI/u }),
-    ).toHaveTextContent('Trợ lý AIĐang thử nghiệm');
+    ).toHaveTextContent('Trợ lý AI Đang thử nghiệm');
     expect(
       screen.getByText('Hỏi về từ vựng, ngữ pháp trong bài học.'),
     ).toBeVisible();

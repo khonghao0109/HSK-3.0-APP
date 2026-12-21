@@ -12,10 +12,8 @@ export function AssistantLocked() {
           {AI_TEXT.assistant}
         </h2>
       </header>
-      <p className="ast-locked__note" role="status">
-        {AI_TEXT.lockedNote}
-      </p>
-      <div className="ast-compose ast-locked__compose" aria-disabled="true">
+      <p className="ast-locked__note">{AI_TEXT.lockedNote}</p>
+      <div className="ast-compose ast-locked__compose">
         <label className="sr-only" htmlFor="ast-locked-input">
           {AI_CHAT.input}
         </label>
