@@ -528,6 +528,33 @@ describe('LearnerHomePage', () => {
       ).toBeInTheDocument();
     });
 
+    it('Q554: with nothing beside it, the course card takes the whole row', async () => {
+      const done: CourseDetail = {
+        ...detail,
+        units: detail.units.map((unit) => ({
+          ...unit,
+          lessons: unit.lessons.map((one) => ({
+            ...one,
+            state: 'done' as const,
+            completionPercent: 100,
+          })),
+        })),
+      };
+      vi.mocked(getCourses).mockResolvedValue([summary]);
+      vi.mocked(getCourse).mockResolvedValue(done);
+      const { container } = await renderHome(readyHome);
+      expect(container.querySelector('.crs-home')).not.toBeNull();
+      expect(container.querySelector('.home-aside')).toBeNull();
+      expect(
+        screen.queryByRole('region', { name: 'Bài tiếp theo' }),
+      ).toBeNull();
+    });
+
+    it('Q554: the streak is the number itself, never counted from 0', async () => {
+      const { container } = await renderHome({ ...readyHome, streakDays: 12 });
+      expect(container.querySelector('.home-streak b')?.textContent).toBe('12');
+    });
+
     it('Q554: the third stat card shows the lessons done of the course (web)', async () => {
       vi.mocked(getCourses).mockResolvedValue([summary]);
       vi.mocked(getCourse).mockResolvedValue(detail);

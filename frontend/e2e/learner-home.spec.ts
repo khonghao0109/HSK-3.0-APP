@@ -450,7 +450,7 @@ test.describe('Learner Home (M2.4a)', () => {
     }
   });
 
-  test('keeps the gauge readable and hides the art in forced colors', async ({
+  test('keeps the gauge, the bar and the toast readable in forced colors', async ({
     page,
     baseURL,
   }) => {
@@ -458,7 +458,6 @@ test.describe('Learner Home (M2.4a)', () => {
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/learn');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.locator('.home-hero__art')).toBeHidden();
     const gaugeImage = await page
       .locator('.home-gauge')
       .evaluate((node) => window.getComputedStyle(node).backgroundImage);

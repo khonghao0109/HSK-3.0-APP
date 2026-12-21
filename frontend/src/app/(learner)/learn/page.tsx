@@ -10,6 +10,7 @@ import {
   HomeFollowingCard,
   HomeNextCard,
   HomeProgressStat,
+  homeAsideHasContent,
 } from '@/features/learner-course/home-course-card';
 import {
   dailyGoalPercent,
@@ -31,7 +32,6 @@ import { getCurrentGoal } from '@/features/onboarding/onboarding-service';
 import { routeForOnboarding } from '@/features/onboarding/route-for-onboarding';
 import { isAuthFailure } from '@/lib/api/api-error';
 import { redirectIfConsentRequired } from '@/lib/api/learner-session-failure';
-import { CountUp } from '@/components/ui/count-up';
 import { Icon } from '@/components/ui/icon';
 
 import './courses/courses.css';
@@ -184,9 +184,7 @@ export default async function LearnerHomePage() {
             <div className="home-streak" aria-hidden="true">
               <Icon name="flame" className="streak-icon home-streak__icon" />
               <div>
-                <b>
-                  <CountUp value={home.streakDays} />
-                </b>
+                <b>{home.streakDays}</b>
                 <span>ngày</span>
               </div>
             </div>
@@ -199,10 +197,13 @@ export default async function LearnerHomePage() {
         {courses && (
           <div className="home-pair">
             <HomeCourseCard course={courses.course} nextLessonId={nextId} />
-            <div className="home-aside w-only">
-              <HomeNextCard course={courses.course} nextLessonId={nextId} />
-              <HomeFollowingCard courses={courses.following} />
-            </div>
+            {/* Nothing beside it (the only course is done): the card takes the row. */}
+            {homeAsideHasContent(courses.course, nextId, courses.following) && (
+              <div className="home-aside w-only">
+                <HomeNextCard course={courses.course} nextLessonId={nextId} />
+                <HomeFollowingCard courses={courses.following} />
+              </div>
+            )}
           </div>
         )}
 

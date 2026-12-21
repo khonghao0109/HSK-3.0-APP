@@ -304,7 +304,7 @@
   }
 
   /* Q554 (L-P1): on /learn the ring and the bars fill from 0, 400ms after
-     their card has started to rise; the streak counts up (count-up.tsx). */
+     their card has started to rise. */
   .learner-app .home-gauge {
     animation: home-gauge 400ms var(--lp-ease) 200ms backwards;
   }

@@ -586,6 +586,10 @@
     margin-top: var(--sp-6);
   }
 
+  .learner-app .home-pair:not(:has(> .home-aside)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .learner-app .home-aside {
     display: grid;
     gap: var(--sp-4);

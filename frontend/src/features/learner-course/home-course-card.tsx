@@ -81,6 +81,19 @@ export function HomeCourseCard({
   );
 }
 
+/** Q554: whether HomeNextCard or HomeFollowingCard has anything to show. */
+export function homeAsideHasContent(
+  course: CourseDetail,
+  nextLessonId: number | null,
+  following: CourseSummary[],
+) {
+  return (
+    following.length > 0 ||
+    (findCourseLesson(course, nextLessonId) ?? nextCourseLesson(course)) !==
+      null
+  );
+}
+
 /**
  * Q554 (L-P1), from 1024px: the next lesson of "Khoá đang học" in its own card
  * beside it, with its "Học tiếp". Below 1024px it stays in the course card, so
