@@ -555,6 +555,16 @@ describe('handleOAuthCallback (M2.1e)', () => {
     expect(res.headers.get('content-security-policy')).toContain(
       "default-src 'none'",
     );
+    // L-P16: styled only by the static mint stylesheet, never inline.
+    expect(html).toContain('<link rel="stylesheet" href="/oauth-return.css">');
+    expect(html).toContain('class="oauth-primary"');
+    expect(html).not.toMatch(/<style|style=/u);
+    expect(res.headers.get('content-security-policy')).toContain(
+      "style-src 'self'",
+    );
+    expect(res.headers.get('content-security-policy')).not.toContain(
+      'unsafe-inline',
+    );
   });
 
   it('an admin account gets no learner cookie and is logged out', async () => {
@@ -600,6 +610,16 @@ describe('handleOAuthCallback (M2.1e)', () => {
     expect(res.headers.get('referrer-policy')).toBe('no-referrer');
     expect(res.headers.get('content-security-policy')).toContain(
       "default-src 'none'",
+    );
+    // L-P16: styled only by the static mint stylesheet, never inline.
+    expect(html).toContain('<link rel="stylesheet" href="/oauth-return.css">');
+    expect(html).toContain('class="oauth-primary"');
+    expect(html).not.toMatch(/<style|style=/u);
+    expect(res.headers.get('content-security-policy')).toContain(
+      "style-src 'self'",
+    );
+    expect(res.headers.get('content-security-policy')).not.toContain(
+      'unsafe-inline',
     );
   });
 });

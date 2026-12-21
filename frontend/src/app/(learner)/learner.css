@@ -5625,13 +5625,10 @@ html:has(.learner-app) {
   min-height: 60px;
   /* Mockup .m04-bar: 10px 6px 6px 0 (đo tại 390×844). */
   padding: var(--sp-3) var(--sp-2) var(--sp-2) 0;
-  background: var(--surface-brand);
-  color: var(--white);
 }
 
 .learner-app .exi-mbar .icon-btn,
 .learner-app .exi-mbar .icon-btn .icon {
-  color: var(--white);
 }
 
 /* M6 (m04.css:70-72 `.ex .m04-bar > a` + `> a .icon`): 30px icon, 1.7
@@ -5656,7 +5653,6 @@ html:has(.learner-app) {
   line-height: 1.3;
   letter-spacing: normal;
   text-align: center;
-  color: var(--white);
   overflow-wrap: break-word;
 }
 
@@ -5679,8 +5675,8 @@ html:has(.learner-app) {
   gap: var(--sp-3);
   min-width: 0;
   padding: var(--sp-4);
-  background: var(--cream-50);
-  color: var(--ink-900);
+  background: var(--lp-bg);
+  color: var(--lp-ink);
   border-radius: var(--r-lg);
 }
 
@@ -5699,7 +5695,7 @@ html:has(.learner-app) {
   font-size: var(--fs-xl);
   font-weight: 600;
   line-height: 1.25;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   overflow-wrap: break-word;
 }
 
@@ -5728,7 +5724,7 @@ html:has(.learner-app) {
   margin: 0;
   font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 /* M5: `.uxa-part` rows are direct grid children of the panel (gap --sp-3);
@@ -5747,7 +5743,7 @@ html:has(.learner-app) {
 
 .learner-app .exi-part + .exi-part {
   padding-top: var(--sp-3);
-  border-top: 1px solid var(--cream-200);
+  border-top: 1px solid var(--lp-line);
 }
 
 .learner-app .exi-part__no {
@@ -5756,7 +5752,7 @@ html:has(.learner-app) {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--jade-800);
+  background: var(--lp-accent);
   color: var(--white);
   font-size: var(--fs-sm);
   font-weight: 500;
@@ -5765,7 +5761,7 @@ html:has(.learner-app) {
 .learner-app .exi-part__name {
   font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   overflow-wrap: break-word;
 }
 
@@ -5777,7 +5773,7 @@ html:has(.learner-app) {
 .learner-app .exi-part__score {
   font-size: var(--fs-sm);
   font-weight: 600;
-  color: var(--jade-800);
+  color: var(--lp-accent);
   white-space: nowrap;
 }
 
@@ -5787,10 +5783,10 @@ html:has(.learner-app) {
   justify-content: space-between;
   gap: var(--sp-2);
   padding-top: var(--sp-3);
-  border-top: 1px solid var(--cream-200);
+  border-top: 1px solid var(--lp-line);
   font-size: var(--fs-sm);
   font-weight: 600;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exi-fine {
@@ -5819,7 +5815,7 @@ html:has(.learner-app) {
   width: 1.125rem;
   height: 1.125rem;
   margin-top: 1px;
-  color: var(--jade-800);
+  color: var(--lp-accent);
 }
 
 .learner-app .exi-resume {
@@ -5848,7 +5844,7 @@ html:has(.learner-app) {
 .learner-app .exi-resume__title {
   font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exi-resume__meta {
@@ -5860,8 +5856,8 @@ html:has(.learner-app) {
 .learner-app .exi-resume__cta {
   grid-column: 1 / -1;
   width: 100%;
-  background: var(--jade-800);
-  border-color: var(--jade-800);
+  background: var(--lp-accent);
+  border-color: var(--lp-accent);
   color: var(--white);
 }
 
@@ -5886,8 +5882,8 @@ html:has(.learner-app) {
   display: grid;
   place-items: center;
   padding: var(--sp-6) var(--sp-4);
-  background: var(--cream-50);
-  color: var(--ink-900);
+  background: var(--lp-bg);
+  color: var(--lp-ink);
 }
 
 .learner-app .exi-nf__body {
@@ -5901,7 +5897,7 @@ html:has(.learner-app) {
 .learner-app .exi-nf__title {
   font-size: var(--fs-xl);
   font-weight: 600;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exi-nf__text {
@@ -5951,13 +5947,10 @@ html:has(.learner-app) {
   gap: var(--sp-2);
   min-height: 60px;
   padding: var(--sp-3) var(--sp-2) var(--sp-2) 0;
-  background: var(--surface-brand);
-  color: var(--white);
 }
 
 .learner-app .exr-mbar .icon-btn,
 .learner-app .exr-mbar .icon-btn .icon {
-  color: var(--white);
 }
 
 .learner-app .exr-mbar .icon-btn {
@@ -5978,7 +5971,6 @@ html:has(.learner-app) {
   line-height: 1.3;
   letter-spacing: normal;
   text-align: center;
-  color: var(--white);
   overflow-wrap: break-word;
 }
 
@@ -5989,7 +5981,7 @@ html:has(.learner-app) {
   gap: var(--sp-1);
   height: 1.5625rem;
   padding: 0 var(--sp-2) 0 var(--sp-3);
-  border: 1px solid var(--slate-300);
+  border: 1px solid var(--lp-line);
   border-radius: 0.625rem;
   color: var(--white);
   font-size: 0.75rem;
@@ -6039,7 +6031,7 @@ html:has(.learner-app) {
   background: var(--surface-card);
   border: 1px solid var(--exam-line-soft);
   border-radius: 10px;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exr-hero:not(.is-nobadge) {
@@ -6061,7 +6053,7 @@ html:has(.learner-app) {
   line-height: 1.2;
   text-align: center;
   overflow-wrap: break-word;
-  color: var(--jade-800);
+  color: var(--lp-accent);
 }
 
 .learner-app .exr-hero__badge.is-fail {
@@ -6092,7 +6084,7 @@ html:has(.learner-app) {
   margin: 0;
   font-size: var(--fs-base);
   line-height: 1;
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 .learner-app .exr-score b {
@@ -6152,14 +6144,14 @@ html:has(.learner-app) {
   border-top: 1px solid var(--exr-meta-line);
   font-size: var(--fs-xs);
   line-height: 1.2;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exr-passline {
   margin: 0;
   font-size: var(--fs-xs);
   line-height: 1.2;
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 .learner-app .exr-chip {
@@ -6169,8 +6161,8 @@ html:has(.learner-app) {
   gap: 4px;
   padding: 2px var(--sp-2);
   border-radius: 6px;
-  background: var(--navy-100);
-  color: var(--navy-900);
+  background: var(--lp-faint);
+  color: var(--lp-ink);
   font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.5;
@@ -6194,8 +6186,8 @@ html:has(.learner-app) {
 }
 
 .learner-app .exr-badge.is-pass {
-  background: var(--jade-100);
-  color: var(--jade-800);
+  background: var(--lp-faint);
+  color: var(--lp-accent);
 }
 
 .learner-app .exr-badge.is-fail {
@@ -6244,7 +6236,7 @@ html:has(.learner-app) {
   font-weight: 600;
   line-height: 1.5;
   letter-spacing: normal;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   padding-left: var(--sp-1);
 }
 
@@ -6308,7 +6300,7 @@ html:has(.learner-app) {
   font-size: var(--fs-xs);
   font-weight: 500;
   line-height: 1.5;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   white-space: nowrap;
 }
 
@@ -6321,7 +6313,7 @@ html:has(.learner-app) {
   font-size: var(--fs-xs);
   font-weight: 400;
   line-height: 1.5;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   text-align: right;
   white-space: nowrap;
 }
@@ -6332,14 +6324,14 @@ html:has(.learner-app) {
   height: 11px;
   border: 0;
   border-radius: var(--r-pill);
-  background: var(--sand-300);
+  background: var(--lp-line);
   overflow: hidden;
   appearance: none;
 }
 
 .learner-app .exr-progress::-webkit-progress-bar {
   border-radius: var(--r-pill);
-  background: var(--sand-300);
+  background: var(--lp-line);
 }
 
 .learner-app .exr-progress::-webkit-progress-value {
@@ -6369,7 +6361,7 @@ html:has(.learner-app) {
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exr-weak__name {
@@ -6425,7 +6417,7 @@ html:has(.learner-app) {
   gap: var(--sp-2);
   min-height: 44px;
   padding: 0 var(--sp-1);
-  color: var(--jade-800);
+  color: var(--lp-accent);
   font-size: var(--fs-md);
   font-weight: 600;
   text-decoration: none;
@@ -6456,7 +6448,7 @@ html:has(.learner-app) {
   margin-top: 12px;
   font-size: var(--fs-xs);
   line-height: 1.45;
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 .learner-app .exr-actions {
@@ -6481,7 +6473,7 @@ html:has(.learner-app) {
   gap: 8px;
   min-width: 0;
   padding: var(--sp-3) var(--sp-2) var(--sp-4) var(--sp-3);
-  background: var(--cream-50);
+  background: var(--lp-bg);
   border-radius: 10px;
 }
 
@@ -6500,7 +6492,7 @@ html:has(.learner-app) {
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: normal;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exr-explain__all {
@@ -6526,7 +6518,7 @@ html:has(.learner-app) {
   font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 600;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exr-explain__badge {
@@ -6553,7 +6545,7 @@ html:has(.learner-app) {
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   overflow-wrap: break-word;
 }
 
@@ -6561,7 +6553,7 @@ html:has(.learner-app) {
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--stone-700);
+  color: var(--lp-muted);
   overflow-wrap: break-word;
 }
 
@@ -6569,7 +6561,7 @@ html:has(.learner-app) {
   padding: 0 2px;
   font-size: var(--fs-xs);
   line-height: 1.45;
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 /* Tablet/mobile rộng: 2 cột như mẫu ở 768 (trái 1fr, phải 143px, gap 11).
@@ -6640,8 +6632,8 @@ html:has(.learner-app) {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  background: var(--cream-50);
-  color: var(--ink-900);
+  background: var(--lp-bg);
+  color: var(--lp-ink);
 }
 
 /* F28: the island keeps header/main/footer as siblings; main carries the
@@ -6661,7 +6653,7 @@ html:has(.learner-app) {
   align-items: center;
   gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-3);
-  background: var(--cream-50);
+  background: var(--lp-bg);
   border-bottom: 1px solid var(--border-default);
 }
 
@@ -6680,14 +6672,14 @@ html:has(.learner-app) {
   width: 96px;
   height: 6px;
   border-radius: 999px;
-  background: var(--cream-100);
+  background: var(--lp-band);
   overflow: hidden;
 }
 
 .learner-app .ext-progress > i {
   display: block;
   height: 100%;
-  background: var(--jade-700);
+  background: var(--lp-icon);
 }
 
 .learner-app .ext-count {
@@ -6704,14 +6696,14 @@ html:has(.learner-app) {
   margin: 0;
   padding: 4px 8px;
   border-radius: 999px;
-  background: var(--cream-100);
+  background: var(--lp-band);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .learner-app .ext-timer.is-low {
   color: var(--cinnabar-600);
-  background: color-mix(in srgb, var(--cinnabar-600) 12%, var(--cream-50));
+  background: color-mix(in srgb, var(--cinnabar-600) 12%, var(--lp-bg));
 }
 
 .learner-app .ext-saved {
@@ -6720,7 +6712,7 @@ html:has(.learner-app) {
   gap: 4px;
   margin: 0;
   font-size: 0.8125rem;
-  color: var(--ink-700);
+  color: var(--lp-muted);
   white-space: nowrap;
 }
 
@@ -6747,7 +6739,7 @@ html:has(.learner-app) {
   border: 1px solid var(--border-default);
   border-radius: 999px;
   padding: var(--sp-2) var(--sp-3);
-  background: var(--cream-50);
+  background: var(--lp-bg);
   font: inherit;
   font-size: 0.75rem;
   font-weight: 600;
@@ -6818,12 +6810,12 @@ html:has(.learner-app) {
 }
 
 .learner-app .ext .pq-wave > i.is-played {
-  background: var(--jade-700);
+  background: var(--lp-icon);
 }
 
 .learner-app .ext-audioclock {
   margin: 0;
-  color: var(--ink-700);
+  color: var(--lp-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -6838,7 +6830,7 @@ html:has(.learner-app) {
   padding: var(--sp-2) var(--sp-3);
   border-block: 1px solid var(--border-default);
   background: var(--white);
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .ex.ext .ext-listen__status {
@@ -6850,7 +6842,7 @@ html:has(.learner-app) {
 
 .learner-app .ex.ext .ext-listen__time {
   margin: 0;
-  color: var(--ink-700);
+  color: var(--lp-muted);
 }
 
 .learner-app .ex.ext .ext-listen__btn {
@@ -6865,19 +6857,19 @@ html:has(.learner-app) {
   border: 0;
   border-radius: 999px;
   overflow: hidden;
-  background: var(--cream-100);
+  background: var(--lp-band);
 }
 
 .learner-app .ex.ext .ext-listen__progress::-webkit-progress-bar {
-  background: var(--cream-100);
+  background: var(--lp-band);
 }
 
 .learner-app .ex.ext .ext-listen__progress::-webkit-progress-value {
-  background: var(--jade-700);
+  background: var(--lp-icon);
 }
 
 .learner-app .ex.ext .ext-listen__progress::-moz-progress-bar {
-  background: var(--jade-700);
+  background: var(--lp-icon);
 }
 
 .learner-app .uxb-play {
@@ -6936,7 +6928,7 @@ html:has(.learner-app) {
   margin: 0 var(--sp-3) var(--sp-2);
   padding: var(--sp-2);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--cinnabar-600) 10%, var(--cream-50));
+  background: color-mix(in srgb, var(--cinnabar-600) 10%, var(--lp-bg));
   border: 1px solid color-mix(in srgb, var(--cinnabar-600) 35%, transparent);
 }
 
@@ -7105,7 +7097,7 @@ html:has(.learner-app) {
 
 .learner-app .ext-note {
   margin: 0;
-  color: var(--ink-700);
+  color: var(--lp-muted);
 }
 
 .learner-app .ext-nf__body {
@@ -7120,7 +7112,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .ext-nf__text {
-  color: var(--ink-700);
+  color: var(--lp-muted);
 }
 
 /* F16: exam answer options (mockup .uxb-opt / .tk-opt). */
@@ -7140,7 +7132,7 @@ html:has(.learner-app) {
   border: 1px solid var(--border-strong);
   border-radius: 12px;
   background: var(--white);
-  color: var(--ink-900);
+  color: var(--lp-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -7160,14 +7152,14 @@ html:has(.learner-app) {
 
 .learner-app .ext .uxb-opt[aria-checked='true'],
 .learner-app .ext .tk-opt[aria-checked='true'] {
-  border-color: var(--jade-700);
-  background: color-mix(in srgb, var(--jade-700) 10%, var(--white));
-  box-shadow: inset 0 0 0 1px var(--jade-700);
+  border-color: var(--lp-icon);
+  background: color-mix(in srgb, var(--lp-icon) 10%, var(--white));
+  box-shadow: inset 0 0 0 1px var(--lp-icon);
 }
 
 .learner-app .ext .uxb-opt[aria-checked='true'] .uxb-opt__key {
-  border-color: var(--jade-700);
-  background: var(--jade-700);
+  border-color: var(--lp-icon);
+  background: var(--lp-icon);
   color: var(--white);
 }
 
@@ -7198,7 +7190,7 @@ html:has(.learner-app) {
 /* F24: speed note outside the segmented group. */
 .learner-app .ext .uxb-note {
   font-size: 0.8125rem;
-  color: var(--ink-700);
+  color: var(--lp-muted);
 }
 
 /* F21: question navigation keeps 44 px targets and wraps at 320. */
@@ -7218,7 +7210,7 @@ html:has(.learner-app) {
 
 /* Base text colour follows the mockups: ink-900 on mobile, text-body on web. */
 .learner-app .ex.ext {
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 /* M1 (2b-3, cấu trúc 2b-6): bar = wrapper .ext-bar__row (navy, X+title) +
@@ -7258,8 +7250,8 @@ html:has(.learner-app) {
   min-height: 30px;
   margin: 0 -8px;
   padding: 0 12px;
-  background: var(--cream-50);
-  color: var(--ink-900);
+  background: var(--lp-bg);
+  color: var(--lp-ink);
 }
 
 .learner-app .ex.ext .ext-timer {
@@ -7269,7 +7261,7 @@ html:has(.learner-app) {
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--navy-900);
+  color: var(--lp-ink);
   font-size: 1.375rem;
 }
 
@@ -7296,10 +7288,10 @@ html:has(.learner-app) {
   min-height: 44px;
   height: 44px;
   padding: 0 8px;
-  border: 1px solid var(--sand-300);
+  border: 1px solid var(--lp-line);
   border-radius: 8px;
   background: transparent;
-  color: var(--navy-900);
+  color: var(--lp-ink);
   font-size: 1.375rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -7465,7 +7457,7 @@ html:has(.learner-app) {
 .learner-app .ex.ext .uxb-qask,
 .learner-app .ex.ext .tk-qask {
   margin: 8px 0 0;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   font-family: var(--font-sans);
   font-size: var(--fs-xs);
   font-weight: 600;
@@ -7576,9 +7568,9 @@ html:has(.learner-app) {
 }
 
 .learner-app .ex.ext .ext-qnav .btn--outline {
-  border-color: var(--sand-300);
+  border-color: var(--lp-line);
   background: var(--white);
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .ex.ext .ext-qnav .btn {
@@ -7606,7 +7598,7 @@ html:has(.learner-app) {
   margin: 0 0 8px;
   font-size: var(--fs-xs);
   font-weight: 500;
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 .learner-app .ex.ext .uxb-legend__dot {
@@ -7621,7 +7613,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .ex.ext .uxb-legend {
-  border-bottom: 1px solid var(--sand-300);
+  border-bottom: 1px solid var(--lp-line);
   padding-bottom: 8px;
 }
 
@@ -7631,38 +7623,38 @@ html:has(.learner-app) {
 
 /* Legend + cell state colours (web mockup values; shared with ≥1024). */
 .learner-app .ex.ext .uxb-legend__dot.is-done {
-  background: var(--jade-600);
-  border-color: var(--jade-600);
+  background: var(--lp-mint);
+  border-color: var(--lp-mint);
 }
 
 .learner-app .ex.ext .uxb-legend__dot.is-new {
   background: var(--white);
-  border-color: var(--stone-500);
+  border-color: var(--lp-control);
 }
 
 .learner-app .ex.ext .uxb-qcell {
   border-radius: 8px;
   font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   background: var(--white);
-  border-color: var(--sand-400);
+  border-color: var(--border-strong);
 }
 
 .learner-app .ex.ext .uxb-qcell.is-done {
-  background: var(--jade-50);
-  border-color: var(--jade-200);
-  color: var(--jade-800);
+  background: var(--lp-band);
+  border-color: var(--lp-grid);
+  color: var(--lp-accent);
 }
 
 .learner-app .ex.ext .uxb-qcell.is-flag {
-  border-color: var(--sand-400);
+  border-color: var(--border-strong);
   box-shadow: inset 0 0 0 2px var(--amber-500);
 }
 
 .learner-app .ex.ext .uxb-qcell[aria-current='step'] {
   background: var(--surface-brand);
-  border-color: var(--navy-900);
+  border-color: var(--lp-ink);
   color: var(--white);
   outline: none;
 }
@@ -7689,12 +7681,12 @@ html:has(.learner-app) {
 
 /* AA contrast (Q42) for the play button and the selected speed on mobile too. */
 .learner-app .ex.ext .uxb-play {
-  background: var(--jade-800);
+  background: var(--lp-accent);
 }
 
 .learner-app .ex.ext .uxb-seg__btn.is-on {
-  background: var(--jade-800);
-  border-color: var(--jade-800);
+  background: var(--lp-accent);
+  border-color: var(--lp-accent);
 }
 
 /* W4: speed pill row (Q123 — before the play block) and wave bars. */
@@ -7722,7 +7714,7 @@ html:has(.learner-app) {
   width: 4px;
   height: 20px;
   border-radius: 2px;
-  background: var(--sand-400);
+  background: var(--border-strong);
 }
 
 .learner-app .ex.ext .pq-wave > i:nth-child(4n + 1) {
@@ -7739,7 +7731,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .ex.ext .pq-wave > i.is-played {
-  background: var(--jade-600);
+  background: var(--lp-mint);
 }
 
 /* M3: the question prompt hugs its text like the mockup head row. */
@@ -7762,6 +7754,20 @@ html:has(.learner-app) {
 
   .learner-app .ex.ext .ext-saved {
     gap: var(--sp-1);
+    /* L-P11: the side column may be narrower than the label; it wraps in its
+       own column instead of running under the clock. */
+    min-width: 0;
+    white-space: normal;
+    text-align: end;
+  }
+
+  /* L-P11: the clock never shrinks; the saved note's column gives way. */
+  .learner-app .ex.ext .ext-status {
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
+  }
+
+  .learner-app .ex.ext .ext-timer {
+    white-space: nowrap;
   }
 
   .learner-app .ex.ext .ext-saved .icon {
@@ -7826,7 +7832,7 @@ html:has(.learner-app) {
     min-height: 34px;
     padding: 0;
     border-radius: 50%;
-    background: var(--jade-800);
+    background: var(--lp-accent);
   }
 
   .learner-app .ex.ext .ext-player .uxb-play .icon {
@@ -7845,7 +7851,7 @@ html:has(.learner-app) {
     order: 3;
     flex: none;
     margin: 0;
-    color: var(--ink-900);
+    color: var(--lp-ink);
     font-size: var(--fs-xs);
     font-weight: 500;
     white-space: nowrap;
@@ -7976,10 +7982,10 @@ html:has(.learner-app) {
   gap: 12px;
   margin: 12px 12px 0;
   padding: 16px 12px;
-  border: 1px solid var(--sand-300);
+  border: 1px solid var(--lp-line);
   border-radius: 16px;
-  background: var(--paper);
-  color: var(--ink-900);
+  background: var(--lp-card);
+  color: var(--lp-ink);
   text-align: center;
 }
 
@@ -8011,11 +8017,6 @@ html:has(.learner-app) {
 
 /* M4.2b 2b-5 (V1-V16). */
 
-/* V7: scrim dialog phải thấy rõ trên cả bar navy. */
-.learner-app .ex.ext .ext-dialog::backdrop {
-  background: rgb(7 20 48 / 0.62);
-}
-
 /* V11: exam không có tabbar — nâng toast khỏi mép dưới; web còn phải
    trên footer sticky (learner-web.css đặt bottom: 104px). */
 .learner-app:has(.ex.ext) .toast-region {
@@ -8036,14 +8037,14 @@ html:has(.learner-app) {
 /* V8: option bị khoá khi hết giờ — cùng kiểu disabled với nút "Đánh dấu"
    (aria-disabled): xám như .btn toàn cục, không chỉ mờ nhẹ. */
 .learner-app .ex.ext .uxb-opt[aria-disabled='true'] {
-  background: var(--cream-100);
-  border-color: var(--sand-300);
-  color: var(--stone-500);
+  background: var(--lp-band);
+  border-color: var(--lp-line);
+  color: var(--lp-control);
   opacity: 0.6;
 }
 
 .learner-app .ex.ext .uxb-opt[aria-disabled='true'] .uxb-opt__radio {
-  border-color: var(--stone-500);
+  border-color: var(--lp-control);
 }
 
 /* V9: "Chưa lưu" dùng màu cảnh báo + icon x-circle, khác xanh "Đã lưu". */
@@ -8058,12 +8059,12 @@ html:has(.learner-app) {
   .learner-app .ex.ext .uxb-qcell {
     background: var(--exam-legend-todo);
     border-color: var(--exam-legend-todo-line);
-    color: var(--ink-900);
+    color: var(--lp-ink);
   }
 
   .learner-app .ex.ext .uxb-qcell.is-done {
-    background: var(--jade-800);
-    border-color: var(--jade-800);
+    background: var(--lp-accent);
+    border-color: var(--lp-accent);
     color: var(--white);
   }
 
@@ -8071,18 +8072,18 @@ html:has(.learner-app) {
     background: var(--amber-500);
     border-color: var(--amber-500);
     box-shadow: none;
-    color: var(--navy-900);
+    color: var(--lp-ink);
   }
 
   .learner-app .ex.ext .uxb-qcell[aria-current='step'] {
     border-color: var(--navy-700);
-    box-shadow: 0 0 0 2px var(--navy-100);
+    box-shadow: 0 0 0 2px var(--lp-faint);
   }
 
   /* Legend mobile đồng bộ màu ô lưới (m04 204-206 + 04-02). */
   .learner-app .ex.ext .uxb-legend__dot.is-done {
-    background: var(--jade-800);
-    border-color: var(--jade-800);
+    background: var(--lp-accent);
+    border-color: var(--lp-accent);
   }
 
   .learner-app .ex.ext .uxb-legend li:last-child .uxb-legend__flag,
@@ -8138,8 +8139,9 @@ html:has(.learner-app) {
     align-items: center;
     height: 58px;
     padding: 0 var(--sp-2);
-    background: var(--surface-brand);
-    color: var(--white);
+    background: var(--mbar-bg);
+    box-shadow: inset 0 -1px 0 var(--mbar-line);
+    color: var(--mbar-ink);
   }
 
   .learner-app .ex.ext .ext-bar__row > .icon-btn {
@@ -8171,7 +8173,7 @@ html:has(.learner-app) {
   .learner-app .ex.ext .uxb-qcell[aria-current='step'] {
     background: var(--surface-brand);
     border-color: var(--navy-700);
-    box-shadow: 0 0 0 2px var(--navy-100);
+    box-shadow: 0 0 0 2px var(--lp-faint);
     color: var(--white);
   }
 }
@@ -8327,7 +8329,7 @@ html:has(.learner-app) {
   background: var(--white);
   border: 1px solid var(--exam-line-soft);
   border-radius: 10px;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .extr-sum {
@@ -8337,7 +8339,7 @@ html:has(.learner-app) {
   margin: 0;
   padding: 0 0 12px 4px;
   list-style: none;
-  border-bottom: 1px solid var(--sand-300);
+  border-bottom: 1px solid var(--lp-line);
 }
 
 .learner-app .extr-sum__item {
@@ -8371,11 +8373,11 @@ html:has(.learner-app) {
 }
 
 .learner-app .extr-sum__ico--answered {
-  background: var(--jade-700);
+  background: var(--lp-icon);
 }
 
 .learner-app .extr-sum__ico--unanswered {
-  background: var(--stone-600);
+  background: var(--lp-muted);
 }
 
 .learner-app .extr-sum__ico--unanswered::before {
@@ -8414,7 +8416,7 @@ html:has(.learner-app) {
 .learner-app .extr-sum__label {
   font-size: 12px;
   line-height: 1.2;
-  color: color-mix(in srgb, var(--ink-900) 90%, var(--white));
+  color: color-mix(in srgb, var(--lp-ink) 90%, var(--white));
 }
 
 .learner-app .extr-sum__body b {
@@ -8429,7 +8431,7 @@ html:has(.learner-app) {
   font-family: var(--font-sans);
   font-size: var(--fs-xs);
   font-weight: 400;
-  color: color-mix(in srgb, var(--ink-900) 90%, var(--white));
+  color: color-mix(in srgb, var(--lp-ink) 90%, var(--white));
 }
 
 .learner-app .extr-heading:focus {
@@ -8452,7 +8454,7 @@ html:has(.learner-app) {
   padding: 0;
   list-style: none;
   font-size: 12px;
-  color: var(--ink-700);
+  color: var(--lp-muted);
 }
 
 .learner-app .extr-legend__item {
@@ -8472,16 +8474,16 @@ html:has(.learner-app) {
 }
 
 .learner-app .extr-legend__ico--answered {
-  background: var(--jade-700);
+  background: var(--lp-icon);
 }
 
 .learner-app .extr-legend__ico--unanswered {
-  background: var(--stone-600);
+  background: var(--lp-muted);
 }
 
 .learner-app .extr-legend__ico--flagged {
   background: var(--amber-500);
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .extr-legend__ico .icon {
@@ -8507,7 +8509,7 @@ html:has(.learner-app) {
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.35;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .extr-grid {
@@ -8527,10 +8529,10 @@ html:has(.learner-app) {
   min-height: 36px;
   height: 36px;
   padding: 0;
-  border: 1px dashed var(--slate-300);
+  border: 1px dashed var(--lp-line);
   border-radius: 4px;
   background: var(--white);
-  color: var(--stone-600);
+  color: var(--lp-muted);
   font: inherit;
   font-weight: 600;
   line-height: 1;
@@ -8562,17 +8564,17 @@ html:has(.learner-app) {
 }
 
 .learner-app .extr-cell.is-done {
-  background: var(--jade-700);
-  border-color: var(--jade-800);
+  background: var(--lp-icon);
+  border-color: var(--lp-accent);
   border-style: solid;
   color: var(--white);
 }
 
 .learner-app .extr-cell.is-flag {
   background: var(--amber-500);
-  border-color: color-mix(in srgb, var(--amber-500) 70%, var(--stone-600));
+  border-color: color-mix(in srgb, var(--amber-500) 70%, var(--lp-muted));
   border-style: solid;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .extr-cell__flag {
@@ -8584,7 +8586,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .extr-cell.is-current {
-  outline: 2px solid var(--navy-900);
+  outline: 2px solid var(--lp-ink);
   outline-offset: 1px;
 }
 
@@ -8593,7 +8595,7 @@ html:has(.learner-app) {
 }
 
 .learner-app .extr-cell:focus-visible {
-  outline: 2px solid var(--navy-900);
+  outline: 2px solid var(--lp-ink);
   outline-offset: 2px;
 }
 
@@ -8608,14 +8610,14 @@ html:has(.learner-app) {
   border: 1px solid var(--exam-tip-border);
   font-size: var(--fs-xs);
   line-height: 1.4;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .extr-tip .icon {
   flex: none;
   width: 18px;
   height: 18px;
-  color: var(--navy-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .extr-tip b {

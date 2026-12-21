@@ -11,8 +11,8 @@
   flex-direction: column;
   min-height: 100%;
   padding: 0 var(--sp-3) calc(var(--tabbar-height) + var(--sp-5));
-  background: var(--cream-50);
-  color: var(--ink-900);
+  background: var(--lp-bg);
+  color: var(--lp-ink);
 }
 
 /* Thanh tiêu đề navy của mobile (m04.css .m04-bar sau Q2). */
@@ -23,13 +23,10 @@
   gap: var(--sp-2);
   min-height: 44px;
   padding: var(--sp-3) var(--sp-2) var(--sp-2) 0;
-  background: var(--surface-brand);
-  color: var(--white);
 }
 
 .learner-app .exl-mbar .icon-btn,
 .learner-app .exl-mbar .icon-btn .icon {
-  color: var(--white);
 }
 
 .learner-app .exl-mbar .icon-btn {
@@ -51,7 +48,6 @@
   line-height: 1.2;
   letter-spacing: normal;
   text-align: center;
-  color: var(--white);
   overflow-wrap: anywhere;
 }
 
@@ -65,7 +61,6 @@
   border: 0;
   border-radius: var(--r-pill);
   background: none;
-  color: var(--white);
   cursor: pointer;
 }
 
@@ -75,7 +70,7 @@
 }
 
 .learner-app .exl-trophy:focus-visible {
-  box-shadow: 0 0 0 3px rgb(255 255 255 / 70%);
+  box-shadow: var(--focus-ring);
 }
 
 /* ---------- Panel ---------- */
@@ -105,10 +100,10 @@
   gap: var(--sp-2);
   min-height: 44px;
   padding: 0 var(--sp-3);
-  border: 1px solid var(--sand-300);
+  border: 1px solid var(--lp-line);
   border-radius: 0.5rem;
   background: var(--white);
-  color: var(--jade-800);
+  color: var(--lp-accent);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.2;
@@ -122,7 +117,7 @@
 }
 
 .learner-app .exl-mhistory:hover {
-  border-color: var(--jade-700);
+  border-color: var(--lp-icon);
 }
 
 .learner-app .exl-panel__title {
@@ -132,7 +127,7 @@
   font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.2;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exl-filters {
@@ -155,7 +150,7 @@
   font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.2;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 /* The label spans must be real (not `.w-only`/`.m-only`): a nested `.w-only`
@@ -201,10 +196,10 @@
   min-width: max-content;
   min-height: 44px;
   padding: 0 8px;
-  border: 1px solid var(--sand-300);
+  border: 1px solid var(--lp-line);
   border-radius: 0.5rem;
   background: var(--surface-card);
-  color: var(--ink-900);
+  color: var(--lp-ink);
   font-family: var(--font-sans);
   font-size: 0.75rem;
   font-weight: 600;
@@ -222,8 +217,8 @@
   flex-grow: 1.12;
   min-height: 46px;
   margin: -1px 0;
-  border-color: var(--jade-800);
-  background: var(--jade-800);
+  border-color: var(--lp-accent);
+  background: var(--lp-accent);
   color: var(--text-on-brand);
 }
 
@@ -261,10 +256,10 @@
   gap: 4px;
   min-height: 25px;
   padding: 0 8px;
-  border: 1px solid var(--sand-300);
+  border: 1px solid var(--lp-line);
   border-radius: 0.5rem;
   background: var(--surface-card);
-  color: var(--ink-900);
+  color: var(--lp-ink);
   font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.2;
@@ -310,7 +305,7 @@
   min-width: 132px;
   margin: 0;
   padding: 4px;
-  border: 1px solid var(--sand-300);
+  border: 1px solid var(--lp-line);
   /* Bo lồng nhau: option 8px + padding 4px. */
   border-radius: var(--r-md);
   background: var(--surface-card);
@@ -324,19 +319,19 @@
   min-height: 44px;
   padding: 0 12px;
   border-radius: var(--r-sm);
-  color: var(--ink-900);
+  color: var(--lp-ink);
   font-size: 0.8125rem;
   font-weight: 600;
   text-decoration: none;
 }
 
 .learner-app .exl-sort__option:hover {
-  background: var(--cream-100);
+  background: var(--lp-band);
 }
 
 .learner-app .exl-sort__option[aria-current='true'] {
-  color: var(--jade-800);
-  background: var(--jade-50);
+  color: var(--lp-accent);
+  background: var(--lp-band);
 }
 
 /* ---------- Danh sách thẻ đề ---------- */
@@ -359,20 +354,18 @@
   border: 1px solid var(--exam-line-soft);
   border-radius: 0.5rem;
   background: var(--surface-card);
-  box-shadow: 0 1px 2px rgb(20 24 43 / 5%);
-  color: var(--ink-900);
+  box-shadow: var(--shadow-card);
+  color: var(--lp-ink);
   text-decoration: none;
 }
 
 .learner-app .exl-item:hover {
-  background: var(--cream-50);
+  background: var(--lp-bg);
 }
 
 .learner-app .exl-item:focus-visible {
   outline: none;
-  box-shadow:
-    0 1px 2px rgb(20 24 43 / 5%),
-    var(--focus-ring);
+  box-shadow: var(--shadow-card), var(--focus-ring);
 }
 
 .learner-app .exl-item__icon {
@@ -382,8 +375,8 @@
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  background: var(--jade-50);
-  color: var(--jade-800);
+  background: var(--lp-band);
+  color: var(--lp-accent);
 }
 
 .learner-app .exl-item__icon .icon {
@@ -418,7 +411,7 @@
 .learner-app .exl-item__meta span + span::before {
   content: '•';
   margin: 0 var(--sp-2);
-  color: var(--stone-500);
+  color: var(--lp-control);
 }
 
 .learner-app .exl-item__end {
@@ -450,10 +443,10 @@
 .learner-app .exl-badge--not_started {
   min-height: 1.3125rem;
   padding: 0 8px;
-  border-color: var(--jade-200);
+  border-color: var(--lp-grid);
   border-radius: var(--r-pill);
-  background: var(--jade-50);
-  color: var(--jade-800);
+  background: var(--lp-band);
+  color: var(--lp-accent);
   font-weight: 500;
 }
 
@@ -473,7 +466,7 @@
   .learner-app .exl-item--not_started {
     box-shadow:
       inset 0 0 0 1.5px var(--border-success),
-      0 1px 2px rgb(20 24 43 / 5%);
+      var(--shadow-card);
   }
 
   /* U3 (`web/exams.html:96` has this line on web only): the mobile mockup
@@ -506,7 +499,7 @@
 .learner-app .exl-item__chev {
   flex: none;
   margin-left: -12px;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   stroke-width: 2;
 }
 
@@ -541,7 +534,7 @@
   min-height: 44px;
   padding: 0 var(--sp-2);
   border-radius: var(--r-sm);
-  color: var(--jade-800);
+  color: var(--lp-accent);
   font-weight: 600;
   text-decoration: none;
 }
@@ -648,11 +641,11 @@
     border-radius: var(--r-pill);
     background: var(--surface-card);
     font-size: var(--fs-md);
-    color: var(--stone-700);
+    color: var(--lp-muted);
   }
 
   .learner-app .exl-chip:hover {
-    border-color: var(--jade-600);
+    border-color: var(--lp-mint);
     color: var(--text-strong);
   }
 
@@ -660,8 +653,8 @@
     flex-grow: 0;
     min-height: 44px;
     margin: 0;
-    border-color: var(--jade-800);
-    background: var(--jade-800);
+    border-color: var(--lp-accent);
+    background: var(--lp-accent);
     box-shadow: none;
     color: var(--text-on-brand);
   }
@@ -694,7 +687,7 @@
     border-color: var(--border-default);
     border-radius: var(--r-pill);
     font-size: var(--fs-md);
-    color: var(--stone-700);
+    color: var(--lp-muted);
   }
 
   .learner-app .exl-sort__label {
@@ -732,8 +725,8 @@
     width: 48px;
     height: 48px;
     border-radius: var(--r-md);
-    background: var(--jade-50);
-    color: var(--jade-800);
+    background: var(--lp-band);
+    color: var(--lp-accent);
   }
 
   .learner-app .exl-item__icon .icon {
@@ -787,16 +780,16 @@
   /* U4 (`base.css:146` .badge--neutral): the web "Chưa làm" badge is neutral
      slate, the icon stays. Mobile keeps the m04 `.ex-card` pill colours. */
   .learner-app .exl-badge--not_started {
-    border-color: var(--slate-200);
-    background: var(--slate-100);
-    color: var(--slate-700);
+    border-color: var(--lp-line);
+    background: var(--lp-faint);
+    color: var(--lp-text);
     font-weight: 600;
   }
 
   .learner-app .exl-item__score {
     font-size: var(--fs-lg);
     font-weight: 600;
-    color: var(--jade-800);
+    color: var(--lp-accent);
   }
 
   .learner-app .exl-item__score small {
@@ -808,7 +801,7 @@
     width: 20px;
     height: 20px;
     margin-left: auto;
-    color: var(--stone-600);
+    color: var(--lp-muted);
   }
 
   .learner-app .exl-state {
@@ -848,5 +841,30 @@
   .learner-app .exl-item:focus-visible {
     outline: 2px solid CanvasText;
     outline-offset: 2px;
+  }
+}
+
+/* L-P9: motion as the rest of /learn (learner-motion.css). A test card lifts
+   2px under the mouse, chips change colour in 150ms, the sort menu rises in. */
+@media (prefers-reduced-motion: no-preference) {
+  .learner-app .exl-item {
+    transition:
+      transform var(--dur) var(--lp-ease),
+      background-color var(--dur-fast);
+  }
+  .learner-app .exl-chip,
+  .learner-app .exl-sort__summary {
+    transition:
+      background-color var(--dur-fast),
+      border-color var(--dur-fast),
+      color var(--dur-fast);
+  }
+  .learner-app .exl-sort[open] .exl-sort__menu {
+    animation: mo-rise var(--dur) var(--lp-ease) backwards;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .learner-app .exl-item:hover {
+    transform: translateY(-2px);
   }
 }

@@ -99,7 +99,7 @@ export default async function LearnerExamIntroPage({
         <h1 className="exi-bar__title">Giới thiệu đề</h1>
         <span className="exi-bar__level">{level}</span>
       </header>
-      <header className="exi-mbar m-only">
+      <header className="exi-mbar w-mbar m-only">
         <LearnerBackButton fallbackHref="/learn/exam" ariaLabel="Quay lại" />
         <h1 className="exi-mbar__title">Giới thiệu đề</h1>
         <span aria-hidden="true" className="exi-mbar__spacer" />

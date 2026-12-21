@@ -43,8 +43,8 @@
 /* Tổng quan */
 .learner-app .exv-summary {
   padding: 12px;
-  background: var(--cream-100);
-  border: 1px solid var(--sand-300);
+  background: var(--lp-band);
+  border: 1px solid var(--lp-line);
   border-radius: 16px;
 }
 
@@ -71,8 +71,8 @@
   align-items: center;
   min-width: 0;
   padding: 8px;
-  background: var(--cream-50);
-  border: 1px solid var(--sand-300);
+  background: var(--lp-bg);
+  border: 1px solid var(--lp-line);
   border-radius: 10px;
 }
 
@@ -83,9 +83,9 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  background: var(--white);
+  background: var(--lp-card);
   border-radius: 50%;
-  color: var(--jade-800);
+  color: var(--lp-accent);
 }
 
 .learner-app .exv-sum__icon .icon {
@@ -105,12 +105,12 @@
   font-size: 22px;
   font-weight: 600;
   line-height: 1.1;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exv-sum__item small {
   font-size: 13px;
-  color: var(--stone-700);
+  color: var(--lp-muted);
 }
 
 /* Bố cục 2 cột */
@@ -139,8 +139,8 @@
   min-width: 0;
   align-self: start;
   padding: 12px;
-  background: var(--white);
-  border: 1px solid var(--sand-300);
+  background: var(--lp-card);
+  border: 1px solid var(--lp-line);
   border-radius: 16px;
 }
 
@@ -150,7 +150,7 @@
   font-size: 16px;
   font-weight: 600;
   line-height: 1.35;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exv-h3 {
@@ -159,7 +159,7 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
-  color: var(--stone-700);
+  color: var(--lp-muted);
 }
 
 /* Bộ lọc */
@@ -175,10 +175,10 @@
   gap: var(--sp-2);
   min-height: 44px;
   padding: 0 var(--sp-4);
-  background: var(--white);
-  border: 1px solid var(--sand-300);
+  background: var(--lp-card);
+  border: 1px solid var(--lp-line);
   border-radius: 999px;
-  color: var(--stone-700);
+  color: var(--lp-muted);
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
@@ -191,16 +191,16 @@
   min-width: 22px;
   height: 22px;
   padding: 0 var(--sp-2);
-  background: var(--slate-100);
+  background: var(--lp-faint);
   border-radius: 999px;
-  color: var(--slate-700);
+  color: var(--lp-text);
   font-size: 12px;
   font-weight: 600;
 }
 
 .learner-app .exv-filter[aria-current='page'] {
-  background: var(--jade-800);
-  border-color: var(--jade-800);
+  background: var(--lp-accent);
+  border-color: var(--lp-accent);
   color: var(--white);
 }
 
@@ -210,7 +210,7 @@
 }
 
 .learner-app .exv-filter:hover {
-  border-color: var(--jade-700);
+  border-color: var(--lp-icon);
 }
 
 /* Lưới số câu */
@@ -228,10 +228,10 @@
   gap: 1px;
   min-height: 44px;
   padding: 2px;
-  background: var(--white);
-  border: 1px solid var(--slate-300);
+  background: var(--lp-card);
+  border: 1px solid var(--lp-line);
   border-radius: 8px;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.05;
@@ -244,9 +244,9 @@
 }
 
 .learner-app .exv-cell--correct {
-  background: var(--jade-50);
-  border-color: var(--jade-200);
-  color: var(--jade-800);
+  background: var(--lp-band);
+  border-color: var(--lp-grid);
+  color: var(--lp-accent);
 }
 
 .learner-app .exv-cell--wrong {
@@ -257,7 +257,7 @@
 
 .learner-app .exv-cell--blank {
   border-style: dashed;
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 .learner-app .exv-cell.is-flagged {
@@ -265,7 +265,7 @@
 }
 
 .learner-app .exv-cell:hover {
-  border-color: var(--navy-900);
+  border-color: var(--lp-ink);
 }
 
 .learner-app .exv-fine {
@@ -275,7 +275,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--stone-700);
+  color: var(--lp-muted);
 }
 
 .learner-app .exv-fine .icon {
@@ -283,7 +283,7 @@
   width: 16px;
   height: 16px;
   margin-top: 2px;
-  color: var(--jade-800);
+  color: var(--lp-accent);
 }
 
 /* Danh sách câu */
@@ -305,7 +305,7 @@
   font-size: 18px;
   font-weight: 600;
   line-height: 1.35;
-  color: var(--ink-900);
+  color: var(--lp-ink);
 }
 
 .learner-app .exv-group {
@@ -325,15 +325,15 @@
   gap: var(--sp-3);
   min-width: 0;
   padding: var(--sp-4) var(--sp-4) var(--sp-4);
-  background: var(--white);
-  border: 1px solid var(--sand-300);
-  border-left: 4px solid var(--slate-300);
+  background: var(--lp-card);
+  border: 1px solid var(--lp-line);
+  border-left: 4px solid var(--lp-line);
   border-radius: 12px;
   scroll-margin-top: 90px;
 }
 
 .learner-app .exv-q--correct {
-  border-left-color: var(--jade-700);
+  border-left-color: var(--lp-icon);
 }
 
 .learner-app .exv-q--wrong {
@@ -379,9 +379,9 @@
 }
 
 .learner-app .exv-status--correct {
-  background: var(--jade-50);
-  border: 1px solid var(--jade-200);
-  color: var(--jade-800);
+  background: var(--lp-band);
+  border: 1px solid var(--lp-grid);
+  color: var(--lp-accent);
 }
 
 .learner-app .exv-status--wrong {
@@ -391,9 +391,9 @@
 }
 
 .learner-app .exv-status--blank {
-  background: var(--slate-100);
-  border: 1px solid var(--slate-300);
-  color: var(--slate-700);
+  background: var(--lp-faint);
+  border: 1px solid var(--lp-line);
+  color: var(--lp-text);
 }
 
 .learner-app .exv-flag {
@@ -416,7 +416,7 @@
 
 .learner-app .exv-q__title {
   margin: 0;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   font-family: var(--font-sans);
   font-size: 15px;
   font-weight: 600;
@@ -440,10 +440,10 @@
   gap: 8px;
   min-height: 44px;
   padding: 8px 12px;
-  background: var(--white);
-  border: 1px solid var(--slate-300);
+  background: var(--lp-card);
+  border: 1px solid var(--lp-line);
   border-radius: 10px;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   font-size: 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -456,20 +456,20 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  background: var(--slate-100);
+  background: var(--lp-faint);
   border-radius: 50%;
-  color: var(--slate-700);
+  color: var(--lp-text);
   font-size: 13px;
   font-weight: 600;
 }
 
 .learner-app .exv-opt.is-correct {
-  background: var(--jade-50);
-  border: 2px solid var(--jade-700);
+  background: var(--lp-band);
+  border: 2px solid var(--lp-icon);
 }
 
 .learner-app .exv-opt.is-correct .exv-opt__letter {
-  background: var(--jade-700);
+  background: var(--lp-icon);
   color: var(--white);
 }
 
@@ -488,7 +488,7 @@
   align-items: center;
   gap: 4px;
   margin-left: auto;
-  color: var(--jade-800);
+  color: var(--lp-accent);
   font-size: 12px;
   font-weight: 500;
 }
@@ -508,47 +508,47 @@
   gap: var(--sp-2) var(--sp-3);
   margin: 0;
   padding: var(--sp-3) var(--sp-3);
-  background: var(--cream-100);
+  background: var(--lp-band);
   border-radius: 10px;
 }
 
 .learner-app .exv-ans dt {
-  color: var(--stone-700);
+  color: var(--lp-muted);
   font-size: 13px;
   font-weight: 600;
 }
 
 .learner-app .exv-ans dd {
   margin: 0;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   font-size: 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
 .learner-app .exv-ans dd.is-correct {
-  color: var(--jade-800);
+  color: var(--lp-accent);
   font-weight: 600;
 }
 
 .learner-app .exv-ans dd.is-empty {
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 /* Giải thích (Q148: không paywall) */
 .learner-app .exv-ex {
   padding: var(--sp-3) var(--sp-4);
-  background: var(--jade-50);
-  border-left: 3px solid var(--jade-700);
+  background: var(--lp-band);
+  border-left: 3px solid var(--lp-icon);
   border-radius: 10px;
-  color: var(--ink-900);
+  color: var(--lp-ink);
   font-size: 14px;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
 .learner-app .exv-ex b {
-  color: var(--jade-800);
+  color: var(--lp-accent);
 }
 
 /* M7.4d2 B2 "Hỏi AI" (Q388): keeps its own width in the .exv-q grid. */
@@ -564,7 +564,7 @@
 @media (min-width: 1024px) {
   .learner-app .exv-cell[aria-current='true'] {
     background: var(--surface-brand);
-    border-color: var(--navy-900);
+    border-color: var(--lp-ink);
     border-style: solid;
     color: var(--white);
   }
@@ -608,7 +608,7 @@
   display: block;
   max-width: 100%;
   height: auto;
-  border: 1px solid var(--sand-300);
+  border: 1px solid var(--lp-line);
   border-radius: 10px;
 }
 
@@ -616,9 +616,9 @@
 .learner-app .exv-media__unavailable {
   margin: 0;
   padding: var(--sp-2) var(--sp-3);
-  background: var(--slate-100);
+  background: var(--lp-faint);
   border-radius: 8px;
-  color: var(--slate-700);
+  color: var(--lp-text);
   font-size: 13px;
 }
 

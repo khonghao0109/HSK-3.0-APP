@@ -13,12 +13,6 @@
   gap: var(--sp-2);
   min-height: 56px;
   padding: var(--sp-2) var(--sp-3) var(--sp-2) 0;
-  background: var(--surface-brand);
-  color: var(--white);
-}
-.learner-app .vid-mbar .icon-btn,
-.learner-app .vidp-bar .icon-btn {
-  color: var(--white);
 }
 .learner-app .vid-mbar__title,
 .learner-app .vidp-bar__title {
@@ -32,7 +26,7 @@
   display: grid;
   gap: var(--sp-4);
   padding: var(--sp-3) var(--sp-4) calc(var(--tabbar-height) + var(--sp-5));
-  background: var(--cream-50);
+  background: var(--lp-bg);
 }
 .learner-app .vid-list {
   display: grid;
@@ -59,7 +53,7 @@
   min-height: 44px;
   padding: 0 var(--sp-4);
   border: 1px solid var(--border-default);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface-card);
   color: var(--text-body);
   font-size: var(--fs-sm);
@@ -67,8 +61,8 @@
   text-decoration: none;
 }
 .learner-app .vid-chip[aria-current='true'] {
-  background: var(--jade-800);
-  border-color: var(--jade-800);
+  background: var(--lp-accent);
+  border-color: var(--lp-accent);
   color: var(--white);
 }
 .learner-app .vid-count {
@@ -126,7 +120,7 @@
   background: linear-gradient(135deg, var(--surface-brand), var(--navy-700));
 }
 .learner-app .vid-thumb--v2 {
-  background: linear-gradient(135deg, var(--jade-800), var(--jade-600));
+  background: linear-gradient(135deg, var(--lp-accent), var(--lp-mint));
 }
 .learner-app .vid-thumb--v3 {
   background: linear-gradient(135deg, var(--cinnabar-700), var(--cinnabar-600));
@@ -138,7 +132,7 @@
   background: linear-gradient(135deg, var(--violet-700), var(--violet-600));
 }
 .learner-app .vid-thumb--v6 {
-  background: linear-gradient(135deg, var(--jade-900), var(--jade-600));
+  background: linear-gradient(135deg, var(--jade-900), var(--lp-mint));
 }
 .learner-app .vid-thumb__char,
 .learner-app .vid-stage__char {
@@ -158,7 +152,7 @@
   height: 44px;
   border-radius: 50%;
   background: rgb(255 255 255 / 92%);
-  color: var(--navy-900);
+  color: var(--lp-ink);
 }
 .learner-app .vid-thumb__time,
 .learner-app .vid-stage__time,
@@ -187,7 +181,7 @@
   display: grid;
   min-height: 100dvh;
   align-content: start;
-  background: var(--cream-50);
+  background: var(--lp-bg);
 }
 .learner-app .vidp-body {
   display: grid;
@@ -238,11 +232,11 @@
   border: 0;
   border-radius: 50%;
   background: rgb(255 255 255 / 94%);
-  color: var(--navy-900);
+  color: var(--lp-ink);
   cursor: pointer;
 }
 .learner-app .vid-stage__play:focus-visible {
-  outline: 3px solid var(--jade-200);
+  outline: 3px solid var(--lp-grid);
   outline-offset: 3px;
 }
 .learner-app .vid-stage__error {
@@ -292,8 +286,8 @@
   border-radius: var(--r-md);
 }
 .learner-app .vid-subline.is-on {
-  background: var(--jade-50);
-  border-left-color: var(--jade-700);
+  background: var(--lp-band);
+  border-left-color: var(--lp-icon);
 }
 .learner-app .vid-subline__cn {
   font-family: var(--font-cn);
@@ -302,7 +296,7 @@
 }
 .learner-app .vid-subline__py {
   font-size: var(--fs-md);
-  color: var(--stone-700);
+  color: var(--lp-muted);
 }
 .learner-app .vid-subline__vi {
   font-size: var(--fs-md);
@@ -312,15 +306,15 @@
   display: inline-flex;
   gap: 2px;
   padding: 2px;
-  border-radius: 999px;
-  background: var(--cream-100);
+  border-radius: var(--r-pill);
+  background: var(--lp-band);
 }
 .learner-app .vid-seg button {
   min-width: 48px;
   min-height: 44px;
   padding: 0 var(--sp-3);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: none;
   color: var(--text-body);
   font: inherit;
@@ -330,10 +324,10 @@
 }
 .learner-app .vid-seg button[aria-pressed='true'] {
   background: var(--surface-card);
-  color: var(--jade-800);
+  color: var(--lp-accent);
   box-shadow:
     var(--shadow-card),
-    inset 0 0 0 1px var(--jade-200);
+    inset 0 0 0 1px var(--lp-grid);
 }
 .learner-app .vid-tools {
   display: flex;
@@ -349,7 +343,7 @@
   min-height: 44px;
   padding: 0 var(--sp-4);
   border: 1px solid var(--border-default);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface-card);
   color: var(--text-strong);
   font: inherit;
@@ -358,9 +352,9 @@
   cursor: pointer;
 }
 .learner-app .vid-tool[aria-pressed='true'] {
-  background: var(--jade-50);
-  border-color: var(--jade-700);
-  color: var(--jade-800);
+  background: var(--lp-band);
+  border-color: var(--lp-icon);
+  color: var(--lp-accent);
 }
 .learner-app .vid-tool:disabled,
 .learner-app .vid-tool[aria-disabled='true'],
@@ -376,8 +370,8 @@
   cursor: pointer;
 }
 .learner-app button.vid-chip[aria-pressed='true'] {
-  background: var(--jade-800);
-  border-color: var(--jade-800);
+  background: var(--lp-accent);
+  border-color: var(--lp-accent);
   color: var(--white);
 }
 .learner-app .vid-shadow {
@@ -413,8 +407,8 @@
   cursor: pointer;
 }
 .learner-app .vid-lines__item[aria-current='true'] {
-  background: var(--jade-50);
-  color: var(--jade-800);
+  background: var(--lp-band);
+  color: var(--lp-accent);
 }
 .learner-app .vid-word {
   display: flex;
@@ -462,7 +456,7 @@
   .learner-app .app:has(> .vidp) {
     max-width: none;
     box-shadow: none;
-    background: var(--cream-50);
+    background: var(--lp-bg);
   }
   /* Page CSS comes after learner-web.css, so the mobile bar's own display beats `.m-only` (as exam-list.css). */
   .learner-app .vid-mbar {
@@ -545,5 +539,25 @@
   .learner-app .vid-tools,
   .learner-app .vid-shadow .vid-fine {
     margin: 0;
+  }
+}
+
+/* L-P13: motion as the rest of /learn. The list card lifts 2px under the
+   mouse and chips change colour in 150ms; the player page (a focus screen)
+   gets none of this. */
+@media (prefers-reduced-motion: no-preference) {
+  .learner-app .vid-card {
+    transition: transform var(--dur) var(--lp-ease);
+  }
+  .learner-app .vid-chip {
+    transition:
+      background-color var(--dur-fast),
+      border-color var(--dur-fast),
+      color var(--dur-fast);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .learner-app .vid-card:hover {
+    transform: translateY(-2px);
   }
 }

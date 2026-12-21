@@ -40,7 +40,7 @@ function ReviewShell({ children }: { children: React.ReactNode }) {
         <h1 className="exr-bar__title">Xem lại bài thi</h1>
         <span aria-hidden="true" className="exr-bar__spacer" />
       </header>
-      <header className="exr-mbar m-only">
+      <header className="exr-mbar w-mbar m-only">
         <Link
           className="icon-btn"
           href="/learn/exam"

@@ -107,7 +107,7 @@
 .learner-app .my-report__reply {
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-md);
-  background: var(--cream-100);
+  background: var(--lp-band);
 }
 
 .learner-app .my-report__appeal {
@@ -141,8 +141,8 @@
   flex: none;
   padding: 2px var(--sp-2);
   border-radius: 6px;
-  background: var(--cream-200);
-  color: var(--stone-700);
+  background: var(--lp-line);
+  color: var(--lp-muted);
   font-size: var(--fs-sm);
   font-weight: 600;
   line-height: 1.5;
@@ -155,8 +155,8 @@
 }
 
 .learner-app .my-report__status--resolved {
-  background: var(--jade-100);
-  color: var(--jade-800);
+  background: var(--lp-faint);
+  color: var(--lp-accent);
 }
 
 .learner-app :is(.my-reports, .my-reports__list):focus {

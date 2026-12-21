@@ -62,7 +62,7 @@
   margin-top: var(--sp-2);
   font-size: var(--fs-xs);
   font-weight: 600;
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 .learner-app .ast-convs {
@@ -86,16 +86,16 @@
 }
 
 .learner-app .ast-conv__del {
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 .learner-app .ast-conv:hover {
-  background: var(--cream-100);
+  background: var(--lp-band);
 }
 
 .learner-app .ast-conv[aria-current='true'] {
-  background: var(--jade-50);
-  box-shadow: inset 3px 0 0 var(--jade-700);
+  background: var(--lp-band);
+  box-shadow: inset 3px 0 0 var(--lp-icon);
 }
 
 .learner-app .ast-conv:focus-visible,
@@ -112,7 +112,7 @@
 /* W-29: .ast-panel clips an outer ring, so the log draws it inside, as an
    outline: an inset shadow would sit under the scrolled bubbles (Q12 colour). */
 .learner-app .ast-log:focus-visible {
-  outline: 3px solid var(--jade-700);
+  outline: 3px solid var(--lp-icon);
   outline-offset: -3px;
 }
 
@@ -171,10 +171,10 @@
   justify-self: start;
   padding: 2px var(--sp-2);
   border-radius: var(--r-pill);
-  background: var(--cream-100);
+  background: var(--lp-band);
   font-size: var(--fs-xs);
   font-weight: 600;
-  color: var(--stone-700);
+  color: var(--lp-muted);
 }
 
 .learner-app .ast-error {
@@ -216,7 +216,7 @@
   margin: var(--sp-3) var(--sp-5) 0;
   font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--jade-800);
+  color: var(--lp-accent);
   text-decoration: none;
 }
 
@@ -231,7 +231,7 @@
 .learner-app .ast-head__avatar,
 .learner-app .ast-msg__avatar {
   border-radius: 50%;
-  background: var(--cream-100);
+  background: var(--lp-band);
 }
 
 .learner-app .ast-idle,
@@ -267,8 +267,10 @@
   max-width: min(78%, 560px);
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-lg) var(--r-lg) 4px var(--r-lg);
-  background: var(--surface-brand);
-  color: var(--white);
+  /* L-P14: the learner's own bubble is the primary action colour (5,30:1
+     with its text), ready for both themes, instead of navy. */
+  background: var(--action-primary);
+  color: var(--action-primary-text);
 }
 
 .learner-app .ast-msg__sent {
@@ -276,7 +278,7 @@
   align-items: center;
   gap: 4px;
   font-size: var(--fs-xs);
-  color: #c9d3e8;
+  color: var(--action-primary-text);
 }
 
 .learner-app .ast-msg--bot {
@@ -299,7 +301,7 @@
 .learner-app .ast-asking {
   font-size: var(--fs-sm);
   font-weight: 600;
-  color: var(--jade-800);
+  color: var(--lp-accent);
 }
 
 .learner-app .ast-suggest {
@@ -335,7 +337,7 @@
 
 .learner-app .ast-start > span {
   font-size: var(--fs-sm);
-  color: var(--stone-700);
+  color: var(--lp-muted);
 }
 
 .learner-app .ast-scenario > label {
@@ -356,7 +358,7 @@
 
 .learner-app .ast-note {
   font-size: var(--fs-sm);
-  color: var(--stone-700);
+  color: var(--lp-muted);
 }
 
 .learner-app .ast-src {
@@ -365,13 +367,13 @@
   padding: var(--sp-3);
   border: 1px solid var(--border-default);
   border-radius: var(--r-md);
-  background: var(--cream-50);
+  background: var(--lp-bg);
 }
 
 .learner-app .ast-src__title {
   font-size: var(--fs-sm);
   font-weight: 600;
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 .learner-app .ast-src__list {
@@ -393,12 +395,12 @@
 }
 
 .learner-app .ast-src__list a:hover {
-  background: var(--jade-50);
+  background: var(--lp-band);
 }
 
 .learner-app .ast-src__list b {
   font-size: var(--fs-md);
-  color: var(--jade-800);
+  color: var(--lp-accent);
   overflow-wrap: anywhere;
 }
 
@@ -407,7 +409,7 @@
 }
 
 .learner-app .ast-src__list .icon {
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 /* ---------- A3: gõ, hạn mức, ô soạn, thông báo (ux-b.css .uxb-typing, .uxb-limit, .uxb-compose) ---------- */
@@ -424,7 +426,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--stone-500);
+  background: var(--lp-control);
   /* Still dots when motion is reduced; learner-motion.css animates them. */
   opacity: 0.6;
 }
@@ -438,13 +440,13 @@
   margin: 0 var(--sp-5);
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-md);
-  background: var(--cream-100);
+  background: var(--lp-band);
   font-size: var(--fs-sm);
-  color: var(--stone-700);
+  color: var(--lp-muted);
 }
 
 .learner-app .ast-limit .icon {
-  color: var(--stone-600);
+  color: var(--lp-muted);
 }
 
 .learner-app .ast-alert p {
@@ -555,18 +557,18 @@
   background: var(--surface-card);
   font-size: var(--fs-sm);
   font-weight: 600;
-  color: var(--stone-700);
+  color: var(--lp-muted);
 }
 
 .learner-app .ast-rate__btn:hover {
-  background: var(--cream-100);
+  background: var(--lp-band);
 }
 
 .learner-app .ast-rate__btn[aria-pressed='true'] {
-  border-color: var(--jade-700);
-  background: var(--jade-50);
+  border-color: var(--lp-icon);
+  background: var(--lp-band);
   /* W-06: 4,97:1 on jade-50 (jade-700 was 3,87:1). */
-  color: var(--jade-800);
+  color: var(--lp-accent);
 }
 
 /* Q437: "Sao chép" before the rating group, same tool buttons. */

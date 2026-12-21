@@ -74,7 +74,7 @@ function ReminderOptOutView({ token }: { token: string | null }) {
             {error}
           </div>
           <button
-            className="btn btn--primary btn--block"
+            className="btn btn--primary btn--block lp2-btn"
             type="button"
             aria-busy={pending || undefined}
             onClick={optOut}
@@ -100,7 +100,10 @@ function ReminderOptOutView({ token }: { token: string | null }) {
           chung cài đặt này nên sẽ tắt khi bạn mở ứng dụng lần tới.
         </p>
         <div className="auth__actions">
-          <Link className="btn btn--primary btn--block" href={PROFILE_REMINDER}>
+          <Link
+            className="btn btn--primary btn--block lp2-btn"
+            href={PROFILE_REMINDER}
+          >
             Mở Hồ sơ để bật lại
           </Link>
         </div>
@@ -126,7 +129,10 @@ function ReminderOptOutView({ token }: { token: string | null }) {
         nhắc nhở trong Hồ sơ.
       </p>
       <div className="auth__actions">
-        <Link className="btn btn--primary btn--block" href={PROFILE_REMINDER}>
+        <Link
+          className="btn btn--primary btn--block lp2-btn"
+          href={PROFILE_REMINDER}
+        >
           Mở Hồ sơ
         </Link>
       </div>

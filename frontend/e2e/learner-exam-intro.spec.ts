@@ -30,7 +30,9 @@ const TITLE = 'Giới thiệu đề · Hán Lộ';
 // mint of the home page since L-F1) — compared as computed rgb strings.
 const CANVAS_CREAM_50 = 'rgb(247, 252, 250)';
 const CANVAS_CREAM_100 = 'rgb(237, 247, 243)';
-const BAR_NAVY_900 = 'rgb(11, 28, 70)';
+// Q556: the phone title bar is light (--mbar-bg = --lp-card), ink text.
+const BAR_LIGHT = 'rgb(255, 255, 255)';
+const BAR_INK = 'rgb(11, 28, 70)';
 const START_UNAVAILABLE =
   'Đề thi tạm thời không làm được. Vui lòng thử lại sau.';
 
@@ -254,7 +256,12 @@ test.describe('Learner exam intro (M4.2a / TL-120)', () => {
         await page
           .locator('.exi-mbar')
           .evaluate((element) => getComputedStyle(element).backgroundColor),
-      ).toBe(BAR_NAVY_900);
+      ).toBe(BAR_LIGHT);
+      expect(
+        await page
+          .locator('.exi-mbar__title')
+          .evaluate((element) => getComputedStyle(element).color),
+      ).toBe(BAR_INK);
     }
 
     await shot(page, testInfo, 'before');

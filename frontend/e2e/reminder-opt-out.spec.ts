@@ -71,6 +71,11 @@ test.describe('Reminder opt-out page (M5.8)', () => {
       /noindex/u,
     );
     await expectAccessibleNoScroll(page, 'confirm');
+    // L-P16: the mint sign-in frame of /verify-email (Q546), mint button.
+    await expect(page.locator('.lp2.au .au-card')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Tắt nhắc nhở' }),
+    ).toHaveClass(/lp2-btn/u);
 
     await page.getByRole('button', { name: 'Tắt nhắc nhở' }).click();
     await expect(

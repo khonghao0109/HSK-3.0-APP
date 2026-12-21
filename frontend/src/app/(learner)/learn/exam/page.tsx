@@ -585,7 +585,7 @@ function ExamListShell({
       {/* The `.w-app` frame needs its top bar (the same one the other web
           pages render); without it the `.app` column keeps the mobile width. */}
       <LearnerWebTopbar />
-      <header className="exl-mbar m-only">
+      <header className="exl-mbar w-mbar m-only">
         <Link
           className="icon-btn"
           href="/learn"

@@ -202,7 +202,7 @@ function mobileReturnPage(
   const who = result.maskedEmail
     ? `<p>Tài khoản: <strong>${escapeHtml(result.maskedEmail)}</strong></p>`
     : '';
-  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Quay lại ứng dụng Hán Lộ</title></head><body><main><h1>Đăng nhập thành công</h1>${who}<p>Chỉ bấm nút dưới đây nếu bạn vừa đăng nhập từ ứng dụng Hán Lộ trên máy này.</p><p><a href="${escapeHtml(target.toString())}">Quay lại ứng dụng Hán Lộ</a></p></main></body></html>`;
+  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Quay lại ứng dụng Hán Lộ</title><link rel="stylesheet" href="/oauth-return.css"></head><body><main><h1>Đăng nhập thành công</h1>${who}<p>Chỉ bấm nút dưới đây nếu bạn vừa đăng nhập từ ứng dụng Hán Lộ trên máy này.</p><p><a class="oauth-primary" href="${escapeHtml(target.toString())}">Quay lại ứng dụng Hán Lộ</a></p></main></body></html>`;
   return new NextResponse(html, {
     status: 200,
     headers: {
@@ -210,7 +210,7 @@ function mobileReturnPage(
       'cache-control': 'no-store',
       'referrer-policy': 'no-referrer',
       'content-security-policy':
-        "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     },
   });
 }
@@ -222,7 +222,7 @@ function mobileErrorPage(code: string) {
   const known = KNOWN_ERRORS.has(code) ? code : 'OAUTH_STATE_INVALID';
   const target = new URL(MOBILE_RETURN_URL);
   target.searchParams.set('error', known);
-  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Đăng nhập không thành công</title></head><body><main><h1>Đăng nhập không thành công</h1><p><a href="${escapeHtml(target.toString())}">Quay lại ứng dụng Hán Lộ</a></p><p><a href="/sign-in">Đăng nhập trên web</a></p></main></body></html>`;
+  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Đăng nhập không thành công</title><link rel="stylesheet" href="/oauth-return.css"></head><body><main><h1>Đăng nhập không thành công</h1><p><a class="oauth-primary" href="${escapeHtml(target.toString())}">Quay lại ứng dụng Hán Lộ</a></p><p><a href="/sign-in">Đăng nhập trên web</a></p></main></body></html>`;
   return new NextResponse(html, {
     status: 200,
     headers: {
@@ -230,7 +230,7 @@ function mobileErrorPage(code: string) {
       'cache-control': 'no-store',
       'referrer-policy': 'no-referrer',
       'content-security-policy':
-        "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     },
   });
 }

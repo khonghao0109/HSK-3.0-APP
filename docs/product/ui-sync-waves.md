@@ -43,15 +43,15 @@ Trạng thái: ✅ xong, 🟡 chờ review, 🔄 đang làm, ⬜ chưa làm. "Ph
 | 🟡 L-P6b | Lỗi sai, phiên ôn lỗi | `/learn/review/mistakes`, `/mistakes/session` | L-F2c | 400–700 |
 | 🟡 L-P7 | Từ điển | `/learn/dictionary`, `/learn/dictionary/[id]` (menu Q519) | L-P6a | a = tìm kiếm, b = chi tiết |
 | 🟡 L-P8 | Chữ Hán, Sổ từ | `/learn/dictionary/hanzi/[hanzi]`, `/learn/dictionary/saved`; xoá `welcome-illustration.svg` nếu không còn ai dùng | L-F2c | 400–700 |
-| ⬜ L-P9 | Danh sách thi, lịch sử thi | `/learn/exam`, `/learn/exam/history` | L-F2c | 500–900 |
-| ⬜ L-P10 | Giới thiệu đề, kết quả thi | `/learn/exam/[testId]`, `/attempts/[attemptId]/result` | L-P7 | 700–1.100 |
-| ⬜ L-P11 | Phòng thi (tập trung, chỉ đổi màu) | `/learn/exam/attempts/[attemptId]` (audio phần thi, hộp thoại nộp/hết giờ, banner offline) | L-P10 | 700–1.200 |
-| ⬜ L-P12 | Xem lại bài thi | `/attempts/[attemptId]/review` | L-F2c | 400–700 |
-| ⬜ L-P13 | Video | `/learn/videos`, `/learn/videos/[id]` | L-F2c | 500–900 |
-| ⬜ L-P14 | Trợ lý AI | `/learn/assistant`, `/learn/assistant/[id]` (kể cả `ai-feedback`) | L-F2c | 500–900 |
-| ⬜ L-P15 | Hồ sơ, consent | `/learn/profile`, `/consent`; PrivacyRightsPanel, OptionalConsentSwitches, my-reports, `placement-profile-section` | L-P11 | a = các mục hồ sơ, b = trang consent |
-| ⬜ L-P16 | Pháp lý, nhắc học, phần sót của luồng đăng nhập | `/privacy`, `/terms`, `/reminders/off`; thân 3 trạng thái `/verify-email`; 2 trang HTML trả về sau OAuth (`oauth-route-handlers.ts`, dùng stylesheet tĩnh hoặc nonce, không inline) | L-P15 | 500–900 |
-| ⬜ L-P17 | Favicon, manifest, `theme-color`, ảnh OG/Twitter (Q552) | `app/layout.tsx`, `(learner)/layout.tsx`, `public/` | L-F1 | 200–500 |
+| 🟡 L-P9 | Danh sách thi, lịch sử thi | `/learn/exam`, `/learn/exam/history` | L-F2c | 500–900 |
+| 🟡 L-P10 | Giới thiệu đề, kết quả thi | `/learn/exam/[testId]`, `/attempts/[attemptId]/result` | L-P7 | 700–1.100 |
+| 🟡 L-P11 | Phòng thi (tập trung, chỉ đổi màu) | `/learn/exam/attempts/[attemptId]` (audio phần thi, hộp thoại nộp/hết giờ, banner offline) | L-P10 | 700–1.200 |
+| 🟡 L-P12 | Xem lại bài thi | `/attempts/[attemptId]/review` | L-F2c | 400–700 |
+| 🟡 L-P13 | Video | `/learn/videos`, `/learn/videos/[id]` | L-F2c | 500–900 |
+| 🟡 L-P14 | Trợ lý AI | `/learn/assistant`, `/learn/assistant/[id]` (kể cả `ai-feedback`) | L-F2c | 500–900 |
+| 🟡 L-P15 | Hồ sơ, consent | `/learn/profile`, `/consent`; PrivacyRightsPanel, OptionalConsentSwitches, my-reports, `placement-profile-section` | L-P11 | a = các mục hồ sơ, b = trang consent |
+| 🟡 L-P16 | Pháp lý, nhắc học, phần sót của luồng đăng nhập | `/privacy`, `/terms`, `/reminders/off`; thân 3 trạng thái `/verify-email`; 2 trang HTML trả về sau OAuth (`oauth-route-handlers.ts`, dùng stylesheet tĩnh hoặc nonce, không inline) | L-P15 | 500–900 |
+| 🟡 L-P17 | Favicon, manifest, `theme-color`, ảnh OG/Twitter (Q552) | `app/layout.tsx`, `(learner)/layout.tsx`, `public/` | L-F1 | 200–500 |
 | ⬜ L-Z | Bật chế độ tối cho toàn bộ web học viên một lần (cookie `hanlo_theme`), axe hai theme, bỏ token cũ không còn dùng, ma trận e2e học viên | toàn bộ | mọi đợt làn 1 | 300–700 |
 
 Đợt có file CSS riêng (L-P6b, L-P8, L-P9, L-P12, L-P13, L-P14) được chạy song song với một đợt làn 1 khác chỉ khi làn 2 đang trống và hai đợt không chạm chung file (kiểm `content-report.css`, `learner-web-legal.css` trước khi giao).

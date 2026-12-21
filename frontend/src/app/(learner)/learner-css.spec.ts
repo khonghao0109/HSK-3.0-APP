@@ -247,7 +247,9 @@ describe('L-F1: the old palette points to the colours of the home page', () => {
     const bars = allLearnerCss.flatMap(({ file, source }) =>
       declarations(source)
         .filter(({ selector }) =>
-          /\.(appbar|m02-head|m02-bar|path-head|w-mbar)\b/u.test(selector),
+          /\.(appbar|m02-head|m02-bar|path-head|w-mbar|exl-mbar|exl-trophy|exi-mbar|exr-mbar|vid-mbar|vidp-bar|ext-bar__row)\b/u.test(
+            selector,
+          ),
         )
         .filter(({ decl }) =>
           /var\(--(surface-brand|navy-9\d0|m03-navy|text-on-brand|white)\)|rgb\(255 255 255/u.test(
@@ -857,6 +859,78 @@ describe('UI-UP 2b1: review and dictionary W-xx', () => {
   });
 });
 
+describe('L-P13: video pages', () => {
+  const decls = declarations(
+    readFileSync(resolve(learnerDir, 'learn/videos/videos.css'), 'utf8'),
+  );
+  it('use --lp-* names and the pill radius token', () => {
+    const old =
+      /var\(--(cream|sand|jade-(?!9)|stone|slate|ink)\S*\)|var\(--paper\)|999px/u;
+    expect(
+      decls.filter(({ decl }) => old.test(decl)).map(({ decl }) => decl),
+    ).toEqual([]);
+  });
+  it('lift the list card only when motion is allowed', () => {
+    const lift = decls.filter(
+      ({ selector, decl }) =>
+        selector.includes('.vid-card:hover') && decl.startsWith('transform'),
+    );
+    expect(lift).toHaveLength(1);
+    expect(lift[0]?.atRules.join(' ')).toContain(
+      'prefers-reduced-motion: no-preference',
+    );
+  });
+});
+
+describe('L-P14: assistant', () => {
+  const decls = declarations(
+    readFileSync(resolve(learnerDir, 'learn/assistant/assistant.css'), 'utf8'),
+  );
+  it('has no navy bubble, hex colour or old palette name', () => {
+    const bad =
+      /surface-brand|var\(--white\)|#[0-9a-f]{3,6}\b|var\(--(cream|sand|jade|stone|slate|ink)-\d+\)|999px/u;
+    expect(
+      decls.filter(({ decl }) => bad.test(decl)).map(({ decl }) => decl),
+    ).toEqual([]);
+  });
+});
+
+describe('L-P15: profile and consent', () => {
+  it('name colours by their --lp-* tokens', () => {
+    const scope =
+      /\.(profile|privacy-rights|privacy-switches|consent)([_ :.,[-]|$)/u;
+    const old =
+      /var\(--(cream|sand|jade|stone|slate|ink|navy)-\d+\)|var\(--paper\)|var\(--white\)|#[0-9a-f]{3,6}\b/u;
+    const found = [
+      'learner.css',
+      'learner-web.css',
+      'learner-web-legal.css',
+    ].flatMap((file) =>
+      declarations(readFileSync(resolve(learnerDir, file), 'utf8'))
+        .filter(({ selector, decl }) => scope.test(selector) && old.test(decl))
+        .map(({ selector, decl }) => `${file}: ${selector} ${decl}`),
+    );
+    expect(found).toEqual([]);
+  });
+
+  it('colours "Báo lỗi của tôi" from tokens', () => {
+    const decls = declarations(
+      readFileSync(
+        resolve(
+          process.cwd(),
+          'src/features/content-report/content-report.css',
+        ),
+        'utf8',
+      ),
+    );
+    const old =
+      /var\(--(cream|sand|jade|stone|slate|ink|navy)-\d+\)|#[0-9a-f]{3,6}\b/u;
+    expect(
+      decls.filter(({ decl }) => old.test(decl)).map(({ decl }) => decl),
+    ).toEqual([]);
+  });
+});
+
 describe('UI-UP 2b2: mock exam and placement W-xx', () => {
   const files = [
     'learner.css',
@@ -930,6 +1004,74 @@ describe('UI-UP 2b2: mock exam and placement W-xx', () => {
     expect(ruleDecls('.learner-app .ext-error')).toContain(
       'color: var(--cinnabar-700)',
     );
+  });
+
+  it('L-P9: exam list and history use --lp-* names, and move only when motion is allowed', () => {
+    const own = files.filter(({ file }) =>
+      [
+        'learn/exam/exam-list.css',
+        'learn/exam/history/exam-history.css',
+      ].includes(file),
+    );
+    const old = /var\(--(cream|sand|jade|stone|slate|ink)-\d+\)/u;
+    expect(
+      own.flatMap(({ file, decls }) =>
+        decls
+          .filter(({ decl }) => old.test(decl))
+          .map(({ decl }) => `${file}: ${decl}`),
+      ),
+    ).toEqual([]);
+    const lift = all.filter(
+      ({ selector, decl }) =>
+        selector.includes('.exl-item:hover') && decl.startsWith('transform'),
+    );
+    expect(lift.length).toBe(1);
+    expect(lift[0]?.atRules.join(' ')).toContain(
+      'prefers-reduced-motion: no-preference',
+    );
+  });
+
+  it('L-P10: exam intro and result rules use --lp-* names', () => {
+    const old =
+      /var\(--(cream|sand|jade|stone|slate|ink|navy)-\d+\)|var\(--paper\)/u;
+    expect(
+      all
+        .filter(
+          ({ selector, decl }) => /\.ex[ir]-/u.test(selector) && old.test(decl),
+        )
+        .map(({ selector, decl }) => `${selector}: ${decl}`),
+    ).toEqual([]);
+  });
+
+  it('L-P11: the exam room uses --lp-* names and the shared dialog scrim', () => {
+    const old =
+      /var\(--(cream|sand|jade|stone|slate|ink|navy)-(?!7\d\d\b)\d+\)|var\(--paper\)|var\(--ink-700\)/u;
+    const room = all.filter(({ selector }) =>
+      /\.ext\b|\.ext-|\.extr-/u.test(selector),
+    );
+    expect(room.length).toBeGreaterThan(50);
+    expect(
+      room
+        .filter(({ decl }) => old.test(decl))
+        .map(({ selector, decl }) => `${selector}: ${decl}`),
+    ).toEqual([]);
+    expect(
+      room.filter(({ selector }) => selector.includes('::backdrop')),
+    ).toEqual([]);
+  });
+
+  it('L-P12: the exam review uses --lp-* names and card surfaces', () => {
+    const review =
+      files.find(({ file }) => file.includes('review/exam-review.css'))
+        ?.decls ?? [];
+    const old =
+      /var\(--(cream|sand|jade|stone|slate|ink|navy)-\d+\)|var\(--paper\)/u;
+    expect(
+      review.filter(({ decl }) => old.test(decl)).map(({ decl }) => decl),
+    ).toEqual([]);
+    expect(
+      review.filter(({ decl }) => decl === 'background: var(--white)'),
+    ).toEqual([]);
   });
 
   it('W-21: the exam list chips and the sort pill have a 44px touch target', () => {
@@ -1043,15 +1185,16 @@ describe('UI-UP 2b2: assistant and courses W-xx', () => {
   it('W-06: the pressed rating reads jade-800 on jade-50 (4,5:1 or more: L-F1)', () => {
     expect(tokens['--jade-800']).toBe('var(--lp-accent)');
     const pressed = top(".learner-app .ast-rate__btn[aria-pressed='true']");
-    expect(pressed).toContain('color: var(--jade-800)');
-    expect(pressed).toContain('background: var(--jade-50)');
+    // L-P14: the same colours, named by their --lp-* tokens.
+    expect(pressed).toContain('color: var(--lp-accent)');
+    expect(pressed).toContain('background: var(--lp-band)');
   });
 
   it('W-29: the chat log draws an inset ring the panel does not clip', () => {
     expect(top('.learner-app .ast-panel')).toContain('overflow: hidden');
     // An outline paints above the scrolled bubbles; an inset shadow would not.
     expect(top('.learner-app .ast-log:focus-visible')).toEqual([
-      'outline: 3px solid var(--jade-700)',
+      'outline: 3px solid var(--lp-icon)',
       'outline-offset: -3px',
     ]);
     expect(forced('.learner-app .ast-log:focus-visible')).toEqual(
