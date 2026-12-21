@@ -46,7 +46,7 @@ Trạng thái: ✅ xong, 🟡 chờ review, 🔄 đang làm, ⬜ chưa làm. "Ph
 | 🟡 L-P9 | Danh sách thi, lịch sử thi | `/learn/exam`, `/learn/exam/history` | L-F2c | 500–900 |
 | 🟡 L-P10 | Giới thiệu đề, kết quả thi | `/learn/exam/[testId]`, `/attempts/[attemptId]/result` | L-P7 | 700–1.100 |
 | 🟡 L-P11 | Phòng thi (tập trung, chỉ đổi màu) | `/learn/exam/attempts/[attemptId]` (audio phần thi, hộp thoại nộp/hết giờ, banner offline) | L-P10 | 700–1.200 |
-| ⬜ L-P12 | Xem lại bài thi | `/attempts/[attemptId]/review` | L-F2c | 400–700 |
+| 🟡 L-P12 | Xem lại bài thi | `/attempts/[attemptId]/review` | L-F2c | 400–700 |
 | ⬜ L-P13 | Video | `/learn/videos`, `/learn/videos/[id]` | L-F2c | 500–900 |
 | ⬜ L-P14 | Trợ lý AI | `/learn/assistant`, `/learn/assistant/[id]` (kể cả `ai-feedback`) | L-F2c | 500–900 |
 | ⬜ L-P15 | Hồ sơ, consent | `/learn/profile`, `/consent`; PrivacyRightsPanel, OptionalConsentSwitches, my-reports, `placement-profile-section` | L-P11 | a = các mục hồ sơ, b = trang consent |
