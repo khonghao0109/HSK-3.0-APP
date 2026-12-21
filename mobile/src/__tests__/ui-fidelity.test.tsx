@@ -201,7 +201,7 @@ describe('learning path matches the mockup (M7.7b-UI)', () => {
     expect(flat(off)).toMatchObject({ paddingHorizontal: 6, minHeight: 44 });
     expect(flat(screen.getByText('HSK 2')).fontSize).toBe(11);
     const bar = flat(screen.getByLabelText('Bài tiếp theo'));
-    expect(bar).toMatchObject({ backgroundColor: '#f3f5ec', borderColor: '#efe9e2', minHeight: 52 });
+    expect(bar).toMatchObject({ backgroundColor: '#edf7f3', borderColor: '#d5e8e0', minHeight: 52 });
     expect(flat(screen.getByText('Bài tiếp theo')).fontSize).toBe(11);
     expect(flat(screen.getByRole('button', { name: 'Bắt đầu bài Bài HSK1' }))).toMatchObject({ width: 105, minHeight: 44, gap: 16 });
   });

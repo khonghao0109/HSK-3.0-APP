@@ -245,7 +245,7 @@ function OpenLesson({
       <View style={styles.placeholder}>
         <View style={styles.nf}>
           <View style={styles.nfArt}>
-            <Icon name="book-open" size={34} color={color.stone600} />
+            <Icon name="book-open" size={34} color={semantic.textMuted} />
           </View>
           <Text accessibilityRole="header" style={styles.nfTitle}>Không tìm thấy bài học</Text>
           <Text style={styles.nfText}>Bài học này không tồn tại hoặc chưa mở.</Text>
@@ -296,7 +296,7 @@ function OpenLesson({
       >
         <Text style={[styles.ctaText, enabled && styles.ctaTextOpen]}>Tiếp tục học</Text>
         <View style={styles.ctaIcon}>
-          <Icon name="arrow-right" size={18} strokeWidth={2} color={enabled ? "#ffffff" : SLATE_700} />
+          <Icon name="arrow-right" size={18} strokeWidth={2} color={enabled ? color.paper : SLATE_700} />
         </View>
       </Pressable>
       <ReportButton target={{ targetType: "lesson", targetId: lessonId }} label={activity.lesson.title} onDone={onReported} />
@@ -306,7 +306,7 @@ function OpenLesson({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.textStrong },
   bar: {
     flexDirection: "row",
     alignItems: "center",
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontFamily: font.sansSemiBold,
     fontSize: fontSize.lg,
-    color: "#ffffff",
+    color: color.paper,
   },
   // m02.css `.m02-sheet` + `.lesson`.
   // The rounded sheet is the ScrollView itself, so content is not clipped under the bar.
@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
     fontFamily: font.sansBold,
     fontSize: 18,
     lineHeight: 21.6,
-    color: color.navy900,
+    color: semantic.textStrong,
   },
   badge: {
     alignSelf: "flex-start",
@@ -364,7 +364,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: color.paper,
   },
-  badgeText: { fontFamily: font.sansMedium, fontSize: 11.5, color: "#1f4f9c" },
+  badgeText: { fontFamily: font.sansMedium, fontSize: 11.5, color: color.blue800 },
   desc: {
     marginTop: 14,
     fontFamily: font.sans,
@@ -379,14 +379,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: color.stone700,
   },
-  pctStrong: { fontFamily: font.sansSemiBold, color: color.jade800 },
+  pctStrong: { fontFamily: font.sansSemiBold, color: semantic.textBrand },
   section: {
     marginTop: 16,
     marginBottom: 5,
     fontFamily: font.sansBold,
     fontSize: 15.5,
     lineHeight: 20,
-    color: color.navy900,
+    color: semantic.textStrong,
   },
   // `.lrow`: 49pt row, 36pt art, title over its count, lock at the end.
   row: {
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
     paddingRight: 16.5,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#efe9e2",
+    borderColor: semantic.borderDefault,
     backgroundColor: color.paper,
     ...elevation.e1,
   },
@@ -409,13 +409,13 @@ const styles = StyleSheet.create({
     fontFamily: font.sansMedium,
     fontSize: 11.5,
     lineHeight: 14,
-    color: color.navy900,
+    color: semantic.textStrong,
   },
   rowMeta: {
     fontFamily: font.sans,
     fontSize: 11.5,
     lineHeight: 14,
-    color: color.stone600,
+    color: semantic.textMuted,
   },
   // `.lesson-cta[aria-disabled]`: slate until the lesson opens.
   cta: {
@@ -432,12 +432,12 @@ const styles = StyleSheet.create({
   ctaText: { fontFamily: font.sansSemiBold, fontSize: 14, color: SLATE_700 },
   ctaIcon: { position: "absolute", right: 18 },
   heroArtSquare: { width: 116, height: 116 },
-  ctaOpen: { backgroundColor: color.jade800 },
-  ctaTextOpen: { color: "#ffffff" },
+  ctaOpen: { backgroundColor: semantic.actionPrimary },
+  ctaTextOpen: { color: color.paper },
   ctaGap: { marginTop: 16 },
   nf: { alignItems: "center", gap: 10, maxWidth: 340, alignSelf: "center", width: "100%" },
-  nfArt: { width: 72, height: 72, borderRadius: 18, backgroundColor: color.cream100, alignItems: "center", justifyContent: "center" },
-  nfTitle: { fontFamily: font.sansBold, fontSize: 20, color: "#14182b" },
+  nfArt: { width: 72, height: 72, borderRadius: 18, backgroundColor: semantic.surfaceBand, alignItems: "center", justifyContent: "center" },
+  nfTitle: { fontFamily: font.sansBold, fontSize: 20, color: semantic.textStrong },
   nfText: { fontFamily: font.sans, fontSize: 14, color: color.stone700, textAlign: "center" },
   nfCta: { alignSelf: "stretch", marginTop: 10 },
   placeholder: {

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { CourseSummary } from '../api/learning-contract';
 import { COURSE_KIND_ICON, COURSE_KIND_LABEL, curriculumLabel } from '../learn/course-model';
 import { percentOf } from '../learn/format';
-import { color, font, fontSize } from '../theme/tokens';
+import { color, font, fontSize, semantic } from '../theme/tokens';
 import { Icon } from './icon';
 import { ProgressBar } from './progress';
 
@@ -13,7 +13,7 @@ export function CourseMeta({ course, withStatus = true }: { course: CourseSummar
   return (
     <View style={styles.meta}>
       <View testID="course-kind" style={[styles.pill, styles.kind]}>
-        <Icon name={COURSE_KIND_ICON[course.kind]} size={14} color={color.navy900} />
+        <Icon name={COURSE_KIND_ICON[course.kind]} size={14} color={semantic.textStrong} />
         <Text style={styles.kindText}>{COURSE_KIND_LABEL[course.kind]}</Text>
       </View>
       {version ? (
@@ -24,13 +24,13 @@ export function CourseMeta({ course, withStatus = true }: { course: CourseSummar
       {withStatus ? (
         course.isCurrent ? (
           <View testID="status-current" style={[styles.status, styles.current]}>
-            <Icon name="check" size={14} color="#ffffff" />
-            <Text style={[styles.statusText, { color: '#ffffff' }]}>Đang học</Text>
+            <Icon name="check" size={14} color={color.paper} />
+            <Text style={[styles.statusText, { color: color.paper }]}>Đang học</Text>
           </View>
         ) : course.enrolled ? (
           <View testID="status-following" style={[styles.status, styles.following]}>
-            <Icon name="bookmark" size={14} color={color.jade800} />
-            <Text style={[styles.statusText, { color: color.jade800 }]}>Đang theo</Text>
+            <Icon name="bookmark" size={14} color={semantic.textBrand} />
+            <Text style={[styles.statusText, { color: semantic.textBrand }]}>Đang theo</Text>
           </View>
         ) : (
           <Text style={[styles.statusText, styles.none]}>Chưa theo</Text>
@@ -59,17 +59,17 @@ const styles = StyleSheet.create({
   // course.css `.mc-meta`, `.mc-kind`, `.mc-ver`, `.mc-status`.
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24, paddingHorizontal: 8, borderRadius: 999 },
-  kind: { backgroundColor: color.navy100 },
-  kindText: { fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: color.navy900 },
+  kind: { backgroundColor: semantic.surfaceFaint },
+  kindText: { fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: semantic.textStrong },
   ver: { borderWidth: 1, borderColor: color.sand400 },
   verText: { fontFamily: font.sansSemiBold, fontSize: fontSize.xs, color: color.stone700 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto', paddingHorizontal: 8, borderRadius: 999 },
   statusText: { fontFamily: font.sansBold, fontSize: fontSize.xs },
-  current: { paddingVertical: 3, backgroundColor: color.jade800 },
+  current: { paddingVertical: 3, backgroundColor: semantic.actionPrimary },
   following: { paddingVertical: 2, borderWidth: 1, borderColor: color.jade700, backgroundColor: color.jade50 },
-  none: { marginLeft: 'auto', fontFamily: font.sansSemiBold, color: color.stone600 },
+  none: { marginLeft: 'auto', fontFamily: font.sansSemiBold, color: semantic.textMuted },
   prog: { gap: 6 },
   progMeta: { flexDirection: 'row', justifyContent: 'space-between' },
   progText: { fontFamily: font.sans, fontSize: 13, color: color.stone700 },
-  progStrong: { fontFamily: font.sansBold, color: color.navy900 },
+  progStrong: { fontFamily: font.sansBold, color: semantic.textStrong },
 });

@@ -1,7 +1,8 @@
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { PressScale } from '../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -15,7 +16,7 @@ import { routeForOnboarding } from '../learn/onboarding-routing';
 import { openAssistant, openCourses, openExams, openLesson, openOcr, openPronunciation, openSupport, openVideos } from '../learn/navigation';
 import { useResource } from '../learn/use-resource';
 import { useAiStatus } from '../ai/use-ai-status';
-import { color, font, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic } from '../theme/tokens';
+import { color, font, LEARNER_MAX_WIDTH, MIN_TOUCH, semantic, exploreTile } from '../theme/tokens';
 import { Button } from '../ui/button';
 import { Icon, type IconName } from '../ui/icon';
 import { ProgressBar } from '../ui/progress';
@@ -24,10 +25,10 @@ import { TabBar } from '../ui/tab-bar';
 import { useToast } from '../ui/toast';
 
 // `.home-explore__icon--*` of docs/ui_reference/mobile/css/m02.css.
-const AMBER = { bg: '#fdf0d5', fg: '#b26a00' };
-const RED = { bg: '#fde4df', fg: '#c8283a' };
+const AMBER = exploreTile.amber;
+const RED = exploreTile.red;
 const JADE = { bg: color.jade50, fg: color.jade700 };
-const BLUE = { bg: '#e5eefc', fg: '#1e64e0' };
+const BLUE = exploreTile.blue;
 const VIOLET = { bg: color.violet100, fg: color.violet700 };
 /**
  * Without `open` the tile says the feature is coming (Q16: only "Đọc hiểu" and "Tài liệu" are left, Q530).
@@ -96,24 +97,24 @@ export default function HomeScreen() {
           <Image source={require('../../assets/home-header-art.png')} style={styles.heroArt} accessibilityIgnoresInvertColors />
           <View style={styles.heroTop}>
             <Text style={styles.logo}>Hán Lộ</Text>
-            <Pressable
+            <PressScale
               accessibilityRole="button"
               accessibilityLabel="Thông báo"
               onPress={() => show(TOAST_NOTIFICATIONS)}
               style={styles.iconBtn}
             >
               <Icon name="bell" size={25.6} color={color.paper} />
-            </Pressable>
+            </PressScale>
           </View>
           <View style={styles.greet}>
-            <Pressable
+            <PressScale
               accessibilityRole="button"
               accessibilityLabel="Hồ sơ"
               onPress={() => router.replace('/profile')}
               style={styles.avatar}
             >
-              <Icon name="user" size={32} color={color.navy900} />
-            </Pressable>
+              <Icon name="user" size={32} color={semantic.textStrong} />
+            </PressScale>
             <View>
               <Text accessibilityRole="header" style={styles.h1}>
                 Hôm nay
@@ -204,10 +205,10 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
             <Text accessibilityRole="header" style={[styles.section, styles.cardTitle]}>
               Khoá đang học
             </Text>
-            <Pressable accessibilityRole="link" onPress={() => openCourses()} style={styles.link}>
+            <PressScale accessibilityRole="link" onPress={() => openCourses()} style={styles.link}>
               <Text style={styles.linkText}>Đổi khoá</Text>
-              <Icon name="chevron-right" size={18} color={color.jade800} />
-            </Pressable>
+              <Icon name="chevron-right" size={18} color={semantic.textBrand} />
+            </PressScale>
           </View>
           <Text style={styles.courseTitle}>{course.title}</Text>
           <View style={styles.progMeta}>
@@ -222,7 +223,7 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
           />
           {course.nextLesson ? (
             <>
-              <Pressable
+              <PressScale
                 accessibilityRole="link"
                 accessibilityLabel={`Bài ${course.nextLesson.position}: ${course.nextLesson.title}, xem lộ trình khoá`}
                 onPress={() => openCourses(course.code)}
@@ -237,8 +238,8 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
                   </Text>
                   <Text style={styles.nextTitle}>{course.nextLesson.title}</Text>
                 </View>
-                <Icon name="chevron-right" size={20} color={color.navy900} />
-              </Pressable>
+                <Icon name="chevron-right" size={20} color={semantic.textStrong} />
+              </PressScale>
               <Button
                 size="md"
                 label="Học tiếp"
@@ -264,22 +265,22 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
           <Text accessibilityRole="header" style={styles.section}>
             Tiếp tục học
           </Text>
-          <Pressable accessibilityRole="link" onPress={() => openLesson({ id: lesson.lessonId, title: lesson.title }, `${levelLabel(lesson.levelCode)} • Bài ${lesson.position}`)} style={[styles.card, styles.lessonRow]}>
+          <PressScale accessibilityRole="link" onPress={() => openLesson({ id: lesson.lessonId, title: lesson.title }, `${levelLabel(lesson.levelCode)} • Bài ${lesson.position}`)} style={[styles.card, styles.lessonRow]}>
             <View style={styles.lessonArt}>
-              <Icon name="book-open" size={24} color={color.jade800} />
+              <Icon name="book-open" size={24} color={semantic.textBrand} />
             </View>
             <View style={styles.grow}>
               <Text style={styles.nextTitle}>{lesson.title}</Text>
               <Text style={styles.nextMeta}>{`${levelLabel(lesson.levelCode)} • Bài ${lesson.position}`}</Text>
               <ProgressBar label={`Tiến độ bài ${lesson.title}`} value={lesson.completionPercent} />
             </View>
-            <Icon name="chevron-right" size={20} color={color.navy900} />
-          </Pressable>
+            <Icon name="chevron-right" size={20} color={semantic.textStrong} />
+          </PressScale>
         </>
       ) : null}
 
       {due !== null ? (
-        <Pressable
+        <PressScale
           accessibilityRole="button"
           accessibilityLabel={`Ôn tập: ${due > 0 ? `${due} thẻ đến hạn ôn` : 'Không có thẻ đến hạn'}`}
           onPress={() => router.replace('/review')}
@@ -295,7 +296,7 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
           <View style={styles.reviewArt}>
             <Icon name="calendar" size={40} color={color.amber500} />
           </View>
-        </Pressable>
+        </PressScale>
       ) : null}
 
       <Text accessibilityRole="header" style={styles.section}>
@@ -303,7 +304,7 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
       </Text>
       <View testID="home-explore" style={styles.explore}>
         {EXPLORE.filter((item) => assistant || item.ai !== 'hidden').map((item) => (
-          <Pressable
+          <PressScale
             key={item.label}
             accessibilityRole="button"
             accessibilityLabel={item.label}
@@ -314,7 +315,7 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
               <Icon name={item.icon} size={20} strokeWidth={2} color={item.fg} />
             </View>
             <Text style={styles.exploreLabel}>{item.label}</Text>
-          </Pressable>
+          </PressScale>
         ))}
       </View>
     </>
@@ -322,9 +323,9 @@ function HomeBody({ home, due, assistant, onToast }: { home: LearningHome; due: 
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.navy900 },
+  safe: { flex: 1, backgroundColor: semantic.textStrong },
   scroll: { flexGrow: 1, backgroundColor: semantic.surfaceCanvas },
-  hero: { backgroundColor: color.navy900, paddingTop: 4, paddingHorizontal: 18, paddingBottom: 58, overflow: 'hidden' },
+  hero: { backgroundColor: semantic.textStrong, paddingTop: 4, paddingHorizontal: 18, paddingBottom: 58, overflow: 'hidden' },
   heroArt: { position: 'absolute', top: 13, right: 7, width: 128, height: 107 },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   logo: { minHeight: MIN_TOUCH, textAlignVertical: 'center', paddingTop: 8, fontFamily: font.serifBold, fontSize: 24, color: color.paper },
@@ -341,7 +342,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   h1: { fontFamily: font.sansSemiBold, fontSize: 20, lineHeight: 25, color: color.paper },
-  date: { marginTop: 2, fontFamily: font.sans, fontSize: 13, color: '#e7ebf5' },
+  date: { marginTop: 2, fontFamily: font.sans, fontSize: 13, color: semantic.surfaceFaint },
   body: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', marginTop: -49, paddingHorizontal: 15, paddingBottom: 20, gap: 8 },
   stats: { flexDirection: 'row', gap: 8 },
   stat: {
@@ -356,16 +357,16 @@ const styles = StyleSheet.create({
     borderColor: semantic.borderDefault,
     backgroundColor: semantic.surfaceCard,
   },
-  statTitle: { fontFamily: font.sansMedium, fontSize: 12, color: color.navy900 },
+  statTitle: { fontFamily: font.sansMedium, fontSize: 12, color: semantic.textStrong },
   gauge: { marginTop: 5, alignItems: 'center', justifyContent: 'center' },
   fire: { width: 36, height: 38 },
-  gaugeValue: { fontFamily: font.sansBold, fontSize: 20, color: color.navy900 },
+  gaugeValue: { fontFamily: font.sansBold, fontSize: 20, color: semantic.textStrong },
   gaugeSmall: { fontFamily: font.sansMedium, fontSize: 13 },
-  gaugeUnit: { fontFamily: font.sans, fontSize: 12, color: color.navy900 },
+  gaugeUnit: { fontFamily: font.sans, fontSize: 12, color: semantic.textStrong },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12 },
-  streakValue: { fontFamily: font.sansSemiBold, fontSize: 32, lineHeight: 34, color: color.navy900 },
-  streakUnit: { fontFamily: font.sansSemiBold, fontSize: 15, color: color.navy900 },
-  section: { marginTop: 6, fontFamily: font.sansBold, fontSize: 15, color: color.navy900 },
+  streakValue: { fontFamily: font.sansSemiBold, fontSize: 32, lineHeight: 34, color: semantic.textStrong },
+  streakUnit: { fontFamily: font.sansSemiBold, fontSize: 15, color: semantic.textStrong },
+  section: { marginTop: 6, fontFamily: font.sansBold, fontSize: 15, color: semantic.textStrong },
   card: {
     gap: 8,
     paddingVertical: 12,
@@ -379,17 +380,17 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8 },
   cardTitle: { flexShrink: 1 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: MIN_TOUCH, paddingHorizontal: 4 },
-  linkText: { fontFamily: font.sansSemiBold, fontSize: 15, color: color.jade800 },
-  courseTitle: { fontFamily: font.sansBold, fontSize: 16, color: color.navy900 },
+  linkText: { fontFamily: font.sansSemiBold, fontSize: 15, color: semantic.textBrand },
+  courseTitle: { fontFamily: font.sansBold, fontSize: 16, color: semantic.textStrong },
   progMeta: { flexDirection: 'row', justifyContent: 'space-between' },
   progText: { fontFamily: font.sans, fontSize: 13, color: semantic.textMuted },
-  progStrong: { fontFamily: font.sansBold, color: color.navy900 },
-  next: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10, backgroundColor: '#f8f1e4' },
-  no: { width: 30, height: 30, borderRadius: 15, backgroundColor: color.jade800, alignItems: 'center', justifyContent: 'center' },
+  progStrong: { fontFamily: font.sansBold, color: semantic.textStrong },
+  next: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10, backgroundColor: semantic.surfaceBand },
+  no: { width: 30, height: 30, borderRadius: 15, backgroundColor: semantic.actionPrimary, alignItems: 'center', justifyContent: 'center' },
   noText: { fontFamily: font.sansBold, fontSize: 13, color: color.paper },
   grow: { flex: 1, gap: 2 },
-  nextMeta: { fontFamily: font.sans, fontSize: 12, color: color.stone600 },
-  nextTitle: { fontFamily: font.sansBold, fontSize: 15, color: color.navy900 },
+  nextMeta: { fontFamily: font.sans, fontSize: 12, color: semantic.textMuted },
+  nextTitle: { fontFamily: font.sansBold, fontSize: 15, color: semantic.textStrong },
   lessonRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   lessonArt: { width: 44, height: 44, borderRadius: 12, backgroundColor: color.jade50, alignItems: 'center', justifyContent: 'center' },
   review: {
@@ -405,8 +406,8 @@ const styles = StyleSheet.create({
     backgroundColor: semantic.surfaceCard,
   },
   reviewIcon: { width: 29, height: 29 },
-  reviewTitle: { fontFamily: font.sansBold, fontSize: 16, color: color.navy900 },
-  reviewText: { fontFamily: font.sans, fontSize: 13, color: color.navy900 },
+  reviewTitle: { fontFamily: font.sansBold, fontSize: 16, color: semantic.textStrong },
+  reviewText: { fontFamily: font.sans, fontSize: 13, color: semantic.textStrong },
   reviewArt: { width: 56, height: 48, alignItems: 'center', justifyContent: 'center' },
   // `.home-explore`: the shortcuts sit in one card, 4 per row.
   explore: {
@@ -422,5 +423,5 @@ const styles = StyleSheet.create({
   },
   exploreItem: { width: '25%', alignItems: 'center', gap: 6, minHeight: 76, paddingVertical: 6, paddingHorizontal: 2, borderRadius: 10 },
   exploreIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  exploreLabel: { fontFamily: font.sansSemiBold, fontSize: 12, lineHeight: 15, color: color.navy900, textAlign: 'center' },
+  exploreLabel: { fontFamily: font.sansSemiBold, fontSize: 12, lineHeight: 15, color: semantic.textStrong, textAlign: 'center' },
 });

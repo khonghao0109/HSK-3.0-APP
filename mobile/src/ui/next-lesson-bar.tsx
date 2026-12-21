@@ -5,7 +5,7 @@ import { color, font, MIN_TOUCH, semantic, elevation } from '../theme/tokens';
 import { Icon } from './icon';
 
 // m02.css `--m02-hairline`, `--m02-bar-bg`.
-const HAIRLINE = '#efe9e2';
+const HAIRLINE = semantic.borderDefault;
 
 /**
  * `.path-next` of path.html and course-detail.html: fixed above the tab bar (its 56pt row
@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: HAIRLINE,
-    backgroundColor: '#f3f5ec',
+    backgroundColor: semantic.surfaceBand,
     ...elevation.e1,
   },
   grow: { flex: 1, minWidth: 0 },
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     width: 105,
     minHeight: MIN_TOUCH,
     borderRadius: 8,
-    backgroundColor: color.jade800,
+    backgroundColor: semantic.actionPrimary,
   },
   btnText: { fontFamily: font.sansBold, fontSize: 12, color: color.paper },
 });

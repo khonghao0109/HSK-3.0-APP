@@ -26,6 +26,7 @@ export const color = {
   jade100: '#dff4ed',
   blue600: '#1e64e0',
   blue100: '#e5eefc',
+  blue800: '#1f4f9c',
   jade50: '#effaf6',
   cream50: mint.bg,
   cream100: mint.band,
@@ -150,6 +151,13 @@ export const m03 = {
   grayButton: mint.control,
   blueSoft: '#e4eaf8',
   blueInk: '#1a4cae',
+} as const;
+
+/** Tiles of the home screen's "Khám phá" (Q1): a soft ground and the icon's ink. */
+export const exploreTile = {
+  amber: { bg: '#fdf0d5', fg: '#b26a00' },
+  red: { bg: '#fde4df', fg: '#c8283a' },
+  blue: { bg: color.blue100, fg: color.blue600 },
 } as const;
 
 /** The 米 grid of the writing board (ux-a.css `.uxa-board__grid--solid`, `--uxa-grid`). */

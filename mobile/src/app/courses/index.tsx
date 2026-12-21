@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { requestJson } from '../../api/client';
@@ -80,7 +81,7 @@ export default function CoursesScreen() {
             </Text>
             <Text style={styles.lead}>Theo nhiều khoá, học tiếp một khoá.</Text>
             <View testID="courses-note" style={styles.note}>
-              <Icon name="info" size={17.6} color={color.jade800} />
+              <Icon name="info" size={17.6} color={semantic.textBrand} />
               <Text style={styles.noteText}>
                 <Text style={styles.bold}>Đang học</Text>: khoá Trang chủ dùng cho “Học tiếp”.{' '}
                 <Text style={styles.bold}>Đang theo</Text>: khoá bạn đã thêm. Đổi khoá hay bỏ theo dõi đều giữ tiến độ.
@@ -106,24 +107,24 @@ export default function CoursesScreen() {
                           size="md"
                           variant="outline"
                           label="Theo dõi"
-                          leading={<Icon name="plus" size={18} color={color.navy900} />}
+                          leading={<Icon name="plus" size={18} color={semantic.textStrong} />}
                           disabled={busy}
                           onPress={() => void follow(course)}
                         />
                       ) : null}
                     </>
                   )}
-                  <Pressable
+                  <PressScale
                     accessibilityRole="link"
                     accessibilityLabel={`Xem khoá ${course.title}`}
                     onPress={() => view(course)}
                     style={styles.link}
                   >
                     <Text style={styles.linkText}>Xem</Text>
-                    <Icon name="chevron-right" size={18} color={color.jade800} />
-                  </Pressable>
+                    <Icon name="chevron-right" size={18} color={semantic.textBrand} />
+                  </PressScale>
                   {!course.isCurrent && course.enrolled ? (
-                    <Pressable
+                    <PressScale
                       accessibilityRole="button"
                       accessibilityLabel={`Bỏ theo dõi ${course.title}`}
                       disabled={busy}
@@ -131,7 +132,7 @@ export default function CoursesScreen() {
                       style={[styles.link, styles.ghost]}
                     >
                       <Text style={styles.ghostText}>Bỏ theo dõi</Text>
-                    </Pressable>
+                    </PressScale>
                   ) : null}
                 </View>
               </View>
@@ -149,7 +150,7 @@ export default function CoursesScreen() {
               {leaving ? courseLeaveText(leaving.progress.completedLessons, leaving.progress.totalLessons) : ''}
             </Text>
             <Button variant="outline-navy" label="Giữ lại" onPress={() => setLeaving(null)} />
-            <Pressable
+            <PressScale
               accessibilityRole="button"
               onPress={() => {
                 const course = leaving;
@@ -159,7 +160,7 @@ export default function CoursesScreen() {
               style={styles.danger}
             >
               <Text style={styles.dangerText}>Bỏ theo dõi</Text>
-            </Pressable>
+            </PressScale>
           </Rise>
         </View>
       </FadeModal>
@@ -174,7 +175,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, backgroundColor: semantic.surfaceCanvas },
   // course.css `.mc-body`, `.mc-h1`, `.mc-lead`, `.mc-note`, `.mc-card`, `.mc-actions`.
   content: { width: '100%', maxWidth: LEARNER_MAX_WIDTH, alignSelf: 'center', paddingTop: 18, paddingHorizontal: 16, paddingBottom: 24, gap: 14 },
-  h1: { fontFamily: font.serifBold, fontSize: 22, lineHeight: 28.6, color: color.navy900 },
+  h1: { fontFamily: font.serifBold, fontSize: 22, lineHeight: 28.6, color: semantic.textStrong },
   lead: { marginTop: -12, fontFamily: font.sans, fontSize: 14, color: color.stone700 },
   note: {
     flexDirection: 'row',
@@ -185,13 +186,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: semantic.borderDefault,
-    backgroundColor: color.cream100,
+    backgroundColor: semantic.surfaceBand,
   },
   noteText: { flex: 1, fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.stone700 },
-  bold: { fontFamily: font.sansBold, color: color.navy900 },
+  bold: { fontFamily: font.sansBold, color: semantic.textStrong },
   card: { gap: 8, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   cardCurrent: { borderColor: color.jade700, borderWidth: 2 },
-  title: { fontFamily: font.sansBold, fontSize: 17, color: color.navy900 },
+  title: { fontFamily: font.sansBold, fontSize: 17, color: semantic.textStrong },
   desc: { fontFamily: font.sans, fontSize: fontSize.sm, lineHeight: 19, color: color.stone700 },
   actions: {
     flexDirection: 'row',
@@ -203,7 +204,7 @@ const styles = StyleSheet.create({
     borderTopColor: semantic.borderDefault,
   },
   link: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: MIN_TOUCH, paddingHorizontal: 4 },
-  linkText: { fontFamily: font.sansSemiBold, fontSize: 15, color: color.jade800 },
+  linkText: { fontFamily: font.sansSemiBold, fontSize: 15, color: semantic.textBrand },
   ghost: { marginLeft: 'auto' },
   ghostText: { fontFamily: font.sansSemiBold, fontSize: 14, color: color.stone700 },
   scrim: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: color.scrim },
