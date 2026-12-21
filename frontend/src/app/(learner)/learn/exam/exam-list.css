@@ -102,7 +102,7 @@
   padding: 0 var(--sp-3);
   border: 1px solid var(--lp-line);
   border-radius: 0.5rem;
-  background: var(--white);
+  background: var(--lp-card);
   color: var(--lp-accent);
   font-size: 0.75rem;
   font-weight: 600;
@@ -219,7 +219,7 @@
   margin: -1px 0;
   border-color: var(--lp-accent);
   background: var(--lp-accent);
-  color: var(--text-on-brand);
+  color: var(--action-primary-text);
 }
 
 .learner-app .exl-chip .icon {
@@ -656,7 +656,7 @@
     border-color: var(--lp-accent);
     background: var(--lp-accent);
     box-shadow: none;
-    color: var(--text-on-brand);
+    color: var(--action-primary-text);
   }
 
   /* The rule above would drop the focus ring of the selected chip. */
