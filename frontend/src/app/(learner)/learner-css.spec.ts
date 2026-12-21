@@ -882,6 +882,19 @@ describe('L-P13: video pages', () => {
   });
 });
 
+describe('L-P14: assistant', () => {
+  const decls = declarations(
+    readFileSync(resolve(learnerDir, 'learn/assistant/assistant.css'), 'utf8'),
+  );
+  it('has no navy bubble, hex colour or old palette name', () => {
+    const bad =
+      /surface-brand|var\(--white\)|#[0-9a-f]{3,6}\b|var\(--(cream|sand|jade|stone|slate|ink)-\d+\)|999px/u;
+    expect(
+      decls.filter(({ decl }) => bad.test(decl)).map(({ decl }) => decl),
+    ).toEqual([]);
+  });
+});
+
 describe('UI-UP 2b2: mock exam and placement W-xx', () => {
   const files = [
     'learner.css',
@@ -1136,15 +1149,16 @@ describe('UI-UP 2b2: assistant and courses W-xx', () => {
   it('W-06: the pressed rating reads jade-800 on jade-50 (4,5:1 or more: L-F1)', () => {
     expect(tokens['--jade-800']).toBe('var(--lp-accent)');
     const pressed = top(".learner-app .ast-rate__btn[aria-pressed='true']");
-    expect(pressed).toContain('color: var(--jade-800)');
-    expect(pressed).toContain('background: var(--jade-50)');
+    // L-P14: the same colours, named by their --lp-* tokens.
+    expect(pressed).toContain('color: var(--lp-accent)');
+    expect(pressed).toContain('background: var(--lp-band)');
   });
 
   it('W-29: the chat log draws an inset ring the panel does not clip', () => {
     expect(top('.learner-app .ast-panel')).toContain('overflow: hidden');
     // An outline paints above the scrolled bubbles; an inset shadow would not.
     expect(top('.learner-app .ast-log:focus-visible')).toEqual([
-      'outline: 3px solid var(--jade-700)',
+      'outline: 3px solid var(--lp-icon)',
       'outline-offset: -3px',
     ]);
     expect(forced('.learner-app .ast-log:focus-visible')).toEqual(
