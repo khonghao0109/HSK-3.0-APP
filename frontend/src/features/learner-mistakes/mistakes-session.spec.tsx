@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PlayerExercise } from '@/features/learner-lesson/lesson-player-model';
@@ -105,7 +111,8 @@ describe('Ôn câu sai session (M3.6 Pha 2b)', () => {
         .getAllByRole('button')
         .map((b) => b.textContent),
     ).toEqual(['Tiếp tục']);
-    expect(within(foot).getByRole('button')).toHaveFocus();
+    // findBy resolves on the commit; the focus moves in an effect after it.
+    await waitFor(() => expect(within(foot).getByRole('button')).toHaveFocus());
     expect(within(foot).getByRole('link', { name: 'Về sổ lỗi' })).toBeVisible();
     expect(
       within(foot).getByRole('link', { name: 'Hỏi AI về Câu 5' }),
