@@ -9,6 +9,8 @@ import LearnNotFound from './learn/not-found';
 import LearnerNotFound from './not-found';
 
 vi.mock('next/navigation', () => ({
+  // The top bar search (Q563) holds a router.
+  useRouter: () => ({ push: vi.fn() }),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND');
   }),

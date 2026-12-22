@@ -26,6 +26,7 @@ import {
   firstVietnamese,
   NO_VIETNAMESE,
   normalizeSearchQuery,
+  SEARCH_DEBOUNCE_MS,
   SEARCH_QUERY_MAX_LENGTH,
 } from './dictionary-display';
 import { SAVED_WORDS_PATH } from './saved-words-values';
@@ -37,8 +38,6 @@ import {
   LoadingState,
   loadErrorKind,
 } from '@/components/ui/state';
-
-export const SEARCH_DEBOUNCE_MS = 300;
 
 type SearchState =
   | { kind: 'empty' }

@@ -7,7 +7,8 @@ import { LearnerToastProvider } from '@/features/learner-shell/learner-toast';
 import { goToConsent } from '@/lib/api/learner-session-failure';
 
 import type { DictionarySearchItem } from './dictionary-contract';
-import { DictionarySearch, SEARCH_DEBOUNCE_MS } from './dictionary-search';
+import { SEARCH_DEBOUNCE_MS } from './dictionary-display';
+import { DictionarySearch } from './dictionary-search';
 
 vi.mock('next/navigation', () => ({
   useRouter: vi.fn(),

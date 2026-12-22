@@ -17,6 +17,8 @@ import VocabularyError from './vocabulary/error';
 // and learner.css `:has(.app > .ex)`), with the Q436 sentences.
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
+  // The top bar search (Q563) holds a router.
+  useRouter: () => ({ push: vi.fn() }),
   usePathname: vi.fn(() => '/learn/lessons/7/practice'),
   useSearchParams: vi.fn(),
 }));

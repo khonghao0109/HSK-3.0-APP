@@ -11,6 +11,8 @@ import { BackendRequestError, normalizeApiFailure } from '@/lib/api/api-error';
 import LearnerExamHistoryPage, { metadata } from './page';
 
 vi.mock('next/navigation', () => ({
+  // The top bar search (Q563) holds a router.
+  useRouter: () => ({ push: vi.fn() }),
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),

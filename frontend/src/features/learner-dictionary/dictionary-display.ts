@@ -2,6 +2,8 @@
 
 export const NO_VIETNAMESE = 'Chưa có nghĩa tiếng Việt';
 export const SEARCH_QUERY_MAX_LENGTH = 64;
+/** Tra từ and the top bar search (Q563) wait this long after a keystroke. */
+export const SEARCH_DEBOUNCE_MS = 300;
 
 type Meaning = { vi: string | null };
 
