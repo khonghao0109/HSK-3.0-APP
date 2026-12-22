@@ -61,7 +61,11 @@ export function useResource<T>(
     };
   }, [session, attempt, consentGate]);
 
-  const retry = useCallback(() => setAttempt((value) => value + 1), []);
+  const retry = useCallback(() => {
+    // A failure goes back to 'loading': the same failure again is then a new state, read out again (use-announce.ts).
+    setStatus((now) => (now === 'ready' ? now : 'loading'));
+    setAttempt((value) => value + 1);
+  }, []);
   /** Ignores the load still on its way: the caller is about to write something newer. True when one was on its way. */
   const discard = useCallback(() => dropRef.current(), []);
   return { data, status, retry, discard, setData };
