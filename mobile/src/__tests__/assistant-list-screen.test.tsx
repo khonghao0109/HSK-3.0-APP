@@ -1,5 +1,7 @@
 /** Danh sách hội thoại (M7.4d3 Pha A): mockup assistant-list.html, chat-spec §1.3, §6. */
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+// Before the library: this file unmounts by itself, see afterEach.
+import '@testing-library/react-native/dont-cleanup-after-each';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { AccessibilityInfo, Dimensions, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -33,11 +35,10 @@ beforeEach(() => {
   consoleSpies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) => jest.spyOn(console, method).mockImplementation(() => undefined));
 });
 afterEach(async () => {
-  // The list batches its own re-render on a timer (50 ms); let it land inside act before the console is checked,
-  // or it lands after the test at random (gate run of 08/12: one red in 1686).
-  await act(async () => {
-    await new Promise<void>((resolve) => setTimeout(resolve, 80));
-  });
+  // The list batches its re-render on a 50 ms timer (VirtualizedList), which its unmount clears. The automatic cleanup
+  // first waits a macrotask outside act, and on a loaded machine that timer fired there: an act warning (gate 21/12).
+  // So the screen is unmounted here, inside act, before anything waits.
+  await cleanup();
   for (const spy of consoleSpies) {
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
