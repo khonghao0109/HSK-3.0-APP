@@ -118,7 +118,7 @@ describe('approved feature sentences kept in the privacy text', () => {
     expect(camera).toHaveLength(7);
     expect(camera[0]).toBe(plugin?.[1].cameraPermission);
     expect(camera[6]).toBe(
-      'Nét bạn viết chỉ được dùng trên máy để nhận chữ, không được lưu hay gửi đi.',
+      'Khi có mạng, toạ độ nét bạn viết được gửi tới Google để nhận chữ, không kèm tài khoản hay thông tin định danh, và không được lưu trên hệ thống Hán Lộ. Khi không có mạng, nét chỉ được dùng trên máy.',
     );
   });
 });

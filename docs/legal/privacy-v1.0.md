@@ -91,7 +91,7 @@ Trên web, mã đăng nhập nằm trong cookie HttpOnly mà JavaScript không �
 - Trên Android, việc nhận chữ dùng Google ML Kit chạy trên máy. ML Kit gửi cho Google số liệu kỹ thuật (loại máy, phiên bản app, hiệu năng, mã lỗi) kèm một mã theo lượt cài app; không gửi ảnh hay chữ nhận được.
 - Trên iPhone, việc nhận chữ dùng Apple Vision có sẵn trong máy.
 - Trên Android, khi máy còn cho hỏi quyền camera, app giải thích bằng tiếng Việt trước khi hệ thống xin quyền; trên iPhone, hộp xin quyền của hệ thống hiện câu ở trên. Bạn tắt quyền camera trong cài đặt của máy bất cứ lúc nào.
-- Nét bạn viết chỉ được dùng trên máy để nhận chữ, không được lưu hay gửi đi.
+- Khi có mạng, toạ độ nét bạn viết được gửi tới Google để nhận chữ, không kèm tài khoản hay thông tin định danh, và không được lưu trên hệ thống Hán Lộ. Khi không có mạng, nét chỉ được dùng trên máy.
 
 ### Luyện nói và chấm phát âm
 

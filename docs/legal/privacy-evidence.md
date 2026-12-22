@@ -41,7 +41,8 @@ khoá hay quên câu `SELECT` thì E đỏ. Phân loại "không xuất" thì kh
 | Yêu cầu xoá tài khoản | `AccountDeletionRequest` | `accountDeletionRequests`, có lý do | giữ dòng, xoá lý do | E; `account-deletion.e2e-spec.ts` |
 | Nhật ký kiểm toán | `AuditLog` | `auditLogs` | giữ, thêm dòng ẩn danh | E |
 | Bộ đếm giới hạn tần suất, log máy chủ, hàng đợi job | `RateLimitCounter`, log, pg-boss | không xuất: khoá băm hoặc dữ liệu vận hành ngắn hạn | tự hết hạn | `rate-limit-storage.e2e-spec.ts`; log: TN.1 cấu hình |
-| Nhắc trên app, ảnh camera, nét viết tay, bản ghi tự nghe | chỉ ở trên máy người học | — | gỡ app | test mobile `ocr-model.test.ts`, `recordings.test.tsx` |
+| Nhắc trên app, ảnh camera, bản ghi tự nghe | chỉ ở trên máy người học | — | gỡ app | test mobile `ocr-model.test.ts`, `recordings.test.tsx` |
+| Nét viết tay (tab Viết tay, Q564) | gửi toạ độ nét tới Google (inputtools.google.com) để nhận chữ, không kèm định danh; không lưu ở hệ thống Hán Lộ; mất mạng thì chỉ trên máy | — | không lưu | test mobile `google-recognize.test.ts`, `ocr-handwriting.test.tsx` |
 
 ## Lỗi E tìm ra ở đợt này
 
