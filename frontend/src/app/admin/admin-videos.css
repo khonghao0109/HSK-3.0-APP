@@ -102,7 +102,19 @@
   margin-top: var(--adm-sp-4);
 }
 
-/* Tab "Cách nhập phụ đề" (.tabs của mẫu). */
+/* Tab "Cách nhập phụ đề" (.tabs của mẫu), kèm nút tạo tự động (M3.8d). */
+.admin-app .adm-video-tabbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 var(--adm-sp-3);
+}
+.admin-app .adm-video-tabbar .adm-video-tabs {
+  flex: 1 1 auto;
+}
+.admin-app .adm-video-draft-hint {
+  margin-block: var(--adm-sp-2) var(--adm-sp-4);
+}
 .admin-app .adm-video-tabs {
   display: flex;
   gap: var(--adm-sp-1);

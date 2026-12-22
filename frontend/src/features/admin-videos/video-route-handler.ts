@@ -31,6 +31,8 @@ import { videoLineSchema, videoWordSchema } from './video-contract';
 const SRT_MAX_BYTES = 90_000;
 const SRT_TOO_LARGE = 'SRT_TOO_LARGE';
 export const VIDEO_BODY_MAX_BYTES = 102_400;
+/** Over the backend's 180 s for a subtitle draft, so its error gets here first. */
+const DRAFT_TIMEOUT_MS = 190_000;
 
 class PayloadTooLarge extends Error {}
 
@@ -66,6 +68,7 @@ const INPUT = {
         error: SRT_TOO_LARGE,
       }),
   }),
+  draft: z.strictObject({ youtubeUrl: metadata.youtubeUrl }),
   preview: z.strictObject({ lines }),
   revision: z.strictObject({
     ...metadata,
@@ -108,10 +111,28 @@ const subtitlesOutput = backendEnvelope(
   }),
 ).transform(({ data }) => ({ lines: data.lines, words: data.words }));
 
+/** M3.8d: a drafted line may break the rules; the editor shows it with its issue. */
+const draftOutput = backendEnvelope(
+  z.looseObject({
+    lines: z.array(
+      videoLineSchema.extend({ startMs: z.number(), endMs: z.number() }),
+    ),
+    words: z.array(videoWordSchema),
+    issues: z.array(
+      z.object({ line: z.number().nullable(), code: z.string() }),
+    ),
+  }),
+).transform(({ data }) => ({
+  lines: data.lines,
+  words: data.words,
+  issues: data.issues,
+}));
+
 export type VideoAction =
   | { kind: 'create' }
   | { kind: 'update'; videoId: string }
   | { kind: 'parse' }
+  | { kind: 'draft' }
   | { kind: 'preview' }
   | { kind: 'revision'; videoId: string }
   | { kind: 'review'; videoId: string; revisionId: string }
@@ -145,6 +166,13 @@ function route(action: VideoAction) {
         method: 'POST',
         input: INPUT.parse,
         output: subtitlesOutput,
+      } as const;
+    case 'draft':
+      return {
+        path: `${base}/subtitles/draft-from-youtube`,
+        method: 'POST',
+        input: INPUT.draft,
+        output: draftOutput,
       } as const;
     case 'preview':
       return {
@@ -237,6 +265,7 @@ export async function handleVideoMutation(
       token: session,
       method: target.method,
       ...(target.input ? { body } : {}),
+      ...(action.kind === 'draft' ? { timeoutMs: DRAFT_TIMEOUT_MS } : {}),
     });
   } catch (error) {
     return backendFailure(error);

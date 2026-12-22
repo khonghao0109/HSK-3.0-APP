@@ -103,6 +103,16 @@ export function parseRagEvent(json: string): RagEvent | null {
 }
 
 /**
+ * The class of a failed call, for the log: a message could carry the URL or a
+ * piece of the payload. `.name` is read off the value, `instanceof Error` does
+ * not hold for errors of another realm.
+ */
+export const errorClass = (error: unknown): string =>
+  typeof error === 'object' && error !== null && 'name' in error
+    ? String(error.name).replace(/[^A-Za-z]/gu, '')
+    : typeof error;
+
+/**
  * The only caller of `rag-api` `POST /internal/v1/chat`. It always ends with
  * a `result` or an `error` event, except when `signal` (the learner went
  * away) aborted the call: then it just ends.
@@ -176,15 +186,8 @@ export class AiRagClient {
         yield failure('timeout');
         return;
       }
-      // The class only: a message could carry the URL or a piece of the
-      // payload. `.name` is read off the value, `instanceof Error` does not
-      // hold for errors of another realm.
-      const name =
-        typeof error === 'object' && error !== null && 'name' in error
-          ? String(error.name).replace(/[^A-Za-z]/gu, '')
-          : typeof error;
       this.logger.error(
-        `rag-api call failed (code=rag_call_failed error=${name})`,
+        `rag-api call failed (code=rag_call_failed error=${errorClass(error)})`,
       );
       yield failure('unavailable');
     }

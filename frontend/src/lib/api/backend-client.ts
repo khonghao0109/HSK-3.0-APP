@@ -31,7 +31,7 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/admin\/cms\/exercises\/\d+\/archive$/,
   // M3.8a Pha B: admin video CMS (A.8c, A.8d).
   /^\/api\/v1\/admin\/cms\/videos(?:\?[^#]*)?$/,
-  /^\/api\/v1\/admin\/cms\/videos\/subtitles\/(?:parse|preview)$/,
+  /^\/api\/v1\/admin\/cms\/videos\/subtitles\/(?:parse|preview|draft-from-youtube)$/,
   /^\/api\/v1\/admin\/cms\/videos\/\d+$/,
   /^\/api\/v1\/admin\/cms\/videos\/\d+\/(?:revisions|archive)$/,
   /^\/api\/v1\/admin\/cms\/videos\/\d+\/revisions\/\d+\/(?:reviews|publish)$/,
@@ -259,6 +259,8 @@ type RequestOptions = {
   body?: unknown;
   /** Sent as `Idempotency-Key` (docs/api/api.md §A.7). */
   idempotencyKey?: string;
+  /** Replaces the client's timeout for a call known to be slow. */
+  timeoutMs?: number;
 };
 
 function isAllowedPath(path: string): boolean {
@@ -342,7 +344,10 @@ export function createBackendClient(options: ClientOptions) {
       const requestId = requestIdFactory();
       const forwardedFor = await options.forwardedFor?.();
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), options.timeoutMs);
+      const timer = setTimeout(
+        () => controller.abort(),
+        request.timeoutMs ?? options.timeoutMs,
+      );
       try {
         const headers = new Headers({
           accept: 'application/json',

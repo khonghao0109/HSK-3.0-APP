@@ -11,6 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 
 import { Roles } from '../../../common/decorators/roles.decorator';
@@ -32,19 +33,23 @@ import {
   VideoReviewResultDto,
 } from '../dto/video-authoring.dto';
 import {
+  DraftVideoSubtitlesDto,
   ParseVideoSubtitlesDto,
   PreviewVideoSubtitlesDto,
+  VideoSubtitlesDraftDto,
   VideoSubtitlesResultDto,
 } from '../dto/video-subtitles.dto';
 import { ParsePositiveIntPipe } from '../pipes/parse-positive-int.pipe';
 
 import { VideoAuthoringService } from './video-authoring.service';
+import { VideoSubtitleDraftService } from './video-subtitle-draft.service';
 import { VideoSubtitlesService } from './video-subtitles.service';
 
 type AuthenticatedRequest = Request & { user: CmsActor };
 
 /**
- * M3.8a video CMS. Same guards and default throttler as CmsController.
+ * M3.8a video CMS. Same guards and default throttler as CmsController
+ * (the YouTube draft has its own limit).
  * Static `videos/subtitles/*` routes stay above every `videos/:videoId` route.
  */
 @Controller('admin/cms')
@@ -55,6 +60,7 @@ export class VideoAuthoringController {
   constructor(
     private readonly subtitles: VideoSubtitlesService,
     private readonly videos: VideoAuthoringService,
+    private readonly drafts: VideoSubtitleDraftService,
   ) {}
 
   @Post('videos/subtitles/parse')
@@ -64,6 +70,17 @@ export class VideoAuthoringController {
     @Body() dto: ParseVideoSubtitlesDto,
   ) {
     return this.subtitles.parse(request.user, dto);
+  }
+
+  /** M3.8d (Q561): 10 drafts an hour per admin; each one is a Gemini call. */
+  @Post('videos/subtitles/draft-from-youtube')
+  @Throttle({ default: { limit: 10, ttl: 60 * 60 * 1000 } })
+  @ApiEnvelope(VideoSubtitlesDraftDto)
+  draftSubtitles(
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: DraftVideoSubtitlesDto,
+  ) {
+    return this.drafts.draft(request.user, dto);
   }
 
   @Post('videos/subtitles/preview')

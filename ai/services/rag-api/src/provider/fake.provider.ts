@@ -11,6 +11,8 @@ import {
   type EmbedText,
   ProviderError,
   type ProviderErrorCode,
+  type VideoSubtitleDraft,
+  type VideoSubtitleDraftLine,
 } from './chat-provider';
 
 /** One scripted answer; a field left out is what the default reply does. */
@@ -42,13 +44,32 @@ export type FakeScript = {
    * scripts the fake of another process; AI_FAKE_SCRIPT_FILE of env.ts).
    */
   turnsFile?: string;
-  /** `chat` and `embed` both fail with this code. */
+  /** The lines of `draftVideoSubtitles`. Default: SAMPLE_DRAFT. */
+  draft?: VideoSubtitleDraftLine[];
+  /** `chat`, `embed` and `draftVideoSubtitles` all fail with this code. */
   error?: ProviderErrorCode;
   /** `chat` yields `afterDeltas` deltas, then fails with `code`. */
   chatError?: { code: ProviderErrorCode; afterDeltas: number };
   /** `embed` answers `afterCalls` times, then always fails with `code`. */
   embedFailure?: { afterCalls: number; code: ProviderErrorCode };
 };
+
+const SAMPLE_DRAFT: VideoSubtitleDraftLine[] = [
+  {
+    startMs: 1000,
+    endMs: 3000,
+    hanzi: '你好！',
+    pinyin: 'nǐ hǎo!',
+    meaningVi: 'Xin chào!',
+  },
+  {
+    startMs: 3000,
+    endMs: 6000,
+    hanzi: '我想喝茶。',
+    pinyin: 'wǒ xiǎng hē chá.',
+    meaningVi: 'Tôi muốn uống trà.',
+  },
+];
 
 /**
  * Deterministic stand-in for tests and for running the stack without a key
@@ -63,7 +84,21 @@ export class FakeProvider implements ChatProvider {
    */
   readonly chatInputs: ChatInput[] = [];
 
+  /** The links `draftVideoSubtitles` was called with. */
+  readonly draftUrls: string[] = [];
+
   constructor(public script: FakeScript = {}) {}
+
+  async draftVideoSubtitles(
+    youtubeUrl: string,
+    signal: AbortSignal,
+  ): Promise<VideoSubtitleDraft> {
+    await Promise.resolve();
+    signal.throwIfAborted();
+    this.draftUrls.push(youtubeUrl);
+    if (this.script.error) throw new ProviderError(this.script.error, 1);
+    return { lines: this.script.draft ?? SAMPLE_DRAFT, attempts: 1 };
+  }
 
   async *chat(input: ChatInput, signal: AbortSignal): AsyncIterable<ChatChunk> {
     await Promise.resolve();

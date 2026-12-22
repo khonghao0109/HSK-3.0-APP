@@ -115,6 +115,30 @@ describe('FakeProvider', () => {
     expect(provider.embedCalls).toBe(2);
   });
 
+  it('drafts sample subtitles, or the scripted lines, or fails (M3.8d)', async () => {
+    const url = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+    const provider = new FakeProvider();
+    const sample = await provider.draftVideoSubtitles(url, signal);
+    expect(sample.attempts).toBe(1);
+    expect(sample.lines.length).toBeGreaterThan(1);
+    expect(provider.draftUrls).toEqual([url]);
+    const line = {
+      startMs: 0,
+      endMs: 1,
+      hanzi: '一',
+      pinyin: null,
+      meaningVi: null,
+    };
+    provider.script = { draft: [line] };
+    expect((await provider.draftVideoSubtitles(url, signal)).lines).toEqual([
+      line,
+    ]);
+    provider.script = { error: 'video_unsupported' };
+    await expect(
+      provider.draftVideoSubtitles(url, signal),
+    ).rejects.toMatchObject({ code: 'video_unsupported', attempts: 1 });
+  });
+
   describe('chat scripting (M7.4c5)', () => {
     const prompt = (blocks: string[]): ChatInput => ({
       ...input,

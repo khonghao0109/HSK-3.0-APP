@@ -1999,14 +1999,15 @@ trả từ `published`.
 
 ### A.8c Admin CMS — Video YouTube: phụ đề (M3.8a Pha A1)
 
-Hai route chỉ đọc cho màn soạn video: kiểm phụ đề, tách từ theo từ điển, **không ghi gì**.
-Guard và throttler như A.8 (`admin`, mặc định 120/phút). CRUD, duyệt và xuất bản video ở
+Ba route chỉ đọc cho màn soạn video: kiểm phụ đề, tách từ theo từ điển, **không ghi gì**.
+Guard và throttler như A.8 (`admin`, mặc định 120/phút); riêng `draft-from-youtube` là 10/giờ. CRUD, duyệt và xuất bản video ở
 Pha A2; API người học ở Pha A3.
 
 | Method | Path | Body | `data` |
 | --- | --- | --- | --- |
 | `POST` | `/admin/cms/videos/subtitles/parse` | `{ srt }`: chuỗi SRT dán từ ô "Dán SRT", 1–90 000 byte UTF-8 (Q425) | `VideoSubtitlesResult` |
 | `POST` | `/admin/cms/videos/subtitles/preview` | `{ lines: [{ startMs, endMs, hanzi, pinyin?, meaningVi? }] }` 1–400 dòng (Q425) | `VideoSubtitlesResult` |
+| `POST` | `/admin/cms/videos/subtitles/draft-from-youtube` | `{ youtubeUrl }`: 1–2 048 ký tự, cùng dạng link như A.8d (M3.8d, Q561) | `VideoSubtitlesResult` + `issues: [{ line, code }]` |
 
 `VideoSubtitlesResult`: `{ lines: [{ lineIndex, startMs, endMs, hanzi, pinyin, meaningVi }],
 words: [{ hanzi, wordId, levelId, levelCode, pinyin, meaningVi, occurrences, status }],
@@ -2046,6 +2047,33 @@ Lỗi:
   `SRT_TOO_LARGE`, `SRT_TIMING_INVALID`, `NO_LINES`, `TOO_MANY_LINES` (ở dòng thứ 401),
   `LINE_TIME_OUT_OF_RANGE`, `LINE_END_NOT_AFTER_START`, `LINE_OUT_OF_ORDER`, `LINE_OVERLAP`,
   `LINE_TEXT_EMPTY`, `LINE_TEXT_TOO_LONG`.
+
+Bản nháp từ YouTube (`draft-from-youtube`, M3.8d, Q561): backend gọi `rag-api`, `rag-api` gửi link cho
+Gemini và nhận về chữ Hán, pinyin, nghĩa Việt kèm mốc thời gian. Kết quả là bản nháp để điền vào bảng;
+không tạo bản sửa, không gửi duyệt, không xuất bản.
+- Dòng sai luật **vẫn nằm trong `lines`** và được nêu ở `issues` (cùng `code` với
+  `VIDEO_SUBTITLES_INVALID`, `line` là `lineIndex`), trả `201`. Khác SRT (`422`, không trả dòng): nội dung
+  SRT còn trong ô dán, còn bản nháp mất 1–2 phút để tạo nên không bỏ đi. Hơn 400 dòng: trả đủ dòng, kèm
+  `TOO_MANY_LINES`. Gửi duyệt vẫn chặn mọi dòng sai như A.8d.
+- Cờ `VIDEO_SUBTITLE_DRAFT_ENABLED` (mặc định `false`) độc lập với `AI_CHAT_ENABLED`; dùng chung
+  `AI_RAG_URL`, `AI_RAG_SHARED_SECRET`.
+- Hạn mức **10 lượt/giờ/admin** (throttler PostgreSQL, mọi request được tính, kể cả lượt lỗi).
+- Thời hạn: `rag-api` cho Gemini 170 giây (gồm một lần thử lại), backend 180 giây, BFF 190 giây, đủ cho
+  video khoảng 20 phút theo dự tính (**chưa đo với Gemini thật**). Không kiểm độ dài video trước; câu trả
+  lời chạm trần 65 536 token là `VIDEO_UNSUPPORTED`. Proxy đứng trước có thể cắt sớm hơn: Cloudflare mặc
+  định 125 giây (`524`).
+- Chỉ video YouTube công khai; video riêng tư hoặc không công khai (unlisted) không đọc được.
+
+| HTTP | `error.code` | Khi nào |
+| --- | --- | --- |
+| 422 | `VIDEO_URL_INVALID` | link không đúng dạng; không gọi `rag-api` |
+| 422 | `VIDEO_UNSUPPORTED` | Gemini từ chối video: riêng tư, không còn, bị chặn hoặc quá dài. Đoán theo lời lỗi (ADR-010 mục 8); mọi video đều nhận mã này thì xem `upstream` trong log của `rag-api` |
+| 422 | `VIDEO_SUBTITLES_INVALID` (`NO_LINES`) | không có lời tiếng Trung |
+| 429 | `TOO_MANY_REQUESTS` | quá 10 lượt/giờ |
+| 503 | `VIDEO_SUBTITLE_DRAFT_DISABLED` | cờ tắt |
+| 503 | `AI_PROVIDER_BUSY` | provider bận, hết hạn mức hoặc không gọi được `rag-api`; có thể kèm `details.retryAfterSeconds` |
+| 503 | `AI_DISABLED` | key hoặc model cấu hình sai |
+| 504 | `VIDEO_SUBTITLE_DRAFT_TIMEOUT` | quá thời hạn |
 
 Tách từ (`words`): từ điển là `Word` `published`, chưa xoá. Từ có `WordLevel` (Level chưa xoá)
 tạo lexicon HSK; `segmentForLevel` tách từng cụm chữ Hán với đích HSK 7–9. Từ điển không cấp
@@ -2110,7 +2138,7 @@ TL chấp nhận ở A2), một transaction, khoá `FOR UPDATE` dòng `Video`: c
 toàn bộ dòng và từ live. Xuất bản lại đúng bản đang live → `idempotent: true`.
 
 Lỗi: `400` DTO; `403` không phải admin; `404` video hoặc bản sửa không có; `503` khi tra từ điển hết
-thời gian chờ hoặc mất kết nối (cả `subtitles/parse|preview` ở A.8c); `422 VIDEO_URL_INVALID`,
+thời gian chờ hoặc mất kết nối (cả `subtitles/parse|preview|draft-from-youtube` ở A.8c); `422 VIDEO_URL_INVALID`,
 `VIDEO_LEVEL_INVALID`, `VIDEO_SUBMIT_REQUIREMENTS`, `VIDEO_SUBTITLES_INVALID`; `409`:
 
 | `error.code` | Khi nào |
@@ -3050,7 +3078,7 @@ thêm `meta` là object phân trang; `meta` của backend không ra browser.
 | `/api/admin/media/ingestions/:ingestionId/cleanup` | `POST` | Dọn dẹp lượt tải (M5.2b, TL-50): kiểm `Origin` → 403, id `^[1-9]\d{0,9}$` và ≤ 2 147 483 647 → 400, cookie admin → 401 rồi `POST` không body tới backend; thành công trả `201` + `no-store`; giữ status và `code` lỗi của backend (`503` `MEDIA_CLEANUP_REQUIRED`/`MEDIA_CLEANUP_OUTCOME_UNKNOWN`, `409`); lỗi khác hay phản hồi lệch shape → `503` |
 | `/api/admin/media/:id/access`, `/content` | `GET` | Xem trước media ở trang chi tiết (TL-54): cùng handler với `/api/learner/media/:id/*` nhưng đọc cookie `hsk_admin_session` và trả `src` `/api/admin/media/:id/content?expires=&signature=`; TTL grant admin = `MEDIA_ACCESS_TTL_SECONDS` |
 | `/api/admin/exercise-imports/preview` | `POST` | Preview nhập bài tập (M5.1b2): kiểm `Origin` → 403, cookie admin → 401, body > 102 400 byte → 413, JSON hỏng → 400 rồi chuyển tiếp `/admin/cms/exercise-imports/preview`; giữ `code`/`details` của backend |
-| `/api/admin/videos`, `/api/admin/videos/:videoId` (`PATCH`), `/subtitles/parse`, `/subtitles/preview`, `/:videoId/revisions`, `/:videoId/revisions/:revisionId/reviews`, `/:videoId/revisions/:revisionId/publish`, `/:videoId/archive` | `POST`/`PATCH` | Video CMS (M3.8a Pha B, A.8c/A.8d): kiểm `Origin` → 403, id `^[1-9]\d{0,9}$` và ≤ 2 147 483 647 → 400, cookie admin → 401, body > 102 400 byte (như giới hạn JSON của backend; `Content-Length` khai báo hoặc đọc thật) → `413 PAYLOAD_TOO_LARGE` (M3.8b C0 V1), JSON hỏng hay Zod strict sai → 400, rồi chuyển tiếp. Trả `{ videoId, revisionId?, idempotent }`, `{ idempotent }` (đánh giá) hoặc `{ lines, words }` (tách SRT/xem trước); giữ status và `code` của backend. Màn soạn đo `TextEncoder` trên đúng JSON sẽ gửi (gửi duyệt, xem trước, tách SRT) và chặn trước với câu "Bản sửa vượt 100 KB. Hãy rút gọn nghĩa hoặc chia video thành nhiều phần." |
+| `/api/admin/videos`, `/api/admin/videos/:videoId` (`PATCH`), `/subtitles/parse`, `/subtitles/preview`, `/subtitles/draft-from-youtube`, `/:videoId/revisions`, `/:videoId/revisions/:revisionId/reviews`, `/:videoId/revisions/:revisionId/publish`, `/:videoId/archive` | `POST`/`PATCH` | Video CMS (M3.8a Pha B, A.8c/A.8d): kiểm `Origin` → 403, id `^[1-9]\d{0,9}$` và ≤ 2 147 483 647 → 400, cookie admin → 401, body > 102 400 byte (như giới hạn JSON của backend; `Content-Length` khai báo hoặc đọc thật) → `413 PAYLOAD_TOO_LARGE` (M3.8b C0 V1), JSON hỏng hay Zod strict sai → 400, rồi chuyển tiếp. Trả `{ videoId, revisionId?, idempotent }`, `{ idempotent }` (đánh giá) hoặc `{ lines, words }` (tách SRT/xem trước; bản nháp YouTube thêm `issues`, BFF chờ tối đa 190 giây); giữ status và `code` của backend. Màn soạn đo `TextEncoder` trên đúng JSON sẽ gửi (gửi duyệt, xem trước, tách SRT) và chặn trước với câu "Bản sửa vượt 100 KB. Hãy rút gọn nghĩa hoặc chia video thành nhiều phần." |
 | `/api/admin/videos/dictionary?q=` | `GET` | Bộ chọn gắn tay (Q467): cookie admin → 401, `q` 1–64 ký tự sau trim → 400, rồi `GET /dictionary?query=`; trả `[{ wordId, hanzi, pinyin, meaningVi, levelCode }]` (chỉ từ công khai) |
 | `/api/admin/exercise-imports` | `POST` | Commit nhập bài tập: như route preview, thêm header `Idempotency-Key` bắt buộc đúng `IDEMPOTENCY_KEY_PATTERN` (sai/thiếu → 400) và body > 102 400 byte → 413; chuyển key qua `RequestOptions.idempotencyKey` |
 | `/api/admin/word-imports/preview`, `/api/admin/word-imports` | `POST` | Nhập từ vựng (M5.4, A.8k): như hai route nhập bài tập; preview chuyển thêm `newWords`, `updatedWords`, `unchangedWords`, `hanVietKept` |

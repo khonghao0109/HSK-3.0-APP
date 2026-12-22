@@ -53,9 +53,7 @@ export class VideoSubtitlesService {
     return this.segment(lines);
   }
 
-  private async segment(
-    lines: SubtitleLine[],
-  ): Promise<VideoSubtitlesResultDto> {
+  async segment(lines: SubtitleLine[]): Promise<VideoSubtitlesResultDto> {
     const words = await this.dictionary.segment(lines);
     return {
       lines: lines.map((line, index) => ({ lineIndex: index + 1, ...line })),

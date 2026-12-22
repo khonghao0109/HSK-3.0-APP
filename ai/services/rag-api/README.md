@@ -18,6 +18,7 @@ danh (`userId`, `email`, `name`, `token`) ở bất kỳ tầng nào bị trả 
 | `GET /health` | còn sống hay không, không kiểm phụ thuộc |
 | `POST /internal/v1/retrieve` | truy xuất thuần (chat-spec §6.3) |
 | `POST /internal/v1/chat` | một lượt chat, trả luồng sự kiện |
+| `POST /internal/v1/video-subtitles/draft` | phụ đề nháp từ link YouTube cho admin (chat-spec §6.4) |
 
 ## `POST /internal/v1/chat`
 

@@ -306,6 +306,61 @@ describe('handleVideoMutation', () => {
     expect(backendRequest).not.toHaveBeenCalled();
   });
 
+  it('drafts subtitles from the link with a long timeout, keeping bad lines and codes (M3.8d)', async () => {
+    const draft = (body: unknown, cookie = true) =>
+      handleVideoMutation(
+        request(
+          'POST',
+          '/api/admin/videos/subtitles/draft-from-youtube',
+          body,
+          { cookie },
+        ),
+        { kind: 'draft' },
+      );
+    const youtubeUrl = 'https://youtu.be/dQw4w9WgXcQ';
+    expect((await draft({ youtubeUrl }, false)).status).toBe(401);
+    expect((await draft({ youtubeUrl, extra: 1 })).status).toBe(400);
+    expect((await draft({ youtubeUrl: '' })).status).toBe(400);
+    expect(backendRequest).not.toHaveBeenCalled();
+
+    // A line that breaks a rule still reaches the table.
+    const data = {
+      lines: [{ lineIndex: 1, ...LINE, startMs: -5, endMs: 0, pinyin: null }],
+      words: [],
+      issues: [{ line: 1, code: 'LINE_TIME_OUT_OF_RANGE' }],
+    };
+    backendRequest.mockResolvedValueOnce({
+      success: true,
+      data: { ...data, subtitleDurationMs: 0 },
+      meta,
+    });
+    const response = await draft({ youtubeUrl });
+    expect(response.status).toBe(200);
+    expect((await response.json()).data).toEqual(data);
+    expect(backendRequest).toHaveBeenCalledWith(
+      '/api/v1/admin/cms/videos/subtitles/draft-from-youtube',
+      {
+        token: 'test-token',
+        method: 'POST',
+        body: { youtubeUrl },
+        timeoutMs: 190_000,
+      },
+    );
+
+    backendRequest.mockRejectedValueOnce(
+      new BackendRequestError({
+        status: 504,
+        kind: 'unknown',
+        message: 'x',
+        retryable: true,
+        code: 'VIDEO_SUBTITLE_DRAFT_TIMEOUT',
+      }),
+    );
+    const late = await draft({ youtubeUrl });
+    expect(late.status).toBe(504);
+    expect((await late.json()).error.code).toBe('VIDEO_SUBTITLE_DRAFT_TIMEOUT');
+  });
+
   it('turns an unexpected backend payload into 503', async () => {
     backendRequest.mockResolvedValue({ success: true, data: {}, meta });
     expect(

@@ -22,6 +22,7 @@ import {
   VIDEO_SUBTITLE_MAX_MS,
   VIDEO_SUBTITLE_TEXT_MAX_LENGTH,
 } from '../video/subtitle-lines';
+import { YOUTUBE_URL_MAX_LENGTH } from '../video/youtube-url';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -55,6 +56,13 @@ export class ParseVideoSubtitlesDto {
   @IsString()
   @IsUtf8ByteLength(1, VIDEO_SRT_MAX_BYTES)
   srt!: string;
+}
+
+export class DraftVideoSubtitlesDto {
+  /** Same forms as `CreateVideoDto.youtubeUrl`; only the id is used. */
+  @IsString()
+  @Length(1, YOUTUBE_URL_MAX_LENGTH)
+  youtubeUrl!: string;
 }
 
 export class VideoSubtitleLineInputDto {
@@ -150,4 +158,19 @@ export class VideoSubtitlesResultDto {
 
   /** `endMs` of the last line (Q424: "thời lượng phụ đề"). */
   subtitleDurationMs!: number;
+}
+
+export class VideoSubtitleIssueDto {
+  /** 1-based line; null when the issue belongs to no single line. */
+  @ApiProperty({ type: Number, nullable: true })
+  line!: number | null;
+
+  /** Same codes as `VIDEO_SUBTITLES_INVALID` (api.md A.8c). */
+  code!: string;
+}
+
+/** M3.8d: a draft keeps the lines that break a rule, so none gets lost. */
+export class VideoSubtitlesDraftDto extends VideoSubtitlesResultDto {
+  @ApiProperty({ type: [VideoSubtitleIssueDto] })
+  issues!: VideoSubtitleIssueDto[];
 }

@@ -384,6 +384,8 @@ describe('ingestExport (pgvector)', () => {
           committed.push(rows[0].n);
           return fake.embed(texts, kind, abort);
         },
+        draftVideoSubtitles: (url, abort) =>
+          fake.draftVideoSubtitles(url, abort),
       };
       expect(await run(fixture, provider)).toMatchObject({ embedded: 12 });
       expect(sizes).toEqual(Array(12).fill(1));

@@ -545,6 +545,15 @@ describe('media environment validation', () => {
     });
   });
 
+  it('keeps subtitle drafts off by default (M3.8d)', () => {
+    const validate = (extra: Record<string, string>) =>
+      envValidationSchema.validate({ ...production, ...extra });
+    const name = 'VIDEO_SUBTITLE_DRAFT_ENABLED';
+    expect(validate({}).value).toMatchObject({ [name]: false });
+    expect(validate({ [name]: 'true' }).value).toMatchObject({ [name]: true });
+    expect(validate({ [name]: 'yes' }).error?.message).toContain(name);
+  });
+
   describe('AI chat gateway (M7.4c3, ADR-010 §7)', () => {
     const validate = (extra: Record<string, string>) =>
       envValidationSchema.validate({ ...production, ...extra });
