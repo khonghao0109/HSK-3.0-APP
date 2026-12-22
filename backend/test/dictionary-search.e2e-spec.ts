@@ -30,6 +30,7 @@ describe('Dictionary search E2E (M2.B14)', () => {
     created: boolean;
   };
   const manyIds: number[] = [];
+  const fillIds: number[] = [];
 
   // Queries accept letters only, so the run tag is spelled with a-j.
   const tag = String(Date.now())
@@ -379,6 +380,66 @@ describe('Dictionary search E2E (M2.B14)', () => {
       pinyin: `${pinyinPrefix}both`,
       meaningEn: `${pinyinPrefix}both meaning`,
     });
+    // Q566: hyphens and spaces inside a Latin compound do not matter, and an
+    // exact meaning ranks before a pinyin guess.
+    words.wifi = await createWord({
+      hanzi: '无线网络',
+      pinyin: `wú xiàn wǎng luò ${tag}`,
+      meaningEn: 'wireless network; Wi-Fi',
+    });
+    words.wifiHotspot = await createWord({
+      hanzi: '无线热点',
+      pinyin: `wú xiàn rè diǎn ${tag}`,
+      meaningEn: 'Wi-Fi hotspot',
+    });
+    words.xinchaoPinyin = await createWord({
+      hanzi: '新潮',
+      pinyin: `xīn cháo ${tag}`,
+      pinyinNormalized: 'xin chao',
+      meaningEn: 'modern; fashionable',
+      levelId: hsk1.id,
+    });
+    words.greeting = await createWord({
+      hanzi: '你好',
+      pinyin: `nǐ hǎo ${tag}`,
+      meaningEn: 'hello; hi',
+      meaningVi: 'xin chào',
+      levelId: hsk3.id,
+    });
+    words.thanks = await createWord({
+      hanzi: '谢谢',
+      pinyin: `xiè xie ${tag}`,
+      meaningEn: 'to thank; thanks',
+      meaningVi: 'cảm ơn',
+    });
+    words.phone = await createWord({
+      hanzi: '电话',
+      pinyin: `diàn huà ${tag}`,
+      meaningEn: 'telephone; phone call; phone number',
+      meaningVi: 'điện thoại',
+    });
+    words.hanyu = await createWord({
+      hanzi: '汉语',
+      pinyin: `hàn yǔ ${tag}`,
+      pinyinNormalized: 'han yu',
+      meaningEn: 'Chinese language',
+    });
+    words.hanyuMeaning = await createWord({
+      pinyin: `${pinyinPrefix}hanyupinyin`,
+      meaningEn: 'hanyu pinyin romanization',
+    });
+    for (let index = 0; index < 20; index += 1) {
+      fillIds.push(
+        await createWord({
+          pinyin: `${pinyinPrefix}fill${String.fromCharCode(97 + index)}`,
+          meaningEn: `fill pinyin ${index}`,
+        }),
+      );
+    }
+    words.fillExact = await createWord({
+      pinyin: `${pinyinPrefix}exactfill`,
+      meaningEn: `${pinyinPrefix}fill`,
+    });
     for (let index = 0; index < 22; index += 1) {
       manyIds.push(
         await createWord({
@@ -625,6 +686,45 @@ describe('Dictionary search E2E (M2.B14)', () => {
     expect(ids[0]).toBe(words.visible);
     expect(ids).not.toContain(words.draft);
     expect(ids).not.toContain(words.impure);
+  });
+
+  it.each(['wifi', 'wi-fi', 'Wi-Fi', 'wi fi'])(
+    'finds 无线网络 and 无线热点 for %j: hyphens and spaces do not matter (Q566)',
+    async (query) => {
+      const ids = idsOf(await search(query));
+      expect(ids).toContain(words.wifi);
+      expect(ids).toContain(words.wifiHotspot);
+    },
+  );
+
+  it('lists an exact Vietnamese meaning before a pinyin match (Q566)', async () => {
+    const ids = idsOf(await search('xin chào'));
+    expect(ids.indexOf(words.greeting)).toBe(0);
+    expect(ids).toContain(words.xinchaoPinyin);
+    // Without an exact meaning the pinyin reading still leads.
+    expect(idsOf(await search('xinchao'))[0]).toBe(words.xinchaoPinyin);
+  });
+
+  it.each([
+    ['hello', 'greeting'],
+    ['cảm ơn', 'thanks'],
+    ['phone', 'phone'],
+    ['điện thoại', 'phone'],
+  ])('keeps the first result for the meaning %j (Q566)', async (query, key) => {
+    expect(idsOf(await search(query))[0]).toBe(words[key]);
+  });
+
+  it('lists an exact meaning first even when pinyin fills 20 (Q566)', async () => {
+    const ids = idsOf(await search(`${pinyinPrefix}fill`));
+    expect(ids).toEqual([words.fillExact, ...fillIds.slice(0, 19)]);
+  });
+
+  it('keeps pinyin before a meaning that only starts with the query (Q566)', async () => {
+    const ids = idsOf(await search('hanyu'));
+    expect(ids.indexOf(words.hanyu)).toBeGreaterThanOrEqual(0);
+    expect(ids.indexOf(words.hanyu)).toBeLessThan(
+      ids.indexOf(words.hanyuMeaning),
+    );
   });
 
   it('finds a word containing the hanzi when no word starts with it', async () => {

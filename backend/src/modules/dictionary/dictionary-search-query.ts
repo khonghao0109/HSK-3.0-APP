@@ -20,6 +20,12 @@ export type DictionarySearchQuery =
       pinyinTonePattern: string | null;
       /** Substring of a normalized meaning; null below 2 characters. */
       meaning: string | null;
+      /**
+       * `meaning` without hyphens and spaces, matched against a meaning with
+       * its hyphens dropped, so "wifi", "wi-fi" and "wi fi" find "wi-fi"
+       * (Q566); null below 2 characters.
+       */
+      meaningCompact: string | null;
       /** Accented form for rows normalized by the P0 backfill (keeps marks). */
       legacyMeaning: string | null;
     };
@@ -31,7 +37,7 @@ const PINYIN_QUERY = /^[a-zA-Z1-5:' ]+$/;
 // The four pinyin tone marks and the ü diaeresis, as NFD combining marks.
 // Other marks (Vietnamese dot below, hook, circumflex…) keep a query meaning-only.
 const PINYIN_MARKS = /\u0300|\u0301|\u0304|\u030c|\u0308/g;
-const LATIN_QUERY = /^[\p{Script=Latin}1-5' :]+$/u;
+const LATIN_QUERY = /^[\p{Script=Latin}1-5' :-]+$/u;
 
 /** Sorts a raw `?query=` into the lookups `GET /dictionary` runs (A.5). */
 export function classifyDictionaryQuery(raw: unknown): DictionarySearchQuery {
@@ -53,12 +59,14 @@ export function classifyDictionaryQuery(raw: unknown): DictionarySearchQuery {
     query.normalize('NFD').replace(PINYIN_MARKS, ''),
   );
   const searchMeaning = meaning.length >= 2;
+  const compact = meaning.replace(/[ -]/g, '');
   const accented = /[^ -~]/.test(query);
   return {
     kind: 'latin',
     pinyinPrefix: isPinyin ? normalizePinyin(query).replace(/ /g, '') : null,
     pinyinTonePattern: isPinyin ? pinyinTonePattern(query) : null,
     meaning: searchMeaning ? meaning : null,
+    meaningCompact: searchMeaning && compact.length >= 2 ? compact : null,
     legacyMeaning:
       searchMeaning && accented
         ? query.toLowerCase().replace(/ +/g, ' ')

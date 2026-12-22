@@ -69,6 +69,8 @@ const WORD_RESOURCE_TYPE = 'word';
 
 const SEARCH_LIMIT = 20;
 
+type MeaningRow = { id: number; exact: boolean };
+
 const STROKE_SOURCE_SELECT = {
   code: true,
   name: true,
@@ -84,23 +86,33 @@ const SEARCH_WORD_INCLUDE = {
 } as const satisfies Prisma.WordInclude;
 
 /**
- * Group 2 of a Latin query: words not in `excludedIds` with a meaning column
- * that matches at a word start (A.5), exact matches first, then words with a
- * public Level, then the shortest matching meaning, then id.
+ * Meaning matches of a Latin query, `exact` first: words with a meaning
+ * column that matches at a word start (A.5), or that matches `compact` once
+ * its hyphens are dropped (Q566), then words with a public Level, then the
+ * shortest matching meaning, then id. `exactOnly` keeps the exact matches,
+ * which the btree indexes on the normalized columns find cheaply.
  */
 function meaningSearchSql(
   meaning: string,
   legacyMeaning: string | null,
-  excludedIds: number[],
+  compact: string | null,
   limit: number,
+  exactOnly = false,
 ): Prisma.Sql {
   const matches = meaningColumnMatchSql;
   const vi = Prisma.sql`m."meaningViNormalized"`;
   const en = Prisma.sql`m."meaningEnNormalized"`;
   const exactValues = [meaning, `to ${meaning}`];
 
-  const viMatch = matches(vi, meaning);
-  const enMatch = matches(en, meaning);
+  // Same expression as the *_nohyphen_trgm_idx indexes, so the LIKE uses them.
+  const noHyphen = (column: Prisma.Sql) =>
+    Prisma.sql`replace(${column}, '-', '')`;
+  const orCompact = (match: Prisma.Sql, column: Prisma.Sql) =>
+    compact
+      ? Prisma.sql`(${match} OR ${matches(noHyphen(column), compact)})`
+      : match;
+  const viMatch = orCompact(matches(vi, meaning), vi);
+  const enMatch = orCompact(matches(en, meaning), en);
   // shortcut: rows normalized by the P0 backfill keep their accents and only
   // match an accented query; backfill them with normalizeMeaning when M1.2a
   // imports Vietnamese meanings.
@@ -119,12 +131,12 @@ function meaningSearchSql(
     WITH matched AS (
       SELECT m."wordId", bool_or(COALESCE(${exact}, false)) AS exact, min(${matchedLength}) AS len
       FROM "WordMeaning" m
-      WHERE ${anyMatch}
+      WHERE ${exactOnly ? exact : anyMatch}
       GROUP BY m."wordId"
     )
-    SELECT w."id" FROM matched
+    SELECT w."id", matched.exact FROM matched
     JOIN "Word" w ON w."id" = matched."wordId"
-    WHERE ${PUBLIC_WORD_SQL} AND w."id" <> ALL(${excludedIds}::int[])
+    WHERE ${PUBLIC_WORD_SQL}
     ORDER BY matched.exact DESC, ${MIN_PUBLIC_LEVEL_ORDER_SQL} ASC NULLS LAST, matched.len, w."id"
     LIMIT ${limit}`;
 }
@@ -183,11 +195,14 @@ export class DictionaryService {
           LIMIT ${SEARCH_LIMIT}`);
       }
     } else {
-      // Group 1 (R6): exact > prefix on the compact pinyin key, then Level and
-      // length; Group 2 fills the rest with words matched only by a
-      // meaning (A.5); a trigram match only when nothing else hits (typo rescue).
+      // Q566: words with an exact meaning come first; then group 1 (R6):
+      // exact > prefix on the compact pinyin key, then Level and length;
+      // the other meaning matches (A.5) fill the rest; a trigram match only
+      // when nothing else hits (typo rescue). When pinyin fills the limit,
+      // only exact meanings are looked up (btree), so a short query like
+      // "ma" still skips the word-start meaning scan.
       const key = query.pinyinPrefix;
-      ids = key
+      const pinyinIds = key
         ? await this.searchIds(Prisma.sql`
             SELECT w."id" FROM "Word" w
             WHERE ${PUBLIC_WORD_SQL}
@@ -197,19 +212,28 @@ export class DictionaryService {
               ${PINYIN_RANK_SQL}
             LIMIT ${SEARCH_LIMIT}`)
         : [];
-      if (query.meaning && ids.length < SEARCH_LIMIT) {
-        ids = [
-          ...ids,
-          ...(await this.searchIds(
+      // Twice the limit: up to 20 rows shared with pinyin still leave enough.
+      const meaningRows = query.meaning
+        ? await this.prisma.$queryRaw<MeaningRow[]>(
             meaningSearchSql(
               query.meaning,
               query.legacyMeaning,
-              ids,
-              SEARCH_LIMIT - ids.length,
+              query.meaningCompact,
+              2 * SEARCH_LIMIT,
+              pinyinIds.length >= SEARCH_LIMIT,
             ),
-          )),
-        ];
-      }
+          )
+        : [];
+      const exactIds = meaningRows
+        .filter((row) => row.exact)
+        .map((row) => row.id);
+      ids = [
+        ...new Set([
+          ...exactIds,
+          ...pinyinIds,
+          ...meaningRows.map((row) => row.id),
+        ]),
+      ].slice(0, SEARCH_LIMIT);
       if (key && key.length >= 3 && ids.length === 0) {
         ids = await this.searchIds(Prisma.sql`
           SELECT w."id" FROM "Word" w
