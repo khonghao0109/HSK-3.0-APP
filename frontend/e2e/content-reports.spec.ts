@@ -51,6 +51,8 @@ async function audit(page: Page, scope: string) {
 /** No sideways scroll at any width, and every control of `scope` tall enough. */
 async function fits(page: Page, scope: string, minHeight = 44) {
   const size = page.viewportSize();
+  // The dialog enters at scale(0.98): a 44px button measures 43 mid entrance.
+  await settled(page);
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 });
     const { overflow, small } = await page.evaluate(
