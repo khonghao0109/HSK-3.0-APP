@@ -33,7 +33,45 @@ describe('classifyDictionaryQuery', () => {
       pinyinPrefix: 'xue',
       pinyinTonePattern: '^x[1-5]?u[1-5]?e2',
       meaning: 'xue2',
+      meaningCompact: 'xue2',
       legacyMeaning: null,
+    });
+  });
+
+  it.each([
+    ['wifi', 'wifi', 'wifi'],
+    ['wi-fi', 'wi-fi', 'wifi'],
+    ['Wi-Fi', 'wi-fi', 'wifi'],
+    ['wi fi', 'wi fi', 'wifi'],
+    ['  Wi - Fi ', 'wi - fi', 'wifi'],
+  ])(
+    'reads %j as meaning %j with hyphens and spaces dropped as %j (Q566)',
+    (query, meaning, meaningCompact) => {
+      expect(classifyDictionaryQuery(query)).toMatchObject({
+        kind: 'latin',
+        meaning,
+        meaningCompact,
+      });
+    },
+  );
+
+  it('keeps a hyphenated query off the pinyin path (Q566)', () => {
+    expect(classifyDictionaryQuery('wi-fi')).toMatchObject({
+      pinyinPrefix: null,
+      pinyinTonePattern: null,
+    });
+  });
+
+  it('drops a compact form shorter than 2 characters (Q566)', () => {
+    expect(classifyDictionaryQuery('--')).toMatchObject({
+      kind: 'latin',
+      meaning: '--',
+      meaningCompact: null,
+    });
+    expect(classifyDictionaryQuery('-')).toMatchObject({
+      kind: 'latin',
+      meaning: null,
+      meaningCompact: null,
     });
   });
 
@@ -47,6 +85,7 @@ describe('classifyDictionaryQuery', () => {
       pinyinPrefix: null,
       pinyinTonePattern: null,
       meaning: 'hoc tap',
+      meaningCompact: 'hoctap',
       legacyMeaning: 'học tập',
     });
   });
@@ -63,6 +102,7 @@ describe('classifyDictionaryQuery', () => {
       pinyinPrefix: 'h',
       pinyinTonePattern: null,
       meaning: null,
+      meaningCompact: null,
       legacyMeaning: null,
     });
   });

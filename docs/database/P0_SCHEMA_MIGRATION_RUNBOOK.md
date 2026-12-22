@@ -2255,3 +2255,17 @@ Migration `20261219090000_kokoro_audio_data_source`: một `INSERT … ON CONFLI
 - Rủi ro: chỉ thêm hai dòng, không khoá bảng lớn; chạy lại không đổi gì.
 - Rollback: forward-only. Không xoá dòng khi đã có `Media` trỏ tới (trigger `DataSource_media_provenance_guard`).
 - Kiểm sau chạy: `SELECT count(*) FROM "DataSource" WHERE code LIKE 'HSK30_TTS_KOKORO_%'` ra `2`.
+
+## 62. Tra nghĩa bỏ qua gạch nối — index trigram trên `replace(<nghĩa>, '-', '')` (Q566)
+
+Migration `20261222090000_meaning_search_hyphen_trgm`: hai `CREATE INDEX … USING gin ((replace("meaningViNormalized"|"meaningEnNormalized", '-', '')) gin_trgm_ops)`
+trên `WordMeaning`. Không đổi cột, không ghi dữ liệu, không backfill (index tính từ cột sẵn có).
+
+- Mục đích: `GET /dictionary` so query bỏ gạch nối/khoảng trắng với nghĩa đã bỏ `-` (A.5); biểu thức trong SQL phải giữ đúng
+  `replace(<cột>, '-', '')` để planner dùng index.
+- Khoá: `CREATE INDEX` (không `CONCURRENTLY`, Prisma chạy migration trong transaction) chặn ghi `WordMeaning` trong lúc dựng; chưa đo
+  thời gian dựng trên dữ liệu thật (CC-CEDICT khoảng 120 000 nghĩa). Chạy ngoài giờ import nghĩa.
+- Rollback: forward-only bằng migration mới `DROP INDEX "WordMeaning_meaningViNormalized_nohyphen_trgm_idx", "WordMeaning_meaningEnNormalized_nohyphen_trgm_idx"`;
+  app cũ không dùng hai index này. App mới chạy trên DB thiếu index vẫn đúng nhưng quét cả bảng ở mỗi lần tra nghĩa.
+- Kiểm sau chạy: `SELECT count(*) FROM pg_indexes WHERE indexname LIKE 'WordMeaning_%_nohyphen_trgm_idx'` ra `2`.
+- Kiểm tự động: `test/dictionary-search.e2e-spec.ts`.
