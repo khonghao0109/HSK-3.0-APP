@@ -276,8 +276,8 @@ export default function OcrScreen() {
             <View style={styles.drawTools}>
               <Button label="Hoàn tác" size="md" variant="outline" leading={<Icon name="rotate-ccw" size={18} color={semantic.textStrong} />} disabled={strokes.length === 0} style={styles.action} onPress={() => draw(strokes.slice(0, -1))} />
               <Button
-                label="Xóa"
-                accessibilityLabel="Xóa nét đã viết"
+                label="Xoá"
+                accessibilityLabel="Xoá nét đã viết"
                 size="md"
                 variant="outline"
                 leading={<Icon name="trash" size={18} color={semantic.textStrong} />}
@@ -328,7 +328,7 @@ export default function OcrScreen() {
             </Text>
           ) : null}
           <View style={styles.actions}>
-            <Button label="Xóa" size="md" variant="outline" disabled={busy} style={styles.action} onPress={() => draw([])} />
+            <Button label="Xoá" size="md" variant="outline" disabled={busy} style={styles.action} onPress={() => draw([])} />
             <Button label="Tra cứu từ điển" size="md" disabled={!wanted || busy} style={styles.action} onPress={() => void lookUp()} />
           </View>
         </View>

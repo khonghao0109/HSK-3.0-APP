@@ -137,7 +137,7 @@ describe('writing', () => {
     await start();
     await stroke(1000);
     await stroke(2000);
-    await press('Xóa nét đã viết');
+    await press('Xoá nét đã viết');
     expect(screen.getByRole('button', { name: 'Hoàn tác' })).toBeDisabled();
     await stroke(3000);
     await stroke(4000);

@@ -265,10 +265,10 @@ describe('a photo from the library', () => {
     expect(screen.getByText(OCR_TEXT.empty)).toBeTruthy();
   });
 
-  it('"Xóa" takes the results away', async () => {
+  it('"Xoá" takes the results away', async () => {
     await show();
     await pickPhoto();
-    await press('Xóa');
+    await press('Xoá');
     expect(screen.queryByLabelText('Chữ 好')).toBeNull();
     expect(screen.getByText(OCR_TEXT.idle)).toBeTruthy();
   });

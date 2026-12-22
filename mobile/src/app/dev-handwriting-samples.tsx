@@ -158,7 +158,7 @@ function Writing({ session, onNext, onStop }: { session: Session; onNext: (saved
       </View>
       <View style={styles.tools}>
         <Button label="Hoàn tác" size="md" variant="outline" style={styles.tool} disabled={strokes.length === 0} onPress={() => setStrokes(strokes.slice(0, -1))} />
-        <Button label="Xóa" accessibilityLabel="Xóa nét đã viết" size="md" variant="outline" style={styles.tool} disabled={strokes.length === 0} onPress={() => setStrokes([])} />
+        <Button label="Xoá" accessibilityLabel="Xoá nét đã viết" size="md" variant="outline" style={styles.tool} disabled={strokes.length === 0} onPress={() => setStrokes([])} />
       </View>
       <ErrorAlert message={failed ? 'Chưa lưu được mẫu. Hãy thử lại.' : null} />
       <Button label="Lưu và chữ tiếp" disabled={strokes.length === 0} onPress={save} />

@@ -185,7 +185,7 @@ describe('the pad (Q466)', () => {
     await show('viet-tay');
     expect(screen.getByText('Viết một chữ Hán vào đây', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByLabelText('Hoàn tác')).toBeTruthy();
-    expect(screen.getByLabelText('Xóa nét đã viết')).toBeTruthy();
+    expect(screen.getByLabelText('Xoá nét đã viết')).toBeTruthy();
     expect(screen.getByText(OCR_TEXT.idle)).toBeTruthy();
     expect(OCR_TEXT.idle).toBe('Chưa có kết quả. Hãy chụp, viết hoặc chọn ảnh để nhận diện.');
   });
@@ -212,10 +212,10 @@ describe('the pad (Q466)', () => {
     expect(mockRecognize).toHaveBeenLastCalledWith([H]);
   });
 
-  it('"Xóa nét đã viết" clears the pad and the results', async () => {
+  it('"Xoá nét đã viết" clears the pad and the results', async () => {
     await show('viet-tay');
     await stroke(H);
-    await press('Xóa nét đã viết');
+    await press('Xoá nét đã viết');
     expect(screen.queryByRole('radio', { name: 'Chữ 十' })).toBeNull();
     expect(screen.getByText(OCR_TEXT.idle)).toBeTruthy();
     expect(screen.getByText('Viết một chữ Hán vào đây', { includeHiddenElements: true })).toBeTruthy();
