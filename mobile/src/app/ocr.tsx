@@ -70,6 +70,8 @@ export default function OcrScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   const [message, setMessage] = useState<string>(OCR_TEXT.idle);
   const [tips, setTips] = useState(false);
+  // A Modal is native and stays over the screens opened from here: the dialogs show only while this screen is focused.
+  const [focused, setFocused] = useState(false);
   // One photo or lookup at a time: `doing` is state, so it is seen a render late by a second tap.
   const working = useRef(false);
   const lookup = useRef<AbortController | null>(null);
@@ -82,8 +84,10 @@ export default function OcrScreen() {
   // Photos a killed run left behind go at once; the ones of this visit go when the screen is left, with any lookup.
   useFocusEffect(
     useCallback(() => {
+      setFocused(true);
       sweepOcrPhotos();
       return () => {
+        setFocused(false);
         lookup.current?.abort();
         sweepOcrPhotos();
       };
@@ -304,21 +308,21 @@ export default function OcrScreen() {
       </ScrollView>
 
       {/* Q412 for the camera: Android's own dialog has the app's name only. */}
-      <Dialog open={access === 'why'} testID="camera-why-dialog" title="Cho phép dùng camera" onClose={() => explained(false)}>
+      <Dialog open={focused && access === 'why'} testID="camera-why-dialog" title="Cho phép dùng camera" onClose={() => explained(false)}>
         <Text style={styles.dialogText}>{CAMERA_WHY}</Text>
         <View style={styles.dialogButtons}>
           <Button label="Để sau" size="md" variant="outline" onPress={() => explained(false)} />
           <Button label="Tiếp tục" size="md" onPress={() => explained(true)} />
         </View>
       </Dialog>
-      <Dialog open={access === 'blocked' && tab === 'camera'} testID="camera-blocked-dialog" title="Chưa có quyền dùng camera" onClose={() => setTab('image')}>
+      <Dialog open={focused && access === 'blocked' && tab === 'camera'} testID="camera-blocked-dialog" title="Chưa có quyền dùng camera" onClose={() => setTab('image')}>
         <Text style={styles.dialogText}>Bật quyền camera cho Hán Lộ trong Cài đặt để chụp chữ Hán. Bạn vẫn chọn được ảnh có sẵn.</Text>
         <View style={styles.dialogButtons}>
           <Button label="Chọn ảnh" size="md" variant="outline" onPress={() => setTab('image')} />
           <Button label="Mở Cài đặt" size="md" onPress={() => void Linking.openSettings()} />
         </View>
       </Dialog>
-      <Dialog open={tips} testID="ocr-tips-dialog" title="Mẹo nhận diện chính xác" onClose={() => setTips(false)}>
+      <Dialog open={focused && tips} testID="ocr-tips-dialog" title="Mẹo nhận diện chính xác" onClose={() => setTips(false)}>
         {TIPS.map((tip) => (
           <View key={tip} style={styles.tip}>
             <Text style={styles.dialogText} importantForAccessibility="no" accessibilityElementsHidden>
