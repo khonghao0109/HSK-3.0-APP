@@ -59,6 +59,10 @@ export type MeaningBatchEntry = {
   partOfSpeech: string;
   meaningVi: string;
   examples: MeaningBatchExample[];
+  /** Chỉ lô Gemini (M1.2c): khoá `Word` (hanzi, pinyinTone), cấp và nghĩa tiếng Anh để người duyệt đối chiếu. */
+  pinyinTone?: string;
+  level?: string;
+  meaningEn?: string;
 };
 export type MeaningBatch = {
   schemaVersion: 1;
@@ -270,6 +274,78 @@ export function syllableCounts(
   return totals;
 }
 
+type AddIssue = (code: string, path: string, message: string) => void;
+
+/** Luật `review` của lô (M1.2a); dùng chung cho lô Gemini (M1.2c). */
+export function reviewIssues(batch: MeaningBatch, add: AddIssue): void {
+  const review = batch.review;
+  if (
+    !review ||
+    !['approved', 'changes_requested', 'pending'].includes(review.status)
+  ) {
+    add(
+      'review_invalid',
+      'review.status',
+      'approved | changes_requested | pending',
+    );
+  } else if (review.status === 'approved') {
+    if (!review.reviewer?.trim())
+      add(
+        'review_reviewer_missing',
+        'review.reviewer',
+        'lô approved phải có người duyệt',
+      );
+    if (!/^\d{4}-\d{2}-\d{2}$/u.test(review.reviewedAt ?? '')) {
+      add('review_date_missing', 'review.reviewedAt', 'YYYY-MM-DD');
+    }
+    if (review.contentSha256 !== meaningBatchContentSha256(batch)) {
+      add(
+        'review_hash_mismatch',
+        'review.contentSha256',
+        'nội dung đã đổi sau khi duyệt hoặc hash sai',
+      );
+    }
+  }
+}
+
+/** Luật từ loại và nghĩa của một mục (M1.2a); dùng chung cho lô Gemini (M1.2c). */
+export function meaningEntryIssues(
+  entry: Pick<MeaningBatchEntry, 'partOfSpeech' | 'meaningVi'>,
+  at: string,
+  add: AddIssue,
+): void {
+  // Từ đa từ loại ghi "danh từ, động từ" (PO 17/11/2026).
+  const parts = (entry.partOfSpeech ?? '').split(', ');
+  if (
+    new Set(parts).size !== parts.length ||
+    !parts.every((part) =>
+      (PARTS_OF_SPEECH as readonly string[]).includes(part),
+    )
+  ) {
+    add('part_of_speech_invalid', `${at}.partOfSpeech`, entry.partOfSpeech);
+  }
+  const meaning = entry.meaningVi ?? '';
+  if (!meaning.trim() || meaning !== meaning.trim())
+    add('meaning_blank', `${at}.meaningVi`, 'rỗng hoặc thừa khoảng trắng');
+  if (meaning.length > MEANING_BATCH_LIMITS.maxMeaningLength)
+    add(
+      'meaning_too_long',
+      `${at}.meaningVi`,
+      `> ${MEANING_BATCH_LIMITS.maxMeaningLength}`,
+    );
+  if (/[.。]$/u.test(meaning))
+    add('meaning_trailing_period', `${at}.meaningVi`, 'không dấu chấm cuối');
+  if (/^\p{Lu}/u.test(meaning) && entry.partOfSpeech !== 'danh từ riêng')
+    add('meaning_capitalized', `${at}.meaningVi`, 'không viết hoa đầu');
+  if (entry.partOfSpeech === 'lượng từ' && !meaning.startsWith('(lượng từ)')) {
+    add(
+      'measure_word_label',
+      `${at}.meaningVi`,
+      'lượng từ phải bắt đầu bằng "(lượng từ)"',
+    );
+  }
+}
+
 export function validateMeaningBatch(
   batch: MeaningBatch,
   lexicon: MeaningLexicon,
@@ -309,34 +385,7 @@ export function validateMeaningBatch(
     if (!batch.dataSource?.[key]?.trim())
       add('data_source_field_missing', `dataSource.${key}`, 'bắt buộc');
   }
-  const review = batch.review;
-  if (
-    !review ||
-    !['approved', 'changes_requested', 'pending'].includes(review.status)
-  ) {
-    add(
-      'review_invalid',
-      'review.status',
-      'approved | changes_requested | pending',
-    );
-  } else if (review.status === 'approved') {
-    if (!review.reviewer?.trim())
-      add(
-        'review_reviewer_missing',
-        'review.reviewer',
-        'lô approved phải có người duyệt',
-      );
-    if (!/^\d{4}-\d{2}-\d{2}$/u.test(review.reviewedAt ?? '')) {
-      add('review_date_missing', 'review.reviewedAt', 'YYYY-MM-DD');
-    }
-    if (review.contentSha256 !== meaningBatchContentSha256(batch)) {
-      add(
-        'review_hash_mismatch',
-        'review.contentSha256',
-        'nội dung đã đổi sau khi duyệt hoặc hash sai',
-      );
-    }
-  }
+  reviewIssues(batch, add);
 
   const vocabulary = new Set(lexicon.vocabulary);
   for (const [index, name] of (batch.properNames ?? []).entries()) {
@@ -378,39 +427,7 @@ export function validateMeaningBatch(
       add('word_duplicate', at, `${entry.hanzi} lặp trong lô`);
     seenWords.add(key);
 
-    // Từ đa từ loại ghi "danh từ, động từ" (PO 17/11/2026).
-    const parts = (entry.partOfSpeech ?? '').split(', ');
-    if (
-      new Set(parts).size !== parts.length ||
-      !parts.every((part) =>
-        (PARTS_OF_SPEECH as readonly string[]).includes(part),
-      )
-    ) {
-      add('part_of_speech_invalid', `${at}.partOfSpeech`, entry.partOfSpeech);
-    }
-    const meaning = entry.meaningVi ?? '';
-    if (!meaning.trim() || meaning !== meaning.trim())
-      add('meaning_blank', `${at}.meaningVi`, 'rỗng hoặc thừa khoảng trắng');
-    if (meaning.length > MEANING_BATCH_LIMITS.maxMeaningLength)
-      add(
-        'meaning_too_long',
-        `${at}.meaningVi`,
-        `> ${MEANING_BATCH_LIMITS.maxMeaningLength}`,
-      );
-    if (/[.。]$/u.test(meaning))
-      add('meaning_trailing_period', `${at}.meaningVi`, 'không dấu chấm cuối');
-    if (/^\p{Lu}/u.test(meaning) && entry.partOfSpeech !== 'danh từ riêng')
-      add('meaning_capitalized', `${at}.meaningVi`, 'không viết hoa đầu');
-    if (
-      entry.partOfSpeech === 'lượng từ' &&
-      !meaning.startsWith('(lượng từ)')
-    ) {
-      add(
-        'measure_word_label',
-        `${at}.meaningVi`,
-        'lượng từ phải bắt đầu bằng "(lượng từ)"',
-      );
-    }
+    meaningEntryIssues(entry, at, add);
 
     const examples = entry.examples ?? [];
     if (

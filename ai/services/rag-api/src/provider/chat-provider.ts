@@ -1,3 +1,5 @@
+import type { WordMeaningDraftItem, WordMeaningInput } from './word-meanings';
+
 /**
  * Provider adapter of rag-api (ADR-010 §4). Callers know this interface only,
  * so the provider can change without touching the backend or the apps.
@@ -18,7 +20,26 @@ export interface ChatProvider {
     youtubeUrl: string,
     signal: AbortSignal,
   ): Promise<VideoSubtitleDraft>;
+  /**
+   * Drafts a Vietnamese meaning for each word (M1.2c, Q567); rows that do not
+   * match a word sent are left out and counted.
+   */
+  draftWordMeanings(
+    words: readonly WordMeaningInput[],
+    signal: AbortSignal,
+  ): Promise<WordMeaningDraft>;
 }
+
+export type WordMeaningDraft = {
+  items: WordMeaningDraftItem[];
+  /** Rows left out: unreadable, repeated, or for a word not sent. */
+  dropped: number;
+  /** Words sent without a row. */
+  missing: number;
+  attempts: number;
+  inputTokens: number;
+  outputTokens: number;
+};
 
 export type VideoSubtitleDraftLine = {
   startMs: number;

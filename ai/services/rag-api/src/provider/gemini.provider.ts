@@ -9,6 +9,7 @@ import {
   ProviderError,
   type ProviderErrorCode,
   type VideoSubtitleDraft,
+  type WordMeaningDraft,
 } from './chat-provider';
 import {
   joinSegments,
@@ -18,6 +19,13 @@ import {
   VIDEO_PROMPT,
   VIDEO_SCHEMA,
 } from './video-segments';
+import {
+  parseWordMeanings,
+  WORD_MEANINGS_PROMPT,
+  WORD_MEANINGS_SCHEMA,
+  wordMeaningsData,
+  type WordMeaningInput,
+} from './word-meanings';
 
 /**
  * Gemini adapter over REST with Node's `fetch` (ADR-008 §6: no SDK, no
@@ -89,6 +97,12 @@ const VIDEO_RETRY_AFTER_MS = 30_000;
  * (https://ai.google.dev/gemini-api/docs/thinking, read 2026-12-22).
  */
 const VIDEO_THINKING_LEVEL: ThinkingLevel = 'low';
+/** One meaning draft (M1.2c), retry included; 50 words answer in well under this. */
+const MEANINGS_TIMEOUT_MS = 120_000;
+/** One attempt, so that a timed-out first attempt leaves time for the retry. */
+const MEANINGS_ATTEMPT_TIMEOUT_MS = 55_000;
+/** About 30 tokens a word; room for 50 words and the thought tokens. */
+const MEANINGS_MAX_OUTPUT_TOKENS = 8_192;
 
 /** Defaults are off for Gemini 2.5 and later, so every category is set. */
 const SAFETY_SETTINGS = [
@@ -436,6 +450,65 @@ export class GeminiProvider implements ChatProvider {
         )
           throw new ProviderError(
             video ? 'video_unsupported' : failure.code,
+            usage.attempts,
+            failure.retryAfterMs,
+            failure.upstream,
+          );
+        await this.backOff(failure, signal, deadline, usage.attempts);
+      }
+    }
+  }
+
+  /** One request for all the words, retried once like a subtitle segment. */
+  async draftWordMeanings(
+    words: readonly WordMeaningInput[],
+    signal: AbortSignal,
+  ): Promise<WordMeaningDraft> {
+    const deadline = AbortSignal.timeout(MEANINGS_TIMEOUT_MS);
+    const usage = { attempts: 0, inputTokens: 0, outputTokens: 0 };
+    for (;;) {
+      try {
+        usage.attempts += 1;
+        let json = '';
+        const stream = this.streamOnce(
+          {
+            system_instruction: WORD_MEANINGS_PROMPT,
+            input: [{ type: 'text', text: wordMeaningsData(words) }],
+            response_format: {
+              type: 'text',
+              mime_type: 'application/json',
+              schema: WORD_MEANINGS_SCHEMA,
+            },
+          },
+          MEANINGS_MAX_OUTPUT_TOKENS,
+          AbortSignal.any([
+            signal,
+            deadline,
+            AbortSignal.timeout(MEANINGS_ATTEMPT_TIMEOUT_MS),
+          ]),
+          MEANINGS_ATTEMPT_TIMEOUT_MS,
+          VIDEO_THINKING_LEVEL,
+        );
+        for await (const text of stream) {
+          if (typeof text === 'string') {
+            json += text;
+            continue;
+          }
+          usage.inputTokens += text.inputTokens;
+          usage.outputTokens += text.outputTokens;
+        }
+        // A cut answer is not valid JSON either.
+        const parsed = parseWordMeanings(json, words);
+        if (!parsed) throw new AttemptError({ code: 'unavailable' });
+        return { ...parsed, ...usage };
+      } catch (error) {
+        const failure = this.failureOf(error, signal);
+        if (
+          usage.attempts >= MAX_ATTEMPTS ||
+          !isRetryable(failure, VIDEO_RETRY_AFTER_MS)
+        )
+          throw new ProviderError(
+            failure.code,
             usage.attempts,
             failure.retryAfterMs,
             failure.upstream,

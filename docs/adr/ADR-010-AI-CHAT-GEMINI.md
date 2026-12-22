@@ -97,6 +97,11 @@ interface ChatProvider {
     lines: VideoSubtitleDraftLine[]; durationSeconds: number; droppedLines: number;
     attempts: number; inputTokens: number; outputTokens: number;
   }>;
+  // M1.2c, mục 9.
+  draftWordMeanings(words: readonly WordMeaningInput[], signal: AbortSignal): Promise<{
+    items: WordMeaningDraftItem[]; dropped: number; missing: number;
+    attempts: number; inputTokens: number; outputTokens: number;
+  }>;
 }
 // Tài liệu có tiêu đề gửi dạng `title: {title} | text: {text}` (mục 2); chuỗi trần là `title: none`.
 // Truy vấn không có tiêu đề: chỉ dùng `text`.
@@ -209,6 +214,27 @@ khi tạo key (tuần 10) và đặt `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MIN
   lỗi khi video riêng tư hoặc không tồn tại (tài liệu không ghi; adapter coi `invalid_request`, `not_found`, `permission_denied` là
   `video_unsupported`, trừ khi lời lỗi nhắc tới key, model, project hay schema; đoán sai thì xem
   `upstream` trong log của `rag-api`).
+
+### 9. Mục đích thứ ba: nghĩa tiếng Việt nháp cho từ điển (M1.2c, Q567, 22/12/2026)
+
+- **Ai dùng:** chỉ người vận hành (TL), chạy lệnh `npm run content:draft:meanings` của backend. Không có
+  route backend, người học và admin trên web không gọi được.
+- **Gửi gì:** mỗi lượt tối đa 50 từ: chữ Hán, pinyin có dấu, nghĩa tiếng Anh công khai của CC-CEDICT (cắt
+  ở 500 ký tự) và mã cấp HSK, kèm một câu lệnh cố định. Không dữ liệu người dùng, không id.
+- **Nhận gì:** một nghĩa tiếng Việt ngắn và từ loại cho mỗi từ, JSON theo schema (`response_format`,
+  `mime_type: application/json`, đọc 22/12/2026: <https://aistudio.google.com/docs/structured-output>).
+  `rag-api` chỉ giữ dòng có `index` và `hanzi` khớp từ đã gửi, mỗi từ một dòng; backend kiểm lại bằng
+  luật nghĩa của lô M1.2a. Dòng bị loại và từ thiếu được đếm, không thử bịa lại.
+- **Sau đó:** lệnh ghi một file lô (`gemini-vi-YYYYMMDD-NN`, `DataSource` `GEMINI_VI_DRAFT_YYYYMMDD_NN`,
+  ghi rõ là bản dịch máy) ở thư mục ngoài repo, `review.status = "pending"`, không ghi DB. Chỉ lô
+  `approved` có người duyệt, ngày và hash khớp mới nạp được bằng `content:import:meanings`; gỡ cả lô bằng
+  `--rollback`. Chưa duyệt thì không hiện cho người học.
+- **Giới hạn:** một lần thử lại như phụ đề nháp (hạn mức theo phút chờ tối đa 30 giây trong `rag-api`;
+  lệnh chờ thêm một lần tối đa 120 giây rồi dừng), 55 giây mỗi lần gọi, 120 giây cả hai lần. Không tính vào hạn
+  mức chat, dùng chung key. Log của `rag-api` một dòng: kết quả, số lần gọi, số từ, số dòng giữ/loại/thiếu,
+  token vào/ra, thời gian; không chữ Hán, không nghĩa. Lệnh in số token mỗi lượt và tổng.
+- **Chưa xác minh với Gemini thật** (cần key): chất lượng nghĩa, số token thật, model có giữ đúng
+  `index` và `hanzi` không.
 
 ## Phải kiểm lại trước bảo vệ
 
