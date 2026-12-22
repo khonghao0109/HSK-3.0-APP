@@ -69,7 +69,10 @@ export function useSearch() {
     },
     /** "Thử lại": what the box holds, at once. */
     retry() {
-      if (query !== null) send(query);
+      if (query === null) return;
+      // The problem goes while the request is out: the same one again is then a new state, read out again (use-announce.ts).
+      setProblem(null);
+      send(query);
     },
     /** The row Return opens: only when the list answers `typed`, the field's own text. */
     firstFor(typed: string): WordRow | null {
