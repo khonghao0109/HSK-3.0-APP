@@ -5,10 +5,10 @@ import { font, fontSize, radius, space } from '../theme/tokens';
 import { Rise } from './rise';
 import { useAnnounce } from './use-announce';
 
-/** `.alert--error`; reads its message out when it appears or changes (use-announce.ts): callers do not announce it again. */
-export function ErrorAlert({ message }: { message: string | null }) {
+/** `.alert--error`; reads its message out when it appears, changes or `announceKey` changes (use-announce.ts): callers do not announce it again. */
+export function ErrorAlert({ message, announceKey }: { message: string | null; announceKey?: unknown }) {
   const styles = useStyles();
-  useAnnounce(message);
+  useAnnounce(message, announceKey);
   if (!message) return null;
   return (
     <Rise accessible accessibilityRole="alert" style={styles.alert}>
