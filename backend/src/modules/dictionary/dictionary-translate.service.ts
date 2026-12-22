@@ -115,7 +115,7 @@ export class DictionaryTranslateService {
     candidates: readonly string[],
   ): Promise<TranslateWordEntry[]> {
     return this.prisma.$queryRaw<TranslateWordEntry[]>(Prisma.sql`
-      SELECT w."id", w."hanzi", w."pinyin", ${MIN_PUBLIC_LEVEL_ORDER_SQL} AS "levelOrder"
+      SELECT w."id", w."hanzi", COALESCE(w."pinyinTone", w."pinyin") AS "pinyin", ${MIN_PUBLIC_LEVEL_ORDER_SQL} AS "levelOrder"
       FROM "Word" w
       WHERE ${PUBLIC_WORD_SQL} AND w."hanzi" = ANY(${[...candidates]}::text[])`);
   }

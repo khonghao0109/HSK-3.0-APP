@@ -51,6 +51,7 @@ export function parseGoogleTranslation(body: unknown): {
 export type TranslateWordEntry = {
   id: number;
   hanzi: string;
+  /** Numbered (`pinyinTone`, e.g. "bi4 an1") when the word has it; clients add the tone marks. */
   pinyin: string;
   /** Lowest published Level `orderIndex`; null without one. */
   levelOrder: number | null;
