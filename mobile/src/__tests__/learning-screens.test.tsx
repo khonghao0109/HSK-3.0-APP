@@ -1,6 +1,6 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { ReactNode } from 'react';
 
@@ -13,6 +13,7 @@ import { getConsentGate } from '../auth/app-session';
 import { ApiError, NetworkError, type AuthSession } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
 import { useResource } from '../learn/use-resource';
+import { ScreenState, STATE_TEXT, StaleBanner } from '../ui/screen-state';
 import { TabBar } from '../ui/tab-bar';
 import { semantic } from '../theme/tokens';
 
@@ -82,6 +83,8 @@ describe('response contracts', () => {
 });
 
 describe('useResource', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('keeps the data on screen when a reload goes offline', async () => {
     let fail = false;
     const session = fakeSession(() => ok(home));
@@ -95,6 +98,47 @@ describe('useResource', () => {
     await act(async () => result.current.retry());
     await waitFor(() => expect(result.current.status).toBe('offline'));
     expect(result.current.data).toBe('data');
+  });
+
+  it.each([
+    ['error', new Error('boom'), STATE_TEXT.error],
+    ['offline', new NetworkError(), STATE_TEXT.offline],
+  ] as const)('reads a repeated %s out again after "Thử lại", on every ScreenState', async (_kind, failure, text) => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    const session = fakeSession(() => ok(home));
+    function Screen() {
+      const { status, retry } = useResource(async () => {
+        throw failure;
+      });
+      return <ScreenState status={status} onRetry={retry} />;
+    }
+    await render(<Screen />, { wrapper: wrap(session) });
+    await screen.findByText(text);
+    await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'Thử lại' })));
+    await screen.findByText(text);
+    expect(say.mock.calls.filter(([said]) => said === text)).toHaveLength(2);
+  });
+
+  it('reads a repeated failure out again on the banner over stale data', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    const session = fakeSession(() => ok(home));
+    let fail = false;
+    function Screen() {
+      const { data, status, retry } = useResource(async () => {
+        if (fail) throw new NetworkError();
+        return 'data';
+      });
+      // The pull to refresh of a real screen: a reload while the data is shown.
+      return data ? <><Text onPress={retry}>{data}</Text><StaleBanner status={status} onRetry={retry} /></> : null;
+    }
+    await render(<Screen />, { wrapper: wrap(session) });
+    fail = true;
+    await act(async () => void fireEvent.press(await screen.findByText('data')));
+    await screen.findByText(STATE_TEXT.offline);
+    await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'Thử lại' })));
+    await screen.findByText(STATE_TEXT.offline);
+    expect(screen.getByText('data')).toBeTruthy();
+    expect(say.mock.calls.filter(([said]) => said === STATE_TEXT.offline)).toHaveLength(2);
   });
 
   it('sends a 403 CONSENT_REQUIRED to the consent screen once', async () => {

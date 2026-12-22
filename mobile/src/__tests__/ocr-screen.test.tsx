@@ -394,6 +394,15 @@ describe('the camera permission', () => {
     expect(settings).toHaveBeenCalledTimes(1);
   });
 
+  it('refused for good: the dialog closes when the screen is left, so it does not cover the next screen', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest.mocked(Camera.getCameraPermissionsAsync).mockResolvedValueOnce(held(false, false) as never);
+    await show();
+    expect(screen.getByText('Chưa có quyền dùng camera')).toBeTruthy();
+    await act(async () => mockLeaves.forEach((leave) => leave()));
+    expect(screen.queryByText('Chưa có quyền dùng camera')).toBeNull();
+  });
+
   it('back from the Settings with the camera allowed: the camera is there, no reopening needed', async () => {
     const listeners: ((state: AppStateStatus) => void)[] = [];
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
