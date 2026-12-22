@@ -1,5 +1,5 @@
 /** The search box of Tra từ: one request per pause in typing, a typed-over one given up (web dictionary-search.tsx). */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { askConsentIfRequired } from '../auth/app-session';
 import { useSession } from '../auth/session-context';
@@ -13,9 +13,10 @@ export const SEARCH_DEBOUNCE_MS = 300;
 export type SearchProblem = 'offline' | 'error' | 'slow';
 type Answered = { query: string; rows: WordRow[] };
 
-export function useSearch() {
+/** `initial`: what the box opens with, searched for at once. */
+export function useSearch(initial = '') {
   const session = useSession();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initial);
   const [answered, setAnswered] = useState<Answered | null>(null);
   const [problem, setProblem] = useState<SearchProblem | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -25,7 +26,6 @@ export function useSearch() {
     clearTimeout(timer.current);
     inFlight.current?.abort();
   };
-  useEffect(() => stop, []);
 
   const send = (query: string) => {
     stop();
@@ -50,6 +50,15 @@ export function useSearch() {
       },
     );
   };
+
+  const open = useEffectEvent(() => {
+    const first = normalizeSearchQuery(initial);
+    if (first !== null) send(first);
+  });
+  useEffect(() => {
+    open();
+    return stop;
+  }, []);
 
   const query = normalizeSearchQuery(text);
 

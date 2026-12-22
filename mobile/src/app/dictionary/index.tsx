@@ -30,9 +30,9 @@ export default function DictionaryScreen() {
   const styles = useStyles();
   const { color, semantic, m03 } = useTheme();
   const { show, toast } = useToast();
-  const search = useSearch();
-  // Q530: opened from "Phát âm" on Home.
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  // `from` (Q530): opened from "Phát âm" on Home. `q` (Q562): a word written by hand that is no entry of its own.
+  const { from, q } = useLocalSearchParams<{ from?: string; q?: string }>();
+  const search = useSearch(q);
   const input = useRef<TextInputInstance>(null);
   const large = useLargeText();
   const soon = () => show(TOAST_COMING_SOON);

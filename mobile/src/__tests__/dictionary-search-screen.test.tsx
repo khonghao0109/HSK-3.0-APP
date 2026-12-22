@@ -8,7 +8,7 @@ import { NetworkError, type AuthSession } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
 import { STATE_TEXT } from '../ui/screen-state';
 
-const mockParams: { from?: string } = {};
+const mockParams: { from?: string; q?: string } = {};
 jest.mock('expo-router', () => ({
   router: { navigate: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
   useLocalSearchParams: () => mockParams,
@@ -46,6 +46,7 @@ const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top:
 
 beforeEach(() => {
   delete mockParams.from;
+  delete mockParams.q;
   pending = [];
   jest.clearAllMocks();
   jest.useFakeTimers();
@@ -101,6 +102,24 @@ describe('the pronunciation hint (Q530)', () => {
     mockParams.from = from;
     await show();
     expect(screen.queryByText(HINT)).toBeNull();
+  });
+});
+
+describe('opened with a word (Q562, the handwriting tab)', () => {
+  it('has it in the box and searches for it at once', async () => {
+    mockParams.q = '币安';
+    await show();
+    expect(box().props.value).toBe('币安');
+    expect(pending.map((call) => call.query)).toEqual(['币安']);
+    await answer(0, ok([word(1, '币安')]));
+    expect(screen.getByText('Kết quả (1)')).toBeTruthy();
+  });
+
+  it('gives the request up when the screen is left', async () => {
+    mockParams.q = '币安';
+    await show();
+    await screen.unmount();
+    expect(pending[0]!.signal?.aborted).toBe(true);
   });
 });
 
