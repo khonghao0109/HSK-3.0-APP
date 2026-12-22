@@ -61,11 +61,11 @@ export class VideoSubtitlesController {
         `Subtitle draft outcome=${outcome} ms=${Date.now() - started}`,
       );
     try {
-      const { lines, attempts } = await this.provider.draftVideoSubtitles(
-        body.youtubeUrl,
-        abort.signal,
+      const { lines, droppedLines, attempts } =
+        await this.provider.draftVideoSubtitles(body.youtubeUrl, abort.signal);
+      log(
+        `result attempts=${attempts} lines=${lines.length} dropped=${droppedLines}`,
       );
-      log(`result attempts=${attempts} lines=${lines.length}`);
       return { lines };
     } catch (error) {
       if (error instanceof ProviderError) {

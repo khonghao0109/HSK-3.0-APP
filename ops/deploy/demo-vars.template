@@ -46,6 +46,9 @@ TUNNEL_TOKEN=
 GEMINI_API_KEY=
 AI_CHAT_MODEL=
 AI_EMBEDDING_MODEL=
+# Phụ đề nháp từ YouTube: để trống thì dùng AI_CHAT_MODEL và chỉ gửi tiếng. Độ phân giải: low|medium|high.
+AI_VIDEO_MODEL=
+AI_VIDEO_RESOLUTION=
 # Image: tag, hoặc sha256:<ID> để rollback. Để trống thì dùng tag :tn1.
 BACKEND_IMAGE=
 FRONTEND_IMAGE=

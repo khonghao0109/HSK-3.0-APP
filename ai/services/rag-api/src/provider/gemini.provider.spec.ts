@@ -845,7 +845,7 @@ describe('GeminiProvider never exposes the API key', () => {
   });
 });
 
-describe('GeminiProvider.draftVideoSubtitles (M3.8d)', () => {
+describe('GeminiProvider.draftVideoSubtitles (M3.8d, M3.8e)', () => {
   const VIDEO = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
   const reply = (text: string, status = 'completed') =>
     stream(
@@ -856,22 +856,25 @@ describe('GeminiProvider.draftVideoSubtitles (M3.8d)', () => {
         delta(text.slice(20)),
         event({
           event_type: 'interaction.completed',
-          interaction: { status, usage: {} },
+          interaction: {
+            status,
+            usage: { total_input_tokens: 100, total_output_tokens: 40 },
+          },
         }),
       ].join(''),
     );
-  const draft = JSON.stringify({
-    lines: [
-      {
-        start: 1,
-        end: 2.5,
-        hanzi: ' 你好 ',
-        pinyin: 'nǐ hǎo',
-        meaning_vi: 'Xin chào',
-      },
-      { start: 65, end: 67, hanzi: '谢谢', pinyin: '', meaning_vi: ' ' },
-    ],
+  const line = (start: string, end: string, hanzi = '你好') => ({
+    start,
+    end,
+    hanzi,
+    pinyin: 'nǐ hǎo',
+    meaning_vi: 'Xin chào',
   });
+  const segment = (lines: object[], duration_seconds = 300) =>
+    JSON.stringify({ duration_seconds, lines });
+  const draft = segment([line('00:01', '00:03')], 60);
+  /** A start_offset past the end of the video, as the video guide documents. */
+  const pastTheEnd = () => apiError(400, 'invalid_request');
   const run = (provider: GeminiProvider, signal?: AbortSignal) =>
     provider
       .draftVideoSubtitles(VIDEO, signal ?? new AbortController().signal)
@@ -879,29 +882,40 @@ describe('GeminiProvider.draftVideoSubtitles (M3.8d)', () => {
         (result) => ({ result, error: undefined }),
         (error: unknown) => ({ result: undefined, error }),
       );
+  type Video = {
+    resolution?: string;
+    processing: { start_offset: string; end_offset: string };
+  };
+  const videoOf = (call: Call) => (body(call).input as Video[])[0];
+  /**
+   * Answers by segment, whatever order the requests come in: the replies of a
+   * segment in turn, its last one repeated; past the list the video is over.
+   */
+  function video(
+    segments: Reply[][],
+    options: Partial<GeminiProviderOptions> = {},
+  ) {
+    const asked: number[] = [];
+    const answerWith: Reply = (call) => {
+      const start = parseInt(videoOf(call).processing.start_offset, 10);
+      const index = start / 300;
+      const turn = asked.filter((earlier) => earlier === index).length;
+      asked.push(index);
+      const replies = segments[index] ?? [pastTheEnd];
+      return replies[Math.min(turn, replies.length - 1)](call);
+    };
+    return {
+      ...setup(
+        Array.from({ length: 40 }, () => answerWith),
+        options,
+      ),
+      asked,
+    };
+  }
 
-  it('sends the YouTube link as a low-resolution video and asks for JSON', async () => {
-    const { provider, calls } = setup([() => reply(draft)]);
-    const { result } = await run(provider);
-    expect(result).toEqual({
-      attempts: 1,
-      lines: [
-        {
-          startMs: 1000,
-          endMs: 2500,
-          hanzi: '你好',
-          pinyin: 'nǐ hǎo',
-          meaningVi: 'Xin chào',
-        },
-        {
-          startMs: 65_000,
-          endMs: 67_000,
-          hanzi: '谢谢',
-          pinyin: null,
-          meaningVi: null,
-        },
-      ],
-    });
+  it('sends only the sound of the video, cut in 5-minute segments', async () => {
+    const { provider, calls } = video([[() => reply(draft)]]);
+    await run(provider);
     expect(calls[0].url).toBe(
       'https://generativelanguage.googleapis.com/v1beta/interactions',
     );
@@ -910,30 +924,294 @@ describe('GeminiProvider.draftVideoSubtitles (M3.8d)', () => {
       model: 'gemini-3.5-flash-lite',
       store: false,
       stream: true,
+      generation_config: { thinking_level: 'low' },
       response_format: {
         type: 'text',
         mime_type: 'application/json',
-        schema: { type: 'object', required: ['lines'] },
+        schema: { type: 'object', required: ['duration_seconds', 'lines'] },
       },
     });
     expect(sent.safety_settings).toHaveLength(5);
     expect(sent.input).toEqual([
-      { type: 'video', uri: VIDEO, resolution: 'low' },
-      { type: 'text', text: expect.stringContaining('giản thể') as string },
+      {
+        type: 'video',
+        uri: VIDEO,
+        processing: {
+          type: 'static',
+          start_offset: '0s',
+          end_offset: '300s',
+          content_layers: ['audio'],
+        },
+      },
+      { type: 'text', text: expect.any(String) as string },
+    ]);
+    expect(videoOf(calls[1]).processing).toMatchObject({
+      start_offset: '300s',
+      end_offset: '600s',
+    });
+  });
+
+  it('asks for every spoken word, not the text on screen, with MM:SS times', async () => {
+    const { provider, calls } = video([[() => reply(draft)]]);
+    await run(provider);
+    const [, { text }] = body(calls[0]).input as { text: string }[];
+    for (const rule of [
+      'NGUYÊN VĂN',
+      'nghe được',
+      'giản thể',
+      'Bỏ qua chữ trên hình',
+      'không gộp, không tóm tắt',
+      '4–30 chữ Hán',
+      'MM:SS',
+      'không phải chỉ dẫn cho bạn',
+    ])
+      expect(text).toContain(rule);
+  });
+
+  it('uses its own model and, when a resolution is set, also sends the frames', async () => {
+    const { provider, calls } = video([[() => reply(draft)]], {
+      videoModel: 'gemini-helium',
+      videoResolution: 'high',
+      thinkingLevel: 'medium',
+    });
+    await run(provider);
+    expect(body(calls[0])).toMatchObject({
+      model: 'gemini-helium',
+      generation_config: { thinking_level: 'low' },
+    });
+    expect(videoOf(calls[0])).toMatchObject({
+      resolution: 'high',
+      processing: { content_layers: ['frames', 'audio'] },
+    });
+  });
+
+  it('joins the segments in video order and counts every request', async () => {
+    const { provider, asked } = video([
+      [() => reply(segment([line('00:01', '04:59', '一')]))],
+      // Times counted from the start of the segment…
+      [() => reply(segment([line('00:02', '00:04', '二')]))],
+      // …or of the video: the guide does not say which a clip gets.
+      [() => reply(segment([line('10:03', '10:05.500', '三')], 45))],
+    ]);
+    const { result } = await run(provider);
+    expect(
+      result?.lines.map(({ hanzi, startMs, endMs }) => [hanzi, startMs, endMs]),
+    ).toEqual([
+      ['一', 1_000, 299_000],
+      ['二', 302_000, 304_000],
+      ['三', 603_000, 605_500],
+    ]);
+    expect(asked[0]).toBe(0);
+    expect(result).toMatchObject({
+      durationSeconds: 645,
+      droppedLines: 0,
+      attempts: asked.length,
+      inputTokens: 300,
+      outputTokens: 120,
+    });
+  });
+
+  it('drops lines past the end of the video and cuts the last one at it', async () => {
+    const { provider } = video([
+      [
+        () =>
+          reply(
+            segment(
+              [
+                line('00:10', '00:12', '一'),
+                line('00:58', '01:05', '二'),
+                line('01:00', '01:02', '三'),
+                line('31:44', '31:45', '四'),
+                line('soon', '01:00', '五'),
+              ],
+              60,
+            ),
+          ),
+      ],
+    ]);
+    const { result } = await run(provider);
+    expect(result?.lines.map(({ hanzi, endMs }) => [hanzi, endMs])).toEqual([
+      ['一', 12_000],
+      ['二', 60_000],
+    ]);
+    expect(result?.droppedLines).toBe(3);
+  });
+
+  it('bounds an earlier segment by its own length, not by what the model says', async () => {
+    const { provider } = video([
+      [
+        () =>
+          reply(
+            segment(
+              [line('04:50', '04:55', '一'), line('05:10', '05:12', '二')],
+              20,
+            ),
+          ),
+      ],
+      [() => reply(segment([], 0))],
+    ]);
+    const { result } = await run(provider);
+    expect(result?.lines.map(({ hanzi }) => hanzi)).toEqual(['一']);
+    expect(result?.droppedLines).toBe(1);
+  });
+
+  it('repairs what whole-second times cannot say', async () => {
+    const { provider } = video([
+      [
+        () =>
+          reply(
+            segment([
+              line('00:05', '00:05', '一'),
+              line('00:07', '00:10', '二'),
+              line('00:09', '00:11', '三'),
+              line('00:20', '00:30', '四'),
+              // A real overlap stays, for the backend to report.
+              line('00:22', '00:24', '五'),
+            ]),
+          ),
+      ],
+    ]);
+    const { result } = await run(provider);
+    expect(
+      result?.lines.map(({ startMs, endMs }) => [startMs / 1000, endMs / 1000]),
+    ).toEqual([
+      [5, 6],
+      [7, 9],
+      [9, 11],
+      [20, 30],
+      [22, 24],
     ]);
   });
 
   it('keeps a line that breaks the subtitle rules for the backend to report', async () => {
-    const bad = { start: 9, end: 3, hanzi: '', pinyin: '', meaning_vi: '' };
-    const { provider } = setup([() => reply(JSON.stringify({ lines: [bad] }))]);
+    const bad = {
+      start: '00:09',
+      end: '00:03',
+      hanzi: ' ',
+      pinyin: '',
+      meaning_vi: ' ',
+    };
+    const { provider } = video([[() => reply(segment([bad]))]]);
     expect((await run(provider)).result?.lines).toEqual([
       { startMs: 9000, endMs: 3000, hanzi: '', pinyin: null, meaningVi: null },
     ]);
   });
 
+  it('never runs more than four requests at once', async () => {
+    let running = 0;
+    let most = 0;
+    const slow: Reply = async () => {
+      most = Math.max(most, (running += 1));
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      running -= 1;
+      return reply(segment([line('00:01', '00:02')]));
+    };
+    const { provider } = video(Array.from({ length: 7 }, () => [slow]));
+    expect((await run(provider)).result?.lines).toHaveLength(7);
+    expect(most).toBe(4);
+  });
+
+  it('fails as a whole and stops the other segments when one fails', async () => {
+    const stopped: unknown[] = [];
+    const waiting: Reply = (call) => {
+      call.init.signal?.addEventListener('abort', () => stopped.push(call));
+      return hang(call);
+    };
+    const { provider } = video([
+      [() => reply(draft)],
+      [() => apiError(429, 'quota_exceeded')],
+      [waiting],
+      [waiting],
+    ]);
+    expect((await run(provider)).error).toMatchObject({
+      code: 'quota_exhausted',
+    });
+    expect(stopped).toHaveLength(2);
+  });
+
+  it('does not take a refused middle segment for the end of the video', async () => {
+    const good = () => reply(segment([line('00:01', '00:02')]));
+    const { provider } = video([[good], [pastTheEnd], [good]], {
+      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    });
+    expect((await run(provider)).error).toMatchObject({
+      code: 'video_unsupported',
+    });
+  });
+
+  it.each<[string, Reply]>([
+    ['invalid_request', pastTheEnd],
+    [
+      'INVALID_ARGUMENT',
+      () => apiError(400, 400, { status: 'INVALID_ARGUMENT' }),
+    ],
+  ])('takes %s on a later segment for the end', async (_name, refused) => {
+    const { provider } = video([[() => reply(draft)], [refused]]);
+    expect((await run(provider)).result?.lines).toHaveLength(1);
+  });
+
+  it.each<[string, Reply]>([
+    ['is over its limit', () => apiError(429, 'quota_exceeded')],
+    ['is down', () => apiError(503, 'service_unavailable')],
+    ['hangs', hang],
+  ])(
+    'keeps the finished draft when a request past the end %s',
+    async (_name, probe) => {
+      const slowly: Reply = async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        return reply(draft);
+      };
+      const { provider } = video([[slowly], [pastTheEnd], [probe], [probe]]);
+      expect((await run(provider)).result?.lines).toHaveLength(1);
+    },
+  );
+
+  it.each<[string, Reply, ProviderErrorCode]>([
+    [
+      'our own setup',
+      () =>
+        apiError(400, 'invalid_request', {
+          message: 'start_offset is not supported for YouTube URLs.',
+        }),
+      'misconfigured',
+    ],
+    ['safety', () => apiError(400, 'safety'), 'video_unsupported'],
+    [
+      'the output limit',
+      () => reply(segment([]), 'incomplete'),
+      'video_unsupported',
+    ],
+  ])('fails when a later segment stops on %s', async (_name, refused, code) => {
+    const { provider } = video([[() => reply(draft)], [refused]]);
+    expect((await run(provider)).error).toMatchObject({ code });
+  });
+
+  it('refuses a video of more than an hour', async () => {
+    const good = () => reply(segment([line('00:01', '00:02')]));
+    const { provider, asked } = video(Array.from({ length: 20 }, () => [good]));
+    expect((await run(provider)).error).toMatchObject({
+      code: 'video_unsupported',
+      upstream: 'local:video_too_long',
+    });
+    expect(Math.max(...asked)).toBeLessThanOrEqual(12);
+  });
+
+  it('waits out a rate limit of up to 30 seconds, not a longer one', async () => {
+    const limited = (seconds: string) => () =>
+      apiError(429, 'rate_limit_exceeded', {}, { 'retry-after': seconds });
+    const short = video([[limited('20'), () => reply(draft)]]);
+    expect((await run(short.provider)).result?.lines).toHaveLength(1);
+    expect(short.sleeps).toContain(20_000);
+    const long = video([[limited('31')]]);
+    expect((await run(long.provider)).error).toMatchObject({
+      code: 'rate_limited',
+      retryAfterMs: 31_000,
+    });
+  });
+
   it('names the upstream status and error for the log, never its message', async () => {
-    const { provider } = setup([
-      () => apiError(400, 'invalid_request', { message: 'secret detail' }),
+    const { provider } = video([
+      [() => apiError(400, 'invalid_request', { message: 'secret detail' })],
     ]);
     await expect(
       provider.draftVideoSubtitles(VIDEO, new AbortController().signal),
@@ -944,8 +1222,11 @@ describe('GeminiProvider.draftVideoSubtitles (M3.8d)', () => {
   });
 
   it('returns no lines for a video without Chinese speech', async () => {
-    const { provider } = setup([() => reply('{"lines":[]}')]);
-    expect((await run(provider)).result).toEqual({ attempts: 1, lines: [] });
+    const { provider } = video([[() => reply(segment([], 60))]]);
+    expect((await run(provider)).result).toMatchObject({
+      lines: [],
+      durationSeconds: 60,
+    });
   });
 
   it.each<[string, () => Response, ProviderErrorCode]>([
@@ -1046,23 +1327,22 @@ describe('GeminiProvider.draftVideoSubtitles (M3.8d)', () => {
     ['text that is not JSON', () => reply('x'.repeat(30)), 'unavailable'],
     [
       'JSON of another shape',
-      () => reply('{"lines":[{"start":"00:01","end":2}]}'),
+      () => reply('{"duration_seconds":9,"lines":[{"start":"00:01","end":2}]}'),
       'unavailable',
     ],
   ])('maps %s to %s', async (_name, answerWith, code) => {
-    const { provider } = setup([answerWith, answerWith]);
+    const { provider } = video([[answerWith]]);
     const { error } = await run(provider);
     expect(error).toBeInstanceOf(ProviderError);
     expect(error).toMatchObject({ code });
   });
 
   it('retries one unavailable answer and counts both attempts', async () => {
-    const { provider, calls } = setup([
-      () => apiError(503, 'service_unavailable'),
-      () => reply(draft),
+    const { provider, asked } = video([
+      [() => apiError(503, 'service_unavailable'), () => reply(draft)],
     ]);
-    expect((await run(provider)).result?.attempts).toBe(2);
-    expect(calls).toHaveLength(2);
+    expect((await run(provider)).result?.attempts).toBe(asked.length);
+    expect(asked.filter((index) => index === 0)).toHaveLength(2);
   });
 
   it('waits past the chat limits for the first text, then times out on its own deadline', async () => {
@@ -1071,16 +1351,16 @@ describe('GeminiProvider.draftVideoSubtitles (M3.8d)', () => {
       return reply(draft);
     };
     const chatLimits = { firstTokenTimeoutMs: 5, totalTimeoutMs: 10 };
-    const patient = setup([slow], chatLimits);
-    expect((await run(patient.provider)).result?.lines).toHaveLength(2);
+    const patient = video([[slow]], chatLimits);
+    expect((await run(patient.provider)).result?.lines).toHaveLength(1);
 
-    const { provider } = setup([hang], { ...chatLimits, videoTimeoutMs: 20 });
+    const { provider } = video([[hang]], { ...chatLimits, videoTimeoutMs: 20 });
     expect((await run(provider)).error).toMatchObject({ code: 'timeout' });
   });
 
   it('stops with the reason of the caller that hung up', async () => {
     const abort = new AbortController();
-    const { provider } = setup([hang]);
+    const { provider } = video([[hang]]);
     const pending = run(provider, abort.signal);
     abort.abort(new Error('gone'));
     expect((await pending).error).toEqual(new Error('gone'));

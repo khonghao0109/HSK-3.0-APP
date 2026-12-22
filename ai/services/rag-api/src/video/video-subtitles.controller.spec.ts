@@ -129,10 +129,14 @@ describe('POST /internal/v1/video-subtitles/draft (M3.8d)', () => {
     provider.script = { draft: [line] };
     const response = await post({ youtubeUrl: VIDEO });
     expect(response.status).toBe(200);
+    // The figures of the draft are for the log, not for the backend.
     expect(await response.json()).toEqual({ lines: [line] });
+    expect(logged).toContain('lines=1 dropped=0 ');
     expect(provider.draftUrls).toEqual([VIDEO]);
     expect(logged.trimEnd().split('\n')).toHaveLength(1);
-    expect(logged).toMatch(/outcome=result attempts=1 lines=1 ms=\d+/);
+    expect(logged).toMatch(
+      /outcome=result attempts=1 lines=1 dropped=0 ms=\d+/,
+    );
     for (const text of ['标记文字', 'marker-', 'dQw4w9WgXcQ'])
       expect(logged).not.toContain(text);
   });

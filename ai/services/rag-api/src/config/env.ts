@@ -12,6 +12,10 @@ export type AppConfig = {
   chatModel: string | null;
   /** Unset: nothing is sent and the model's documented default applies. */
   chatThinkingLevel?: ThinkingLevel;
+  /** Subtitle drafts (M3.8e). Unset: the chat model. */
+  videoModel?: string;
+  /** Unset: drafts send only the sound of the video. */
+  videoResolution?: VideoResolution;
   embeddingModel: string | null;
   embeddingDimensions: number;
   /** Fake provider only: a JSON file of scripted answers (fake.provider.ts). */
@@ -46,6 +50,12 @@ export const THINKING_LEVELS = [
   'xhigh',
 ] as const;
 export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
+/**
+ * `MediaResolution` values that differ for video, plus `medium` (read
+ * 2026-12-22: https://ai.google.dev/gemini-api/docs/media-resolution).
+ */
+export const VIDEO_RESOLUTIONS = ['low', 'medium', 'high'] as const;
+export type VideoResolution = (typeof VIDEO_RESOLUTIONS)[number];
 /** Model ids go into a URL path, so nothing but id characters is accepted. */
 const MODEL_ID = /^[a-z0-9][a-z0-9.-]{0,63}$/;
 
@@ -110,6 +120,14 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
   if (thinkingLevel && !chatThinkingLevel)
     invalid.push('AI_CHAT_THINKING_LEVEL');
 
+  const videoModel = env.AI_VIDEO_MODEL?.trim() || undefined;
+  if (videoModel && !MODEL_ID.test(videoModel)) invalid.push('AI_VIDEO_MODEL');
+  const resolution = env.AI_VIDEO_RESOLUTION?.trim() || undefined;
+  const videoResolution = VIDEO_RESOLUTIONS.find(
+    (value) => value === resolution,
+  );
+  if (resolution && !videoResolution) invalid.push('AI_VIDEO_RESOLUTION');
+
   const fakeScriptFile = env.AI_FAKE_SCRIPT_FILE?.trim() || undefined;
   if (fakeScriptFile && (gemini || !isAbsolute(fakeScriptFile)))
     invalid.push('AI_FAKE_SCRIPT_FILE');
@@ -121,6 +139,8 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     geminiApiKey,
     chatModel,
     ...(chatThinkingLevel && { chatThinkingLevel }),
+    ...(videoModel && { videoModel }),
+    ...(videoResolution && { videoResolution }),
     embeddingModel,
     embeddingDimensions: EMBEDDING_DIMENSIONS,
     ...(fakeScriptFile && { fakeScriptFile }),
