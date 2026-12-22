@@ -97,7 +97,14 @@ export class FakeProvider implements ChatProvider {
     signal.throwIfAborted();
     this.draftUrls.push(youtubeUrl);
     if (this.script.error) throw new ProviderError(this.script.error, 1);
-    return { lines: this.script.draft ?? SAMPLE_DRAFT, attempts: 1 };
+    return {
+      lines: this.script.draft ?? SAMPLE_DRAFT,
+      durationSeconds: 60,
+      droppedLines: 0,
+      attempts: 1,
+      inputTokens: 0,
+      outputTokens: 0,
+    };
   }
 
   async *chat(input: ChatInput, signal: AbortSignal): AsyncIterable<ChatChunk> {

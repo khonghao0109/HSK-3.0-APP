@@ -15,6 +15,7 @@
     "ingest": "node dist/scripts/ingest.js",
     "eval:run": "node dist/scripts/eval-run.js",
     "eval:merge": "node dist/scripts/eval-merge.js",
+    "eval:video-draft": "node dist/scripts/eval-video-draft.js",
     "format": "prettier --write \"{src,test,scripts}/**/*.ts\"",
     "lint:check": "eslint \"{src,test,scripts}/**/*.ts\"",
     "format:check": "prettier --check \"{src,test,scripts}/**/*.ts\"",

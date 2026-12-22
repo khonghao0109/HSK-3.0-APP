@@ -43,6 +43,8 @@ Service kiểm khi khởi động và **không chạy** nếu thiếu hoặc sai
 | `AI_CHAT_MODEL`, `AI_EMBEDDING_MODEL` | khi `gemini` | `gemini-3.5-flash-lite`, `gemini-embedding-2` |
 | `AI_EMBEDDING_DIMENSIONS` | có | phải là `768` (cột `vector(768)`) |
 | `AI_DATABASE_URL` | có | PostgreSQL + pgvector của riêng service |
+| `AI_VIDEO_MODEL` | không | model của phụ đề nháp từ YouTube; không đặt thì dùng `AI_CHAT_MODEL` |
+| `AI_VIDEO_RESOLUTION` | không | `low`, `medium`, `high`: phụ đề nháp gửi cả khung hình; không đặt thì chỉ gửi tiếng |
 | `AI_RAG_HOST`, `AI_RAG_PORT` | không | mặc định `127.0.0.1`, `3300` |
 | `AI_RETRIEVAL_MIN_SCORE` | không | ngưỡng điểm cosine tối thiểu, trong [0, 1], mặc định `0.5` (**tạm**, chỉnh ở M7.4c6 khi đo bằng model thật) |
 

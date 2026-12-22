@@ -2058,10 +2058,15 @@ không tạo bản sửa, không gửi duyệt, không xuất bản.
 - Cờ `VIDEO_SUBTITLE_DRAFT_ENABLED` (mặc định `false`) độc lập với `AI_CHAT_ENABLED`; dùng chung
   `AI_RAG_URL`, `AI_RAG_SHARED_SECRET`.
 - Hạn mức **10 lượt/giờ/admin** (throttler PostgreSQL, mọi request được tính, kể cả lượt lỗi).
-- Thời hạn: `rag-api` cho Gemini 170 giây (gồm một lần thử lại), backend 180 giây, BFF 190 giây, đủ cho
-  video khoảng 20 phút theo dự tính (**chưa đo với Gemini thật**). Không kiểm độ dài video trước; câu trả
-  lời chạm trần 65 536 token là `VIDEO_UNSUPPORTED`. Proxy đứng trước có thể cắt sớm hơn: Cloudflare mặc
-  định 125 giây (`524`).
+- Số lượt gọi Gemini mỗi bản nháp: một lượt cho mỗi 5 phút video, chạy tối đa 4 lượt cùng lúc, cộng 1–4
+  lượt bị từ chối ngay để tìm cuối video; lượt lỗi tạm thời được thử lại một lần. Video 20 phút là
+  khoảng 5–8 lượt. Hạn mức mỗi phút của free tier xem ở AI Studio.
+- Thời hạn: `rag-api` cho Gemini 170 giây (gồm lần thử lại), backend 180 giây, BFF 190 giây. Các đoạn
+  chạy song song nên video 20 phút dự tính mất cỡ thời gian của một đoạn (**chưa đo với Gemini thật**).
+  Proxy đứng trước có thể cắt sớm hơn: Cloudflare mặc định 125 giây (`524`), dễ gặp ở video trên 20 phút.
+- Video dài hơn 60 phút, hoặc một đoạn chạm trần 65 536 token, là `VIDEO_UNSUPPORTED`.
+- Dòng bắt đầu ngoài video bị `rag-api` loại, không có trong `lines` và `issues`; số dòng bị loại nằm trong
+  log của `rag-api` (`dropped=`). Mốc thời gian chính xác tới giây.
 - Chỉ video YouTube công khai; video riêng tư hoặc không công khai (unlisted) không đọc được.
 
 | HTTP | `error.code` | Khi nào |

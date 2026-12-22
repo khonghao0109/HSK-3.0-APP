@@ -140,6 +140,22 @@ service từ chối khởi động.
 đã commit, `eval/run.sh` chạy cả bộ qua backend thật và `rag-api` thật (`npm run eval:run`),
 `npm run eval:merge` gộp phiếu người chấm vào báo cáo. Mã ở `src/eval/`.
 
+## Phụ đề nháp từ YouTube
+
+`AI_VIDEO_MODEL` chọn model riêng (không đặt thì dùng `AI_CHAT_MODEL`). `AI_VIDEO_RESOLUTION`
+(`low`, `medium`, `high`) gửi thêm khung hình; không đặt thì chỉ gửi tiếng, để model không chép chữ trên
+hình. Lý do và nguồn tài liệu: ADR-010 mục 8.
+
+Đo chất lượng với provider mà môi trường đang cấu hình (gọi Gemini thật, tốn hạn mức của key):
+
+```bash
+npm run eval:video-draft -- <url> [<url>...]
+# trong container: node dist/scripts/eval-video-draft.js <url> [<url>...]
+```
+
+Mỗi video in một dòng JSON số liệu, rồi 8 dòng đầu, 4 dòng giữa, 4 dòng cuối dạng
+`start-end hanzi | pinyin | nghĩa` (giây). Mã thoát 1 khi có video lỗi (`error`, `upstream`).
+
 ## Chạy test
 
 ```bash

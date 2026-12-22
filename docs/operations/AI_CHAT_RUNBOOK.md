@@ -19,7 +19,7 @@ không ghi vào repo.
 | Tiến trình | Bắt buộc | Tuỳ chọn |
 | --- | --- | --- |
 | backend | `AI_CHAT_ENABLED`, `AI_RAG_URL`, `AI_RAG_SHARED_SECRET`, `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MINUTE_CAP` | `AI_DAILY_TURNS` |
-| `rag-api` | `AI_RAG_SHARED_SECRET`, `AI_PROVIDER`, `AI_EMBEDDING_DIMENSIONS`, `AI_DATABASE_URL`; với `AI_PROVIDER=gemini` thêm `GEMINI_API_KEY`, `AI_CHAT_MODEL`, `AI_EMBEDDING_MODEL` | `AI_RAG_PORT`, `AI_RAG_HOST`, `AI_RETRIEVAL_MIN_SCORE`, `AI_CHAT_THINKING_LEVEL`, `AI_FAKE_SCRIPT_FILE` (chỉ với provider giả) |
+| `rag-api` | `AI_RAG_SHARED_SECRET`, `AI_PROVIDER`, `AI_EMBEDDING_DIMENSIONS`, `AI_DATABASE_URL`; với `AI_PROVIDER=gemini` thêm `GEMINI_API_KEY`, `AI_CHAT_MODEL`, `AI_EMBEDDING_MODEL` | `AI_RAG_PORT`, `AI_RAG_HOST`, `AI_RETRIEVAL_MIN_SCORE`, `AI_CHAT_THINKING_LEVEL`, `AI_VIDEO_MODEL`, `AI_VIDEO_RESOLUTION` (phụ đề nháp, ADR-010 mục 8), `AI_FAKE_SCRIPT_FILE` (chỉ với provider giả) |
 
 - `AI_RAG_SHARED_SECRET` phải **giống nhau** ở hai tiến trình và dài ít nhất 32 ký tự.
 - Thiếu `AI_RAG_URL` hoặc `AI_RAG_SHARED_SECRET` thì backend vẫn khởi động; mọi lượt chat nhận

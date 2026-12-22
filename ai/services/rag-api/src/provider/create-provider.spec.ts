@@ -58,6 +58,31 @@ describe('createProvider', () => {
     });
   });
 
+  it('sends AI_VIDEO_MODEL and AI_VIDEO_RESOLUTION with a subtitle draft', async () => {
+    const send = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() =>
+        Promise.resolve(new Response('{}', { status: 401 })),
+      );
+    await createProvider(
+      loadConfig({
+        ...base,
+        AI_PROVIDER: 'gemini',
+        GEMINI_API_KEY: 'test-gemini-key-not-real-0123456789',
+        AI_CHAT_MODEL: 'gemini-3.5-flash-lite',
+        AI_EMBEDDING_MODEL: 'gemini-embedding-2',
+        AI_VIDEO_MODEL: 'gemini-helium',
+        AI_VIDEO_RESOLUTION: 'low',
+      }),
+    )
+      .draftVideoSubtitles('url', new AbortController().signal)
+      .catch(() => undefined);
+    expect(JSON.parse(send.mock.calls[0][1]?.body as string)).toMatchObject({
+      model: 'gemini-helium',
+      input: [{ type: 'video', resolution: 'low' }, { type: 'text' }],
+    });
+  });
+
   it('scripts the fake with the file AI_FAKE_SCRIPT_FILE names', async () => {
     const file = join(mkdtempSync(join(tmpdir(), 'fake-')), 'script.json');
     writeFileSync(

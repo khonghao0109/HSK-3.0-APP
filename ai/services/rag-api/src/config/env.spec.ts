@@ -102,6 +102,33 @@ describe('loadConfig (ADR-010 §7)', () => {
     },
   );
 
+  it('reads the model and the resolution of subtitle drafts, both optional', () => {
+    expect(
+      loadConfig({
+        ...valid,
+        AI_VIDEO_MODEL: ' gemini-helium ',
+        AI_VIDEO_RESOLUTION: ' high ',
+      }),
+    ).toMatchObject({ videoModel: 'gemini-helium', videoResolution: 'high' });
+    const unset = loadConfig({
+      ...valid,
+      AI_VIDEO_MODEL: '',
+      AI_VIDEO_RESOLUTION: ' ',
+    });
+    expect(unset).not.toHaveProperty('videoModel');
+    expect(unset).not.toHaveProperty('videoResolution');
+  });
+
+  it('rejects a bad video model or resolution by name only', () => {
+    expect(
+      failure({
+        ...valid,
+        AI_VIDEO_MODEL: '../other',
+        AI_VIDEO_RESOLUTION: 'ultra_high',
+      }).invalid,
+    ).toEqual(['AI_VIDEO_MODEL', 'AI_VIDEO_RESOLUTION']);
+  });
+
   it.each([undefined, '', '  '])(
     'has no thinking level when AI_CHAT_THINKING_LEVEL=%j',
     (value) => {

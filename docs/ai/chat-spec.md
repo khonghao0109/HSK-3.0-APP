@@ -530,14 +530,15 @@ dưới `AI_RETRIEVAL_MIN_SCORE` (mặc định tạm `0.5`, chỉnh ở M7.4c6)
 | 503 | `PROVIDER_<MÃ>` | lỗi provider khi embed câu hỏi (sáu mã của ADR-010 mục 4, viết hoa) |
 | 503 | `RETRIEVAL_UNAVAILABLE` | lỗi database; log chỉ ghi mã và tên lớp lỗi |
 
-### 6.4 `POST /internal/v1/video-subtitles/draft` (`rag-api`, M3.8d)
+### 6.4 `POST /internal/v1/video-subtitles/draft` (`rag-api`, M3.8d, M3.8e)
 
 Không thuộc chat: phụ đề nháp cho màn soạn video của admin (ADR-010 mục 8, api.md A.8c). Cùng lớp bảo vệ
 như 6.3. Body đúng một khoá `{ "youtubeUrl": "https://www.youtube.com/watch?v=<id 11 ký tự>" }`; dạng link
 khác bị từ chối vì backend luôn dựng lại link từ id.
 
-Trả `200 { "lines": [{ "startMs", "endMs", "hanzi", "pinyin", "meaningVi" }] }`, nguyên như model viết
-(`pinyin`, `meaningVi` rỗng là `null`; có thể không có dòng nào). Backend kiểm luật dòng.
+Trả `200 { "lines": [{ "startMs", "endMs", "hanzi", "pinyin", "meaningVi" }] }` (`pinyin`, `meaningVi` rỗng
+là `null`; có thể không có dòng nào). Dòng bắt đầu ngoài video bị loại, dòng cuối bị cắt ở cuối video
+(M3.8e). Backend kiểm luật dòng.
 
 | HTTP | `error.code` | Khi nào |
 | --- | --- | --- |

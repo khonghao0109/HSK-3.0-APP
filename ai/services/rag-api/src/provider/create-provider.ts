@@ -14,6 +14,8 @@ export function createProvider(config: AppConfig): ChatProvider {
     apiKey: geminiApiKey,
     chatModel,
     thinkingLevel: config.chatThinkingLevel,
+    videoModel: config.videoModel,
+    videoResolution: config.videoResolution,
     embeddingModel,
     embeddingDimensions: config.embeddingDimensions,
   });

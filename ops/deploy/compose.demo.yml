@@ -369,6 +369,9 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-unset-chat-disabled}
       AI_CHAT_MODEL: ${AI_CHAT_MODEL:-unset-chat-disabled}
       AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-unset-chat-disabled}
+      # Phụ đề nháp từ YouTube (ADR-010 mục 8). Rỗng: dùng AI_CHAT_MODEL, chỉ gửi tiếng.
+      AI_VIDEO_MODEL: ${AI_VIDEO_MODEL:-}
+      AI_VIDEO_RESOLUTION: ${AI_VIDEO_RESOLUTION:-}
     networks: [ai]
     depends_on:
       rag-migrate: { condition: service_completed_successfully }

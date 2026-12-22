@@ -92,8 +92,11 @@ provider không sửa app.
 interface ChatProvider {
   chat(input: ChatInput, signal: AbortSignal): AsyncIterable<ChatChunk>;
   embed(texts: readonly EmbedText[], kind: 'query' | 'document', signal: AbortSignal): Promise<number[][]>;
-  // M3.8d, mục 8.
-  draftVideoSubtitles(youtubeUrl: string, signal: AbortSignal): Promise<{ lines: VideoSubtitleDraftLine[]; attempts: number }>;
+  // M3.8d, M3.8e, mục 8.
+  draftVideoSubtitles(youtubeUrl: string, signal: AbortSignal): Promise<{
+    lines: VideoSubtitleDraftLine[]; durationSeconds: number; droppedLines: number;
+    attempts: number; inputTokens: number; outputTokens: number;
+  }>;
 }
 // Tài liệu có tiêu đề gửi dạng `title: {title} | text: {text}` (mục 2); chuỗi trần là `title: none`.
 // Truy vấn không có tiêu đề: chỉ dùng `text`.
@@ -159,6 +162,8 @@ khi tạo key (tuần 10) và đặt `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MIN
 | --- | --- | --- |
 | `AI_CHAT_ENABLED` | backend | `true` mới mở chat (xem, xoá lịch sử luôn mở); mặc định `false` |
 | `AI_RAG_URL`, `AI_RAG_SHARED_SECRET` | backend; secret cả hai | gọi nội bộ |
+| `AI_VIDEO_MODEL` | `rag-api` | model của phụ đề nháp (mục 8); không đặt thì dùng `AI_CHAT_MODEL` |
+| `AI_VIDEO_RESOLUTION` | `rag-api` | `low`, `medium` hoặc `high`: phụ đề nháp gửi cả khung hình; không đặt thì chỉ gửi tiếng |
 | `VIDEO_SUBTITLE_DRAFT_ENABLED` | backend | `true` mới mở phụ đề nháp từ YouTube (mục 8); mặc định `false`, không phụ thuộc `AI_CHAT_ENABLED` |
 | `AI_DAILY_TURNS` | backend | mặc định 10 (Q390) |
 | `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MINUTE_CAP` | backend | trần chung theo số đọc trong AI Studio |
@@ -179,19 +184,29 @@ khi tạo key (tuần 10) và đặt `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MIN
   định. Không dữ liệu cá nhân, không id tài khoản. Điều khoản dữ liệu của free tier vì vậy chấp nhận được.
 - **Nhận gì:** chữ Hán, pinyin, nghĩa Việt kèm mốc thời gian, chỉ để điền bảng nháp. Người vận hành sửa
   rồi gửi duyệt; duyệt và xuất bản không đổi. Hệ thống không tải video hay phụ đề của YouTube.
-- **Cách gọi:** Interactions API nhận link YouTube làm đầu vào `video`, `resolution: low`, trả JSON theo
-  schema, có stream (<https://ai.google.dev/gemini-api/docs/video-understanding>,
+- **Cách gọi** (sửa ở M3.8e, 22/12/2026): Interactions API nhận link YouTube làm đầu vào `video`, chế độ
+  `static`, trả JSON theo schema, có stream. Đọc 22/12/2026:
+  <https://ai.google.dev/gemini-api/docs/video-understanding>,
   <https://ai.google.dev/gemini-api/docs/media-resolution>,
-  <https://ai.google.dev/gemini-api/docs/structured-output>, đọc 22/12/2026). Tính năng link YouTube đang
-  ở bản preview; free tier tối đa 8 giờ video mỗi ngày; chỉ video công khai.
+  <https://ai.google.dev/gemini-api/docs/audio>,
+  <https://ai.google.dev/gemini-api/docs/structured-output>. Tính năng link YouTube đang ở bản preview;
+  free tier tối đa 8 giờ video mỗi ngày; chỉ video công khai.
+  - **Chỉ gửi tiếng** (`content_layers: ["audio"]`). Lượt đo thật của M3.8d gửi cả khung hình và model
+    chép từ vựng chèn trên hình thay cho lời nói. Đặt `AI_VIDEO_RESOLUTION` thì gửi lại cả khung hình.
+  - **Cắt đoạn 5 phút** (`start_offset`, `end_offset`), tối đa 4 đoạn cùng lúc, tối đa 60 phút. Đoạn bắt đầu
+    sau cuối video bị Gemini trả `400`; đó là cách biết video hết ở đâu.
+  - **Mốc `MM:SS`** đúng dạng tài liệu dùng, nên chỉ chính xác tới giây. Dòng bắt đầu ngoài đoạn bị loại.
+  - Chép, pinyin và dịch trong một lượt mỗi đoạn, như ví dụ chép lời và dịch ở trang `audio`.
+  - `gemini-transcribe-1` không dùng: tài liệu chỉ nêu đầu vào là file âm thanh, không nêu link YouTube.
 - **Giới hạn:** cờ `VIDEO_SUBTITLE_DRAFT_ENABLED` mặc định tắt; 10 lượt/giờ/admin; 170 giây cho provider.
   Lượt này **không** tính vào `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MINUTE_CAP` và không theo kill
   switch của chat, nhưng dùng chung key nên vẫn ăn vào hạn mức thật của project.
-- **Log:** một dòng gồm kết quả, số lần gọi, số dòng, thời gian và khi lỗi là `upstream=<HTTP>:<tên lỗi của
+- **Log:** một dòng gồm kết quả, số lần gọi, số dòng, số dòng bị loại, thời gian và khi lỗi là `upstream=<HTTP>:<tên lỗi của
   provider>`; không link, không nội dung phụ đề.
-- **Chưa xác minh** (chưa gọi Gemini thật): `gemini-3.5-flash-lite` đọc link YouTube (tài liệu không nêu
-  đích danh model này), độ đúng của mốc thời gian, và mã lỗi khi video riêng tư hoặc không tồn tại (tài
-  liệu không ghi; adapter coi `invalid_request`, `not_found`, `permission_denied` là
+- **Chưa xác minh với Gemini thật:** chỉ gửi tiếng và cắt đoạn có áp cho link YouTube không, và đoạn quá
+  cuối video có trả `400` như tài liệu nói không (tài liệu chỉ minh hoạ bằng file tải lên); chất lượng sau
+  M3.8e; mốc trong đoạn tính từ đầu đoạn hay từ đầu video (tài liệu không nói, adapter hiểu cả hai); mã
+  lỗi khi video riêng tư hoặc không tồn tại (tài liệu không ghi; adapter coi `invalid_request`, `not_found`, `permission_denied` là
   `video_unsupported`, trừ khi lời lỗi nhắc tới key, model, project hay schema; đoán sai thì xem
   `upstream` trong log của `rag-api`).
 

@@ -11,8 +11,8 @@ export interface ChatProvider {
     signal: AbortSignal,
   ): Promise<number[][]>;
   /**
-   * Drafts the subtitles of a public YouTube video (M3.8d, Q561). The lines
-   * come as the model wrote them: the backend checks times and order.
+   * Drafts the subtitles of a public YouTube video (M3.8d, Q561), without the
+   * lines outside the video; the backend checks the order and the rest.
    */
   draftVideoSubtitles(
     youtubeUrl: string,
@@ -29,7 +29,14 @@ export type VideoSubtitleDraftLine = {
 };
 export type VideoSubtitleDraft = {
   lines: VideoSubtitleDraftLine[];
+  /** Partly the model's own word (video-segments.ts). */
+  durationSeconds: number;
+  /** Lines left out: they start outside the video or have no readable time. */
+  droppedLines: number;
+  /** Provider requests, the refused ones included. */
   attempts: number;
+  inputTokens: number;
+  outputTokens: number;
 };
 
 /**
