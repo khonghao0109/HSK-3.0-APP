@@ -1345,6 +1345,22 @@ describe('GeminiProvider.draftVideoSubtitles (M3.8d, M3.8e)', () => {
     expect(asked.filter((index) => index === 0)).toHaveLength(2);
   });
 
+  it('drafts a segment with the fallback model after an overloaded model (Q571)', async () => {
+    const { provider, calls } = video(
+      [[() => apiError(503, 'service_unavailable'), () => reply(draft)]],
+      { videoModel: 'gemini-helium', fallbackModel: 'gemini-3.5-flash' },
+    );
+    const { result } = await run(provider);
+    const first = calls.filter(
+      (call) => videoOf(call).processing.start_offset === '0s',
+    );
+    expect(first.map((call) => body(call).model)).toEqual([
+      'gemini-helium',
+      'gemini-3.5-flash',
+    ]);
+    expect(result).toMatchObject({ fallback: 'model' });
+  });
+
   it('waits past the chat limits for the first text, then times out on its own deadline', async () => {
     const slow: Reply = async () => {
       await new Promise((resolve) => setTimeout(resolve, 40));
@@ -1481,5 +1497,258 @@ describe('GeminiProvider.draftWordMeanings (M1.2c, Q567)', () => {
     const garbled = setup([() => reply('{"items": ['), () => reply('nope')]);
     const second = await run(garbled.provider);
     expect(second.error).toMatchObject({ code: 'unavailable', attempts: 2 });
+  });
+
+  it('drafts with the fallback model after an overloaded model (Q571)', async () => {
+    const { provider, calls } = setup(
+      [() => apiError(503, 'service_unavailable'), () => reply(answer)],
+      { fallbackModel: 'gemini-3.5-flash' },
+    );
+    const { result } = await run(provider);
+    expect(body(calls[1]).model).toBe('gemini-3.5-flash');
+    expect(result).toMatchObject({ attempts: 2, fallback: 'model' });
+  });
+});
+
+describe('GeminiProvider fallback keys and model (Q571)', () => {
+  const KEY2 = 'test-gemini-fallback-key2-not-real-98765';
+  const KEY3 = 'test-gemini-fallback-key3-not-real-43210';
+  const both = {
+    fallbackApiKeys: [KEY2, KEY3],
+    fallbackModel: 'gemini-3.5-flash',
+  };
+  // Compared, never printed: a failed toBe would show the value.
+  const sentWith = (call: Call, key: string) =>
+    header(call, 'x-goog-api-key') === key;
+  const signal = new AbortController().signal;
+  const limited = () => apiError(429, 'rate_limit_exceeded');
+
+  it.each([
+    ['a rate limit', limited],
+    ['a daily quota', () => apiError(429, 'quota_exceeded')],
+    [
+      'a rate limit that asks for a long wait',
+      () => apiError(429, 'rate_limit_exceeded', {}, { 'retry-after': '30' }),
+    ],
+  ])('retries %s with key 2 and the same model', async (_name, first) => {
+    const { provider, calls, sleeps } = setup(
+      [first, () => stream(answer)],
+      both,
+    );
+    const { text, chunks, error } = await run(provider);
+    expect(error).toBeUndefined();
+    expect(text).toBe('Thích (xǐhuan)');
+    expect(calls).toHaveLength(2);
+    expect(sentWith(calls[0], KEY)).toBe(true);
+    expect(sentWith(calls[1], KEY2)).toBe(true);
+    expect(body(calls[1]).model).toBe('gemini-3.5-flash-lite');
+    // The wait asked for applies to the other key's project.
+    expect(sleeps.every((ms) => ms < 1_000)).toBe(true);
+    expect(chunks.at(-1)).toMatchObject({
+      type: 'usage',
+      attempts: 2,
+      fallback: 'key2',
+    });
+  });
+
+  it('tries key 3 after key 2, then reports the limit once every key has been tried', async () => {
+    const third = setup([limited, limited, () => stream(answer)], both);
+    const { chunks, error } = await run(third.provider);
+    expect(error).toBeUndefined();
+    expect(third.calls.map((call) => sentWith(call, KEY))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(sentWith(third.calls[1], KEY2)).toBe(true);
+    expect(sentWith(third.calls[2], KEY3)).toBe(true);
+    expect(chunks.at(-1)).toMatchObject({ attempts: 3, fallback: 'key3' });
+
+    const none = setup([limited, limited, limited, limited], both);
+    const failed = await run(none.provider);
+    expect(failed.error).toMatchObject({
+      code: 'rate_limited',
+      attempts: 3,
+      fallback: 'key3',
+    });
+    expect(none.calls).toHaveLength(3);
+  });
+
+  it('lets a limited key rest for 60 seconds, or as long as it asks', async () => {
+    let now = 1_000_000;
+    const { provider, calls } = setup(
+      [
+        limited,
+        () => stream(answer),
+        // The next turn starts with key 2.
+        () => stream(answer),
+        // A minute later the main key is first again.
+        () =>
+          apiError(429, 'rate_limit_exceeded', {}, { 'retry-after': '120' }),
+        () => stream(answer),
+        () => stream(answer),
+        () => stream(answer),
+      ],
+      { ...both, now: () => now },
+    );
+    await run(provider);
+    const second = await run(provider);
+    expect(sentWith(calls[2], KEY2)).toBe(true);
+    expect(second.chunks.at(-1)).toMatchObject({
+      attempts: 1,
+      fallback: 'key2',
+    });
+    now += 60_001;
+    await run(provider);
+    expect(sentWith(calls[3], KEY)).toBe(true);
+    expect(sentWith(calls[4], KEY2)).toBe(true);
+    now += 60_001;
+    await run(provider);
+    expect(sentWith(calls[5], KEY2)).toBe(true);
+    now += 60_000;
+    await run(provider);
+    expect(sentWith(calls[6], KEY)).toBe(true);
+  });
+
+  it.each([
+    ['a 503', () => apiError(503, 'service_unavailable')],
+    [
+      'an overloaded error event in a 200 stream',
+      () =>
+        stream(
+          created +
+            event({ event_type: 'error', error: { code: 'overloaded' } }),
+        ),
+    ],
+    [
+      'a service_unavailable error event in a 200 stream',
+      () =>
+        stream(
+          created +
+            event({
+              event_type: 'error',
+              error: { code: 'service_unavailable' },
+            }),
+        ),
+    ],
+  ])(
+    'retries %s once with the fallback model and the same key',
+    async (_name, down) => {
+      const { provider, calls } = setup([down, () => stream(answer)], both);
+      const { chunks, error } = await run(provider);
+      expect(error).toBeUndefined();
+      expect(calls).toHaveLength(2);
+      expect(body(calls[0]).model).toBe('gemini-3.5-flash-lite');
+      expect(body(calls[1]).model).toBe('gemini-3.5-flash');
+      expect(sentWith(calls[1], KEY)).toBe(true);
+      expect(chunks.at(-1)).toMatchObject({
+        type: 'usage',
+        attempts: 2,
+        fallback: 'model',
+      });
+    },
+  );
+
+  it('switches the model only once, and reports what it used', async () => {
+    const down = () => apiError(503, 'service_unavailable');
+    const { provider, calls } = setup([down, down, down], both);
+    expect((await run(provider)).error).toMatchObject({
+      code: 'unavailable',
+      attempts: 2,
+      fallback: 'model',
+    });
+    expect(calls).toHaveLength(2);
+  });
+
+  it('keeps the old retry when only the other fallback is configured', async () => {
+    const onlyModel = setup([limited, () => stream(answer)], {
+      fallbackModel: 'gemini-3.5-flash',
+    });
+    const first = await run(onlyModel.provider);
+    expect(first.error).toBeUndefined();
+    expect(sentWith(onlyModel.calls[1], KEY)).toBe(true);
+    expect(body(onlyModel.calls[1]).model).toBe('gemini-3.5-flash-lite');
+    expect(first.chunks.at(-1)).not.toHaveProperty('fallback');
+
+    const onlyKey = setup(
+      [() => apiError(503, 'service_unavailable'), () => stream(answer)],
+      { fallbackApiKeys: [KEY2] },
+    );
+    expect((await run(onlyKey.provider)).error).toBeUndefined();
+    expect(sentWith(onlyKey.calls[1], KEY)).toBe(true);
+    expect(body(onlyKey.calls[1]).model).toBe('gemini-3.5-flash-lite');
+  });
+
+  it('does not switch once a token has reached the learner', async () => {
+    const broken = () =>
+      stream(
+        created +
+          delta('Thích') +
+          event({
+            event_type: 'error',
+            error: { code: 'service_unavailable' },
+          }),
+      );
+    const { provider, calls } = setup([broken, () => stream(answer)], both);
+    const { text, error } = await run(provider);
+    expect(text).toBe('Thích');
+    expect(error).toMatchObject({ code: 'unavailable', attempts: 1 });
+    expect((error as ProviderError).fallback).toBeUndefined();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('never moves a bad main key to a fallback key', async () => {
+    const { provider, calls } = setup(
+      [() => apiError(401, 'authentication'), () => stream(answer)],
+      both,
+    );
+    expect((await run(provider)).error).toMatchObject({
+      code: 'misconfigured',
+      attempts: 1,
+    });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('embeds with key 2 on a limit but never with another model', async () => {
+    const vector = Array.from({ length: 768 }, () => 0.5);
+    const embedding = () =>
+      new Response(JSON.stringify({ embedding: { values: vector } }));
+    const quota = setup(
+      [() => apiError(429, 'resource_exhausted'), embedding],
+      both,
+    );
+    expect(await quota.provider.embed(['a'], 'query', signal)).toEqual([
+      vector,
+    ]);
+    expect(sentWith(quota.calls[1], KEY2)).toBe(true);
+
+    const down = setup(
+      [() => apiError(503, 'service_unavailable'), embedding],
+      both,
+    );
+    expect(await down.provider.embed(['a'], 'query', signal)).toEqual([vector]);
+    // Vectors of another model do not match the stored ones.
+    expect(down.calls.map((call) => call.url)).toEqual(
+      Array.from(
+        { length: 2 },
+        () =>
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:embedContent',
+      ),
+    );
+    expect(sentWith(down.calls[1], KEY)).toBe(true);
+  });
+
+  it('keeps the fallback keys out of URLs, bodies and errors', async () => {
+    const leaky: Reply = () =>
+      apiError(403, 'permission_denied', { message: `bad key ${KEY2}` });
+    const { provider, calls } = setup([limited, leaky], both);
+    const { error } = await run(provider);
+    expect(error).toMatchObject({ code: 'misconfigured', fallback: 'key2' });
+    const shown = `${inspect(error, { depth: 8, showHidden: true })}\n${JSON.stringify(error)}\n${String((error as Error).stack)}`;
+    expect(shown.includes(KEY2)).toBe(false);
+    for (const call of calls) {
+      expect(call.url.includes(KEY2)).toBe(false);
+      expect((call.init.body as string).includes(KEY2)).toBe(false);
+    }
   });
 });

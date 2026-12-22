@@ -130,4 +130,30 @@ describe('POST /internal/v1/word-meanings/draft (M1.2c)', () => {
       'outcome=rate_limited attempts=2 words=1 upstream=429:rate_limit_exceeded',
     );
   });
+
+  it('logs the fallback of Q571 by position, never a key', async () => {
+    const draft = jest
+      .spyOn(provider, 'draftWordMeanings')
+      .mockRejectedValueOnce(
+        new ProviderError('rate_limited', 3, undefined, '429:', 'key3'),
+      )
+      .mockResolvedValueOnce({
+        items: [],
+        dropped: 0,
+        missing: 1,
+        attempts: 2,
+        inputTokens: 0,
+        outputTokens: 0,
+        fallback: 'key2+model',
+      });
+    await post({ words: [word('你好')] });
+    await post({ words: [word('你好')] });
+    draft.mockRestore();
+    expect(logged).toMatch(
+      /outcome=rate_limited attempts=3 words=1 upstream=429: ms=\d+ fallback=key3\b/,
+    );
+    expect(logged).toMatch(
+      /missing=1 inputTokens=0 outputTokens=0 ms=\d+ fallback=key2\+model\b/,
+    );
+  });
 });

@@ -19,7 +19,7 @@ không ghi vào repo.
 | Tiến trình | Bắt buộc | Tuỳ chọn |
 | --- | --- | --- |
 | backend | `AI_CHAT_ENABLED`, `AI_RAG_URL`, `AI_RAG_SHARED_SECRET`, `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MINUTE_CAP` | `AI_DAILY_TURNS` |
-| `rag-api` | `AI_RAG_SHARED_SECRET`, `AI_PROVIDER`, `AI_EMBEDDING_DIMENSIONS`, `AI_DATABASE_URL`; với `AI_PROVIDER=gemini` thêm `GEMINI_API_KEY`, `AI_CHAT_MODEL`, `AI_EMBEDDING_MODEL` | `AI_RAG_PORT`, `AI_RAG_HOST`, `AI_RETRIEVAL_MIN_SCORE`, `AI_CHAT_THINKING_LEVEL`, `AI_VIDEO_MODEL`, `AI_VIDEO_RESOLUTION` (phụ đề nháp, ADR-010 mục 8), `AI_FAKE_SCRIPT_FILE` (chỉ với provider giả) |
+| `rag-api` | `AI_RAG_SHARED_SECRET`, `AI_PROVIDER`, `AI_EMBEDDING_DIMENSIONS`, `AI_DATABASE_URL`; với `AI_PROVIDER=gemini` thêm `GEMINI_API_KEY`, `AI_CHAT_MODEL`, `AI_EMBEDDING_MODEL` | `AI_RAG_PORT`, `AI_RAG_HOST`, `AI_RETRIEVAL_MIN_SCORE`, `AI_CHAT_THINKING_LEVEL`, `AI_VIDEO_MODEL`, `AI_VIDEO_RESOLUTION` (phụ đề nháp, ADR-010 mục 8), `GEMINI_API_KEY_FALLBACK`, `AI_FALLBACK_MODEL` (dự phòng, mục 16), `AI_FAKE_SCRIPT_FILE` (chỉ với provider giả) |
 
 - `AI_RAG_SHARED_SECRET` phải **giống nhau** ở hai tiến trình và dài ít nhất 32 ký tự.
 - Thiếu `AI_RAG_URL` hoặc `AI_RAG_SHARED_SECRET` thì backend vẫn khởi động; mọi lượt chat nhận
@@ -367,3 +367,49 @@ npm run content:import:meanings -- --rollback GEMINI_VI_DRAFT_20261222_01 [--dry
 - Lô Gemini không có câu ví dụ; màn admin `/admin/meanings` không nhận lô này (chỉ lô HSK1), dùng lệnh.
 - Ước tính (chưa đo): khoảng 2.500 token vào và 2.000–3.000 token ra mỗi nhóm 50 từ, tức khoảng 10.000
   vào và 8.000–12.000 ra cho 200 từ, 4 request. Đo thật lần đầu thì ghi lại số in ở dòng `total`.
+
+## 16. Key và model dự phòng (Q571)
+
+Hành vi: ADR-010 mục 10. Tóm tắt: 429 (hạn mức phút hoặc ngày) thì thử lần lượt key dự phòng, cùng
+model; 503 hay quá tải thì thử lại một lần bằng model dự phòng, cùng key; key chính sai thì **không**
+chuyển key. Không đặt hai biến thì hành vi như trước.
+
+**Trước khi thêm key (PO đọc):**
+
+- Hạn mức tính **theo project**, không theo key (<https://aistudio.google.com/docs/rate-limits>). Key
+  tạo thêm trong cùng project không có thêm hạn mức; key dự phòng chỉ có ích khi thuộc project khác.
+- Key dự phòng nên là key của **cùng chủ tài khoản**. Tạo nhiều project hay nhiều tài khoản chỉ để vượt
+  hạn mức miễn phí có thể trái điều khoản của Google. PO tự chịu trách nhiệm chọn key; TL và dev không
+  đọc, không giữ key.
+- Model dự phòng cũng dùng cho phụ đề nháp, nên phải nhận được link YouTube; chọn model còn free tier.
+
+**Bật trên demo** (PO tự làm; không dán key vào chat, issue hay log):
+
+1. Mở file biến demo (ví dụ `~/hanlo-secrets/demo.vars`, quyền 600) bằng trình soạn thảo và điền hai
+   dòng (mẫu ở `ops/deploy/demo-vars.template`). Một dòng cho mọi key dự phòng, cách nhau bằng dấu phẩy,
+   không khoảng trắng, không ngoặc kép; key 2 được thử trước key 3:
+
+   ```text
+   GEMINI_API_KEY_FALLBACK=<key2>,<key3>
+   AI_FALLBACK_MODEL=<model dự phòng, ví dụ gemini-3.5-flash>
+   ```
+
+   Tối đa 3 key; không trùng nhau và không trùng `GEMINI_API_KEY`.
+2. Tạo lại riêng container `rag-api` để nó đọc biến mới (backend không giữ key, không cần khởi động lại):
+
+   ```bash
+   DEMO_VARS=~/hanlo-secrets/demo.vars bash ops/deploy/compose.sh up -d --wait --no-deps --force-recreate rag-api
+   ```
+
+3. Kiểm: lệnh trên thoát 0 (healthcheck qua). Biến sai thì `rag-api` không lên; xem tên biến sai, không
+   có giá trị, bằng `DEMO_VARS=… bash ops/deploy/compose.sh logs --tail 20 rag-api`.
+4. Không dùng `compose.sh config` hay `docker inspect` phần `Env` để kiểm: cả hai in key.
+
+**Đọc log:** dòng `Chat turn …`, `Subtitle draft …`, `Meaning draft …` của `rag-api` có `fallback=none`
+(key và model chính), `key2`, `key3`, `key4` (vị trí key trong danh sách, tính key chính là 1), `model`,
+hoặc ghép như `key2+model`. Nhiều dòng `fallback=key2` liền nhau nghĩa là key chính đang hết hạn mức.
+
+**Gỡ:** xoá giá trị hai dòng (để `=` trống) rồi chạy lại bước 2.
+
+**Chưa xác minh với Gemini thật** (không test nào gọi Google): key project khác có thật tách hạn mức,
+và model dự phòng có đỡ được lúc model chính quá tải.

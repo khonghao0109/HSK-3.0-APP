@@ -9,7 +9,11 @@ export type AppConfig = {
   sharedSecret: string;
   provider: 'gemini' | 'fake';
   geminiApiKey: string | null;
+  /** Q571: tried in order after a rate limit or quota of the key before. */
+  geminiApiKeyFallbacks?: string[];
   chatModel: string | null;
+  /** Q571: tried once when the model is overloaded; never for embeddings. */
+  fallbackModel?: string;
   /** Unset: nothing is sent and the model's documented default applies. */
   chatThinkingLevel?: ThinkingLevel;
   /** Subtitle drafts (M3.8e). Unset: the chat model. */
@@ -58,6 +62,9 @@ export const VIDEO_RESOLUTIONS = ['low', 'medium', 'high'] as const;
 export type VideoResolution = (typeof VIDEO_RESOLUTIONS)[number];
 /** Model ids go into a URL path, so nothing but id characters is accepted. */
 const MODEL_ID = /^[a-z0-9][a-z0-9.-]{0,63}$/;
+/** Visible ASCII without a comma: what an HTTP header carries, one list item. */
+const HEADER_TOKEN = /^[\x21-\x2b\x2d-\x7e]{1,256}$/;
+const MAX_FALLBACK_KEYS = 3;
 
 export class ConfigError extends Error {
   constructor(readonly invalid: string[]) {
@@ -95,6 +102,26 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
   const chatModel = gemini
     ? read('AI_CHAT_MODEL', (value) => MODEL_ID.test(value))
     : null;
+  // Optional, Gemini only: unset keeps the behaviour from before Q571.
+  const fallbackList = gemini
+    ? env.GEMINI_API_KEY_FALLBACK?.trim() || undefined
+    : undefined;
+  const geminiApiKeyFallbacks = fallbackList
+    ?.split(',')
+    .map((key) => key.trim());
+  if (
+    geminiApiKeyFallbacks &&
+    (geminiApiKeyFallbacks.length > MAX_FALLBACK_KEYS ||
+      !geminiApiKeyFallbacks.every((key) => HEADER_TOKEN.test(key)) ||
+      new Set([geminiApiKey, ...geminiApiKeyFallbacks]).size !==
+        geminiApiKeyFallbacks.length + 1)
+  )
+    invalid.push('GEMINI_API_KEY_FALLBACK');
+  const fallbackModel = gemini
+    ? env.AI_FALLBACK_MODEL?.trim() || undefined
+    : undefined;
+  if (fallbackModel && !MODEL_ID.test(fallbackModel))
+    invalid.push('AI_FALLBACK_MODEL');
   const embeddingModel = gemini
     ? read('AI_EMBEDDING_MODEL', (value) => MODEL_ID.test(value))
     : null;
@@ -137,7 +164,9 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     sharedSecret,
     provider: gemini ? 'gemini' : 'fake',
     geminiApiKey,
+    ...(geminiApiKeyFallbacks && { geminiApiKeyFallbacks }),
     chatModel,
+    ...(fallbackModel && { fallbackModel }),
     ...(chatThinkingLevel && { chatThinkingLevel }),
     ...(videoModel && { videoModel }),
     ...(videoResolution && { videoResolution }),

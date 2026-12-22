@@ -83,6 +83,33 @@ describe('createProvider', () => {
     });
   });
 
+  it('passes the fallback keys of Q571 to the Gemini provider', async () => {
+    const KEY2 = 'test-gemini-fallback-key2-not-real-98765';
+    const KEY3 = 'test-gemini-fallback-key3-not-real-43210';
+    const send = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() =>
+        Promise.resolve(new Response('{}', { status: 429 })),
+      );
+    await textOf(
+      loadConfig({
+        ...base,
+        AI_PROVIDER: 'gemini',
+        GEMINI_API_KEY: 'test-gemini-key-not-real-0123456789',
+        GEMINI_API_KEY_FALLBACK: `${KEY2},${KEY3}`,
+        AI_CHAT_MODEL: 'gemini-3.5-flash-lite',
+        AI_FALLBACK_MODEL: 'gemini-3.5-flash',
+        AI_EMBEDDING_MODEL: 'gemini-embedding-2',
+      }),
+    ).catch(() => undefined);
+    // Main key, key 2, key 3: each once.
+    const keys = send.mock.calls.map(([, init]) =>
+      new Headers(init?.headers).get('x-goog-api-key'),
+    );
+    expect(keys.length).toBe(3);
+    expect(keys[1] === KEY2 && keys[2] === KEY3).toBe(true);
+  });
+
   it('scripts the fake with the file AI_FAKE_SCRIPT_FILE names', async () => {
     const file = join(mkdtempSync(join(tmpdir(), 'fake-')), 'script.json');
     writeFileSync(

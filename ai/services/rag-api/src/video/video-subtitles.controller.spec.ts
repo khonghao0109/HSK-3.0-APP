@@ -87,6 +87,32 @@ describe('POST /internal/v1/video-subtitles/draft (M3.8d)', () => {
     );
   });
 
+  it('logs the fallback of Q571 by position, never a key', async () => {
+    const draft = jest
+      .spyOn(provider, 'draftVideoSubtitles')
+      .mockRejectedValueOnce(
+        new ProviderError('unavailable', 2, undefined, '503:', 'model'),
+      )
+      .mockResolvedValueOnce({
+        lines: [],
+        durationSeconds: 60,
+        droppedLines: 0,
+        attempts: 2,
+        inputTokens: 0,
+        outputTokens: 0,
+        fallback: 'key2',
+      });
+    await post({ youtubeUrl: VIDEO });
+    await post({ youtubeUrl: VIDEO });
+    draft.mockRestore();
+    expect(logged).toMatch(
+      /outcome=unavailable attempts=2 lines=0 upstream=503: ms=\d+ fallback=model\b/,
+    );
+    expect(logged).toMatch(
+      /outcome=result attempts=2 lines=0 dropped=0 ms=\d+ fallback=key2\b/,
+    );
+  });
+
   it('aborts the provider call when the caller disconnects', async () => {
     let started: () => void = () => undefined;
     let aborted: () => void = () => undefined;
@@ -135,7 +161,7 @@ describe('POST /internal/v1/video-subtitles/draft (M3.8d)', () => {
     expect(provider.draftUrls).toEqual([VIDEO]);
     expect(logged.trimEnd().split('\n')).toHaveLength(1);
     expect(logged).toMatch(
-      /outcome=result attempts=1 lines=1 dropped=0 ms=\d+/,
+      /outcome=result attempts=1 lines=1 dropped=0 ms=\d+ fallback=none\b/,
     );
     for (const text of ['标记文字', 'marker-', 'dQw4w9WgXcQ'])
       expect(logged).not.toContain(text);

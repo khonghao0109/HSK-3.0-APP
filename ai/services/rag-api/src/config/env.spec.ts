@@ -129,6 +129,57 @@ describe('loadConfig (ADR-010 §7)', () => {
     ).toEqual(['AI_VIDEO_MODEL', 'AI_VIDEO_RESOLUTION']);
   });
 
+  it('reads one to three fallback keys and the fallback model of Q571, all optional', () => {
+    const KEY2 = 'test-gemini-fallback-key2-not-real-98765';
+    const KEY3 = 'test-gemini-fallback-key3-not-real-43210';
+    expect(
+      loadConfig({
+        ...valid,
+        GEMINI_API_KEY_FALLBACK: ` ${KEY2} , ${KEY3} `,
+        AI_FALLBACK_MODEL: ' gemini-3.5-flash ',
+      }),
+    ).toMatchObject({
+      geminiApiKeyFallbacks: [KEY2, KEY3],
+      fallbackModel: 'gemini-3.5-flash',
+    });
+    expect(
+      loadConfig({ ...valid, GEMINI_API_KEY_FALLBACK: KEY2 })
+        .geminiApiKeyFallbacks,
+    ).toEqual([KEY2]);
+    const unset = loadConfig({
+      ...valid,
+      GEMINI_API_KEY_FALLBACK: '',
+      AI_FALLBACK_MODEL: ' ',
+    });
+    expect(unset).not.toHaveProperty('geminiApiKeyFallbacks');
+    expect(unset).not.toHaveProperty('fallbackModel');
+  });
+
+  it.each([
+    ['a key a header cannot carry', 'test key with spaces'],
+    ['a key with a control character', 'test-key-\u0007-bell'],
+    ['an empty key in the list', 'test-gemini-fallback-key2-not-real,'],
+    ['the main key again', KEY],
+    [
+      'the same key twice',
+      'test-gemini-fallback-key2-not-real,test-gemini-fallback-key2-not-real',
+    ],
+    ['more than three keys', 'test-k-1,test-k-2,test-k-3,test-k-4'],
+  ])('rejects %s in GEMINI_API_KEY_FALLBACK by name only', (_name, value) => {
+    const error = failure({
+      ...valid,
+      GEMINI_API_KEY_FALLBACK: value,
+      AI_FALLBACK_MODEL: '../other',
+    });
+    expect(error.invalid).toEqual([
+      'GEMINI_API_KEY_FALLBACK',
+      'AI_FALLBACK_MODEL',
+    ]);
+    const printed = `${error.message}\n${error.stack}\n${JSON.stringify(error)}`;
+    for (const key of value.split(','))
+      if (key) expect(printed.includes(key)).toBe(false);
+  });
+
   it.each([undefined, '', '  '])(
     'has no thinking level when AI_CHAT_THINKING_LEVEL=%j',
     (value) => {

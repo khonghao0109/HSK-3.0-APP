@@ -809,7 +809,39 @@ describe('POST /internal/v1/chat (M7.4c5)', () => {
     it('logs the code of a failed turn', async () => {
       provider.script = { chatError: { code: 'blocked', afterDeltas: 0 } };
       await events(roleplay);
-      expect(logged).toContain('outcome=blocked attempts=1');
+      expect(logged).toContain('outcome=blocked attempts=1 fallback=none');
+    });
+
+    it('logs the fallback of Q571 by position, never a key', async () => {
+      const chat = jest
+        .spyOn(provider, 'chat')
+        .mockImplementationOnce(async function* (): AsyncGenerator<ChatChunk> {
+          await Promise.resolve();
+          yield { type: 'delta', text: 'Xin chào' };
+          yield {
+            type: 'usage',
+            inputTokens: 1,
+            outputTokens: 2,
+            attempts: 2,
+            fallback: 'key2',
+          };
+        })
+        .mockImplementationOnce(async function* (): AsyncGenerator<ChatChunk> {
+          await Promise.resolve();
+          yield* [];
+          throw new ProviderError(
+            'unavailable',
+            2,
+            undefined,
+            undefined,
+            'model',
+          );
+        });
+      await events(roleplay);
+      await events(roleplay);
+      chat.mockRestore();
+      expect(logged).toMatch(/outcome=result attempts=2 .* fallback=key2\b/);
+      expect(logged).toContain('outcome=unavailable attempts=2 fallback=model');
     });
 
     it('prints nothing while the service starts', async () => {

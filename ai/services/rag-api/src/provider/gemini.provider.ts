@@ -6,6 +6,7 @@ import {
   type ChatInput,
   type ChatProvider,
   type EmbedText,
+  type Fallback,
   ProviderError,
   type ProviderErrorCode,
   type VideoSubtitleDraft,
@@ -42,12 +43,21 @@ import {
  *   https://ai.google.dev/gemini-api/docs/media-resolution (sound costs the
  *     same at every resolution; `low` and `medium` are equal for video)
  *   https://ai.google.dev/gemini-api/docs/structured-output
+ * Fallback keys and model (Q571), read 2026-12-22:
+ *   https://ai.google.dev/gemini-api/docs/api-errors (503 service_unavailable:
+ *     "temporarily overloaded or down"; 429: per-minute limit or daily quota)
+ *   https://ai.google.dev/gemini-api/docs/rate-limits ("applied per project,
+ *     not per API key": a fallback key only helps from another project)
  * The key travels in the `x-goog-api-key` header, never in a URL, and nothing
  * here logs. No test calls Google.
  */
 export type GeminiProviderOptions = {
   apiKey: string;
+  /** Q571: tried in order after a rate limit or quota of the key before. */
+  fallbackApiKeys?: readonly string[];
   chatModel: string;
+  /** Q571: tried once after an overloaded model; never for embeddings. */
+  fallbackModel?: string;
   /**
    * `generation_config.thinking_level`. Unset sends nothing: the documented
    * default of the intended model (gemini-3.5-flash-lite) is already
@@ -68,6 +78,8 @@ export type GeminiProviderOptions = {
   totalTimeoutMs?: number;
   /** One whole subtitle draft, retry included. */
   videoTimeoutMs?: number;
+  /** Clock of the rest of a limited key. */
+  now?: () => number;
 };
 
 const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com';
@@ -76,6 +88,8 @@ const MAX_ATTEMPTS = 2;
 const SHORT_RETRY_AFTER_MS = 2_000;
 const RETRY_BASE_MS = 500;
 const RETRY_JITTER_MS = 250;
+/** How long a limited key goes last, unless Retry-After asks for longer (Q571). */
+const KEY_REST_MS = 60_000;
 /** Under the backend's 180 s for this call, so the provider's code gets back. */
 const VIDEO_TIMEOUT_MS = 170_000;
 /**
@@ -138,6 +152,7 @@ const BY_CODE: Record<string, ProviderErrorCode> = {
   api_error: 'unavailable',
   internal: 'unavailable',
   service_unavailable: 'unavailable',
+  overloaded: 'unavailable',
   unavailable: 'unavailable',
   aborted: 'unavailable',
   cancelled: 'unavailable',
@@ -183,6 +198,26 @@ type StreamEnd = {
   outputTokens: number;
   incomplete: boolean;
 };
+/** The key and model one attempt runs on (Q571). */
+type Route = {
+  /** Positions in the keys (0 = main), in the order this call tries them. */
+  order: number[];
+  at: number;
+  model: boolean;
+};
+/** What a route runs on besides the main key and model, for the log. */
+function fallbackOf({ order, at, model }: Route): Fallback | undefined {
+  const key = order[at];
+  return (
+    [key > 0 && `key${key + 1}`, model && 'model'].filter(Boolean).join('+') ||
+    undefined
+  );
+}
+const withFallback = (route: Route) => {
+  const fallback = fallbackOf(route);
+  return fallback ? { fallback } : {};
+};
+
 /** Thrown inside one attempt; `chat`/`embed` turn it into a ProviderError. */
 class AttemptError extends Error {
   constructor(readonly failure: Failure) {
@@ -251,8 +286,17 @@ export class GeminiProvider implements ChatProvider {
   private readonly firstTokenTimeoutMs: number;
   private readonly totalTimeoutMs: number;
   private readonly videoTimeoutMs: number;
+  private readonly keys: readonly string[];
+  private readonly now: () => number;
+  /**
+   * shortcut: in-process memory, lost on restart and not shared between
+   * replicas; move it to PostgreSQL if rag-api ever runs more than one.
+   */
+  private readonly restingUntil = new Map<number, number>();
 
   constructor(private readonly options: GeminiProviderOptions) {
+    this.keys = [options.apiKey, ...(options.fallbackApiKeys ?? [])];
+    this.now = options.now ?? Date.now;
     this.baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
     this.fetch = options.fetch ?? ((url, init) => fetch(url, init));
     this.sleep =
@@ -266,6 +310,7 @@ export class GeminiProvider implements ChatProvider {
     // One deadline for the whole turn, retries included.
     const deadline = AbortSignal.timeout(this.totalTimeoutMs);
     let emitted = false;
+    let route = this.firstRoute();
     for (let attempt = 1; ; attempt += 1) {
       try {
         const stream = this.streamOnce(
@@ -276,6 +321,7 @@ export class GeminiProvider implements ChatProvider {
           input.maxOutputTokens,
           AbortSignal.any([signal, deadline]),
           this.firstTokenTimeoutMs,
+          route,
         );
         for await (const text of stream) {
           if (typeof text === 'string') {
@@ -288,15 +334,29 @@ export class GeminiProvider implements ChatProvider {
               inputTokens,
               outputTokens,
               attempts: attempt,
+              ...withFallback(route),
             };
           }
         }
         return;
       } catch (error) {
         const failure = this.failureOf(error, signal);
-        // A partial answer is already on the learner's screen: never restart it.
+        // A partial answer is already on the learner's screen: never restart
+        // it, and never join two models in one answer.
+        const next = emitted ? null : this.switched(route, failure);
+        if (next) {
+          route = next;
+          await this.backOff({ code: failure.code }, signal, deadline, attempt);
+          continue;
+        }
         if (emitted || attempt >= MAX_ATTEMPTS || !isRetryable(failure))
-          throw new ProviderError(failure.code, attempt, failure.retryAfterMs);
+          throw new ProviderError(
+            failure.code,
+            attempt,
+            failure.retryAfterMs,
+            undefined,
+            fallbackOf(route),
+          );
         await this.backOff(failure, signal, deadline, attempt);
       }
     }
@@ -379,10 +439,16 @@ export class GeminiProvider implements ChatProvider {
     index: number,
     signal: AbortSignal,
     deadline: AbortSignal,
-    usage: { attempts: number; inputTokens: number; outputTokens: number },
+    usage: {
+      attempts: number;
+      inputTokens: number;
+      outputTokens: number;
+      fallback?: Fallback;
+    },
   ): Promise<Segment | null> {
     const { videoModel, chatModel, videoResolution } = this.options;
     const start = index * SEGMENT_SECONDS;
+    let route = this.firstRoute();
     for (let attempt = 1; ; attempt += 1) {
       try {
         usage.attempts += 1;
@@ -417,6 +483,7 @@ export class GeminiProvider implements ChatProvider {
           VIDEO_MAX_OUTPUT_TOKENS,
           AbortSignal.any([signal, deadline]),
           this.videoTimeoutMs,
+          route,
           VIDEO_THINKING_LEVEL,
         );
         let cut = false;
@@ -433,6 +500,9 @@ export class GeminiProvider implements ChatProvider {
         if (cut) throw new AttemptError({ code: 'video_unsupported' });
         const segment = parseSegment(json);
         if (!segment) throw new AttemptError({ code: 'unavailable' });
+        // shortcut: the last segment that used a fallback names the draft's;
+        // count each kind if segments ever need telling apart in the log.
+        Object.assign(usage, withFallback(route));
         return segment;
       } catch (error) {
         const failure = this.failureOf(error, signal);
@@ -443,6 +513,12 @@ export class GeminiProvider implements ChatProvider {
         )
           return null;
         const video = failure.refused || failure.code === 'blocked';
+        const next = video ? null : this.switched(route, failure);
+        if (next) {
+          route = next;
+          await this.backOff({ code: failure.code }, signal, deadline, attempt);
+          continue;
+        }
         if (
           video ||
           attempt >= MAX_ATTEMPTS ||
@@ -453,6 +529,7 @@ export class GeminiProvider implements ChatProvider {
             usage.attempts,
             failure.retryAfterMs,
             failure.upstream,
+            fallbackOf(route),
           );
         await this.backOff(failure, signal, deadline, usage.attempts);
       }
@@ -466,6 +543,7 @@ export class GeminiProvider implements ChatProvider {
   ): Promise<WordMeaningDraft> {
     const deadline = AbortSignal.timeout(MEANINGS_TIMEOUT_MS);
     const usage = { attempts: 0, inputTokens: 0, outputTokens: 0 };
+    let route = this.firstRoute();
     for (;;) {
       try {
         usage.attempts += 1;
@@ -487,6 +565,7 @@ export class GeminiProvider implements ChatProvider {
             AbortSignal.timeout(MEANINGS_ATTEMPT_TIMEOUT_MS),
           ]),
           MEANINGS_ATTEMPT_TIMEOUT_MS,
+          route,
           VIDEO_THINKING_LEVEL,
         );
         for await (const text of stream) {
@@ -500,9 +579,20 @@ export class GeminiProvider implements ChatProvider {
         // A cut answer is not valid JSON either.
         const parsed = parseWordMeanings(json, words);
         if (!parsed) throw new AttemptError({ code: 'unavailable' });
-        return { ...parsed, ...usage };
+        return { ...parsed, ...usage, ...withFallback(route) };
       } catch (error) {
         const failure = this.failureOf(error, signal);
+        const next = this.switched(route, failure);
+        if (next) {
+          route = next;
+          await this.backOff(
+            { code: failure.code },
+            signal,
+            deadline,
+            usage.attempts,
+          );
+          continue;
+        }
         if (
           usage.attempts >= MAX_ATTEMPTS ||
           !isRetryable(failure, VIDEO_RETRY_AFTER_MS)
@@ -512,6 +602,7 @@ export class GeminiProvider implements ChatProvider {
             usage.attempts,
             failure.retryAfterMs,
             failure.upstream,
+            fallbackOf(route),
           );
         await this.backOff(failure, signal, deadline, usage.attempts);
       }
@@ -540,6 +631,7 @@ export class GeminiProvider implements ChatProvider {
       typeof input === 'string' ? { title: 'none', text: input } : input;
     const deadline = AbortSignal.timeout(this.totalTimeoutMs);
     const { embeddingModel, embeddingDimensions } = this.options;
+    let route = this.firstRoute();
     for (let attempt = 1; ; attempt += 1) {
       try {
         const response = await this.post(
@@ -559,6 +651,7 @@ export class GeminiProvider implements ChatProvider {
             output_dimensionality: embeddingDimensions,
           },
           AbortSignal.any([signal, deadline]),
+          this.keys[route.order[route.at]],
         );
         // A failed read is a network failure (retried), not a bad answer.
         const body: unknown = await response.json();
@@ -576,8 +669,21 @@ export class GeminiProvider implements ChatProvider {
         return values as number[];
       } catch (error) {
         const failure = this.failureOf(error, signal);
+        // Keys only: vectors of another model do not match the stored ones.
+        const next = this.switched(route, failure, false);
+        if (next) {
+          route = next;
+          await this.backOff({ code: failure.code }, signal, deadline, attempt);
+          continue;
+        }
         if (attempt >= MAX_ATTEMPTS || !isRetryable(failure))
-          throw new ProviderError(failure.code, attempt, failure.retryAfterMs);
+          throw new ProviderError(
+            failure.code,
+            attempt,
+            failure.retryAfterMs,
+            undefined,
+            fallbackOf(route),
+          );
         await this.backOff(failure, signal, deadline, attempt);
       }
     }
@@ -589,6 +695,7 @@ export class GeminiProvider implements ChatProvider {
     maxOutputTokens: number,
     signal: AbortSignal,
     firstTokenTimeoutMs: number,
+    route: Route,
     thinkingLevel = this.options.thinkingLevel,
   ): AsyncGenerator<string | StreamEnd> {
     const firstToken = new AbortController();
@@ -603,6 +710,7 @@ export class GeminiProvider implements ChatProvider {
         {
           model: this.options.chatModel,
           ...request,
+          ...(route.model && { model: this.options.fallbackModel }),
           generation_config: {
             // Documented to include thought tokens.
             max_output_tokens: maxOutputTokens,
@@ -614,6 +722,7 @@ export class GeminiProvider implements ChatProvider {
           stream: true,
         },
         combined,
+        this.keys[route.order[route.at]],
       );
       let usage: StreamEnd | undefined;
       // Steps that are not the answer (thought, tool calls), by index.
@@ -684,12 +793,13 @@ export class GeminiProvider implements ChatProvider {
     path: string,
     body: object,
     signal: AbortSignal,
+    apiKey: string,
   ): Promise<Response> {
     const response = await this.fetch(`${this.baseUrl}${path}`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-goog-api-key': this.options.apiKey,
+        'x-goog-api-key': apiKey,
       },
       body: JSON.stringify(body),
       signal,
@@ -716,6 +826,46 @@ export class GeminiProvider implements ChatProvider {
     // from another realm.
     const name = isRecord(error) ? str(error.name) : '';
     return { code: name === 'TimeoutError' ? 'timeout' : 'unavailable' };
+  }
+
+  /** Every key, those resting after a limit last (Q571). */
+  private firstRoute(): Route {
+    const now = this.now();
+    const resting = (key: number) => (this.restingUntil.get(key) ?? 0) > now;
+    const keys = this.keys.map((_key, index) => index);
+    return {
+      order: [...keys.filter((key) => !resting(key)), ...keys.filter(resting)],
+      at: 0,
+      model: false,
+    };
+  }
+
+  /**
+   * The route of the next attempt after `failure`, or null when it offers no
+   * other key or model (Q571). A limit or quota moves to the next key; an
+   * overloaded model to the fallback model, once. A bad key (`misconfigured`)
+   * moves nowhere, so a configuration error is not hidden.
+   */
+  private switched(
+    route: Route,
+    failure: Failure,
+    models = true,
+  ): Route | null {
+    if (failure.code === 'rate_limited' || failure.code === 'quota_exhausted') {
+      this.restingUntil.set(
+        route.order[route.at],
+        this.now() + Math.max(KEY_REST_MS, failure.retryAfterMs ?? 0),
+      );
+      return route.at + 1 < route.order.length
+        ? { ...route, at: route.at + 1 }
+        : null;
+    }
+    return failure.code === 'unavailable' &&
+      models &&
+      this.options.fallbackModel &&
+      !route.model
+      ? { ...route, model: true }
+      : null;
   }
 
   private async backOff(
