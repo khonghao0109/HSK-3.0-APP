@@ -12,11 +12,11 @@ const draw = (kind: (typeof DISTORTIONS)[number], seed = 7) => synthesize(CHARAC
 const length = (stroke: Point[]) => stroke.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - stroke[i][0], y - stroke[i][1]), 0);
 
 /** One number for a run of drawings from one generator: it moves if any point or the number of random draws changes. */
-function fingerprint(kind: (typeof DISTORTIONS)[number]): string {
+function fingerprint(kind: (typeof DISTORTIONS)[number], character = CHARACTER): string {
   const random = seeded(20261211);
   let hash = 0;
   for (let run = 0; run < 20; run++) {
-    for (const stroke of synthesize(CHARACTER, kind, random)) {
+    for (const stroke of synthesize(character, kind, random)) {
       for (const value of stroke.flat()) hash = (hash * 31 + Math.round(value * 1000)) % 1_000_000_007;
     }
   }
@@ -67,6 +67,16 @@ describe('synthetic drawings', () => {
       });
     }
     expect(Math.min(longer, shorter)).toBeGreaterThan(60);
+  });
+
+  it('split draws one bent stroke as two that meet at its corner, and leaves straight strokes alone', () => {
+    const bent: Point[] = [[200, 700], [500, 700], [800, 700], [800, 450], [790, 200]];
+    const character = [CHARACTER[0], bent, CHARACTER[1]];
+    const clean = synthesize(character, 'clean', seeded(7));
+    const split = synthesize(character, 'split', seeded(7));
+    expect(split).toEqual([clean[0], clean[1].slice(0, 3), clean[1].slice(2), clean[2]]);
+    expect(draw('split')).toEqual(draw('clean'));
+    expect(fingerprint('split', character)).toBe('-264109924/0.053255796');
   });
 
   it('sloppy-shuffle is the sloppy drawing in another order', () => {

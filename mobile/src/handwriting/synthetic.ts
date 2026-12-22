@@ -5,7 +5,7 @@
  */
 import type { Point } from '../learn/strokes';
 
-export const DISTORTIONS = ['clean', 'reverse', 'swap', 'join', 'drop', 'shuffle', 'sloppy', 'sloppy-shuffle'] as const;
+export const DISTORTIONS = ['clean', 'reverse', 'swap', 'join', 'drop', 'shuffle', 'sloppy', 'sloppy-shuffle', 'split'] as const;
 export type Distortion = (typeof DISTORTIONS)[number];
 
 // `sloppy`, a beginner's hand. Between neighbouring printed strokes there is often only a tenth of the box, so larger
@@ -14,6 +14,11 @@ export type Distortion = (typeof DISTORTIONS)[number];
 const STRETCH = 0.25; // a stroke up to a quarter longer or shorter
 const BOW = 0.12; // its middle off the straight line, as a share of its length
 const SHIFT = 36; // σ of where the whole stroke sits, in 1/1024 of the box: twice the jitter of a point
+
+// `split` (Q562): a printed stroke counts as bent when a point lies this far off the line between its ends, as a share of
+// that line. 𠃌, ㇆ and 乚 are far over it; the bow of ㇒ or ㇏ and the hook of ㇚ are under it.
+// The matcher draws the same line (recognize.ts), so a bend under it is not measured here.
+const BENT = 0.3;
 
 /** A small deterministic generator (LCG), so a run is the same everywhere. */
 export function seeded(seed: number) {
@@ -50,7 +55,32 @@ export function synthesize(medians: readonly (readonly Point[])[], kind: Distort
     }
     if (strokes.every((stroke, k) => stroke === before[k])) strokes.push(strokes.shift()!);
   }
+  if (kind === 'split') {
+    const bent = medians.map(corner).flatMap((at, k) => (at > 0 ? [{ at, k }] : []));
+    // A character without a bent stroke stays as `clean`.
+    if (bent.length > 0) {
+      const { at, k } = bent[Math.floor(random.next() * bent.length)];
+      strokes.splice(k, 1, strokes[k].slice(0, at + 1), strokes[k].slice(at));
+    }
+  }
   return strokes;
+}
+
+/** Where a bent stroke turns: its point farthest from the line between its ends; 0 for a stroke that is not bent. */
+function corner(median: readonly Point[]): number {
+  const [ax, ay] = median[0];
+  const [bx, by] = median[median.length - 1];
+  const chord = Math.hypot(bx - ax, by - ay) || 1;
+  let at = 0;
+  let farthest = BENT * chord;
+  median.forEach(([x, y], p) => {
+    const off = Math.abs((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / chord;
+    if (off > farthest) {
+      farthest = off;
+      at = p;
+    }
+  });
+  return at;
 }
 
 function slip(stroke: Point[], random: ReturnType<typeof seeded>): Point[] {

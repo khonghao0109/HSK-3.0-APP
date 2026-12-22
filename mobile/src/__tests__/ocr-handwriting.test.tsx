@@ -1,6 +1,6 @@
 /** Tab "Viết tay" of Nhận diện chữ (M7.5a, Q419, Q466; mockup ocr.html#viet-tay). The matcher itself: handwriting-*.test. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking, Platform } from 'react-native';
+import { AccessibilityInfo, Linking, Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import OcrScreen from '../app/ocr';
@@ -248,5 +248,122 @@ describe('the pad (Q466)', () => {
     await show();
     await press('Hướng dẫn nhận diện');
     expect(screen.getByText('Viết tay: viết từng chữ một, đúng thứ tự nét nếu có thể.')).toBeTruthy();
+  });
+});
+
+describe('a word, one character after another (Q562)', () => {
+  const HINT = 'Chạm chữ đúng để thêm vào từ';
+  const row = () => screen.getByTestId('word-text');
+  const add = (hanzi: string) => act(async () => void fireEvent.press(screen.getByRole('radio', { name: `Chữ ${hanzi}` })));
+  /** Writes one character and taps it among the results. */
+  async function write(hanzi: string) {
+    mockRecognize.mockReturnValueOnce([hanzi, '千']);
+    await stroke(H);
+    await add(hanzi);
+  }
+
+  it('starts empty, with a hint and nothing to clear', async () => {
+    await show('viet-tay');
+    expect(row()).toHaveTextContent(HINT);
+    expect(screen.getByRole('button', { name: 'Xoá chữ cuối' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Xoá cả từ' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Tra cứu từ điển' })).toBeDisabled();
+  });
+
+  it('adds the character tapped, clears the pad and the results, and takes the next one', async () => {
+    await show('viet-tay');
+    await write('币');
+    expect(row()).toHaveTextContent('币');
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.getByText('Viết một chữ Hán vào đây', { includeHiddenElements: true })).toBeTruthy();
+    await write('安');
+    expect(row()).toHaveTextContent('币安');
+    // The second character was read from its own strokes only.
+    expect(mockRecognize).toHaveBeenLastCalledWith([H]);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('takes any of the results, not only the first', async () => {
+    await show('viet-tay');
+    await stroke(H);
+    await add('干');
+    expect(row()).toHaveTextContent('干');
+  });
+
+  it('reads out each character added, once', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await show('viet-tay');
+    await write('币');
+    await write('安');
+    await press('Tra cứu từ điển');
+    const added = announce.mock.calls.map(([text]) => text).filter((text) => text.startsWith('Đã thêm'));
+    expect(added).toEqual(['Đã thêm 币. Từ: 币', 'Đã thêm 安. Từ: 币安']);
+  });
+
+  it('"Xoá chữ cuối" takes the last character off, "Xoá" the whole word, and both are read out', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await show('viet-tay');
+    for (const hanzi of ['币', '安', '人']) await write(hanzi);
+    await press('Xoá chữ cuối');
+    expect(row()).toHaveTextContent('币安');
+    expect(announce).toHaveBeenLastCalledWith('Đã xoá 人. Từ: 币安');
+    await press('Xoá cả từ');
+    expect(row()).toHaveTextContent(HINT);
+    expect(announce).toHaveBeenLastCalledWith('Đã xoá cả từ.');
+    expect(screen.getByRole('button', { name: 'Xoá chữ cuối' })).toBeDisabled();
+  });
+
+  it('takes off a character whole when it is two code units long', async () => {
+    await show('viet-tay');
+    await write('人');
+    await write('𠮷');
+    await press('Xoá chữ cuối');
+    expect(row()).toHaveTextContent('人');
+  });
+
+  it('keeps the strokes on the pad when a character of the word is taken off', async () => {
+    await show('viet-tay');
+    await write('币');
+    await stroke(H);
+    await press('Xoá chữ cuối');
+    expect(screen.getByRole('radio', { name: 'Chữ 十' })).toBeTruthy();
+  });
+
+  it('looks up the whole word and opens its entry', async () => {
+    request.mockResolvedValueOnce(ok([
+      { id: 7, hanzi: '人民币', pinyin: 'rénmínbì', pinyinTone: 'ren2 min2 bi4', meanings: [{ en: 'RMB', vi: 'nhân dân tệ' }], level: 'HSK 3' },
+      { id: 8, hanzi: '人民', pinyin: 'rénmín', pinyinTone: 'ren2 min2', meanings: [{ en: 'people', vi: 'nhân dân' }], level: 'HSK 3' },
+    ]));
+    await show('viet-tay');
+    await write('人');
+    await write('民');
+    await press('Tra cứu từ điển');
+    expect(request.mock.calls.map(([path]) => path)).toEqual([`/dictionary?query=${encodeURIComponent('人民')}`]);
+    expect(router.navigate.mock.calls).toEqual([[{ pathname: '/dictionary/[id]', params: { id: '8' } }]]);
+  });
+
+  it.each([[['币', '安'], '币安'], [['币'], '币']])('opens the search with %j when the dictionary has no such word', async (written, word) => {
+    request.mockResolvedValueOnce(ok([]));
+    await show('viet-tay');
+    for (const hanzi of written) await write(hanzi);
+    await press('Tra cứu từ điển');
+    expect(router.navigate.mock.calls).toEqual([[{ pathname: '/dictionary', params: { q: word } }]]);
+  });
+
+  it('is left out of a lookup from another tab', async () => {
+    await show('viet-tay');
+    await write('币');
+    await press('Hình ảnh');
+    expect(screen.queryByTestId('word-text')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Tra cứu từ điển' })).toBeDisabled();
+  });
+
+  it('has buttons of at least 44 points', async () => {
+    await show('viet-tay');
+    for (const name of ['Xoá chữ cuối', 'Xoá cả từ']) {
+      const style = StyleSheet.flatten(screen.getByRole('button', { name }).props.style);
+      expect(style.minWidth).toBeGreaterThanOrEqual(44);
+      expect(style.minHeight).toBeGreaterThanOrEqual(44);
+    }
   });
 });

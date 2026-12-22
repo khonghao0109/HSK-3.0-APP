@@ -1,5 +1,5 @@
 /** M7.5a (Q419): the on-device handwriting matcher, on a few hand-made characters. */
-import { cheapestPairing, createRecognizer } from '../handwriting/recognize';
+import { cheapestPairing, createRecognizer, handwritingRecognizer } from '../handwriting/recognize';
 import { packMedians, resample, unpackMedians } from '../handwriting/pack';
 import { seeded } from '../handwriting/synthetic';
 import type { Point } from '../learn/strokes';
@@ -90,6 +90,29 @@ describe('strokes in any order (Q513)', () => {
     expect(ladders.recognize(draw([bottom, upper, [[480, 600], [520, 560]], top, lower]))[0]).toBe('近');
     expect(ladders.recognize(draw([lower, bottom, top]))[0]).toBe('近');
     expect(ladders.recognize(draw([lower, [...bottom].reverse(), upper, top]))[0]).toBe('近');
+  });
+});
+
+// As the PO drew it (Q562), in screen points: 币 with its 𠃌 in one stroke (`turn`) or in two (`long`, `right`).
+describe('a bent stroke drawn as two (Q562), over all packed characters', () => {
+  const top: Point[] = [[268, 422], [330, 418], [380, 409], [430, 407]];
+  const long: Point[] = [[205, 480], [350, 479], [500, 478]];
+  const mid: Point[] = [[352, 420], [360, 560], [370, 690]];
+  const left: Point[] = [[210, 480], [211, 520], [212, 562]];
+  const right: Point[] = [[505, 480], [507, 562], [468, 558]];
+  const turn: Point[] = [[205, 480], [350, 479], [505, 480], [507, 562], [468, 558]];
+
+  it.each([
+    ['干 first, then the two sides', [top, long, mid, left, right]],
+    ['in the printed order', [top, left, long, right, mid]],
+    ['the bent stroke whole, out of order', [top, turn, mid, left]],
+    ['as printed', [top, left, turn, mid]],
+  ])('reads 币 drawn with %s', (_how, strokes) => {
+    expect(handwritingRecognizer().recognize(strokes)[0]).toBe('币');
+  });
+
+  it('still reads 干 when only 干 is drawn', () => {
+    expect(handwritingRecognizer().recognize([top, long, mid])[0]).toBe('干');
   });
 });
 

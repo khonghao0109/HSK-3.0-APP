@@ -25,6 +25,8 @@ export const backToLesson = (lessonId: number) => router.dismissTo({ pathname: '
 export const openReviewSession = () => router.navigate('/review/session');
 
 export const openHanzi = (hanzi: string) => router.navigate({ pathname: '/dictionary/hanzi/[hanzi]', params: { hanzi } });
+/** Tra từ with `q` in its box, already searched for (Q562). */
+export const openSearch = (q: string) => router.navigate({ pathname: '/dictionary', params: { q } });
 export const openWord = (id: number) => router.navigate({ pathname: '/dictionary/[id]', params: { id: String(id) } });
 
 /** Kiểm tra of a lesson; also where a lesson without questions is completed. */

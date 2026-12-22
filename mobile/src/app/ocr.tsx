@@ -2,8 +2,8 @@
  * Nhận diện chữ viết / OCR — mockup ocr.html, tabs Camera, Viết tay (M7.5a, Q419, Q466) and Hình ảnh. A still
  * photo (Q418: no recognition on the live frame) or a picked one is read on the phone by `hanzi-ocr`, then deleted; the
  * strokes drawn are read on the phone by the handwriting matcher and never leave it. Only
- * the character the learner taps goes to the dictionary, as a typed search (B1, after Q417). No "Lưu": the mobile word book does
- * not exist yet. Camera: https://docs.expo.dev/versions/v58.0.0/sdk/camera/ Picker: .../sdk/imagepicker/
+ * the character the learner taps, or the word tapped together from handwriting (Q562), goes to the dictionary, as a typed
+ * search (B1, after Q417). No "Lưu": the mobile word book does not exist yet. Camera: https://docs.expo.dev/versions/v58.0.0/sdk/camera/ Picker: .../sdk/imagepicker/
  */
 import { CameraView } from 'expo-camera';
 import { launchImageLibraryAsync } from 'expo-image-picker';
@@ -17,7 +17,7 @@ import { askConsentIfRequired } from '../auth/app-session';
 import { ApiError, NetworkError } from '../auth/session';
 import { useSession } from '../auth/session-context';
 import { searchDictionary } from '../dictionary/dictionary-api';
-import { openWord } from '../learn/navigation';
+import { openSearch, openWord } from '../learn/navigation';
 import type { Point } from '../learn/strokes';
 import { MEDIANS_SOURCE } from '../handwriting/medians-source';
 import { handwritingRecognizer } from '../handwriting/recognize';
@@ -68,6 +68,8 @@ export default function OcrScreen() {
   const [doing, setDoing] = useState<Doing | null>(null);
   const [choices, setChoices] = useState<string[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
+  // Q562: the word written so far, one entry per character (a character may take two code units).
+  const [word, setWord] = useState<string[]>([]);
   const [message, setMessage] = useState<string>(OCR_TEXT.idle);
   const [tips, setTips] = useState(false);
   // A Modal is native and stays over the screens opened from here: the dialogs show only while this screen is focused.
@@ -137,6 +139,23 @@ export default function OcrScreen() {
     else readLater(drawn.current);
   };
 
+  /** Q562: a tap on a result while writing adds it to the word and frees the pad for the next character. */
+  const add = (hanzi: string) => {
+    const next = [...word, hanzi];
+    setWord(next);
+    draw([]);
+    setMessage(`Đã thêm ${hanzi}. Từ: ${next.join('')}`);
+  };
+  const removeLast = () => {
+    const next = word.slice(0, -1);
+    setWord(next);
+    setMessage(`Đã xoá ${word[word.length - 1]}.${next.length ? ` Từ: ${next.join('')}` : ''}`);
+  };
+  const clearWord = () => {
+    setWord([]);
+    setMessage('Đã xoá cả từ.');
+  };
+
   /** Reads one photo, then deletes it whatever happens. */
   const read = async (uri: string, bytes?: number) => {
     try {
@@ -169,16 +188,22 @@ export default function OcrScreen() {
     else show([], ocrMessage('OCR_BAD_IMAGE'));
   });
 
+  // The word belongs to the handwriting tab; without one, the character picked, as before Q562.
+  const written = tab === 'handwriting' ? word.join('') : '';
+  const wanted = written || picked;
   const lookUp = alone('looking', async () => {
-    if (!picked) return;
+    if (!wanted) return;
+    // Or "Đã thêm …" is read out again once the lookup ends.
+    setMessage('');
     const controller = new AbortController();
     lookup.current = controller;
     try {
-      const rows = await searchDictionary(session, picked, controller.signal);
+      const rows = await searchDictionary(session, wanted, controller.signal);
       if (controller.signal.aborted) return;
-      // Only that very character: a longer word holding it is another entry.
-      const row = rows.find((item) => item.hanzi === picked);
+      // Only that very word: a longer one holding it is another entry.
+      const row = rows.find((item) => item.hanzi === wanted);
       if (row) openWord(row.id);
+      else if (written) openSearch(written);
       else setMessage(OCR_TEXT.notFound);
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -246,6 +271,7 @@ export default function OcrScreen() {
           )
         ) : tab === 'handwriting' ? (
           <View style={styles.draw}>
+            <WordRow word={word.join('')} onRemoveLast={removeLast} onClear={clearWord} />
             <HandwritingPad strokes={strokes} onStroke={(stroke) => draw([...strokes, stroke])} onDrawing={touching} />
             <View style={styles.drawTools}>
               <Button label="Hoàn tác" size="md" variant="outline" leading={<Icon name="rotate-ccw" size={18} color={semantic.textStrong} />} disabled={strokes.length === 0} style={styles.action} onPress={() => draw(strokes.slice(0, -1))} />
@@ -287,7 +313,8 @@ export default function OcrScreen() {
                   accessibilityRole="radio"
                   accessibilityLabel={`Chữ ${hanzi}`}
                   accessibilityState={{ checked: picked === hanzi }}
-                  onPress={() => setPicked(hanzi)}
+                  accessibilityHint={tab === 'handwriting' ? 'Thêm chữ này vào từ' : undefined}
+                  onPress={() => (tab === 'handwriting' ? add(hanzi) : setPicked(hanzi))}
                   style={[styles.res, picked === hanzi && styles.resOn]}
                 >
                   <Text style={styles.resHan}>{hanzi}</Text>
@@ -302,7 +329,7 @@ export default function OcrScreen() {
           ) : null}
           <View style={styles.actions}>
             <Button label="Xóa" size="md" variant="outline" disabled={busy} style={styles.action} onPress={() => draw([])} />
-            <Button label="Tra cứu từ điển" size="md" disabled={!picked || busy} style={styles.action} onPress={() => void lookUp()} />
+            <Button label="Tra cứu từ điển" size="md" disabled={!wanted || busy} style={styles.action} onPress={() => void lookUp()} />
           </View>
         </View>
       </ScrollView>
@@ -336,6 +363,40 @@ export default function OcrScreen() {
         </View>
       </Dialog>
     </SafeAreaView>
+  );
+}
+
+/** Q562: the word written so far, over the pad. */
+function WordRow({ word, onRemoveLast, onClear }: { word: string; onRemoveLast: () => void; onClear: () => void }) {
+  const styles = useStyles();
+  const { semantic } = useTheme();
+  const empty = word === '';
+  return (
+    <View style={styles.word}>
+      <Text testID="word-text" accessibilityLabel={empty ? undefined : `Từ: ${word}`} style={empty ? styles.wordHint : styles.wordText}>
+        {empty ? 'Chạm chữ đúng để thêm vào từ' : word}
+      </Text>
+      <PressScale
+        accessibilityRole="button"
+        accessibilityLabel="Xoá chữ cuối"
+        accessibilityState={{ disabled: empty }}
+        disabled={empty}
+        onPress={onRemoveLast}
+        style={[styles.wordButton, empty && styles.wordButtonOff]}
+      >
+        <Icon name="backspace" size={22} color={semantic.textStrong} />
+      </PressScale>
+      <PressScale
+        accessibilityRole="button"
+        accessibilityLabel="Xoá cả từ"
+        accessibilityState={{ disabled: empty }}
+        disabled={empty}
+        onPress={onClear}
+        style={[styles.wordButton, empty && styles.wordButtonOff]}
+      >
+        <Text style={styles.wordClear}>Xoá</Text>
+      </PressScale>
+    </View>
   );
 }
 
@@ -395,6 +456,12 @@ const useStyles = makeStyles(({ color, semantic }) => ({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   action: { flexGrow: 1 },
   draw: { gap: space[3] },
+  word: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingLeft: space[4], paddingRight: space[1], borderRadius: radius.md, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
+  wordText: { ...hanText, flex: 1, fontSize: 30, color: semantic.textStrong },
+  wordHint: { flex: 1, fontFamily: font.sans, fontSize: fontSize.md, color: semantic.textMuted },
+  wordButton: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2] },
+  wordButtonOff: { opacity: 0.5 },
+  wordClear: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textStrong },
   drawTools: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   typeInstead: { minHeight: MIN_TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },
   typeInsteadText: { fontFamily: font.sansSemiBold, fontSize: fontSize.md, color: semantic.textBrand, textDecorationLine: 'underline' },
