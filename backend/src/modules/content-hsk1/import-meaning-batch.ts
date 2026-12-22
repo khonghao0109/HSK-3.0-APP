@@ -2,6 +2,11 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 
 import { normalizeMeaning } from '../../common/utils/normalize-meaning';
 import {
+  isGeminiDraftBatch,
+  resolveGeminiDraftWords,
+  validateGeminiDraftBatch,
+} from './gemini-meaning-draft';
+import {
   buildMeaningLexicon,
   comparablePinyin,
   type MeaningLexicon,
@@ -19,6 +24,7 @@ import {
  * - `WordExample` `published` khi và chỉ khi lô approved hợp lệ (`exampleStatusFor`), ngược lại `draft`.
  * - Rollback theo `dataSourceId`: xoá ví dụ rồi nghĩa của đúng lô đó.
  * - Chạy lại không tạo trùng; lô đã nạp mà nội dung khác ⇒ fail, phải rollback trước.
+ * - Lô Gemini (M1.2c, `gemini-vi-…`): luật riêng, từ resolve theo (hanzi, pinyinTone), không cần lexicon.
  */
 
 export class MeaningImportError extends Error {}
@@ -132,10 +138,17 @@ async function resolveWords(
 export async function importMeaningBatch(
   db: Db,
   batch: MeaningBatch,
-  lexicon: MeaningLexicon,
+  /** `null` chỉ cho lô Gemini. */
+  lexicon: MeaningLexicon | null,
   options: { fileName: string; dryRun: boolean },
 ): Promise<MeaningImportPlan> {
-  const issues = validateMeaningBatch(batch, lexicon);
+  const draft = isGeminiDraftBatch(batch);
+  if (!draft && !lexicon)
+    throw new MeaningImportError(`Lô ${batch.batchId} cần lexicon theo cấp`);
+  const issues =
+    draft || !lexicon
+      ? validateGeminiDraftBatch(batch)
+      : validateMeaningBatch(batch, lexicon);
   if (issues.length > 0) {
     throw new MeaningImportError(
       `Lô không hợp lệ:\n${issues.map((i) => `${i.code} ${i.path} ${i.message}`).join('\n')}`,
@@ -162,7 +175,12 @@ export async function importMeaningBatch(
         `DataSource ${batch.dataSource.code} đã nạp với nội dung khác; rollback lô trước khi nạp lại`,
       );
     }
-    const words = await resolveWords(tx, batch, lexicon);
+    const words =
+      draft || !lexicon
+        ? await resolveGeminiDraftWords(tx, batch).catch((error: Error) => {
+            throw new MeaningImportError(error.message);
+          })
+        : await resolveWords(tx, batch, lexicon);
     if (
       existingSource &&
       existingSource.contentHash === null &&

@@ -2,6 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 
+import { isGeminiDraftBatch } from '../../src/modules/content-hsk1/gemini-meaning-draft';
 import {
   importMeaningBatch,
   MeaningImportError,
@@ -15,6 +16,7 @@ import {
 
 /**
  * Nạp hoặc gỡ một lô nghĩa tiếng Việt HSK1–HSK3 (P1–P2, PO 17/11/2026; Q493). Cấp lấy từ `batchId`.
+ * Lô Gemini `gemini-vi-YYYYMMDD-NN` (M1.2c, Q567) nạp cùng lệnh, không cần `final_words.json`.
  *
  *   npm run content:import:meanings -- --file content/hsk1/meanings/batch-01.json [--dry-run]
  *   npm run content:import:meanings -- --rollback HSK30_VI_HSK1_B01 [--dry-run]
@@ -45,11 +47,13 @@ async function main() {
     const path = resolve(process.cwd(), file as string);
     const batch = JSON.parse(readFileSync(path, 'utf8')) as MeaningBatch;
     const level = batchLevel(batch);
-    if (!level) throw new MeaningImportError(`batchId sai: ${batch.batchId}`);
+    const draft = isGeminiDraftBatch(batch);
+    if (!level && !draft)
+      throw new MeaningImportError(`batchId sai: ${batch.batchId}`);
     const plan = await importMeaningBatch(
       prisma,
       batch,
-      loadMeaningLexicon(resolve(__dirname, '../..'), level),
+      level ? loadMeaningLexicon(resolve(__dirname, '../..'), level) : null,
       {
         fileName: basename(path),
         dryRun,

@@ -322,3 +322,48 @@ Người học gõ dữ liệu cá nhân thật vào chat thì **không thu hồ
    (`frontend/src/features/learner-ai/ai-route-handler.ts:60-64`; `backend/src/modules/ai/ai-chat.sink.ts:43-54`). Nếu
    chữ hiện một lần thì đường truyền đang gom buffer. Hành vi của tunnel **chưa kiểm**.
 5. Cấp quyền cho tài khoản demo (mục 5), kill switch bật (mục 6), worker chạy (mục 2).
+
+## 15. Gemini soạn nghĩa tiếng Việt còn thiếu (M1.2c, Q567)
+
+Lệnh của backend chọn từ có cấp HSK, `published`, chưa xoá, có nghĩa tiếng Anh và chưa có nghĩa tiếng
+Việt nào (cấp thấp trước, rồi id), gửi từng nhóm 50 từ qua `rag-api` tới Gemini và ghi **một file lô**
+theo định dạng M1.2a. Lệnh **không ghi DB**; chỉ lô đã duyệt mới hiện cho người học. Gửi gì ra ngoài:
+ADR-010 mục 9.
+
+Cần: `rag-api` chạy với `AI_PROVIDER=gemini` và key (mục 1–2); trong môi trường chạy lệnh có
+`DATABASE_URL` của database lõi, `AI_RAG_URL`, `AI_RAG_SHARED_SECRET` (như backend). Chạy trong thư mục
+`backend/` của máy dev, hoặc trong container image backend stage `tools` (có `ts-node`, `scripts/`;
+`docker build --target tools backend/`, gắn một thư mục ngoài repo vào `/state` để nhận file). **Chưa
+chạy với Gemini thật.**
+
+```bash
+# 1. Xem trước, không gọi mạng, không ghi file (mặc định 200 từ, tối đa 500)
+npm run content:draft:meanings -- --dry-run --limit 200
+# 2. Soạn lô: --out là đường dẫn tuyệt đối ngoài repo, không ghi đè file có sẵn; --seq là số lô trong ngày
+npm run content:draft:meanings -- --out /state/gemini-vi-20261222-01.json --limit 200 --seq 1
+# 3. Duyệt: sửa file, rồi in lỗi và contentSha256
+npm run content:draft:meanings -- --check /state/gemini-vi-20261222-01.json
+#    điền review: status "approved", reviewer, reviewedAt (YYYY-MM-DD), contentSha256 (dòng trên), chạy lại --check
+# 4. Nạp (thử trước bằng --dry-run)
+npm run content:import:meanings -- --file /state/gemini-vi-20261222-01.json --dry-run
+npm run content:import:meanings -- --file /state/gemini-vi-20261222-01.json
+# 5. Gỡ cả lô khi cần
+npm run content:import:meanings -- --rollback GEMINI_VI_DRAFT_20261222_01 [--dry-run]
+```
+
+- Lệnh in mỗi lượt `request i/n words= kept= dropped= attempts= inputTokens= outputTokens=` và dòng
+  `total …` cuối. `dropped` gồm dòng Gemini trả sai (thiếu từ, thừa từ, chữ Hán không khớp) và dòng sai
+  luật nghĩa của lô (viết hoa đầu, dấu chấm cuối, từ loại ngoài danh sách, lượng từ thiếu "(lượng từ)").
+- Mã thoát: `0` xong; `1` sai tham số hoặc `--check` có lỗi; `75` dừng giữa chừng (hạn mức, provider
+  lỗi). Khi `75`, file giữ các nhóm đã xong (nhóm đầu đã lỗi thì không có file); duyệt và nạp phần
+  đó, lượt sau tự bỏ các từ đã có nghĩa.
+- Hạn mức theo phút: `rag-api` tự chờ tối đa 30 giây và thử lại một lần; còn bị chặn thì lệnh chờ
+  `retryAfterMs` (mặc định 60 giây, tối đa 120 giây), gửi lại nhóm đó một lần rồi mới dừng.
+- **Nạp hoặc bỏ lô trước khi soạn lô sau:** lệnh chỉ bỏ qua từ đã có nghĩa Việt trong DB, nên hai lô
+  soạn liên tiếp mà chưa nạp sẽ trùng từ. Lệnh nạp từ chối cả lô Gemini nếu một từ đã có nghĩa Việt của
+  nguồn khác (báo tên từ); xoá mục đó, `--check` lại hash rồi duyệt lại. Từ người duyệt xoá khỏi lô sẽ được
+  chọn lại ở lượt sau.
+- File lô gắn với từ theo (`hanzi`, `pinyinTone`), nên nạp được vào database khác có cùng từ điển.
+- Lô Gemini không có câu ví dụ; màn admin `/admin/meanings` không nhận lô này (chỉ lô HSK1), dùng lệnh.
+- Ước tính (chưa đo): khoảng 2.500 token vào và 2.000–3.000 token ra mỗi nhóm 50 từ, tức khoảng 10.000
+  vào và 8.000–12.000 ra cho 200 từ, 4 request. Đo thật lần đầu thì ghi lại số in ở dòng `total`.

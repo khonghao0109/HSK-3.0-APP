@@ -16,6 +16,7 @@ import { createProvider } from './provider/create-provider';
 import { RetrievalController } from './retrieval/retrieval.controller';
 import { identityFieldMiddleware } from './security/internal-request.middleware';
 import { VideoSubtitlesController } from './video/video-subtitles.controller';
+import { WordMeaningsController } from './word-meanings/word-meanings.controller';
 
 @Module({})
 export class AppModule implements NestModule, OnModuleDestroy {
@@ -28,6 +29,7 @@ export class AppModule implements NestModule, OnModuleDestroy {
         RetrievalController,
         ChatController,
         VideoSubtitlesController,
+        WordMeaningsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },

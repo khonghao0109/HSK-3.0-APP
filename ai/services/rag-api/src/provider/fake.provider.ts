@@ -13,7 +13,9 @@ import {
   type ProviderErrorCode,
   type VideoSubtitleDraft,
   type VideoSubtitleDraftLine,
+  type WordMeaningDraft,
 } from './chat-provider';
+import type { WordMeaningInput } from './word-meanings';
 
 /** One scripted answer; a field left out is what the default reply does. */
 export type FakeTurn = {
@@ -84,6 +86,9 @@ export class FakeProvider implements ChatProvider {
    */
   readonly chatInputs: ChatInput[] = [];
 
+  /** The words of each `draftWordMeanings` call. */
+  readonly meaningRequests: WordMeaningInput[][] = [];
+
   /** The links `draftVideoSubtitles` was called with. */
   readonly draftUrls: string[] = [];
 
@@ -101,6 +106,30 @@ export class FakeProvider implements ChatProvider {
       lines: this.script.draft ?? SAMPLE_DRAFT,
       durationSeconds: 60,
       droppedLines: 0,
+      attempts: 1,
+      inputTokens: 0,
+      outputTokens: 0,
+    };
+  }
+
+  /** A meaning for every word: `nghĩa của <hanzi>`. */
+  async draftWordMeanings(
+    words: readonly WordMeaningInput[],
+    signal: AbortSignal,
+  ): Promise<WordMeaningDraft> {
+    await Promise.resolve();
+    signal.throwIfAborted();
+    this.meaningRequests.push([...words]);
+    if (this.script.error) throw new ProviderError(this.script.error, 1);
+    return {
+      items: words.map((word, index) => ({
+        index,
+        hanzi: word.hanzi,
+        partOfSpeech: 'danh từ',
+        meaningVi: `nghĩa của ${word.hanzi}`,
+      })),
+      dropped: 0,
+      missing: 0,
       attempts: 1,
       inputTokens: 0,
       outputTokens: 0,

@@ -7,17 +7,20 @@ import type { AppConfig } from './config/env';
 import { BodyErrorFilter } from './security/body-error.filter';
 import { internalSecretMiddleware } from './security/internal-request.middleware';
 import { VideoSubtitlesController } from './video/video-subtitles.controller';
+import { WordMeaningsController } from './word-meanings/word-meanings.controller';
 
 const LOGGED = new Set<unknown>([
   ChatController.name,
   VideoSubtitlesController.name,
+  WordMeaningsController.name,
 ]);
 
 /**
- * Errors and warnings of everything, and the one line per chat turn or subtitle
- * draft (ids and sizes, chat.controller.ts, video-subtitles.controller.ts). Nest's own `log` lines stay off: they list
- * modules and routes, and nothing of the request or the configuration is
- * ever printed.
+ * Errors and warnings of everything, and the one line per chat turn, subtitle
+ * draft or meaning draft (ids and sizes, chat.controller.ts,
+ * video-subtitles.controller.ts, word-meanings.controller.ts). Nest's own
+ * `log` lines stay off: they list modules and routes, and nothing of the
+ * request or the configuration is ever printed.
  */
 class AppLogger extends ConsoleLogger {
   override log(message: unknown, ...rest: unknown[]): void {

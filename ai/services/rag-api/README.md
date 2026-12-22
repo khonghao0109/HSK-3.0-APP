@@ -19,6 +19,7 @@ danh (`userId`, `email`, `name`, `token`) ở bất kỳ tầng nào bị trả 
 | `POST /internal/v1/retrieve` | truy xuất thuần (chat-spec §6.3) |
 | `POST /internal/v1/chat` | một lượt chat, trả luồng sự kiện |
 | `POST /internal/v1/video-subtitles/draft` | phụ đề nháp từ link YouTube cho admin (chat-spec §6.4) |
+| `POST /internal/v1/word-meanings/draft` | nghĩa tiếng Việt nháp cho 1–50 từ, chỉ lệnh `content:draft:meanings` của người vận hành gọi (M1.2c, ADR-010 mục 9) |
 
 ## `POST /internal/v1/chat`
 
