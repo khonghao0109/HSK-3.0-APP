@@ -259,6 +259,40 @@ describe('failures', () => {
     await press('Thử lại');
     expect(pending).toHaveLength(2);
   });
+
+  it.each([
+    ['offline', () => new NetworkError(), STATE_TEXT.offline],
+    ['error', () => fail(500, 'INTERNAL_ERROR'), STATE_TEXT.error],
+  ] as const)('reads a repeated %s out again after "Thử lại"', async (_kind, failure, text) => {
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    await show();
+    await type('x');
+    await wait();
+    await answer(0, failure());
+    await press('Thử lại');
+    await answer(1, failure());
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(said.mock.calls.filter(([spoken]) => spoken === text)).toHaveLength(2);
+    said.mockRestore();
+  });
+
+  it('reads a repeated "slow down" out again after "Thử lại", keeping the rows shown', async () => {
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    await show();
+    await type('x');
+    await wait();
+    await answer(0, ok([word(12, '学习')]));
+    await type('xu');
+    await type('x');
+    await wait();
+    await answer(1, fail(429, 'RATE_LIMITED'));
+    await press('Thử lại');
+    expect(rows()).toHaveLength(1);
+    await answer(2, fail(429, 'RATE_LIMITED'));
+    expect(rows()).toHaveLength(1);
+    expect(said.mock.calls.filter(([spoken]) => spoken === 'Bạn tra quá nhanh. Đợi một lát rồi thử lại.')).toHaveLength(2);
+    said.mockRestore();
+  });
 });
 
 describe('large text (mockup note 37, at most 299 CSS px)', () => {
