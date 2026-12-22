@@ -6,7 +6,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import OcrScreen from '../app/ocr';
 import { type AuthSession } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
+import { GOOGLE_HANDWRITING_URL, ONLINE_TIMEOUT_MS } from '../handwriting/google-recognize';
 import { HANDWRITING_PAUSE_MS, OCR_TEXT } from '../ocr/ocr-model';
+import { STATE_TEXT } from '../ui/screen-state';
 
 const mockParams: { tab?: string } = {};
 const mockScreenOptions: { gestureEnabled?: boolean }[] = [];
@@ -52,7 +54,10 @@ beforeEach(() => {
   // Answers nothing real: a request made here would only be counted, never sent.
   fetched = jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
 async function show(tab?: string) {
   if (tab) mockParams.tab = tab;
@@ -198,8 +203,8 @@ describe('the pad (Q466)', () => {
     expect(mockRecognize.mock.calls[1][0]).toEqual([H, V]);
     expect(screen.getByRole('radio', { name: 'Chữ 十', checked: true })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Chữ 千', checked: false })).toBeTruthy();
-    // Q419: nothing leaves the phone while drawing and recognizing.
-    expect(fetched).not.toHaveBeenCalled();
+    // Q564 (replaces Q419 here): the strokes go to Google only, never to our backend.
+    expect(fetched.mock.calls.map(([url]) => url)).toEqual([GOOGLE_HANDWRITING_URL, GOOGLE_HANDWRITING_URL]);
     expect(request).not.toHaveBeenCalled();
   });
 
@@ -365,5 +370,140 @@ describe('a word, one character after another (Q562)', () => {
       expect(style.minWidth).toBeGreaterThanOrEqual(44);
       expect(style.minHeight).toBeGreaterThanOrEqual(44);
     }
+  });
+});
+
+describe('Google first, the phone as the way back (Q564)', () => {
+  const NOTICE = 'Nét viết được gửi tới Google để nhận diện; khi không có mạng, app nhận diện ngay trên máy.';
+  const google = (candidates: string[]) => new Response(JSON.stringify(['SUCCESS', [['x', candidates, [], {}]]]));
+  const results = () => screen.queryAllByRole('radio').map((radio) => radio.props.accessibilityLabel);
+  const LOCAL = ['Chữ 十', 'Chữ 千', 'Chữ 干'];
+  /** Every request waits until answered; `signal` tells whether the screen gave it up. */
+  function holdGoogle() {
+    const calls: { signal: AbortSignal; answer: (candidates: string[]) => Promise<void> }[] = [];
+    fetched.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((done) => {
+          calls.push({ signal: init.signal as AbortSignal, answer: (candidates) => act(async () => done(google(candidates))) });
+        }),
+    );
+    return calls;
+  }
+  const sent = (call = 0) => JSON.parse(String((fetched.mock.calls[call] as [string, RequestInit])[1].body));
+
+  it('shows Google\'s characters once they come, in place of the phone\'s', async () => {
+    fetched.mockImplementation(async () => google(['你', '尔', 'ni']));
+    await show('viet-tay');
+    await act(async () => void fireEvent(screen.getByTestId('handwriting-frame'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 358, height: 300 } } }));
+    await stroke(H);
+    expect(mockRecognize).toHaveBeenCalledTimes(1);
+    expect(results()).toEqual(['Chữ 你', 'Chữ 尔']);
+    expect(screen.getByRole('radio', { name: 'Chữ 你', checked: true })).toBeTruthy();
+    expect(sent().requests[0].writing_guide).toEqual({ writing_area_width: 358, writing_area_height: 300 });
+    expect(sent().requests[0].ink).toEqual([[[20, 100, 180], [100, 100, 100]]]);
+  });
+
+  it('shows the phone\'s characters at once, while Google has not answered', async () => {
+    holdGoogle();
+    await show('viet-tay');
+    await stroke(H);
+    expect(results()).toEqual(LOCAL);
+  });
+
+  it.each([
+    ['an error', () => fetched.mockImplementation(async () => new Response('', { status: 500 }))],
+    ['no network', () => fetched.mockRejectedValue(new TypeError('Network request failed'))],
+    ['an odd answer', () => fetched.mockImplementation(async () => new Response('<html></html>'))],
+    ['no character', () => fetched.mockImplementation(async () => google(['ni', 'hao']))],
+  ])('keeps the phone\'s characters on %s, and says nothing of it', async (_name, answer) => {
+    answer();
+    await show('viet-tay');
+    await stroke(H);
+    expect(results()).toEqual(LOCAL);
+    expect(screen.queryByText(STATE_TEXT.offline)).toBeNull();
+    expect(screen.queryByText(STATE_TEXT.error)).toBeNull();
+  });
+
+  it(`keeps the phone's characters when Google takes over ${ONLINE_TIMEOUT_MS} ms`, async () => {
+    jest.useFakeTimers();
+    const calls = holdGoogle();
+    await show('viet-tay');
+    await draw(H);
+    await act(async () => void jest.advanceTimersByTime(HANDWRITING_PAUSE_MS));
+    expect(results()).toEqual(LOCAL);
+    await act(async () => void jest.advanceTimersByTime(ONLINE_TIMEOUT_MS));
+    expect(calls[0].signal.aborted).toBe(true);
+    await calls[0].answer(['你']);
+    expect(results()).toEqual(LOCAL);
+  });
+
+  it('drops an answer that comes after the next stroke has begun', async () => {
+    const calls = holdGoogle();
+    await show('viet-tay');
+    await stroke(H);
+    await draw(V, false);
+    expect(calls[0].signal.aborted).toBe(true);
+    await calls[0].answer(['你']);
+    expect(results()).toEqual(LOCAL);
+  });
+
+  it.each([['Hoàn tác'], ['Xoá nét đã viết']])('gives the request up on "%s"', async (button) => {
+    const calls = holdGoogle();
+    await show('viet-tay');
+    await stroke(H);
+    await stroke(V);
+    await press(button);
+    expect(calls[1].signal.aborted).toBe(true);
+    await calls[1].answer(['你']);
+    expect(results()).not.toContain('Chữ 你');
+  });
+
+  it('gives the request up when a result is added to the word, and when the screen is left', async () => {
+    const calls = holdGoogle();
+    await show('viet-tay');
+    await stroke(H);
+    await act(async () => void fireEvent.press(screen.getByRole('radio', { name: 'Chữ 千' })));
+    expect(calls[0].signal.aborted).toBe(true);
+    await stroke(H);
+    await screen.unmount();
+    expect(calls[1].signal.aborted).toBe(true);
+  });
+
+  it('asks Google nothing while the pad is empty', async () => {
+    await show('viet-tay');
+    await pause();
+    await stroke(H);
+    await press('Hoàn tác');
+    await pause();
+    expect(fetched).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the results out once, not again when Google\'s replace the phone\'s', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    const calls = holdGoogle();
+    await show('viet-tay');
+    await stroke(H);
+    await calls[0].answer(['你', '尔']);
+    expect(results()).toEqual(['Chữ 你', 'Chữ 尔']);
+    expect(announce.mock.calls.map(([text]) => text).filter((text) => text.startsWith('Nhận được'))).toEqual(['Nhận được 3 chữ: 十, 千, 干.']);
+  });
+
+  it('adds Google\'s character to the word, one after another (Q562)', async () => {
+    fetched.mockImplementation(async () => google(['币', '市']));
+    await show('viet-tay');
+    await stroke(H);
+    await act(async () => void fireEvent.press(screen.getByRole('radio', { name: 'Chữ 币' })));
+    fetched.mockImplementation(async () => google(['安', '女']));
+    await stroke(H);
+    await act(async () => void fireEvent.press(screen.getByRole('radio', { name: 'Chữ 安' })));
+    expect(screen.getByTestId('word-text')).toHaveTextContent('币安');
+  });
+
+  it('says under the pad that the strokes go to Google, and keeps the credit of the stroke data', async () => {
+    await show('viet-tay');
+    expect(screen.getByText(NOTICE)).toBeTruthy();
+    expect(screen.getByTestId('write-credit')).toBeTruthy();
+    await press('Camera');
+    expect(screen.queryByText(NOTICE)).toBeNull();
   });
 });

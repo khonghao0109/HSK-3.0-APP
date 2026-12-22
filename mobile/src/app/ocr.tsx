@@ -1,7 +1,8 @@
 /**
  * Nhận diện chữ viết / OCR — mockup ocr.html, tabs Camera, Viết tay (M7.5a, Q419, Q466) and Hình ảnh. A still
  * photo (Q418: no recognition on the live frame) or a picked one is read on the phone by `hanzi-ocr`, then deleted; the
- * strokes drawn are read on the phone by the handwriting matcher and never leave it. Only
+ * strokes drawn are read on the phone by the handwriting matcher, and also sent to Google, whose answer takes over when it
+ * comes in time (Q564, M7.5d). Only
  * the character the learner taps, or the word tapped together from handwriting (Q562), goes to the dictionary, as a typed
  * search (B1, after Q417). No "Lưu": the mobile word book does not exist yet. Camera: https://docs.expo.dev/versions/v58.0.0/sdk/camera/ Picker: .../sdk/imagepicker/
  */
@@ -20,6 +21,7 @@ import { searchDictionary } from '../dictionary/dictionary-api';
 import { openSearch, openWord } from '../learn/navigation';
 import type { Point } from '../learn/strokes';
 import { MEDIANS_SOURCE } from '../handwriting/medians-source';
+import { recognizeOnline } from '../handwriting/google-recognize';
 import { handwritingRecognizer } from '../handwriting/recognize';
 import { OcrError, recognizeHanzi } from '../ocr/hanzi-ocr';
 import { CAMERA_WHY, deleteOcrPhoto, HANDWRITING_PAUSE_MS, MAX_PHOTO_BYTES, OCR_TEXT, ocrChoices, ocrMessage, sweepOcrPhotos } from '../ocr/ocr-model';
@@ -80,7 +82,8 @@ export default function OcrScreen() {
   const busy = doing !== null;
   // Every job passes through its own words, so the same ending twice is still read out twice.
   const status = doing ? DOING_TEXT[doing] : message;
-  const found = choices.length ? `Nhận được ${choices.length} chữ: ${choices.join(', ')}.` : '';
+  // What the results read out: set with the phone's results, kept when Google's replace them (Q564, no second reading).
+  const [found, setFound] = useState('');
   useAnnounce((doing ? status : message || found) || null);
 
   // Photos a killed run left behind go at once; the ones of this visit go when the screen is left, with any lookup.
@@ -91,6 +94,7 @@ export default function OcrScreen() {
       return () => {
         setFocused(false);
         lookup.current?.abort();
+        online.current?.abort();
         sweepOcrPhotos();
       };
     }, []),
@@ -109,22 +113,40 @@ export default function OcrScreen() {
     }
   };
 
-  const show = (found: string[], text: string) => {
+  /** `quiet`: Google's results in place of the phone's, without reading them out again. */
+  const show = (found: string[], text: string, quiet = false) => {
     setChoices(found);
     setPicked(found[0] ?? null);
     setMessage(text);
+    if (!quiet) setFound(found.length ? `Nhận được ${found.length} chữ: ${found.join(', ')}.` : '');
   };
 
-  // The strokes are read on the phone once the writer pauses (Q419: nothing is sent); a finger down puts it off.
+  // The strokes are read once the writer pauses; a finger down puts it off and gives up Google's answer (Q564).
   const reading = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const online = useRef<AbortController | null>(null);
   const drawn = useRef<Point[][]>([]);
-  useEffect(() => () => clearTimeout(reading.current), []);
-  const readLater = (next: Point[][]) => {
+  const pad = useRef({ width: 0, height: 0 });
+  useEffect(() => () => {
     clearTimeout(reading.current);
+    online.current?.abort();
+  }, []);
+  const holdOff = () => {
+    clearTimeout(reading.current);
+    online.current?.abort();
+  };
+  const readLater = (next: Point[][]) => {
+    holdOff();
     if (next.length === 0) return;
     reading.current = setTimeout(() => {
       const found = handwritingRecognizer().recognize(next);
       show(found, found.length ? '' : OCR_TEXT.unrecognized);
+      const controller = new AbortController();
+      online.current = controller;
+      // Any failure keeps the phone's results, without a word (Q564).
+      recognizeOnline(next, pad.current, controller.signal).then(
+        (google) => !controller.signal.aborted && google.length > 0 && show(google, '', true),
+        () => undefined,
+      );
     }, HANDWRITING_PAUSE_MS);
   };
   const draw = (next: Point[][]) => {
@@ -135,7 +157,7 @@ export default function OcrScreen() {
   };
   const touching = (on: boolean) => {
     setDrawing(on);
-    if (on) clearTimeout(reading.current);
+    if (on) holdOff();
     else readLater(drawn.current);
   };
 
@@ -272,7 +294,9 @@ export default function OcrScreen() {
         ) : tab === 'handwriting' ? (
           <View style={styles.draw}>
             <WordRow word={word.join('')} onRemoveLast={removeLast} onClear={clearWord} />
-            <HandwritingPad strokes={strokes} onStroke={(stroke) => draw([...strokes, stroke])} onDrawing={touching} />
+            <View testID="handwriting-frame" onLayout={({ nativeEvent }) => (pad.current = nativeEvent.layout)}>
+              <HandwritingPad strokes={strokes} onStroke={(stroke) => draw([...strokes, stroke])} onDrawing={touching} />
+            </View>
             <View style={styles.drawTools}>
               <Button label="Hoàn tác" size="md" variant="outline" leading={<Icon name="rotate-ccw" size={18} color={semantic.textStrong} />} disabled={strokes.length === 0} style={styles.action} onPress={() => draw(strokes.slice(0, -1))} />
               <Button
@@ -286,6 +310,7 @@ export default function OcrScreen() {
                 onPress={() => draw([])}
               />
             </View>
+            <Text style={styles.small}>Nét viết được gửi tới Google để nhận diện; khi không có mạng, app nhận diện ngay trên máy.</Text>
             {/* Q466: for whoever cannot draw. */}
             <PressScale accessibilityRole="link" accessibilityLabel="Không vẽ được? Gõ chữ để tra." onPress={() => router.navigate('/dictionary')} style={styles.typeInstead}>
               <Text style={styles.typeInsteadText}>Không vẽ được? Gõ chữ để tra.</Text>
