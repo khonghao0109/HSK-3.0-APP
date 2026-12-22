@@ -8,6 +8,7 @@ import {
   handleDictionarySave,
   handleDictionarySearch,
   handleDictionaryStrokes,
+  handleDictionaryTranslate,
   type DictionaryHandlerDependencies,
 } from './dictionary-route-handler';
 
@@ -456,5 +457,81 @@ describe('handleDictionaryStrokes (G2d)', () => {
       deps(requestBackend),
     );
     expect(response.status).toBe(400);
+  });
+});
+
+describe('handleDictionaryTranslate (Q569)', () => {
+  const translation = {
+    source: 'Binance',
+    target: '币安',
+    sourceLang: 'en',
+    targetLang: 'zh-CN',
+    pinyin: 'bì ān',
+    words: [{ id: 31, hanzi: '币', pinyin: 'bì' }],
+  };
+
+  it('asks the backend with the learner token and returns the translation with no-store', async () => {
+    const requestBackend = vi
+      .fn()
+      .mockResolvedValue({ success: true, data: translation, meta });
+
+    const response = await handleDictionaryTranslate(
+      searchRequest(' Binance&x=1 '),
+      deps(requestBackend),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({
+      success: true,
+      data: translation,
+    });
+    expect(requestBackend).toHaveBeenCalledWith(
+      '/api/v1/dictionary/translate?query=Binance%26x%3D1',
+      { token: 'learner-token' },
+    );
+  });
+
+  it('answers 401 without a cookie and 400 for an invalid query, never calling the backend', async () => {
+    const requestBackend = vi.fn();
+    await expectFailure(
+      await handleDictionaryTranslate(
+        searchRequest('Binance', false),
+        deps(requestBackend),
+      ),
+      401,
+      'session_expired',
+    );
+    await expectFailure(
+      await handleDictionaryTranslate(
+        searchRequest('a'.repeat(65)),
+        deps(requestBackend),
+      ),
+      400,
+      'invalid_request',
+    );
+    expect(requestBackend).not.toHaveBeenCalled();
+  });
+
+  it('passes a backend 503 through as 503', async () => {
+    const response = await handleDictionaryTranslate(
+      searchRequest('Binance'),
+      deps(vi.fn().mockRejectedValue(backendError(503))),
+    );
+    expect(response.status).toBe(503);
+  });
+
+  it('answers 502 when the backend sends another shape', async () => {
+    const response = await handleDictionaryTranslate(
+      searchRequest('Binance'),
+      deps(
+        vi.fn().mockResolvedValue({
+          success: true,
+          data: { ...translation, targetLang: 'en' },
+          meta,
+        }),
+      ),
+    );
+    await expectFailure(response, 502, 'unknown');
   });
 });

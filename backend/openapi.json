@@ -9407,6 +9407,68 @@
         ]
       }
     },
+    "/api/v1/dictionary/translate": {
+      "get": {
+        "operationId": "DictionaryController_translate",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          },
+          {
+            "name": "query",
+            "required": true,
+            "in": "query",
+            "description": "A query valid for GET /dictionary (1–64 characters).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DictionaryTranslationDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "Q569: machine translation for a query with no dictionary entry.",
+        "tags": [
+          "Dictionary"
+        ]
+      }
+    },
     "/api/v1/dictionary/characters/strokes": {
       "get": {
         "operationId": "DictionaryController_getCharacterStrokes",
@@ -21424,6 +21486,70 @@
           "pinyinTone",
           "meanings",
           "level"
+        ]
+      },
+      "DictionaryTranslateWordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "hanzi": {
+            "type": "string"
+          },
+          "pinyin": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "hanzi",
+          "pinyin"
+        ]
+      },
+      "DictionaryTranslationDto": {
+        "type": "object",
+        "properties": {
+          "sourceLang": {
+            "type": "string",
+            "nullable": true,
+            "description": "Language Google detected in `source`; `null` when it named none."
+          },
+          "targetLang": {
+            "enum": [
+              "zh-CN",
+              "vi"
+            ],
+            "type": "string"
+          },
+          "pinyin": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pinyin of the Chinese translation from the app dictionary (unknown characters add none); `null` when `targetLang` is `vi`."
+          },
+          "source": {
+            "type": "string",
+            "description": "The query after NFC and trim."
+          },
+          "target": {
+            "type": "string",
+            "description": "Google Dịch's translation."
+          },
+          "words": {
+            "description": "Public dictionary words of the Chinese side, in reading order, each once.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionaryTranslateWordDto"
+            }
+          }
+        },
+        "required": [
+          "sourceLang",
+          "targetLang",
+          "pinyin",
+          "source",
+          "target",
+          "words"
         ]
       },
       "CharacterStrokesDto": {

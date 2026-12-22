@@ -1,6 +1,6 @@
 /** Server reads and writes of the dictionary screens (api.md A.5, M7.7c Pha C). */
 import { requestJson } from '../api/client';
-import { type CharacterPage, parseCharacterPage, parseSaveResult, parseSearchResults, parseWordPage, parseWordSaved, type SearchItem, type WordPage } from '../api/dictionary-contract';
+import { type CharacterPage, parseCharacterPage, parseSaveResult, parseSearchResults, parseTranslation, parseWordPage, parseWordSaved, type SearchItem, type Translation, type WordPage } from '../api/dictionary-contract';
 import { ApiError, type AuthSession } from '../auth/session';
 import { freshKey } from '../learn/lesson-progress';
 
@@ -8,6 +8,10 @@ type Requester = Pick<AuthSession, 'request'>;
 
 export const searchDictionary = (session: Requester, query: string, signal: AbortSignal): Promise<SearchItem[]> =>
   requestJson(session, `/dictionary?query=${encodeURIComponent(query)}`, parseSearchResults, { signal });
+
+/** Q569: machine translation for a query the dictionary has no entry for. */
+export const translateQuery = (session: Requester, query: string, signal: AbortSignal): Promise<Translation> =>
+  requestJson(session, `/dictionary/translate?query=${encodeURIComponent(query)}`, parseTranslation, { signal });
 
 export const isWordSaved = async (session: Requester, id: number): Promise<boolean> =>
   (await requestJson(session, `/dictionary/words/${id}/save`, parseWordSaved)).saved;

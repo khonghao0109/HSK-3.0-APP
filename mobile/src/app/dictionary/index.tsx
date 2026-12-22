@@ -6,6 +6,7 @@ import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NO_VIETNAMESE, rowLabel, SEARCH_QUERY_MAX_LENGTH, type WordRow } from '../../dictionary/dictionary-model';
+import { MachineTranslationCard } from '../../dictionary/machine-translation-card';
 import { useSearch } from '../../dictionary/use-search';
 import { TOAST_COMING_SOON } from '../../learn/format';
 import { openHandwriting, openOcr, openWord } from '../../learn/navigation';
@@ -50,7 +51,13 @@ export default function DictionaryScreen() {
   } else if (problem === 'offline' || problem === 'error') {
     body = <ScreenState compact status={problem} onRetry={search.retry} />;
   } else if (answered && answered.rows.length === 0) {
-    body = <StateBlock icon="file-question" title="Không tìm thấy kết quả" text="Thử nhập chữ Hán khác, pinyin không dấu hoặc nghĩa tiếng Việt." />;
+    body = (
+      <>
+        <StateBlock icon="file-question" title="Không tìm thấy kết quả" text="Thử nhập chữ Hán khác, pinyin không dấu hoặc nghĩa tiếng Việt." />
+        {/* Q569: only when the dictionary has no entry for the query. */}
+        <MachineTranslationCard query={answered.query} />
+      </>
+    );
   } else if (answered) {
     body = (
       <View style={styles.list}>

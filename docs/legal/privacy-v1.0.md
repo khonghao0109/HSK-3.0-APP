@@ -83,6 +83,10 @@ Trên web, mã đăng nhập nằm trong cookie HttpOnly mà JavaScript không �
 - Khi bạn đánh giá một câu trả lời ("Hữu ích", "Chưa rõ", "Báo cáo"), câu hỏi và câu trả lời được lưu kèm để quản trị viên xem; quản trị viên không thấy email hay tên của bạn.
 - Chúng tôi có thể tắt trợ lý bất cứ lúc nào; khi đó lịch sử cũ vẫn được giữ và bạn vẫn xoá được ở Hồ sơ.
 
+### Tra từ
+
+- Khi từ bạn tra không có trong từ điển, câu tra được gửi tới Google Dịch để hiện bản dịch máy, không kèm tài khoản hay thông tin định danh.
+
 ### Tra từ bằng camera
 
 - Hán Lộ dùng camera để chụp chữ Hán rồi nhận chữ ngay trên máy. Ảnh không được gửi đi.
@@ -132,7 +136,7 @@ Hai công tắc tuỳ chọn về phân tích và email giới thiệu nằm ở
 | Oracle Cloud (gói Always Free), vùng [CẦN PO: vùng đặt máy chủ] | Máy chủ chạy website, cơ sở dữ liệu và kho tệp; máy chủ có thể ở ngoài Việt Nam |
 | Cloudflare | Chuyển kết nối HTTPS tới máy chủ; thấy địa chỉ IP và nội dung yêu cầu đi qua |
 | Dịch vụ gửi email: [CẦN PO: nhà cung cấp email] | Địa chỉ email của bạn và nội dung email về tài khoản, nhắc học |
-| Google, Facebook | Chỉ khi bạn đăng nhập bằng tài khoản của họ, phát video YouTube, dùng trợ lý AI hoặc tra từ bằng camera trên Android, như đã nêu ở trên |
+| Google, Facebook | Chỉ khi bạn đăng nhập bằng tài khoản của họ, phát video YouTube, dùng trợ lý AI, tra từ bằng camera trên Android hoặc tra một từ không có trong từ điển, như đã nêu ở trên |
 
 - Trong trang quản trị, quản trị viên thấy email, tên, vai trò, trạng thái, lần đăng nhập cuối và nhật ký kiểm toán; không có màn hình xem bài làm hay mật khẩu của bạn. Phản hồi về trợ lý AI hiện không kèm email hay tên.
 - Chỉ người thực hiện đồ án truy cập được máy chủ và cơ sở dữ liệu, để vận hành và xử lý sự cố.

@@ -1950,6 +1950,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dictionary/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Q569: machine translation for a query with no dictionary entry. */
+        get: operations["DictionaryController_translate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dictionary/characters/strokes": {
         parameters: {
             query?: never;
@@ -4906,6 +4923,25 @@ export interface components {
             meanings: components["schemas"]["DictionaryRelatedWordMeaningDto"][];
             /** @description Name of the lowest public Level. */
             level: string | null;
+        };
+        DictionaryTranslateWordDto: {
+            id: number;
+            hanzi: string;
+            pinyin: string;
+        };
+        DictionaryTranslationDto: {
+            /** @description Language Google detected in `source`; `null` when it named none. */
+            sourceLang: string | null;
+            /** @enum {string} */
+            targetLang: "zh-CN" | "vi";
+            /** @description Pinyin of the Chinese translation from the app dictionary (unknown characters add none); `null` when `targetLang` is `vi`. */
+            pinyin: string | null;
+            /** @description The query after NFC and trim. */
+            source: string;
+            /** @description Google Dịch's translation. */
+            target: string;
+            /** @description Public dictionary words of the Chinese side, in reading order, each once. */
+            words: components["schemas"]["DictionaryTranslateWordDto"][];
         };
         CharacterStrokesDto: {
             strokes: string[] | null;
@@ -11283,6 +11319,37 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: unknown;
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    DictionaryController_translate: {
+        parameters: {
+            query: {
+                /** @description A query valid for GET /dictionary (1–64 characters). */
+                query: string;
+            };
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["DictionaryTranslationDto"];
                         meta: components["schemas"]["ApiResponseMetaDto"];
                     };
                 };

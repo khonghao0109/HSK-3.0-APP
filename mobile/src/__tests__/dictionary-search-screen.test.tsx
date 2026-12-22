@@ -383,3 +383,77 @@ describe('what comes later (Q67)', () => {
     expect(router.replace).toHaveBeenCalledWith('/home');
   });
 });
+
+describe('the machine translation card (Q569)', () => {
+  const binance = {
+    source: 'Binance',
+    target: '币安',
+    sourceLang: 'en',
+    targetLang: 'zh-CN',
+    pinyin: 'bì ān',
+    words: [
+      { id: 31, hanzi: '币', pinyin: 'bì' },
+      { id: 32, hanzi: '安', pinyin: 'ān' },
+    ],
+  };
+  const paths = () => request.mock.calls.map(([path]) => path);
+  const card = () => screen.queryByTestId('machine-translation');
+
+  async function noEntryFor(query: string) {
+    await show();
+    await type(query);
+    await wait();
+    await answer(0, ok([]));
+  }
+
+  it('asks for a translation only after an empty answer, and shows it under "Không tìm thấy"', async () => {
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    await noEntryFor('Binance');
+    expect(paths()).toEqual(['/dictionary?query=Binance', '/dictionary/translate?query=Binance']);
+    await answer(1, ok(binance));
+
+    expect(screen.getByText('Không tìm thấy kết quả')).toBeTruthy();
+    expect(card()).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Bản dịch máy' })).toBeTruthy();
+    expect(screen.getByText('Binance')).toBeTruthy();
+    expect(screen.getByText('币安')).toBeTruthy();
+    expect(screen.getByText('bì ān')).toBeTruthy();
+    expect(screen.getByText('Dịch bởi Google Dịch, có thể chưa chính xác.')).toBeTruthy();
+    expect(said.mock.calls.filter(([text]) => text === 'Bản dịch máy: 币安')).toHaveLength(1);
+    said.mockRestore();
+  });
+
+  it('opens a word from its chip', async () => {
+    await noEntryFor('Binance');
+    await answer(1, ok(binance));
+    await act(async () => void fireEvent.press(screen.getByRole('link', { name: '币 bì' })));
+    expect(router.navigate).toHaveBeenCalledWith({ pathname: '/dictionary/[id]', params: { id: '31' } });
+  });
+
+  it('shows the Vietnamese meaning for a Han query', async () => {
+    await noEntryFor('币安');
+    await answer(1, ok({ ...binance, source: '币安', target: 'Binance', sourceLang: 'zh-CN', targetLang: 'vi', pinyin: null }));
+    expect(screen.getByText('Binance')).toBeTruthy();
+    expect(screen.queryByText('bì ān')).toBeNull();
+  });
+
+  it('never asks when the query has entries', async () => {
+    await show();
+    await type('xue');
+    await wait();
+    await answer(0, ok([word(12, '学习')]));
+    expect(paths()).toEqual(['/dictionary?query=xue']);
+    expect(card()).toBeNull();
+  });
+
+  it.each([
+    ['a 503', () => fail(503, 'DICTIONARY_TRANSLATE_UNAVAILABLE')],
+    ['no network', () => new NetworkError()],
+  ])('shows no card on %s and keeps "Không tìm thấy"', async (_name, reply) => {
+    await noEntryFor('Binance');
+    await answer(1, reply());
+    expect(card()).toBeNull();
+    expect(screen.getByText('Không tìm thấy kết quả')).toBeTruthy();
+    expect(screen.queryByText(STATE_TEXT.offline)).toBeNull();
+  });
+});

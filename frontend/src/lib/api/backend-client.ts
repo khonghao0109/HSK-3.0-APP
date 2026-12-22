@@ -154,6 +154,8 @@ const ALLOWED_PATHS = [
   /^\/api\/v1\/media\/\d+\/access$/,
   /^\/api\/v1\/media\/\d+\/content$/,
   /^\/api\/v1\/dictionary\?query=[^&#]+$/,
+  // Q569: machine translation for a query with no dictionary entry.
+  /^\/api\/v1\/dictionary\/translate\?query=[^&#]+$/,
   /^\/api\/v1\/dictionary\/words\/\d+$/,
   /^\/api\/v1\/dictionary\/words\/\d+\/save$/,
   // Q481: Sổ từ, with page, limit, levelCode and q.

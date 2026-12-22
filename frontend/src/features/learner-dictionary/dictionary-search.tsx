@@ -29,6 +29,7 @@ import {
   SEARCH_DEBOUNCE_MS,
   SEARCH_QUERY_MAX_LENGTH,
 } from './dictionary-display';
+import { MachineTranslationCard } from './machine-translation-card';
 import { SAVED_WORDS_PATH } from './saved-words-values';
 import { Icon } from '@/components/ui/icon';
 import { HanziCells } from '@/components/ui/hanzi-cells';
@@ -430,6 +431,10 @@ export function DictionarySearch({
                   ))
                 )}
               </ul>
+              {/* Q569: only when the dictionary has no entry for the query. */}
+              {state.kind === 'results' && state.items.length === 0 ? (
+                <MachineTranslationCard q={state.q} />
+              ) : null}
 
               <ToastButton className="dict-more" message={TOAST_COMING_SOON}>
                 <Icon name="m03-read" />

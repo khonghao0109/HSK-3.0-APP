@@ -581,6 +581,7 @@ trả `answer`/`explanation`; `content` của `dictation` chỉ có `inputMode`;
 | `DELETE` | `/dictionary/words/:id/save` | JWT | 60/phút/user (cùng `wordSaveLimit`) |
 | `GET` | `/dictionary/characters/strokes?hanzi=<chữ Hán viết liền>` | public | 120/phút/user hoặc IP (cùng `dictionaryReadLimit`) |
 | `GET` | `/dictionary/characters/:hanzi` | public | 120/phút/user hoặc IP (cùng `dictionaryReadLimit`) |
+| `GET` | `/dictionary/translate?query=` | JWT | 30/phút/user (`DICTIONARY_TRANSLATE_LIMIT_PER_MINUTE`, cả khi `NODE_ENV=test`) |
 
 "Từ public" = Word `published`, chưa soft-delete, `isPure = true`, có ít nhất một meaning
 (`PUBLIC_WORD_WHERE` trong `modules/dictionary`, dùng chung cho 6 route từ). Chỉ
@@ -763,6 +764,37 @@ dùng làm số đếm của Sổ từ); trang vượt quá → `[]` với `tota
 `levelCode` = mã Level public đầu tiên theo `orderIndex`, không có → `null`; `audio` cùng luật với
 `GET /dictionary/words/:id` (Media `audio` `ready` chưa xoá, ngược lại `null`); `savedAt` = thời điểm lưu
 (ISO). Không trả `userId`. Route chỉ đọc, không ghi event.
+
+**Bản dịch máy** `GET /dictionary/translate?query=` (Q569, 22/12/2026). JWT (thiếu → `401`), sau cổng consent như
+các route learner; giới hạn riêng **30/phút/user**, không nâng khi `NODE_ENV=test` (khoá throttler PostgreSQL như mọi
+route). Client chỉ gọi khi `GET /dictionary` trả `[]` cho query đó; ô gợi ý trên thanh trên (Q563) không gọi.
+`Cache-Control: no-store`. Không migration.
+
+- `query` đọc đúng như `?query=` của search (NFC, `trim`, 1–64 ký tự, cùng bảng chữ cho phép); query search coi là không
+  hợp lệ → `400 DICTIONARY_TRANSLATE_QUERY_INVALID`, không gọi ra ngoài.
+- Có ký tự hanzi → dịch sang `vi`; còn lại → `zh-CN`; nguồn luôn `auto`. Backend gọi endpoint miễn phí **không chính thức**
+  của Google Dịch (`translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=<đích>&dt=t&q=<query>`), chỉ gửi
+  câu tra: không cookie, không header của mình, không token hay id người học; `redirect: 'error'`, hết giờ 3 s.
+- Lỗi phía Google (mạng, hết giờ, status khác `2xx`, body không phải JSON hoặc không có đoạn dịch `[0][i][0]` là chuỗi,
+  bản dịch rỗng) → `503 DICTIONARY_TRANSLATE_UNAVAILABLE`; log một dòng `Dictionary translate failed (code=upstream_<lý do>
+  target=<đích>)`, không có câu tra. Client ẩn thẻ, giữ trạng thái "không tìm thấy".
+- Cache trong bộ nhớ tiến trình: khoá (query đã chuẩn hoá, đích), tối đa 2.000 mục, 24 giờ, bỏ mục cũ nhất khi đầy; lỗi
+  không được cache; mất khi khởi động lại, không chia sẻ giữa replica.
+- `pinyin` (chỉ khi đích `zh-CN`, ngược lại `null`): các đoạn chữ Hán của bản dịch được tách bằng `segmentForLevel` (như
+  phụ đề video: ít chữ ngoài từ điển nhất, rồi ít từ nhất) theo **từ public** (`PUBLIC_WORD_SQL`), từ dài tối đa 8 chữ;
+  ghép `pinyin` của từng từ bằng dấu cách; chữ không thuộc từ nào và ký tự không phải Hán không góp gì. Không gọi thêm dịch vụ.
+- `words`: các từ public tìm thấy ở phía tiếng Trung (bản dịch khi đích `zh-CN`, chính query khi đích `vi`), theo thứ tự
+  đọc, mỗi từ một lần; từ đồng tự chọn bản có cấp HSK thấp nhất, rồi `id` nhỏ nhất.
+- Env `DICTIONARY_TRANSLATE_URL` (chỉ nhận khi `NODE_ENV=test`, dùng cho server giả của e2e) thay URL Google.
+
+```json
+{ "source": "Binance", "target": "币安", "sourceLang": "en", "targetLang": "zh-CN", "pinyin": "bì ān",
+  "words": [{ "id": 31, "hanzi": "币", "pinyin": "bì" }, { "id": 32, "hanzi": "安", "pinyin": "ān" }] }
+```
+
+`sourceLang` = ngôn ngữ Google nhận ra ở câu tra, không có → `null`.
+Web gọi qua BFF `GET /api/learner/dictionary/translate?q=` (cookie learner, thiếu → `401`; `q` sau `trim` 1–64 ký tự,
+sai → `400`; backend `503` → `503`; shape khác → `502`; `cache-control: no-store`); mobile gọi thẳng route backend.
 
 ### A.6 Onboarding và Learning plan (JWT)
 

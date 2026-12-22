@@ -5025,6 +5025,87 @@ html:has(.learner-app) {
   background: var(--cream-100);
 }
 
+/* Q569: "Bản dịch máy", a card of its own under the empty result list. */
+.learner-app .dict-mt {
+  display: grid;
+  gap: var(--sp-1);
+  margin-top: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--lp-card);
+  border: 1px dashed var(--lp-line);
+  border-radius: 9px;
+}
+.learner-app .dict-mt__title {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--lp-muted);
+}
+.learner-app .dict-mt__source {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--lp-text);
+  overflow-wrap: anywhere;
+}
+.learner-app .dict-mt__hz {
+  margin: var(--sp-1) 0 0;
+  font-family: var(--m03-font-kai);
+  font-weight: 600;
+  font-size: 2rem;
+  line-height: 1.25;
+  color: var(--lp-accent);
+  overflow-wrap: anywhere;
+}
+.learner-app .dict-mt__py {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--lp-ink);
+}
+.learner-app .dict-mt__vi {
+  margin: var(--sp-1) 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--lp-accent);
+  overflow-wrap: anywhere;
+}
+.learner-app .dict-mt__words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.learner-app .dict-mt__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--lp-line);
+  border-radius: 999px;
+  background: var(--lp-faint);
+  color: var(--lp-ink);
+  text-decoration: none;
+}
+.learner-app .dict-mt__chip-hz {
+  font-family: var(--font-cn-serif);
+  font-size: var(--fs-lg);
+}
+.learner-app .dict-mt__chip:hover {
+  border-color: var(--lp-accent);
+}
+.learner-app .dict-mt__chip-py {
+  font-size: var(--fs-xs);
+  color: var(--lp-muted);
+}
+.learner-app .dict-mt__credit {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--lp-muted);
+}
+
 /* 03-02 Chi tiết từ vựng */
 .learner-app .word {
   position: relative;

@@ -72,6 +72,17 @@ const wordSaved = z.object({ saved: z.boolean() });
 /** `POST /dictionary/words/:id/save`: a replay and an already saved word answer `saved: true` too. */
 const saveResult = z.object({ saved: z.literal(true) });
 
+/** `GET /dictionary/translate` (Q569): Google Dịch's translation for a query with no entry. */
+const translation = z.object({
+  source: z.string(),
+  target: z.string().min(1),
+  sourceLang: z.string().nullable(),
+  targetLang: z.enum(['zh-CN', 'vi']),
+  pinyin: z.string().nullable(),
+  words: z.array(z.object({ id: z.number().int().positive(), hanzi: z.string().min(1), pinyin: z.string() })),
+});
+export type Translation = z.infer<typeof translation>;
+
 const contractMatchesOpenApi: [
   // openapi.json leaves `GET /dictionary` untyped; its rows are the related-word shape (A.5).
   Assignable<Schemas['DictionaryRelatedWordDto'], SearchItem>,
@@ -80,7 +91,8 @@ const contractMatchesOpenApi: [
   Assignable<Schemas['DictionaryCharacterDetailDto'], CharacterPage>,
   Assignable<Schemas['DictionaryWordSavedDto'], z.infer<typeof wordSaved>>,
   Assignable<z.infer<typeof saveResult>, Pick<Schemas['DictionaryWordSaveResultDto'], 'saved'>>,
-] = [true, true, true, true, true, true];
+  Assignable<Schemas['DictionaryTranslationDto'], Translation>,
+] = [true, true, true, true, true, true, true];
 void contractMatchesOpenApi;
 
 export const parseWordDetail = (body: unknown) => successEnvelope(wordDetail).parse(body).data;
@@ -88,4 +100,5 @@ export const parseSearchResults = (body: unknown) => successEnvelope(z.array(sea
 export const parseWordPage = (body: unknown) => successEnvelope(wordPage).parse(body).data;
 export const parseCharacterPage = (body: unknown) => successEnvelope(characterPage).parse(body).data;
 export const parseWordSaved = (body: unknown) => successEnvelope(wordSaved).parse(body).data;
+export const parseTranslation = (body: unknown) => successEnvelope(translation).parse(body).data;
 export const parseSaveResult = (body: unknown) => successEnvelope(saveResult).parse(body).data;

@@ -1054,6 +1054,30 @@ describe('server-only backend client', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
+  it('allowlists the dictionary translation with exactly one query parameter (Q569)', async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async () => Response.json({ success: true }));
+    const client = createBackendClient({
+      baseUrl: 'http://backend.example.test',
+      timeoutMs: 100,
+      fetchImpl,
+    });
+
+    await client.request('/api/v1/dictionary/translate?query=Binance%20e2e');
+    for (const path of [
+      '/api/v1/dictionary/translate',
+      '/api/v1/dictionary/translate?query=',
+      '/api/v1/dictionary/translate?query=a&x=1',
+      '/api/v1/dictionary/translate?query=a#top',
+    ]) {
+      await expect(client.request(path)).rejects.toMatchObject({
+        kind: 'invalid_request',
+      });
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it('allowlists character strokes with exactly one hanzi parameter', async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()
