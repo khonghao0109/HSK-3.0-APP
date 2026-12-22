@@ -59,6 +59,7 @@ export type WordPage = z.infer<typeof wordPage>;
 /** `GET /dictionary/characters/:hanzi` (M3.4d). */
 const characterPage = character.extend({
   strokes: z.array(z.string()).nullable(),
+  medians: z.array(z.array(z.array(z.number()).length(2))).nullable(),
   strokeSource: z
     .object({ code: z.string(), name: z.string(), license: z.string().nullable(), attribution: z.string().nullable(), referenceUrl: z.string().nullable() })
     .nullable(),

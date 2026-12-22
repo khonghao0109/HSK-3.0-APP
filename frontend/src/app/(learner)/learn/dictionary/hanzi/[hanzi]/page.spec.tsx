@@ -46,6 +46,7 @@ const hao: DictionaryCharacterDetail = {
   strokeCount: 6,
   radical: { hanzi: '女', hanViet: 'nữ', strokeCount: 3 },
   strokes: ['M 1 1 Z', 'M 2 2 Z'],
+  medians: null,
   strokeSource: {
     code: 'MAKEMEAHANZI_GRAPHICS',
     name: 'Make Me a Hanzi',
@@ -143,6 +144,7 @@ describe('Chi tiết Hán tự page (M3.4d)', () => {
       strokeCount: null,
       radical: null,
       strokes: null,
+      medians: null,
       strokeSource: null,
       entries: [],
       words: [],

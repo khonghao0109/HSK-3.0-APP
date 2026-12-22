@@ -13,7 +13,7 @@ import { AudioButton, LessonAudioProvider, useLessonAudio } from '../../../audio
 import { loadCharacter } from '../../../dictionary/dictionary-api';
 import { characterView, parseHanzi, type CharacterView } from '../../../dictionary/dictionary-model';
 import { TOAST_COMING_SOON } from '../../../learn/format';
-import { GLYPH_TRANSFORM } from '../../../learn/strokes';
+import { GLYPH_TRANSFORM, type Point } from '../../../learn/strokes';
 import { useResource } from '../../../learn/use-resource';
 import { makeStyles, useTheme } from '../../../theme/theme';
 import { font, fontSize, hanText, MIN_TOUCH, radius, space } from '../../../theme/tokens';
@@ -23,6 +23,7 @@ import { Icon } from '../../../ui/icon';
 import { ScreenState, StateBlock } from '../../../ui/screen-state';
 import { useToast } from '../../../ui/toast';
 import { WordLink } from '../../../ui/word-sections';
+import { PlayingStroke } from '../../../ui/playing-stroke';
 import { useReducedMotion } from '../../../ui/use-reduced-motion';
 import { Credit } from '../../../ui/writing-board';
 
@@ -86,7 +87,7 @@ function Page({ character }: { character: CharacterView }) {
   const { show, toast } = useToast({ tabbed: false });
   const announce = show; // show() says the text itself (toast.tsx)
   const large = useLargeText();
-  const { hanzi, pinyin, vietnamese, level, facts, strokes, strokeSource, words } = character;
+  const { hanzi, pinyin, vietnamese, level, facts, strokes, medians, strokeSource, words } = character;
   return (
     <Frame end={<BarButton icon="star" label={`Lưu chữ ${hanzi} vào yêu thích`} onPress={() => announce(TOAST_COMING_SOON)} />}>
       <ScrollView contentContainerStyle={styles.main}>
@@ -123,7 +124,7 @@ function Page({ character }: { character: CharacterView }) {
             <Text accessibilityRole="header" style={styles.heading}>
               Thứ tự nét
             </Text>
-            <Strokes hanzi={hanzi} strokes={strokes} onDone={announce} large={large} />
+            <Strokes hanzi={hanzi} strokes={strokes} medians={medians} onDone={announce} large={large} />
             {strokeSource ? <Credit source={strokeSource} /> : null}
           </View>
         ) : null}
@@ -144,8 +145,25 @@ function Page({ character }: { character: CharacterView }) {
   );
 }
 
-/** Choose a stroke, or play them in order (all at once with reduced motion); strokes have no names (Q465). "Luyện tập viết" opens the practice screen. */
-function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: readonly string[]; onDone: (message: string) => void; large: boolean }) {
+const noop = () => undefined;
+
+/**
+ * Choose a stroke, or play them in order (all at once with reduced motion); strokes have no names (Q465). Playing draws each
+ * stroke along its median, clipped to the stroke (Q570); a tap on a stroke shows it whole. "Luyện tập viết" opens the practice screen.
+ */
+function Strokes({
+  hanzi,
+  strokes,
+  medians,
+  onDone,
+  large,
+}: {
+  hanzi: string;
+  strokes: readonly string[];
+  medians: Point[][] | null;
+  onDone: (message: string) => void;
+  large: boolean;
+}) {
   const styles = useStyles();
   const { color, semantic } = useTheme();
   const DONE = semantic.textStrong;
@@ -156,6 +174,7 @@ function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: re
   const [playing, setPlaying] = useState(false);
   // Until the OS has answered nothing plays by itself.
   const still = useReducedMotion() !== false;
+  const brush = playing && !still ? medians?.[current - 1] : undefined;
 
   const finish = useCallback(() => {
     setPlaying(false);
@@ -211,9 +230,13 @@ function Strokes({ hanzi, strokes, onDone, large }: { hanzi: string; strokes: re
             <Path d="M512 0V1024M-334 512H1358M0 0 1024 1024M1024 0 0 1024" stroke={semantic.borderStrong} strokeWidth={6} strokeDasharray="28 21" fill="none" />
             <G transform={GLYPH_TRANSFORM}>
               {strokes.map((d, index) => {
-                const state = index + 1 < current ? 'done' : index + 1 === current ? 'now' : 'next';
+                const state = index + 1 < current ? 'done' : index + 1 === current && !brush ? 'now' : 'next';
                 return <Path key={index} testID={`hanzi-stroke-${state}`} d={d} fill={state === 'done' ? DONE : state === 'now' ? NOW : semantic.borderDefault} />;
               })}
+              {brush ? (
+                // The step timer above moves on; the stroke only draws, for the same 800 ms.
+                <PlayingStroke key={current} id={`hanzi-clip-${current}`} stroke={strokes[current - 1]!} median={brush} paint={NOW} duration={STROKE_STEP_MS} onDone={noop} />
+              ) : null}
             </G>
           </Svg>
         </View>

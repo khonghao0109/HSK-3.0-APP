@@ -1,9 +1,20 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { Icon } from '@/components/ui/icon';
-import { GLYPH_TRANSFORM } from '@/features/learner-lesson/strokes';
+import {
+  GLYPH_TRANSFORM,
+  medianLength,
+  medianPath,
+  type Point,
+} from '@/features/learner-lesson/strokes';
 import {
   ToastButton,
   useLearnerToast,
@@ -23,20 +34,27 @@ const strokeClass = (index: number, current: number) =>
       ? 'is-now'
       : 'is-next';
 
+/** Dash of a brush path: its length plus the round caps (writing-board.tsx). */
+const dashOf = (median: readonly Point[]) => medianLength(median) + 160;
+
 /**
  * Thứ tự nét (M3.4d, mẫu hanzi.html): choose a stroke, step through them, or
  * play them in order; with reduced motion the player shows them all at once.
+ * Playing draws each stroke along its median, clipped to the stroke (Q570).
  * Strokes have no names (Q465). "Luyện tập viết" is an app
  * feature (Q457).
  */
 export function HanziStrokes({
   hanzi,
   strokes,
+  medians = null,
   credit,
   children,
 }: {
   hanzi: string;
   strokes: readonly string[];
+  /** Brush paths, one per stroke; without them a stroke shows whole. */
+  medians?: readonly (readonly Point[])[] | null;
   credit: ReactNode;
   /** The big character with its pinyin and audio, beside the board on web. */
   children?: ReactNode;
@@ -45,6 +63,8 @@ export function HanziStrokes({
   const total = strokes.length;
   const [current, setCurrent] = useState(1);
   const [playing, setPlaying] = useState(false);
+  const brushPath = useRef<SVGPathElement | null>(null);
+  const brush = playing ? medians?.[current - 1] : undefined;
 
   const finish = useCallback(() => {
     setPlaying(false);
@@ -54,12 +74,27 @@ export function HanziStrokes({
 
   useEffect(() => {
     if (!playing) return;
+    const path = brushPath.current;
+    const running =
+      brush && path && typeof path.animate === 'function' && !reducedMotion()
+        ? path.animate(
+            [{ strokeDashoffset: dashOf(brush) }, { strokeDashoffset: 0 }],
+            {
+              duration: STROKE_STEP_MS,
+              easing: 'ease-in-out',
+              fill: 'forwards',
+            },
+          )
+        : null;
     const timer = setTimeout(() => {
       if (current < total && !reducedMotion()) setCurrent(current + 1);
       else finish();
     }, STROKE_STEP_MS);
-    return () => clearTimeout(timer);
-  }, [playing, current, total, finish]);
+    return () => {
+      clearTimeout(timer);
+      running?.cancel();
+    };
+  }, [playing, current, total, finish, brush]);
 
   const choose = (stroke: number) => {
     setPlaying(false);
@@ -92,6 +127,13 @@ export function HanziStrokes({
           aria-label={`Ô lưới mễ và chữ ${hanzi}, nét ${current} trên ${total}`}
         >
           <svg viewBox="-334 0 1692 1024" aria-hidden="true">
+            {brush ? (
+              <defs>
+                <clipPath id="hz-brush-clip">
+                  <path d={strokes[current - 1]} />
+                </clipPath>
+              </defs>
+            ) : null}
             <path
               className="hz-guide"
               d="M512 0V1024M-334 512H1358M0 0 1024 1024M1024 0 0 1024"
@@ -100,10 +142,28 @@ export function HanziStrokes({
               {strokes.map((d, index) => (
                 <path
                   key={index}
-                  className={strokeClass(index, current)}
+                  className={
+                    brush && index + 1 === current
+                      ? 'is-next'
+                      : strokeClass(index, current)
+                  }
                   d={d}
                 />
               ))}
+              {brush ? (
+                <g clipPath="url(#hz-brush-clip)">
+                  <path
+                    key={current}
+                    ref={brushPath}
+                    className="hz-anim"
+                    d={medianPath(brush)}
+                    style={{
+                      strokeDasharray: `${dashOf(brush)} ${dashOf(brush)}`,
+                      strokeDashoffset: dashOf(brush),
+                    }}
+                  />
+                </g>
+              ) : null}
             </g>
           </svg>
         </div>

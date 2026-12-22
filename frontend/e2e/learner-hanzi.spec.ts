@@ -179,10 +179,20 @@ test.describe('Chi tiết Hán tự (M3.4d)', () => {
     await registerReadyLearner(page, baseURL);
     await page.goto(hanziUrl(CHAR));
     await page.getByRole('button', { name: 'Phát hoạt hình' }).click();
+    // Q570: the first stroke is drawn along its median, inside the stroke.
+    await expect(board(page).locator('clipPath path')).toHaveAttribute(
+      'd',
+      STROKES.strokes[0] ?? '',
+    );
+    await expect(board(page).locator('g[clip-path] .hz-anim')).toHaveAttribute(
+      'd',
+      'M 200 730 L 800 730',
+    );
     await expect(page.locator('.toast-region[role="status"]')).toHaveText(
       `Đã phát xong 3 nét của chữ ${CHAR}`,
     );
     await expect(board(page)).toHaveAccessibleName(/nét 3 trên 3/);
+    await expect(board(page).locator('.hz-anim')).toHaveCount(0);
   });
 
   test('an unknown character and a malformed address are 404 pages', async ({

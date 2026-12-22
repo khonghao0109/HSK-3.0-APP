@@ -152,6 +152,7 @@ const strokeSourceSchema = z.object({
 export const backendDictionaryCharacterSchema = backendEnvelope(
   wordCharacterSchema.extend({
     strokes: z.array(z.string()).nullable(),
+    medians: z.array(z.array(pointSchema)).nullable(),
     strokeSource: strokeSourceSchema.nullable(),
     entries: z.array(
       dictionarySearchItemSchema.extend({ audio: wordAudioSchema }),

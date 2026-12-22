@@ -1,5 +1,6 @@
 /** What the dictionary screens show (web learner-dictionary and [id]/page.tsx), M7.7c Pha C. */
 import type { CharacterPage, HanziInfo, SearchItem, WordPage, WordSource } from '../api/dictionary-contract';
+import type { Point } from '../learn/strokes';
 import { allVietnamese, displayPinyin, firstVietnamese, vietnameseMeanings } from '../learn/pinyin';
 
 export const NO_VIETNAMESE = 'Chưa có nghĩa tiếng Việt';
@@ -97,6 +98,9 @@ export function characterView(page: CharacterPage) {
     mediaId: readings.find((r) => r.audio)?.audio?.mediaId ?? null,
     facts: wordFacts(page.hanViet, [page]),
     strokes: page.strokes,
+    // Brush paths for "Phát hoạt hình" (Q570); only when there is one per stroke.
+    medians:
+      page.medians && page.medians.length === page.strokes?.length ? page.medians.map((m) => m.map(([x, y]): Point => [x!, y!])) : null,
     strokeSource: page.strokeSource ? { ...page.strokeSource, attribution: page.strokeSource.attribution || page.strokeSource.name } : null,
     words: page.words.map(searchRow),
   };

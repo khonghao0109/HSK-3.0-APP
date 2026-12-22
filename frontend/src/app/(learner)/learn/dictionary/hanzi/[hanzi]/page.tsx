@@ -76,7 +76,8 @@ export default async function HanziPage({ params }: { params: Params }) {
   const level = main?.level ?? null;
   const spoken = readings.find((r) => r.audio)?.audio;
   const audio = spoken ? { mediaId: spoken.mediaId } : null;
-  const { strokes, strokeSource, radical, strokeCount, hanViet } = character;
+  const { strokes, medians, strokeSource, radical, strokeCount, hanViet } =
+    character;
   const facts = [
     { key: 'hv', label: 'Âm Hán Việt', value: hanViet },
     {
@@ -176,6 +177,7 @@ export default async function HanziPage({ params }: { params: Params }) {
               key={hanzi}
               hanzi={hanzi}
               strokes={strokes}
+              medians={medians}
               credit={
                 strokeSource ? (
                   <StrokeCredit

@@ -6,11 +6,31 @@ import { LearnerToastProvider } from '@/features/learner-shell/learner-toast';
 import { HanziStrokes, STROKE_STEP_MS } from './hanzi-strokes';
 
 const strokes = ['M 1 1 Z', 'M 2 2 Z', 'M 3 3 Z'];
+// Brush paths of 600, 400 and 100 units: dashes of 760, 560 and 260 (+160 for the round caps).
+const medians: [number, number][][] = [
+  [
+    [200, 500],
+    [800, 500],
+  ],
+  [
+    [500, 800],
+    [500, 400],
+  ],
+  [
+    [100, 100],
+    [200, 100],
+  ],
+];
 
-function show() {
-  render(
+function show(withMedians: typeof medians | null = null) {
+  return render(
     <LearnerToastProvider>
-      <HanziStrokes hanzi="大" strokes={strokes} credit="Nguồn nét">
+      <HanziStrokes
+        hanzi="大"
+        strokes={strokes}
+        medians={withMedians}
+        credit="Nguồn nét"
+      >
         <p>大 dà</p>
       </HanziStrokes>
     </LearnerToastProvider>,
@@ -18,7 +38,7 @@ function show() {
 }
 const board = () => screen.getByRole('img');
 const classes = () =>
-  Array.from(board().querySelectorAll('g path')).map((path) =>
+  Array.from(board().querySelectorAll('g path:not(.hz-anim)')).map((path) =>
     path.getAttribute('class'),
   );
 const thumb = (n: number) => screen.getByRole('button', { name: `Nét ${n}` });
@@ -112,6 +132,89 @@ describe('Thứ tự nét (M3.4d, mẫu hanzi.html)', () => {
     reduce(true);
     act(() => vi.advanceTimersByTime(STROKE_STEP_MS));
     expect(classes()).toEqual(['is-done', 'is-done', 'is-now']);
+  });
+
+  describe('along the brush path (Q570)', () => {
+    let animate: ReturnType<typeof vi.fn>;
+    let cancel: ReturnType<typeof vi.fn>;
+    beforeEach(() => {
+      cancel = vi.fn();
+      animate = vi.fn(() => ({ cancel }));
+      Object.defineProperty(SVGElement.prototype, 'animate', {
+        value: animate,
+        configurable: true,
+      });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(SVGElement.prototype, 'animate');
+    });
+    const brush = () => board().querySelector<SVGPathElement>('.hz-anim');
+    const dashes = () =>
+      animate.mock.calls.map(([frames, options]) => [
+        frames,
+        (options as KeyframeAnimationOptions).duration,
+      ]);
+    const play = () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Phát hoạt hình' }));
+
+    it('draws each stroke along its median, clipped to the stroke, in order', () => {
+      show(medians);
+      expect(brush()).toBeNull();
+      play();
+      expect(board().querySelector('clipPath path')).toHaveAttribute(
+        'd',
+        strokes[0],
+      );
+      expect(brush()).toHaveAttribute('d', 'M 200 500 L 800 500');
+      expect(brush()?.closest('g[clip-path]')).not.toBeNull();
+      expect(brush()?.style.strokeDasharray).toBe('760 760');
+      // The stroke being drawn is not shown whole underneath.
+      expect(classes()).toEqual(['is-next', 'is-next', 'is-next']);
+      act(() => vi.advanceTimersByTime(STROKE_STEP_MS));
+      expect(classes()).toEqual(['is-done', 'is-next', 'is-next']);
+      expect(brush()).toHaveAttribute('d', 'M 500 800 L 500 400');
+      act(() => vi.advanceTimersByTime(STROKE_STEP_MS));
+      expect(dashes()).toEqual([
+        [[{ strokeDashoffset: 760 }, { strokeDashoffset: 0 }], STROKE_STEP_MS],
+        [[{ strokeDashoffset: 560 }, { strokeDashoffset: 0 }], STROKE_STEP_MS],
+        [[{ strokeDashoffset: 260 }, { strokeDashoffset: 0 }], STROKE_STEP_MS],
+      ]);
+      act(() => vi.advanceTimersByTime(STROKE_STEP_MS));
+      expect(brush()).toBeNull();
+      expect(classes()).toEqual(['is-done', 'is-done', 'is-now']);
+    });
+
+    it('"Dừng hoạt hình" and leaving the page cancel the stroke being drawn', () => {
+      const view = show(medians);
+      play();
+      fireEvent.click(screen.getByRole('button', { name: 'Dừng hoạt hình' }));
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(brush()).toBeNull();
+      expect(classes()).toEqual(['is-now', 'is-next', 'is-next']);
+      play();
+      view.unmount();
+      expect(cancel).toHaveBeenCalledTimes(2);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('a tap on a stroke shows it whole, without drawing it', () => {
+      show(medians);
+      fireEvent.click(thumb(2));
+      expect(brush()).toBeNull();
+      expect(animate).not.toHaveBeenCalled();
+      expect(classes()).toEqual(['is-done', 'is-now', 'is-next']);
+    });
+
+    it('with reduced motion shows every stroke at once and draws nothing', () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+      }));
+      show(medians);
+      play();
+      expect(animate).not.toHaveBeenCalled();
+      expect(brush()).toBeNull();
+      expect(classes()).toEqual(['is-done', 'is-done', 'is-now']);
+    });
   });
 
   it('"Luyện tập viết" is an app feature (Q457)', () => {
