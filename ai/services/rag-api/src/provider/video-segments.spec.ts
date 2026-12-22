@@ -1,4 +1,4 @@
-import { joinSegments, type Segment } from './video-segments';
+import { joinHanzi, joinSegments, type Segment } from './video-segments';
 
 const text = { hanzi: '好', pinyin: null, meaningVi: null };
 const segment = (durationSeconds: number, ...starts: number[]): Segment => ({
@@ -45,5 +45,17 @@ describe('joinSegments', () => {
 
   it('has no lines and no length without segments', () => {
     expect(join()).toEqual({ starts: [], droppedLines: 0, durationSeconds: 0 });
+  });
+});
+
+describe('joinHanzi', () => {
+  it('joins a line the model wrote word by word', () => {
+    expect(
+      joinHanzi(' 哈 , 各位 好 朋友 , 欢迎 来到 我 的 中文 频道 。 '),
+    ).toBe('哈，各位好朋友，欢迎来到我的中文频道。');
+  });
+  it('keeps Latin words and their spaces', () => {
+    expect(joinHanzi('我 喜欢 iPhone 15 Pro。')).toBe('我喜欢iPhone 15 Pro。');
+    expect(joinHanzi('太阳会从东边升起来。')).toBe('太阳会从东边升起来。');
   });
 });

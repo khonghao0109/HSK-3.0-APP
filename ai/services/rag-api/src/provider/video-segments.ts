@@ -61,6 +61,26 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** `MM:SS`, also with hours or a fraction, in seconds. */
+const HAN = '\\p{Script=Han}\\u3000-\\u303f\\uff00-\\uffef';
+const SPACE_BY_HAN = new RegExp(`(?<=[${HAN}])\\s+|\\s+(?=[${HAN},.?!])`, 'gu');
+const FULL_WIDTH: Record<string, string> = {
+  ',': '，',
+  '.': '。',
+  '?': '？',
+  '!': '！',
+};
+
+/** Some segments come back word by word ("各位 好 朋友 ,"): Chinese is written without spaces. */
+export function joinHanzi(text: string): string {
+  return text
+    .trim()
+    .replace(SPACE_BY_HAN, '')
+    .replace(
+      new RegExp(`(?<=[${HAN}])[,.?!]`, 'gu'),
+      (mark) => FULL_WIDTH[mark],
+    );
+}
+
 function seconds(time: string): number {
   const match = /^(?:(\d+):)?(\d+):(\d{2}(?:[.,]\d+)?)$/u.exec(time.trim());
   if (!match) return NaN;
@@ -99,7 +119,7 @@ export function parseSegment(json: string): Segment | null {
       start: seconds(line.start),
       end: seconds(line.end),
       text: {
-        hanzi: line.hanzi.trim(),
+        hanzi: joinHanzi(line.hanzi),
         pinyin: line.pinyin.trim() || null,
         meaningVi: line.meaning_vi.trim() || null,
       },
