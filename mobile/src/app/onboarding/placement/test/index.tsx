@@ -138,7 +138,8 @@ function PlacementTest() {
                 if (!revealed.current) revealProblem();
               }}
             >
-              <ErrorAlert message={problem.message} />
+              {/* Each failure is a new object: one that repeats the text is read out again. */}
+              <ErrorAlert message={problem.message} announceKey={problem} />
               {problem.retry ? (
                 // Busy, not `disabled`: it keeps the screen reader's focus.
                 <Button

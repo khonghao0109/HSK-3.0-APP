@@ -93,7 +93,8 @@ function ResultBody({
   useEffect(() => focusForScreenReader(heading.current), []);
   useEffect(() => (focusTick > 0 ? focusForScreenReader(main.current) : undefined), [focusTick]);
   // Said when this visit found it out; a result opened already applied just shows the note (use-announce.ts).
-  useAnnounce(applied ? (focusTick > 0 ? APPLIED : null) : (problem?.message ?? null));
+  // Each failure is a new object, so a retry that fails the same way is read out again.
+  useAnnounce(applied ? (focusTick > 0 ? APPLIED : null) : (problem?.message ?? null), applied ? null : problem);
 
   return (
     <ScrollView contentContainerStyle={styles.content}>

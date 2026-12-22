@@ -296,6 +296,21 @@ describe('answering', () => {
     expect(screen.queryByLabelText('Thử lại')).toBeNull();
   });
 
+  it('reads a failure out again when "Thử lại" fails the same way, keeping the focus on it', async () => {
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    const moved = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => undefined);
+    on(ANSWER, () => new NetworkError());
+    await show();
+    await choose('喝');
+    await next();
+    moved.mockClear();
+    await press('Thử lại');
+    const failed = 'Chưa gửi được câu trả lời. Kiểm tra mạng rồi thử lại.';
+    expect(said.mock.calls.filter(([text]) => text === failed)).toHaveLength(2);
+    expect(screen.getByLabelText('Thử lại')).toBeTruthy();
+    expect(moved).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['the flag was turned off', () => fail(404, 'PLACEMENT_DISABLED'), 'Bài xếp trình độ hiện chưa mở. Bạn vẫn có thể học theo lộ trình của mình.'],
   ])('ends the test when %s while answering', async (_name, reply, text) => {

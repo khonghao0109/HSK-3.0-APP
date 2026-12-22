@@ -374,6 +374,28 @@ describe('applying the result', () => {
     expect(screen.getByRole('button', { name: 'Học từ HSK 3 (thấp hơn mục tiêu HSK 5)' })).toBeTruthy();
   });
 
+  it.each([
+    ['the apply', () => on(APPLY, () => new NetworkError()), 'Chưa áp dụng được. Kiểm tra mạng rồi thử lại.'],
+    [
+      'the re-read',
+      () => {
+        on(APPLY, () => fail(409, 'PLACEMENT_GOAL_CHANGED'));
+        on(ONE, () => new NetworkError());
+      },
+      'Chưa tải lại được kết quả. Kiểm tra mạng rồi thử lại.',
+    ],
+  ])('reads a failure of %s out again when "Thử lại" fails the same way, keeping the focus on it', async (_name, arrange, text) => {
+    const moved = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => undefined);
+    arrange();
+    await show();
+    await press(APPLY_LABEL);
+    moved.mockClear();
+    await press('Thử lại');
+    expect(announce.mock.calls.filter(([said]) => said === text)).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeTruthy();
+    expect(moved).not.toHaveBeenCalled();
+  });
+
   it('sends a learner without a goal to the goal screen with the level filled in', async () => {
     on(LATEST, () => ok(result({ currentGoal: null })));
     on(APPLY, () => fail(409, 'PLACEMENT_GOAL_REQUIRED'));
