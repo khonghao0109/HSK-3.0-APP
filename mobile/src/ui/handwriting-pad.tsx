@@ -1,7 +1,7 @@
 /**
  * Khung viết tay of Nhận diện chữ (M7.5a, Q466; mockup ocr.html#viet-tay): free drawing, many strokes. The strokes
- * live in the screen's state only; the lookup screen never stores or sends them (Q419; the sample screen of the
- * development variant stores them on the phone, Q512). Points are in pad units (y down): the matcher squares any box
+ * live in the screen's state only; the lookup screen never stores them, and sends their points to Google to be read
+ * (Q564; the sample screen of the development variant stores them on the phone, Q512). Points are in pad units (y down): the matcher squares any box
  * itself.
  */
 import { useRef, useState } from 'react';
