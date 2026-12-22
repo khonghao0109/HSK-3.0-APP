@@ -1,5 +1,7 @@
 /** Ô chat AI (M7.4d3 Pha A): mockup assistant.html + assistant-states.html, chat-spec §1.3, §4, §5, §6.1. */
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react-native';
+// Before the library: this file unmounts by itself, see afterEach.
+import '@testing-library/react-native/dont-cleanup-after-each';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { AccessibilityInfo, Platform, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -34,7 +36,10 @@ beforeEach(() => {
   mockParams = { id: 'new' };
   consoleSpies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) => jest.spyOn(console, method).mockImplementation(() => undefined));
 });
-afterEach(() => {
+afterEach(async () => {
+  // The automatic cleanup first waits a macrotask outside act, where a late update of the screen would log an act
+  // warning (assistant-list-screen.test.tsx, gate 21/12). So the screen is unmounted here, inside act, first.
+  await cleanup();
   for (const spy of consoleSpies) {
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
