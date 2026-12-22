@@ -493,9 +493,13 @@ describe('AdminUsersTable — AI chat access (M7.4d1)', () => {
   it('revokes only after the confirmation step, then announces and returns focus', async () => {
     serve(ok(GRANTED), ok(REVOKED));
     const { opener, dialog } = await openFor(activeUser, /^Đang có quyền:/u);
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Thu hồi quyền' }),
-    );
+    const revoke = within(dialog).getByRole('button', {
+      name: 'Thu hồi quyền',
+    });
+    // findBy resolves on the commit; the first-load focus effect runs after it
+    // and, if still pending at the click, would move focus off "Huỷ".
+    await waitFor(() => expect(revoke).toHaveFocus());
+    fireEvent.click(revoke);
     expect(within(dialog).getByText('Thu hồi quyền trợ lý AI?')).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'Huỷ' })).toHaveFocus();
     expect(

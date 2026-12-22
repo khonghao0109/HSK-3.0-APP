@@ -1389,7 +1389,10 @@ describe('LessonPlayer', () => {
         answer: { text: '你好。' },
       });
       expect(field).toHaveAttribute('readOnly');
-      expect(screen.getByRole('button', { name: 'Tiếp tục' })).toHaveFocus();
+      // findBy resolves on the commit; the focus moves in an effect after it.
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Tiếp tục' })).toHaveFocus(),
+      );
     });
 
     it('keeps the Enter that commits an IME candidate from sending (WebKit keyCode 229)', () => {

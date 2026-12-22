@@ -169,6 +169,8 @@ describe('ExamStartButton', () => {
 
     fireEvent.click(button);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    // See the definitive-answer test below: wait for the answer to be handled.
+    await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
 
@@ -204,6 +206,9 @@ describe('ExamStartButton', () => {
 
       fireEvent.click(button);
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      // The fetch call is synchronous; a click before the answer has been
+      // handled would land on the still-disabled button and be dropped.
+      await waitFor(() => expect(button).toBeEnabled());
       fireEvent.click(button);
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
 
