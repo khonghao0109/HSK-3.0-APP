@@ -175,6 +175,8 @@ khi tạo key (tuần 10) và đặt `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MIN
 | `AI_PROVIDER` | rag-api | `gemini` hoặc `fake` |
 | `GEMINI_API_KEY` | rag-api | PO cấp ở tuần 10 |
 | `AI_CHAT_MODEL`, `AI_EMBEDDING_MODEL`, `AI_EMBEDDING_DIMENSIONS` | rag-api | `gemini-3.5-flash-lite`, `gemini-embedding-2`, `768` |
+| `GEMINI_API_KEY_FALLBACK` | rag-api | tuỳ chọn (Q571, mục 10): 1–3 key dự phòng cách nhau bằng dấu phẩy, thử lần lượt khi gặp 429 |
+| `AI_FALLBACK_MODEL` | rag-api | tuỳ chọn (Q571, mục 10): model thử lại một lần khi model chính quá tải (503); không dùng cho embedding |
 | `AI_CHAT_THINKING_LEVEL` | rag-api | tuỳ chọn: `minimal`, `low`, `medium`, `high`, `xhigh`; không đặt thì adapter không gửi mức suy luận (mặc định của model) |
 | `AI_FAKE_SCRIPT_FILE` | rag-api | tuỳ chọn, chỉ khi `AI_PROVIDER=fake`: đường dẫn tuyệt đối tới file JSON kịch bản câu trả lời của provider giả |
 | `AI_DATABASE_URL` | rag-api | PostgreSQL + pgvector riêng |
@@ -235,6 +237,36 @@ khi tạo key (tuần 10) và đặt `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MIN
   token vào/ra, thời gian; không chữ Hán, không nghĩa. Lệnh in số token mỗi lượt và tổng.
 - **Chưa xác minh với Gemini thật** (cần key): chất lượng nghĩa, số token thật, model có giữ đúng
   `index` và `hanzi` không.
+
+### 10. Key và model dự phòng (Q571, 22/12/2026)
+
+- **Bối cảnh:** các lần soạn nghĩa lỗi ngày 22/12 đều là `upstream=503:service_unavailable` (một lần là
+  200 kèm lỗi `service_unavailable` trong stream): model quá tải, không phải hết hạn mức. Tài liệu lỗi
+  (<https://aistudio.google.com/docs/api-errors>, đọc 22/12/2026) ghi 503 là "temporarily overloaded or
+  down", 429 là hạn mức theo phút (`rate_limit_exceeded`) hoặc theo ngày (`quota_exceeded`).
+- **Key dự phòng** (`GEMINI_API_KEY_FALLBACK`, 1–3 key, PO yêu cầu key 2 và key 3): gặp 429 hay hết hạn
+  mức ngày, lần thử sau dùng key kế tiếp theo thứ tự, cùng model, không chờ `Retry-After` của key cũ; mỗi
+  key một lần; hết key thì trả lỗi như cũ. Key vừa bị 429 xếp cuối trong 60 giây hoặc lâu hơn nếu
+  `Retry-After` đòi, để lượt sau không thử nó trước (bộ nhớ trong tiến trình, mất khi khởi động lại).
+  Hạn mức tính **theo project, không theo key** (<https://aistudio.google.com/docs/rate-limits>, đọc
+  22/12/2026): key cùng project không thêm hạn mức.
+- **Model dự phòng** (`AI_FALLBACK_MODEL`): gặp `unavailable` (503, `service_unavailable`, `overloaded`,
+  lỗi stream mang mã đó, stream đứt) thì thử lại một lần bằng model này, cùng key. Phụ đề nháp cũng dùng
+  model này thay `AI_VIDEO_MODEL`, nên model dự phòng phải nhận được link YouTube.
+- **Embedding** chỉ đổi key, không đổi model: vector của model khác không so được với vector đã lưu.
+- **Key sai** (`misconfigured`: 401, 403, key không hợp lệ) không chuyển sang key dự phòng, để lỗi cấu
+  hình không bị che. Key dự phòng sai thì lỗi `misconfigured` được báo kèm `fallback=keyN`.
+- **Chat** chỉ đổi key hay model khi chưa phát chữ nào cho người học, như retry cũ, để không ghép câu từ
+  hai model.
+- **Số lần thử:** không cấu hình dự phòng thì vẫn tối đa 2. Mỗi lần đổi key hoặc model là một lần thử
+  thêm, không tính vào lần thử lại thường; tối đa 1 + số key dự phòng + 1 (5 khi có 3 key và model), vẫn
+  trong timeout hiện có (chat 45 giây cả lượt, phụ đề 170 giây, nghĩa 55 giây mỗi lần và 120 giây cả
+  lượt). `attempts` gửi về backend đếm mọi lần gọi, nên bộ đếm project của backend tính cả lần dự phòng.
+- **Log:** thêm `fallback=none|key2|key3|key4|model|key2+model…` ở cuối dòng của chat, phụ đề nháp và
+  soạn nghĩa: vị trí key, không bao giờ giá trị. Retrieval (embedding) không có dòng log riêng.
+- **Dữ liệu:** cùng nội dung, cùng người nhận (Google); không thêm loại dữ liệu nào.
+- **Điều khoản:** key dự phòng nên thuộc cùng chủ tài khoản. Tạo nhiều project chỉ để vượt hạn mức miễn
+  phí có thể trái điều khoản của Google; PO tự chịu trách nhiệm chọn key (runbook mục 16).
 
 ## Phải kiểm lại trước bảo vệ
 

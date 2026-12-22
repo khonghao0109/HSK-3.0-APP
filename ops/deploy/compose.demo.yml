@@ -372,6 +372,9 @@ services:
       # Phụ đề nháp từ YouTube (ADR-010 mục 8). Rỗng: dùng AI_CHAT_MODEL, chỉ gửi tiếng.
       AI_VIDEO_MODEL: ${AI_VIDEO_MODEL:-}
       AI_VIDEO_RESOLUTION: ${AI_VIDEO_RESOLUTION:-}
+      # Dự phòng (Q571, ADR-010 mục 10). Rỗng: không có dự phòng, hành vi như trước.
+      GEMINI_API_KEY_FALLBACK: ${GEMINI_API_KEY_FALLBACK:-}
+      AI_FALLBACK_MODEL: ${AI_FALLBACK_MODEL:-}
     networks: [ai]
     depends_on:
       rag-migrate: { condition: service_completed_successfully }

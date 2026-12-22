@@ -94,9 +94,10 @@ export class WordMeaningsController {
     const abort = new AbortController();
     response.on('close', () => abort.abort());
     const started = Date.now();
-    const log = (outcome: string) =>
+    // Q571: the position of a fallback key or `model`, never a key.
+    const log = (outcome: string, fallback = 'none') =>
       this.logger.log(
-        `Meaning draft outcome=${outcome} ms=${Date.now() - started}`,
+        `Meaning draft outcome=${outcome} ms=${Date.now() - started} fallback=${fallback}`,
       );
     try {
       const draft = await this.provider.draftWordMeanings(words, abort.signal);
@@ -104,6 +105,7 @@ export class WordMeaningsController {
         draft;
       log(
         `result attempts=${attempts} words=${words.length} items=${items.length} dropped=${dropped} missing=${missing} inputTokens=${inputTokens} outputTokens=${outputTokens}`,
+        draft.fallback,
       );
       return {
         items,
@@ -115,6 +117,7 @@ export class WordMeaningsController {
       if (error instanceof ProviderError) {
         log(
           `${error.code} attempts=${error.attempts} words=${words.length} upstream=${error.upstream ?? 'none'}`,
+          error.fallback,
         );
         throw new HttpException(
           {

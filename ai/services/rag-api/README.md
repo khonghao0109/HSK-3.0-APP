@@ -135,6 +135,24 @@ Biến này được kiểm ở `src/config/env.ts` như mọi biến khác: ph�
 đặt khi `AI_PROVIDER=fake` (tức `NODE_ENV` là `test` hoặc `development`); đặt cùng `gemini` thì
 service từ chối khởi động.
 
+## Key và model dự phòng (Q571)
+
+Cả hai tuỳ chọn; không đặt thì hành vi như trước.
+
+- `GEMINI_API_KEY_FALLBACK`: 1 đến 3 key, cách nhau bằng dấu phẩy (`<key2>,<key3>`). Mỗi key phải là
+  ký tự ASCII nhìn thấy được (không khoảng trắng), không trùng nhau, không trùng `GEMINI_API_KEY`; sai
+  thì service từ chối khởi động và chỉ nêu tên biến. Gặp 429 (hạn mức theo phút hoặc theo ngày), lần thử
+  sau dùng key kế tiếp, cùng model; mỗi key một lần. Key vừa bị 429 xếp cuối trong 60 giây (hoặc lâu hơn
+  nếu `Retry-After` đòi), bộ nhớ trong tiến trình. Key sai (`misconfigured`) không chuyển sang key khác.
+- `AI_FALLBACK_MODEL`: gặp 503 hay lỗi quá tải (kể cả lỗi trong stream), thử lại một lần bằng model
+  này, cùng key. Áp cho chat, phụ đề nháp và soạn nghĩa; embedding không đổi model (vector khác model
+  không so được với vector đã lưu), chỉ đổi key.
+
+Chat chỉ đổi khi chưa phát chữ nào cho người học. Không có dự phòng thì vẫn tối đa 2 lần thử như cũ; có
+dự phòng thì mỗi lần đổi key hoặc model thêm một lần thử, tối đa 1 + số key dự phòng + 1, vẫn trong các
+timeout hiện có. Log ghi `fallback=none|key2|key3|key4|model|key2+model…` (vị trí key, không bao giờ là
+key). Chi tiết: ADR-010 mục 10.
+
 ## Bộ đánh giá
 
 64 câu và trình chạy ở [`eval/`](eval/README.md): `eval/prepare.sh` dựng database đánh giá từ nội dung

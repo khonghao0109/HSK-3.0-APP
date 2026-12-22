@@ -86,6 +86,8 @@ export class ChatController {
     const stats = { history: 0, sources: 0, answerChars: 0 };
     let last: Exclude<ChatEvent, { type: 'delta' }> | undefined;
     let blockFacts = '';
+    // Q571: the fallback key or model of the turn, for the log only.
+    let fallback: string | undefined;
     const send = (event: ChatEvent) => {
       if (abort.signal.aborted) return;
       response.write(`data: ${JSON.stringify(event)}\n\n`);
@@ -102,7 +104,7 @@ export class ChatController {
       let attempts = 1;
       for await (const chunk of this.provider.chat(input, abort.signal)) {
         if (chunk.type === 'usage') {
-          ({ attempts, ...usage } = chunk);
+          ({ attempts, fallback, ...usage } = chunk);
           continue;
         }
         const text = answer.push(chunk.text);
@@ -130,6 +132,7 @@ export class ChatController {
     } catch (error) {
       if (error instanceof ProviderError) {
         const { code, attempts, retryAfterMs } = error;
+        fallback = error.fallback;
         send({
           type: 'error',
           code,
@@ -157,7 +160,7 @@ export class ChatController {
           : `outcome=${last.code} attempts=${last.attempts}`;
     // Sizes and counts only (chat-spec §8: no chat content in logs).
     this.logger.log(
-      `Chat turn turnId=${request.turnId} mode=${request.mode} prompt=${PROMPT_VERSION} level=${request.level} history=${stats.history}/${request.history.length} sources=${stats.sources} messageChars=${request.message.length} answerChars=${stats.answerChars} ${outcome}`,
+      `Chat turn turnId=${request.turnId} mode=${request.mode} prompt=${PROMPT_VERSION} level=${request.level} history=${stats.history}/${request.history.length} sources=${stats.sources} messageChars=${request.message.length} answerChars=${stats.answerChars} ${outcome} fallback=${fallback ?? 'none'}`,
     );
     response.end();
   }

@@ -12,7 +12,9 @@ export function createProvider(config: AppConfig): ChatProvider {
     throw new Error('Gemini provider is not configured');
   return new GeminiProvider({
     apiKey: geminiApiKey,
+    fallbackApiKeys: config.geminiApiKeyFallbacks,
     chatModel,
+    fallbackModel: config.fallbackModel,
     thinkingLevel: config.chatThinkingLevel,
     videoModel: config.videoModel,
     videoResolution: config.videoResolution,

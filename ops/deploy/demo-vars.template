@@ -49,6 +49,10 @@ AI_EMBEDDING_MODEL=
 # Phụ đề nháp từ YouTube: để trống thì dùng AI_CHAT_MODEL và chỉ gửi tiếng. Độ phân giải: low|medium|high.
 AI_VIDEO_MODEL=
 AI_VIDEO_RESOLUTION=
+# Dự phòng Gemini (Q571): 1 đến 3 key, cách nhau bằng dấu phẩy, không trùng nhau và không trùng GEMINI_API_KEY.
+# 429 hết hạn mức thì thử lần lượt các key này; 503 quá tải thì thử lại một lần bằng AI_FALLBACK_MODEL.
+GEMINI_API_KEY_FALLBACK=
+AI_FALLBACK_MODEL=
 # Image: tag, hoặc sha256:<ID> để rollback. Để trống thì dùng tag :tn1.
 BACKEND_IMAGE=
 FRONTEND_IMAGE=

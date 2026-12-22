@@ -39,7 +39,15 @@ export type WordMeaningDraft = {
   attempts: number;
   inputTokens: number;
   outputTokens: number;
+  fallback?: Fallback;
 };
+
+/**
+ * What the last attempt ran on besides the main key and model (Q571): `key2`
+ * to `key4` (the fallback keys in order), `model`, or both as `key2+model`.
+ * Only the position of a key, never the key. Absent: the main key and model.
+ */
+export type Fallback = string;
 
 export type VideoSubtitleDraftLine = {
   startMs: number;
@@ -58,6 +66,7 @@ export type VideoSubtitleDraft = {
   attempts: number;
   inputTokens: number;
   outputTokens: number;
+  fallback?: Fallback;
 };
 
 /**
@@ -83,6 +92,7 @@ export type ChatChunk =
       inputTokens: number;
       outputTokens: number;
       attempts: number;
+      fallback?: Fallback;
     };
 
 export type ProviderErrorCode =
@@ -106,6 +116,8 @@ export class ProviderError extends Error {
     readonly retryAfterMs?: number,
     /** HTTP status and the provider's error name, for the log. */
     readonly upstream?: string,
+    /** Absent when the call ended on the main key and model. */
+    readonly fallback?: Fallback,
   ) {
     super(`provider error: ${code}`);
     this.name = 'ProviderError';

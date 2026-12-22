@@ -56,21 +56,24 @@ export class VideoSubtitlesController {
     const abort = new AbortController();
     response.on('close', () => abort.abort());
     const started = Date.now();
-    const log = (outcome: string) =>
+    // Q571: the position of a fallback key or `model`, never a key.
+    const log = (outcome: string, fallback = 'none') =>
       this.logger.log(
-        `Subtitle draft outcome=${outcome} ms=${Date.now() - started}`,
+        `Subtitle draft outcome=${outcome} ms=${Date.now() - started} fallback=${fallback}`,
       );
     try {
-      const { lines, droppedLines, attempts } =
+      const { lines, droppedLines, attempts, fallback } =
         await this.provider.draftVideoSubtitles(body.youtubeUrl, abort.signal);
       log(
         `result attempts=${attempts} lines=${lines.length} dropped=${droppedLines}`,
+        fallback,
       );
       return { lines };
     } catch (error) {
       if (error instanceof ProviderError) {
         log(
           `${error.code} attempts=${error.attempts} lines=0 upstream=${error.upstream ?? 'none'}`,
+          error.fallback,
         );
         throw new HttpException(
           {
