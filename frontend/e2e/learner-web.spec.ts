@@ -65,6 +65,18 @@ const QUERY_WORD: WebWord = {
   meaningEn: 'web dictionary',
 };
 
+// Q563: the word PO typed in the top bar ("hanyu"); reused when the seed has it.
+const HANYU: WebWord = {
+  hanzi: '汉语',
+  pinyin: 'han4 yu3',
+  pinyinNormalized: 'han yu',
+  pinyinTone: 'hànyǔ',
+  example: '我学习汉语。',
+  meaningVi: 'tiếng Hán',
+  meaningViNormalized: 'tieng han',
+  meaningEn: 'Chinese language',
+};
+
 // A hanzi query is a prefix match, so the full hanzi finds exactly this word.
 const QUERY_WORD_ROUTE = `/learn/dictionary?q=${encodeURIComponent(QUERY_WORD.hanzi)}`;
 
@@ -103,7 +115,7 @@ function mainNav(page: Page): Locator {
 }
 
 function topSearch(page: Page): Locator {
-  return page.locator('.w-top').getByRole('searchbox', { name: 'Tra từ' });
+  return page.locator('.w-top').getByRole('combobox', { name: 'Tra từ' });
 }
 
 function toast(page: Page): Locator {
@@ -658,6 +670,56 @@ test.describe('Learner web frame (M2.10a) @web', () => {
     await expect(
       page.locator('.dict-search').getByRole('searchbox'),
     ).toHaveCount(1);
+  });
+
+  test('top bar suggests words as the learner types; picking one opens it (Q563)', async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    const hanyuId = ensureWord(HANYU);
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn');
+    await topSearch(page).fill('hanyu');
+    const list = page.locator('.w-top').getByRole('listbox');
+    const option = list.getByRole('option', { name: /^汉语 /u });
+    await expect(option).toBeVisible();
+    await expect(topSearch(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(
+      list.getByRole('option', { name: 'Xem tất cả kết quả cho "hanyu"' }),
+    ).toBeVisible();
+    expect(await list.getByRole('option').count()).toBeLessThanOrEqual(7);
+    // The list lies over the page and is as wide as the box.
+    const boxWidth = (await topSearch(page).boundingBox())!.width;
+    expect(Math.round((await list.boundingBox())!.width)).toBe(
+      Math.round(boxWidth),
+    );
+    const { violations } = await new AxeBuilder({ page })
+      .include('.w-top')
+      .withTags(AXE_TAGS)
+      .analyze();
+    expect(violations.map((v) => v.id)).toEqual([]);
+    await page.screenshot({ path: testInfo.outputPath('suggest-light.png') });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.screenshot({ path: testInfo.outputPath('suggest-dark.png') });
+    await page.emulateMedia({ colorScheme: 'light' });
+
+    // ↓ until 汉语 is the active option, then Enter opens its page.
+    const optionId = await option.getAttribute('id');
+    for (let step = 0; step < 7; step += 1) {
+      await topSearch(page).press('ArrowDown');
+      if (
+        (await topSearch(page).getAttribute('aria-activedescendant')) ===
+        optionId
+      )
+        break;
+    }
+    await expect(option).toHaveAttribute('aria-selected', 'true');
+    // The chosen row has its accent background (.w-suggest > li[aria-selected]).
+    await expect(option).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await page.screenshot({ path: testInfo.outputPath('suggest-active.png') });
+    await topSearch(page).press('Enter');
+    await expect(page).toHaveURL(`/learn/dictionary/${hanyuId}`);
+    await expect(page.locator('main')).toContainText('汉语');
   });
 
   test('no horizontal overflow on the five framed routes', async ({

@@ -453,6 +453,83 @@
     box-shadow: var(--focus-ring);
   }
 
+  /* Q563: suggestions under the top bar box, over the page (the sticky
+     .w-top already stacks above main). */
+  .learner-app .w-suggest {
+    position: absolute;
+    top: calc(100% + var(--sp-2));
+    left: 0;
+    right: 0;
+    z-index: 1;
+    margin: 0;
+    padding: var(--sp-1);
+    list-style: none;
+    background: var(--lp-card);
+    border: 1px solid var(--lp-line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-float);
+  }
+
+  .learner-app .w-suggest[hidden] {
+    display: none;
+  }
+
+  .learner-app .w-suggest > li {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-3);
+    min-height: 44px;
+    padding: var(--sp-2) var(--sp-3);
+    border-radius: var(--r-md);
+    color: var(--lp-ink);
+    font-size: var(--fs-md);
+  }
+
+  .learner-app .w-suggest > li:not(.w-suggest__note) {
+    cursor: pointer;
+  }
+
+  /* Hover is lighter than the keyboard choice, so the two never look alike. */
+  .learner-app .w-suggest > li:not(.w-suggest__note):hover {
+    background: color-mix(in srgb, var(--lp-accent) 8%, var(--lp-card));
+  }
+
+  .learner-app .w-suggest > li[aria-selected='true'] {
+    background: color-mix(in srgb, var(--lp-accent) 16%, var(--lp-card));
+    box-shadow: inset 3px 0 0 var(--lp-accent);
+  }
+
+  .learner-app .w-suggest > .w-suggest__note {
+    color: var(--lp-muted);
+    align-items: center;
+  }
+
+  .learner-app .w-suggest__hz {
+    flex: none;
+    font-size: var(--fs-lg);
+    font-weight: 600;
+  }
+
+  .learner-app .w-suggest__py {
+    flex: none;
+    color: var(--lp-accent);
+  }
+
+  .learner-app .w-suggest__vi {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--lp-muted);
+  }
+
+  .learner-app .w-suggest > .w-suggest__all {
+    align-items: center;
+    border-top: 1px solid var(--lp-line);
+    color: var(--lp-accent);
+    font-weight: 600;
+  }
+
   .learner-app .w-top__end {
     margin-left: auto;
     display: flex;

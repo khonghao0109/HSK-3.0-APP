@@ -1,11 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { SEARCH_QUERY_MAX_LENGTH } from '@/features/learner-dictionary/dictionary-display';
 
 import { LearnerToastProvider } from './learner-toast';
 import { TOAST_NOTIFICATIONS } from './learner-toast-messages';
 import { LearnerWebTopbar } from './learner-web-topbar';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 function renderTopbar(props: Parameters<typeof LearnerWebTopbar>[0] = {}) {
   return render(
@@ -27,7 +29,7 @@ describe('LearnerWebTopbar', () => {
 
   it('searches Tra từ with a GET form on ?q=', () => {
     const { container } = renderTopbar();
-    const box = screen.getByRole('searchbox', { name: 'Tra từ' });
+    const box = screen.getByRole('combobox', { name: 'Tra từ' });
     expect(box).toHaveAttribute('name', 'q');
     const form = screen.getByRole('search');
     expect(form).toHaveAttribute('action', '/learn/dictionary');
@@ -38,7 +40,7 @@ describe('LearnerWebTopbar', () => {
   // M2.10d (F13): the box caps the query at the length the API accepts.
   it('caps the search box at SEARCH_QUERY_MAX_LENGTH', () => {
     renderTopbar();
-    expect(screen.getByRole('searchbox', { name: 'Tra từ' })).toHaveAttribute(
+    expect(screen.getByRole('combobox', { name: 'Tra từ' })).toHaveAttribute(
       'maxLength',
       String(SEARCH_QUERY_MAX_LENGTH),
     );
@@ -47,7 +49,7 @@ describe('LearnerWebTopbar', () => {
   it('does not render the search box on Tra từ (Q85)', () => {
     const { container } = renderTopbar({ search: false });
     expect(screen.queryByRole('search')).toBeNull();
-    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
     expect(container.querySelector('input')).toBeNull();
     expect(screen.getByRole('button', { name: 'Thông báo' })).toBeVisible();
   });

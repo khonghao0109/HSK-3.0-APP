@@ -14,6 +14,8 @@ import LearnError from './error';
 // after docs/ui_reference/web/state-offline.html; Q436 sentences. W-09 has no
 // loading.tsx (TL 11/12/2026): it would stream every /learn/* page with 200.
 vi.mock('next/navigation', () => ({
+  // The top bar search (Q563) holds a router.
+  useRouter: () => ({ push: vi.fn() }),
   usePathname: vi.fn(() => '/learn/path'),
 }));
 
