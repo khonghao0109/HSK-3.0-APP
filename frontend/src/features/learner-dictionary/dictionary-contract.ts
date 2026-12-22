@@ -112,6 +112,29 @@ const savedWordSchema = z.object({
 export const backendSavedWordsSchema = backendPage(savedWordSchema);
 
 export type DictionarySearchItem = z.output<typeof dictionarySearchItemSchema>;
+
+/** `GET /dictionary/translate?query=` (Q569): the "Bản dịch máy" card. */
+export const dictionaryTranslationSchema = z.object({
+  source: z.string(),
+  target: z.string().min(1),
+  sourceLang: z.string().nullable(),
+  targetLang: z.enum(['zh-CN', 'vi']),
+  pinyin: z.string().nullable(),
+  words: z.array(
+    z.object({
+      id: z.number().int().positive(),
+      hanzi: z.string(),
+      pinyin: z.string(),
+    }),
+  ),
+});
+
+export const backendDictionaryTranslationSchema = backendEnvelope(
+  dictionaryTranslationSchema,
+);
+export type DictionaryTranslation = z.output<
+  typeof dictionaryTranslationSchema
+>;
 export type DictionaryWordDetail = z.output<typeof dictionaryWordDetailSchema>;
 
 const pointSchema = z.tuple([z.number(), z.number()]);

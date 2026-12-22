@@ -39,8 +39,9 @@ mkdir -p "$LOGS"
 echo "logs: $LOGS"
 BACKEND_PID=""
 RAG_PID=""
+TRANSLATE_PID=""
 cleanup() {
-  for pid in $BACKEND_PID $RAG_PID; do
+  for pid in $BACKEND_PID $RAG_PID $TRANSLATE_PID; do
     kill "$pid" 2>/dev/null
     wait "$pid" 2>/dev/null
   done
@@ -85,6 +86,12 @@ if [ "${E2E_STACK_AI:-off}" = on ]; then
     node "$FRONTEND/e2e/support/fake-rag.mjs" >"$LOGS/fake-rag.log" 2>&1 &
   RAG_PID=$!
 fi
+# Q569: the backend's machine translation goes to a fake, never to Google.
+TRANSLATE_PORT=$((BACKEND_PORT + 17))
+export DICTIONARY_TRANSLATE_URL="http://127.0.0.1:$TRANSLATE_PORT/translate_a/single"
+FAKE_TRANSLATE_PORT=$TRANSLATE_PORT node "$FRONTEND/e2e/support/fake-google-translate.mjs" \
+  >"$LOGS/fake-translate.log" 2>&1 &
+TRANSLATE_PID=$!
 step seed npm run test:seed:frontend-console
 # learner-courses and learner-lesson need the HSK3_TOPIC course, which the seed
 # does not create.
@@ -104,6 +111,10 @@ for _ in $(seq 1 60); do
 done
 curl -sf "$HEALTH" >/dev/null || {
   echo "backend did not become healthy, see $LOGS/backend.log" >&2
+  exit 3
+}
+kill -0 "$TRANSLATE_PID" 2>/dev/null || {
+  echo "fake-google-translate exited, see $LOGS/fake-translate.log" >&2
   exit 3
 }
 # A fake rag-api that could not bind its port would only show up as AI test failures.

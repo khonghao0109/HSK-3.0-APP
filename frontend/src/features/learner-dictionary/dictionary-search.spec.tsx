@@ -582,3 +582,138 @@ describe('DictionarySearch', () => {
     );
   });
 });
+
+describe('DictionarySearch machine translation card (Q569)', () => {
+  const binance = {
+    source: 'Binance',
+    target: '币安',
+    sourceLang: 'en',
+    targetLang: 'zh-CN',
+    pinyin: 'bi4 an1',
+    words: [
+      { id: 31, hanzi: '币', pinyin: 'bì' },
+      { id: 32, hanzi: '安', pinyin: 'ān' },
+    ],
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.mocked(useRouter).mockReturnValue({ push, replace } as never);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  function translateFetch(
+    answer: Response | Error,
+    found: DictionarySearchItem[] = [],
+  ) {
+    const fetchMock = vi.fn((url: string) => {
+      if (url.startsWith('/api/learner/dictionary/translate'))
+        return answer instanceof Error
+          ? Promise.reject(answer)
+          : Promise.resolve(answer);
+      return Promise.resolve(ok(found));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  const card = () => screen.queryByRole('region', { name: 'Bản dịch máy' });
+
+  it('shows the card under "Không tìm thấy" when the query has no entry', async () => {
+    const fetchMock = translateFetch(
+      Response.json({ success: true, data: binance }),
+    );
+    renderSearch('Binance', []);
+    await flush();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/learner/dictionary/translate?q=Binance',
+      expect.objectContaining({ cache: 'no-store' }),
+    );
+    expect(screen.getByText('Không tìm thấy kết quả')).toBeInTheDocument();
+    const region = card();
+    expect(region).not.toBeNull();
+    const inCard = within(region!);
+    expect(
+      inCard.getByRole('heading', { level: 3, name: 'Bản dịch máy' }),
+    ).toBeInTheDocument();
+    expect(inCard.getByText('Binance')).toHaveClass('dict-mt__source');
+    expect(inCard.getByText('币安')).toHaveClass('dict-mt__hz');
+    expect(inCard.getByText('bì ān')).toHaveClass('dict-mt__py');
+    expect(
+      inCard.getByText('Dịch bởi Google Dịch, có thể chưa chính xác.'),
+    ).toHaveClass('dict-mt__credit');
+    // The card stays out of the result list.
+    expect(region!.closest('#dict-results')).toBeNull();
+  });
+
+  it('chips open the dictionary words of the translation', async () => {
+    translateFetch(Response.json({ success: true, data: binance }));
+    renderSearch('Binance', []);
+    await flush();
+
+    const chips = within(card()!).getAllByRole('link');
+    expect(chips.map((chip) => chip.getAttribute('href'))).toEqual([
+      '/learn/dictionary/31',
+      '/learn/dictionary/32',
+    ]);
+    expect(chips[0]).toHaveTextContent('币bì');
+  });
+
+  it('shows the Vietnamese meaning for a Han query', async () => {
+    translateFetch(
+      Response.json({
+        success: true,
+        data: {
+          ...binance,
+          source: '币安',
+          target: 'Binance',
+          sourceLang: 'zh-CN',
+          targetLang: 'vi',
+          pinyin: null,
+        },
+      }),
+    );
+    renderSearch('币安', []);
+    await flush();
+
+    expect(within(card()!).getByText('Binance')).toHaveClass('dict-mt__vi');
+    expect(document.querySelector('.dict-mt__hz')).toBeNull();
+  });
+
+  it('never asks for a translation when the query has entries', async () => {
+    const fetchMock = translateFetch(
+      Response.json({ success: true, data: binance }),
+      [xuexi],
+    );
+    renderSearch('xuexi', [xuexi]);
+    await type('xuexi ');
+    await settle();
+    await flush();
+
+    expect(
+      fetchMock.mock.calls.some(([url]) => url.includes('/translate')),
+    ).toBe(false);
+    expect(card()).toBeNull();
+  });
+
+  it.each([
+    ['a 503', Response.json({ success: false }, { status: 503 })],
+    ['a network failure', new TypeError('offline')],
+  ])(
+    'shows no card on %s and keeps "Không tìm thấy"',
+    async (_name, answer) => {
+      translateFetch(answer);
+      renderSearch('Binance', []);
+      await flush();
+
+      expect(card()).toBeNull();
+      expect(screen.getByText('Không tìm thấy kết quả')).toBeInTheDocument();
+    },
+  );
+});

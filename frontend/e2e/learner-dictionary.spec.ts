@@ -238,6 +238,51 @@ test.describe('Learner dictionary (M2.6b)', () => {
     await expect(row.locator('.dict-item__vi')).toHaveText(WORD.vi);
   });
 
+  // Q569: the stack points the backend at e2e/support/fake-google-translate.mjs.
+  test('shows a machine translation card when nothing matches, and its chip opens the word', async ({
+    page,
+    baseURL,
+  }) => {
+    const csp = await watchCsp(page);
+    await registerReadyLearner(page, baseURL);
+    await page.goto('/learn/dictionary');
+    await searchBox(page).fill('Binance e2e');
+
+    const card = page.getByRole('region', { name: 'Bản dịch máy' });
+    await expect(card).toBeVisible();
+    await expect(page.getByText('Không tìm thấy kết quả')).toBeVisible();
+    await expect(page.locator('.dict-item')).toHaveCount(0);
+    await expect(card.locator('.dict-mt__source')).toHaveText('Binance e2e');
+    await expect(card.locator('.dict-mt__hz')).toHaveText(WORD.hanzi);
+    await expect(card.locator('.dict-mt__py')).toHaveText('cè shì cí diǎn');
+    await expect(card.locator('.dict-mt__credit')).toHaveText(
+      'Dịch bởi Google Dịch, có thể chưa chính xác.',
+    );
+    const chip = card.getByRole('link', { name: new RegExp(WORD.hanzi) });
+    expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await chip.click();
+    await expect(page).toHaveURL(`/learn/dictionary/${ids.word}`);
+    expect(csp).toEqual([]);
+    expect(await readCspViolations(page)).toEqual([]);
+  });
+
+  test('keeps only "Không tìm thấy" when the translation is unavailable', async ({
+    page,
+    baseURL,
+  }) => {
+    await registerReadyLearner(page, baseURL);
+    const translated = page.waitForResponse((response) =>
+      response.url().includes('/api/learner/dictionary/translate'),
+    );
+    await page.goto('/learn/dictionary');
+    await searchBox(page).fill('zzzz qqqq');
+    expect((await translated).status()).toBe(503);
+    await expect(page.getByText('Không tìm thấy kết quả')).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Bản dịch máy' }),
+    ).toHaveCount(0);
+  });
+
   test('opens the word, switches script, saves and keeps it after reload', async ({
     page,
     baseURL,

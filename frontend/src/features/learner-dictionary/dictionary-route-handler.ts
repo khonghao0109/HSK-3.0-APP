@@ -17,6 +17,7 @@ import {
   backendDictionarySavedSchema,
   backendDictionarySearchSchema,
   backendDictionaryStrokesSchema,
+  backendDictionaryTranslationSchema,
 } from './dictionary-contract';
 import { normalizeSearchQuery } from './dictionary-display';
 
@@ -79,6 +80,33 @@ export async function handleDictionarySearch(
     return backendFailure(error, deps);
   }
   const parsed = backendDictionarySearchSchema.safeParse(raw);
+  if (!parsed.success) return safeResponse(502);
+  return json(200, { success: true, data: parsed.data.data });
+}
+
+/**
+ * `GET /api/learner/dictionary/translate?q=` (Q569): Google Dịch's machine
+ * translation for a query with no dictionary entry; 503 when it is unavailable.
+ */
+export async function handleDictionaryTranslate(
+  request: NextRequest,
+  deps: DictionaryHandlerDependencies,
+): Promise<NextResponse> {
+  const token = request.cookies.get(deps.learnerCookieName)?.value;
+  if (!token) return safeResponse(401);
+  const q = normalizeSearchQuery(request.nextUrl.searchParams.get('q'));
+  if (q === null) return safeResponse(400);
+
+  let raw: unknown;
+  try {
+    raw = await deps.requestBackend(
+      `/api/v1/dictionary/translate?query=${encodeURIComponent(q)}`,
+      { token },
+    );
+  } catch (error) {
+    return backendFailure(error, deps);
+  }
+  const parsed = backendDictionaryTranslationSchema.safeParse(raw);
   if (!parsed.success) return safeResponse(502);
   return json(200, { success: true, data: parsed.data.data });
 }

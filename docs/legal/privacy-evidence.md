@@ -43,6 +43,7 @@ khoá hay quên câu `SELECT` thì E đỏ. Phân loại "không xuất" thì kh
 | Bộ đếm giới hạn tần suất, log máy chủ, hàng đợi job | `RateLimitCounter`, log, pg-boss | không xuất: khoá băm hoặc dữ liệu vận hành ngắn hạn | tự hết hạn | `rate-limit-storage.e2e-spec.ts`; log: TN.1 cấu hình |
 | Nhắc trên app, ảnh camera, bản ghi tự nghe | chỉ ở trên máy người học | — | gỡ app | test mobile `ocr-model.test.ts`, `recordings.test.tsx` |
 | Nét viết tay (tab Viết tay, Q564) | gửi toạ độ nét tới Google (inputtools.google.com) để nhận chữ, không kèm định danh; không lưu ở hệ thống Hán Lộ; mất mạng thì chỉ trên máy | — | không lưu | test mobile `google-recognize.test.ts`, `ocr-handwriting.test.tsx` |
+| Câu tra không có mục từ (bản dịch máy, Q569) | gửi câu tra từ backend tới Google Dịch (translate.googleapis.com, endpoint không chính thức), không kèm định danh; bản dịch giữ trong bộ nhớ tiến trình tối đa 24 giờ, không gắn người học, không ghi DB | — | không lưu | `dictionary-translate.service.spec.ts`, `backend/test/dictionary-translate.e2e-spec.ts` |
 
 ## Lỗi E tìm ra ở đợt này
 

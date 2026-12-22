@@ -192,6 +192,14 @@ export const envValidationSchema = Joi.object({
       .optional(),
     otherwise: Joi.forbidden(),
   }),
+  // Q569: fake Google Dịch for e2e only; refused outside NODE_ENV=test.
+  DICTIONARY_TRANSLATE_URL: Joi.when('NODE_ENV', {
+    is: 'test',
+    then: Joi.string()
+      .uri({ scheme: ['http'] })
+      .optional(),
+    otherwise: Joi.forbidden(),
+  }),
   MEDIA_INGESTION_MAX_CONCURRENCY: Joi.number()
     .integer()
     .min(1)
