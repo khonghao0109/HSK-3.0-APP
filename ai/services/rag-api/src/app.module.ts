@@ -15,6 +15,7 @@ import { CHAT_PROVIDER } from './provider/chat-provider';
 import { createProvider } from './provider/create-provider';
 import { RetrievalController } from './retrieval/retrieval.controller';
 import { identityFieldMiddleware } from './security/internal-request.middleware';
+import { VideoSubtitlesController } from './video/video-subtitles.controller';
 
 @Module({})
 export class AppModule implements NestModule, OnModuleDestroy {
@@ -23,7 +24,11 @@ export class AppModule implements NestModule, OnModuleDestroy {
   static register(config: AppConfig): DynamicModule {
     return {
       module: AppModule,
-      controllers: [RetrievalController, ChatController],
+      controllers: [
+        RetrievalController,
+        ChatController,
+        VideoSubtitlesController,
+      ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
         { provide: CHAT_PROVIDER, useFactory: () => createProvider(config) },

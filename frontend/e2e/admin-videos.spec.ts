@@ -221,6 +221,92 @@ test.describe('M3.8a Pha B — Video admin', () => {
     await expectNoHorizontalScroll(page);
   });
 
+  test('tạo phụ đề tự động: hỏi trước khi thay, chờ, điền bảng, gửi duyệt (M3.8d)', async ({
+    page,
+    request,
+  }, testInfo) => {
+    const id = await seedVideo(request, uniqueTitle(testInfo, 'Phụ đề AI'));
+    // Never a real Gemini call: the BFF route is answered here.
+    let release = () => {};
+    const waiting = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const sent: unknown[] = [];
+    await page.route(
+      '**/api/admin/videos/subtitles/draft-from-youtube',
+      async (route) => {
+        sent.push(route.request().postDataJSON());
+        await waiting;
+        await route.fulfill({
+          json: {
+            success: true,
+            data: {
+              lines: [
+                {
+                  lineIndex: 1,
+                  startMs: 1000,
+                  endMs: 3500,
+                  hanzi: '再见',
+                  pinyin: 'zàijiàn',
+                  meaningVi: 'Tạm biệt',
+                },
+              ],
+              words: [],
+              issues: [],
+            },
+          },
+        });
+      },
+    );
+    await loginAsAdmin(page);
+    await page.goto(`/admin/videos/${id}`);
+    const button = page.getByRole('button', { name: 'Tạo phụ đề tự động' });
+    await expect(button).toBeVisible();
+    await expect(page.getByLabel('Chữ Hán dòng 2')).toHaveValue('谢谢');
+    await expectNoHorizontalScroll(page);
+
+    await button.click();
+    const dialog = page.getByRole('dialog', { name: 'Thay phụ đề đang có?' });
+    await expect(dialog).toContainText('2 dòng');
+    const dialogAxe = await new AxeBuilder({ page })
+      .include('dialog[open]')
+      .analyze();
+    expect(dialogAxe.violations).toEqual([]);
+    await dialog.getByRole('button', { name: 'Huỷ' }).click();
+    await expect(button).toBeFocused();
+    expect(sent).toEqual([]);
+
+    await button.click();
+    await dialog.getByRole('button', { name: 'Thay phụ đề' }).click();
+    await expect(
+      page.getByText('Đang tạo phụ đề… (có thể mất 1–2 phút)'),
+    ).toBeVisible();
+    await expect(button).toBeDisabled();
+    release();
+    await expect(page.getByText('Đã tạo 1 dòng phụ đề nháp.')).toBeVisible();
+    await expect(
+      page.getByRole('tab', { name: 'Bảng dòng thời gian' }),
+    ).toBeFocused();
+    await expect(page.getByLabel('Chữ Hán dòng 1')).toHaveValue('再见');
+    await expect(page.getByLabel('Kết thúc dòng 1')).toHaveValue(
+      '00:00:03,500',
+    );
+    await expect(page.getByLabel('Chữ Hán dòng 2')).toHaveCount(0);
+    expect(sent).toEqual([{ youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ' }]);
+    await expectNoHorizontalScroll(page);
+    await page.screenshot({
+      path: testInfo.outputPath('draft.png'),
+      fullPage: true,
+    });
+
+    // The draft goes the usual way: a revision that waits for review.
+    await page.getByRole('button', { name: 'Gửi duyệt' }).first().click();
+    await expect(page.getByText('Đã gửi duyệt bản sửa mới.')).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Trạng thái' }),
+    ).toContainText('Chờ duyệt');
+  });
+
   test('gắn tay từ "Chờ gắn", gửi duyệt, duyệt và xuất bản', async ({
     page,
     request,

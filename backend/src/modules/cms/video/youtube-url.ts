@@ -1,3 +1,5 @@
+import { UnprocessableEntityException } from '@nestjs/common';
+
 const YOUTUBE_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/u;
 const YOUTU_BE_PATH = /^\/([A-Za-z0-9_-]{11})\/?$/u;
 const WATCH_HOSTS = new Set([
@@ -40,4 +42,16 @@ export function parseYoutubeVideoId(raw: string): string | null {
     return YOUTU_BE_PATH.exec(url.pathname)?.[1] ?? null;
   }
   return null;
+}
+
+/** `parseYoutubeVideoId`, refusing with `422 VIDEO_URL_INVALID`. */
+export function requireYoutubeVideoId(raw: string): string {
+  const id = parseYoutubeVideoId(raw);
+  if (!id)
+    throw new UnprocessableEntityException({
+      code: 'VIDEO_URL_INVALID',
+      message:
+        'Use a YouTube link like https://www.youtube.com/watch?v=… or https://youtu.be/….',
+    });
+  return id;
 }

@@ -844,3 +844,245 @@ describe('GeminiProvider never exposes the API key', () => {
     expect(output).not.toContain(KEY);
   });
 });
+
+describe('GeminiProvider.draftVideoSubtitles (M3.8d)', () => {
+  const VIDEO = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+  const reply = (text: string, status = 'completed') =>
+    stream(
+      [
+        created,
+        // Two deltas: the JSON is only readable once the answer is complete.
+        delta(text.slice(0, 20)),
+        delta(text.slice(20)),
+        event({
+          event_type: 'interaction.completed',
+          interaction: { status, usage: {} },
+        }),
+      ].join(''),
+    );
+  const draft = JSON.stringify({
+    lines: [
+      {
+        start: 1,
+        end: 2.5,
+        hanzi: ' 你好 ',
+        pinyin: 'nǐ hǎo',
+        meaning_vi: 'Xin chào',
+      },
+      { start: 65, end: 67, hanzi: '谢谢', pinyin: '', meaning_vi: ' ' },
+    ],
+  });
+  const run = (provider: GeminiProvider, signal?: AbortSignal) =>
+    provider
+      .draftVideoSubtitles(VIDEO, signal ?? new AbortController().signal)
+      .then(
+        (result) => ({ result, error: undefined }),
+        (error: unknown) => ({ result: undefined, error }),
+      );
+
+  it('sends the YouTube link as a low-resolution video and asks for JSON', async () => {
+    const { provider, calls } = setup([() => reply(draft)]);
+    const { result } = await run(provider);
+    expect(result).toEqual({
+      attempts: 1,
+      lines: [
+        {
+          startMs: 1000,
+          endMs: 2500,
+          hanzi: '你好',
+          pinyin: 'nǐ hǎo',
+          meaningVi: 'Xin chào',
+        },
+        {
+          startMs: 65_000,
+          endMs: 67_000,
+          hanzi: '谢谢',
+          pinyin: null,
+          meaningVi: null,
+        },
+      ],
+    });
+    expect(calls[0].url).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/interactions',
+    );
+    const sent = body(calls[0]);
+    expect(sent).toMatchObject({
+      model: 'gemini-3.5-flash-lite',
+      store: false,
+      stream: true,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: { type: 'object', required: ['lines'] },
+      },
+    });
+    expect(sent.safety_settings).toHaveLength(5);
+    expect(sent.input).toEqual([
+      { type: 'video', uri: VIDEO, resolution: 'low' },
+      { type: 'text', text: expect.stringContaining('giản thể') as string },
+    ]);
+  });
+
+  it('keeps a line that breaks the subtitle rules for the backend to report', async () => {
+    const bad = { start: 9, end: 3, hanzi: '', pinyin: '', meaning_vi: '' };
+    const { provider } = setup([() => reply(JSON.stringify({ lines: [bad] }))]);
+    expect((await run(provider)).result?.lines).toEqual([
+      { startMs: 9000, endMs: 3000, hanzi: '', pinyin: null, meaningVi: null },
+    ]);
+  });
+
+  it('names the upstream status and error for the log, never its message', async () => {
+    const { provider } = setup([
+      () => apiError(400, 'invalid_request', { message: 'secret detail' }),
+    ]);
+    await expect(
+      provider.draftVideoSubtitles(VIDEO, new AbortController().signal),
+    ).rejects.toMatchObject({
+      code: 'video_unsupported',
+      upstream: '400:invalid_request',
+    });
+  });
+
+  it('returns no lines for a video without Chinese speech', async () => {
+    const { provider } = setup([() => reply('{"lines":[]}')]);
+    expect((await run(provider)).result).toEqual({ attempts: 1, lines: [] });
+  });
+
+  it.each<[string, () => Response, ProviderErrorCode]>([
+    [
+      '400 invalid_request',
+      () => apiError(400, 'invalid_request'),
+      'video_unsupported',
+    ],
+    ['404 not_found', () => apiError(404, 'not_found'), 'video_unsupported'],
+    [
+      '403 permission_denied',
+      () => apiError(403, 'permission_denied'),
+      'video_unsupported',
+    ],
+    [
+      'an error event about the video',
+      () =>
+        stream(
+          created +
+            event({ event_type: 'error', error: { code: 'not_found' } }),
+        ),
+      'video_unsupported',
+    ],
+    ['400 safety', () => apiError(400, 'safety'), 'video_unsupported'],
+    [
+      'an answer cut at max_output_tokens',
+      () => reply(draft.slice(0, 60), 'incomplete'),
+      'video_unsupported',
+    ],
+    [
+      '403 API disabled in the project',
+      () =>
+        apiError(403, 'permission_denied', {
+          message:
+            'Generative Language API has not been used in project 1 before or it is disabled.',
+        }),
+      'misconfigured',
+    ],
+    [
+      '403 project denied',
+      () =>
+        apiError(403, 'permission_denied', {
+          message: 'Your project has been denied access.',
+        }),
+      'misconfigured',
+    ],
+    [
+      '400 a model without video input',
+      () =>
+        apiError(400, 'invalid_request', {
+          message: 'Video input is not supported by this model.',
+        }),
+      'misconfigured',
+    ],
+    [
+      '400 a refused response schema',
+      () =>
+        apiError(400, 'invalid_request', {
+          message: 'Invalid value at response_format.schema',
+        }),
+      'misconfigured',
+    ],
+    [
+      '400 with a bad key',
+      () => apiError(400, 'invalid_request', { message: 'API key not valid.' }),
+      'misconfigured',
+    ],
+    [
+      '403 free tier verification',
+      () =>
+        apiError(403, 'permission_denied', {
+          message: 'FREE_TIER_VERIFICATION_REQUIRED',
+        }),
+      'misconfigured',
+    ],
+    [
+      '404 model_not_found',
+      () => apiError(404, 'model_not_found'),
+      'misconfigured',
+    ],
+    [
+      '401 authentication',
+      () => apiError(401, 'authentication'),
+      'misconfigured',
+    ],
+    [
+      '429 rate_limit_exceeded',
+      () => apiError(429, 'rate_limit_exceeded'),
+      'rate_limited',
+    ],
+    [
+      '429 quota_exceeded',
+      () => apiError(429, 'quota_exceeded'),
+      'quota_exhausted',
+    ],
+    ['503', () => apiError(503, 'service_unavailable'), 'unavailable'],
+    ['504', () => apiError(504, 'deadline_exceeded'), 'timeout'],
+    ['text that is not JSON', () => reply('x'.repeat(30)), 'unavailable'],
+    [
+      'JSON of another shape',
+      () => reply('{"lines":[{"start":"00:01","end":2}]}'),
+      'unavailable',
+    ],
+  ])('maps %s to %s', async (_name, answerWith, code) => {
+    const { provider } = setup([answerWith, answerWith]);
+    const { error } = await run(provider);
+    expect(error).toBeInstanceOf(ProviderError);
+    expect(error).toMatchObject({ code });
+  });
+
+  it('retries one unavailable answer and counts both attempts', async () => {
+    const { provider, calls } = setup([
+      () => apiError(503, 'service_unavailable'),
+      () => reply(draft),
+    ]);
+    expect((await run(provider)).result?.attempts).toBe(2);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('waits past the chat limits for the first text, then times out on its own deadline', async () => {
+    const slow: Reply = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      return reply(draft);
+    };
+    const chatLimits = { firstTokenTimeoutMs: 5, totalTimeoutMs: 10 };
+    const patient = setup([slow], chatLimits);
+    expect((await run(patient.provider)).result?.lines).toHaveLength(2);
+
+    const { provider } = setup([hang], { ...chatLimits, videoTimeoutMs: 20 });
+    expect((await run(provider)).error).toMatchObject({ code: 'timeout' });
+  });
+
+  it('stops with the reason of the caller that hung up', async () => {
+    const abort = new AbortController();
+    const { provider } = setup([hang]);
+    const pending = run(provider, abort.signal);
+    abort.abort(new Error('gone'));
+    expect((await pending).error).toEqual(new Error('gone'));
+  });
+});

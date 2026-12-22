@@ -41,6 +41,10 @@ import { SafeMediaUploadExceptionFilter } from './media-ingestion/safe-media-upl
 import { VideoAuthoringController } from './video/video-authoring.controller';
 import { VideoAuthoringService } from './video/video-authoring.service';
 import { VideoDictionaryService } from './video/video-dictionary.service';
+import {
+  videoSubtitleDraftConfigProvider,
+  VideoSubtitleDraftService,
+} from './video/video-subtitle-draft.service';
 import { VideoSubtitlesService } from './video/video-subtitles.service';
 
 @Module({
@@ -86,6 +90,8 @@ import { VideoSubtitlesService } from './video/video-subtitles.service';
     SafeMediaUploadExceptionFilter,
     VideoAuthoringService,
     VideoDictionaryService,
+    videoSubtitleDraftConfigProvider,
+    VideoSubtitleDraftService,
     VideoSubtitlesService,
   ],
   exports: [

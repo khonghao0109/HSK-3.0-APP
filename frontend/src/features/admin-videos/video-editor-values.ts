@@ -230,6 +230,27 @@ export function videoErrorMessage(status: number, code?: string): string {
   return 'Thao tác tạm thời không khả dụng. Hãy thử lại.';
 }
 
+const DRAFT_TIMEOUT_MESSAGE =
+  'Tạo phụ đề mất quá lâu. Hãy thử lại, hoặc dùng video ngắn hơn.';
+const DRAFT_CODE_MESSAGE: Record<string, string> = {
+  VIDEO_SUBTITLE_DRAFT_DISABLED: 'Tính năng chưa bật.',
+  VIDEO_SUBTITLE_DRAFT_TIMEOUT: DRAFT_TIMEOUT_MESSAGE,
+  VIDEO_UNSUPPORTED:
+    'AI không đọc được video này: video có thể riêng tư, không còn, bị chặn hoặc quá dài.',
+  VIDEO_SUBTITLES_INVALID: 'Không tìm thấy lời tiếng Trung trong video.',
+  AI_PROVIDER_BUSY: 'Dịch vụ AI đang bận hoặc hết lượt. Hãy thử lại sau.',
+  AI_DISABLED: 'Dịch vụ AI chưa được cấu hình đúng. Hãy báo người vận hành.',
+  TOO_MANY_REQUESTS:
+    'Mỗi người chỉ tạo phụ đề tự động được 10 lần mỗi giờ. Hãy thử lại sau.',
+};
+
+/** M3.8d. 504 and 524 without a code come from a proxy that stopped waiting. */
+export function draftErrorMessage(status: number, code?: string): string {
+  if (code && DRAFT_CODE_MESSAGE[code]) return DRAFT_CODE_MESSAGE[code];
+  if (status === 504 || status === 524) return DRAFT_TIMEOUT_MESSAGE;
+  return videoErrorMessage(status, code);
+}
+
 /** Metadata fields as typed in the form. */
 export type MetadataInput = {
   youtubeUrl: string;

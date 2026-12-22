@@ -372,6 +372,7 @@ describe('server-only backend client', () => {
       '/api/v1/admin/cms/videos',
       '/api/v1/admin/cms/videos/subtitles/parse',
       '/api/v1/admin/cms/videos/subtitles/preview',
+      '/api/v1/admin/cms/videos/subtitles/draft-from-youtube',
       '/api/v1/admin/cms/videos/41',
       '/api/v1/admin/cms/videos/41/revisions',
       '/api/v1/admin/cms/videos/41/archive',
@@ -379,7 +380,7 @@ describe('server-only backend client', () => {
       '/api/v1/admin/cms/videos/41/revisions/7/publish',
     ])
       await client.request(path, { method: 'POST' });
-    expect(fetchImpl).toHaveBeenCalledTimes(9);
+    expect(fetchImpl).toHaveBeenCalledTimes(10);
     for (const path of [
       '/api/v1/admin/cms/videos/subtitles/other',
       '/api/v1/admin/cms/videos/abc',
@@ -391,7 +392,41 @@ describe('server-only backend client', () => {
         kind: 'invalid_request',
       });
     }
-    expect(fetchImpl).toHaveBeenCalledTimes(9);
+    expect(fetchImpl).toHaveBeenCalledTimes(10);
+  });
+
+  it('gives one request its own timeout (M3.8d)', async () => {
+    vi.useFakeTimers();
+    try {
+      const client = createBackendClient({
+        baseUrl: 'http://backend.example.test',
+        timeoutMs: 5,
+        fetchImpl: vi.fn<typeof fetch>(
+          (_input, init) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () =>
+                reject(new DOMException('aborted', 'AbortError')),
+              );
+            }),
+        ),
+      });
+      let settled = false;
+      const pending = client
+        .request('/api/v1/admin/cms/videos/subtitles/draft-from-youtube', {
+          method: 'POST',
+          timeoutMs: 1000,
+        })
+        .catch((error: unknown) => {
+          settled = true;
+          return error;
+        });
+      await vi.advanceTimersByTimeAsync(999);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await pending).toMatchObject({ kind: 'timeout' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('allowlists only the mistake book reads with known query keys (M3.6)', async () => {

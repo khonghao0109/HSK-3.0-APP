@@ -7486,6 +7486,69 @@
         ]
       }
     },
+    "/api/v1/admin/cms/videos/subtitles/draft-from-youtube": {
+      "post": {
+        "operationId": "VideoAuthoringController_draftSubtitles",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftVideoSubtitlesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VideoSubtitlesDraftDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "security": [
+          {
+            "JWT": []
+          }
+        ],
+        "summary": "M3.8d (Q561): 10 drafts an hour per admin; each one is a Gemini call.",
+        "tags": [
+          "VideoAuthoring"
+        ]
+      }
+    },
     "/api/v1/admin/cms/videos/subtitles/preview": {
       "post": {
         "operationId": "VideoAuthoringController_previewSubtitles",
@@ -20235,6 +20298,71 @@
         },
         "required": [
           "srt"
+        ]
+      },
+      "VideoSubtitleIssueDto": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "number",
+            "nullable": true,
+            "description": "1-based line; null when the issue belongs to no single line."
+          },
+          "code": {
+            "type": "string",
+            "description": "Same codes as `VIDEO_SUBTITLES_INVALID` (api.md A.8c)."
+          }
+        },
+        "required": [
+          "line",
+          "code"
+        ]
+      },
+      "VideoSubtitlesDraftDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoSubtitleLineDto"
+            }
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoSegmentedWordDto"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoSubtitleIssueDto"
+            }
+          },
+          "subtitleDurationMs": {
+            "type": "number",
+            "description": "`endMs` of the last line (Q424: \"thời lượng phụ đề\")."
+          }
+        },
+        "required": [
+          "lines",
+          "words",
+          "issues",
+          "subtitleDurationMs"
+        ]
+      },
+      "DraftVideoSubtitlesDto": {
+        "type": "object",
+        "properties": {
+          "youtubeUrl": {
+            "type": "string",
+            "description": "Same forms as `CreateVideoDto.youtubeUrl`; only the id is used.",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "youtubeUrl"
         ]
       },
       "VideoSubtitleLineInputDto": {

@@ -1564,6 +1564,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/cms/videos/subtitles/draft-from-youtube": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** M3.8d (Q561): 10 drafts an hour per admin; each one is a Gemini call. */
+        post: operations["VideoAuthoringController_draftSubtitles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/cms/videos/subtitles/preview": {
         parameters: {
             query?: never;
@@ -4537,6 +4554,23 @@ export interface components {
         ParseVideoSubtitlesDto: {
             /** @description SRT text pasted in the editor; at most 90 000 UTF-8 bytes (Q425). */
             srt: string;
+        };
+        VideoSubtitleIssueDto: {
+            /** @description 1-based line; null when the issue belongs to no single line. */
+            line: number | null;
+            /** @description Same codes as `VIDEO_SUBTITLES_INVALID` (api.md A.8c). */
+            code: string;
+        };
+        VideoSubtitlesDraftDto: {
+            lines: components["schemas"]["VideoSubtitleLineDto"][];
+            words: components["schemas"]["VideoSegmentedWordDto"][];
+            issues: components["schemas"]["VideoSubtitleIssueDto"][];
+            /** @description `endMs` of the last line (Q424: "thời lượng phụ đề"). */
+            subtitleDurationMs: number;
+        };
+        DraftVideoSubtitlesDto: {
+            /** @description Same forms as `CreateVideoDto.youtubeUrl`; only the id is used. */
+            youtubeUrl: string;
         };
         VideoSubtitleLineInputDto: {
             pinyin?: string | null;
@@ -10326,6 +10360,38 @@ export interface operations {
                         /** @enum {boolean} */
                         success: true;
                         data: components["schemas"]["VideoSubtitlesResultDto"];
+                        meta: components["schemas"]["ApiResponseMetaDto"];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorEnvelope"];
+        };
+    };
+    VideoAuthoringController_draftSubtitles: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID or 32 hex characters; any other value is replaced by a new UUID. Echoed in the X-Request-ID response header and meta.requestId. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftVideoSubtitlesDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: components["schemas"]["VideoSubtitlesDraftDto"];
                         meta: components["schemas"]["ApiResponseMetaDto"];
                     };
                 };

@@ -18,6 +18,7 @@ import {
   applyWordTags,
   callVideoApi,
   checkLines,
+  draftErrorMessage,
   metadataBody,
   tagsForWords,
   toEditorLine,
@@ -34,6 +35,7 @@ import { VideoTagPicker } from './video-tag-picker';
 
 type Level = { id: number; code: string };
 type Segmented = { lines: SubtitleLineInput[]; words: EditorWord[] };
+type Draft = Segmented & { issues: unknown[] };
 
 export type VideoEditorInitial = {
   metadata: MetadataInput;
@@ -92,11 +94,15 @@ export function VideoEditor({
   const segmentSeq = useRef(0);
   // JSON of the checked lines as they are now, read by the load effect.
   const linesKey = useRef(JSON.stringify(checkLines(initial.lines).lines));
-  const focusAfterRemove = useRef<string | null>(null);
+  /** Id focused once the new lines are rendered (the form is unlocked again). */
+  const focusNext = useRef<string | null>(null);
+  const replaceRef = useRef<HTMLDialogElement>(null);
   const errorRef = useRef<HTMLUListElement>(null);
   const [tab, setTab] = useState<'table' | 'srt'>('table');
   const [srt, setSrt] = useState('');
-  const [busy, setBusy] = useState<'parse' | 'preview' | 'submit' | null>(null);
+  const [busy, setBusy] = useState<
+    'parse' | 'draft' | 'preview' | 'submit' | null
+  >(null);
   const [refreshing, startRefresh] = useTransition();
   const [notice, setNotice] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -136,9 +142,9 @@ export function VideoEditor({
   }, [initialKey, latestRevisionId]);
 
   useEffect(() => {
-    if (focusAfterRemove.current === null) return;
-    document.getElementById(focusAfterRemove.current)?.focus();
-    focusAfterRemove.current = null;
+    if (focusNext.current === null) return;
+    document.getElementById(focusNext.current)?.focus();
+    focusNext.current = null;
   }, [lines]);
 
   useEffect(() => {
@@ -154,7 +160,7 @@ export function VideoEditor({
   // V4: focus the next delete button, the previous one after the last row, or "Thêm dòng".
   function removeLine(index: number) {
     const next = lines.filter((_, i) => i !== index);
-    focusAfterRemove.current =
+    focusNext.current =
       next.length === 0
         ? 'video-add-line'
         : `line-${Math.min(index, next.length - 1) + 1}-remove`;
@@ -200,14 +206,50 @@ export function VideoEditor({
     setBusy(null);
     if (mine !== segmentSeq.current) return;
     if (!result.ok) return fail(result.status, result.code);
-    const next = result.data.lines.map(toEditorLine);
-    linesKey.current = JSON.stringify(checkLines(next).lines);
+    fillTable(result.data);
+    setNotice(`Đã tách ${result.data.lines.length} dòng phụ đề từ SRT.`);
+  }
+
+  /** Shows parsed or drafted lines with their words; returns their issues. */
+  function fillTable(data: Segmented): string[] {
+    const next = data.lines.map(toEditorLine);
+    const { lines: valid, issues } = checkLines(next);
+    linesKey.current = JSON.stringify(valid);
     setLines(next);
-    setWords(result.data.words);
-    setSegmentedKey(JSON.stringify(checkLines(next).lines));
+    setWords(data.words);
+    setSegmentedKey(JSON.stringify(valid));
     setTab('table');
-    document.getElementById('video-tab-table')?.focus();
-    setNotice(`Đã tách ${next.length} dòng phụ đề từ SRT.`);
+    focusNext.current = 'video-tab-table';
+    return issues;
+  }
+
+  // M3.8d (Q561): a draft like a parsed SRT; nothing is saved before "Gửi duyệt".
+  async function draftFromYoutube() {
+    replaceRef.current?.close();
+    setInvalid(null);
+    setErrors([]);
+    setNotice(null);
+    setBusy('draft');
+    const result = await callVideoApi<Draft>(
+      '/api/admin/videos/subtitles/draft-from-youtube',
+      'POST',
+      { youtubeUrl: initial.metadata.youtubeUrl },
+    );
+    setBusy(null);
+    if (!result.ok)
+      return result.status === 401
+        ? fail(401)
+        : setErrors([draftErrorMessage(result.status, result.code)]);
+    // A segmentation still running belongs to the lines replaced here.
+    segmentSeq.current += 1;
+    const issues = fillTable(result.data);
+    // Also clears an error the page-load segmentation left meanwhile.
+    setErrors(
+      issues.length === 0 && result.data.issues.length > 0
+        ? [videoErrorMessage(422, 'VIDEO_SUBTITLES_INVALID')]
+        : issues,
+    );
+    setNotice(`Đã tạo ${result.data.lines.length} dòng phụ đề nháp.`);
   }
 
   async function resegment() {
@@ -333,28 +375,82 @@ export function VideoEditor({
                 pinyin, nghĩa Việt.
               </p>
             </div>
-            <div
-              className="adm-video-tabs"
-              role="tablist"
-              aria-label="Cách nhập phụ đề"
-            >
-              {TABS.map((item) => (
-                <button
-                  key={item.key}
-                  id={`video-tab-${item.key}`}
-                  className="adm-video-tab"
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === item.key}
-                  aria-controls={`video-panel-${item.key}`}
-                  tabIndex={tab === item.key ? 0 : -1}
-                  onClick={() => setTab(item.key)}
-                  onKeyDown={onTabKey}
-                >
-                  {item.label}
-                </button>
-              ))}
+            <div className="adm-video-tabbar">
+              <div
+                className="adm-video-tabs"
+                role="tablist"
+                aria-label="Cách nhập phụ đề"
+              >
+                {TABS.map((item) => (
+                  <button
+                    key={item.key}
+                    id={`video-tab-${item.key}`}
+                    className="adm-video-tab"
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === item.key}
+                    aria-controls={`video-panel-${item.key}`}
+                    tabIndex={tab === item.key ? 0 : -1}
+                    onClick={() => setTab(item.key)}
+                    onKeyDown={onTabKey}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                className="adm-btn adm-btn--outline"
+                type="button"
+                aria-describedby="video-draft-hint"
+                onClick={() =>
+                  lines.length > 0
+                    ? replaceRef.current?.showModal()
+                    : void draftFromYoutube()
+                }
+              >
+                Tạo phụ đề tự động
+              </button>
             </div>
+            <p
+              className="adm-video-hint adm-video-draft-hint"
+              id="video-draft-hint"
+              aria-live="polite"
+            >
+              {busy === 'draft'
+                ? 'Đang tạo phụ đề… (có thể mất 1–2 phút)'
+                : 'Tạo tự động dùng link YouTube đã lưu. Phụ đề do AI soạn, cần kiểm tra mốc thời gian và nghĩa trước khi gửi duyệt.'}
+            </p>
+            <dialog
+              ref={replaceRef}
+              className="adm-dialog"
+              aria-labelledby="video-replace-title"
+            >
+              <div className="adm-dialog__body">
+                <h2 className="adm-dialog__title" id="video-replace-title">
+                  Thay phụ đề đang có?
+                </h2>
+                <p>
+                  {lines.length} dòng trong bảng sẽ bị thay bằng phụ đề do AI
+                  soạn.
+                </p>
+                <div className="adm-dialog__actions">
+                  <button
+                    className="adm-btn adm-btn--primary"
+                    type="button"
+                    onClick={() => void draftFromYoutube()}
+                  >
+                    Thay phụ đề
+                  </button>
+                  <button
+                    className="adm-btn adm-btn--ghost"
+                    type="button"
+                    onClick={() => replaceRef.current?.close()}
+                  >
+                    Huỷ
+                  </button>
+                </div>
+              </div>
+            </dialog>
             <div
               id="video-panel-table"
               role="tabpanel"

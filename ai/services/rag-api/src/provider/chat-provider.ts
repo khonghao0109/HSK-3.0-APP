@@ -10,7 +10,27 @@ export interface ChatProvider {
     kind: 'query' | 'document',
     signal: AbortSignal,
   ): Promise<number[][]>;
+  /**
+   * Drafts the subtitles of a public YouTube video (M3.8d, Q561). The lines
+   * come as the model wrote them: the backend checks times and order.
+   */
+  draftVideoSubtitles(
+    youtubeUrl: string,
+    signal: AbortSignal,
+  ): Promise<VideoSubtitleDraft>;
 }
+
+export type VideoSubtitleDraftLine = {
+  startMs: number;
+  endMs: number;
+  hanzi: string;
+  pinyin: string | null;
+  meaningVi: string | null;
+};
+export type VideoSubtitleDraft = {
+  lines: VideoSubtitleDraftLine[];
+  attempts: number;
+};
 
 /**
  * A text to embed. A document can come with its title, which is embedded with
@@ -43,7 +63,9 @@ export type ProviderErrorCode =
   | 'blocked' // stopped by the provider's safety layer
   | 'timeout'
   | 'unavailable' // 5xx, network
-  | 'misconfigured'; // bad key, verification required, bad request
+  | 'misconfigured' // bad key, verification required, bad request
+  /** Subtitle drafts only: private, missing, refused or too long a video. */
+  | 'video_unsupported';
 
 /**
  * The only error a provider throws, apart from the caller's own abort reason.
@@ -54,6 +76,8 @@ export class ProviderError extends Error {
     readonly code: ProviderErrorCode,
     readonly attempts: number,
     readonly retryAfterMs?: number,
+    /** HTTP status and the provider's error name, for the log. */
+    readonly upstream?: string,
   ) {
     super(`provider error: ${code}`);
     this.name = 'ProviderError';

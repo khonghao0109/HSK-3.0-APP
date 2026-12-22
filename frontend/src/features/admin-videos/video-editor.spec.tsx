@@ -61,6 +61,15 @@ function json(data: unknown, status = 200) {
 }
 
 let fetchMock: ReturnType<typeof vi.fn>;
+// jsdom has no modal dialogs.
+for (const name of ['showModal', 'close'] as const)
+  Object.defineProperty(HTMLDialogElement.prototype, name, {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = name === 'showModal';
+    },
+  });
+
 beforeEach(() => {
   fetchMock = vi.fn();
   vi.stubGlobal('fetch', fetchMock);
@@ -415,6 +424,203 @@ describe('VideoEditor', () => {
       ),
     ).toBeVisible();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  describe('"Tạo phụ đề tự động" (M3.8d)', () => {
+    const NOTE =
+      'Phụ đề do AI soạn, cần kiểm tra mốc thời gian và nghĩa trước khi gửi duyệt.';
+    const draftLine = (startMs: number, endMs: number, hanzi: string) => ({
+      lineIndex: 1,
+      startMs,
+      endMs,
+      hanzi,
+      pinyin: 'nín hǎo',
+      meaningVi: 'Xin chào',
+    });
+    const button = () =>
+      screen.getByRole('button', { name: 'Tạo phụ đề tự động' });
+    const show = (lines = initial.lines) =>
+      render(
+        <VideoEditor
+          latestRevisionId={1}
+          videoId={41}
+          levels={levels}
+          initial={{ ...initial, lines }}
+          archived={false}
+        />,
+      );
+
+    it('locks the form, then fills an empty table from the saved link without asking', async () => {
+      const user = userEvent.setup();
+      let release: (response: Response) => void = () => {};
+      fetchMock.mockReturnValueOnce(
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+      );
+      show([]);
+      expect(screen.getByText(new RegExp(NOTE, 'u'))).toBeVisible();
+      // An unsaved link is not the one that gets drafted.
+      await user.type(screen.getByLabelText(/URL YouTube/u), 'x');
+      await user.click(button());
+      expect(
+        screen.getByText('Đang tạo phụ đề… (có thể mất 1–2 phút)'),
+      ).toBeVisible();
+      expect(button()).toBeDisabled();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0]?.[0]).toBe(
+        '/api/admin/videos/subtitles/draft-from-youtube',
+      );
+      expect(body(0)).toEqual({ youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ' });
+      release(
+        json({
+          lines: [draftLine(4000, 8500, '您好')],
+          words: [{ ...word, hanzi: '您好' }],
+          issues: [],
+        }),
+      );
+      expect(
+        await screen.findByText('Đã tạo 1 dòng phụ đề nháp.'),
+      ).toBeVisible();
+      expect(screen.getByLabelText('Kết thúc dòng 1')).toHaveValue(
+        '00:00:08,500',
+      );
+      expect(screen.getByLabelText('Pinyin dòng 1')).toHaveValue('nín hǎo');
+      expect(screen.getByLabelText('Nghĩa tiếng Việt dòng 1')).toHaveValue(
+        'Xin chào',
+      );
+      expect(screen.getByRole('cell', { name: '您好' })).toBeVisible();
+      expect(
+        screen.getByRole('tab', { name: 'Bảng dòng thời gian' }),
+      ).toHaveFocus();
+      expect(button()).toBeEnabled();
+      // Nothing is saved: only the draft call was made.
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks before it replaces lines; "Huỷ" keeps them', async () => {
+      const user = userEvent.setup();
+      fetchMock.mockResolvedValueOnce(segmented()).mockResolvedValueOnce(
+        json({
+          lines: [draftLine(0, 1000, '您好')],
+          words: [],
+          issues: [],
+        }),
+      );
+      show();
+      await screen.findByText(/^1 từ ·/u);
+      await user.click(button());
+      const dialog = screen.getByRole('dialog', {
+        name: 'Thay phụ đề đang có?',
+      });
+      await user.click(within(dialog).getByRole('button', { name: 'Huỷ' }));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(screen.getByLabelText('Chữ Hán dòng 1')).toHaveValue('退房');
+
+      await user.click(button());
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Thay phụ đề' }),
+      );
+      await screen.findByText('Đã tạo 1 dòng phụ đề nháp.');
+      expect(screen.getByLabelText('Chữ Hán dòng 1')).toHaveValue('您好');
+    });
+
+    it('fills in rule-breaking lines too and lists their problems', async () => {
+      const user = userEvent.setup();
+      fetchMock.mockResolvedValueOnce(
+        json({
+          lines: [draftLine(0, 5000, '您好'), draftLine(4000, 6000, '谢谢')],
+          words: [],
+          issues: [{ line: 2, code: 'LINE_OVERLAP' }],
+        }),
+      );
+      show([]);
+      await user.click(button());
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(
+        'Dòng 2: bắt đầu trước khi dòng trước kết thúc.',
+      );
+      expect(alert).toHaveFocus();
+      expect(screen.getByLabelText('Chữ Hán dòng 2')).toHaveValue('谢谢');
+    });
+
+    it.each([
+      ['words', () => segmented()],
+      ['error', () => json({}, 503)],
+    ])(
+      'ignores the %s of a page-load segmentation that comes back late',
+      async (_name, late) => {
+        const user = userEvent.setup();
+        let releaseLoad: (response: Response) => void = () => {};
+        fetchMock
+          .mockReturnValueOnce(
+            new Promise<Response>((resolve) => {
+              releaseLoad = resolve;
+            }),
+          )
+          .mockResolvedValueOnce(
+            json({
+              lines: [draftLine(0, 1000, '您好')],
+              words: [{ ...word, hanzi: '您好' }],
+              issues: [],
+            }),
+          );
+        show();
+        await user.click(button());
+        await user.click(screen.getByRole('button', { name: 'Thay phụ đề' }));
+        await screen.findByText('Đã tạo 1 dòng phụ đề nháp.');
+        releaseLoad(late());
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(screen.getByRole('cell', { name: '您好' })).toBeVisible();
+        expect(screen.queryByRole('cell', { name: '退房' })).toBeNull();
+        expect(screen.queryByRole('alert')).toBeNull();
+      },
+    );
+
+    it('clears an error of the page load that arrived during the draft', async () => {
+      const user = userEvent.setup();
+      let releaseLoad: (response: Response) => void = () => {};
+      let releaseDraft: (response: Response) => void = () => {};
+      fetchMock
+        .mockReturnValueOnce(
+          new Promise<Response>((resolve) => {
+            releaseLoad = resolve;
+          }),
+        )
+        .mockReturnValueOnce(
+          new Promise<Response>((resolve) => {
+            releaseDraft = resolve;
+          }),
+        );
+      show();
+      await user.click(button());
+      await user.click(screen.getByRole('button', { name: 'Thay phụ đề' }));
+      releaseLoad(json({}, 503));
+      await screen.findByRole('alert');
+      releaseDraft(
+        json({ lines: [draftLine(0, 1000, '您好')], words: [], issues: [] }),
+      );
+      await screen.findByText('Đã tạo 1 dòng phụ đề nháp.');
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('keeps the lines and explains a failure', async () => {
+      const user = userEvent.setup();
+      fetchMock
+        .mockResolvedValueOnce(segmented())
+        .mockResolvedValueOnce(
+          json({ code: 'VIDEO_SUBTITLE_DRAFT_DISABLED' }, 503),
+        );
+      show();
+      await screen.findByText(/^1 từ ·/u);
+      await user.click(button());
+      await user.click(screen.getByRole('button', { name: 'Thay phụ đề' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Tính năng chưa bật',
+      );
+      expect(screen.getByLabelText('Chữ Hán dòng 1')).toHaveValue('退房');
+      expect(button()).toBeEnabled();
+    });
   });
 
   it('shows the message of a backend error code', async () => {

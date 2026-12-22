@@ -168,6 +168,8 @@ export const envValidationSchema = Joi.object({
     .uri({ scheme: ['http', 'https'] })
     .optional(),
   AI_RAG_SHARED_SECRET: Joi.string().min(32).optional(),
+  // M3.8d (Q561): subtitle drafts by Gemini; off unless exactly "true".
+  VIDEO_SUBTITLE_DRAFT_ENABLED: Joi.boolean().default(false),
   // M2.1e (Q448): a provider is on only when both its id and secret are set.
   GOOGLE_OAUTH_CLIENT_ID: Joi.string().max(200).optional(),
   GOOGLE_OAUTH_CLIENT_SECRET: Joi.string().max(200).optional(),

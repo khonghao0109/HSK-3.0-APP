@@ -92,6 +92,8 @@ provider không sửa app.
 interface ChatProvider {
   chat(input: ChatInput, signal: AbortSignal): AsyncIterable<ChatChunk>;
   embed(texts: readonly EmbedText[], kind: 'query' | 'document', signal: AbortSignal): Promise<number[][]>;
+  // M3.8d, mục 8.
+  draftVideoSubtitles(youtubeUrl: string, signal: AbortSignal): Promise<{ lines: VideoSubtitleDraftLine[]; attempts: number }>;
 }
 // Tài liệu có tiêu đề gửi dạng `title: {title} | text: {text}` (mục 2); chuỗi trần là `title: none`.
 // Truy vấn không có tiêu đề: chỉ dùng `text`.
@@ -108,6 +110,7 @@ type ProviderErrorCode =
   | 'timeout'
   | 'unavailable'       // 5xx, mạng
   | 'misconfigured'     // 401/403 gồm cả yêu cầu xác minh free tier, 400 do cấu hình
+  | 'video_unsupported' // chỉ bản nháp phụ đề (mục 8)
   ;
 ```
 
@@ -156,6 +159,7 @@ khi tạo key (tuần 10) và đặt `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MIN
 | --- | --- | --- |
 | `AI_CHAT_ENABLED` | backend | `true` mới mở chat (xem, xoá lịch sử luôn mở); mặc định `false` |
 | `AI_RAG_URL`, `AI_RAG_SHARED_SECRET` | backend; secret cả hai | gọi nội bộ |
+| `VIDEO_SUBTITLE_DRAFT_ENABLED` | backend | `true` mới mở phụ đề nháp từ YouTube (mục 8); mặc định `false`, không phụ thuộc `AI_CHAT_ENABLED` |
 | `AI_DAILY_TURNS` | backend | mặc định 10 (Q390) |
 | `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MINUTE_CAP` | backend | trần chung theo số đọc trong AI Studio |
 | `AI_PROVIDER` | rag-api | `gemini` hoặc `fake` |
@@ -166,6 +170,30 @@ khi tạo key (tuần 10) và đặt `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MIN
 | `AI_DATABASE_URL` | rag-api | PostgreSQL + pgvector riêng |
 | `AI_RAG_PORT`, `AI_RAG_HOST` | rag-api | tuỳ chọn; mặc định `3300` và `127.0.0.1` (dịch vụ nội bộ) |
 | `AI_RETRIEVAL_MIN_SCORE` | rag-api | tuỳ chọn, 0–1; mặc định `0.5`; truy xuất bỏ kết quả có điểm thấp hơn |
+
+### 8. Mục đích thứ hai: phụ đề nháp cho video YouTube (M3.8d, Q561, 22/12/2026)
+
+- **Ai dùng:** chỉ admin, trong màn soạn video. Người học không gọi được và không thấy, nên ràng buộc
+  tuổi và danh sách tài khoản ở mục 1 không áp cho luồng này.
+- **Gửi gì:** chỉ link của một video YouTube **công khai**, dựng lại từ id 11 ký tự, và một câu lệnh cố
+  định. Không dữ liệu cá nhân, không id tài khoản. Điều khoản dữ liệu của free tier vì vậy chấp nhận được.
+- **Nhận gì:** chữ Hán, pinyin, nghĩa Việt kèm mốc thời gian, chỉ để điền bảng nháp. Người vận hành sửa
+  rồi gửi duyệt; duyệt và xuất bản không đổi. Hệ thống không tải video hay phụ đề của YouTube.
+- **Cách gọi:** Interactions API nhận link YouTube làm đầu vào `video`, `resolution: low`, trả JSON theo
+  schema, có stream (<https://ai.google.dev/gemini-api/docs/video-understanding>,
+  <https://ai.google.dev/gemini-api/docs/media-resolution>,
+  <https://ai.google.dev/gemini-api/docs/structured-output>, đọc 22/12/2026). Tính năng link YouTube đang
+  ở bản preview; free tier tối đa 8 giờ video mỗi ngày; chỉ video công khai.
+- **Giới hạn:** cờ `VIDEO_SUBTITLE_DRAFT_ENABLED` mặc định tắt; 10 lượt/giờ/admin; 170 giây cho provider.
+  Lượt này **không** tính vào `AI_PROJECT_DAILY_CAP`, `AI_PROJECT_PER_MINUTE_CAP` và không theo kill
+  switch của chat, nhưng dùng chung key nên vẫn ăn vào hạn mức thật của project.
+- **Log:** một dòng gồm kết quả, số lần gọi, số dòng, thời gian và khi lỗi là `upstream=<HTTP>:<tên lỗi của
+  provider>`; không link, không nội dung phụ đề.
+- **Chưa xác minh** (chưa gọi Gemini thật): `gemini-3.5-flash-lite` đọc link YouTube (tài liệu không nêu
+  đích danh model này), độ đúng của mốc thời gian, và mã lỗi khi video riêng tư hoặc không tồn tại (tài
+  liệu không ghi; adapter coi `invalid_request`, `not_found`, `permission_denied` là
+  `video_unsupported`, trừ khi lời lỗi nhắc tới key, model, project hay schema; đoán sai thì xem
+  `upstream` trong log của `rag-api`).
 
 ## Phải kiểm lại trước bảo vệ
 

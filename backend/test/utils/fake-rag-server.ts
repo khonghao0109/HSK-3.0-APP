@@ -24,8 +24,8 @@ export type FakeRagStep =
   /** One RagEvent, written as an SSE `data:` line. */
   | { type: string; [key: string]: unknown }
   | { wait: number }
-  /** Answer this HTTP status with no stream; only as the first step. */
-  | { status: number; location?: string }
+  /** Answer this HTTP status with JSON, no stream; only as the first step. */
+  | { status: number; location?: string; json?: unknown }
   | { raw: string }
   /** Keep the stream open until the caller goes away. */
   | 'hang'
@@ -121,7 +121,7 @@ export class FakeRagServer {
           ? { location: first.location }
           : {}),
       });
-      response.end('{}');
+      response.end(JSON.stringify(first.json ?? {}));
       return;
     }
     response.writeHead(200, { 'content-type': 'text/event-stream' });

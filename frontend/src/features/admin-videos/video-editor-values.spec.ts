@@ -4,6 +4,7 @@ import {
   applyWordTags,
   callVideoApi,
   checkLines,
+  draftErrorMessage,
   formatTime,
   metadataBody,
   parseTime,
@@ -198,6 +199,26 @@ describe('video editor values', () => {
       'Thao tác tạm thời không khả dụng. Hãy thử lại.',
     );
   });
+
+  it.each([
+    [503, 'VIDEO_SUBTITLE_DRAFT_DISABLED', 'Tính năng chưa bật'],
+    [503, 'AI_DISABLED', 'chưa được cấu hình đúng'],
+    [503, 'AI_PROVIDER_BUSY', 'đang bận'],
+    [504, 'VIDEO_SUBTITLE_DRAFT_TIMEOUT', 'quá lâu'],
+    // A proxy in front of the site gives up without a JSON body.
+    [524, undefined, 'quá lâu'],
+    [504, undefined, 'quá lâu'],
+    [422, 'VIDEO_UNSUPPORTED', 'không đọc được video'],
+    [422, 'VIDEO_SUBTITLES_INVALID', 'Không tìm thấy lời tiếng Trung'],
+    [422, 'VIDEO_URL_INVALID', 'URL YouTube không hợp lệ'],
+    [429, 'TOO_MANY_REQUESTS', '10 lần mỗi giờ'],
+    [503, undefined, 'tạm thời không khả dụng'],
+  ])(
+    'explains a failed subtitle draft: %i %s (M3.8d)',
+    (status, code, text) => {
+      expect(draftErrorMessage(status, code)).toContain(text);
+    },
+  );
 
   it('builds the metadata body or names the first field to fix', () => {
     const input = {

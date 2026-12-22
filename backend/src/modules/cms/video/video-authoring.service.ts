@@ -56,7 +56,7 @@ import {
   VideoWordTag,
   VideoWordTagLookup,
 } from './video-word-tags';
-import { parseYoutubeVideoId } from './youtube-url';
+import { requireYoutubeVideoId } from './youtube-url';
 
 const VIDEO_ADMIN_SELECT = {
   id: true,
@@ -860,16 +860,8 @@ export class VideoAuthoringService {
 }
 
 function metadataOf(dto: CreateVideoDto): VideoMetadata {
-  const youtubeVideoId = parseYoutubeVideoId(dto.youtubeUrl);
-  if (!youtubeVideoId) {
-    throw new UnprocessableEntityException({
-      code: 'VIDEO_URL_INVALID',
-      message:
-        'Use a YouTube link like https://www.youtube.com/watch?v=… or https://youtu.be/….',
-    });
-  }
   return {
-    youtubeVideoId,
+    youtubeVideoId: requireYoutubeVideoId(dto.youtubeUrl),
     title: dto.title,
     channel: dto.channel ?? null,
     description: dto.description ?? null,
