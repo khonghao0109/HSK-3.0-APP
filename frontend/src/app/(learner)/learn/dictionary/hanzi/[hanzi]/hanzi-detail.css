@@ -144,6 +144,13 @@
 .learner-app .hz-page .is-next {
   fill: var(--sand-300);
 }
+.learner-app .hz-page .hz-anim {
+  fill: none;
+  stroke: var(--action-danger);
+  stroke-width: 160;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .learner-app .hz-acts {
   gap: var(--sp-3);
 }
@@ -243,6 +250,9 @@
   }
   .learner-app .hz-page .is-now {
     fill: Highlight;
+  }
+  .learner-app .hz-page .hz-anim {
+    stroke: Highlight;
   }
   .learner-app .hz-page .is-next {
     fill: GrayText;

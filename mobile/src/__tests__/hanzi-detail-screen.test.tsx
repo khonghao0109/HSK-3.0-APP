@@ -1,5 +1,5 @@
 /** Chi tiết Hán tự (M3.4d; mockup hanzi.html without Cấu trúc and Phân tích cấu tạo, which have no data). */
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Animated } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -151,6 +151,69 @@ describe('Chi tiết Hán tự', () => {
     await act(async () => void jest.advanceTimersByTime(STROKE_STEP_MS * 5));
     expect(board()).toMatch(/^Nét 1/);
     expect(screen.queryByText(/Đã phát xong/)).toBeNull();
+  });
+
+  describe('along the brush path (Q570)', () => {
+    // Brush paths of 600 units: a dash of 760 with the round caps.
+    const WITH_MEDIANS = { ...HAO, medians: [700, 500, 300].map((y) => [[200, y + 20], [800, y + 20]]) };
+    const count = (id: string) => screen.queryAllByTestId(id).length;
+    beforeEach(() => {
+      answer = () => ok(WITH_MEDIANS);
+    });
+
+    it('draws each stroke along its median, clipped to the stroke, for the step of 800 ms', async () => {
+      const timing = jest.spyOn(Animated, 'timing');
+      await show();
+      expect(count('anim')).toBe(0);
+      jest.useFakeTimers();
+      await press('Phát hoạt hình');
+      expect(count('anim-clip')).toBe(1);
+      const brush = screen.getByTestId('anim');
+      expect(brush.props.d).toBe('M 200 720 L 800 720');
+      expect(brush.props.strokeDasharray).toEqual([760, 760]);
+      expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ toValue: 0, duration: STROKE_STEP_MS, useNativeDriver: false }));
+      // The stroke being drawn is not shown whole underneath.
+      expect(['done', 'now', 'next'].map((state) => count(`hanzi-stroke-${state}`))).toEqual([0, 0, 3]);
+      await act(async () => void jest.advanceTimersByTime(STROKE_STEP_MS));
+      expect(screen.getByTestId('anim').props.d).toBe('M 200 520 L 800 520');
+      expect(['done', 'now', 'next'].map((state) => count(`hanzi-stroke-${state}`))).toEqual([1, 0, 2]);
+      await act(async () => void jest.advanceTimersByTime(STROKE_STEP_MS));
+      await act(async () => void jest.advanceTimersByTime(STROKE_STEP_MS));
+      expect(count('anim')).toBe(0);
+      expect(['done', 'now', 'next'].map((state) => count(`hanzi-stroke-${state}`))).toEqual([2, 1, 0]);
+      timing.mockRestore();
+    });
+
+    it('"Dừng hoạt hình", a tap on a stroke and leaving stop the drawing', async () => {
+      const stop = jest.fn();
+      const timing = jest.spyOn(Animated, 'timing').mockReturnValue({ start: jest.fn(), stop, reset: jest.fn() });
+      await show();
+      jest.useFakeTimers();
+      await press('Phát hoạt hình');
+      await press('Dừng hoạt hình');
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(count('anim')).toBe(0);
+      await press('Phát hoạt hình');
+      await press('Nét 2');
+      expect(stop).toHaveBeenCalledTimes(2);
+      expect(count('anim')).toBe(0);
+      expect(board()).toMatch(/^Nét 2/);
+      await press('Phát hoạt hình');
+      await act(async () => void screen.unmount());
+      expect(stop).toHaveBeenCalledTimes(3);
+      timing.mockRestore();
+    });
+
+    it('with reduced motion shows every stroke at once and draws nothing', async () => {
+      reduced = true;
+      const timing = jest.spyOn(Animated, 'timing');
+      await show();
+      await press('Phát hoạt hình');
+      expect(count('anim')).toBe(0);
+      expect(timing).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ duration: STROKE_STEP_MS }));
+      expect(board()).toMatch(/^Nét 3/);
+      timing.mockRestore();
+    });
   });
 
   it('reads a toast out on iOS', async () => {
