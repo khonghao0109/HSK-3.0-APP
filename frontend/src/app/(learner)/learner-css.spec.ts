@@ -1119,6 +1119,24 @@ describe('L-P13: video pages', () => {
       'prefers-reduced-motion: no-preference',
     );
   });
+  it('slide the lines box only when motion is allowed, and keep it in its own scroll (Q574)', () => {
+    const of = (prop: string) =>
+      decls.filter(
+        ({ selector, decl }) =>
+          selector === '.learner-app .vid-lines__list' && decl.startsWith(prop),
+      );
+    const smooth = of('scroll-behavior');
+    expect(smooth.map(({ decl }) => decl)).toEqual(['scroll-behavior: smooth']);
+    expect(smooth[0]?.atRules.join(' ')).toContain(
+      'prefers-reduced-motion: no-preference',
+    );
+    expect(of('overflow-y').map(({ decl }) => decl)).toEqual([
+      'overflow-y: auto',
+    ]);
+    expect(of('overscroll-behavior').map(({ decl }) => decl)).toEqual([
+      'overscroll-behavior: contain',
+    ]);
+  });
 });
 
 describe('L-P14: assistant', () => {

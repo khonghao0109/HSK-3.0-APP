@@ -8,7 +8,9 @@ import { levelLabel } from '@/features/learner-home/level-label';
 
 import { VideoShadowing } from './video-shadowing';
 import {
+  centerScrollTop,
   lineIndexAt,
+  recentlyScrolled,
   splitLineTimed,
   thumbChars,
   tokenStateAt,
@@ -71,6 +73,8 @@ export function VideoPlayer({ video }: { video: LearnerVideoDetail }) {
   const lastReadMs = useRef(0);
   const attemptRef = useRef(0);
   const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const linesRef = useRef<HTMLOListElement>(null);
+  const userScrolledAt = useRef(-Infinity);
   const duration = videoDuration(video.subtitleDurationMs);
   const watchUrl = youtubeWatchUrl(video.youtubeVideoId);
   const index = lineIndexAt(video.lines, timeMs);
@@ -85,6 +89,21 @@ export function VideoPlayer({ video }: { video: LearnerVideoDetail }) {
         : [],
     [line, video.words],
   );
+
+  // Q574: the line being played goes to the middle of the lines box, unless the learner just scrolled it.
+  useEffect(() => {
+    const box = linesRef.current;
+    const item = box?.children[index];
+    if (!box || !(item instanceof HTMLElement)) return;
+    if (recentlyScrolled(userScrolledAt.current, Date.now())) return;
+    // Only the box scrolls (scrollIntoView would move the page too); videos.css makes it smooth unless motion is reduced.
+    box.scrollTop = centerScrollTop({
+      itemTop: item.offsetTop,
+      itemHeight: item.offsetHeight,
+      viewHeight: box.clientHeight,
+      contentHeight: box.scrollHeight,
+    });
+  }, [index]);
 
   useEffect(
     () => () => {
@@ -214,6 +233,10 @@ export function VideoPlayer({ video }: { video: LearnerVideoDetail }) {
     setTimeMs(target.startMs);
     lastReadMs.current = target.startMs;
     if (loopLine !== null) setLoopLine(lineIndex);
+  }
+
+  function markUserScroll() {
+    userScrolledAt.current = Date.now();
   }
 
   function changeRate(value: number) {
@@ -387,7 +410,16 @@ export function VideoPlayer({ video }: { video: LearnerVideoDetail }) {
           <h2 className="w-h3" id="lines-title">
             Các câu trong video
           </h2>
-          <ol className="vid-lines__list">
+          {/* Q574: a box of its own that scrolls; focusable so the keyboard can scroll it. */}
+          <ol
+            className="vid-lines__list"
+            ref={linesRef}
+            tabIndex={0}
+            aria-labelledby="lines-title"
+            onWheel={markUserScroll}
+            onTouchMove={markUserScroll}
+            onKeyDown={markUserScroll}
+          >
             {video.lines.map((entry, lineIndex) => (
               <li key={`${entry.startMs}-${lineIndex}`}>
                 <button

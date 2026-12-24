@@ -399,6 +399,14 @@
   padding: 0;
   list-style: none;
 }
+.learner-app .vid-lines__list {
+  /* Q574: hundreds of lines scroll in their own box (at least ~6 lines), not the page. */
+  position: relative;
+  max-height: max(60vh, 22rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-md);
+}
 .learner-app .vid-lines__item {
   display: flex;
   gap: var(--sp-3);
@@ -555,6 +563,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .learner-app .vid-card {
     transition: transform var(--dur) var(--lp-ease);
+  }
+  /* Q574: the lines box slides to the line being played; with reduced motion it jumps. */
+  .learner-app .vid-lines__list {
+    scroll-behavior: smooth;
   }
   .learner-app .vid-chip {
     transition:

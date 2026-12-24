@@ -209,3 +209,16 @@ export function sentenceWords<Word extends { hanzi: string }>(line: { startMs: n
   });
   return [...new Set(found)];
 }
+
+/** Q574 (as on the web): after the learner scrolls the lines box, it is not moved for them for this long. */
+export const USER_SCROLL_HOLD_MS = 4000;
+
+/** Q574: the box scroll that puts a line in its middle, clamped to what the box can scroll. */
+export function centerScrollTop(box: { itemTop: number; itemHeight: number; viewHeight: number; contentHeight: number }): number {
+  const max = Math.max(0, box.contentHeight - box.viewHeight);
+  const top = box.itemTop + box.itemHeight / 2 - box.viewHeight / 2;
+  return Math.round(Math.min(max, Math.max(0, top)));
+}
+
+/** Q574: whether the learner scrolled the lines box too recently for it to follow the video. */
+export const recentlyScrolled = (lastUserScrollMs: number, nowMs: number) => nowMs - lastUserScrollMs < USER_SCROLL_HOLD_MS;

@@ -277,6 +277,36 @@ describe('VideoPlayer (M3.8b C3)', () => {
     expect(first?.isConnected).toBe(false);
   });
 
+  it('scrolls only the lines box to centre the line being played, unless the learner just scrolled it (Q574)', async () => {
+    await start();
+    const box = screen.getByRole('list', { name: 'Các câu trong video' });
+    expect(box).toHaveAttribute('tabindex', '0');
+    // jsdom has no layout: give the box and the second line their geometry.
+    const scrolled: number[] = [];
+    Object.defineProperties(box, {
+      scrollTop: { set: (top: number) => scrolled.push(top), get: () => 0 },
+      clientHeight: { value: 300 },
+      scrollHeight: { value: 2000 },
+    });
+    Object.defineProperties(box.children[1]!, {
+      offsetTop: { value: 500 },
+      offsetHeight: { value: 40 },
+    });
+    const pageScroll = vi.fn();
+    vi.stubGlobal('scrollTo', pageScroll);
+    await playAt(5.5);
+    expect(scrolled).toEqual([370]);
+    // The learner scrolls the box: the next lines do not move it for 4 s.
+    fireEvent.wheel(box);
+    await playAt(1.5);
+    await playAt(5.5);
+    expect(scrolled).toEqual([370]);
+    await act(async () => vi.advanceTimersByTimeAsync(4000));
+    await playAt(1.5);
+    expect(scrolled).toEqual([370, 0]);
+    expect(pageScroll).not.toHaveBeenCalled();
+  });
+
   it('loops the current line and changes speed among the rates the video has', async () => {
     await start();
     await playAt(1.5);

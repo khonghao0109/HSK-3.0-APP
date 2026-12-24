@@ -1,7 +1,7 @@
 /** Video list and player (M3.8b C4; mockups mobile/videos.html, video-player.html; Q472, Q473, Q436). */
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ComponentType } from 'react';
-import { AppState, type AppStateStatus, Linking, Platform, StyleSheet } from 'react-native';
+import { AccessibilityInfo, AppState, type AppStateStatus, Linking, Platform, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import VideoListScreen from '../app/videos/index';
@@ -217,14 +217,20 @@ describe('the video player', () => {
   // The jest AppState returns no subscription: each player test gets one, removed again after the test.
   const listeners = new Set<(state: AppStateStatus) => void>();
   let appState: jest.SpyInstance | null = null;
+  let reduceMotion: jest.SpyInstance | null = null;
   beforeEach(() => {
+    // jest-expo's AccessibilityInfo answers nothing; the lines box asks it (Q574).
+    reduceMotion = jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     listeners.clear();
     appState = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
       listeners.add(listener);
       return { remove: () => listeners.delete(listener) };
     });
   });
-  afterEach(() => appState?.mockRestore());
+  afterEach(() => {
+    appState?.mockRestore();
+    reduceMotion?.mockRestore();
+  });
   const start = async () => {
     await show(VideoScreen);
     await press('Phát video');
@@ -365,6 +371,50 @@ describe('the video player', () => {
     await act(async () => void fireEvent.press(mode('Cả video')));
     expect(listed()).toEqual(['你好', '老师']);
     expect(screen.getByText('3 từ')).toBeTruthy();
+  });
+
+    describe('the lines box (Q574)', () => {
+    const spies: jest.SpyInstance[] = [];
+    const lay = async (reduced: boolean) => {
+      reduceMotion?.mockResolvedValue(reduced);
+      const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
+      spies.push(scrollTo);
+      await start();
+      const box = screen.getByTestId('video-lines');
+      expect(box.props.nestedScrollEnabled).toBe(true);
+      // No layout in jest: the box, its content and the second line get their geometry.
+      await act(async () => void fireEvent(box, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 300 } } }));
+      await act(async () => void fireEvent(box, 'contentSizeChange', 360, 2000));
+      await act(async () => void fireEvent(screen.getByTestId('video-line-1'), 'layout', { nativeEvent: { layout: { x: 0, y: 500, width: 360, height: 40 } } }));
+      return { box, scrollTo };
+    };
+    // Fake timers move Date.now forward only, as React's scheduler needs.
+    beforeEach(() => jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] }));
+    afterEach(() => {
+      jest.useRealTimers();
+      spies.splice(0).forEach((spy) => spy.mockRestore());
+    });
+
+    it('scrolls only the lines box to centre the line being played, unless the learner just scrolled it', async () => {
+      const { box, scrollTo } = await lay(false);
+      await say({ type: 'time', ms: 3100 });
+      expect(scrollTo.mock.calls).toEqual([[{ y: 370, animated: true }]]);
+      // The learner drags the box: the next lines do not move it for 4 s.
+      await act(async () => void fireEvent(box, 'scrollBeginDrag'));
+      await say({ type: 'time', ms: 1500 });
+      await say({ type: 'time', ms: 3100 });
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      await act(async () => void jest.advanceTimersByTime(4000));
+      await say({ type: 'time', ms: 1500 });
+      await say({ type: 'time', ms: 3100 });
+      expect(scrollTo.mock.calls.at(-1)).toEqual([{ y: 370, animated: true }]);
+    });
+
+    it('jumps instead of sliding when the phone reduces motion', async () => {
+      const { scrollTo } = await lay(true);
+      await say({ type: 'time', ms: 3100 });
+      expect(scrollTo.mock.calls.at(-1)).toEqual([{ y: 370, animated: false }]);
+    });
   });
 
     it('drops a message that does not match the schema', async () => {
