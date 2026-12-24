@@ -4,7 +4,7 @@
  * speed, shadowing (record and play back on the phone, no score), and the words of the video with "Lưu để ôn".
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,6 +39,9 @@ import {
   playerCommand,
   PLAYER_ERROR_TEXT,
   playerHtml,
+  sentenceWords,
+  splitLineTimed,
+  tokenStateAt,
   watchUrl,
   youtubeLink,
 } from '../../video/player-bridge';
@@ -162,6 +165,7 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
   const lines = video.lines;
   const current = lineAt(lines, ms);
   const line = current >= 0 ? lines[current] : null;
+  const tokens = useMemo(() => (line ? splitLineTimed(line, video.words.map((word) => word.hanzi)) : []), [line, video.words]);
   const send = (command: 'play' | 'pause' | 'seek' | 'rate', value?: number) => web.current?.injectJavaScript(playerCommand(command, value));
   // Leaving the screen or the app pauses the video; coming back never plays it by itself.
   const focused = useRef(true);
@@ -296,7 +300,17 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
               ? SUBTITLES.map(({ key }) =>
                   line[key] ? (
                     <Text key={key} style={[key === 'hanzi' ? styles.subHan : styles.subText, key !== main && styles.subDim]}>
-                      {line[key]}
+                      {/* Q572: nested Text stays one text for the screen reader; a dimmed hanzi line is not highlighted (contrast). */}
+                      {key === 'hanzi' && main === 'hanzi'
+                        ? tokens.map((token, index) => {
+                            const state = tokenStateAt(token, line, ms);
+                            return (
+                              <Text key={index} style={state === 'now' ? styles.subNow : state === 'next' ? styles.subNext : undefined}>
+                                {token.text}
+                              </Text>
+                            );
+                          })
+                        : line[key]}
                     </Text>
                   ) : null,
                 )
@@ -400,7 +414,7 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
               </>
             ) : null}
 
-            <Words words={video.words} announce={announce} whileSaving={whileSaving} />
+            <Words words={video.words} line={line} announce={announce} whileSaving={whileSaving} />
             <ReportButton target={{ targetType: 'video', targetId: video.id }} label={video.title} onDone={announce} />
           </View>
         </View>
@@ -428,10 +442,24 @@ function Tool({ icon, label, selected, disabled, onPress }: { icon: IconName; la
   );
 }
 
-/** "Từ vựng trong video": chips of the levels present (mockup); a word without `wordId` shows its hanzi only (Q467). */
-function Words({ words, announce, whileSaving }: { words: VideoWord[]; announce: (text: string) => void; whileSaving: SaveWrapper }) {
+/**
+ * "Từ vựng trong video": chips of the levels present (mockup); a word without `wordId` shows its hanzi only (Q467).
+ * Q573: "Câu đang phát" lists only the words of `line`, the line on screen.
+ */
+function Words({
+  words,
+  line,
+  announce,
+  whileSaving,
+}: {
+  words: VideoWord[];
+  line: VideoDetail['lines'][number] | null;
+  announce: (text: string) => void;
+  whileSaving: SaveWrapper;
+}) {
   const styles = useStyles();
   const session = useSession();
+  const [byLine, setByLine] = useState(false);
   const [level, setLevel] = useState<string | null>(null);
   // By wordId and here, not in a row: two rows can be one Word, and a row unmounts while the level filter hides it.
   const [saved, setSaved] = useState<Record<number, boolean>>({});
@@ -455,14 +483,25 @@ function Words({ words, announce, whileSaving }: { words: VideoWord[]; announce:
   };
   if (words.length === 0) return null;
   const codes = [...new Set(words.flatMap((word) => (word.levelCode ? [word.levelCode] : [])))].sort();
-  const shown = level === null ? words : words.filter((word) => word.levelCode === level);
+  const pool = !byLine ? words : line ? sentenceWords(line, words) : [];
+  const shown = level === null ? pool : pool.filter((word) => word.levelCode === level);
+  const [empty, emptyText] =
+    byLine && !line
+      ? ['Chưa phát tới câu nào', 'Phát video để xem từ vựng của câu đang phát.']
+      : pool.length === 0
+        ? ['Câu này không có từ trong danh sách', 'Chọn "Cả video" để xem mọi từ vựng của video.']
+        : ['Không có từ ở cấp này', 'Chọn cấp HSK khác để xem từ vựng có trong video.'];
   return (
     <>
       <View style={styles.head}>
         <Text accessibilityRole="header" style={styles.h2}>
           Từ vựng trong video
         </Text>
-        <Text style={styles.muted}>{`${words.length} từ`}</Text>
+        <Text style={styles.muted}>{`${pool.length} từ`}</Text>
+      </View>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Phạm vi từ vựng" style={styles.row}>
+        <ExamChip label="Cả video" checked={!byLine} onPress={() => setByLine(false)} />
+        <ExamChip label="Câu đang phát" checked={byLine} onPress={() => setByLine(true)} />
       </View>
       <View accessibilityRole="radiogroup" accessibilityLabel="Lọc từ vựng theo cấp HSK" style={styles.row}>
         <ExamChip label="Tất cả" checked={level === null} onPress={() => setLevel(null)} />
@@ -471,7 +510,7 @@ function Words({ words, announce, whileSaving }: { words: VideoWord[]; announce:
         ))}
       </View>
       {shown.length === 0 ? (
-        <StateBlock icon="book" title="Không có từ ở cấp này" text="Chọn cấp HSK khác để xem từ vựng có trong video." />
+        <StateBlock icon="book" title={empty} text={emptyText} />
       ) : (
         shown.map((word) => (
           <View key={word.hanzi} style={styles.word}>
@@ -532,6 +571,8 @@ const useStyles = makeStyles(({ color, semantic }) => ({
   subHan: { ...hanText, fontSize: 20, lineHeight: 30, color: color.paper },
   subText: { fontFamily: font.sans, fontSize: fontSize.sm, color: player.textSoft },
   subDim: { opacity: 0.55 },
+  subNow: { color: player.textNow },
+  subNext: { color: player.textNext },
   content: { gap: space[3], padding: space[4] },
   h1: { fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
   h2: { marginTop: space[2], fontFamily: font.sansBold, fontSize: fontSize.lg, color: semantic.textStrong },
