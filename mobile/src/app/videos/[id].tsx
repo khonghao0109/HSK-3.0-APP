@@ -5,7 +5,7 @@
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
+import { AppState, Linking, Platform, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { PressScale } from '../../ui/press-scale';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
@@ -31,14 +31,17 @@ import { ReportButton } from '../../ui/report-dialog';
 import { ScreenState, StateBlock } from '../../ui/screen-state';
 import { useToast } from '../../ui/toast';
 import { useAnnounce } from '../../ui/use-announce';
+import { useReducedMotion } from '../../ui/use-reduced-motion';
 import { durationLabel, tileText, VideoTile } from '../../ui/video-tile';
 import {
+  centerScrollTop,
   lineAt,
   parsePlayerMessage,
   PLAYER_ORIGIN,
   playerCommand,
   PLAYER_ERROR_TEXT,
   playerHtml,
+  recentlyScrolled,
   sentenceWords,
   splitLineTimed,
   tokenStateAt,
@@ -165,6 +168,18 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
   const lines = video.lines;
   const current = lineAt(lines, ms);
   const line = current >= 0 ? lines[current] : null;
+  // Q574: the lines scroll in a box of their own, which follows the line being played unless the learner just dragged it.
+  const linesBox = useRef<ScrollViewInstance>(null);
+  const rows = useRef<{ y: number; height: number }[]>([]);
+  const box = useRef({ view: 0, content: 0 });
+  const draggedAt = useRef(-Infinity);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    const row = rows.current[current];
+    if (!row || recentlyScrolled(draggedAt.current, Date.now())) return;
+    const y = centerScrollTop({ itemTop: row.y, itemHeight: row.height, viewHeight: box.current.view, contentHeight: box.current.content });
+    linesBox.current?.scrollTo({ y, animated: reduced === false });
+  }, [current, reduced]);
   const tokens = useMemo(() => (line ? splitLineTimed(line, video.words.map((word) => word.hanzi)) : []), [line, video.words]);
   const send = (command: 'play' | 'pause' | 'seek' | 'rate', value?: number) => web.current?.injectJavaScript(playerCommand(command, value));
   // Leaving the screen or the app pauses the video; coming back never plays it by itself.
@@ -397,20 +412,38 @@ function Player({ video, whileSaving }: { video: VideoDetail; whileSaving: SaveW
                 <Text accessibilityRole="header" style={styles.h2}>
                   Các câu trong video
                 </Text>
-                {lines.map((item, index) => (
-                  <PressScale
-                    key={`${item.startMs}-${index}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Phát từ câu ${index + 1}: ${item.hanzi}`}
-                    accessibilityState={{ selected: index === current, disabled: !live }}
-                    disabled={!live}
-                    onPress={() => seekTo(index)}
-                    style={[styles.lineRow, index === current && styles.lineOn, !live && styles.off]}
-                  >
-                    <Text style={styles.muted}>{durationLabel(item.startMs)}</Text>
-                    <Text style={styles.lineHan}>{item.hanzi}</Text>
-                  </PressScale>
-                ))}
+                <ScrollView
+                  testID="video-lines"
+                  ref={linesBox}
+                  nestedScrollEnabled
+                  style={styles.linesBox}
+                  contentContainerStyle={styles.linesList}
+                  onLayout={(event) => (box.current.view = event.nativeEvent.layout.height)}
+                  onContentSizeChange={(_width, height) => (box.current.content = height)}
+                  onScrollBeginDrag={() => (draggedAt.current = Date.now())}
+                >
+                  {lines.map((item, index) => (
+                    <View
+                      key={`${item.startMs}-${index}`}
+                      testID={`video-line-${index}`}
+                      onLayout={(event) => {
+                        rows.current[index] = { y: event.nativeEvent.layout.y, height: event.nativeEvent.layout.height };
+                      }}
+                    >
+                      <PressScale
+                        accessibilityRole="button"
+                        accessibilityLabel={`Phát từ câu ${index + 1}: ${item.hanzi}`}
+                        accessibilityState={{ selected: index === current, disabled: !live }}
+                        disabled={!live}
+                        onPress={() => seekTo(index)}
+                        style={[styles.lineRow, index === current && styles.lineOn, !live && styles.off]}
+                      >
+                        <Text style={styles.muted}>{durationLabel(item.startMs)}</Text>
+                        <Text style={styles.lineHan}>{item.hanzi}</Text>
+                      </PressScale>
+                    </View>
+                  ))}
+                </ScrollView>
               </>
             ) : null}
 
@@ -603,6 +636,10 @@ const useStyles = makeStyles(({ color, semantic }) => ({
   speed: { minWidth: MIN_TOUCH + 4, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, borderWidth: 1, borderColor: semantic.borderDefault, backgroundColor: semantic.surfaceCard },
   speedOn: { borderColor: semantic.actionPrimary, backgroundColor: semantic.actionPrimary },
   speedTextOn: { color: semantic.onAction },
+  // About 8 lines; the rest scroll inside.
+  linesBox: { flexGrow: 0, maxHeight: 360 },
+  // The gap the rows had in `content` before they had a box.
+  linesList: { gap: space[3] },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: MIN_TOUCH, paddingHorizontal: space[3], borderRadius: radius.sm },
   lineOn: { backgroundColor: color.jade50 },
   lineHan: { ...hanText, flex: 1, fontSize: fontSize.base, color: semantic.textStrong },

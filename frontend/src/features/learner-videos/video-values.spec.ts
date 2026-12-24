@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  centerScrollTop,
   lineIndexAt,
+  recentlyScrolled,
   sentenceWords,
   splitLineTimed,
   thumbChars,
@@ -176,5 +178,24 @@ describe('sentenceWords (Q573)', () => {
     expect(
       sentenceWords({ startMs: 0, endMs: 1000, hanzi: '谢谢！' }, words),
     ).toEqual([]);
+  });
+});
+
+describe('lines box scroll (Q574)', () => {
+  const box = { itemHeight: 40, viewHeight: 300, contentHeight: 2000 };
+
+  it('puts the line in the middle of the box, clamped to the top and the bottom', () => {
+    expect(centerScrollTop({ ...box, itemTop: 500 })).toBe(370);
+    expect(centerScrollTop({ ...box, itemTop: 40 })).toBe(0);
+    expect(centerScrollTop({ ...box, itemTop: 1960 })).toBe(1700);
+    expect(centerScrollTop({ ...box, itemTop: 100, contentHeight: 200 })).toBe(
+      0,
+    );
+  });
+
+  it('holds off for 4 seconds after the learner scrolled the box', () => {
+    expect(recentlyScrolled(-Infinity, 10_000)).toBe(false);
+    expect(recentlyScrolled(10_000, 13_999)).toBe(true);
+    expect(recentlyScrolled(10_000, 14_000)).toBe(false);
   });
 });
