@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Icon } from '@/components/ui/icon';
 import { ReportContentButton } from '@/features/content-report/report-dialog';
@@ -9,7 +9,9 @@ import { levelLabel } from '@/features/learner-home/level-label';
 import { VideoShadowing } from './video-shadowing';
 import {
   lineIndexAt,
+  splitLineTimed,
   thumbChars,
+  tokenStateAt,
   videoDuration,
   youtubeWatchUrl,
   type LearnerVideoDetail,
@@ -73,6 +75,16 @@ export function VideoPlayer({ video }: { video: LearnerVideoDetail }) {
   const watchUrl = youtubeWatchUrl(video.youtubeVideoId);
   const index = lineIndexAt(video.lines, timeMs);
   const line = index >= 0 ? video.lines[index] : undefined;
+  const tokens = useMemo(
+    () =>
+      line
+        ? splitLineTimed(
+            line,
+            video.words.map((word) => word.hanzi),
+          )
+        : [],
+    [line, video.words],
+  );
 
   useEffect(
     () => () => {
@@ -311,7 +323,18 @@ export function VideoPlayer({ video }: { video: LearnerVideoDetail }) {
               className={`vid-subline vid-subline__cn${lang === 'han' ? ' is-on' : ''}`}
               lang="zh-Hans"
             >
-              {line?.hanzi ?? '—'}
+              {line
+                ? // Q572: only data-karaoke changes per token, so the live region is not read again;
+                  // a new line replaces every span, so the whole line is read.
+                  tokens.map((token, tokenIndex) => (
+                    <span
+                      key={`${index}-${tokenIndex}`}
+                      data-karaoke={tokenStateAt(token, line, timeMs)}
+                    >
+                      {token.text}
+                    </span>
+                  ))
+                : '—'}
             </p>
             <p
               className={`vid-subline vid-subline__py${lang === 'pinyin' ? ' is-on' : ''}`}
@@ -395,7 +418,7 @@ export function VideoPlayer({ video }: { video: LearnerVideoDetail }) {
           </span>
           {video.channel ? <span>{video.channel}</span> : null}
         </p>
-        <VideoWords words={video.words} />
+        <VideoWords words={video.words} line={line} />
         <ReportContentButton
           target={{ targetType: 'video', targetId: video.id }}
           label={video.title}

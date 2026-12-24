@@ -132,8 +132,8 @@ afterEach(() => {
 });
 
 /** Presses "Phát video", answers the API load with the fake player, and plays. */
-async function start() {
-  render(<VideoPlayer video={video} />);
+async function start(shown: LearnerVideoDetail = video) {
+  render(<VideoPlayer video={shown} />);
   fireEvent.click(screen.getByRole('button', { name: 'Phát video' }));
   await act(async () => {
     Reflect.set(window, 'YT', {
@@ -216,6 +216,65 @@ describe('VideoPlayer (M3.8b C3)', () => {
     );
     expect(player.seekTo).toHaveBeenLastCalledWith(5, true);
     expect(subtitle).toHaveTextContent('谢谢xièxieCảm ơn');
+  });
+
+  it('highlights the word being read without changing the text of the live region (Q572)', async () => {
+    await start({
+      ...video,
+      lines: [
+        {
+          startMs: 1000,
+          endMs: 4000,
+          hanzi: '你好，谢谢老师',
+          pinyin: 'nǐ hǎo, xièxie lǎoshī',
+          meaningVi: 'Chào, cảm ơn thầy',
+        },
+        {
+          startMs: 5000,
+          endMs: 6000,
+          hanzi: '你好老师',
+          pinyin: 'nǐ hǎo lǎoshī',
+          meaningVi: 'Chào thầy',
+        },
+      ],
+    });
+    const subtitle = screen.getByTestId('video-subtitle');
+    expect(subtitle).toHaveAttribute('aria-live', 'polite');
+    const state = (karaoke: string) =>
+      [...subtitle.querySelectorAll(`[data-karaoke="${karaoke}"]`)].map(
+        (span) => span.textContent,
+      );
+    await playAt(1.5);
+    expect(state('now')).toEqual(['你好']);
+    expect(state('next')).toEqual(['，', '谢谢', '老', '师']);
+    const text = subtitle.textContent;
+    const changes: MutationRecord[] = [];
+    const observer = new MutationObserver((records) =>
+      changes.push(...records),
+    );
+    observer.observe(subtitle, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+    await playAt(2.6);
+    observer.disconnect();
+    expect(state('past')).toEqual(['你好', '，']);
+    expect(state('now')).toEqual(['谢谢']);
+    expect(subtitle.textContent).toBe(text);
+    expect(changes.length).toBeGreaterThan(0);
+    expect(changes.every((change) => change.type === 'attributes')).toBe(true);
+    // Past the end of the line, kept on screen in the gap: nothing is highlighted.
+    await playAt(4.5);
+    expect(subtitle.querySelectorAll('[data-karaoke]')).toHaveLength(0);
+    expect(subtitle.textContent).toBe(text);
+    // A new line replaces every span, even one with the same text, so the whole line is read.
+    const first = subtitle.querySelector('span');
+    expect(first).toHaveTextContent('你好');
+    await playAt(5.2);
+    expect(state('now')).toEqual(['你好']);
+    expect(first?.isConnected).toBe(false);
   });
 
   it('loops the current line and changes speed among the rates the video has', async () => {
@@ -379,6 +438,48 @@ describe('VideoPlayer (M3.8b C3)', () => {
     player.unloadModule.mockClear();
     await act(async () => events.onApiChange({ target: player }));
     expect(player.unloadModule).toHaveBeenCalledWith('captions');
+  });
+
+  it('switches the words between the whole video and the line being played, with the level chips and the count (Q573)', async () => {
+    await start();
+    const words = screen.getByRole('region', { name: 'Từ vựng trong video' });
+    const listed = () =>
+      within(words)
+        .queryAllByRole('listitem')
+        .map((item) => item.querySelector('b')?.textContent);
+    const mode = (name: string) =>
+      within(
+        within(words).getByRole('group', { name: 'Phạm vi từ vựng' }),
+      ).getByRole('button', { name });
+    expect(mode('Cả video')).toHaveAttribute('aria-pressed', 'true');
+    expect(listed()).toEqual(['你好', '谢谢', '甪']);
+    expect(words).toHaveTextContent('3 từ');
+    fireEvent.click(mode('Câu đang phát'));
+    expect(mode('Câu đang phát')).toHaveAttribute('aria-pressed', 'true');
+    expect(listed()).toEqual([]);
+    expect(words).toHaveTextContent('Chưa phát tới câu nào');
+    expect(words).toHaveTextContent('0 từ');
+    await playAt(1.5);
+    expect(listed()).toEqual(['你好']);
+    expect(words).toHaveTextContent('1 từ');
+    // In the gap after a line, its words stay.
+    await playAt(4);
+    expect(listed()).toEqual(['你好']);
+    await playAt(5.5);
+    expect(listed()).toEqual(['谢谢']);
+    expect(
+      within(words).getByRole('button', { name: 'Đã lưu 谢谢' }),
+    ).toBeInTheDocument();
+    fireEvent.click(within(words).getByRole('button', { name: 'HSK 1' }));
+    expect(listed()).toEqual([]);
+    expect(words).toHaveTextContent('Không có từ ở cấp này');
+    expect(words).toHaveTextContent('0 từ');
+    fireEvent.click(within(words).getByRole('button', { name: 'HSK 2' }));
+    expect(listed()).toEqual(['谢谢']);
+    // The list changes with every line: it is never read out by itself.
+    expect(within(words).getByRole('list').closest('[aria-live]')).toBeNull();
+    fireEvent.click(mode('Cả video'));
+    expect(listed()).toEqual(['谢谢']);
   });
 
   it('saves and unsaves the word by its own wordId, and hides the button without one', async () => {

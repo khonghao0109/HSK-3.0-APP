@@ -11,7 +11,11 @@ import {
   isConsentRequiredResponse,
 } from '@/lib/api/learner-session-failure';
 
-import type { LearnerVideoWord } from './video-values';
+import {
+  sentenceWords,
+  type LearnerVideoLine,
+  type LearnerVideoWord,
+} from './video-values';
 
 const SAVE_FAILED = 'Chưa lưu được. Vui lòng thử lại.';
 
@@ -68,11 +72,24 @@ function SaveButton({
   );
 }
 
+const MODES = [
+  ['video', 'Cả video'],
+  ['line', 'Câu đang phát'],
+] as const;
+
 /**
  * "Từ vựng trong video" (mockups): chips of the levels present in this video;
  * a word without `wordId` (Chờ gắn, Q467) shows its hanzi only, no button.
+ * Q573: "Câu đang phát" lists only the words of `line`, the line on screen.
  */
-export function VideoWords({ words }: { words: LearnerVideoWord[] }) {
+export function VideoWords({
+  words,
+  line,
+}: {
+  words: LearnerVideoWord[];
+  line: LearnerVideoLine | undefined;
+}) {
+  const [mode, setMode] = useState<'video' | 'line'>('video');
   const [level, setLevel] = useState<string | null>(null);
   // Kept here, by wordId: a chip unmounts rows, and remounting must not reset a save.
   const [savedById, setSavedById] = useState<Record<number, boolean>>({});
@@ -81,9 +98,15 @@ export function VideoWords({ words }: { words: LearnerVideoWord[] }) {
       words.flatMap((word) => (word.levelCode ? [word.levelCode] : [])),
     ),
   ].sort();
-  const shown = level
-    ? words.filter((word) => word.levelCode === level)
-    : words;
+  const pool =
+    mode === 'video' ? words : line ? sentenceWords(line, words) : [];
+  const shown = level ? pool.filter((word) => word.levelCode === level) : pool;
+  const empty =
+    mode === 'line' && !line
+      ? 'Chưa phát tới câu nào'
+      : pool.length === 0
+        ? 'Câu này không có từ trong danh sách'
+        : 'Không có từ ở cấp này';
   return (
     <section
       className="vid-card-section w-card"
@@ -94,6 +117,18 @@ export function VideoWords({ words }: { words: LearnerVideoWord[] }) {
           Từ vựng trong video
         </h2>
         <span className="vid-fine">{shown.length} từ</span>
+      </div>
+      <div className="vid-seg" role="group" aria-label="Phạm vi từ vựng">
+        {MODES.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={mode === key}
+            onClick={() => setMode(key)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       <div
         className="vid-chips"
@@ -113,7 +148,7 @@ export function VideoWords({ words }: { words: LearnerVideoWord[] }) {
         ))}
       </div>
       {shown.length === 0 ? (
-        <p className="vid-fine">Không có từ ở cấp này</p>
+        <p className="vid-fine">{empty}</p>
       ) : (
         <ul className="vid-words">
           {shown.map((word) => (

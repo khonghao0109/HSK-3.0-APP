@@ -114,6 +114,9 @@ export const player = {
   band: color.navy950,
   text: color.paper,
   textSoft: color.navy100,
+  /** Q572 karaoke on the band: the word being read (6.9:1) and the words still to come (8.5:1 on navy950). */
+  textNow: color.jade500,
+  textNext: 'rgba(231, 235, 245, 0.72)',
   /** The round play button over the picture. */
   button: 'rgba(255, 255, 255, 0.92)',
   /** The play icon on that button. */

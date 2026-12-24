@@ -87,3 +87,92 @@ export function videosHref(levelCode: string | null, page = 1): string {
   const query = params.toString();
   return query ? `/learn/videos?${query}` : '/learn/videos';
 }
+
+/** One piece of a subtitle line with its estimated share of the line's time (Q572). */
+export type TimedToken = {
+  text: string;
+  startMs: number;
+  endMs: number;
+  /** False for punctuation and spaces: they take no time. */
+  isWord: boolean;
+};
+
+const HAN = /\p{Script=Han}/u;
+const ALNUM = /[\p{L}\p{N}]/u;
+
+/**
+ * Q572: the API times whole lines only, so the line's time is shared out by
+ * weight. Hanzi are matched longest-first against the video's words (else one
+ * by one); a run of digits or Latin letters weighs one hanzi; punctuation and
+ * spaces weigh nothing.
+ */
+export function splitLineTimed(
+  line: { startMs: number; endMs: number; hanzi: string },
+  words: readonly string[],
+): TimedToken[] {
+  const chars = [...line.hanzi];
+  const vocabulary = words
+    .map((word) => [...word])
+    .filter((word) => word.length > 0)
+    .sort((a, b) => b.length - a.length);
+  const pieces: { text: string; weight: number }[] = [];
+  for (let at = 0; at < chars.length;) {
+    const char = chars[at] ?? '';
+    let length = 1;
+    let weight = 1;
+    if (HAN.test(char)) {
+      const word = vocabulary.find((candidate) =>
+        candidate.every((part, offset) => chars[at + offset] === part),
+      );
+      if (word) length = weight = word.length;
+    } else {
+      const alnum = ALNUM.test(char);
+      const same = (next: string) =>
+        !HAN.test(next) && ALNUM.test(next) === alnum;
+      while (at + length < chars.length && same(chars[at + length] ?? ''))
+        length += 1;
+      if (!alnum) weight = 0;
+    }
+    pieces.push({ text: chars.slice(at, at + length).join(''), weight });
+    at += length;
+  }
+  const total = pieces.reduce((sum, piece) => sum + piece.weight, 0);
+  const span = Math.max(0, line.endMs - line.startMs);
+  const at = (done: number) =>
+    line.startMs + (total > 0 ? Math.round((span * done) / total) : 0);
+  let done = 0;
+  return pieces.map((piece) => {
+    const startMs = at(done);
+    done += piece.weight;
+    return {
+      text: piece.text,
+      startMs,
+      endMs: at(done),
+      isWord: piece.weight > 0,
+    };
+  });
+}
+
+/** Karaoke state of a token at `ms`; none outside the line (the line kept in a gap is not being read). */
+export function tokenStateAt(
+  token: TimedToken,
+  line: { startMs: number; endMs: number },
+  ms: number,
+): 'past' | 'now' | 'next' | undefined {
+  if (ms < line.startMs || ms >= line.endMs) return undefined;
+  if (ms >= token.endMs) return 'past';
+  return ms >= token.startMs ? 'now' : 'next';
+}
+
+/** Q573 "Câu đang phát": the video's words read in the line, in order and once each, by the Q572 split. */
+export function sentenceWords<Word extends { hanzi: string }>(
+  line: { startMs: number; endMs: number; hanzi: string },
+  words: readonly Word[],
+): Word[] {
+  const byHanzi = new Map(words.map((word) => [word.hanzi, word]));
+  const found = splitLineTimed(line, [...byHanzi.keys()]).flatMap((token) => {
+    const word = token.isWord ? byHanzi.get(token.text) : undefined;
+    return word ? [word] : [];
+  });
+  return [...new Set(found)];
+}

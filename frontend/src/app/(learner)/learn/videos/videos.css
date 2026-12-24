@@ -295,6 +295,12 @@
   font-size: var(--fs-xl);
   color: var(--text-strong);
 }
+.learner-app .vid-subline__cn [data-karaoke='now'] {
+  color: var(--lp-accent);
+}
+.learner-app .vid-subline__cn [data-karaoke='next'] {
+  color: var(--lp-muted);
+}
 .learner-app .vid-subline__py {
   font-size: var(--fs-md);
   color: var(--lp-muted);

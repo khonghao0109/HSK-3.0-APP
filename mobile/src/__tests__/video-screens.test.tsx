@@ -8,6 +8,7 @@ import VideoListScreen from '../app/videos/index';
 import VideoScreen from '../app/videos/[id]';
 import { NetworkError, type AuthSession } from '../auth/session';
 import { SessionProvider } from '../auth/session-context';
+import { player } from '../theme/tokens';
 import { STATE_TEXT } from '../ui/screen-state';
 
 /** Focus as expo-router runs it: the effect on focus, its cleanup on blur; `blur()` / `focus()` move the screen. */
@@ -312,7 +313,61 @@ describe('the video player', () => {
     expect([opacity('我是老师。'), opacity('Wǒ shì lǎoshī.')]).toEqual([0.55, undefined]);
   });
 
-  it('drops a message that does not match the schema', async () => {
+  it('highlights the word being read in the hanzi line, with the same text for the screen reader (Q572)', async () => {
+    await start();
+    const subtitle = () => screen.getByTestId('subtitle');
+    const color = (text: string) => StyleSheet.flatten(within(subtitle()).getByText(text).props.style)?.color;
+    const hanzi = () => within(subtitle()).getByText('我是老师。');
+    // 我是老师。 over 3000–4500 ms, 老师 a word of the video: 我 3000–3375, 是 3375–3750, 老师 3750–4500, 。 no time.
+    await say({ type: 'time', ms: 3100 });
+    expect([color('我'), color('是'), color('老师'), color('。')]).toEqual([player.textNow, player.textNext, player.textNext, player.textNext]);
+    expect(subtitle().props.accessibilityLiveRegion).toBeUndefined();
+    await say({ type: 'time', ms: 3800 });
+    expect([color('我'), color('是'), color('老师'), color('。')]).toEqual([undefined, undefined, player.textNow, player.textNext]);
+    expect(hanzi()).toHaveTextContent('我是老师。', { exact: true });
+    // In the gap the line stays without a highlight; a dimmed hanzi line (Pinyin chosen) gets none either.
+    await say({ type: 'time', ms: 4600 });
+    expect([color('我'), color('老师')]).toEqual([undefined, undefined]);
+    await say({ type: 'time', ms: 3800 });
+    await press('Pinyin', 'radio');
+    expect(within(subtitle()).queryByText('老师')).toBeNull();
+    expect(hanzi()).toHaveTextContent('我是老师。', { exact: true });
+  });
+
+    it('switches the words between the whole video and the line being played, with the level chips and the count (Q573)', async () => {
+    await start();
+    // The word rows by their save buttons (the hanzi is also in the subtitle); 再见呀 has none.
+    const listed = () => [['你好', 'Lưu 你好 để ôn'], ['老师', 'Đã lưu 老师']].filter(([, name]) => screen.queryByRole('button', { name })).map(([hanzi]) => hanzi);
+    const mode = (name: string) => screen.getByRole('radio', { name });
+    expect(mode('Cả video').props.accessibilityState).toMatchObject({ checked: true });
+    expect(listed()).toEqual(['你好', '老师']);
+    expect(screen.getByText('3 từ')).toBeTruthy();
+    await act(async () => void fireEvent.press(mode('Câu đang phát')));
+    expect(mode('Câu đang phát').props.accessibilityState).toMatchObject({ checked: true });
+    expect(listed()).toEqual([]);
+    expect(screen.getByText('Chưa phát tới câu nào')).toBeTruthy();
+    expect(screen.getByText('0 từ')).toBeTruthy();
+    await say({ type: 'time', ms: 1500 });
+    expect(listed()).toEqual(['你好']);
+    expect(screen.getByText('1 từ')).toBeTruthy();
+    // In the gap after a line, its words stay.
+    await say({ type: 'time', ms: 2500 });
+    expect(listed()).toEqual(['你好']);
+    await say({ type: 'time', ms: 3100 });
+    expect(listed()).toEqual(['老师']);
+    await press('HSK 1', 'radio');
+    expect(screen.getByText('Không có từ ở cấp này')).toBeTruthy();
+    await press('HSK 2', 'radio');
+    expect(listed()).toEqual(['老师']);
+    await press('Tất cả', 'radio');
+    await say({ type: 'time', ms: 5100 });
+    expect(screen.getByText('Câu này không có từ trong danh sách')).toBeTruthy();
+    await act(async () => void fireEvent.press(mode('Cả video')));
+    expect(listed()).toEqual(['你好', '老师']);
+    expect(screen.getByText('3 từ')).toBeTruthy();
+  });
+
+    it('drops a message that does not match the schema', async () => {
     await start();
     await say({ type: 'error', code: 150, url: 'https://evil.example' });
     await say({ type: 'time', ms: '1500' });
